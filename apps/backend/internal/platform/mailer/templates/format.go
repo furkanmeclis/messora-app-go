@@ -112,6 +112,47 @@ var chromes = map[string]chrome{
 		Reference:     "Reference",
 		ReferenceHint: "Put this reference in the transfer description so we can match your payment quickly.",
 	},
+	// The support team's mail only (MoreLocales).
+	"de": {
+		Hello:          "Guten Tag",
+		HelloAnon:      "Guten Tag,",
+		ButtonFallback: "Falls die Schaltfläche nicht funktioniert, fügen Sie diesen Link in Ihren Browser ein:",
+		NeedHelp:       "Haben Sie Fragen?",
+		Support:        "Besuchen Sie unser Hilfe-Center",
+		Unsubscribe:    "Diese Benachrichtigungen abschalten",
+		Automated:      "Diese E-Mail wurde automatisch gesendet.",
+		Category:       map[category]string{catSupport: "Support"},
+	},
+	"fr": {
+		Hello:          "Bonjour",
+		HelloAnon:      "Bonjour,",
+		ButtonFallback: "Si le bouton ne fonctionne pas, collez ce lien dans votre navigateur :",
+		NeedHelp:       "Une question ?",
+		Support:        "Consultez notre centre d’aide",
+		Unsubscribe:    "Désactiver ces notifications",
+		Automated:      "Cet e-mail a été envoyé automatiquement.",
+		Category:       map[category]string{catSupport: "Support"},
+	},
+	"it": {
+		Hello:          "Buongiorno",
+		HelloAnon:      "Buongiorno,",
+		ButtonFallback: "Se il pulsante non funziona, incolli questo link nel browser:",
+		NeedHelp:       "Ha domande?",
+		Support:        "Consulti il nostro centro assistenza",
+		Unsubscribe:    "Disattiva queste notifiche",
+		Automated:      "Questa e-mail è stata inviata automaticamente.",
+		Category:       map[category]string{catSupport: "Supporto"},
+	},
+	"es": {
+		Hello:          "Hola",
+		HelloAnon:      "Hola,",
+		ButtonFallback: "Si el botón no funciona, pegue este enlace en su navegador:",
+		NeedHelp:       "¿Tiene alguna pregunta?",
+		Support:        "Consulte nuestro centro de ayuda",
+		Unsubscribe:    "Desactivar estas notificaciones",
+		Automated:      "Este correo se ha enviado automáticamente.",
+		Category:       map[category]string{catSupport: "Soporte"},
+	},
 }
 
 // Brand palette, type and spacing. Changing these changes every e-mail.

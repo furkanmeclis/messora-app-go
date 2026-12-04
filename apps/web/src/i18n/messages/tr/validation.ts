@@ -755,7 +755,8 @@ export const validationMessages: Record<string, string> = {
     'Use a–z, 0–9 and _ (starting with a letter)':
         'a–z, 0–9 ve _ kullanın (harfle başlamalı)',
     'Category keys must be unique': 'Her kategorinin anahtarı farklı olmalı',
-    'Both labels are required': 'Türkçe ve İngilizce adın ikisi de zorunludur',
+    'The Turkish and the English label are required':
+        'Türkçe ve İngilizce ad gereklidir',
     'Between 1 and 8760 hours': '1 ile 8760 saat arasında olmalı',
     'The resolution target cannot be shorter than the first response target':
         'Çözüm hedefi ilk yanıt hedefinden kısa olamaz',

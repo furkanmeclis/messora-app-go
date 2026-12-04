@@ -1,0 +1,15 @@
+{{define "subject"}}{{if .D.Excerpt}}El soporte ha respondido{{else}}Su solicitud de soporte se ha actualizado{{end}}: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}{{if .D.Excerpt}}Hay una nueva respuesta a «{{.D.Subject}}».{{else}}Estado de «{{.D.Subject}}»: {{index (dict "open" "abierta" "pending" "a la espera de su respuesta" "resolved" "resuelta" "closed" "cerrada") .D.Status}}.{{end}}{{end}}
+{{define "title"}}{{if .D.Excerpt}}El soporte ha respondido{{else}}Su solicitud de soporte se ha actualizado{{end}}{{end}}
+{{define "reason"}}Recibe este correo porque se ha actualizado una solicitud de soporte que abrió{{with .C.TenantName}} en el espacio de trabajo {{.}}{{end}} en Messora.{{end}}
+{{define "content"}}{{if .D.Excerpt}}Hay una nueva respuesta a su solicitud {{.D.TicketNumber}}, «{{.D.Subject}}».
+{{with .D.Agent}}{{.}} (Soporte de Messora):{{else}}Soporte de Messora:{{end}}
+{{.D.Excerpt}}
+{{else}}El estado de su solicitud {{.D.TicketNumber}}, «{{.D.Subject}}», ha cambiado.
+{{end}}{{template "rows" (rows "Número de solicitud" .D.TicketNumber "Asunto" .D.Subject "Estado" (index (dict "" "" "open" "Abierta" "pending" "A la espera de su respuesta" "resolved" "Resuelta" "closed" "Cerrada") .D.Status))}}
+{{if eq .D.Status "resolved" "closed"}}Si su problema está resuelto, puede valorar nuestro soporte; si no, vuelva a abrir la solicitud:{{else}}Abra la solicitud para leer la respuesta completa y contestar:{{end}}
+{{.D.TicketURL}}
+{{with .D.Signature}}
+--
+{{mdtext .}}
+{{end}}{{end}}

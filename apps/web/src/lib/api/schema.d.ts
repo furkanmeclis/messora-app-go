@@ -21531,6 +21531,11 @@ export interface components {
             key: string;
             label_tr: string;
             label_en: string;
+            /** @description The English label is used when empty; also for the next ones. */
+            label_de?: string;
+            label_fr?: string;
+            label_it?: string;
+            label_es?: string;
             /** @description Offered on the form; inactive categories stay on old tickets. */
             active: boolean;
             /** @description Overrides the priority's first response target for this category. */
@@ -21600,10 +21605,19 @@ export interface components {
             /** @description Confirm a new ticket to the sender by e-mail (support_email_received). */
             acknowledge: boolean;
         };
-        /** @description Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; Turkish when the English one is empty. */
+        /**
+         * @description A language of the support team's mail to a customer.
+         * @enum {string}
+         */
+        SupportLocale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
+        /** @description Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; the English one when that is empty, then the Turkish one. */
         SupportSignature: {
             tr: string;
             en: string;
+            de?: string;
+            fr?: string;
+            it?: string;
+            es?: string;
         };
         SupportInboundEmail: {
             email_id: string;
@@ -21648,8 +21662,7 @@ export interface components {
             api_key?: string;
         };
         SupportSignaturePreviewRequest: {
-            /** @enum {string} */
-            locale: 'tr' | 'en';
+            locale: components['schemas']['SupportLocale'];
             signature: string;
             /** @description The reply (Markdown); a sample when empty. */
             body?: string;
@@ -21898,8 +21911,7 @@ export interface components {
         SupportRequester: {
             email: string;
             name: string;
-            /** @enum {string} */
-            locale: 'tr' | 'en';
+            locale: components['schemas']['SupportLocale'];
             /**
              * Format: uuid
              * @description The Messora user with this address.
@@ -21975,7 +21987,7 @@ export interface components {
             title: string;
             body: string;
             /** @enum {string} */
-            locale: 'tr' | 'en' | 'any';
+            locale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -21988,13 +22000,13 @@ export interface components {
              * @default any
              * @enum {string}
              */
-            locale: 'tr' | 'en' | 'any';
+            locale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
         };
         CannedResponsePatch: {
             title?: string;
             body?: string;
             /** @enum {string} */
-            locale?: 'tr' | 'en' | 'any';
+            locale?: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
         };
         CannedResponseResponse: {
             data: components['schemas']['CannedResponse'];

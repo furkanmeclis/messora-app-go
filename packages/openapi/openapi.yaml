@@ -24254,6 +24254,10 @@ components:
         key: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$" }
         label_tr: { type: string, minLength: 1, maxLength: 60 }
         label_en: { type: string, minLength: 1, maxLength: 60 }
+        label_de: { type: string, maxLength: 60, description: The English label is used when empty; also for the next ones. }
+        label_fr: { type: string, maxLength: 60 }
+        label_it: { type: string, maxLength: 60 }
+        label_es: { type: string, maxLength: 60 }
         active: { type: boolean, description: Offered on the form; inactive categories stay on old tickets. }
         first_response_hours: { type: [integer, "null"], minimum: 1, maximum: 2160, description: "Overrides the priority's first response target for this category." }
         resolution_hours: { type: [integer, "null"], minimum: 1, maximum: 8760, description: "Overrides the priority's resolution target (KVKK requests: 720 = 30 days)." }
@@ -24326,14 +24330,22 @@ components:
         max_total_bytes: { type: integer, format: int64, minimum: 1048576, maximum: 41943040, description: "Larger mail (attachments together) is dropped." }
         drop_failed_auth: { type: boolean, description: "Drop mail whose SPF and DMARC both failed (spam)." }
         acknowledge: { type: boolean, description: "Confirm a new ticket to the sender by e-mail (support_email_received)." }
+    SupportLocale:
+      type: string
+      enum: [tr, en, de, fr, it, es]
+      description: A language of the support team's mail to a customer.
     SupportSignature:
       type: object
       additionalProperties: false
       required: [tr, en]
-      description: Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; Turkish when the English one is empty.
+      description: Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; the English one when that is empty, then the Turkish one.
       properties:
         tr: { type: string, maxLength: 4000 }
         en: { type: string, maxLength: 4000 }
+        de: { type: string, maxLength: 4000 }
+        fr: { type: string, maxLength: 4000 }
+        it: { type: string, maxLength: 4000 }
+        es: { type: string, maxLength: 4000 }
     SupportInboundEmail:
       type: object
       required: [email_id, from, to, subject, status, reason, ticket_id, received_at]
@@ -24374,7 +24386,7 @@ components:
       additionalProperties: false
       required: [locale, signature]
       properties:
-        locale: { type: string, enum: [tr, en] }
+        locale: { $ref: "#/components/schemas/SupportLocale" }
         signature: { type: string, maxLength: 4000 }
         body: { type: string, maxLength: 20000, description: The reply (Markdown); a sample when empty. }
     SupportSignaturePreviewResponse:
@@ -24653,7 +24665,7 @@ components:
       properties:
         email: { type: string }
         name: { type: string }
-        locale: { type: string, enum: [tr, en] }
+        locale: { $ref: "#/components/schemas/SupportLocale" }
         user_id: { type: [string, "null"], format: uuid, description: The Messora user with this address. }
     PlatformSupportTicketList:
       type: object
@@ -24730,7 +24742,7 @@ components:
         id: { type: string, format: uuid }
         title: { type: string }
         body: { type: string }
-        locale: { type: string, enum: [tr, en, any] }
+        locale: { type: string, enum: [tr, en, de, fr, it, es, any] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     CannedResponseInput:
@@ -24740,14 +24752,14 @@ components:
       properties:
         title: { type: string, minLength: 1, maxLength: 120 }
         body: { type: string, minLength: 1, maxLength: 10000 }
-        locale: { type: string, enum: [tr, en, any], default: any }
+        locale: { type: string, enum: [tr, en, de, fr, it, es, any], default: any }
     CannedResponsePatch:
       type: object
       additionalProperties: false
       properties:
         title: { type: string, minLength: 1, maxLength: 120 }
         body: { type: string, minLength: 1, maxLength: 10000 }
-        locale: { type: string, enum: [tr, en, any] }
+        locale: { type: string, enum: [tr, en, de, fr, it, es, any] }
     CannedResponseResponse:
       type: object
       required: [data, meta]
