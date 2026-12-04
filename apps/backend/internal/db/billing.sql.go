@@ -138,7 +138,7 @@ const convertMessageWallet = `-- name: ConvertMessageWallet :exec
 SELECT message_wallet_convert(($1::text)::numeric)
 `
 
-// Converts the wallet's lira that is not converted yet (migration 00096).
+// Converts the wallet's lira that is not converted yet (migration 00097).
 func (q *Queries) ConvertMessageWallet(ctx context.Context, rate string) error {
 	_, err := q.db.Exec(ctx, convertMessageWallet, rate)
 	return err

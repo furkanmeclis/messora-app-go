@@ -187,7 +187,7 @@ type Querier interface {
 	// app: Messora's app id, no app secret, the business token.
 	ConvertAccountToTechProvider(ctx context.Context, arg ConvertAccountToTechProviderParams) (WhatsappAccount, error)
 	ConvertFeedbackItem(ctx context.Context, arg ConvertFeedbackItemParams) (FeedbackItem, error)
-	// Converts the wallet's lira that is not converted yet (migration 00096).
+	// Converts the wallet's lira that is not converted yet (migration 00097).
 	ConvertMessageWallet(ctx context.Context, rate string) error
 	// Handoffs from the AI to people between @from_at and @to_at.
 	CountAIEscalations(ctx context.Context, arg CountAIEscalationsParams) (int64, error)

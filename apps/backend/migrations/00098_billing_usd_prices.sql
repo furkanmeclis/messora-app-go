@@ -4,7 +4,7 @@ SET LOCAL statement_timeout = '5min';
 
 -- The one-time conversion of the stored lira prices to dollars
 -- (docs/BILLING.md "The changeover"). The lira values stay where they are;
--- the dollar values go to the columns and keys 00096 added. Every price can
+-- the dollar values go to the columns and keys 00097 added. Every price can
 -- be changed in the platform admin afterwards.
 --
 -- Two rates are used, and both are recorded in platform_settings
@@ -150,7 +150,7 @@ DROP FUNCTION billing_usd_list_cents(numeric, numeric);
 
 -- +goose Down
 -- The lira prices were never changed; the dollar values go with the columns
--- of 00096. Referral balances get their lira amount back.
+-- of 00097. Referral balances get their lira amount back.
 -- +goose StatementBegin
 DO $$
 DECLARE
