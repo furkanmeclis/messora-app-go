@@ -3,6 +3,7 @@ import 'server-only';
 import { cache } from 'react';
 import { redirect } from 'next/navigation';
 import { api, ApiError, type ApiResult } from './api';
+import { isSessionEnd } from '../session-end';
 import { getPlatformToken } from './session';
 import type { Schemas } from '@/lib/types';
 
@@ -10,9 +11,23 @@ export type PlatformMe = Schemas['PlatformMe'];
 
 type Options = Parameters<typeof api>[1];
 
-/** Calls the Go API with the platform admin's session (admin host). */
-export function papi<T>(path: string, o: Options = {}): Promise<ApiResult<T>> {
-    return api<T>(path, { auth: 'platform', ...o });
+/**
+ * Calls the Go API with the platform admin's session (admin host). A read
+ * that finds the session ended goes to sign-out: moving between pages does
+ * not render the layout (and its check) again. Writes throw; runAction
+ * handles them.
+ */
+export async function papi<T>(
+    path: string,
+    o: Options = {},
+): Promise<ApiResult<T>> {
+    try {
+        return await api<T>(path, { auth: 'platform', ...o });
+    } catch (err) {
+        if ((o?.method ?? 'GET') === 'GET' && isSessionEnd(err))
+            redirect('/logout');
+        throw err;
+    }
 }
 
 /** The signed-in platform admin, or null (cached per render). */
@@ -20,7 +35,8 @@ export const tryPlatformMe = cache(
     async (): Promise<PlatformMe | null | 'invalid'> => {
         if (!(await getPlatformToken())) return null;
         try {
-            return (await papi<PlatformMe>('/platform/me')).data;
+            return (await api<PlatformMe>('/platform/me', { auth: 'platform' }))
+                .data;
         } catch (err) {
             if (err instanceof ApiError && err.status === 401) return 'invalid';
             throw err;

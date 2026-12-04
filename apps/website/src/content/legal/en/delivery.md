@@ -1,8 +1,8 @@
 ---
 title: "Service Delivery and Performance"
 description: "How the Messora service is activated: trial account, activation times for bank transfer and card payments, account address, Meta processes and support channels."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 {{marka}} is a software service (SaaS) provided over the internet by {{unvan}}. This page explains how and when the service you purchase is made available to you.
@@ -51,7 +51,6 @@ We aim to provide the Service without interruption throughout your subscription 
 
 ## 6. Support channels
 
-- **E-mail:** {{eposta}}
 - **Telephone:** {{telefon}}
 - **Contact form:** [Contact](/en/contact)
 - **In-panel help:** The guides and setup steps in the panel

@@ -502,6 +502,7 @@ push to apps/mobile/** on `mobile` (preview) or `main` (production)
 | `PLAY_FIRST_RELEASE_DONE` | GitHub repository variable | `true` (the first AAB was uploaded by hand). |
 | `IOS_RELEASES_ENABLED` | GitHub repository variable | `true` since the first TestFlight build (4 December 2026). |
 | APNs key | Expo credentials of `tech.messora.app` | Set. One key serves every app of the Apple team; revoking it stops push for all of them. |
+| FCM V1 key | Expo credentials of `tech.messora.app` (Android) | Set. The key of `firebase-adminsdk-fbsvc` in the Google project `messora-app`; Expo sends Android push with it. The app's side is `apps/mobile/google-services.json`, committed because every APK contains it. Binaries built without that file (before build 8) get no push token. |
 | `EXPO_TOKEN` | Xcode Cloud environment secret | Required for iOS OTA updates. `ci_post_xcodebuild.sh` uses it to upload each binary and record its fingerprint, and `ci_post_clone.sh` uses it to stop builds that are not needed. Without it, every iOS release is a native build. |
 | `IOS_BINARY_FINGERPRINTS` | EAS variable (`preview`, `production`), plaintext | Written by Xcode Cloud; do not edit by hand. To force the next push to build natively, delete the fingerprint from the list. |
 | `FORCE_NATIVE_BUILD` | Xcode Cloud workflow environment | Optional. Set it to `1` to archive even when the fingerprint is already listed. |

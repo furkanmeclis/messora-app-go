@@ -13,7 +13,7 @@ import es from './i18n/es.mjs';
 
 /** Every language, in the order the language menu lists them. */
 export const LANGS = ['tr', 'en', 'de', 'fr', 'it', 'es'];
-/** Languages written by hand; blog, help and legal texts exist only in these. */
+/** Languages written by hand; blog and help articles exist only in these. */
 export const CORE = ['tr', 'en'];
 /** Languages translated from English through the phrase books. */
 export const EXTRA = ['de', 'fr', 'it', 'es'];

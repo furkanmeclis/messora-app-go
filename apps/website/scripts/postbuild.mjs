@@ -46,7 +46,7 @@ for (const f of htmlFiles) {
   if (/<meta name="robots" content="noindex/.test(html)) continue;
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   if (!canonical) continue;
-  // Pages whose canonical is another page (legal texts outside tr/en) are not listed.
+  // Only pages that are their own canonical page are listed.
   if (canonical !== SITE + (rel === '/' ? '' : rel)) continue;
   const alts = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => ({ lang: m[1], href: m[2] }));
   // lastmod is the date the page itself states (articles, help, legal texts). Pages

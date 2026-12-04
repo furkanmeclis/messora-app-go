@@ -612,3 +612,5 @@ a.card:hover .ibox { transform: translateY(-2px) rotate(-4deg); }
 .pr .plan .checks { align-content: start; }
 p a:not(.btn), li a:not(.btn) { overflow-wrap: anywhere; }
 .ftr li a { -webkit-hyphens: auto; hyphens: auto; }
+/* Long single words in titles (German legal documents) on phones. */
+@media (max-width: 640px) { .page-hero h1 { overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 14 5 5; } }

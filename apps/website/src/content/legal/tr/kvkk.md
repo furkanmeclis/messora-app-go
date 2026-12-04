@@ -1,8 +1,8 @@
 ---
 title: "KVKK Aydınlatma Metni"
 description: "Messora'nın 6698 sayılı KVKK kapsamında kişisel verileri hangi amaçla, hangi hukuki sebeple işlediğini, kime aktardığını ve haklarınızı açıklayan metin."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Bu Aydınlatma Metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("**KVKK**" veya "**Kanun**") 10. maddesi ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, {{marka}} markasıyla sunulan web sitesi ({{web}}) ve yazılım hizmeti ("**Hizmet**") kapsamında kişisel verileri işlenen gerçek kişileri bilgilendirmek amacıyla hazırlanmıştır.
@@ -133,7 +133,7 @@ Hizmet'in altyapısını oluşturan bazı hizmet sağlayıcıların sunucuları 
 
 | Alıcı | Ülke | Aktarılan veriler ve amaç | Güvence |
 |---|---|---|---|
-| Amazon Web Services EMEA SARL | Almanya (AWS eu-central-1, Frankfurt) | Hizmet'in barındırılması, veritabanı, dosya depolama ve şifreli yedekleme; Hizmet kapsamında işlenen tüm veri kategorileri | Standart sözleşme (KVKK md. 9/4-c) |
+| Amazon Web Services EMEA SARL | Avrupa Birliği (AWS Avrupa) | Hizmet'in barındırılması, veri ve dosya depolama, şifreli yedekleme; Hizmet kapsamında işlenen tüm veri kategorileri | Standart sözleşme (KVKK md. 9/4-c) |
 | Resend, Inc. | Amerika Birleşik Devletleri | İşlem e-postalarının gönderimi (doğrulama, parola sıfırlama, bildirimler, form yanıtları): ad, e-posta adresi, e-posta içeriği | Standart sözleşme (KVKK md. 9/4-c) |
 | BunnyWay d.o.o. (bunny.net) | Slovenya; dosyalar ziyaretçiye yakın sunuculardan iletilir | Ana sayfadaki tanıtım filminin ve görselinin iletilmesi: IP adresi, tarayıcı bilgisi | KVKK md. 9'da öngörülen uygun güvenceler |
 | Google LLC (Google Analytics, Google Ads, Google Etiket Yöneticisi) | Amerika Birleşik Devletleri | Yalnızca çerezlere onay veren web sitesi ziyaretçileri için kullanım ve dönüşüm ölçümü: çevrim içi tanımlayıcılar, kullanım verileri | Açık rıza ile işleme; aktarım için standart sözleşme (KVKK md. 9/4-c) |

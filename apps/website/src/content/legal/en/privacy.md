@@ -1,8 +1,8 @@
 ---
 title: "Privacy Policy"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").
@@ -68,8 +68,8 @@ Meta prohibits the use of data obtained from the WhatsApp platform for model tra
 
 The main technical and organisational measures we take are:
 
-- The Service is hosted in the Frankfurt (Germany, eu-central-1) region of Amazon Web Services.
-- Data separation between Customers is ensured by PostgreSQL row-level security; every record is tagged with the company to which it belongs.
+- The Service is hosted on Amazon Web Services in the European Union (AWS Europe).
+- The data of different Customers are kept separate from each other; every record belongs to one company.
 - Passwords are stored one-way hashed with Argon2id; the password itself is not stored.
 - Two-factor authentication (TOTP and single-use recovery codes) is supported.
 - Role-based authorisation (Owner, Admin, Manager, Agent) is applied.
