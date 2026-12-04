@@ -130,6 +130,13 @@ const errors: Messages['errors'] = {
     MESSAGE_BALANCE_EXHAUSTED:
         'Mesaj bakiyesi bitti; şablon göndermek için Faturalama’dan bakiye yükleyin.',
     BILLING_PROFILE_REQUIRED: 'Önce fatura bilgilerini girin.',
+    CURRENCY_MISMATCH:
+        'Havale ile proforma farklı para biriminde. Havaleyi firmayla eşleştirin: kendi para biriminde alacak olarak tutulur.',
+    NO_TRY_CREDIT: 'Bu firmanın TL alacağı yok.',
+    TAX_RATE_OVERLAP:
+        'Bu günlerin bir bölümünde aynı ülke için ya da varsayılan olarak başka bir oran geçerli. Önce onu sonlandırın.',
+    TAX_RATE_REQUIRED:
+        'Geçerli bir vergi oranı yok. Satış yapılabilmesi için bir varsayılan oran geçerli olmalı.',
     BILLING_NOT_CONFIGURED: 'Ödeme altyapısı henüz hazır değil.',
     PLAN_NOT_SELF_SERVE:
         'Bu plan teklifle fiyatlandırılır; Messora’dan teklif isteyin.',

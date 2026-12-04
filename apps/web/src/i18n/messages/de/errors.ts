@@ -123,6 +123,13 @@ const errors: Messages['errors'] = {
     MESSAGE_BALANCE_EXHAUSTED:
         'Das Nachrichten-Guthaben ist aufgebraucht; laden Sie es unter Abrechnung auf, um wieder Vorlagen zu senden.',
     BILLING_PROFILE_REQUIRED: 'Geben Sie zuerst die Rechnungsdaten ein.',
+    CURRENCY_MISMATCH:
+        'Überweisung und Proforma-Rechnung haben verschiedene Währungen. Ordnen Sie die Überweisung dem Unternehmen zu: Sie bleibt als Guthaben in ihrer Währung erhalten.',
+    NO_TRY_CREDIT: 'Dieses Unternehmen hat kein Lira-Guthaben.',
+    TAX_RATE_OVERLAP:
+        'An einigen dieser Tage gilt bereits ein anderer Satz für dieses Land oder ein anderer Standardsatz. Beenden Sie diesen zuerst.',
+    TAX_RATE_REQUIRED:
+        'Es ist kein Steuersatz gültig. Ohne Standardsatz kann nichts verkauft werden.',
     BILLING_NOT_CONFIGURED: 'Zahlungen sind noch nicht eingerichtet.',
     PLAN_NOT_SELF_SERVE:
         'Dieser Tarif wird auf Angebot berechnet; fordern Sie bei Messora ein Angebot an.',

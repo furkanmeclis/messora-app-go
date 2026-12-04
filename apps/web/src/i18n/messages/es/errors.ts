@@ -123,6 +123,13 @@ const errors: Messages['errors'] = {
     MESSAGE_BALANCE_EXHAUSTED:
         'Se ha agotado el saldo de mensajes; recárguelo en Facturación para volver a enviar plantillas.',
     BILLING_PROFILE_REQUIRED: 'Introduzca primero los datos de facturación.',
+    CURRENCY_MISMATCH:
+        'La transferencia y la proforma están en monedas distintas. Asóciela a la empresa: se conserva como saldo en su propia moneda.',
+    NO_TRY_CREDIT: 'Esta empresa no tiene saldo en liras.',
+    TAX_RATE_OVERLAP:
+        'En algunos de estos días ya está vigente otro tipo para este país u otro predeterminado. Finalícelo primero.',
+    TAX_RATE_REQUIRED:
+        'No hay ningún tipo impositivo vigente. Sin un tipo predeterminado no se puede vender nada.',
     BILLING_NOT_CONFIGURED: 'Los pagos aún no están configurados.',
     PLAN_NOT_SELF_SERVE:
         'Este plan tiene precio según oferta; solicite una oferta a Messora.',

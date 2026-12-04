@@ -3,48 +3,71 @@ import assert from 'node:assert/strict';
 import {
     billingBanner,
     formatIBAN,
-    formatTL,
-    fromKurus,
+    formatMoney,
+    fromMinor,
     isBillingError,
-    toKurus,
-    vatKurus,
-    withVAT,
+    toMinor,
+    withTax,
 } from './billing.ts';
 
-test('amounts convert between TL strings and kuruş', () => {
-    assert.equal(toKurus('3588.00'), 358800);
-    assert.equal(toKurus('2990'), 299000);
-    assert.equal(toKurus('12.5'), 1250);
-    assert.equal(toKurus('-0.05'), -5);
-    assert.equal(toKurus('1,50'), 150);
-    assert.equal(toKurus('abc'), null);
-    assert.equal(toKurus('1.234'), null);
-    assert.equal(fromKurus(358800), '3588.00');
-    assert.equal(fromKurus(-5), '-0.05');
-    assert.equal(fromKurus(7), '0.07');
+test('amounts convert between decimal strings and minor units', () => {
+    assert.equal(toMinor('3588.00'), 358800);
+    assert.equal(toMinor('2990'), 299000);
+    assert.equal(toMinor('12.5'), 1250);
+    assert.equal(toMinor('-0.05'), -5);
+    assert.equal(toMinor('1,50'), 150);
+    assert.equal(toMinor('abc'), null);
+    assert.equal(toMinor('1.234'), null);
+    assert.equal(fromMinor(358800), '3588.00');
+    assert.equal(fromMinor(-5), '-0.05');
+    assert.equal(fromMinor(7), '0.07');
 });
 
-test('VAT rounds half up to a kuruş', () => {
-    assert.equal(vatKurus(299000, '20'), 59800);
-    assert.equal(vatKurus(3, '20'), 1); // 0.6
-    assert.equal(vatKurus(2, '20'), 0); // 0.4
-    assert.equal(vatKurus(105, '10'), 11); // 10.5 → 11 (banker's: 10)
-    assert.equal(vatKurus(125, '10'), 13); // 12.5 → 13 (banker's: 12)
-    assert.equal(vatKurus(100, '0.5'), 1); // 0.5 → 1
-    assert.deepEqual(withVAT('2990.00', '20'), {
-        net: 299000,
-        vat: 59800,
-        total: 358800,
+const add = (rate_percent: string) => ({ rate_percent, included: false });
+const inside = (rate_percent: string) => ({ rate_percent, included: true });
+
+test('a tax is added to the price and rounded half up to a cent', () => {
+    assert.deepEqual(withTax('69.00', add('20')), {
+        net: 6900,
+        tax: 1380,
+        total: 8280,
     });
-    assert.equal(withVAT('x', '20'), null);
+    assert.equal(withTax('0.03', add('20'))?.tax, 1); // 0.6
+    assert.equal(withTax('0.02', add('20'))?.tax, 0); // 0.4
+    assert.equal(withTax('1.05', add('10'))?.tax, 11); // 10.5 (banker's: 10)
+    assert.equal(withTax('1.25', add('10'))?.tax, 13); // 12.5 (banker's: 12)
+    assert.equal(withTax('1.00', add('0.5'))?.tax, 1); // 0.5
+    assert.equal(withTax('69.00', add('0'))?.total, 6900);
+    assert.equal(withTax('x', add('20')), null);
+});
+
+test('a price that includes the tax is what is paid', () => {
+    assert.deepEqual(withTax('69.00', inside('20')), {
+        net: 5750,
+        tax: 1150,
+        total: 6900,
+    });
+    assert.deepEqual(withTax('29.00', inside('20')), {
+        net: 2417, // 2416.67
+        tax: 483,
+        total: 2900,
+    });
+    assert.deepEqual(withTax('11.90', inside('19')), {
+        net: 1000,
+        tax: 190,
+        total: 1190,
+    });
 });
 
 test('money and IBANs are formatted for people', () => {
-    assert.equal(formatTL(358800), '3.588,00 TL');
-    assert.equal(formatTL('1234567.89'), '1.234.567,89 TL');
-    assert.equal(formatTL('0.05'), '0,05 TL');
-    assert.equal(formatTL(null), '—');
-    assert.equal(formatTL(358800, 'en'), 'TRY 3,588.00');
+    assert.equal(formatMoney('82.80', 'USD', 'en'), '$82.80');
+    assert.match(formatMoney(8280, 'USD', 'tr'), /82,80/);
+    assert.match(formatMoney('82.80', 'USD', 'de'), /^82,80\s\$$/);
+    assert.equal(formatMoney(null, 'USD'), '—');
+    // Documents of before the changeover stay in lira.
+    assert.equal(formatMoney(358800, 'TRY'), '3.588,00 TL');
+    assert.equal(formatMoney('1234567.89', 'TRY'), '1.234.567,89 TL');
+    assert.equal(formatMoney(358800, 'TRY', 'en'), 'TRY 3,588.00');
     assert.equal(
         formatIBAN('tr330006100519786457841326'),
         'TR33 0006 1005 1978 6457 8413 26',

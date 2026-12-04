@@ -120,6 +120,13 @@ const errors: Messages['errors'] = {
         'Le solde de messages est épuisé ; rechargez-le dans Facturation pour envoyer à nouveau des modèles.',
     BILLING_PROFILE_REQUIRED:
         'Saisissez d’abord les informations de facturation.',
+    CURRENCY_MISMATCH:
+        'Le virement et la facture proforma sont dans des devises différentes. Rapprochez-le de l’entreprise : il est conservé comme avoir dans sa devise.',
+    NO_TRY_CREDIT: 'Cette entreprise n’a pas d’avoir en livres turques.',
+    TAX_RATE_OVERLAP:
+        'Un autre taux pour ce pays, ou un autre taux par défaut, est en vigueur certains de ces jours. Mettez-y d’abord fin.',
+    TAX_RATE_REQUIRED:
+        'Aucun taux de taxe n’est en vigueur. Rien ne peut être vendu sans taux par défaut.',
     BILLING_NOT_CONFIGURED: 'Les paiements ne sont pas encore configurés.',
     PLAN_NOT_SELF_SERVE:
         'Ce forfait est proposé sur devis ; demandez un devis à Messora.',
