@@ -67,7 +67,8 @@ func msgToAPI(m *Msg) api.AssistantMessage {
 	for _, p := range m.Parts {
 		out.Parts = append(out.Parts, partToAPI(p))
 	}
-	out.Usage.InputTokens, out.Usage.OutputTokens = m.InputTokens, m.OutputTokens
+	// The tokens stay null: with them the model of Messora AI could be worked
+	// out. The platform admin panel reads them in the assistant's usage.
 	out.Usage.Credits = math.Round(float64(m.Credits)) / 1000
 	out.Usage.Steps, out.Usage.ToolCalls = m.Steps, m.ToolCalls
 	return out

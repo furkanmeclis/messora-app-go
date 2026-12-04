@@ -13,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
@@ -133,8 +134,11 @@ func (h *Handler) GetCampaignAnalytics(w http.ResponseWriter, r *http.Request, i
 func aiCostJSON(in []AICost) []map[string]any {
 	out := make([]map[string]any, len(in))
 	for i, x := range in {
-		out[i] = map[string]any{"currency": x.Currency, "cost": x.Cost, "requests": x.Requests, "failed": x.Failed,
-			"input_tokens": x.InputTokens, "output_tokens": x.OutputTokens, "cached_tokens": x.CachedTokens, "conversations": x.Conversations}
+		out[i] = map[string]any{"currency": x.Currency, "cost": nil, "requests": x.Requests, "failed": x.Failed,
+			"input_tokens": nil, "output_tokens": nil, "cached_tokens": nil, "conversations": x.Conversations, "credits": ai.CreditsToAPI(x.Credits)}
+		if x.OwnRequests > 0 {
+			out[i]["cost"], out[i]["input_tokens"], out[i]["output_tokens"], out[i]["cached_tokens"] = x.Cost, x.InputTokens, x.OutputTokens, x.CachedTokens
+		}
 	}
 	return out
 }

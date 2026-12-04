@@ -1297,9 +1297,17 @@ components:
     AITestResult:
       properties:
         cost:
-          description: Cost at today's price; null when no price matches the model.
+          description: Cost at today's price; null when no price matches the model
+            and for Messora AI.
           type:
             - string
+            - "null"
+        credits:
+          description: AI credits charged for Messora AI; null with the company's
+            own key.
+          format: double
+          type:
+            - number
             - "null"
         currency:
           type:
@@ -1353,6 +1361,7 @@ components:
         - usage
         - cost
         - currency
+        - credits
         - estimated
         - latency_ms
         - instructions
@@ -1453,25 +1462,39 @@ components:
         - meta
       type: object
     AIUsageTokens:
+      description: Tokens of a call with the company's own key; every field is null
+        for Messora AI.
       properties:
         cache_write_1h_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         cache_write_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         cached_input_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         input_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         output_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         reasoning_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
       required:
         - input_tokens
         - cached_input_tokens
@@ -1481,27 +1504,44 @@ components:
         - reasoning_tokens
       type: object
     AIUsageTotals:
+      description: Tokens and cost are those of requests with the company's own keys;
+        they are null when every request went to Messora AI, which is paid with AI
+        credits.
       properties:
         avg_latency_ms:
           type: number
         cache_write_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         cached_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         cost:
           description: USD (requests priced in another currency are left out).
-          type: string
+          type:
+            - string
+            - "null"
+        credits:
+          description: AI credits charged for Messora AI.
+          format: double
+          type: number
         failed:
           format: int64
           type: integer
         input_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         output_tokens:
           format: int64
-          type: integer
+          type:
+            - integer
+            - "null"
         replies:
           description: Successful reply and suggestion requests.
           format: int64
@@ -1518,6 +1558,7 @@ components:
         - cached_tokens
         - cache_write_tokens
         - cost
+        - credits
         - avg_latency_ms
       type: object
     AcceptAIDraftRequest:
@@ -1756,11 +1797,18 @@ components:
               format: double
               type: number
             input_tokens:
+              description: 'Always null: the assistant is paid with AI credits (Messora
+                AI).'
               format: int64
-              type: integer
+              type:
+                - integer
+                - "null"
             output_tokens:
+              description: Always null.
               format: int64
-              type: integer
+              type:
+                - integer
+                - "null"
             steps:
               type: integer
             tool_calls:
@@ -3105,16 +3153,27 @@ components:
             the same rows as the campaign group of GET /ai/usage/summary. Empty without
             AI usage.'
           items:
+            description: Tokens and cost are those of requests with the company's
+              own keys; they are null when every request went to Messora AI, which
+              counts under USD with its AI credits.
             properties:
               cached_tokens:
                 format: int64
-                type: integer
+                type:
+                  - integer
+                  - "null"
               conversations:
                 description: Conversations with AI requests for the campaign.
                 format: int64
                 type: integer
               cost:
-                type: string
+                type:
+                  - string
+                  - "null"
+              credits:
+                description: AI credits charged for Messora AI.
+                format: double
+                type: number
               currency:
                 description: USD; requests without a price count under USD with no
                   cost.
@@ -3124,10 +3183,14 @@ components:
                 type: integer
               input_tokens:
                 format: int64
-                type: integer
+                type:
+                  - integer
+                  - "null"
               output_tokens:
                 format: int64
-                type: integer
+                type:
+                  - integer
+                  - "null"
               requests:
                 format: int64
                 type: integer
@@ -3140,6 +3203,7 @@ components:
               - output_tokens
               - cached_tokens
               - conversations
+              - credits
             type: object
           type: array
         classes:
@@ -3283,8 +3347,9 @@ components:
             type: object
           type: array
         total_cost:
-          description: Meta estimate + AI cost (the campaign's operating cost) when
-            they share a currency.
+          description: Meta estimate + AI cost of the company's own keys (the campaign's
+            operating cost) when they share a currency. Messora AI is paid with AI
+            credits and not part of it.
           type:
             - string
             - "null"

@@ -86,6 +86,9 @@ const analytics = {
         aiHint: 'AI requests attributed to the campaign (replies to it within the attribution window).',
         aiUsage:
             '{requests} AI requests · {tokens} tokens · {conversations} conversations',
+        aiUsageCredits:
+            '{requests} AI requests · {conversations} conversations',
+        credits: '{credits} AI credits',
         total: 'Operating cost (Meta + AI)',
         estimate: 'Per-message estimate',
         estimateHint:

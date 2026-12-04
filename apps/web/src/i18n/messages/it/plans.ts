@@ -322,6 +322,11 @@ const plans: Messages['plans'] = {
             saved: 'Chiave salvata.',
             empty: 'Ancora nessuna chiave.',
             lastCheck: 'Ultima verifica {date}',
+            kindsHint:
+                'DeepSeek non è disponibile qui: solo un’azienda può collegare una propria chiave DeepSeek.',
+            refusedTitle: 'Le chiavi DeepSeek non possono servire Messora AI',
+            refusedHint:
+                '{name}: secondo l’elenco pubblicato dei sub-responsabili, i dati delle aziende arrivano a DeepSeek solo con una loro chiave. Questa chiave non viene mai usata. La rimuova e scelga un’altra chiave predefinita se lo era.',
             creditsTitle: 'Crediti IA e modello predefinito',
             creditsHint:
                 'Crediti addebitati per chiamata = costo secondo il listino della piattaforma (USD) × ricarico ÷ USD per credito, arrotondato per eccesso a 0,001 crediti. Un modello senza prezzo costa l’importo fisso per ogni chiamata riuscita.',

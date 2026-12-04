@@ -2,7 +2,7 @@
 title: "Auftragsverarbeitungsvertrag"
 description: "Wie Messora Kundendaten als Auftragsverarbeiter verarbeitet: Weisungen, Sicherheitsmaßnahmen, Unterauftragsverarbeiter und Meldungen nach KVKK und DSGVO."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 Dieser Auftragsverarbeitungsvertrag (der „**AVV**“) ist Bestandteil der [Nutzungsbedingungen und des Dienstleistungsvertrags](/de/legal/terms) von {{marka}} (der „**Hauptvertrag**“) und tritt mit der Annahme des Hauptvertrags in Kraft. Der AVV regelt die Pflichten der Parteien nach Artikel 12/2 des türkischen Gesetzes Nr. 6698 zum Schutz personenbezogener Daten („**KVKK**“) und, soweit anwendbar, nach Artikel 28 der Datenschutz-Grundverordnung (EU) 2016/679 („**DSGVO**“).
@@ -56,7 +56,7 @@ Unterliegt der Kunde der Pflicht zur Registrierung im VERBİS (Informationssyste
 
 ### 6.1. Weisungen
 
-{{marka}} verarbeitet personenbezogene Kundendaten nur auf dokumentierte Weisung des Kunden. Der Hauptvertrag, der AVV, die Einstellungen und Aktionen des Kunden im Panel (zum Beispiel Starten einer Kampagne, Einrichten einer Automatisierung, Auswahl eines KI-Anbieters, Löschen und Exportieren von Daten) sowie Aufrufe über die API gelten als Weisungen des Kunden. Ist {{marka}} der Auffassung, dass eine Weisung gegen die Rechtsvorschriften verstößt, informiert {{marka}} den Kunden unverzüglich. Ist {{marka}} gesetzlich zu einer Verarbeitung verpflichtet, teilt {{marka}} dem Kunden diese Verpflichtung vor der Verarbeitung mit, sofern das Gesetz dies nicht verbietet.
+{{marka}} verarbeitet personenbezogene Kundendaten nur auf dokumentierte Weisung des Kunden. Der Hauptvertrag, der AVV, die Einstellungen und Aktionen des Kunden im Panel (zum Beispiel Starten einer Kampagne, Einrichten einer Automatisierung, Aktivieren der Funktionen der künstlichen Intelligenz, Verbinden eines eigenen KI-Anbieterschlüssels, Löschen und Exportieren von Daten) sowie Aufrufe über die API gelten als Weisungen des Kunden. Ist {{marka}} der Auffassung, dass eine Weisung gegen die Rechtsvorschriften verstößt, informiert {{marka}} den Kunden unverzüglich. Ist {{marka}} gesetzlich zu einer Verarbeitung verpflichtet, teilt {{marka}} dem Kunden diese Verpflichtung vor der Verarbeitung mit, sofern das Gesetz dies nicht verbietet.
 
 ### 6.2. Vertraulichkeit
 
@@ -124,7 +124,7 @@ Unter Berücksichtigung von KVKK Art. 12 und des Leitfadens zur Sicherheit perso
 
 8.4. {{marka}} schließt mit Unterauftragsverarbeitern schriftliche Verträge mit Datenschutzpflichten, die keinen geringeren Schutz bieten als die in diesem AVV, und haftet dem Kunden für das Handeln seiner Unterauftragsverarbeiter.
 
-8.5. **Anbieter künstlicher Intelligenz** (OpenAI, Anthropic, Google Gemini, DeepSeek) werden nur dann als Unterauftragsverarbeiter tätig, wenn der Kunde die Funktionen der künstlichen Intelligenz aktiviert und den betreffenden Anbieter auswählt, und nur für diese Nutzung. Verwendet der Kunde seinen eigenen Anbieterschlüssel (Enterprise-Tarif), besteht das Vertragsverhältnis mit dem betreffenden Anbieter zwischen dem Kunden und dem Anbieter, und der Anbieter gilt nicht als Unterauftragsverarbeiter von {{marka}}.
+8.5. **Anbieter künstlicher Intelligenz** (OpenAI, Anthropic, Google Gemini) werden nur dann als Unterauftragsverarbeiter tätig, wenn der Kunde die Funktionen der künstlichen Intelligenz aktiviert und {{marka}} AI nutzt, und nur für diese Nutzung; den von {{marka}} AI verwendeten Anbieter bestimmt {{marka}} aus der veröffentlichten Liste der [Unterauftragsverarbeiter](/de/legal/subprocessors). Verwendet der Kunde seinen eigenen Anbieterschlüssel (Enterprise-Tarif), besteht das Vertragsverhältnis mit dem betreffenden Anbieter zwischen dem Kunden und dem Anbieter, und der Anbieter gilt nicht als Unterauftragsverarbeiter von {{marka}}. DeepSeek wird nur verwendet, wenn der Kunde seinen eigenen DeepSeek-Schlüssel verbindet.
 
 ## 9. Stellung von Meta
 
@@ -140,7 +140,7 @@ Unter Berücksichtigung von KVKK Art. 12 und des Leitfadens zur Sicherheit perso
 
 10.3. Für Übermittlungen, die der DSGVO unterliegen, werden die durch den Beschluss 2021/914 der Europäischen Kommission angenommenen Standardvertragsklauseln (SCC) oder die einschlägigen Angemessenheitsbeschlüsse zugrunde gelegt.
 
-10.4. Die Auswahl von Anbietern wie DeepSeek, deren Server sich in Ländern ohne Angemessenheitsbeschluss befinden können, in denen das Erreichen eines angemessenen Schutzniveaus durch Standardverträge gesondert zu prüfen ist, bleibt der Prüfung und Verantwortung des Kunden überlassen. Der Kunde sollte die Übermittlungsvoraussetzungen prüfen, bevor er solche Anbieter für Unterhaltungen mit personenbezogenen Daten verwendet.
+10.4. DeepSeek wird nicht für {{marka}} AI verwendet, sondern nur, wenn der Kunde seinen eigenen DeepSeek-Schlüssel verbindet. Die Anbindung, mit eigenem Schlüssel, von Anbietern wie DeepSeek, deren Server sich in Ländern ohne Angemessenheitsbeschluss befinden können, in denen das Erreichen eines angemessenen Schutzniveaus durch Standardverträge gesondert zu prüfen ist, bleibt der Prüfung und Verantwortung des Kunden überlassen. Der Kunde sollte die Übermittlungsvoraussetzungen prüfen, bevor er solche Anbieter für Unterhaltungen mit personenbezogenen Daten verwendet.
 
 ## 11. Unterstützung bei Anträgen betroffener Personen
 
