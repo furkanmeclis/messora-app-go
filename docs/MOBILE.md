@@ -499,8 +499,9 @@ push to apps/mobile/** on `mobile` (preview) or `main` (production)
 |---|---|---|
 | `EXPO_TOKEN` | GitHub repository secret | Set. Robot `messora-ci`, Developer role in `messora`. Without it every release step skips. |
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | EAS file variable (`preview`, `production`) | Set. Play service account with release permissions. `eas.json` uses `serviceAccountKeyPath: "$GOOGLE_SERVICE_ACCOUNT_KEY"`, and CI pulls it with `eas env:pull`. Its visibility must be **Sensitive**, not Secret: Secret values cannot be read outside EAS servers. |
-| `PLAY_FIRST_RELEASE_DONE` | GitHub repository variable | Not set yet. Set it to `true` after the first AAB has been uploaded by hand. |
-| `IOS_RELEASES_ENABLED` | GitHub repository variable | Not set yet. Set it to `true` once Apple approves the account (see below). |
+| `PLAY_FIRST_RELEASE_DONE` | GitHub repository variable | `true` (the first AAB was uploaded by hand). |
+| `IOS_RELEASES_ENABLED` | GitHub repository variable | `true` since the first TestFlight build (4 December 2026). |
+| APNs key | Expo credentials of `tech.messora.app` | Set. One key serves every app of the Apple team; revoking it stops push for all of them. |
 | `EXPO_TOKEN` | Xcode Cloud environment secret | Required for iOS OTA updates. `ci_post_xcodebuild.sh` uses it to upload each binary and record its fingerprint, and `ci_post_clone.sh` uses it to stop builds that are not needed. Without it, every iOS release is a native build. |
 | `IOS_BINARY_FINGERPRINTS` | EAS variable (`preview`, `production`), plaintext | Written by Xcode Cloud; do not edit by hand. To force the next push to build natively, delete the fingerprint from the list. |
 | `FORCE_NATIVE_BUILD` | Xcode Cloud workflow environment | Optional. Set it to `1` to archive even when the fingerprint is already listed. |
@@ -518,10 +519,27 @@ is done by hand:
    production build is submitted to the internal track as a draft. Promote it in
    the Play Console.
 
-### iOS: Xcode Cloud (Apple approval pending)
+### iOS: first build from a Mac, then Xcode Cloud
 
-Until approval, `IOS_RELEASES_ENABLED` stays unset: the iOS steps skip with a reason
-and never fail. The scripts are committed already:
+The first TestFlight build (0.1.0, build 1) was made on a Mac, because Xcode Cloud
+needs its GitHub connection first. JS changes reach it as OTA updates. Until the
+Xcode Cloud workflows exist, a commit that changes the iOS fingerprint needs a build
+the same way, from a clean checkout of `main`:
+
+1. `npm ci`, then note the hash of `npx expo-updates fingerprint:generate --platform ios`
+   (before prebuild; CI computes the same one).
+2. `npx expo prebuild --platform ios --no-install`, set
+   `EXUpdatesRequestHeaders:expo-channel-name` to `production` in `Expo.plist` as
+   `ci_post_clone.sh` does, `git checkout -- ios/ci_scripts`, `cd ios && pod install`.
+3. `xcodebuild archive` (workspace and scheme `Messora`, Release,
+   `generic/platform=iOS`) with `DEVELOPMENT_TEAM`, a higher `CURRENT_PROJECT_VERSION`,
+   `-allowProvisioningUpdates` and the App Store Connect API key
+   (`-authenticationKeyPath/ID/IssuerID`).
+4. `xcodebuild -exportArchive` with method `app-store-connect` and destination `upload`.
+5. Check that the `fingerprint` file inside the archived app holds the hash of step 1,
+   then record it: `. ios/ci_scripts/ios-binaries.sh; record_ios_binary production <hash>`.
+
+Xcode Cloud's scripts are committed already, but have not run there yet:
 
 > **Workflow root.** The app moved from `mobile/` to `apps/mobile/` (repository
 > layout, README). Xcode Cloud looks for `ci_scripts/` next to the workspace it
@@ -572,9 +590,9 @@ keep JS-only pushes from making a new binary:
 Only `ios/ci_scripts/` is committed. The rest of `apps/mobile/ios` is generated and ignored,
 so the fingerprint still treats the project as managed.
 
-Once Apple approves the account:
+To set up Xcode Cloud:
 
-1. In App Store Connect, create the app with bundle ID `tech.messora.app` (the SKU is up to you).
+1. The app record for bundle ID `tech.messora.app` exists in App Store Connect.
 2. On a Mac, run `cd apps/mobile && npx expo prebuild --platform ios` and open
    `ios/Messora.xcworkspace` in Xcode. Under **Product → Xcode Cloud → Create Workflow**,
    connect the GitHub repository.
@@ -587,7 +605,7 @@ Once Apple approves the account:
 4. In each workflow's environment, add the secret `EXPO_TOKEN` (the same robot token)
    and select the latest stable Xcode and macOS. The robot must be allowed to write
    EAS environment variables. If `› recording failed` shows in the log, raise its role.
-5. Set the GitHub variable `IOS_RELEASES_ENABLED=true`.
+5. The GitHub variable `IOS_RELEASES_ENABLED` is already `true`.
 6. On the first TestFlight build, open **Settings → About** and check that the runtime
    matches the iOS fingerprint printed by the Xcode Cloud log (`› iOS fingerprint …`).
 
