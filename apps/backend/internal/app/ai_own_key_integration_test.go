@@ -467,7 +467,7 @@ func TestDeepSeekIsNoPlatformKey(t *testing.T) {
 
 	// A key and a choice stored before the rule.
 	old := uuid.NewString()
-	if _, err := h.pool.Exec(h.ctx(), `INSERT INTO platform_ai_providers (id, kind, name, api_key_enc, status) VALUES ($1, 'deepseek', 'Old key', '\x00', 'ok')`, old); err != nil {
+	if _, err := h.owner.Exec(h.ctx(), `INSERT INTO platform_ai_providers (id, kind, name, api_key_enc, status) VALUES ($1, 'deepseek', 'Old key', '\x00', 'ok')`, old); err != nil {
 		t.Fatal(err)
 	}
 	patch := func(path string, body map[string]any) resp {
@@ -484,7 +484,7 @@ func TestDeepSeekIsNoPlatformKey(t *testing.T) {
 	if available() != true {
 		t.Fatal("the allowed default must work")
 	}
-	if _, err := h.pool.Exec(h.ctx(), `UPDATE platform_settings SET value = jsonb_build_object('default_provider_id', $1::text, 'default_model', 'deepseek-chat',
+	if _, err := h.owner.Exec(h.ctx(), `UPDATE platform_settings SET value = jsonb_build_object('default_provider_id', $1::text, 'default_model', 'deepseek-chat',
 		'assistant_provider_id', $1::text, 'assistant_model', 'deepseek-chat') WHERE key = 'ai_platform'`, old); err != nil {
 		t.Fatal(err)
 	}
