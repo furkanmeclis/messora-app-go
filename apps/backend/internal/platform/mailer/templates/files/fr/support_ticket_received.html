@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Votre demande est parvenue à notre équipe de support. {{if .D.ResponseHours}}Nous visons une réponse sous <strong>{{.D.ResponseHours}} heures</strong>.{{else}}Nous répondrons dès que possible.{{end}}</p>
+{{template "rows" (rows "Numéro de demande" (mono .D.TicketNumber) "Objet" .D.Subject "Catégorie" .D.Category "Priorité" (index (dict "low" "Basse" "normal" "Normale" "high" "Haute") .D.Priority))}}
+<p {{ui "p"}}>Suivez les réponses et le statut de la demande dans le panneau, ou envoyez des précisions et des captures d’écran.</p>
+{{template "button" (dict "URL" .D.TicketURL "Label" "Voir la demande")}}
+<p {{ui "small"}}>Nous vous enverrons un e-mail lorsque nous répondrons.</p>
+{{end}}

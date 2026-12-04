@@ -35,7 +35,7 @@ export const localeNames: Record<Locale, string> = {
 
 /**
  * Content the workspace or the platform writes itself (plan names, consent
- * messages, AI and support texts) exists in Turkish and English: the other
+ * messages, AI texts) exists in Turkish and English: the other
  * languages read the English one.
  */
 export function contentLocale(l: Locale): 'tr' | 'en' {

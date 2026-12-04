@@ -2177,6 +2177,15 @@ type Tenant struct {
 	Industry           *string
 }
 
+type TenantActivityDaily struct {
+	TenantID  uuid.UUID
+	Day       pgtype.Date
+	Inbound   int64
+	Outbound  int64
+	Failed    int64
+	UpdatedAt time.Time
+}
+
 type TenantAttribution struct {
 	TenantID      uuid.UUID
 	FtSource      *string

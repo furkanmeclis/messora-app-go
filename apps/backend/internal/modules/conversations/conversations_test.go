@@ -159,6 +159,20 @@ func TestReplyInput(t *testing.T) {
 	if err != nil || in.Type != "text" || in.Text == nil || in.Text.Body != "Merhaba" || !in.Text.PreviewURL {
 		t.Fatalf("text: %+v %v", in, err)
 	}
+	// Without a choice, only links that may be read get WhatsApp's preview.
+	for body, want := range map[string]bool{
+		"Merhaba":                                     false,
+		"https://shop.example.com/deri-canta":         true,
+		"https://b.example.com/f?X-Amz-Signature=abc": false,
+	} {
+		in, _, err := replyInput(api.ReplyRequest{Type: "text", Text: &struct {
+			Body       string `json:"body"`
+			PreviewUrl *bool  `json:"preview_url,omitempty"`
+		}{Body: body}})
+		if err != nil || in.Text.PreviewURL != want {
+			t.Errorf("%q: preview %v, want %v (%v)", body, in.Text.PreviewURL, want, err)
+		}
+	}
 	comps := []map[string]any{{"type": "body", "parameters": []any{map[string]any{"type": "text", "text": "42"}}}}
 	in, params, err := replyInput(api.ReplyRequest{Type: "template", Template: &struct {
 		Components *[]map[string]any   `json:"components,omitempty"`

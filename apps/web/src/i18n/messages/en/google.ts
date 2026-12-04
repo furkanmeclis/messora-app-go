@@ -50,6 +50,14 @@ const google = {
         duration: 'Average session',
         perDay: '{metric} per day',
         zone: 'Days in the {zone} time zone.',
+        today: 'Today’s figures are incomplete; Google fills them in during the day.',
+        thresholded:
+            'Google hides rows about very few people, so the lists can be shorter than the totals.',
+        since: {
+            title: 'Analytics has been counting since {date}',
+            description:
+                'The connection works. Days with data so far: {count}. The comparison with the period before appears once enough days have passed.',
+        },
         sources: 'Sources',
         source: 'Source / medium',
         campaigns: 'Campaigns',
@@ -63,9 +71,10 @@ const google = {
         count: 'Count',
         keyEvent: 'Key event',
         empty: {
-            title: 'No visits recorded in this period',
+            title: 'The connection works, but there is no data for this period',
             description:
-                'The connection works, but Analytics has no data yet. Visitors are counted once the website loads the tag and they accept analytics cookies; the first figures appear here after a few hours, those of the last 30 minutes right away.',
+                'Visits are counted once the website loads the tag and the visitor accepts analytics cookies. Google adds them to the reports after a few hours, for a new property after a day or two; the last 30 minutes appear above right away.',
+            live: 'There are visitors on the website now. Google adds them to the reports after a few hours, for a new property after a day or two.',
         },
         live: {
             title: 'Right now',
@@ -340,7 +349,11 @@ const google = {
         testOk: 'Connected: {detail}',
         testFailed: 'Not connected',
         unsaved: 'Save first; the test uses the saved values.',
-        ready: 'Set up',
+        ready: 'Set up, not tested',
+        verified: 'Connection works',
+        broken: 'Connection error',
+        checkedAt: 'Last answer: {time}',
+        answered: 'Google answered.',
         notReady: 'Incomplete',
     },
 };

@@ -9824,6 +9824,7 @@ export interface components {
             };
             text?: {
                 body: string;
+                /** @description Whether WhatsApp shows the customer a preview of the first link. Default true for a public link, false for a signed one. */
                 preview_url?: boolean;
             };
             /** @enum {string} */

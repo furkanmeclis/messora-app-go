@@ -239,6 +239,10 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(queue.TypeTenantActivity, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := svc.platform.CountActivity(ctx, sysPool)
+		return err
+	})
 	mux.HandleFunc(billing.TypeFXFetch, func(ctx context.Context, _ *asynq.Task) error {
 		applied, err := svc.billing.FetchFX(ctx)
 		if err != nil {

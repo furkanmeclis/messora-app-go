@@ -249,84 +249,92 @@ export function Metrics<K extends string>({
     const t = useT();
     const pct = usePercent();
     return (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {items.map((m) => {
-                const c = change(m.now, m.before);
-                const good =
-                    c === null || c === 0 ? null : c > 0 !== !!m.lowerIsBetter;
-                const can = selectable.includes(m.id);
-                const on = can && selected === m.id;
-                const body = (
-                    <>
-                        <span
-                            className="text-xs font-medium text-muted-foreground"
-                            title={m.info}
-                        >
-                            {m.label}
-                        </span>
-                        <span className="flex flex-wrap items-baseline gap-x-2">
+        <div className="@container">
+            <div className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+                {items.map((m) => {
+                    const c = change(m.now, m.before);
+                    const good =
+                        c === null || c === 0
+                            ? null
+                            : c > 0 !== !!m.lowerIsBetter;
+                    const can = selectable.includes(m.id);
+                    const on = can && selected === m.id;
+                    const body = (
+                        <>
                             <span
-                                className="text-2xl font-semibold tabular-nums"
-                                data-testid="value"
+                                className="text-xs font-medium text-muted-foreground"
+                                title={m.info}
                             >
-                                {m.value}
+                                {m.label}
                             </span>
-                            {c !== null && Math.abs(c) >= 0.001 && (
+                            <span className="flex flex-wrap items-baseline gap-x-2">
                                 <span
-                                    className={cn(
-                                        'text-xs font-medium tabular-nums',
-                                        good
-                                            ? 'text-success'
-                                            : 'text-destructive',
-                                    )}
+                                    className="text-2xl font-semibold tabular-nums"
+                                    data-testid="value"
                                 >
-                                    <span aria-hidden>{c > 0 ? '▲' : '▼'}</span>{' '}
-                                    {pct(Math.abs(c))}
+                                    {m.value}
+                                </span>
+                                {c !== null && Math.abs(c) >= 0.001 && (
+                                    <span
+                                        className={cn(
+                                            'text-xs font-medium tabular-nums',
+                                            good
+                                                ? 'text-success'
+                                                : 'text-destructive',
+                                        )}
+                                    >
+                                        <span aria-hidden>
+                                            {c > 0 ? '▲' : '▼'}
+                                        </span>{' '}
+                                        {pct(Math.abs(c))}
+                                    </span>
+                                )}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                                {m.before > 0
+                                    ? t('google.common.before', {
+                                          value: m.beforeText,
+                                          count: days,
+                                      })
+                                    : t('google.common.noBefore', {
+                                          count: days,
+                                      })}
+                            </span>
+                            {(m.note ?? m.info) && (
+                                <span className="text-xs text-muted-foreground">
+                                    {m.note ?? m.info}
                                 </span>
                             )}
-                        </span>
-                        <span className="text-xs text-muted-foreground">
-                            {m.before > 0
-                                ? t('google.common.before', {
-                                      value: m.beforeText,
-                                      count: days,
-                                  })
-                                : t('google.common.noBefore', { count: days })}
-                        </span>
-                        {(m.note ?? m.info) && (
-                            <span className="text-xs text-muted-foreground">
-                                {m.note ?? m.info}
-                            </span>
-                        )}
-                    </>
-                );
-                const cls =
-                    'flex flex-col gap-1 rounded-xl bg-card p-4 text-left ring-1 ring-foreground/10';
-                return can ? (
-                    <button
-                        key={m.id}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => onSelect(m.id)}
-                        className={cn(
-                            cls,
-                            'transition-shadow outline-none hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50',
-                            on && 'ring-2 ring-primary hover:ring-primary',
-                        )}
-                        data-testid={`metric-${m.id}`}
-                    >
-                        {body}
-                    </button>
-                ) : (
-                    <div
-                        key={m.id}
-                        className={cls}
-                        data-testid={`metric-${m.id}`}
-                    >
-                        {body}
-                    </div>
-                );
-            })}
+                        </>
+                    );
+                    const cls =
+                        'flex flex-col gap-1 rounded-xl bg-card p-4 text-left ring-1 ring-foreground/10';
+                    return can ? (
+                        <button
+                            key={m.id}
+                            type="button"
+                            aria-pressed={on}
+                            onClick={() => onSelect(m.id)}
+                            className={cn(
+                                cls,
+                                'transition-shadow outline-none hover:ring-primary/40 focus-visible:ring-3 focus-visible:ring-ring/50',
+                                on && 'ring-2 ring-primary hover:ring-primary',
+                            )}
+                            data-testid={`metric-${m.id}`}
+                        >
+                            {body}
+                        </button>
+                    ) : (
+                        <div
+                            key={m.id}
+                            className={cls}
+                            data-testid={`metric-${m.id}`}
+                        >
+                            {body}
+                        </div>
+                    );
+                })}
+            </div>
         </div>
     );
 }

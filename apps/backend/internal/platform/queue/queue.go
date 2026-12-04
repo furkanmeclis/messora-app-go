@@ -120,6 +120,8 @@ var policies = map[string]Policy{
 	// The Google index status (every minute; a run is claimed in its row,
 	// and the next minute goes on): a lost run waits for its claim to age.
 	TypeGoogleIndexTick: {Bulk, 1},
+	// The companies' messages per day: the next run counts the same days.
+	TypeTenantActivity: {Bulk, 1},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

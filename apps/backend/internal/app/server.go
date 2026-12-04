@@ -740,6 +740,11 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	catalog := publicRoute("plans", srv.ListPublicPlans, ratelimit.New(rdb, "messora:rl"), log)
 	r.Method(http.MethodGet, PublicPlansPath, catalog)
 	r.Method(http.MethodHead, PublicPlansPath, catalog)
+	// The company details for the website's legal texts and footer: public
+	// like the catalogue, an allowlist of the seller setting.
+	company := publicRoute("company", srv.GetPublicCompany, ratelimit.New(rdb, "messora:rl"), log)
+	r.Method(http.MethodGet, PublicCompanyPath, company)
+	r.Method(http.MethodHead, PublicCompanyPath, company)
 	// The service status (status.<base>, the login page's banner): public
 	// like the catalogue, coarse states only (docs/OPERATIONS.md).
 	// The provider programme's application form (the website's server
@@ -889,6 +894,10 @@ func docsURL(h tenant.Hosts) string {
 // PublicPlansPath is the public plan catalogue (operation listPublicPlans,
 // x-messora-public; the spec's x-rate-limit states publicPerMinute).
 const PublicPlansPath = "/api/v1/plans"
+
+// PublicCompanyPath is the company behind Messora, for the website
+// (operation getPublicCompany, x-messora-public).
+const PublicCompanyPath = "/api/v1/company"
 
 // publicPerMinute bounds one client address on each public route.
 const publicPerMinute = 60

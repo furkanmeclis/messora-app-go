@@ -412,6 +412,23 @@ ilk/son görülme, sürüm, son örnek; çözüldü / yok sayıldı / yeniden a�
 Yeni grup ya da çözülmüşken tekrar görülen grup `error_new` uyarısı üretir.
 30 gündür görülmeyen gruplar silinir.
 
+### The admin panel's first page and a company's page
+
+- **Overview** (`GET /platform/overview`): what waits for the team, by urgency
+  (failed card payments, tickets past their deadline, open errors, late
+  payments, data requests, transfers, invoices, trials ending…), each row
+  with its list; the last 30 days against the 30 before (money received,
+  messages, new companies, companies with messages); the system's state; the
+  latest events. Messages come from `tenant_activity_daily`, which the worker
+  fills every 15 minutes: after an upgrade to this version they appear with
+  its first run.
+- **A company** (`/tenants/<id>`, sections in `?tab=`): what stands out, its
+  messages and limits, WhatsApp accounts and numbers, members, plan and
+  billing, tickets, support sessions, data requests, settings, audit log.
+  `GET /platform/tenants/{id}/insight` answers counts and states only: no
+  message, no customer of the company, of a webhook only the host. To see
+  more, open a support session (recorded in the company's audit log).
+
 ## 5. Troubleshooting
 
 | Symptom | Cause and fix |

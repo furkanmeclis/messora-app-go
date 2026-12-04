@@ -36,8 +36,10 @@ export function SubscriptionBadge({
         <Badge
             variant="outline"
             className={cn(
-                status === 'trial' &&
+                (status === 'trial' || status === 'past_due') &&
                     'border-warning/40 bg-warning/10 text-warning',
+                status === 'read_only' &&
+                    'border-destructive/40 bg-destructive/10 text-destructive',
             )}
         >
             {t(`platform.tenants.subscription.${status}`)}

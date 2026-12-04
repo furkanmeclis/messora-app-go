@@ -6169,6 +6169,54 @@ paths:
               example: {"error": {"code": "RATE_LIMITED", "message": "Too many requests", "details": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
         default: { $ref: "#/components/responses/Error" }
 
+  /company:
+    get:
+      operationId: getPublicCompany
+      tags: [catalog]
+      summary: Company details of Messora
+      description: >-
+        The company behind Messora as the platform admin entered it, for the
+        website's legal texts, footer and contact page. Only the fields below
+        are ever served: no e-mail address, bank account or invoice text. A
+        field that is not set is `null`, and so is a tax number of 11 digits
+        (a sole trader's personal identity number). No authentication is
+        needed and any host answers (`Access-Control-Allow-Origin: *`).
+
+
+        Responses may be cached for one minute; send `If-None-Match` with the
+        last `ETag` to get `304 Not Modified`.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      # Read by the marketing site; integrations have no use for it.
+      x-messora-unlisted: true
+      x-rate-limit: { limit: 60, window: 1m, per: client address }
+      responses:
+        "200":
+          description: The company details
+          headers:
+            ETag:
+              description: Identifies this version of the details.
+              schema: { type: string, example: '"3f9a1c2b7d4e5f60a1b2c3d4"' }
+            Cache-Control:
+              description: "`public, max-age=60`"
+              schema: { type: string }
+            Access-Control-Allow-Origin:
+              description: "`*`: any website may read it."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicCompanyResponse" }
+        "304":
+          description: Not modified since the `ETag`.
+        "429":
+          description: Too many requests from this client address (60 per minute). Wait `Retry-After` seconds.
+          headers:
+            Retry-After: { $ref: "#/components/headers/Retry-After" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
   /status:
     get:
       operationId: getPublicStatus
@@ -6825,7 +6873,7 @@ paths:
     get:
       operationId: getPlatformOverview
       tags: [platform]
-      summary: Platform counters
+      summary: What needs attention, how the business moves and what happened last
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -6919,6 +6967,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformTenantDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/insight:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    get:
+      operationId: getPlatformTenantInsight
+      tags: [platform]
+      summary: A company's activity, numbers, people and integrations
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Insight
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantInsightResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/suspend:
@@ -17631,7 +17695,9 @@ components:
           required: [body]
           properties:
             body: { type: string, minLength: 1, maxLength: 4096 }
-            preview_url: { type: boolean }
+            preview_url:
+              type: boolean
+              description: Whether WhatsApp shows the customer a preview of the first link. Default true for a public link, false for a signed one.
         template:
           type: object
           additionalProperties: false
@@ -20296,7 +20362,7 @@ components:
 
     PlatformOverview:
       type: object
-      required: [tenants, active_tenants, suspended_tenants, trial_tenants, users, signups_7d, active_support_sessions]
+      required: [tenants, active_tenants, suspended_tenants, trial_tenants, users, signups_7d, active_support_sessions, days, attention, metrics, series, recent]
       properties:
         tenants: { type: integer, format: int64 }
         active_tenants: { type: integer, format: int64 }
@@ -20305,6 +20371,182 @@ components:
         users: { type: integer, format: int64 }
         signups_7d: { type: integer, format: int64 }
         active_support_sessions: { type: integer, format: int64 }
+        days: { type: integer, description: "Length of the period the metrics and the series cover, today included." }
+        attention:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformAttention" }
+          description: What waits for the platform's team, the most urgent first; only what there is.
+        metrics: { $ref: "#/components/schemas/PlatformOverviewMetrics" }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformOverviewDay" }
+          description: One entry per day (Europe/Istanbul), the oldest first.
+        recent: { type: array, items: { $ref: "#/components/schemas/PlatformRecentEvent" }, description: "The latest events, the newest first." }
+    PlatformAttention:
+      type: object
+      required: [kind, level, count]
+      properties:
+        kind:
+          type: string
+          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback]
+        level: { type: string, enum: [critical, warning, info] }
+        count: { type: integer, format: int64 }
+        amount: { type: string, description: "The money it is about, in TRY (payments)." }
+        at: { type: string, format: date-time, description: "When the first one is due (trials, data requests) or the last one was seen (errors)." }
+    PlatformMetric:
+      type: object
+      required: [value, previous]
+      properties:
+        value: { type: integer, format: int64 }
+        previous: { type: integer, format: int64, description: The same number of days before. }
+    PlatformOverviewMetrics:
+      type: object
+      required: [signups, revenue, previous_revenue, messages, failed_messages, companies_with_messages]
+      properties:
+        signups: { $ref: "#/components/schemas/PlatformMetric" }
+        revenue: { type: string, description: "Money received by card and transfer, in TRY." }
+        previous_revenue: { type: string }
+        messages: { $ref: "#/components/schemas/PlatformMetric" }
+        failed_messages: { $ref: "#/components/schemas/PlatformMetric" }
+        companies_with_messages: { $ref: "#/components/schemas/PlatformMetric" }
+    PlatformOverviewDay:
+      type: object
+      required: [date, signups, revenue, inbound, outbound, failed]
+      properties:
+        date: { type: string, format: date }
+        signups: { type: integer, format: int64 }
+        revenue: { type: string }
+        inbound: { type: integer, format: int64 }
+        outbound: { type: integer, format: int64 }
+        failed: { type: integer, format: int64 }
+    PlatformRecentEvent:
+      type: object
+      required: [kind, at, title, ref_id]
+      properties:
+        kind: { type: string, enum: [company_created, payment, card_failed, ticket, plan_request, data_request, provider_application, number_connected] }
+        at: { type: string, format: date-time }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        title: { type: string, description: "The ticket's subject, the plan asked for, the applicant, the payment's source…; may be empty." }
+        amount: { type: string, description: In TRY (payments). }
+        ref_id: { type: string, format: uuid, description: "The record (ticket, request, proforma, company)." }
+    PlatformActivityDay:
+      type: object
+      required: [date, inbound, outbound, failed]
+      properties:
+        date: { type: string, format: date }
+        inbound: { type: integer, format: int64 }
+        outbound: { type: integer, format: int64 }
+        failed: { type: integer, format: int64, description: Of the outbound ones. }
+    PlatformTenantPerson:
+      type: object
+      required: [id, name, email, role_key, role_name, status, two_factor, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        role_key: { type: string }
+        role_name: { type: string }
+        status: { type: string, enum: [active, disabled] }
+        two_factor: { type: boolean }
+        last_login_at: { type: string, format: date-time, description: In any company. }
+        last_seen_at: { type: string, format: date-time, description: "In this company, support sessions left out." }
+        created_at: { type: string, format: date-time }
+    PlatformTenantNumber:
+      type: object
+      required: [id, number, verified_name, quality, messaging_limit, meta_status, default, notification_only]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        verified_name: { type: string }
+        quality: { type: string, description: "Meta's rating: GREEN, YELLOW, RED or UNKNOWN." }
+        messaging_limit: { type: string, description: "Meta's tier, e.g. TIER_1K." }
+        meta_status: { type: string, description: "e.g. CONNECTED, RESTRICTED." }
+        default: { type: boolean }
+        notification_only: { type: boolean }
+        checked_at: { type: string, format: date-time }
+    PlatformTenantAccount:
+      type: object
+      required: [id, name, waba_id, status, connection_method, numbers]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        waba_id: { type: string }
+        status: { type: string, enum: [active, error, disabled] }
+        connection_method: { type: string, enum: [own_app, tech_provider] }
+        last_error: { type: string }
+        token_warning: { type: string }
+        token_expires_at: { type: string, format: date-time }
+        last_synced_at: { type: string, format: date-time }
+        numbers: { type: array, items: { $ref: "#/components/schemas/PlatformTenantNumber" } }
+    PlatformTenantWebhook:
+      type: object
+      required: [id, host, active]
+      properties:
+        id: { type: string, format: uuid }
+        host: { type: string, description: "Only the address's host; the rest may carry a secret." }
+        active: { type: boolean }
+        disabled_reason: { type: string }
+        failing_since: { type: string, format: date-time }
+        last_success_at: { type: string, format: date-time }
+        last_failure_at: { type: string, format: date-time }
+    PlatformTenantInsight:
+      type: object
+      required: [days, messages, failed_messages, series, failures, accounts, people, counts, webhooks, api_keys, mcp_connections, own_ai_keys]
+      description: How a company uses Messora, in counts and states. Never a message's text or one of its customers.
+      properties:
+        days: { type: integer, description: "Length of the period, today included." }
+        messages: { $ref: "#/components/schemas/PlatformMetric" }
+        failed_messages: { $ref: "#/components/schemas/PlatformMetric" }
+        last_message_on: { type: string, format: date, description: Missing when it never sent or received one (of those still counted). }
+        series: { type: array, items: { $ref: "#/components/schemas/PlatformActivityDay" } }
+        failures:
+          type: array
+          description: The most frequent reasons of failed messages in the last 7 days.
+          items:
+            type: object
+            required: [code, title, messages]
+            properties:
+              code: { type: string }
+              title: { type: string }
+              messages: { type: integer, format: int64 }
+        accounts: { type: array, items: { $ref: "#/components/schemas/PlatformTenantAccount" } }
+        people: { type: array, items: { $ref: "#/components/schemas/PlatformTenantPerson" } }
+        counts:
+          type: object
+          required: [open_conversations, campaigns, running_campaigns, automations, ai_requests, ai_failures]
+          properties:
+            open_conversations: { type: integer, format: int64 }
+            campaigns: { type: integer, format: int64, description: Created in the last 30 days. }
+            running_campaigns: { type: integer, format: int64 }
+            automations: { type: integer, format: int64, description: Active ones. }
+            ai_requests: { type: integer, format: int64, description: In the last 30 days. }
+            ai_failures: { type: integer, format: int64 }
+        webhooks: { type: array, items: { $ref: "#/components/schemas/PlatformTenantWebhook" } }
+        api_keys:
+          type: object
+          required: [active]
+          properties:
+            active: { type: integer, format: int64 }
+            last_used_at: { type: string, format: date-time }
+        mcp_connections:
+          type: object
+          required: [active]
+          properties:
+            active: { type: integer, format: int64 }
+            last_used_at: { type: string, format: date-time }
+        own_ai_keys: { type: integer, format: int64 }
+        acquisition:
+          type: object
+          required: [source, medium, campaign]
+          description: Where the company came from (first touch); missing when unknown.
+          properties:
+            source: { type: string }
+            medium: { type: string }
+            campaign: { type: string }
+    PlatformTenantInsightResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformTenantInsight" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     PlatformTenant:
       type: object
@@ -20775,6 +21017,31 @@ components:
         custom_pricing: { type: boolean, description: "Priced per offer; price_monthly is the starting price." }
         current: { type: boolean, description: The workspace is on this plan. }
         contact_tiers: { type: array, items: { $ref: "#/components/schemas/ContactTier" }, description: "Contact ranges; empty when the plan has none." }
+    PublicCompanyResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: "#/components/schemas/PublicCompany" } }
+      example:
+        data: { company_name: "Örnek Teknoloji A.Ş.", mersis_no: "0000000000000000", trade_registry_office: "İstanbul Ticaret Sicili Müdürlüğü", trade_registry_number: "000000-0",
+                tax_office: "Beşiktaş", tax_number: "0000000000", address: "Örnek Mah. Örnek Sok. No: 1", registered_city: "İstanbul", kep_address: null, phone: null,
+                data_controller_contact: null }
+    PublicCompany:
+      type: object
+      additionalProperties: false
+      description: The part of the seller setting the website shows (null = not set).
+      required: [company_name, mersis_no, trade_registry_office, trade_registry_number, tax_office, tax_number, address, registered_city, kep_address, phone, data_controller_contact]
+      properties:
+        company_name: { type: [string, "null"] }
+        mersis_no: { type: [string, "null"] }
+        trade_registry_office: { type: [string, "null"] }
+        trade_registry_number: { type: [string, "null"] }
+        tax_office: { type: [string, "null"] }
+        tax_number: { type: [string, "null"] }
+        address: { type: [string, "null"] }
+        registered_city: { type: [string, "null"] }
+        kep_address: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        data_controller_contact: { type: [string, "null"] }
     PublicPlanCatalog:
       type: object
       required: [data, updated_at]
@@ -21616,6 +21883,13 @@ components:
         phone: { type: string, maxLength: 40 }
         website: { type: string, maxLength: 200 }
         mersis_no: { type: string, maxLength: 40 }
+        # Optional; together with the identity above they are what the website
+        # shows (PublicCompany).
+        trade_registry_office: { type: string, maxLength: 120, description: "Trade registry office, e.g. İstanbul Ticaret Sicili Müdürlüğü." }
+        trade_registry_number: { type: string, maxLength: 40 }
+        registered_city: { type: string, maxLength: 80, description: City of the registered seat (its courts have jurisdiction in the legal texts). }
+        kep_address: { type: string, maxLength: 254, description: Registered electronic mail (KEP) address. }
+        data_controller_contact: { type: string, maxLength: 200, description: The data controller's contact person. }
         invoice_note: { type: string, maxLength: 500, description: "Shown on proformas, e.g. how the e-Fatura/e-Arşiv invoice is sent." }
         bank_accounts: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/BankAccount" } }
     AICreditPack:
@@ -22900,7 +23174,7 @@ components:
         source: { $ref: "#/components/schemas/PlatformGoogleSource" }
     PlatformGoogleSettings:
       type: object
-      required: [service_account, ga4_property_id, ga4_measurement_id, gtm_account_id, gtm_container_id, search_console_site, configured]
+      required: [service_account, ga4_property_id, ga4_measurement_id, gtm_account_id, gtm_container_id, search_console_site, configured, checks]
       properties:
         service_account:
           type: object
@@ -22919,6 +23193,10 @@ components:
           type: array
           items: { $ref: "#/components/schemas/PlatformGoogleService" }
           description: Services whose settings are complete (not a connection test).
+        checks:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformGoogleCheck" }
+          description: How each service answered last with the present settings (a test or a page's read); a service nobody asked yet is missing.
         updated_at: { type: string, format: date-time }
     UpdatePlatformGoogleSettingsRequest:
       type: object
@@ -22936,6 +23214,15 @@ components:
       required: [service]
       properties:
         service: { $ref: "#/components/schemas/PlatformGoogleService" }
+    PlatformGoogleCheck:
+      type: object
+      required: [service, ok, checked_at]
+      properties:
+        service: { $ref: "#/components/schemas/PlatformGoogleService" }
+        ok: { type: boolean }
+        checked_at: { type: string, format: date-time }
+        code: { type: string, description: "The error's code when the service refused." }
+        detail: { type: string, description: "What a test found, or the reason of the failure." }
     PlatformGoogleTest:
       type: object
       required: [service, ok, detail]
@@ -22990,12 +23277,13 @@ components:
         key_event: { type: boolean, description: Marked as a key event in Analytics. }
     PlatformGoogleAnalytics:
       type: object
-      required: [from, to, time_zone, empty, totals, previous, days, sources, campaigns, pages, events, fetched_at]
+      required: [from, to, time_zone, empty, thresholded, totals, previous, days, sources, campaigns, pages, events, fetched_at]
       properties:
         from: { type: string, format: date }
         to: { type: string, format: date }
         time_zone: { type: string, description: "The property's time zone." }
         empty: { type: boolean, description: Analytics has no data for the range. }
+        thresholded: { type: boolean, description: "Google left out rows about too few people (data thresholds), so lists may be shorter than the totals." }
         totals: { $ref: "#/components/schemas/PlatformGoogleAnalyticsTotals" }
         previous: { $ref: "#/components/schemas/PlatformGoogleAnalyticsTotals" }
         days: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsDay" } }
@@ -24256,6 +24544,10 @@ components:
         key: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$" }
         label_tr: { type: string, minLength: 1, maxLength: 60 }
         label_en: { type: string, minLength: 1, maxLength: 60 }
+        label_de: { type: string, maxLength: 60, description: The English label is used when empty; also for the next ones. }
+        label_fr: { type: string, maxLength: 60 }
+        label_it: { type: string, maxLength: 60 }
+        label_es: { type: string, maxLength: 60 }
         active: { type: boolean, description: Offered on the form; inactive categories stay on old tickets. }
         first_response_hours: { type: [integer, "null"], minimum: 1, maximum: 2160, description: "Overrides the priority's first response target for this category." }
         resolution_hours: { type: [integer, "null"], minimum: 1, maximum: 8760, description: "Overrides the priority's resolution target (KVKK requests: 720 = 30 days)." }
@@ -24328,14 +24620,22 @@ components:
         max_total_bytes: { type: integer, format: int64, minimum: 1048576, maximum: 41943040, description: "Larger mail (attachments together) is dropped." }
         drop_failed_auth: { type: boolean, description: "Drop mail whose SPF and DMARC both failed (spam)." }
         acknowledge: { type: boolean, description: "Confirm a new ticket to the sender by e-mail (support_email_received)." }
+    SupportLocale:
+      type: string
+      enum: [tr, en, de, fr, it, es]
+      description: A language of the support team's mail to a customer.
     SupportSignature:
       type: object
       additionalProperties: false
       required: [tr, en]
-      description: Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; Turkish when the English one is empty.
+      description: Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; the English one when that is empty, then the Turkish one.
       properties:
         tr: { type: string, maxLength: 4000 }
         en: { type: string, maxLength: 4000 }
+        de: { type: string, maxLength: 4000 }
+        fr: { type: string, maxLength: 4000 }
+        it: { type: string, maxLength: 4000 }
+        es: { type: string, maxLength: 4000 }
     SupportInboundEmail:
       type: object
       required: [email_id, from, to, subject, status, reason, ticket_id, received_at]
@@ -24376,7 +24676,7 @@ components:
       additionalProperties: false
       required: [locale, signature]
       properties:
-        locale: { type: string, enum: [tr, en] }
+        locale: { $ref: "#/components/schemas/SupportLocale" }
         signature: { type: string, maxLength: 4000 }
         body: { type: string, maxLength: 20000, description: The reply (Markdown); a sample when empty. }
     SupportSignaturePreviewResponse:
@@ -24655,7 +24955,7 @@ components:
       properties:
         email: { type: string }
         name: { type: string }
-        locale: { type: string, enum: [tr, en] }
+        locale: { $ref: "#/components/schemas/SupportLocale" }
         user_id: { type: [string, "null"], format: uuid, description: The Messora user with this address. }
     PlatformSupportTicketList:
       type: object
@@ -24732,7 +25032,7 @@ components:
         id: { type: string, format: uuid }
         title: { type: string }
         body: { type: string }
-        locale: { type: string, enum: [tr, en, any] }
+        locale: { type: string, enum: [tr, en, de, fr, it, es, any] }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     CannedResponseInput:
@@ -24742,14 +25042,14 @@ components:
       properties:
         title: { type: string, minLength: 1, maxLength: 120 }
         body: { type: string, minLength: 1, maxLength: 10000 }
-        locale: { type: string, enum: [tr, en, any], default: any }
+        locale: { type: string, enum: [tr, en, de, fr, it, es, any], default: any }
     CannedResponsePatch:
       type: object
       additionalProperties: false
       properties:
         title: { type: string, minLength: 1, maxLength: 120 }
         body: { type: string, minLength: 1, maxLength: 10000 }
-        locale: { type: string, enum: [tr, en, any] }
+        locale: { type: string, enum: [tr, en, de, fr, it, es, any] }
     CannedResponseResponse:
       type: object
       required: [data, meta]

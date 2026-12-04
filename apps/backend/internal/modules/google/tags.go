@@ -200,7 +200,7 @@ func (s *Service) Tags(ctx context.Context, workspace string, refresh bool) (api
 		return api.PlatformGoogleTags{}, err
 	}
 	d, err := s.draft(ctx, cl.TagManager(c.gtmAccount.v, c.gtmContainer.v), c, workspace, refresh)
-	return d.view, s.fail(ctx, err, c)
+	return d.view, s.checked(ctx, api.TagManager, c, s.fail(ctx, err, c))
 }
 
 var errWorkspaceGone = apperr.Conflict("GOOGLE_WORKSPACE_GONE", "This workspace no longer exists. Read the container again.")

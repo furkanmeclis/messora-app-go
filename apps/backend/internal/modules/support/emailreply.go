@@ -20,13 +20,26 @@ import (
 // e-mail ticket go out from the address the mail came to, in the
 // sender's thread, with the signature in the sender's language.
 
-// signatureFor is the signature in locale (Turkish when the English one
-// is empty).
-func signatureFor(st api.SupportSettings, locale string) string {
-	if locale == "en" && strings.TrimSpace(st.Signature.En) != "" {
-		return st.Signature.En
+// inLanguage is the text for a reader of locale: in the asked language,
+// else in English, else in Turkish.
+func inLanguage(locale, tr, en string, more map[string]*string) string {
+	loc := templates.SupportLocale(locale)
+	if v := strings.TrimSpace(deref(more[loc])); v != "" {
+		return v
 	}
-	return st.Signature.Tr
+	if v := strings.TrimSpace(en); loc != "tr" && v != "" {
+		return v
+	}
+	if v := strings.TrimSpace(tr); v != "" {
+		return v
+	}
+	return strings.TrimSpace(en)
+}
+
+// signatureFor is the signature for a reader of locale.
+func signatureFor(st api.SupportSettings, locale string) string {
+	g := st.Signature
+	return inLanguage(locale, g.Tr, g.En, map[string]*string{"de": g.De, "fr": g.Fr, "it": g.It, "es": g.Es})
 }
 
 // threading edits a message about ticket t: from its inbound address,
@@ -142,6 +155,10 @@ func (s *Service) PreviewSignature(ctx context.Context, in api.SupportSignatureP
 	body := strings.TrimSpace(deref(in.Body))
 	if body == "" {
 		body = map[string]string{
+			"de": "Guten Tag,\n\nvielen Dank für Ihre Anfrage. Hier sind die gewünschten Informationen:\n\n- Ihr Konto ist aktiv.\n- Ihre Rechnung wurde an Ihre E-Mail-Adresse gesendet.",
+			"fr": "Bonjour,\n\nMerci pour votre demande. Voici les informations souhaitées :\n\n- Votre compte est actif.\n- Votre facture a été envoyée à votre adresse e-mail.",
+			"it": "Buongiorno,\n\nGrazie per la Sua richiesta. Ecco le informazioni richieste:\n\n- Il Suo account è attivo.\n- La fattura è stata inviata al Suo indirizzo e-mail.",
+			"es": "Hola:\n\nGracias por su solicitud. Aquí tiene la información que pidió:\n\n- Su cuenta está activa.\n- Su factura se ha enviado a su correo electrónico.",
 			"tr": "Merhaba,\n\nTalebiniz için teşekkür ederiz. İstediğiniz bilgiler aşağıdadır:\n\n- Hesabınız etkin.\n- Faturanız e-postanıza gönderildi.",
 			"en": "Hello,\n\nThank you for your request. Here is what you asked for:\n\n- Your account is active.\n- Your invoice was sent to your e-mail.",
 		}[loc]
@@ -151,8 +168,8 @@ func (s *Service) PreviewSignature(ctx context.Context, in api.SupportSignatureP
 		addr = "merhaba@messora.tech"
 	}
 	e, err := s.o.Identity.RenderSupportEmail(templates.SupportEmailReply, loc, templates.SupportEmailReplyData{
-		Common: templates.Common{Name: map[string]string{"tr": "Ayşe", "en": "Jane"}[loc]}, TicketNumber: Number(123),
-		Subject: map[string]string{"tr": "Fatura bilgisi", "en": "Invoice details"}[loc], Agent: "Deniz", Body: body,
+		Common: templates.Common{Name: map[string]string{"tr": "Ayşe", "en": "Jane", "de": "Anna", "fr": "Claire", "it": "Giulia", "es": "Lucía"}[loc]}, TicketNumber: Number(123),
+		Subject: map[string]string{"tr": "Fatura bilgisi", "en": "Invoice details", "de": "Rechnungsdaten", "fr": "Détails de la facture", "it": "Dettagli della fattura", "es": "Datos de la factura"}[loc], Agent: "Deniz", Body: body,
 		Signature: strings.TrimSpace(in.Signature), Address: addr})
 	if err != nil {
 		return "", "", "", apperr.Validation("signature", err.Error())

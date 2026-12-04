@@ -16,6 +16,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
@@ -299,7 +300,13 @@ func replyInput(req api.ReplyRequest) (messaging.SendInput, *campaigns.Params, e
 		in.ReplyTo = *req.ReplyTo
 	}
 	if t := req.Text; t != nil {
-		in.Text = &whatsapp.Text{Body: t.Body, PreviewURL: t.PreviewUrl != nil && *t.PreviewUrl}
+		// Unless the caller says otherwise, the customer sees the preview of
+		// the same links the thread shows one for (never of signed ones).
+		_, preview := linkpreview.First(t.Body)
+		if t.PreviewUrl != nil {
+			preview = *t.PreviewUrl
+		}
+		in.Text = &whatsapp.Text{Body: t.Body, PreviewURL: preview}
 	}
 	if t := req.Template; t != nil {
 		in.Template = &whatsapp.Template{Name: t.Name, Language: whatsapp.TemplateLanguage{Code: t.Language}}
