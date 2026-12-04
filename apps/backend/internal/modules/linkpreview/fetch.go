@@ -32,7 +32,7 @@ const (
 	imageEdge = 800
 )
 
-// ErrNone: the page has no usable preview (not a page, no title, refused).
+// ErrNone means that the page has no usable preview (not a page, no title, refused).
 var ErrNone = errors.New("linkpreview: no preview")
 
 // Preview is what a message shows of a page.
