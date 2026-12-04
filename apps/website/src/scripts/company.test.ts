@@ -41,9 +41,9 @@ const ld = (html: string) => JSON.parse(html.match(/data-co-ld>([\s\S]*?)<\/scri
 test('only the expected shape is taken', () => {
   for (const bad of [null, [], {}, { data: {} }, { data: [] }, { data: null }, { error: {} }, { data: { ...full, phone: 5 } }, { data: { company_name: 'X' } }]) assert.equal(C.normalizeCompany(bad), null, JSON.stringify(bad));
   assert.deepEqual(get(unset), C.emptyCompany());
-  const c = C.normalizeCompany({ data: { ...full, bank_accounts: [{ iban: 'TR00' }], email: 'x@example.com' } });
+  const c = C.normalizeCompany({ data: { ...full, bank_accounts: [{ iban: 'TR00' }], invoice_note: 'internal note' } });
   assert.deepEqual(Object.keys(c).sort(), Object.keys(C.FIELDS).sort());
-  assert.ok(!JSON.stringify(c).includes('TR00') && !JSON.stringify(c).includes('example.com'));
+  assert.ok(!JSON.stringify(c).includes('TR00') && !JSON.stringify(c).includes('internal note'));
   assert.equal(c.ticaretSicil, 'İstanbul / 000000-0');
   assert.equal(get({ ...unset, trade_registry_number: '1' }).ticaretSicil, '1');
   assert.equal(get({ ...unset, phone: ' \n\u202E ' }).telefon, null);

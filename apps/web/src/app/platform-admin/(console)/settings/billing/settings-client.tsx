@@ -40,7 +40,7 @@ function Field({
     const t = useT();
     return (
         <div className="grid gap-1.5">
-            <Label htmlFor={id}>
+            <Label htmlFor={id} className="flex-wrap">
                 {label}
                 {onWebsite && (
                     <Badge variant="secondary" className="font-normal">
