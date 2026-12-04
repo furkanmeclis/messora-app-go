@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import {
     FileText,
     Images,
+    Keyboard,
     Plus,
     SendHorizontal,
     StickyNote,
@@ -11,10 +12,12 @@ import {
 } from 'lucide-react-native';
 import {
     useCallback,
+    useImperativeHandle,
     useMemo,
     useRef,
     useState,
     type ComponentRef,
+    type Ref,
 } from 'react';
 import {
     Linking,
@@ -33,14 +36,7 @@ import { useTheme } from '@/design/theme';
 import { LibraryPicker } from '@/features/library/picker';
 import { useI18n } from '@/i18n/i18n';
 import type { OutboxMedia } from '@/outbox/outbox';
-import {
-    ActionMenu,
-    Avatar,
-    MAX_FONT_SCALE,
-    systemType,
-    useToast,
-    type MenuItem,
-} from '@/ui/kit';
+import { Avatar, MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
 
 import { useCreateNote } from '../api';
 import { libraryReply } from '../library-reply';
@@ -55,7 +51,6 @@ import {
     slashQuery,
     useQuickReplies,
 } from '../quick-replies';
-import { QuickRepliesSheet } from '../quick-replies-sheet';
 import { fmtTime } from '../media';
 import { QuoteBlock } from './bubble';
 import type { ChatPalette } from './palette';
@@ -80,8 +75,25 @@ export function mediaKind(mime: string): OutboxMedia['kind'] {
 /** The composer grows up to this many lines, then scrolls. */
 const MAX_LINES = 6;
 
+/** What the attachment panel asks of the composer. */
+export type ComposerHandle = {
+    attach: (
+        from: 'camera' | 'photos' | 'document' | 'library' | 'note',
+    ) => void;
+    /** Adds a quick reply to the text and brings the keyboard back. */
+    insert: (text: string) => void;
+};
+
+const attachButton = {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+} as const;
+
 /**
- * WhatsApp's composer: "+" for attachments and actions, a growing
+ * WhatsApp's composer: "+" swaps the keyboard for the attachment panel (it
+ * becomes a keyboard button while that is open), a growing
  * multi-line field (emoji from the system keyboard), "/" quick replies,
  * the quoted message when replying, and send, or a hold-to-record mic
  * while the field is empty. In note mode it writes internal notes with
@@ -97,11 +109,13 @@ export function ChatComposer({
     onSend,
     onSendMedia,
     onSendRaw,
-    onTemplate,
-    onOffer,
+    panelOpen,
+    onOpenPanel,
+    onFocus,
     bottomInset,
     noteOnly = false,
     onExitNote,
+    ref,
 }: {
     /** The window is closed: only internal notes (Back leaves note mode). */
     noteOnly?: boolean;
@@ -116,9 +130,13 @@ export function ChatComposer({
     onSendMedia: (media: OutboxMedia) => void;
     /** A ready reply body (a media library file). */
     onSendRaw: (body: Record<string, unknown>, preview: string) => void;
-    onTemplate: () => void;
-    onOffer?: () => void;
+    /** The attachment panel is open: "+" is a keyboard button. */
+    panelOpen: boolean;
+    onOpenPanel: () => void;
+    /** The keyboard is about to come. */
+    onFocus: () => void;
     bottomInset: number;
+    ref?: Ref<ComposerHandle>;
 }) {
     const { t } = useI18n();
     const toast = useToast();
@@ -135,7 +153,6 @@ export function ChatComposer({
     };
     const [text, setText] = useState('');
     const [cursor, setCursor] = useState(0);
-    const [quickOpen, setQuickOpen] = useState(false);
     const [libraryOpen, setLibraryOpen] = useState(false);
     const [file, setFile] = useState<OutboxMedia | null>(null);
     const [voice, setVoice] = useState<VoiceState>({
@@ -219,108 +236,27 @@ export function ChatComposer({
         if (!res.canceled && res.assets[0]) pickResult(res.assets[0]);
     };
 
-    const attachItems: MenuItem[] =
-        mode === 'note'
-            ? [
-                  {
-                      id: 'exit-note',
-                      title: t('inbox.attach.exitNote'),
-                      icon: 'arrowshape.turn.up.left',
-                      hidden: !canReply,
-                  },
-              ]
-            : [
-                  {
-                      id: 'media',
-                      title: '',
-                      inline: true,
-                      children: [
-                          {
-                              id: 'camera',
-                              title: t('inbox.attach.camera'),
-                              icon: 'camera',
-                          },
-                          {
-                              id: 'photos',
-                              title: t('inbox.attach.photos'),
-                              icon: 'photo.on.rectangle',
-                          },
-                          {
-                              id: 'document',
-                              title: t('inbox.attach.document'),
-                              icon: 'doc',
-                          },
-                          {
-                              id: 'library',
-                              title: t('inbox.attach.library'),
-                              icon: 'rectangle.stack',
-                              hidden: !can('library.read'),
-                          },
-                      ],
-                  },
-                  {
-                      id: 'more',
-                      title: '',
-                      inline: true,
-                      children: [
-                          {
-                              id: 'template',
-                              title: t('inbox.attach.template'),
-                              icon: 'text.bubble',
-                          },
-                          {
-                              id: 'offer',
-                              title: t('inbox.attach.offer'),
-                              icon: 'gift',
-                              hidden: !onOffer,
-                          },
-                          {
-                              id: 'quick',
-                              title: t('inbox.attach.quick'),
-                              icon: 'bolt',
-                          },
-                          {
-                              id: 'note',
-                              title: t('inbox.attach.note'),
-                              icon: 'note.text',
-                          },
-                      ],
-                  },
-              ];
-    const onAttach = (id: string) => {
-        switch (id) {
-            case 'camera':
-                void fromCamera();
-                break;
-            case 'photos':
-                void fromPhotos();
-                break;
-            case 'document':
-                void fromFiles();
-                break;
-            case 'library':
-                setLibraryOpen(true);
-                break;
-            case 'template':
-                onTemplate();
-                break;
-            case 'offer':
-                onOffer?.();
-                break;
-            case 'quick':
-                setQuickOpen(true);
-                break;
-            case 'note':
-                setMode('note');
-                setFile(null);
-                onCancelReply();
-                input.current?.focus();
-                break;
-            case 'exit-note':
-                setMode('reply');
-                break;
-        }
+    const insert = (reply: string) =>
+        setText((cur) => (cur ? `${cur} ${reply}` : reply));
+    const takeNote = () => {
+        setMode('note');
+        setFile(null);
+        onCancelReply();
+        input.current?.focus();
     };
+    useImperativeHandle(ref, () => ({
+        attach: (from) => {
+            if (from === 'camera') void fromCamera();
+            else if (from === 'photos') void fromPhotos();
+            else if (from === 'document') void fromFiles();
+            else if (from === 'library') setLibraryOpen(true);
+            else takeNote();
+        },
+        insert: (reply) => {
+            insert(reply);
+            input.current?.focus();
+        },
+    }));
 
     const send = () => {
         const body = text.trim();
@@ -569,31 +505,38 @@ export function ChatComposer({
                     gap: 6,
                 }}
             >
-                {voice.recording ? null : (
-                    <ActionMenu
-                        testID="composer-attach"
-                        label={t('inbox.attach.title')}
-                        items={attachItems}
-                        onSelect={onAttach}
+                {voice.recording ? null : noteMode ? (
+                    <Pressable
+                        testID="composer-exit-note"
+                        role="button"
+                        accessibilityLabel={t('inbox.attach.exitNote')}
+                        disabled={!canReply}
+                        onPress={() => setMode('reply')}
+                        style={attachButton}
                     >
-                        <View
-                            style={{
-                                width: 40,
-                                height: 44,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                            }}
-                        >
-                            {noteMode ? (
-                                <StickyNote
-                                    color={palette.noteBorder}
-                                    size={24}
-                                />
-                            ) : (
-                                <Plus color={colors.primary} size={28} />
-                            )}
-                        </View>
-                    </ActionMenu>
+                        <StickyNote color={palette.noteBorder} size={24} />
+                    </Pressable>
+                ) : (
+                    <Pressable
+                        testID="composer-attach"
+                        role="button"
+                        accessibilityLabel={
+                            panelOpen
+                                ? t('inbox.attach.keyboard')
+                                : t('inbox.attach.title')
+                        }
+                        accessibilityState={{ expanded: panelOpen }}
+                        onPress={() =>
+                            panelOpen ? input.current?.focus() : onOpenPanel()
+                        }
+                        style={attachButton}
+                    >
+                        {panelOpen ? (
+                            <Keyboard color={colors.primary} size={26} />
+                        ) : (
+                            <Plus color={colors.primary} size={28} />
+                        )}
+                    </Pressable>
                 )}
                 {voice.recording ? (
                     <View
@@ -668,6 +611,7 @@ export function ChatComposer({
                             testID="composer-input"
                             value={text}
                             onChangeText={setText}
+                            onFocus={onFocus}
                             onSelectionChange={(e) =>
                                 setCursor(e.nativeEvent.selection.end)
                             }
@@ -763,14 +707,6 @@ export function ChatComposer({
                     );
                     if (caption) setText('');
                 }}
-            />
-            <QuickRepliesSheet
-                visible={quickOpen}
-                onClose={() => setQuickOpen(false)}
-                ws={ws}
-                onPick={(reply) =>
-                    setText((cur) => (cur ? `${cur} ${reply}` : reply))
-                }
             />
         </View>
     );

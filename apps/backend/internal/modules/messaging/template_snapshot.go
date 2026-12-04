@@ -13,7 +13,6 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
-	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 )
 
 // Snapshot sources.
@@ -666,13 +665,7 @@ func keepTemplateMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, messageID 
 			continue
 		}
 		seen[m.ID] = true
-		id := m.ID
-		f, err := q.InsertMediaFile(ctx, db.InsertMediaFileParams{MessageID: &messageID, MetaMediaID: &id,
-			MimeType: m.MimeType, Filename: m.Filename})
-		if err != nil {
-			return err
-		}
-		if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeMediaDownload), map[string]string{"media_id": f.ID.String()}, 0); err != nil {
+		if err := keepMedia(ctx, tx, q, messageID, m.ID, m.MimeType, m.Filename); err != nil {
 			return err
 		}
 	}

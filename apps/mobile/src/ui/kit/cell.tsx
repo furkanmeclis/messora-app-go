@@ -134,32 +134,34 @@ export const Cell = memo(function Cell({
                         </Text>
                     ) : null}
                 </View>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: spacing.sm,
-                        minHeight: 20,
-                    }}
-                >
-                    <View style={{ flex: 1 }}>
-                        {typeof subtitle === 'string' ? (
-                            <Text
-                                numberOfLines={2}
-                                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                style={[
-                                    systemType.subhead,
-                                    { color: colors.textMuted },
-                                ]}
-                            >
-                                {subtitle}
-                            </Text>
-                        ) : (
-                            subtitle
-                        )}
+                {subtitle || accessories ? (
+                    <View
+                        style={{
+                            flexDirection: 'row',
+                            alignItems: 'center',
+                            gap: spacing.sm,
+                            minHeight: 20,
+                        }}
+                    >
+                        <View style={{ flex: 1 }}>
+                            {typeof subtitle === 'string' ? (
+                                <Text
+                                    numberOfLines={2}
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.subhead,
+                                        { color: colors.textMuted },
+                                    ]}
+                                >
+                                    {subtitle}
+                                </Text>
+                            ) : (
+                                subtitle
+                            )}
+                        </View>
+                        {accessories}
                     </View>
-                    {accessories}
-                </View>
+                ) : null}
             </View>
         </Pressable>
     );

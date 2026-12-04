@@ -70,11 +70,22 @@ jest.mock('react-native-reanimated', () => {
         return a;
     };
     const createAnimatedComponent = (C: unknown) => C;
+    // A shared value as the app uses it: read by `value`, written by `set`.
+    const shared = (value: unknown) => ({
+        value,
+        get() {
+            return this.value;
+        },
+        set(next: unknown) {
+            this.value = typeof next === 'function' ? next(this.value) : next;
+        },
+    });
     return {
         __esModule: true,
         default: { View, createAnimatedComponent },
         createAnimatedComponent,
-        useSharedValue: (v: unknown) => ({ value: v }),
+        useSharedValue: (v: unknown) =>
+            require('react').useState(() => shared(v))[0],
         useAnimatedStyle: (fn: () => object) => fn(),
         withTiming: (v: unknown) => v,
         withSpring: (v: unknown) => v,

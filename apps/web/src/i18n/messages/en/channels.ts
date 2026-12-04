@@ -28,7 +28,6 @@ const channels = {
         synced: 'Synced {numbers} phone number(s) and {templates} template(s).',
         enable: 'Enable',
         disable: 'Disable',
-        lastError: 'Last error',
         lastErrorHint:
             'Sending fails fast until the connection check passes or the token is replaced.',
         viewTemplates: 'View templates',
@@ -86,7 +85,8 @@ const channels = {
         checkOk: 'The connection works.',
         checkFailed: 'Meta refused the token; see the account.',
         replace: 'Replace token',
-        problemTitle: 'Meta refused this account',
+        code: 'Code {code}',
+        metaSays: 'Meta says: {text}',
         problemHint:
             'Nothing can be sent from it until the token is replaced. Messages already queued fail with this reason.',
     },

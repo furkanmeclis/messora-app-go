@@ -1,4 +1,11 @@
-import { Camera, FileText, ImagePlus, Paperclip, X } from 'lucide-react-native';
+import {
+    Camera,
+    FileText,
+    ImagePlus,
+    Paperclip,
+    X,
+    type LucideIcon,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
@@ -12,7 +19,15 @@ import {
 } from '@/features/inbox/media';
 import { pickLocalFile, type FileSource } from '@/features/library/pick-file';
 import { useI18n, useT } from '@/i18n/i18n';
-import { MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
+import {
+    BoxRow,
+    BoxRows,
+    MAX_FONT_SCALE,
+    SheetIcon,
+    SheetRow,
+    systemType,
+    useToast,
+} from '@/ui/kit';
 
 import {
     attachmentUrl,
@@ -208,6 +223,64 @@ export function AttachmentPicker({
                 <AttachmentChips value={value} onRemove={up.remove} />
             )}
         </View>
+    );
+}
+
+/**
+ * The same as rows with words, for a form: a photo, the camera, a file, and
+ * what is attached already.
+ */
+export function AttachmentRows({
+    value,
+    onChange,
+}: {
+    value: SupportAttachment[];
+    onChange: (next: SupportAttachment[]) => void;
+}) {
+    const t = useT();
+    const { colors } = useTheme();
+    const up = useAttachmentUpload({ value, onChange });
+    const sources: [FileSource, LucideIcon, string][] = [
+        ['photos', ImagePlus, t('support.attach.screenshot')],
+        ['camera', Camera, t('library.fromCamera')],
+        ['files', FileText, t('library.fromFiles')],
+    ];
+    return (
+        <BoxRows>
+            {value.map((a) => (
+                <BoxRow
+                    key={a.id}
+                    leading={<SheetIcon icon={Paperclip} tone="success" />}
+                    title={a.filename}
+                    trailing={
+                        <IconTap
+                            icon={X}
+                            label={t('support.attach.remove', {
+                                name: a.filename,
+                            })}
+                            onPress={() => up.remove(a.id)}
+                        />
+                    }
+                />
+            ))}
+            {value.length < up.limit
+                ? sources.map(([source, icon, label]) => (
+                      <SheetRow
+                          key={source}
+                          testID={`attach-${source}`}
+                          icon={icon}
+                          title={label}
+                          disabled={up.busy}
+                          trailing={
+                              up.busy ? (
+                                  <ActivityIndicator color={colors.primary} />
+                              ) : undefined
+                          }
+                          onPress={() => void up.add(source)}
+                      />
+                  ))
+                : null}
+        </BoxRows>
     );
 }
 

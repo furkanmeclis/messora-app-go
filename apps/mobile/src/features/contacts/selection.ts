@@ -1,7 +1,7 @@
 import type { Schemas } from '@/api/client';
 
 import type { ContactFilter } from './api';
-import type { Contact } from './helpers';
+import { sameTag, type Contact } from './helpers';
 
 /**
  * The contact list's selection mode, as a reducer (unit-tested). Rows are
@@ -54,11 +54,19 @@ export function isSelected(s: Selection, id: string): boolean {
     return s.all ? !s.ids.includes(id) : s.ids.includes(id);
 }
 
-/** How many contacts are selected (`total`: the filter's match count). */
-export function selectedCount(s: Selection, total: number | undefined): number {
+/**
+ * How many contacts are selected (`total`: the filter's match count).
+ * Undefined when everything is selected and the total is not known yet:
+ * that is not the same as nothing.
+ */
+export function selectedCount(
+    s: Selection,
+    total: number | undefined,
+): number | undefined {
     if (!s.active) return 0;
     if (!s.all) return s.ids.length;
-    return Math.max(0, (total ?? 0) - s.ids.length);
+    if (total === undefined) return undefined;
+    return Math.max(0, total - s.ids.length);
 }
 
 /** Whether every matching contact is selected. */
@@ -116,36 +124,34 @@ export function bulkTarget(
     };
 }
 
-/** What the tag sheet was asked to do (`newName`: only when adding). */
-export type BulkTagChoice = {
-    mode: 'add' | 'remove';
-    tagIds: readonly string[];
-    newName: string;
-};
+/** What the tag sheet was asked to do, by the tags' names. */
+export type BulkTagChoice = { mode: 'add' | 'remove'; names: string[] };
 
 /**
  * The bulk actions of a tag choice, one per tag (the API takes one tag per
- * request). Removing the tag the list is filtered by comes last: with
- * everything selected the request carries that filter, and once the tag is
- * gone it would match nobody.
+ * request). A name the workspace has no tag for is created when adding and
+ * skipped when removing. Removing the tag the list is filtered by comes
+ * last: with everything selected the request carries that filter, and once
+ * the tag is gone it would match nobody.
  */
 export function bulkTagSteps(
     choice: BulkTagChoice,
+    tags: readonly Pick<Schemas['Tag'], 'id' | 'name'>[],
     filterTagId: string | undefined,
 ): Pick<Schemas['ContactBulkRequest'], 'action' | 'tag_id' | 'tag_name'>[] {
+    const found = choice.names.map((name) => ({
+        name,
+        id: tags.find((tag) => sameTag(tag.name, name))?.id,
+    }));
     if (choice.mode === 'add')
-        return [
-            ...choice.tagIds.map((tag_id) => ({
-                action: 'add_tag' as const,
-                tag_id,
-            })),
-            ...(choice.newName
-                ? [{ action: 'add_tag' as const, tag_name: choice.newName }]
-                : []),
-        ];
+        return found.map(({ id, name }) => ({
+            action: 'add_tag' as const,
+            ...(id ? { tag_id: id } : { tag_name: name }),
+        }));
+    const ids = found.flatMap(({ id }) => (id ? [id] : []));
     return [
-        ...choice.tagIds.filter((id) => id !== filterTagId),
-        ...choice.tagIds.filter((id) => id === filterTagId),
+        ...ids.filter((id) => id !== filterTagId),
+        ...ids.filter((id) => id === filterTagId),
     ].map((tag_id) => ({ action: 'remove_tag' as const, tag_id }));
 }
 

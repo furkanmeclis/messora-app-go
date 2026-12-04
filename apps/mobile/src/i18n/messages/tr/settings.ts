@@ -2,16 +2,13 @@ import type { Messages } from '../en';
 
 const settings: Messages['settings'] = {
     title: 'Ayarlar',
-    appearance: 'Görünüm',
     theme: 'Tema',
-    themeSystem: 'Sistem',
+    themeSystem: 'Telefonla aynı',
     themeLight: 'Açık',
     themeDark: 'Koyu',
     language: 'Dil',
     languageSystem: 'Cihaz dili',
     haptics: 'Dokunsal geri bildirim',
-    hapticsHint:
-        'Dokunduğunuzda ve bir işlem başarılı olduğunda kısa titreşim.',
     about: 'Hakkında',
     version: 'Sürüm {version}',
     runtime: 'Çalışma zamanı {runtime}',
@@ -27,8 +24,8 @@ const settings: Messages['settings'] = {
     role: 'Rol',
     timezone: 'Saat dilimi',
     timezoneHint:
-        'Bildirimlerdeki saatler ve sessiz saatler için; örneğin Europe/Istanbul.',
-    timezoneDevice: 'Bu cihazınkini kullan: {timezone}',
+        'Planlanan saatler, bildirimler ve sessiz saatler bu saate göre işler.',
+    timezoneDevice: 'Telefonunkini kullan: {timezone}',
     accountLanguage: 'E-posta ve bildirim dili',
     profileSaved: 'Profil kaydedildi',
     appLock: 'Uygulama kilidi',
@@ -37,7 +34,6 @@ const settings: Messages['settings'] = {
         'Messora açıldığında ve arka planda bir dakika kaldıktan sonra {method} ister.',
     appLockUnavailable:
         'Uygulama kilidi için bu cihazda parmak izi, Face ID ya da ekran kilidi ayarlayın.',
-    appLockEnable: 'Uygulama kilidini aç',
     security: 'Güvenlik',
     securityHint: 'İki adımlı doğrulama, cihazlar ve oturumlar',
     twoFactor: 'İki adımlı doğrulama',
@@ -104,5 +100,27 @@ const settings: Messages['settings'] = {
     updatesDisabled: 'Geliştirme derlemelerinde güncellemeler kapalı.',
     updateFailed: 'Güncellemeler denetlenemedi.',
     licenses: 'Messora tarafından yapıldı',
+    app: 'Uygulama',
+    aboutApp: 'Sürüm ve güncellemeler',
+    privacy: 'Gizlilik politikası',
+    accountLanguageHint:
+        'Size gelen e-postalar ve bildirimler bu dilde olur. Uygulamanın dili ayrıca seçilir.',
+    zoneSearch: 'Şehir ya da ülke',
+    zoneSearchExample: 'İstanbul, Almanya, GMT+3',
+    zoneNone: 'Eşleşen saat dilimi yok. En yakın büyük şehri deneyin.',
+    zoneSuggested: 'Önerilen',
+    zoneRegions: 'Tüm saat dilimleri',
+    zoneCurrent: 'Şu an seçili',
+    zoneDevice: 'Bu telefon',
+    zones: {
+        Africa: 'Afrika',
+        America: 'Amerika',
+        Asia: 'Asya',
+        Atlantic: 'Atlantik',
+        Australia: 'Avustralya',
+        Europe: 'Avrupa',
+        Indian: 'Hint Okyanusu',
+        Pacific: 'Pasifik',
+    },
 };
 export default settings;

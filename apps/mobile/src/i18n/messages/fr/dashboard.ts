@@ -2,9 +2,8 @@ import type { Messages } from '../en';
 const dashboard: Messages['dashboard'] = {
     title: 'Vue d’ensemble',
     welcome: 'Bonjour, {name}',
-    subtitle: 'Ce qui demande votre attention, en direct.',
     live: {
-        connected: 'En direct',
+        connected: 'À jour, en direct',
         connecting: 'Connexion…',
         disconnected: 'Hors ligne, actualisation toutes les quelques secondes',
     },
@@ -13,40 +12,23 @@ const dashboard: Messages['dashboard'] = {
         'Votre rôle n’a aucune activité à suivre. Demandez à un admin l’accès aux campagnes ou aux conversations.',
     protect: {
         title: 'Protégez votre compte',
-        body: 'Activez l’authentification à deux facteurs : un mot de passe volé ne suffira plus pour se connecter.',
-        action: 'Ouvrir la sécurité',
-    },
-    kpi: {
-        running: 'Campagnes en cours d’envoi',
-        paused: 'Campagnes en pause',
-        scheduled: 'Programmées',
-        completedToday: 'Terminées aujourd’hui',
-        awaitingHuman: 'En attente d’une personne',
-        unassigned: 'Non attribuées, en attente',
-        waitingReply: 'En attente de réponse',
-        aiActive: 'Avec l’IA',
-        failedRuns: 'Automatisations en échec (24 h)',
+        body: 'Activez la vérification en deux étapes : un mot de passe volé ne suffira pas.',
     },
     alerts: {
-        title: 'Alertes',
         failedJobs:
             '{count} tâche en arrière-plan a épuisé ses tentatives.|{count} tâches en arrière-plan ont épuisé leurs tentatives.',
-        account: 'Compte WhatsApp « {name} » : {detail}',
         accountStatus: {
-            error: 'en erreur',
-            disabled: 'désactivé',
-            active: 'actif',
+            error: 'Le compte WhatsApp a un problème',
+            disabled: 'Le compte WhatsApp est désactivé',
+            active: 'Le compte WhatsApp est actif',
         },
-        tokenExpires: 'le jeton d’accès expire le {date}',
-        quality: 'Le numéro {number} a une qualité {quality}.',
-        qualities: { RED: 'faible (rouge)', YELLOW: 'moyenne (jaune)' },
-        event: 'Meta : {kind} ({account})',
+        tokenExpires: 'Le jeton d’accès expire le {date}',
         budget: 'Le budget IA mensuel est épuisé ; les réponses de l’IA sont en pause.',
-        openChannels: 'Numéros',
+        accountCheck: 'Vérifiez le compte WhatsApp',
+        failedJobsWhere: 'À consulter dans le panneau web',
     },
     campaigns: {
         title: 'Campagnes',
-        empty: 'Aucune campagne en cours d’envoi, en pause ou programmée.',
         all: 'Toutes les campagnes',
         progress: '{percent} % · {done} sur {total}',
         rate: '{rate}/s',
@@ -76,17 +58,6 @@ const dashboard: Messages['dashboard'] = {
             skipped: 'Ignorés',
         },
     },
-    conversations: {
-        awaitingHuman: 'En attente d’une personne',
-        awaitingEmpty: 'Aucune escalade en attente.',
-        unassigned: 'Non attribuées, en attente',
-        unassignedEmpty: 'Chaque client en attente a un interlocuteur.',
-        waitingReply: 'En attente de réponse',
-        waitingEmpty: 'Aucun client n’attend de réponse.',
-        waiting: 'en attente depuis {time}',
-        nobody: 'Personne',
-        all: 'Ouvrir la boîte de réception',
-    },
     activity: {
         title: 'Messages, dernières 24 heures',
         outbound: 'Envoyés',
@@ -95,9 +66,7 @@ const dashboard: Messages['dashboard'] = {
     },
     automations: {
         running: 'Automatisations en cours',
-        runningEmpty: 'Aucune automatisation en cours.',
         failed: 'Automatisations en échec, dernières 24 heures',
-        failedEmpty: 'Aucune automatisation en échec ces dernières 24 heures.',
         steps: '{count} étape terminée|{count} étapes terminées',
         codes: {
             ai_disabled: 'L’IA est désactivée',
@@ -113,5 +82,50 @@ const dashboard: Messages['dashboard'] = {
     },
     shortcuts: 'Raccourcis',
     units: { s: 's', m: 'min', h: 'h', d: 'j' },
+    reasons: {
+        customer_request: 'Le client a demandé une personne',
+        no_answer: 'L’IA n’a pas pu répondre',
+        low_confidence: 'L’IA n’était pas sûre',
+        critical_intent: 'Sujet critique',
+        unauthorized_action:
+            'Une action que l’IA n’est pas autorisée à effectuer',
+        window_closed: 'La fenêtre de 24 heures est fermée',
+        ai_error: 'L’IA a échoué',
+        manual: 'Transférée par une personne',
+        ai_budget: 'Le budget IA mensuel est épuisé',
+        ai_credits: 'Crédits IA épuisés',
+        profile_complete: 'Les informations du nouveau client sont collectées',
+        automation: 'Transférée par une automatisation',
+    },
+    showAll: 'Tout afficher ({count})',
+    showFewer: 'Afficher moins',
+    times: '{count} fois',
+    news: 'De Meta, 7 derniers jours',
+    attention: {
+        title: 'À traiter',
+        calm: 'Tout est en ordre',
+        calmBody:
+            'Les problèmes et les clients en attente s’affichent ici d’eux-mêmes.',
+        awaiting:
+            '{count} client attend une personne|{count} clients attendent une personne',
+        failedRuns:
+            '{count} exécution d’automatisation a échoué en 24 heures|{count} exécutions d’automatisation ont échoué en 24 heures',
+    },
+    glance: {
+        waitingReply: 'en attente de réponse',
+        person: 'en attente d’une personne',
+        unassigned: 'non attribuées',
+        ai: 'avec l’IA',
+        sending: 'en cours d’envoi',
+        scheduled: 'planifiées',
+        paused: 'en pause',
+        finished: 'terminées aujourd’hui',
+    },
+    waiting: {
+        title: 'Clients en attente',
+        unassigned: 'Attribuée à personne',
+        with: 'Avec {name}',
+        reply: 'Attend une réponse',
+    },
 };
 export default dashboard;

@@ -46,6 +46,8 @@ export const qk = {
     events: (ws: string, id: string) => wsKey(ws, 'conversation', id, 'events'),
     contacts: (ws: string, f?: { q?: string; tagId?: string }) =>
         f ? wsKey(ws, 'contacts', normalizeFilters(f)) : wsKey(ws, 'contacts'),
+    contactCount: (ws: string, f: { q?: string; tagId?: string }) =>
+        wsKey(ws, 'contacts', 'count', normalizeFilters(f)),
     contact: (ws: string, id: string) => wsKey(ws, 'contact', id),
     contactNotes: (ws: string, id: string) => wsKey(ws, 'contact', id, 'notes'),
     contactConversations: (ws: string, id: string) =>
@@ -58,7 +60,10 @@ export const qk = {
     offers: (ws: string) => wsKey(ws, 'offers'),
     notifications: (ws: string) => wsKey(ws, 'notifications'),
     notificationPrefs: (ws: string) => wsKey(ws, 'notification-preferences'),
-    search: (ws: string, q: string) => wsKey(ws, 'search', q.trim()),
+    search: (ws: string, q: string, types?: string) =>
+        types
+            ? wsKey(ws, 'search', q.trim(), types)
+            : wsKey(ws, 'search', q.trim()),
     devices: (ws: string) => wsKey(ws, 'devices'),
     sessions: (ws: string) => wsKey(ws, 'sessions'),
     mobileDevice: (ws: string) => wsKey(ws, 'mobile-device'),

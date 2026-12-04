@@ -260,6 +260,19 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, f Fields) (db.Contac
 	return c, err
 }
 
+// namedTag is the tag with the name, created when there is none. The id of
+// an existing tag means that tag: mobile app versions before December 2026
+// send ids, which would otherwise become tags named like an id.
+func namedTag(ctx context.Context, q *db.Queries, name string) (db.Tag, error) {
+	if id, err := uuid.Parse(name); err == nil {
+		t, err := q.GetTag(ctx, id)
+		if !errors.Is(err, pgx.ErrNoRows) {
+			return t, err
+		}
+	}
+	return q.UpsertTag(ctx, db.UpsertTagParams{Name: name, Color: "gray"})
+}
+
 func setTagsAndGroups(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID, f Fields) error {
 	if f.Tags != nil {
 		before, err := q.ContactTags(ctx, id)
@@ -274,7 +287,7 @@ func setTagsAndGroups(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUI
 			return err
 		}
 		for _, name := range *f.Tags {
-			t, err := q.UpsertTag(ctx, db.UpsertTagParams{Name: strings.TrimSpace(name), Color: "gray"})
+			t, err := namedTag(ctx, q, strings.TrimSpace(name))
 			if err != nil {
 				return err
 			}

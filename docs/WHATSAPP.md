@@ -325,6 +325,48 @@ worker into the private object store ([STORAGE.md](STORAGE.md); the
 expiry, with size (100 MB) and checksum checks. Outbound media is sent by Meta
 media ID or by HTTPS link.
 
+The thread shows what was sent, too. `InboxMessage.media` is filled for
+
+- a library file (`media.asset_id`: an offer's image, a file picked from the
+  library): `media.id` is the library file's id, read from the stored payload
+  when the history is read, so messages sent earlier show it as well. Whoever
+  reads the conversation may open it, also when the file is private;
+- a file uploaded in the composer (`POST /media`, then its id, from a member):
+  the worker keeps a copy like it does for inbound media. API keys and
+  automations get no copy: they send one file to many customers.
+
+`GET /conversations/{id}/media/{mediaId}` serves both, and the pictures of link
+previews. When a file was stored, `message.updated` (`changed: media`) tells
+open threads.
+
+## Link previews
+
+A text message with a link shows the page's title, description and picture
+(`InboxMessage.link_preview`), for its first link, received or sent.
+
+- **When.** Storing the message queues `whatsapp:link_preview`; the worker reads
+  the page and publishes `message.updated` (`changed: link_preview`). The result
+  is kept per workspace and address (`link_previews`, by the address's SHA-256)
+  and shown on every message with that link. A new message with the same link
+  reads the page again after a week, or after an hour when it had no preview.
+  Campaign and template messages are not looked up.
+- **What is read.** Only `text/html` with status 200, at most 1 MB: Open Graph,
+  then Twitter cards, then `<title>` and the description. Without a title there
+  is no preview.
+- **The picture** is fetched by the worker (at most 5 MB and 16 megapixels),
+  decoded, scaled to 800 pixels and stored as a JPEG. Phones and browsers load
+  it from Messora, never from the page's server.
+- **Protection.** The addresses come from strangers. Requests go through
+  `platform/safehttp`: every resolved address must be public (no loopback,
+  private, link-local, metadata or carrier ranges), the connection goes to the
+  checked address, and each of at most four redirects is checked again. Only
+  http and https on ports 80 and 443, eight seconds, no cookies, credentials or
+  referrer.
+- **Signed links** are never opened: an address with a user name, a presigned
+  object store query (`X-Amz-…`, `X-Goog-…`, `Signature`, `sig` …) or a token,
+  password or key parameter. This holds for redirects and pictures too. No
+  address is logged or put into a queue payload.
+
 ## Testing without Meta
 
 - `apps/backend/internal/modules/whatsapp/whatsapptest` is a programmable Graph API mock:

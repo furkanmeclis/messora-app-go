@@ -5,9 +5,6 @@ const search: Messages['search'] = {
     label: 'Cerca nello spazio di lavoro',
     placeholder: 'Persone, conversazioni, messaggi…',
     clear: 'Cancella la ricerca',
-    hintTitle: 'Trovi qualsiasi cosa',
-    hintBody:
-        'Cerchi contatti, conversazioni, messaggi, modelli, offerte e altro.',
     minChars: 'Digiti almeno {count} caratteri.',
     searching: 'Ricerca in corso…',
     recent: 'Ricerche recenti',
@@ -36,9 +33,10 @@ const search: Messages['search'] = {
         automations: 'Automazioni',
         offers: 'Offerte',
         ai_profiles: 'Agenti IA',
-        webhooks: 'Webhook',
         users: 'Team',
         library: 'Libreria multimediale',
     },
+    latest: 'Ultime conversazioni',
+    browse: 'Vai a',
 };
 export default search;

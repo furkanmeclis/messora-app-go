@@ -6,20 +6,6 @@ const gates: Messages['gates'] = {
         'Le propriétaire de l’espace de travail peut changer de forfait dans le panneau web.',
     existing:
         'Votre forfait n’inclut plus ce module. Ce que vous avez configuré reste visible : vous pouvez le consulter et le supprimer, mais pas le modifier ni le compléter.',
-    public_api: {
-        title: 'Accès API',
-        body: 'Connectez votre boutique, votre CRM ou votre propre logiciel à Messora via une API REST.',
-        b1: 'Envoyez des messages et des modèles, gérez vos contacts depuis vos systèmes',
-        b2: 'Clés API avec périmètres et quotas mensuels',
-        b3: 'Une référence interactive à l’adresse de votre espace de travail',
-    },
-    webhooks: {
-        title: 'Webhooks',
-        body: 'Messora informe vos systèmes dès qu’un événement se produit : des requêtes HTTPS signées vers votre adresse.',
-        b1: 'Messages, conversations, campagnes et contacts sous forme d’événements',
-        b2: 'Requêtes signées, nouvelles tentatives automatiques et journal des envois',
-        b3: 'Envois de test et exemples de contenu pour chaque événement',
-    },
     ai_agents: {
         title: 'Agents IA',
         body: 'Les agents IA répondent à vos clients 24 h/24 avec vos propres connaissances et passent le relais à votre équipe si besoin.',

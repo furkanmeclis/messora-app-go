@@ -125,11 +125,3 @@ export function statusTone(
             return 'neutral';
     }
 }
-
-/** Moves an ISO time by some minutes (the date steppers). */
-export function shiftIso(iso: string, minutes: number): string {
-    const t = Date.parse(iso);
-    return new Date(
-        (Number.isFinite(t) ? t : Date.now()) + minutes * 60_000,
-    ).toISOString();
-}

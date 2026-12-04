@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
-import { MessageCircle } from 'lucide-react-native';
+import { MessageCircle, Search } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { useApi, useCan } from '@/api/use-api';
@@ -14,13 +14,12 @@ import { useT } from '@/i18n/i18n';
 import { queueMessage } from '@/outbox/runner';
 import {
     Avatar,
-    MAX_FONT_SCALE,
     NativeSheet,
     SheetButton,
-    SheetField,
+    TextField,
     SheetRow,
+    SheetSection,
     StateView,
-    systemType,
     useToast,
 } from '@/ui/kit';
 
@@ -73,7 +72,8 @@ export function SendOfferSheet({
     const toast = useToast();
     const can = useCan();
     const { ws } = useApi();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
+    const [problem, setProblem] = useState<string | null>(null);
     const [search, setSearch] = useState('');
     const q = useDebounced(search.trim(), 300);
     const list = useConversations({
@@ -90,7 +90,7 @@ export function SendOfferSheet({
             c.contact.name || c.contact.profile_name || c.contact.phone;
         const plan = planOfferSend(offer, windowOpenNow(c));
         if (plan.kind === 'no-template') {
-            toast.show(t('offers.send.noTemplate'), 'error');
+            setProblem(t('offers.send.noTemplate'));
             return;
         }
         onClose();
@@ -114,83 +114,66 @@ export function SendOfferSheet({
             onClose={onClose}
             size="full"
             title={t('offers.send.title', { title: offer.title })}
+            subtitle={t('offers.send.hint')}
+            error={problem}
+            testID="offer-send-sheet"
         >
-            <ScrollView
-                testID="offer-send-sheet"
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ paddingBottom: spacing.xxl }}
-            >
-                <View
-                    style={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}
-                >
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.footnote,
-                            { color: colors.textMuted },
-                        ]}
-                    >
-                        {t('offers.send.hint')}
-                    </Text>
-                    <SheetField
-                        testID="offer-send-search"
-                        label={t('offers.send.searchLabel')}
-                        value={search}
-                        onChangeText={setSearch}
-                        placeholder={t('offers.send.searchPlaceholder')}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        returnKeyType="search"
-                    />
-                </View>
-                {list.isPending ? (
-                    <ActivityIndicator
-                        color={colors.primary}
-                        style={{ margin: spacing.xl }}
-                    />
-                ) : items.length === 0 ? (
-                    <StateView
-                        kind="empty"
-                        icon={MessageCircle}
-                        title={t('offers.send.empty')}
-                    />
-                ) : (
-                    items.map((c) => {
-                        const name =
-                            c.contact.name ||
-                            c.contact.profile_name ||
-                            c.contact.phone;
-                        const open = windowState(c, now).open;
-                        const label = open
-                            ? t('offers.send.windowOpen')
-                            : t('offers.send.windowClosed');
-                        return (
-                            <SheetRow
-                                key={c.id}
-                                testID={`offer-send-${c.id}`}
-                                title={name}
-                                subtitle={c.contact.phone}
-                                leading={<Avatar name={name} size={36} />}
-                                trailing={
-                                    <Pill
-                                        tone={open ? 'success' : 'neutral'}
-                                        label={label}
-                                    />
-                                }
-                                onPress={() => send(c)}
-                            />
-                        );
-                    })
-                )}
-                {list.hasNextPage ? (
-                    <SheetButton
-                        plain
-                        label={t('states.loadMore')}
-                        loading={list.isFetchingNextPage}
-                        onPress={() => void list.fetchNextPage()}
-                    />
-                ) : null}
-            </ScrollView>
+            <TextField
+                testID="offer-send-search"
+                label={t('offers.send.searchLabel')}
+                icon={Search}
+                value={search}
+                onChangeText={setSearch}
+                placeholder={t('offers.send.searchPlaceholder')}
+                autoCapitalize="none"
+                autoCorrect={false}
+                returnKeyType="search"
+            />
+            {list.isPending ? (
+                <ActivityIndicator color={colors.primary} />
+            ) : items.length === 0 ? (
+                <StateView
+                    kind="empty"
+                    icon={MessageCircle}
+                    title={t('offers.send.empty')}
+                />
+            ) : null}
+            <SheetSection>
+                {items.map((c) => {
+                    const name =
+                        c.contact.name ||
+                        c.contact.profile_name ||
+                        c.contact.phone;
+                    const open = windowState(c, now).open;
+                    const label = open
+                        ? t('offers.send.windowOpen')
+                        : t('offers.send.windowClosed');
+                    return (
+                        <SheetRow
+                            key={c.id}
+                            testID={`offer-send-${c.id}`}
+                            title={name}
+                            subtitle={c.contact.phone}
+                            leading={<Avatar name={name} size={36} />}
+                            trailing={
+                                <Pill
+                                    tone={open ? 'success' : 'neutral'}
+                                    label={label}
+                                />
+                            }
+                            onPress={() => send(c)}
+                        />
+                    );
+                })}
+            </SheetSection>
+            {list.hasNextPage ? (
+                <SheetButton
+                    plain
+                    label={t('states.loadMore')}
+                    loading={list.isFetchingNextPage}
+                    onPress={() => void list.fetchNextPage()}
+                />
+            ) : null}
         </NativeSheet>
     );
 }

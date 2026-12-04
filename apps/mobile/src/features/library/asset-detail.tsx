@@ -5,6 +5,7 @@ import {
     Bot,
     Copy,
     FileText,
+    Folder,
     FolderOpen,
     Images,
     Megaphone,
@@ -12,11 +13,12 @@ import {
     PencilLine,
     Share as ShareIcon,
     Tag,
+    Tags,
     Trash2,
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
@@ -39,13 +41,13 @@ import {
     FormItem,
     FormSection,
     FormSwitch,
-    HeaderTextButton,
     MAX_FONT_SCALE,
     NativeButton,
     NativeSheet,
-    SheetField,
+    TextField,
     StateView,
     systemType,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 import type { Workspace } from '@/workspace/workspaces';
@@ -341,8 +343,13 @@ function AssetBody({
         setTags(asset.tags.join(', '));
         setEdit(mode);
     };
+    const errors = useFormErrors<'name'>();
     const save = () => {
-        if (edit === 'name' && !name.trim()) return;
+        if (
+            edit === 'name' &&
+            !errors.check({ name: !name.trim() && t('library.nameRequired') })
+        )
+            return;
         update.mutate(
             edit === 'name'
                 ? { name: name.trim() }
@@ -352,7 +359,6 @@ function AssetBody({
                     setEdit(null);
                     toast.show(t('common.saved'), 'success');
                 },
-                onError: (err) => toast.show(errorMessage(t, err), 'error'),
             },
         );
     };
@@ -554,32 +560,28 @@ function AssetBody({
                             : undefined
                     }
                 >
-                    {asset.uses.length === 0 ? (
-                        <FormItem title={t('library.notUsed')} />
-                    ) : (
-                        asset.uses.map((u) => {
-                            const Icon = USE_ICON[u.kind] ?? FileText;
-                            return (
-                                <FormItem
-                                    key={`${u.kind}-${u.id}`}
-                                    title={u.label}
-                                    subtitle={[
-                                        t(`library.useKinds.${u.kind}`),
-                                        u.status,
-                                        formatWhen(u.used_at, intl),
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                    leading={icon(Icon, colors.textMuted)}
-                                    trailing={
-                                        u.active
-                                            ? t('library.activeUse')
-                                            : undefined
-                                    }
-                                />
-                            );
-                        })
-                    )}
+                    {asset.uses.map((u) => {
+                        const Icon = USE_ICON[u.kind] ?? FileText;
+                        return (
+                            <FormItem
+                                key={`${u.kind}-${u.id}`}
+                                title={u.label}
+                                subtitle={[
+                                    t(`library.useKinds.${u.kind}`),
+                                    u.status,
+                                    formatWhen(u.used_at, intl),
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                leading={icon(Icon, colors.textMuted)}
+                                trailing={
+                                    u.active
+                                        ? t('library.activeUse')
+                                        : undefined
+                                }
+                            />
+                        );
+                    })}
                 </FormSection>
 
                 {editable || can('library.manage') ? (
@@ -597,68 +599,61 @@ function AssetBody({
 
             <NativeSheet
                 visible={edit !== null}
-                onClose={() => setEdit(null)}
+                onClose={() => {
+                    update.reset();
+                    errors.clear();
+                    setEdit(null);
+                }}
                 title={
                     edit === 'organize'
                         ? t('library.organize')
                         : t('library.rename')
                 }
                 testID="asset-edit-sheet"
-                headerRight={
-                    <HeaderTextButton
-                        testID="asset-save"
-                        label={t('common.save')}
-                        prominent
-                        loading={update.isPending}
-                        disabled={edit === 'name' && !name.trim()}
-                        onPress={save}
-                    />
-                }
+                error={update.isError ? errorMessage(t, update.error) : null}
+                action={{
+                    testID: 'asset-save',
+                    label: t('common.save'),
+                    loading: update.isPending,
+                    onPress: save,
+                }}
             >
-                <ScrollView
-                    keyboardShouldPersistTaps="handled"
-                    contentContainerStyle={{
-                        padding: spacing.lg,
-                        gap: spacing.md,
-                    }}
-                >
-                    {edit === 'name' ? (
-                        <SheetField
-                            testID="asset-name"
-                            label={t('library.name')}
-                            value={name}
-                            onChangeText={setName}
-                            maxLength={240}
-                            autoFocus
-                            selectTextOnFocus
-                            returnKeyType="done"
-                            onSubmitEditing={save}
-                            error={
-                                name.trim() ? null : t('library.nameRequired')
-                            }
+                {edit === 'name' ? (
+                    <TextField
+                        testID="asset-name"
+                        label={t('library.name')}
+                        value={name}
+                        onChangeText={setName}
+                        maxLength={240}
+                        autoFocus
+                        selectTextOnFocus
+                        returnKeyType="done"
+                        onSubmitEditing={save}
+                        {...errors.field('name')}
+                    />
+                ) : (
+                    <>
+                        <TextField
+                            testID="asset-folder"
+                            label={t('library.folder')}
+                            optional
+                            icon={Folder}
+                            value={folder}
+                            onChangeText={setFolder}
+                            maxLength={120}
                         />
-                    ) : (
-                        <>
-                            <SheetField
-                                testID="asset-folder"
-                                label={t('library.folder')}
-                                value={folder}
-                                onChangeText={setFolder}
-                                maxLength={120}
-                                placeholder={t('common.optional')}
-                            />
-                            <SheetField
-                                testID="asset-tags"
-                                label={t('library.tags')}
-                                hint={t('library.tagsHint')}
-                                value={tags}
-                                onChangeText={setTags}
-                                placeholder={t('common.optional')}
-                                autoCapitalize="none"
-                            />
-                        </>
-                    )}
-                </ScrollView>
+                        <TextField
+                            testID="asset-tags"
+                            label={t('library.tags')}
+                            optional
+                            icon={Tags}
+                            hint={t('library.tagsHint')}
+                            value={tags}
+                            onChangeText={setTags}
+                            autoCapitalize="none"
+                        />
+                    </>
+                )}
             </NativeSheet>
         </View>
     );

@@ -9,7 +9,6 @@ const notifications: Messages['notifications'] = {
     markAllRead: 'Marcar todas como leídas',
     markRead: 'Marcar como leída',
     markedAllRead: 'Todas las notificaciones están leídas',
-    unreadCount: '{count} sin leer|{count} sin leer',
     unread: 'No leída',
     coalesced: '+{count} más|+{count} más',
     emptyTitle: 'Está al día',
@@ -81,5 +80,6 @@ const notifications: Messages['notifications'] = {
         support_reply: 'El soporte ha respondido a mi solicitud',
         security_new_login: 'Inicio de sesión desde un dispositivo nuevo',
     },
+    channelsTitle: 'Dónde le llega este aviso',
 };
 export default notifications;

@@ -50,7 +50,7 @@ var personalTables = []string{
 	"user_invitations", "user_sessions", "mobile_devices", "mobile_refresh_tokens", "push_subscriptions",
 	"oauth_codes", "oauth_tokens", "oauth_grants", "api_keys", "notification_receipts", "notification_preferences",
 	"notifications", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports",
-	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "whatsapp_account_events",
+	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "link_previews", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers only.

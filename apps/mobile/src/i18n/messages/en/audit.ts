@@ -2,6 +2,7 @@ const audit = {
     title: 'Audit log',
     description:
         'Every security-relevant action, newest first. Entries cannot be changed or deleted.',
+    entry: 'Audit log entry',
     actionFilter: 'Action',
     actionPlaceholder: 'e.g. user.login or campaign.',
     everyone: 'Everyone',
@@ -21,6 +22,5 @@ const audit = {
     ip: 'IP address',
     request: 'Request',
     changes: 'Changes',
-    noChanges: 'No details recorded.',
 };
 export default audit;

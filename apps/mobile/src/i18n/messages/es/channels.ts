@@ -14,6 +14,10 @@ const channels: Messages['channels'] = {
         YELLOW: 'Media',
         RED: 'Baja',
         UNKNOWN: 'Desconocida',
+        hint: {
+            YELLOW: 'Algunos clientes han bloqueado o denunciado este número últimamente. Envíe menos mensajes y mejor dirigidos para que no baje más.',
+            RED: 'Muchos clientes han bloqueado o denunciado este número últimamente. Meta puede impedir que crezca su límite de mensajes o restringirlo; pause el marketing durante un tiempo.',
+        },
     },
     limit: 'Límite de mensajes',
     limitValue: '{tier} clientes / 24 h',
@@ -36,7 +40,10 @@ const channels: Messages['channels'] = {
         never: 'Aún no sincronizada',
         tokenExpires: 'El token de acceso caduca {when}',
         tokenNever: 'El token de acceso no caduca',
-        waba: 'Cuenta de WhatsApp Business {id}',
+    },
+    meta: {
+        says: 'Mensaje de Meta: {text}',
+        code: 'Código {code}',
     },
 };
 export default channels;

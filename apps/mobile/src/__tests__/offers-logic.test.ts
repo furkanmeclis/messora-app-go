@@ -3,7 +3,6 @@ import {
     emptyForm,
     formOf,
     formProblems,
-    shiftIso,
     updateBody,
     type Offer,
 } from '@/features/offers/form';
@@ -72,9 +71,6 @@ test('update clears with empty strings and unlinks the template', () => {
 test('the end must come after the start', () => {
     const f = { ...formOf(offer), ends_at: offer.starts_at };
     expect(formProblems(f)).toEqual(['ends']);
-    expect(shiftIso('2026-11-29T10:00:00.000Z', 90)).toBe(
-        '2026-11-29T11:30:00.000Z',
-    );
 });
 
 test('sending: a message inside the window, else the template', () => {

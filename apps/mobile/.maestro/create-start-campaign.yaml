@@ -1,7 +1,7 @@
 # Creates a campaign with the wizard and starts it: name, the default
 # number, a tag as the audience, the first approved template (variables
-# filled with {{first_name}}), the preflight, then "Create and start". The
-# campaign opens with its live progress. The staging workspace needs a tag
+# filled with the first name), the review, then "Start". The campaign opens
+# with its results. The staging workspace needs a tag
 # (MESSORA_TAG_NAME) with a few test contacts and an approved template
 # without a media header (MESSORA_TEMPLATE_NAME).
 #
@@ -46,44 +46,49 @@ tags:
 - tapOn:
     id: wizard-next
 - tapOn:
-    id: wizard-audience-tag
+    id: wizard-kind-tag
+- scrollUntilVisible:
+    element: ${MESSORA_TAG_NAME}
 - tapOn: ${MESSORA_TAG_NAME}
 - tapOn:
     id: wizard-next
+# A tap on a template takes it and shows it in full.
 - scrollUntilVisible:
     element: ${MESSORA_TEMPLATE_NAME}
 - tapOn: ${MESSORA_TEMPLATE_NAME}
-# Fill the first body variable when the template has one.
+- extendedWaitUntil:
+    visible:
+      id: wizard-template
+    timeout: 10000
+- tapOn:
+    id: wizard-next
+# Fill the first body variable with the first name when there is one.
 - runFlow:
     when:
       visible:
-        id: wizard-body-1
+        id: wizard-preview-next
     commands:
+      - scrollUntilVisible:
+          element:
+            id: slot-body:1-quick-first_name
       - tapOn:
-          id: wizard-body-1
-      - inputText: '{{first_name}}'
-      - hideKeyboard
-- scrollUntilVisible:
-    element:
-      id: wizard-next
-- tapOn:
-    id: wizard-next
+          id: slot-body:1-quick-first_name
+      - tapOn:
+          id: wizard-next
 - extendedWaitUntil:
     visible:
       id: preflight-eligible
     timeout: 20000
-- scrollUntilVisible:
-    element:
-      id: wizard-submit
 - tapOn:
     id: wizard-submit
+# Starting now asks once more.
+- tapOn: 'Start|Başlat'
 # The campaign opens and starts sending.
 - extendedWaitUntil:
     visible:
       id: campaign-detail
     timeout: 20000
-- assertVisible: ${output.name}
 - extendedWaitUntil:
     visible:
-      id: campaign-progress
+      id: campaign-results
     timeout: 60000

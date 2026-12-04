@@ -9,11 +9,16 @@ import {
     PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import {
+    DarkTheme,
+    DefaultTheme,
+    Stack,
+    ThemeProvider as NavigationTheme,
+} from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -41,6 +46,21 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
     const { ready: workspacesReady } = useWorkspaces();
     const { colors, scheme } = useTheme();
     const ready = fontsReady && prefsReady && workspacesReady;
+    // The bar's glass buttons and search field follow this, not our colours.
+    const navigation = useMemo(() => {
+        const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+        return {
+            ...base,
+            colors: {
+                ...base.colors,
+                primary: colors.primary,
+                background: colors.background,
+                card: colors.background,
+                text: colors.text,
+                border: colors.border,
+            },
+        };
+    }, [scheme, colors]);
 
     useEffect(() => {
         SystemUI.setBackgroundColorAsync(colors.background).catch(
@@ -53,7 +73,7 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
 
     if (!ready) return null;
     return (
-        <>
+        <NavigationTheme value={navigation}>
             <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
             <Stack
                 screenOptions={{
@@ -70,7 +90,7 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
                     options={{ presentation: 'modal', headerShown: true }}
                 />
             </Stack>
-        </>
+        </NavigationTheme>
     );
 }
 

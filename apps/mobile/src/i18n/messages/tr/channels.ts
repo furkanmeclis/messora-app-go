@@ -14,6 +14,10 @@ const channels: Messages['channels'] = {
         YELLOW: 'Orta',
         RED: 'Düşük',
         UNKNOWN: 'Bilinmiyor',
+        hint: {
+            YELLOW: 'Son dönemde bazı müşteriler bu numarayı engelledi ya da bildirdi. Daha fazla düşmemesi için daha az ve daha isabetli mesaj gönderin.',
+            RED: 'Son dönemde birçok müşteri bu numarayı engelledi ya da bildirdi. Meta, mesaj sınırının artmasını durdurabilir ya da numarayı kısıtlayabilir; pazarlama gönderimlerine bir süre ara verin.',
+        },
     },
     limit: 'Mesaj limiti',
     limitValue: '24 saatte {tier} müşteri',
@@ -36,7 +40,10 @@ const channels: Messages['channels'] = {
         never: 'Henüz eşitlenmedi',
         tokenExpires: 'Erişim anahtarının süresi {when} doluyor',
         tokenNever: 'Erişim anahtarının süresi dolmaz',
-        waba: 'WhatsApp Business hesabı {id}',
+    },
+    meta: {
+        says: 'Meta’nın mesajı: {text}',
+        code: 'Kod {code}',
     },
 };
 export default channels;

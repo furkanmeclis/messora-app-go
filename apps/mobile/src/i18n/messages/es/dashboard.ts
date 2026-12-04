@@ -3,9 +3,8 @@ import type { Messages } from '../en';
 const dashboard: Messages['dashboard'] = {
     title: 'Resumen',
     welcome: 'Hola, {name}',
-    subtitle: 'Lo que requiere atención ahora, en directo.',
     live: {
-        connected: 'En directo',
+        connected: 'Al día, en directo',
         connecting: 'Conectando…',
         disconnected:
             'Sin conexión en directo; se actualiza cada pocos segundos',
@@ -15,40 +14,23 @@ const dashboard: Messages['dashboard'] = {
         'Su rol no tiene operaciones que seguir. Pida a un administrador acceso a campañas o conversaciones.',
     protect: {
         title: 'Proteja su cuenta',
-        body: 'Active la autenticación en dos pasos para que una contraseña robada no baste para iniciar sesión.',
-        action: 'Abrir seguridad',
-    },
-    kpi: {
-        running: 'Campañas enviándose',
-        paused: 'Campañas en pausa',
-        scheduled: 'Programadas',
-        completedToday: 'Completadas hoy',
-        awaitingHuman: 'Esperando a una persona',
-        unassigned: 'Sin asignar, en espera',
-        waitingReply: 'Esperando respuesta',
-        aiActive: 'Con la IA',
-        failedRuns: 'Automatizaciones fallidas (24 h)',
+        body: 'Active la verificación en dos pasos: una contraseña robada no bastará.',
     },
     alerts: {
-        title: 'Alertas',
         failedJobs:
             '{count} tarea en segundo plano agotó sus reintentos.|{count} tareas en segundo plano agotaron sus reintentos.',
-        account: 'Cuenta de WhatsApp «{name}»: {detail}',
         accountStatus: {
-            error: 'con error',
-            disabled: 'desactivada',
-            active: 'activa',
+            error: 'La cuenta de WhatsApp tiene un problema',
+            disabled: 'La cuenta de WhatsApp está desactivada',
+            active: 'La cuenta de WhatsApp está activa',
         },
-        tokenExpires: 'el token de acceso caduca el {date}',
-        quality: 'El número {number} tiene calidad {quality}.',
-        qualities: { RED: 'baja (roja)', YELLOW: 'media (amarilla)' },
-        event: 'Meta: {kind} ({account})',
+        tokenExpires: 'El token de acceso caduca el {date}',
         budget: 'Se ha agotado el presupuesto mensual de IA; las respuestas de IA están en pausa.',
-        openChannels: 'Números de teléfono',
+        accountCheck: 'Revise la cuenta de WhatsApp',
+        failedJobsWhere: 'Consúltelos en el panel web',
     },
     campaigns: {
         title: 'Campañas',
-        empty: 'Ninguna campaña se está enviando, está en pausa o programada.',
         all: 'Todas las campañas',
         progress: '{percent} % · {done} de {total}',
         rate: '{rate}/s',
@@ -78,18 +60,6 @@ const dashboard: Messages['dashboard'] = {
             skipped: 'Omitidos',
         },
     },
-    conversations: {
-        awaitingHuman: 'Esperando a una persona',
-        awaitingEmpty: 'No hay escalados pendientes.',
-        unassigned: 'Sin asignar, en espera',
-        unassignedEmpty:
-            'Todos los clientes en espera tienen a alguien asignado.',
-        waitingReply: 'Esperando respuesta',
-        waitingEmpty: 'Ningún cliente espera respuesta.',
-        waiting: 'esperando {time}',
-        nobody: 'Nadie',
-        all: 'Abrir la bandeja de entrada',
-    },
     activity: {
         title: 'Mensajes, últimas 24 horas',
         outbound: 'Enviados',
@@ -98,10 +68,7 @@ const dashboard: Messages['dashboard'] = {
     },
     automations: {
         running: 'Automatizaciones en curso',
-        runningEmpty: 'No hay ninguna automatización en curso.',
         failed: 'Automatizaciones fallidas, últimas 24 horas',
-        failedEmpty:
-            'Ninguna automatización ha fallado en las últimas 24 horas.',
         steps: '{count} paso hecho|{count} pasos hechos',
         codes: {
             ai_disabled: 'La IA está desactivada',
@@ -117,5 +84,48 @@ const dashboard: Messages['dashboard'] = {
     },
     shortcuts: 'Accesos directos',
     units: { s: 's', m: 'min', h: 'h', d: 'd' },
+    reasons: {
+        customer_request: 'El cliente pidió hablar con una persona',
+        no_answer: 'La IA no pudo responder',
+        low_confidence: 'La IA no estaba segura',
+        critical_intent: 'Tema crítico',
+        unauthorized_action: 'Una acción que la IA no puede realizar',
+        window_closed: 'La ventana de 24 horas está cerrada',
+        ai_error: 'La IA falló',
+        manual: 'Transferida por una persona',
+        ai_budget: 'Se ha agotado el presupuesto mensual de IA',
+        ai_credits: 'Créditos de IA agotados',
+        profile_complete: 'Se han recopilado los datos del nuevo cliente',
+        automation: 'Transferida por una automatización',
+    },
+    showAll: 'Ver todos ({count})',
+    showFewer: 'Ver menos',
+    times: '{count} veces',
+    news: 'De Meta, últimos 7 días',
+    attention: {
+        title: 'Requiere atención',
+        calm: 'Todo está en orden',
+        calmBody: 'Los problemas y los clientes en espera aparecen aquí solos.',
+        awaiting:
+            '{count} cliente espera a una persona|{count} clientes esperan a una persona',
+        failedRuns:
+            '{count} ejecución de automatización falló en las últimas 24 horas|{count} ejecuciones de automatización fallaron en las últimas 24 horas',
+    },
+    glance: {
+        waitingReply: 'a la espera de respuesta',
+        person: 'esperan a una persona',
+        unassigned: 'sin asignar',
+        ai: 'con la IA',
+        sending: 'enviándose',
+        scheduled: 'programadas',
+        paused: 'en pausa',
+        finished: 'terminadas hoy',
+    },
+    waiting: {
+        title: 'Clientes en espera',
+        unassigned: 'Sin asignar a nadie',
+        with: 'Con {name}',
+        reply: 'Espera una respuesta',
+    },
 };
 export default dashboard;

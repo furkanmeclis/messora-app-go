@@ -21,10 +21,10 @@ const nav: Messages['nav'] = {
     audit: 'Registro di controllo',
     analytics: 'Analisi',
     team: 'Team',
-    developer: 'Sviluppatori',
     support: 'Guida e assistenza',
     settings: 'Impostazioni',
     more: 'Altro',
     tabHint: 'Scheda {index} di {count}',
+    aiApps: 'App IA',
 };
 export default nav;

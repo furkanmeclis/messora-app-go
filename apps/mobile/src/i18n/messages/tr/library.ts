@@ -44,7 +44,6 @@ const library: Messages['library'] = {
     tags: 'Etiketler',
     tagsHint: 'Etiketleri virgülle ayırın.',
     uses: 'Kullanıldığı yerler',
-    notUsed: 'Henüz hiçbir yerde kullanılmıyor.',
     activeUse: 'Kullanımda',
     useKinds: {
         campaign: 'Kampanya',
@@ -60,6 +59,7 @@ const library: Messages['library'] = {
         'Süren bir kampanya, etkin bir otomasyon ya da yayındaki bir teklif bu dosyayı kullanıyor. Silerseniz bu gönderimler başarısız olur.',
     deleteAnyway: 'Yine de sil',
     upload: 'Dosya ekle',
+    file: 'Dosya',
     chooseFile: 'Eklemek için bir dosya seçin.',
     chosen: 'Seçilen: {name}',
     uploaded: 'Dosya kütüphaneye eklendi',

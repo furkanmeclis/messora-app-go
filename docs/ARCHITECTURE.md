@@ -307,6 +307,7 @@ worker webhook:process (idempotent):
 | `whatsapp:send` | `critical` / `campaigns` | 10 | Meta'ya yapılan denemeler mesajda sayılır ve 8'de `failed` olur (`maxSendAttempts`); geçici Meta hataları erteleme olarak tekrar edilir. Bu bütçe yalnızca altyapı hatalarını (DB/Redis) kapsar. |
 | `whatsapp:webhook` | `critical` | 20 | Son denemede olay `failed` işaretlenir (handler bütçeyi `GetMaxRetry` ile okur). Eşleşmeyen durumlar erteleme olarak 15 dk beklenir. |
 | `whatsapp:media_download` | `default` | 8 | |
+| `whatsapp:link_preview` (mesajdaki bağlantının önizlemesi, docs/WHATSAPP.md "Link previews") | `default` | 2 | Sayfa bir kez okunur, sonucu saklanır; okunamayan sayfa hata sayılmaz. |
 | `automation:evaluate`, `automation:run`, `automation:resume` | `critical` / `default` | 10 | Ayrıca `automation_reaper` takılan koşuları yeniden başlatır. |
 | `campaign:materialize`, `campaign:dispatch` | `campaigns` | 10 | Kaldığı yerden devam eder (cursor); `campaign_reaper` boşta kalan kampanyayı yeniden tetikler. |
 | `webhook:fanout`, `webhook:deliver` | `default` | 10 | Teslim denemeleri ve backoff `webhook_deliveries` tablosundadır; bu bütçe yalnızca kayıt yazılamadığında harcanır. |
@@ -405,7 +406,7 @@ Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_sh
 - **Adlandırma:** `<alan>.<olay>`; alan iş nesnesidir (`message`, `conversation`, `campaign`, `automation.run`, `ai`, `notification`), olay geçmiş zaman fiili (`created`, `updated`) ya da durum akışı için isim (`status`, `progress`, `activity`). Client bilmediği türleri yok sayar. Ayrılmış (tanımlı, henüz yayınlanmayan) tür: `campaign.progress`.
   - `message.created`: gelen mesaj (webhook) veya kuyruğa alınan giden mesaj. `message_id`, `contact_id`, `phone_number_id`, `direction`, `message_type`, `status`, `at`.
   - `message.status`: gönderim sonucu (sent / failed / unknown) veya webhook'tan gelen gerçek bir durum değişikliği. Değişmeyen (eski sıradaki) status yayınlanmaz.
-  - `message.updated`: mesajda teslim durumu dışında görünen bir şey değişti; `changed` neyin değiştiğini söyler. Şimdilik yalnızca `reactions`: mesaja gelen tepki eklendi, değişti, kaldırıldı ya da gönderilemedi. Alanlar `message.created` ile aynı, `message_id` tepki verilen mesajdır.
+  - `message.updated`: mesajda teslim durumu dışında görünen bir şey değişti; `changed` neyin değiştiğini söyler. `reactions`: mesaja gelen tepki eklendi, değişti, kaldırıldı ya da gönderilemedi (`message_id` tepki verilen mesajdır); `media`: mesajın dosyası indirildi, artık gösterilebilir; `link_preview`: mesajdaki bağlantının önizlemesi hazır. Alanlar `message.created` ile aynıdır.
   - `conversation.updated`: konuşmaya mesaj geldi/gitti, atama, durum veya okunmamış sayısı değişti. Yukarıdaki yönlendirmeyle yayınlanır. Mesaj event'leri de aynı kanallara gider ve `conversation_id` taşır.
   - `campaign.updated`: kampanya durumu veya sayaçları değişti; `campaign:all` ve `campaign:<id>`'ye yayınlanır.
   - `conversation.updated` ayrıca `owner_type`, `ai_mode`, `ai_status` ve `pending_handoff` (bekleyen escalation) taşır (16C P6).

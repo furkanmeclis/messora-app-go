@@ -8,6 +8,7 @@ const team: Messages['team'] = {
         'La liste des membres est visible par les personnes qui gèrent l’équipe. Demandez à un admin si vous en avez besoin.',
     empty: 'Aucun membre pour l’instant.',
     status: { active: 'Actif', disabled: 'Désactivé' },
+    twoFactor: 'Connexion en deux étapes',
     twoFactorOn: '2FA activée',
     twoFactorOff: '2FA désactivée',
     lastSignIn: 'Dernière connexion {when}',
@@ -123,6 +124,7 @@ const team: Messages['team'] = {
             'Une invitation a été envoyée par e-mail à {email}. Vous pouvez aussi partager ce lien :',
         noEmail:
             'L’e-mail n’est pas configuré. Partagez ce lien avec {email} ; il n’est affiché qu’une fois :',
+        link: 'Lien d’invitation',
         copyLink: 'Copier le lien',
         linkCopied: 'Lien copié',
     },

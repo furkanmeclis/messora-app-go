@@ -1,7 +1,7 @@
 import type { MessageKey, Translate } from '@/i18n/translate';
 
 import type { Automation } from './api';
-import { formatSeconds, type Step } from './graph';
+import { formatSeconds, stepDetail, stepSeconds, type Step } from './graph';
 
 const STEP_TYPES = new Set([
     'reply',
@@ -29,6 +29,51 @@ const STEP_TYPES = new Set([
     'ai_route_to_agent',
     'ai_build_profile',
 ]);
+
+/** The text of a key that may not exist (a newer API), else the raw value. */
+function known(t: Translate, key: string, raw: string): string {
+    const s = t(key as MessageKey);
+    return s === key ? raw : s;
+}
+
+/** "Message text contains price": a condition as the panel words it. */
+function conditionText(t: Translate, step: Step): string {
+    const c = step.if as
+        { field?: string; operator?: string; value?: unknown } | undefined;
+    if (!c?.field) return '';
+    const n = /^contact\.var([1-5])$/.exec(c.field)?.[1];
+    const field = n
+        ? t('automations.conditionFields.var', { n })
+        : c.field.startsWith('var.')
+          ? t('automations.conditionFields.runVar', { name: c.field.slice(4) })
+          : known(
+                t,
+                `automations.conditionFields.${c.field.replace('.', '_')}`,
+                c.field,
+            );
+    const tagged =
+        c.field === 'contact.tag'
+            ? c.operator?.startsWith('not_')
+                ? 'not_has_tag'
+                : 'has_tag'
+            : c.operator;
+    const operator = tagged
+        ? known(t, `automations.operators.${tagged}`, tagged)
+        : '';
+    const value = Array.isArray(c.value)
+        ? c.value.join(', ')
+        : String(c.value ?? '');
+    return [field, operator, value].filter(Boolean).join(' ').slice(0, 140);
+}
+
+/** What a step does exactly, in one short line of the reader's language. */
+export function stepText(t: Translate, step: Step, locale: string): string {
+    const seconds = stepSeconds(step);
+    if (seconds !== undefined) return formatSeconds(seconds, locale);
+    return step.type === 'condition'
+        ? conditionText(t, step)
+        : stepDetail(step);
+}
 
 /** The step type's name; unknown types (newer API) show their key. */
 export function stepLabel(t: Translate, type: string): string {
@@ -68,7 +113,9 @@ export function triggerDetail(
                 : '';
         case 'message_status':
             return tr.status
-                ? t('automations.triggerDetail.status', { status: tr.status })
+                ? t('automations.triggerDetail.status', {
+                      status: known(t, `inbox.status.${tr.status}`, tr.status),
+                  })
                 : '';
         case 'no_reply':
             return tr.minutes
@@ -107,17 +154,4 @@ export function runReason(
     if (run.error_code && ERROR_CODES.has(run.error_code))
         return t(`automations.runs.errorCodes.${run.error_code}` as MessageKey);
     return run.error ?? '';
-}
-
-/** Counts steps like the API (condition branches included). */
-export function countSteps(steps: Step[] | undefined): number {
-    let n = 0;
-    for (const s of steps ?? []) {
-        n += 1;
-        if (s.type === 'condition') {
-            n += countSteps(Array.isArray(s.then) ? (s.then as Step[]) : []);
-            n += countSteps(Array.isArray(s.else) ? (s.else as Step[]) : []);
-        }
-    }
-    return n;
 }

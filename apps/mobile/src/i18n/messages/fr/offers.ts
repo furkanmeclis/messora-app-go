@@ -39,12 +39,6 @@ const offers: Messages['offers'] = {
         'Les campagnes liées à l’offre reprennent sa fin, son code promo et son image ; elles s’arrêtent quand elle se termine.',
     fallbackNote:
         'Seuls les modèles d’offre à durée limitée affichent le compte à rebours de WhatsApp. Avec un modèle marketing classique, l’image de l’offre remplit un en-tête image vide.',
-    stepper: {
-        minusDay: '1 jour plus tôt',
-        plusDay: '1 jour plus tard',
-        minusHour: '1 heure plus tôt',
-        plusHour: '1 heure plus tard',
-    },
     problems: {
         title: 'Donnez un titre à l’offre.',
         ends: 'La fin doit être postérieure au début.',
@@ -86,5 +80,7 @@ const offers: Messages['offers'] = {
         empty: 'Aucune conversation ouverte',
         notActive: 'Seules les offres actives peuvent être envoyées.',
     },
+    changeTemplate: 'Changer de modèle',
+    removeTemplate: 'Utiliser sans modèle',
 };
 export default offers;

@@ -191,6 +191,11 @@ mobile-api: ## Regenerate apps/mobile/openapi.yaml (the x-mobile operations of p
 mobile-api-check: ## Fail if apps/mobile/openapi.yaml is stale or an x-mobile operation breaks the subset's rules
 	cd $(BACKEND) && go run ./cmd/mobileapi -spec $(CURDIR)/$(SPEC) -out $(CURDIR)/$(MOBILE)/openapi.yaml -check
 
+.PHONY: meta-texts
+meta-texts: ## Copy packages/meta-texts (Meta's account problems and events in six languages) into the panel and the mobile app
+	cp packages/meta-texts/meta-texts.ts $(WEB)/src/i18n/meta-texts.gen.ts
+	cp packages/meta-texts/meta-texts.ts $(MOBILE)/src/i18n/meta-texts.gen.ts
+
 .PHONY: mail-preview
 mail-preview: ## Render every e-mail template (TR/EN) into tmp/mail-preview with an index.html gallery
 	cd $(BACKEND) && go run ./cmd/mailpreview -out $(CURDIR)/tmp/mail-preview

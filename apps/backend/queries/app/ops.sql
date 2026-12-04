@@ -148,7 +148,10 @@ LIMIT 20;
 -- name: OpsAccountEvents :many
 -- Meta's account alerts since since (restrictions, quality changes, …),
 -- newest first.
-SELECT e.id, e.account_id, wa.name AS account_name, e.phone_number_id, pn.display_phone_number, e.kind, e.occurred_at
+SELECT e.id, e.account_id, wa.name AS account_name, e.phone_number_id, pn.display_phone_number, e.kind, e.occurred_at,
+       COALESCE(e.payload->>'template', e.payload->>'message_template_name', '')::text AS template,
+       COALESCE(CASE WHEN e.payload->>'status_to' IS DISTINCT FROM e.payload->>'status_from' THEN e.payload->>'status_to' END, '')::text AS status,
+       COALESCE(e.payload->>'to', e.payload->>'quality_to', e.payload->>'new_quality_score', '')::text AS quality
 FROM whatsapp_account_events e
 JOIN whatsapp_accounts wa ON wa.id = e.account_id
 LEFT JOIN phone_numbers pn ON pn.id = e.phone_number_id

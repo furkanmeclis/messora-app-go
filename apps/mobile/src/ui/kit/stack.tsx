@@ -1,6 +1,7 @@
+import type { Stack } from 'expo-router';
 import type { LucideIcon } from 'lucide-react-native';
-import { useMemo } from 'react';
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { useMemo, type ComponentProps } from 'react';
+import { ActivityIndicator, Platform, Pressable, Text } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 
@@ -10,8 +11,8 @@ import { MAX_FONT_SCALE, systemType } from './type';
  * Options for a native stack (UINavigationController on iOS, Material top
  * app bar on Android): the system font, the brand tint on back buttons and
  * bar items, opaque bars in the app's background colour and no back title
- * text. Spread them into `<Stack screenOptions>`; screens add `title`,
- * `headerLargeTitle` (iOS) and `headerSearchBarOptions` themselves.
+ * text. Spread them into `<Stack screenOptions>`; a tab's first screen adds
+ * `tabTitleOptions`, the others `title` and `headerLargeTitle` (iOS).
  */
 export function useStackOptions() {
     const { colors } = useTheme();
@@ -30,6 +31,64 @@ export function useStackOptions() {
         }),
         [colors],
     );
+}
+
+type StackOptions = Exclude<
+    NonNullable<ComponentProps<typeof Stack.Screen>['options']>,
+    (...args: never[]) => unknown
+>;
+
+function TabTitle({ title }: { title: string }) {
+    const { colors } = useTheme();
+    return (
+        <Text
+            testID="tab-title"
+            role="heading"
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.2}
+            style={[
+                systemType.title,
+                { color: colors.text, fontSize: 30, lineHeight: 36 },
+            ]}
+        >
+            {title}
+        </Text>
+    );
+}
+
+/**
+ * Whether a pushed screen's title stands large under the bar. iOS leaves
+ * the space of a long one empty instead of drawing it ("Telefon
+ * numaraları"), so those stay in the bar.
+ */
+export function hasLargeTitle(title: string): boolean {
+    return Platform.OS === 'ios' && title.length <= 16;
+}
+
+/**
+ * The title of a tab's first screen (Inbox, Contacts, Search …). UIKit puts
+ * a large title under the bar's row of buttons; a screen without a back
+ * button has nothing on the left of that row, so the title would stand
+ * under an empty strip. Here the large title is in the row itself, next to
+ * the buttons. Android's app bar does that already.
+ *
+ * Screens reached from another one keep `headerLargeTitle`: their row has
+ * the back button. `title` stays the screen's name for screen readers.
+ */
+export function tabTitleOptions(title: string): StackOptions {
+    if (Platform.OS !== 'ios') return { title };
+    return {
+        title,
+        headerTitle: '',
+        headerLargeTitle: false,
+        unstable_headerLeftItems: () => [
+            {
+                type: 'custom',
+                element: <TabTitle title={title} />,
+                hidesSharedBackground: true,
+            },
+        ],
+    };
 }
 
 /**

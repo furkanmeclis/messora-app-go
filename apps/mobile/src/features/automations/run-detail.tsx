@@ -5,12 +5,19 @@ import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
-import { CellSeparator, GroupBox, ScrollBody, StateView } from '@/ui/kit';
+import {
+    BoxRow,
+    CellSeparator,
+    GroupBox,
+    ScrollBody,
+    SheetIcon,
+    StateView,
+} from '@/ui/kit';
 
-import { runTone, useAutomation, useAutomationRun } from './api';
-import { FlowCanvas, StepOutline } from './canvas';
+import { useAutomation, useAutomationRun } from './api';
+import { FlowView } from './canvas';
 import { runReason, stepLabel } from './format';
-import type { Step } from './graph';
+import { runLook, stepLook } from './look';
 import { Line, Note, Pill } from './parts';
 
 const OUTCOME_TONE = {
@@ -22,8 +29,8 @@ const OUTCOME_TONE = {
 } as const;
 
 /**
- * One run: status, times, the reason it failed, its path on the canvas
- * (the steps it ran stay lit) and each executed step with its outcome.
+ * One run: status, times, the reason it failed, its path through
+ * the flow (the steps it ran stay lit) and each executed step with its outcome.
  */
 export function RunDetail({ id }: { id: string }) {
     const { t, intl } = useI18n();
@@ -40,6 +47,7 @@ export function RunDetail({ id }: { id: string }) {
             />
         );
     const r = run.data;
+    const look = runLook(r.status);
     const reason = runReason(t, r);
     const visited = r.visited ?? [];
     const stopId =
@@ -51,50 +59,38 @@ export function RunDetail({ id }: { id: string }) {
     return (
         <ScrollBody
             testID="run-detail"
+            grouped
             refreshing={run.isRefetching}
             onRefresh={() => void run.refetch()}
         >
-            <GroupBox>
-                <View style={{ gap: spacing.xs }}>
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            alignItems: 'center',
-                            gap: spacing.sm,
-                            flexWrap: 'wrap',
-                        }}
-                    >
-                        <Pill
-                            tone={runTone(r.status)}
-                            label={t(`automations.runs.status.${r.status}`)}
-                        />
-                        {a ? <Line role="headline">{a.name}</Line> : null}
-                    </View>
-                    {r.phone ? (
-                        <Line selectable>
-                            {t('automations.runs.contact')}: {r.phone}
-                        </Line>
-                    ) : null}
-                    <Line role="subhead" muted>
-                        {t('automations.runs.started', {
+            <GroupBox padded={false}>
+                <BoxRow
+                    strong
+                    leading={<SheetIcon icon={look.icon} tone={look.tone} />}
+                    title={t(`automations.runs.status.${r.status}`)}
+                    note={[
+                        a?.name,
+                        r.phone
+                            ? `${t('automations.runs.contact')}: ${r.phone}`
+                            : '',
+                        t('automations.runs.started', {
                             time: formatWhen(r.created_at, intl),
-                        })}
-                    </Line>
-                    {r.finished_at ? (
-                        <Line role="subhead" muted>
-                            {t('automations.runs.finished', {
-                                time: formatWhen(r.finished_at, intl),
-                            })}
-                        </Line>
-                    ) : null}
-                    {r.resume_at ? (
-                        <Line role="subhead" muted>
-                            {t('automations.runs.resumes', {
-                                time: formatWhen(r.resume_at, intl),
-                            })}
-                        </Line>
-                    ) : null}
-                </View>
+                        }),
+                        r.finished_at
+                            ? t('automations.runs.finished', {
+                                  time: formatWhen(r.finished_at, intl),
+                              })
+                            : '',
+                        r.resume_at
+                            ? t('automations.runs.resumes', {
+                                  time: formatWhen(r.resume_at, intl),
+                              })
+                            : '',
+                    ]
+                        .filter(Boolean)
+                        .join('\n')}
+                    noteLines={0}
+                />
             </GroupBox>
             {r.status === 'failed' && reason ? (
                 <Note
@@ -106,27 +102,22 @@ export function RunDetail({ id }: { id: string }) {
                 />
             ) : null}
             {a ? (
-                <GroupBox
-                    title={t('automations.canvas.trace')}
-                    footer={
-                        visited.length === 0
-                            ? t('automations.canvas.noTrace')
-                            : undefined
-                    }
-                    padded={false}
-                >
-                    <FlowCanvas
+                <View style={{ gap: spacing.xs }}>
+                    <View style={{ paddingHorizontal: spacing.lg }}>
+                        <Line role="footnote" muted>
+                            {t(
+                                visited.length
+                                    ? 'automations.canvas.trace'
+                                    : 'automations.canvas.noTrace',
+                            )}
+                        </Line>
+                    </View>
+                    <FlowView
                         automation={a}
                         visited={visited}
                         stopId={stopId}
-                        height={360}
                     />
-                </GroupBox>
-            ) : null}
-            {a ? (
-                <GroupBox>
-                    <StepOutline steps={a.steps as Step[]} visited={visited} />
-                </GroupBox>
+                </View>
             ) : null}
             <GroupBox
                 title={t('automations.runs.executed')}
@@ -143,7 +134,7 @@ export function RunDetail({ id }: { id: string }) {
                     const outcome = t(`automations.runs.outcome.${s.outcome}`);
                     return (
                         <View key={`${s.pc}-${i}`}>
-                            {i ? <CellSeparator inset={16} /> : null}
+                            {i ? <CellSeparator inset={62} /> : null}
                             <View
                                 testID={`run-step-${i}`}
                                 accessible
@@ -157,12 +148,16 @@ export function RunDetail({ id }: { id: string }) {
                                     .join(', ')}
                                 style={{
                                     flexDirection: 'row',
-                                    gap: spacing.sm,
-                                    alignItems: 'flex-start',
+                                    gap: spacing.md,
+                                    alignItems: 'center',
                                     paddingHorizontal: spacing.lg,
                                     paddingVertical: spacing.md,
                                 }}
                             >
+                                <SheetIcon
+                                    icon={stepLook(s.action).icon}
+                                    tone={stepLook(s.action).tone}
+                                />
                                 <View style={{ flex: 1, gap: 2 }}>
                                     <Line role="bodyStrong">
                                         {stepLabel(t, s.action)}

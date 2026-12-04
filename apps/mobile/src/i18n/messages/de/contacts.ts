@@ -2,7 +2,6 @@ import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
     title: 'Kontakte',
-    searchLabel: 'Kontakte durchsuchen',
     searchPlaceholder: 'Name, Telefon oder E-Mail',
     allTags: 'Alle',
     tagsFilter: 'Nach Tag filtern',
@@ -28,21 +27,18 @@ const contacts: Messages['contacts'] = {
     noTags: 'Keine Tags',
     editTags: 'Tags bearbeiten',
     customFields: 'Benutzerdefinierte Felder',
-    noCustomFields: 'Noch keine benutzerdefinierten Felder.',
     fieldKey: 'Feld',
     fieldValue: 'Wert',
     addField: 'Feld hinzufügen',
     removeField: '{name} entfernen',
     fieldKeyInvalid: 'Nur Buchstaben, Ziffern und Unterstriche verwenden.',
     variable: 'Variable {n}',
-    message: 'Nachricht',
     messageHint: 'Öffnet die Unterhaltung mit diesem Kontakt',
     history: 'Unterhaltungen',
-    noHistory: 'Noch keine Unterhaltungen mit diesem Kontakt.',
     conversationOpen: 'Offen',
     conversationClosed: 'Geschlossen',
     notes: 'Notizen',
-    noNotes: 'Noch keine Notizen.',
+    note: 'Notiz',
     notePlaceholder: 'Notiz für Ihr Team schreiben…',
     addNote: 'Notiz hinzufügen',
     deleteNote: 'Notiz löschen',
@@ -70,8 +66,6 @@ const contacts: Messages['contacts'] = {
     },
     addedLabel: 'Hinzugefügt',
     lastMessageLabel: 'Letzte Nachricht',
-    created: 'Hinzugefügt {date}',
-    lastInbound: 'Letzte Nachricht {date}',
     delete: 'Kontakt löschen',
     deleteConfirm: '{name} löschen?',
     deleteBody:
@@ -83,8 +77,6 @@ const contacts: Messages['contacts'] = {
     readOnly: 'Ihre Rolle kann Kontakte ansehen, aber nicht ändern.',
     limitTitle: 'Kontaktlimit erreicht',
     call: 'Anrufen',
-    noteDeleteHint: 'Tippen Sie auf eine Notiz, um sie zu löschen.',
-    select: 'Auswählen',
     selectRow: 'Auswählen',
     selectAll: 'Alle auswählen',
     deselectAll: 'Auswahl aufheben',
@@ -106,14 +98,10 @@ const contacts: Messages['contacts'] = {
         'Tag von {count} Kontakt entfernt|Tag von {count} Kontakten entfernt',
     bulkTooMany:
         'Für eine Aktion wurden zu viele Zeilen abgewählt. Grenzen Sie die Suche oder den Tag-Filter ein.',
-    pickTag: 'Tag wählen',
     shareNotLoaded:
         'Nur die auf dem Bildschirm geladenen Kontakte werden geteilt ({count}).',
     checked: 'Ausgewählt',
     notChecked: 'Nicht ausgewählt',
-    bulkPickedTags: '{count} Tag ausgewählt|{count} Tags ausgewählt',
-    bulkNewTag: 'Neuer Tag',
-    bulkNewTagHint: 'Wird erstellt und den ausgewählten Kontakten hinzugefügt.',
     bulkTagsApply: 'Hinzufügen',
     bulkTagsRemove: 'Entfernen',
     bulkNothing:
@@ -123,7 +111,6 @@ const contacts: Messages['contacts'] = {
     bulkTagsRemoved:
         '{tags} Tags vom ausgewählten Kontakt entfernt|{tags} Tags von {count} Kontakten entfernt',
     bulkTagsPartial: 'Nur {done} von {total} Tags wurden angewendet. {reason}',
-    more: 'Weitere Aktionen',
     exportCsv: 'Als CSV exportieren',
     exportCsvCount:
         '{count} Kontakt als CSV exportieren|{count} Kontakte als CSV exportieren',
@@ -131,5 +118,41 @@ const contacts: Messages['contacts'] = {
     exportFailed:
         'Die Datei konnte nicht vorbereitet werden. Versuchen Sie es erneut.',
     shareUnavailable: 'Dieses Gerät kann keine Dateien teilen.',
+    tagSearchOrNew: 'Suchen oder neuen Tag benennen',
+    tagSearch: 'Tags durchsuchen',
+    tagExample: 'VIP',
+    createTag: '„{name}“ anlegen',
+    removeTag: 'Tag {name} entfernen',
+    tagNotFound: 'Kein passender Tag.',
+    tagNoneYet:
+        'Es gibt noch keine Tags. Geben Sie oben einen Namen ein, um den ersten anzulegen.',
+    chooseTags: 'Tags auswählen',
+    group: 'Gruppe',
+    noGroups: 'Noch keine Gruppen',
+    noGroupsBody: 'Gruppen werden im Web-Panel angelegt.',
+    bulkAddGroup: 'Zu einer Gruppe',
+    bulkRemoveGroup: 'Aus einer Gruppe',
+    bulkGroupAdded:
+        '{count} Kontakt zu {group} hinzugefügt|{count} Kontakte zu {group} hinzugefügt',
+    bulkGroupRemoved:
+        '{count} Kontakt aus {group} entfernt|{count} Kontakte aus {group} entfernt',
+    moreFields: 'Weitere Felder',
+    moreFieldsBody: 'Eigene Felder und Variablen für Vorlagen',
+    variables: 'Variablen',
+    noteMissing: 'Schreiben Sie zuerst die Notiz.',
+    noteAbout: 'Über {name}',
+    noteTeamOnly:
+        'Nur Ihr Team sieht das. Die Notiz wird nie an den Kunden gesendet.',
+    noteWrittenBy: 'Geschrieben von',
+    noteWrittenAt: 'Geschrieben am',
+    messageShort: 'Nachricht',
+    barTags: 'Tags',
+    barGroup: 'Gruppe',
+    allSelectedTitle: 'Alle ausgewählt',
+    allSelectedCount: '{count} Kontakt ausgewählt|{count} Kontakte ausgewählt',
+    allSelectedBody:
+        'Alle Kontakte Ihres Workspace, auch die weiter unten, die noch nicht geladen sind. Tippen Sie auf eine Zeile, um jemanden auszunehmen.',
+    allSelectedFilter:
+        'Alle, die zur Suche und zum Tag passen, auch noch nicht geladene. Tippen Sie auf eine Zeile, um jemanden auszunehmen.',
 };
 export default contacts;

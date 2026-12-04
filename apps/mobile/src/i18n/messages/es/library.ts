@@ -46,7 +46,6 @@ const library: Messages['library'] = {
     tags: 'Etiquetas',
     tagsHint: 'Separe las etiquetas con comas.',
     uses: 'Dónde se usa',
-    notUsed: 'Aún no se usa en ningún sitio.',
     activeUse: 'En uso',
     useKinds: {
         campaign: 'Campaña',
@@ -62,6 +61,7 @@ const library: Messages['library'] = {
         'Lo usa una campaña en curso, una automatización activa o una oferta vigente. Si lo elimina, esos envíos fallarán.',
     deleteAnyway: 'Eliminar igualmente',
     upload: 'Añadir un archivo',
+    file: 'Archivo',
     chooseFile: 'Elija un archivo para añadir.',
     chosen: 'Elegido: {name}',
     uploaded: 'Archivo añadido a la biblioteca',

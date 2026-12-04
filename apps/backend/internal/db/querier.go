@@ -470,6 +470,9 @@ type Querier interface {
 	GetGooglePage(ctx context.Context, arg GetGooglePageParams) (GoogleUrlInspection, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
+	GetLinkPreview(ctx context.Context, id uuid.UUID) (LinkPreview, error)
+	// Link previews of chat messages (docs/WHATSAPP.md, "Link previews").
+	GetLinkPreviewByHash(ctx context.Context, urlHash string) (LinkPreview, error)
 	// The company's reserved or active discount (at most one), locked.
 	GetLiveDiscount(ctx context.Context) (PromoRedemption, error)
 	GetLiveOAuthGrant(ctx context.Context, arg GetLiveOAuthGrantParams) (OauthGrant, error)
@@ -982,8 +985,12 @@ type Querier interface {
 	// Reactions to messages older than our history stay as rows.
 	ListInboxThreadMessages(ctx context.Context, arg ListInboxThreadMessagesParams) ([]Message, error)
 	ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRow, error)
+	// The usable previews of a page of messages.
+	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)
 	ListMarketCountries(ctx context.Context, market string) ([]string, error)
 	ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams) ([]MediaAsset, error)
+	// Files by id regardless of the viewer: the media of sent messages.
+	ListMediaAssetsAny(ctx context.Context, ids []uuid.UUID) ([]MediaAsset, error)
 	ListMediaForMessage(ctx context.Context, messageID *uuid.UUID) ([]MediaFile, error)
 	ListMediaForMessages(ctx context.Context, messageIds []uuid.UUID) ([]MediaFile, error)
 	// Every company the person belongs to, with the address of each.
@@ -1182,6 +1189,7 @@ type Querier interface {
 	MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error)
 	MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error
 	MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams) error
+	// Files we sent are recorded without a type: it is Meta's answer.
 	MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error
 	MarkMessageAccepted(ctx context.Context, arg MarkMessageAcceptedParams) error
 	MarkMessageFailed(ctx context.Context, arg MarkMessageFailedParams) error
@@ -1636,6 +1644,9 @@ type Querier interface {
 	// The company's members with their last sign of life in it.
 	TenantPeople(ctx context.Context, tenantID uuid.UUID) ([]TenantPeopleRow, error)
 	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
+	// Whether a message of the thread was sent with the library file as its
+	// media (the stored payload keeps the file's id).
+	ThreadHasMediaAsset(ctx context.Context, arg ThreadHasMediaAssetParams) (bool, error)
 	// Whether a template message of the thread showed the library file as its
 	// header or a carousel card's (messages.template_snapshot).
 	ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTemplateAssetParams) (bool, error)
@@ -1718,6 +1729,7 @@ type Querier interface {
 	// contact created here is an unknown number (created_by_inbound_at, profile
 	// status new). An existing contact keeps its marks.
 	UpsertInboundContact(ctx context.Context, arg UpsertInboundContactParams) (Contact, error)
+	UpsertLinkPreview(ctx context.Context, arg UpsertLinkPreviewParams) (LinkPreview, error)
 	UpsertMediaAssetMeta(ctx context.Context, arg UpsertMediaAssetMetaParams) error
 	// ── Daily cost (pricing_analytics) ──────────────────────────────────────────
 	UpsertMetaCostDaily(ctx context.Context, arg UpsertMetaCostDailyParams) error

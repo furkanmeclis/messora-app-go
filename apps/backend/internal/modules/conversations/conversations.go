@@ -226,17 +226,60 @@ func (s *Service) Messages(ctx context.Context, p *principal.Principal, id uuid.
 	if x.Reactions, err = messaging.ReactionsTo(ctx, s.q, wamids); err != nil {
 		return nil, ThreadExtras{}, err
 	}
+	if err := s.sentAssets(ctx, rows, x.Media); err != nil {
+		return nil, ThreadExtras{}, err
+	}
+	if x.Links, err = messaging.LinkPreviews(ctx, s.q, rows); err != nil {
+		return nil, ThreadExtras{}, err
+	}
 	x.Templates, err = s.rebuildTemplates(ctx, c.PhoneNumberID, rows)
 	return rows, x, err
 }
 
+// sentAssets adds the library files messages were sent with (an offer's
+// image, a file picked from the library) to their media, with the file's
+// own id: OpenMedia serves it. A deleted file leaves the caption.
+func (s *Service) sentAssets(ctx context.Context, rows []db.Message, media map[uuid.UUID][]db.MediaFile) error {
+	of := map[uuid.UUID]uuid.UUID{}
+	var ids []uuid.UUID
+	for _, m := range rows {
+		if id, ok := messaging.MediaAssetOf(m); ok && len(media[m.ID]) == 0 {
+			of[m.ID] = id
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	assets, err := s.q.ListMediaAssetsAny(ctx, ids)
+	if err != nil {
+		return err
+	}
+	byID := make(map[uuid.UUID]db.MediaAsset, len(assets))
+	for _, a := range assets {
+		byID[a.ID] = a
+	}
+	for msg, id := range of {
+		if a, ok := byID[id]; ok {
+			media[msg] = []db.MediaFile{assetFile(a)}
+		}
+	}
+	return nil
+}
+
+// assetFile is a library file as the media of a message.
+func assetFile(a db.MediaAsset) db.MediaFile {
+	return db.MediaFile{ID: a.ID, MimeType: a.MimeType, Filename: a.Name, SizeBytes: &a.SizeBytes, StorageKey: &a.StorageKey, Status: "stored"}
+}
+
 // ThreadExtras is what a page of messages shows besides the rows: each
-// message's media files, its reactions (by wamid) and the rebuilt look of
-// older template messages.
+// message's media files, its reactions (by wamid), the preview of its link
+// and the rebuilt look of older template messages.
 type ThreadExtras struct {
 	Media     map[uuid.UUID][]db.MediaFile
 	Reactions map[string][]api.MessageReaction
 	Templates map[uuid.UUID]messaging.TemplateSnapshot
+	Links     map[uuid.UUID]db.LinkPreview
 }
 
 // rebuildTemplates renders template messages stored without a snapshot
@@ -562,7 +605,9 @@ func (s *Service) Events(ctx context.Context, p *principal.Principal, id uuid.UU
 }
 
 // OpenMedia finds a stored media file of a message in the conversation and
-// returns its object key (in MediaStore().Store()).
+// returns its object key (in MediaStore().Store()). mediaID is the id the
+// history gave: a message's own file, the library file it was sent with, or
+// the picture of a link preview.
 func (s *Service) OpenMedia(ctx context.Context, p *principal.Principal, id, mediaID uuid.UUID) (db.MediaFile, string, error) {
 	c, err := s.load(ctx, s.q, p, id)
 	if err != nil {
@@ -570,7 +615,10 @@ func (s *Service) OpenMedia(ctx context.Context, p *principal.Principal, id, med
 	}
 	notFound := apperr.NotFound("Media not found.")
 	f, err := s.q.GetMediaFile(ctx, mediaID)
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && f.MessageID == nil) {
+	if errors.Is(err, pgx.ErrNoRows) {
+		return s.openOther(ctx, c, mediaID)
+	}
+	if err == nil && f.MessageID == nil {
 		return f, "", notFound
 	}
 	if err != nil {
@@ -585,6 +633,43 @@ func (s *Service) OpenMedia(ctx context.Context, p *principal.Principal, id, med
 	}
 	if f.Status != "stored" || f.StorageKey == nil {
 		return f, "", apperr.Conflict("MEDIA_NOT_STORED", "The file has not been downloaded from WhatsApp (yet).")
+	}
+	if err := s.media.Check(ctx, *f.StorageKey); err != nil {
+		return f, "", notFound
+	}
+	return f, *f.StorageKey, nil
+}
+
+// openOther is OpenMedia for what is not a file of a message itself.
+func (s *Service) openOther(ctx context.Context, c db.Conversation, id uuid.UUID) (db.MediaFile, string, error) {
+	notFound := apperr.NotFound("Media not found.")
+	f := db.MediaFile{}
+	p, err := s.q.GetLinkPreview(ctx, id)
+	switch {
+	case err == nil && p.ImageKey != nil:
+		// A picture of a public web page, scaled by us.
+		f = db.MediaFile{ID: p.ID, MimeType: "image/jpeg", StorageKey: p.ImageKey, Status: "stored"}
+	case err == nil:
+		return f, "", notFound
+	case !errors.Is(err, pgx.ErrNoRows):
+		return f, "", err
+	default:
+		ok, err := s.q.ThreadHasMediaAsset(ctx, db.ThreadHasMediaAssetParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID,
+			AssetID: id.String()})
+		if err != nil {
+			return f, "", err
+		}
+		if !ok {
+			return f, "", notFound
+		}
+		a, err := s.q.GetMediaAssetAny(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return f, "", notFound
+		}
+		if err != nil {
+			return f, "", err
+		}
+		f = assetFile(a)
 	}
 	if err := s.media.Check(ctx, *f.StorageKey); err != nil {
 		return f, "", notFound

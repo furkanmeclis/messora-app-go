@@ -7,7 +7,7 @@ import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { planReadOnly } from '@/features/gates/gates';
 import { useI18n } from '@/i18n/i18n';
-import { Cell, NativeList, useToast } from '@/ui/kit';
+import { Cell, NativeList, SheetIcon, useToast } from '@/ui/kit';
 
 import {
     canEnable,
@@ -16,6 +16,7 @@ import {
     type Automation,
 } from './api';
 import { triggerLabel } from './format';
+import { triggerIcon } from './look';
 import { Pill } from './parts';
 
 /** The automations with their trigger, last run and an on/off switch. */
@@ -44,22 +45,32 @@ export function AutomationList({
                 body: t('automations.emptyBody'),
             }}
             renderItem={({ item }) => {
-                const subtitle = [
-                    triggerLabel(t, item.trigger_type),
+                const trigger = triggerLabel(t, item.trigger_type);
+                const facts = [
                     item.last_run_at
                         ? t('automations.lastRun', {
                               when: formatWhen(item.last_run_at, intl),
                           })
                         : t('automations.neverRun'),
-                    t('automations.runCount', { count: item.run_count }),
-                ].join(' · ');
+                    item.last_run_at
+                        ? t('automations.runCount', { count: item.run_count })
+                        : '',
+                ]
+                    .filter(Boolean)
+                    .join(' · ');
                 return (
                     <Cell
                         testID={`automation-row-${item.id}`}
                         title={item.name}
-                        subtitle={subtitle}
+                        leading={
+                            <SheetIcon
+                                icon={triggerIcon(item.trigger_type)}
+                                tone={item.active ? 'primary' : 'neutral'}
+                            />
+                        }
+                        subtitle={`${trigger}\n${facts}`}
                         selected={item.id === selectedId}
-                        accessibilityLabel={`${item.name}, ${subtitle}`}
+                        accessibilityLabel={`${item.name}, ${trigger}, ${facts}`}
                         onPress={() => onSelect(item)}
                         accessories={<ActiveSwitch automation={item} />}
                     />
