@@ -4,12 +4,11 @@ import { cache } from 'react';
 import { cookies, headers } from 'next/headers';
 import { getAppearance } from '@/lib/server/appearance';
 import { tryMe } from '@/lib/server/auth';
-import { acceptedLocale, isLocale, type Locale } from './config';
+import { acceptedLocale, isLocale, LOCALE_COOKIE, type Locale } from './config';
 import { dictionaries } from './messages';
 import { createTranslator, type Translate } from './translate';
 
-/** Language picked on the sign-in screens, before anyone is signed in. */
-export const LOCALE_COOKIE = 'messora_locale';
+export { LOCALE_COOKIE };
 
 /**
  * The language for this request: the signed-in user's choice, then the
