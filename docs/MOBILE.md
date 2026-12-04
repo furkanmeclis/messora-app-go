@@ -42,10 +42,10 @@ and the main CI fails when it is stale. After a change, run `npm run api:generat
 | `(app)/inbox/[id]` | Conversation | Covers the tabs. The [chat screen](#chat-screen): header (avatar, name, window countdown, who replies; a tap opens the contact panel; a menu with the conversation's actions), the thread, the composer or, with the window closed, the template sender. |
 | `(app)/inbox/info?id=` | Contact panel | A native grouped list: call, copy the number; status, window, assignee (assign), who handles it, the business number; labels (edit); marketing and service consent, e-mail; the contact's notes and "Open the contact"; assign to me, take over from the AI, hand off, send an offer, close or reopen. |
 | `(app)/inbox/new?contact=` | New conversation | Picks the sending number and an approved template (`POST /messages`); offers the existing conversation when there is one. |
-| `(app)/contacts`, `[id]`, `new`, `edit?id=` | Contacts | List with search and tag filter, detail with consent, tags, custom fields, notes and the conversation history, create and edit, delete, "Message". The contact-tier limit (`409 PLAN_LIMIT_REACHED`, `contacts`) is explained with the numbers and no billing link. |
-| `(app)/notifications`, `preferences` | Notifications | The in-app center (live, grouped by day, mark one or all read, deep links), the push permission banner, the preference matrix with the "Mobile app" column, message previews, quiet hours and the e-mail digest. |
-| `(app)/search` | Search | Global search (`GET /search`) grouped by type with highlights, quick actions (locked ones without upsell), recent searches per workspace. |
-| `(app)/settings/…` | Settings | Profile, appearance, app lock, notifications, security (2FA status; set-up on the web), devices and sessions, workspace settings for permitted roles, about (version, runtime, channel, update check), sign out of this device or of all devices. |
+| `(app)/contacts`, `[id]` | Contacts | List with search and tag filter, detail with consent, tags, custom fields, notes and the conversation history, create and edit in sheets, delete, "Message". The contact-tier limit (`409 PLAN_LIMIT_REACHED`, `contacts`) is explained with the numbers and no billing link. |
+| `(app)/notifications`, `preferences` | Notifications | The in-app center (live, grouped by day, an icon and colour per kind from `notificationLook`, long addresses shortened, mark one or all read, deep links), the push permission banner, the preference matrix with the "Mobile app" column, message previews, quiet hours and the e-mail digest. |
+| `(app)/search` | Search | Before typing: recent searches per workspace, the latest open conversations and tiles of the modules the role includes (`ModuleTiles`). Then global search (`GET /search`) grouped by type with highlights and quick actions (locked ones without upsell). Webhook hits are left out. |
+| `(app)/settings/…` | Settings | Profile (language with flags, the time zone picked by city, country or offset), theme as radio rows, language, haptics, app lock, notifications, security (2FA status; set-up on the web), devices and sessions, workspace settings for permitted roles, version and updates, the privacy policy on messora.tech in the app's language (`privacyPolicyUrl`), sign out of this device or of all devices. |
 
 The inbox and notifications tabs carry unread badges (open conversations with unread messages, and the notification center's unread count).
 
@@ -85,7 +85,7 @@ Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 
 ## Module parity (Mobile 4/4)
 
-Everything a member can do in the web panel works in the app, except billing: no plans, payments, cards or invoices, and no links to them (`/settings/billing` and `/settings/plan` deep links open the notification center). Phones and tablets reach the modules through the **More** tab, which lists only the modules the member's role includes (`permissions` in `src/navigation/modules.ts`). A module whose plan feature is missing stays listed with a lock and opens the same locked state as the web (`src/features/gates/`): what the feature does, "Not in your plan" and that the workspace owner can change the plan in the web panel, with no upgrade button, price or link. Sections inside a module (API keys, webhooks, MCP) are gated the same way, and things created before a downgrade stay visible to review and delete.
+Everything a member can do in the web panel works in the app, except billing: no plans, payments, cards or invoices, and no links to them (`/settings/billing` and `/settings/plan` deep links open the notification center). Phones and tablets reach the modules through the **More** tab, which lists only the modules the member's role includes (`permissions` in `src/navigation/modules.ts`). A module whose plan feature is missing stays listed with a lock and opens the same locked state as the web (`src/features/gates/`): what the feature does, "Not in your plan" and that the workspace owner can change the plan in the web panel, with no upgrade button, price or link. AI apps connected before a downgrade stay visible to review and disconnect.
 
 ### Shared parts
 
@@ -100,22 +100,22 @@ Everything a member can do in the web panel works in the app, except billing: no
 
 | Route | Screen | What it does |
 |---|---|---|
-| `(app)/overview` | Overview | The operations center (`GET /ops/overview?tz=`): KPIs, alerts (accounts, number quality, Meta events, failed jobs, AI budget), live campaign progress (stacked bar, rate, time left, pause), waiting customers, a 24-hour message chart, running and failed automations, permission-aware shortcuts, the 2FA reminder. Live via `system:ops` and `campaign:all`; two columns from 900 dp. |
+| `(app)/overview` | Overview | The operations center (`GET /ops/overview?tz=`): what needs attention first, in words (`attentionOf`: account problems and Meta's events from the shared texts, number quality, failed jobs, AI budget; good news apart, repeated events with a count), KPIs, live campaign progress, waiting customers, a 24-hour message chart, running and failed automations, `ModuleTiles`, the 2FA reminder. Live via `system:ops` and `campaign:all`; two columns from 900 dp. |
 | `(app)/campaigns`, `[id]`, `new` | Campaigns | List with status chips and live progress. A campaign: status, pause reason, start, pause, resume, cancel and delete by role; live stats (realtime, 5 s poll while sending), KPIs, ETA, failed, rejected and blocked recipients with the reason. The wizard: name and number, audience (tag, group, segment or everyone), an approved template with its variables and header media from the library, now or later, preflight and forecast, then create and start or save a draft. |
 | `(app)/analytics?campaign=` | Analytics | One campaign's analysis: KPIs, funnel, reach and reactions donuts, hourly line chart, breakdown by tag, group, segment or contact type, forecast against actual, number and template quality. Meta costs are left out. |
 | `(app)/templates`, `[id]`, `new?draft=\|from=` | Templates | List with search, status, category and account filters, rejection reasons and drafts. A template: WhatsApp preview, details, "use as a starting point", delete. The builder: standard templates prefilled from the workspace template defaults, text or media header (example file from the library via `POST /templates/samples/library`), body variables with examples, footer, buttons, live preview, submit for review, drafts. Carousels, limited-time offers, authentication templates, location headers and Flow buttons stay on the web. |
-| `(app)/automations`, `[id]`, `runs/[runId]`, `presets` | Automations | List with trigger, last run and an on/off switch (`automations.manage`). An automation: tabs for the read-only flow canvas, a step outline (the accessible version of the canvas), runs and failures; delete. A run: status, failure reason, its path lit on the canvas, executed steps. The preset library installs an automation turned off. |
+| `(app)/automations`, `[id]`, `runs/[runId]`, `presets` | Automations | List with the trigger's icon, last run and an on/off switch (`automations.manage`). An automation: whether it is on and what that means, then two tabs: the flow as steps with icons and conditions in words (`StepOutline`, `stepText`), or as the panel's drawing on request (`FlowView`), and the runs with a "Failed only" chip; delete. A run: status, failure reason, its path lit in the same view, executed steps. The preset library installs an automation turned off. |
 | `(app)/offers`, `[id]`, `new`, `edit?id=` | Offers | List and detail, create and edit (image from the library or an https address, linked marketing template, start and end, publish), end now, delete, and "send in a conversation" (pick an open conversation; inside the window it goes through the outbox, outside it opens the conversation for the linked template). |
 | `(app)/library`, `[id]`, `settings` | Media library | Grid with search and kind, sharing, folder and tag filters; add from camera, photos or files (visibility, folder, tags, "already in the library" notice). A file: preview, rename, folder, tags, share with the team, a one-hour link, where it is used, delete ("delete anyway" when in use). Settings: usage against the plan as numbers only, default sharing. |
 | `(app)/support`, `[id]`, `new?from=` | Help and support | Tickets with the summary and status filters, feedback (mood, message, files). A ticket: Markdown thread with attachments, reply, close and reopen, star rating with a comment. A new ticket: category and priority, subject, Markdown body (toolbar and preview), screenshots, and the context it sends along (route, screen, locale, time zone; app version and device in the User-Agent). |
-| `(app)/assistant`, `[id]` | AI assistant | Chat history (rename, delete) and why the assistant is unavailable (no purchase link). A chat: streamed Markdown answers, tool cards, approve or deny cards for write tools, suggested questions, stop, copy. |
+| `(app)/assistant`, `[id]` (`new?ask=<suggestion>`) | AI assistant | Questions to start with, then the chats by day (rename, delete), and why the assistant is unavailable (no purchase link). A chat: streamed answers in the shared `MarkdownView`, tool cards in the reader's language (`assistant/tools.ts`: a title per MCP tool, its arguments as labelled facts), approve or deny cards that show everything the change would do, stop, copy. A new MCP tool needs its title under `assistant.tools` in the six languages; until then the API's English title shows. |
 | `(app)/agents`, `[id]` | AI agents | Profiles with status, number and model; pause or resume and edit the instructions (`ai.manage`); the rest is read-only. The AI mode of a conversation is set from the inbox's action sheet. |
 | `(app)/team` | Team | Members with role, 2FA and last sign-in, pending invitations (revoke), roles and their permissions (read-only), invite by e-mail and role (`users.manage`). |
-| `(app)/developer`, `api-keys`, `webhooks`, `webhooks/[id]`, `mcp` | Developer | API keys (address, create with scopes, secret shown once, revoke), webhooks (create, edit, enable, test, rotate the secret, delete; delivery log with a detail sheet and redeliver), connected AI apps (MCP address, connections, disconnect). Each section has its own permission and plan lock. |
-| `(app)/channels` | Phone numbers | Read-only numbers per WhatsApp account: status, quality, messaging limit, throughput, default number, token and sync state. |
+| `(app)/ai-apps` | AI apps | Claude, ChatGPT, Cursor, VS Code, Claude Code or another MCP client working in the workspace for the member: what that is, the connected apps (access, last use, requests, disconnect; everyone's with `api_keys.manage`), connecting one step by step (copy the address or send it to a computer) and the tool packs of the plan and role. API keys and webhooks are only in the web panel. |
+| `(app)/channels` | Phone numbers | Read-only numbers per WhatsApp account: status, quality with what it means, messaging limit, throughput, default number, token and sync state. What Meta reported (`last_error`, `token.warning`) is explained by `metaProblem` (see [Meta's texts](#metas-texts)). |
 | `(app)/audit` | Audit log | `audit.read`: entries with action and person filters, and a detail sheet (who, via assistant or MCP, item, IP, changes). |
 
-The deep links of the panel's paths (`src/navigation/deep-links.ts`) open these screens: `/campaigns/<id>`, `/templates/<id>`, `/templates/offers/<id>`, `/automations/<id>`, `/library`, `/support/<id>`, `/assistant?thread=<id>`, `/ai-profiles/<id>` and the settings pages for the team, phone numbers, API keys, webhooks, connected apps and the audit log.
+The deep links of the panel's paths (`src/navigation/deep-links.ts`) open these screens: `/campaigns/<id>`, `/templates/<id>`, `/templates/offers/<id>`, `/automations/<id>`, `/library`, `/support/<id>`, `/assistant?thread=<id>`, `/ai-profiles/<id>` and the settings pages for the team, phone numbers, connected apps and the audit log. API keys and webhooks have no screen: their links open the notification center, like billing.
 
 ### Decisions
 
@@ -285,9 +285,22 @@ row; a list that is the whole screen keeps its `StateView`.
 on iOS the large title is in the row of the header's buttons, without the
 empty strip above it. Screens with a back button keep `headerLargeTitle`.
 
+**Rows in a box.** `BoxRow` (a round icon or avatar, title, note, something
+short at the end, a chevron when it leads somewhere) in `BoxRows` (hairlines)
+in a `GroupBox padded={false}`. `SheetIcon` has a `tone`, and `ScrollBody
+grouped` puts the boxes on the grouped background. `FormChoice` is the radio
+row of a native `Form`; `SheetRow choice="radio|checkbox"` the one of a sheet.
+`FloatingBar` holds actions over a list (`NativeList bottomExtra` keeps room
+for it).
+
+**Languages and time zones.** `LanguageSheet` lists languages with their flags;
+`TimeZoneSheet` (both in `features/settings`) finds a zone by city, country or
+offset in any of the six languages. Never ask for an IANA name.
+
 **Markdown** (`src/ui/markdown`). `MarkdownEditor` (React Native content) and
 `FormMarkdownField` (native `Form`) have the toolbar, a preview and a
-whole-screen editor; `MarkdownView` renders the text.
+whole-screen editor; `MarkdownView` renders the text (lists in lists, tables,
+rules and code included), for support and for the assistant's answers.
 
 **Dates** (`src/ui/date`). `DateTimeField` and `FormDateTimeField` take and give
 an ISO instant and pick it on the clock of the profile's time zone, which they
@@ -296,6 +309,16 @@ the same way (`tz.format(iso)`, `tz.label(iso)`). Never let a person type a
 date, and never compute one with the phone's zone. The web panel's
 `DateTimePicker` follows the same rule with `useDisplayPrefs().timeZone`,
 `zonedToUtc` and `utcToZoned`.
+
+### Meta's texts
+
+`packages/meta-texts/meta-texts.ts` explains what Meta reports about an account
+(stored problems, webhook events, error codes) in the six languages: a title,
+what it means and what to do. `make meta-texts` copies it to the panel and the
+app (`src/i18n/meta-texts.gen.ts`); edit only the source. `metaProblem(locale,
+raw)` answers for a stored sentence or an error, `metaEvent` and
+`groupMetaEvents` for events. What it does not know gets an honest general text
+with Meta's code and own words.
 
 ### Chat screen
 
@@ -362,14 +385,14 @@ Every screen now uses the kit; none draws its own header.
 
 | Module | Converted | Notes |
 |---|---|---|
-| Contacts (list, detail, new, edit) | ✓ | Header search, tag `MenuChip`, cells with a long-press menu (open, select, edit, call), the tablet split view. **Selection:** "Select" in the header or the row menu; rows show checks (`contacts/selection.ts`, a tested reducer); the header has select all (the whole search or tag filter, sent as `filter` minus `exclude_ids`) and Done, the title shows the count, and a native `ActionMenu` holds the bulk actions: add or remove tags (`contacts.update`; `bulk-tag-sheet.tsx` picks several and can create one; the API takes one tag per request, so `bulkTagSteps` sends them in turn, the tag the list is filtered by last), delete (`contacts.delete`, confirmed), start a conversation (one contact, `conversations.reply`) and share the loaded rows as a vCard (share sheet). Bulk actions go through `POST /contacts/bulk`. A new search or tag clears the selection. The actions live in the header, not a bottom bar, so the floating tab bar never covers them. **CSV export:** the header's "…" menu, for roles with `contacts.export`, sends the list's search and tag filter to `GET /contact-exports` (the panel's endpoint: same file, same `contact.export` audit entry) and opens the share sheet (`contacts/export.ts`). The contact is a `Form` (notes and tags in native sheets); new and edit are `Form`s with `FormTextField`s, inline errors and Save/Cancel in the header. No pull to refresh on the detail (native forms have none). |
+| Contacts (list, detail, new, edit) | ✓ | Header search, tag `MenuChip`, cells with a long-press menu (open, select, edit, call), the tablet split view. **Selection:** "Select" in the header or the row menu; rows show checks (`contacts/selection.ts`, a tested reducer); the header has select all (the whole search or tag filter, its size from a count query, sent as `filter` minus `exclude_ids`) and Done. The tab bar makes room (`useHideTabBar`) for a `FloatingBar` with the bulk actions, each by its permission: tags, a group, delete, a conversation with one contact, a vCard of the loaded rows. Bulk actions go through `POST /contacts/bulk`; `bulkTagSteps` sends several tags in turn. Tags are sent by **name**; the API also takes an existing tag's id, which older versions send. **CSV export:** the header's "…" menu, for roles with `contacts.export`, sends the list's search and tag filter to `GET /contact-exports` (the panel's endpoint: same file, same `contact.export` audit entry) and opens the share sheet (`contacts/export.ts`). The contact is a `Form`; a new contact, editing, tags and notes are sheets. No pull to refresh on the detail (native forms have none). |
 | Notifications (list, preferences) | ✓ | All/Unread `Segmented`, sticky day headers, swipe and long press to mark read, mark all and settings in the header. Preferences are a `Form`; quiet hours are two pickers in 15-minute steps; each event's channels open in a sheet. |
 | Search | ✓ | The tab's native header search bar; recent searches, quick actions and grouped results in one FlashList. |
 | More | ✓ (stage A) | |
 | Overview | ✓ | `ScrollBody` + `GroupBox`es, the live state in the header, two columns from 900 pt. |
 | Campaigns (list, detail, new) | ✓ | Status chips, live progress, a long-press control menu (start, pause, resume, cancel, delete); the detail is a `Form` with a header menu; the wizard is a `Form` per step with Next/Back and Start/Schedule in the header and inline errors. The search bar filters loaded campaigns (the API has no search). |
 | Templates (list, detail, new) | ✓ | Status, category and account chips, drafts with swipe delete; the builder is a `Form` with native pickers whose live preview (`templates/preview.tsx`, the chat's template bubble on the wallpaper) sits under the form on phones and beside it on tablets. |
-| Automations (list, detail, presets, run) | ✓ | The detail is a `ScrollBody` with grouped boxes, `Segmented` tabs (flow, steps, runs, failures) and the read-only canvas; run detail shows the trace on the canvas. |
+| Automations (list, detail, presets, run) | ✓ | The detail is a `ScrollBody` with grouped boxes, two `Segmented` tabs (flow, runs) and the flow as steps or as the read-only canvas. |
 | AI agents (list, detail) | ✓ | The agent is a `Form`; instructions are edited in place with Save/Cancel in the header. |
 | Assistant (threads, chat) | ✓ | Swipe or long press to delete, rename in a sheet; the chat uses the inbox's FlashList thread, `KeyboardChatScrollView` and a sticky composer, and covers the tabs. |
 | Analytics | ✓ | Grouped boxes, the campaign picker in a sheet, `Segmented` breakdown; the charts stay (`src/ui/charts.tsx`). |
@@ -377,9 +400,9 @@ Every screen now uses the kit; none draws its own header.
 | Library (grid, detail, settings) | ✓ | The grid's columns grow with the width; uploads start from a header menu; tiles show a video's length or a document's type. **The file** (`asset-detail.tsx`, helpers in `detail-format.ts`) follows the contact screen: a large preview sized to the file (photos open the chat's full-screen pinch-zoom viewer, videos play inline with the system controls, audio plays in place, documents get a card with Open), the name, then `Form` sections: actions (share or save through the share sheet, where Save Image/Save Video put it in Photos; copy a one-hour link; rename; folder and tags, both in a `NativeSheet`), details (only what the API gives: type, size, dimensions, duration, folder, tags, uploader, dates, last use), sharing, where it is used (with the use count) and delete with a confirmation (and the in-use warning). Settings are a `Form`. The **picker** is now a full-height `NativeSheet` with React Native content only (no RN `Modal`, no gesture handler), so it opens from a screen and from inside the composer's and template sender's sheets. |
 | Support (list, ticket, new) | ✓ | Status chips and the split view; a ticket is a chat thread (Markdown, attachments, a "+" menu with the formatting toolbar) that covers the tabs; close and reopen in the header; feedback in a sheet. |
 | Team | ✓ | Members, invitations and roles behind `Segmented`; invitations revoke by swipe or menu; invites in a sheet. |
-| Channels | ✓ | A `Form`: a section per account and per number; refresh in the header (forms have no pull to refresh). |
+| Channels | ✓ | A `ScrollBody`: a card per account and per number, Meta's problems as notices; refresh in the header and by pulling. |
 | Audit | ✓ | The header search filters by action; person chips; a long-press filter menu; details in a sheet. |
-| Developer (hub, API keys, MCP, webhooks, endpoint) | ✓ | `Form`s; keys and endpoints are created in sheets, the one-time secret has a copy button; webhooks are a `NativeList`; deliveries open in a sheet. |
+| AI apps | ✓ | A `ScrollBody` with grouped boxes; connecting and a connection open in sheets. |
 | Settings (index, profile, security, devices, workspace, about) | ✓ | `Form`s with `FormPicker` (theme, language) and `FormSwitch` (haptics, app lock); profile saves from the header; devices sign out by swipe, menu or accessibility action. |
 | Auth (welcome, sign-in, add workspace) | ✓ | A centred brand mark, native fields and buttons, the Google button as an outlined native button, the MFA step; adding a workspace is a modal with Cancel and Continue in its header. |
 | Inbox leftovers | ✓ | The conversation actions and quick replies are native sheets; a new conversation is a `Form`. |
@@ -814,7 +837,8 @@ column.
 
 Operations the app uses carry `x-mobile: true` in `packages/openapi/openapi.yaml`: every
 member operation except billing (and the plan pages), platform
-administration, operations only API keys or the panel may call, and the
+administration, API keys and outgoing webhooks (for developers, in the panel),
+operations only API keys or the panel may call, and the
 browser-only flows (the panel's workspace switch, provider linking, passkey
 registration, web push subscriptions, the MCP consent page).
 `make mobile-api` writes `apps/mobile/openapi.yaml` (`apps/backend/cmd/mobileapi`,
@@ -823,3 +847,8 @@ reference, sorted, so a change elsewhere produces no diff. CI runs
 `make mobile-api-check`. The lint (also enforced by the API guard at start)
 refuses a marked billing, platform, API-key-only or panel-only operation,
 and the `mobile` scheme outside `/mobile/auth/`.
+
+**Taking an operation out** affects installed versions at once: the guard then
+answers `403 MOBILE_NOT_AVAILABLE` to every mobile session, and an older app
+shows "This is not available in the app yet." in its language. That is how the
+API key and webhook screens of versions before this change end.
