@@ -44,7 +44,7 @@ func (h *harness) codeRow(code string) (count, max int64) {
 
 func (h *harness) redemptionStatus(code string) (status string, used int64, discount int64) {
 	h.t.Helper()
-	if err := h.owner.QueryRow(context.Background(), `SELECT status, periods_used, discount_kurus FROM promo_redemptions
+	if err := h.owner.QueryRow(context.Background(), `SELECT status, periods_used, discount_cents FROM promo_redemptions
 		WHERE tenant_id = $1 AND code = $2 ORDER BY created_at DESC LIMIT 1`, h.tenantID, code).Scan(&status, &used, &discount); err != nil {
 		h.t.Fatal(err)
 	}

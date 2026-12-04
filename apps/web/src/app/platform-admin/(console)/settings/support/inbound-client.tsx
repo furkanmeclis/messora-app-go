@@ -27,9 +27,16 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { useLocale, useT } from '@/i18n/client';
-import { PRIORITIES } from '@/lib/support';
+import { intlLocale, localeNames } from '@/i18n/config';
+import {
+    categoryName,
+    languageFor,
+    PRIORITIES,
+    type SupportLocale,
+} from '@/lib/support';
 import type { Schemas } from '@/lib/types';
 import { CopyField } from '../../copy-field';
+import { LanguageSwitch } from './language-switch';
 import {
     previewSignatureAction,
     saveInboundSecretsAction,
@@ -110,7 +117,7 @@ export function InboundEmail({
     const { pending, save } = useSaveSettings(settings);
     const cat = (key: string) => {
         const c = settings.categories.find((x) => x.key === key);
-        return c ? (locale === 'tr' ? c.label_tr : c.label_en) : key;
+        return c ? categoryName(c, locale) : key;
     };
     const saveSecrets = (body: Schemas['SupportInboundSecrets']) =>
         startSecrets(async () => {
@@ -532,23 +539,31 @@ export function InboundEmail({
 }
 
 /**
- * The support team's e-mail signature in Turkish and English (rich text,
- * stored as Markdown), with a preview of a reply e-mail that carries it.
+ * The support team's e-mail signature in the panel's six languages (rich
+ * text, stored as Markdown), edited one at a time, with a preview of a reply
+ * e-mail that carries it.
  */
 export function Signature({ settings }: { settings: Settings }) {
     const t = useT();
+    const own = useLocale();
+    const names = new Intl.DisplayNames([intlLocale(own)], {
+        type: 'language',
+    });
     const [sig, setSig] = useState(settings.signature);
+    const [locale, setLocale] = useState<SupportLocale>(own);
     const { pending, save } = useSaveSettings(settings);
     const [preview, setPreview] = useState<{
-        locale: 'tr' | 'en';
+        locale: SupportLocale;
         html: string;
     } | null>(null);
     const [previewing, startPreview] = useTransition();
-    const show = (locale: 'tr' | 'en') =>
+    // What a reader of the chosen language gets while its own is empty.
+    const used = languageFor(sig, locale);
+    const show = () =>
         startPreview(async () => {
             const r = await previewSignatureAction({
                 locale,
-                signature: (locale === 'en' && sig.en.trim()) || sig.tr,
+                signature: (used && sig[used]) ?? '',
             });
             if (r.ok) setPreview({ locale, html: r.data.html });
             else notify(r);
@@ -560,38 +575,49 @@ export function Signature({ settings }: { settings: Settings }) {
             icon={<Mail />}
             testId="support-signature"
         >
-            {(['tr', 'en'] as const).map((loc) => (
-                <div key={loc} className="grid gap-1">
-                    <div className="flex items-center justify-between gap-2">
-                        <span
-                            id={`signature-${loc}`}
-                            className="text-xs text-muted-foreground"
-                        >
-                            {t(`support.admin.signature.${loc}`)}
-                        </span>
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            disabled={previewing}
-                            onClick={() => show(loc)}
-                            data-testid={`signature-preview-${loc}`}
-                        >
-                            {previewing ? <Spinner /> : <Eye />}
-                            {t('support.admin.signature.preview')}
-                        </Button>
-                    </div>
-                    <RichTextEditor
-                        value={sig[loc]}
-                        onChange={(md) => setSig((p) => ({ ...p, [loc]: md }))}
-                        ariaLabelledBy={`signature-${loc}`}
-                        allowImages
-                        variant="compact"
-                        maxLength={4000}
-                        minHeight={96}
-                        testId={`signature-${loc}-input`}
-                    />
-                </div>
-            ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <LanguageSwitch
+                    value={locale}
+                    onValueChange={setLocale}
+                    filled={(l) => !!sig[l]?.trim()}
+                    label={t('support.admin.signature.language')}
+                    testId="signature-language"
+                />
+                <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={previewing}
+                    onClick={show}
+                    data-testid={`signature-preview-${locale}`}
+                >
+                    {previewing ? <Spinner /> : <Eye />}
+                    {t('support.admin.signature.preview')}
+                </Button>
+            </div>
+            <RichTextEditor
+                key={locale}
+                value={sig[locale] ?? ''}
+                onChange={(md) => setSig((p) => ({ ...p, [locale]: md }))}
+                ariaLabel={`${t('support.admin.signature.title')}: ${localeNames[locale]}`}
+                allowImages
+                variant="compact"
+                maxLength={4000}
+                minHeight={120}
+                testId={`signature-${locale}-input`}
+            />
+            {used !== locale && (
+                <p
+                    className="text-xs text-muted-foreground"
+                    data-testid="signature-fallback"
+                >
+                    {used
+                        ? t('support.admin.signature.fallback', {
+                              language: names.of(locale) ?? locale,
+                              used: names.of(used) ?? used,
+                          })
+                        : t('support.admin.signature.none')}
+                </p>
+            )}
             <div>
                 <Button
                     size="sm"
@@ -611,7 +637,7 @@ export function Signature({ settings }: { settings: Settings }) {
                     <DialogHeader>
                         <DialogTitle>
                             {t('support.admin.signature.previewTitle')} ·{' '}
-                            {preview?.locale.toUpperCase()}
+                            {preview && localeNames[preview.locale]}
                         </DialogTitle>
                     </DialogHeader>
                     <iframe

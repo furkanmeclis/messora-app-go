@@ -136,6 +136,7 @@ func DefaultSettings() api.SupportSettings {
 	s.Notify.NewTickets = api.SupportSettingsNotifyNewTicketsAll
 	s.Notify.Recipients = []api.Email{}
 	s.Inbound = DefaultInbound()
+	translate(s.Categories)
 	return s
 }
 
@@ -230,7 +231,12 @@ func validateSettings(v *api.SupportSettings) error {
 			return apperr.Validation(fmt.Sprintf("categories[%d].key", i), "Category keys must be unique")
 		}
 		if c.LabelTr == "" || c.LabelEn == "" {
-			return apperr.Validation(fmt.Sprintf("categories[%d]", i), "Both labels are required")
+			return apperr.Validation(fmt.Sprintf("categories[%d]", i), "The Turkish and the English label are required")
+		}
+		for _, l := range []**string{&c.LabelDe, &c.LabelFr, &c.LabelIt, &c.LabelEs} {
+			if *l != nil {
+				*l = ptr(clip(strings.TrimSpace(**l), 60))
+			}
 		}
 		for name, h := range map[string]*int{"first_response_hours": c.FirstResponseHours, "resolution_hours": c.ResolutionHours,
 			"alert_before_hours": c.AlertBeforeHours} {
@@ -299,7 +305,37 @@ func validateSettings(v *api.SupportSettings) error {
 
 func upgraded(v *api.SupportSettings) *api.SupportSettings {
 	upgrade(v)
+	translate(v.Categories)
 	return v
+}
+
+// ownLabels are the categories Messora comes with in the further languages
+// (de, fr, it, es), by key and English label.
+var ownLabels = map[string][4]string{
+	"question/Question":       {"Frage", "Question", "Domanda", "Pregunta"},
+	"bug/Bug":                 {"Fehler", "Anomalie", "Errore", "Error"},
+	"feature/Feature request": {"Funktionswunsch", "Demande de fonctionnalité", "Richiesta di funzionalità", "Solicitud de función"},
+	"billing/Billing":         {"Abrechnung", "Facturation", "Fatturazione", "Facturación"},
+	"account/Account":         {"Konto", "Compte", "Account", "Cuenta"},
+	"general/General":         {"Allgemein", "Général", "Generale", "General"},
+	"kvkk/KVKK request":       {"KVKK-Antrag", "Demande KVKK", "Richiesta KVKK", "Solicitud KVKK"},
+}
+
+// translate adds the further languages to the categories Messora comes with,
+// unless the admin renamed them or wrote (or emptied) a language.
+func translate(list []api.SupportCategory) {
+	for i := range list {
+		c := &list[i]
+		own, ok := ownLabels[c.Key+"/"+c.LabelEn]
+		if !ok {
+			continue
+		}
+		for j, l := range []**string{&c.LabelDe, &c.LabelFr, &c.LabelIt, &c.LabelEs} {
+			if *l == nil {
+				*l = ptr(own[j])
+			}
+		}
+	}
 }
 
 // validateInbound checks the inbound e-mail block and the signatures.
@@ -338,9 +374,14 @@ func validateInbound(v *api.SupportSettings) error {
 			a.Priority = api.SupportPriorityNormal
 		}
 	}
-	v.Signature.Tr, v.Signature.En = strings.TrimSpace(v.Signature.Tr), strings.TrimSpace(v.Signature.En)
-	if len([]rune(v.Signature.Tr)) > 4000 || len([]rune(v.Signature.En)) > 4000 {
-		return apperr.Validation("signature", "At most 4000 characters")
+	g := &v.Signature
+	for _, l := range []*string{&g.Tr, &g.En, g.De, g.Fr, g.It, g.Es} {
+		if l == nil {
+			continue
+		}
+		if *l = strings.TrimSpace(*l); len([]rune(*l)) > 4000 {
+			return apperr.Validation("signature", "At most 4000 characters")
+		}
 	}
 	return nil
 }
@@ -385,10 +426,7 @@ func categoryLabel(st api.SupportSettings, key, locale string) string {
 	if !ok {
 		return key
 	}
-	if strings.HasPrefix(strings.ToLower(locale), "tr") {
-		return c.LabelTr
-	}
-	return c.LabelEn
+	return inLanguage(locale, c.LabelTr, c.LabelEn, map[string]*string{"de": c.LabelDe, "fr": c.LabelFr, "it": c.LabelIt, "es": c.LabelEs})
 }
 
 // target is the SLA target of a category and priority: the priority's,

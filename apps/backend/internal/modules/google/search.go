@@ -94,7 +94,7 @@ func (s *Service) Search(ctx context.Context, from, to *openapi_types.Date, refr
 		}
 		return out, nil
 	})
-	return out, s.fail(ctx, err, c)
+	return out, s.checked(ctx, api.SearchConsole, c, s.fail(ctx, err, c))
 }
 
 // siteDomain is the host name a property is about.

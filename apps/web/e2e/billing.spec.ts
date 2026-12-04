@@ -207,6 +207,7 @@ test('a read-only company sees the banner', async ({ page, browser }) => {
     await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/tenants?q=' + SLUG);
     await page.getByRole('link', { name: 'Gamma E2E' }).click();
+    await page.getByTestId('company-tab-billing').click();
     const box = page.getByTestId('tenant-billing');
     await expect(box).toBeVisible();
     await box.getByTestId('billing-action-select').click();

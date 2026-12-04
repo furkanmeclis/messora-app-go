@@ -48,6 +48,7 @@ async function signIn(page: Page) {
 async function openBeta(page: Page) {
     await page.goto(PLATFORM.adminUrl + '/tenants?q=beta');
     await page.getByRole('link', { name: 'Beta E2E' }).click();
+    await page.getByTestId('company-tab-billing').click();
     await expect(page.getByTestId('tenant-plan')).toBeVisible();
 }
 
@@ -69,6 +70,7 @@ async function supportPanel(
     ctx: BrowserContext,
     origin: string,
 ): Promise<Page> {
+    await page.getByTestId('support-access').click();
     await page
         .getByLabel('Reason (shown to the company)')
         .fill('E2E plan check');

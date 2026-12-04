@@ -32,7 +32,14 @@ import {
 type Invoice = Schemas['Invoice'];
 
 /** Invoice records: official number, PDF upload and download (admin). */
-export function InvoicesTable({ rows }: { rows: Invoice[] }) {
+export function InvoicesTable({
+    rows,
+    showTenant = true,
+}: {
+    rows: Invoice[];
+    /** The platform list (company column and filters); a company's page leaves it out. */
+    showTenant?: boolean;
+}) {
     const t = useT();
     const money = useMoney();
     const fmtDate = useFormatDate();
@@ -53,23 +60,27 @@ export function InvoicesTable({ rows }: { rows: Invoice[] }) {
                 </div>
             ),
         },
-        {
-            id: 'company',
-            header: t('billing.admin.subs.company'),
-            sortValue: (i) => i.tenant?.name ?? '',
-            csv: (i) => i.tenant?.name,
-            cell: (i) =>
-                i.tenant ? (
-                    <Link
-                        href={`/tenants/${i.tenant.id}`}
-                        className="hover:underline"
-                    >
-                        {i.tenant.name}
-                    </Link>
-                ) : (
-                    '—'
-                ),
-        },
+        ...(showTenant
+            ? [
+                  {
+                      id: 'company',
+                      header: t('billing.admin.subs.company'),
+                      sortValue: (i: Invoice) => i.tenant?.name ?? '',
+                      csv: (i: Invoice) => i.tenant?.name,
+                      cell: (i: Invoice) =>
+                          i.tenant ? (
+                              <Link
+                                  href={`/tenants/${i.tenant.id}`}
+                                  className="hover:underline"
+                              >
+                                  {i.tenant.name}
+                              </Link>
+                          ) : (
+                              '—'
+                          ),
+                  },
+              ]
+            : []),
         {
             id: 'total',
             header: t('billing.docs.total'),
@@ -121,7 +132,9 @@ export function InvoicesTable({ rows }: { rows: Invoice[] }) {
                 rows={rows}
                 columns={columns}
                 rowId={(i) => i.id}
-                storageKey="admin:invoices"
+                storageKey={
+                    showTenant ? 'admin:invoices' : 'admin:tenant-invoices'
+                }
                 initialSort="-proforma"
                 rowTestId="admin-invoice"
                 onRowClick={setOpen}
@@ -157,28 +170,34 @@ export function InvoicesTable({ rows }: { rows: Invoice[] }) {
                     ],
                 ]}
                 toolbar={
-                    <>
-                        <SearchBox placeholder={t('admin.invoices.search')} />
-                        <StatusChips
-                            allLabel={t('billing.admin.invoices.all')}
-                            allValue="all"
-                            fallback="pending"
-                            chips={(['pending', 'issued'] as const).map(
-                                (s) => ({
-                                    value: s,
-                                    label: t(`billing.docs.invoiceState.${s}`),
-                                    tone: s === 'issued' ? 'good' : 'warn',
-                                }),
-                            )}
-                        />
-                        <DateRange />
-                        <ClearFilters keys={['q', 'from', 'to']} />
-                        <CsvButton
-                            rows={rows}
-                            columns={columns}
-                            name="invoices"
-                        />
-                    </>
+                    showTenant ? (
+                        <>
+                            <SearchBox
+                                placeholder={t('admin.invoices.search')}
+                            />
+                            <StatusChips
+                                allLabel={t('billing.admin.invoices.all')}
+                                allValue="all"
+                                fallback="pending"
+                                chips={(['pending', 'issued'] as const).map(
+                                    (s) => ({
+                                        value: s,
+                                        label: t(
+                                            `billing.docs.invoiceState.${s}`,
+                                        ),
+                                        tone: s === 'issued' ? 'good' : 'warn',
+                                    }),
+                                )}
+                            />
+                            <DateRange />
+                            <ClearFilters keys={['q', 'from', 'to']} />
+                            <CsvButton
+                                rows={rows}
+                                columns={columns}
+                                name="invoices"
+                            />
+                        </>
+                    ) : undefined
                 }
                 empty={
                     <EmptyState

@@ -4569,7 +4569,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Platform counters */
+        /** What needs attention, how the business moves and what happened last */
         get: operations['getPlatformOverview'];
         put?: never;
         post?: never;
@@ -4618,6 +4618,25 @@ export interface paths {
         head?: never;
         /** Rename a company or change its trial */
         patch: operations['updatePlatformTenant'];
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/insight': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        /** A company's activity, numbers, people and integrations */
+        get: operations['getPlatformTenantInsight'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/platform/tenants/{tenantId}/suspend': {
@@ -17699,6 +17718,263 @@ export interface components {
             signups_7d: number;
             /** Format: int64 */
             active_support_sessions: number;
+            /** @description Length of the period the metrics and the series cover, today included. */
+            days: number;
+            /** @description What waits for the platform's team, the most urgent first; only what there is. */
+            attention: components['schemas']['PlatformAttention'][];
+            metrics: components['schemas']['PlatformOverviewMetrics'];
+            /** @description One entry per day (Europe/Istanbul), the oldest first. */
+            series: components['schemas']['PlatformOverviewDay'][];
+            /** @description The latest events, the newest first. */
+            recent: components['schemas']['PlatformRecentEvent'][];
+        };
+        PlatformAttention: {
+            /** @enum {string} */
+            kind:
+                | 'failed_cards'
+                | 'overdue_tickets'
+                | 'errors'
+                | 'read_only'
+                | 'past_due'
+                | 'overdue_proformas'
+                | 'failed_data_requests'
+                | 'data_requests'
+                | 'unmatched_transfers'
+                | 'failed_onboardings'
+                | 'open_tickets'
+                | 'plan_requests'
+                | 'provider_applications'
+                | 'pending_invoices'
+                | 'trials_ending'
+                | 'feedback';
+            /** @enum {string} */
+            level: 'critical' | 'warning' | 'info';
+            /** Format: int64 */
+            count: number;
+            /** @description The money it is about, in US dollars (payments). */
+            amount?: string;
+            /** @description The same in TRY, for documents of before the dollar prices. */
+            amount_try?: string;
+            /**
+             * Format: date-time
+             * @description When the first one is due (trials, data requests) or the last one was seen (errors).
+             */
+            at?: string;
+        };
+        PlatformMetric: {
+            /** Format: int64 */
+            value: number;
+            /**
+             * Format: int64
+             * @description The same number of days before.
+             */
+            previous: number;
+        };
+        PlatformOverviewMetrics: {
+            signups: components['schemas']['PlatformMetric'];
+            /** @description Money received by card and transfer, in US dollars. */
+            revenue: string;
+            previous_revenue: string;
+            /** @description Money received in TRY, for documents of before the dollar prices. */
+            revenue_try: string;
+            previous_revenue_try: string;
+            messages: components['schemas']['PlatformMetric'];
+            failed_messages: components['schemas']['PlatformMetric'];
+            companies_with_messages: components['schemas']['PlatformMetric'];
+        };
+        PlatformOverviewDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            signups: number;
+            /** @description In US dollars. */
+            revenue: string;
+            /** @description In TRY. */
+            revenue_try: string;
+            /** Format: int64 */
+            inbound: number;
+            /** Format: int64 */
+            outbound: number;
+            /** Format: int64 */
+            failed: number;
+        };
+        PlatformRecentEvent: {
+            /** @enum {string} */
+            kind:
+                | 'company_created'
+                | 'payment'
+                | 'card_failed'
+                | 'ticket'
+                | 'plan_request'
+                | 'data_request'
+                | 'provider_application'
+                | 'number_connected';
+            /** Format: date-time */
+            at: string;
+            tenant?: components['schemas']['TenantRef'];
+            /** @description The ticket's subject, the plan asked for, the applicant, the payment's source…; may be empty. */
+            title: string;
+            /** @description Payments: the amount in `currency`. */
+            amount?: string;
+            currency?: components['schemas']['BillingCurrency'];
+            /**
+             * Format: uuid
+             * @description The record (ticket, request, proforma, company).
+             */
+            ref_id: string;
+        };
+        PlatformActivityDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            inbound: number;
+            /** Format: int64 */
+            outbound: number;
+            /**
+             * Format: int64
+             * @description Of the outbound ones.
+             */
+            failed: number;
+        };
+        PlatformTenantPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            role_key: string;
+            role_name: string;
+            /** @enum {string} */
+            status: 'active' | 'disabled';
+            two_factor: boolean;
+            /**
+             * Format: date-time
+             * @description In any company.
+             */
+            last_login_at?: string;
+            /**
+             * Format: date-time
+             * @description In this company, support sessions left out.
+             */
+            last_seen_at?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformTenantNumber: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            verified_name: string;
+            /** @description Meta's rating: GREEN, YELLOW, RED or UNKNOWN. */
+            quality: string;
+            /** @description Meta's tier, e.g. TIER_1K. */
+            messaging_limit: string;
+            /** @description e.g. CONNECTED, RESTRICTED. */
+            meta_status: string;
+            default: boolean;
+            notification_only: boolean;
+            /** Format: date-time */
+            checked_at?: string;
+        };
+        PlatformTenantAccount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            waba_id: string;
+            /** @enum {string} */
+            status: 'active' | 'error' | 'disabled';
+            /** @enum {string} */
+            connection_method: 'own_app' | 'tech_provider';
+            last_error?: string;
+            token_warning?: string;
+            /** Format: date-time */
+            token_expires_at?: string;
+            /** Format: date-time */
+            last_synced_at?: string;
+            numbers: components['schemas']['PlatformTenantNumber'][];
+        };
+        PlatformTenantWebhook: {
+            /** Format: uuid */
+            id: string;
+            /** @description Only the address's host; the rest may carry a secret. */
+            host: string;
+            active: boolean;
+            disabled_reason?: string;
+            /** Format: date-time */
+            failing_since?: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            /** Format: date-time */
+            last_failure_at?: string;
+        };
+        /** @description How a company uses Messora, in counts and states. Never a message's text or one of its customers. */
+        PlatformTenantInsight: {
+            /** @description Length of the period, today included. */
+            days: number;
+            messages: components['schemas']['PlatformMetric'];
+            failed_messages: components['schemas']['PlatformMetric'];
+            /**
+             * Format: date
+             * @description Missing when it never sent or received one (of those still counted).
+             */
+            last_message_on?: string;
+            series: components['schemas']['PlatformActivityDay'][];
+            /** @description The most frequent reasons of failed messages in the last 7 days. */
+            failures: {
+                code: string;
+                title: string;
+                /** Format: int64 */
+                messages: number;
+            }[];
+            accounts: components['schemas']['PlatformTenantAccount'][];
+            people: components['schemas']['PlatformTenantPerson'][];
+            counts: {
+                /** Format: int64 */
+                open_conversations: number;
+                /**
+                 * Format: int64
+                 * @description Created in the last 30 days.
+                 */
+                campaigns: number;
+                /** Format: int64 */
+                running_campaigns: number;
+                /**
+                 * Format: int64
+                 * @description Active ones.
+                 */
+                automations: number;
+                /**
+                 * Format: int64
+                 * @description In the last 30 days.
+                 */
+                ai_requests: number;
+                /** Format: int64 */
+                ai_failures: number;
+            };
+            webhooks: components['schemas']['PlatformTenantWebhook'][];
+            api_keys: {
+                /** Format: int64 */
+                active: number;
+                /** Format: date-time */
+                last_used_at?: string;
+            };
+            mcp_connections: {
+                /** Format: int64 */
+                active: number;
+                /** Format: date-time */
+                last_used_at?: string;
+            };
+            /** Format: int64 */
+            own_ai_keys: number;
+            /** @description Where the company came from (first touch); missing when unknown. */
+            acquisition?: {
+                source: string;
+                medium: string;
+                campaign: string;
+            };
+        };
+        PlatformTenantInsightResponse: {
+            data: components['schemas']['PlatformTenantInsight'];
+            meta: components['schemas']['Meta'];
         };
         PlatformTenant: {
             /** Format: uuid */
@@ -20397,6 +20673,8 @@ export interface components {
             search_console_site: components['schemas']['PlatformGoogleSettingValue'];
             /** @description Services whose settings are complete (not a connection test). */
             configured: components['schemas']['PlatformGoogleService'][];
+            /** @description How each service answered last with the present settings (a test or a page's read); a service nobody asked yet is missing. */
+            checks: components['schemas']['PlatformGoogleCheck'][];
             /** Format: date-time */
             updated_at?: string;
         };
@@ -20413,6 +20691,16 @@ export interface components {
         };
         PlatformGoogleTestRequest: {
             service: components['schemas']['PlatformGoogleService'];
+        };
+        PlatformGoogleCheck: {
+            service: components['schemas']['PlatformGoogleService'];
+            ok: boolean;
+            /** Format: date-time */
+            checked_at: string;
+            /** @description The error's code when the service refused. */
+            code?: string;
+            /** @description What a test found, or the reason of the failure. */
+            detail?: string;
         };
         PlatformGoogleTest: {
             service: components['schemas']['PlatformGoogleService'];
@@ -20489,6 +20777,8 @@ export interface components {
             time_zone: string;
             /** @description Analytics has no data for the range. */
             empty: boolean;
+            /** @description Google left out rows about too few people (data thresholds), so lists may be shorter than the totals. */
+            thresholded: boolean;
             totals: components['schemas']['PlatformGoogleAnalyticsTotals'];
             previous: components['schemas']['PlatformGoogleAnalyticsTotals'];
             days: components['schemas']['PlatformGoogleAnalyticsDay'][];
@@ -21710,6 +22000,11 @@ export interface components {
             key: string;
             label_tr: string;
             label_en: string;
+            /** @description The English label is used when empty; also for the next ones. */
+            label_de?: string;
+            label_fr?: string;
+            label_it?: string;
+            label_es?: string;
             /** @description Offered on the form; inactive categories stay on old tickets. */
             active: boolean;
             /** @description Overrides the priority's first response target for this category. */
@@ -21779,10 +22074,19 @@ export interface components {
             /** @description Confirm a new ticket to the sender by e-mail (support_email_received). */
             acknowledge: boolean;
         };
-        /** @description Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; Turkish when the English one is empty. */
+        /**
+         * @description A language of the support team's mail to a customer.
+         * @enum {string}
+         */
+        SupportLocale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
+        /** @description Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; the English one when that is empty, then the Turkish one. */
         SupportSignature: {
             tr: string;
             en: string;
+            de?: string;
+            fr?: string;
+            it?: string;
+            es?: string;
         };
         SupportInboundEmail: {
             email_id: string;
@@ -21827,8 +22131,7 @@ export interface components {
             api_key?: string;
         };
         SupportSignaturePreviewRequest: {
-            /** @enum {string} */
-            locale: 'tr' | 'en';
+            locale: components['schemas']['SupportLocale'];
             signature: string;
             /** @description The reply (Markdown); a sample when empty. */
             body?: string;
@@ -22077,8 +22380,7 @@ export interface components {
         SupportRequester: {
             email: string;
             name: string;
-            /** @enum {string} */
-            locale: 'tr' | 'en';
+            locale: components['schemas']['SupportLocale'];
             /**
              * Format: uuid
              * @description The Messora user with this address.
@@ -22154,7 +22456,7 @@ export interface components {
             title: string;
             body: string;
             /** @enum {string} */
-            locale: 'tr' | 'en' | 'any';
+            locale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -22167,13 +22469,13 @@ export interface components {
              * @default any
              * @enum {string}
              */
-            locale: 'tr' | 'en' | 'any';
+            locale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
         };
         CannedResponsePatch: {
             title?: string;
             body?: string;
             /** @enum {string} */
-            locale?: 'tr' | 'en' | 'any';
+            locale?: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
         };
         CannedResponseResponse: {
             data: components['schemas']['CannedResponse'];
@@ -30345,6 +30647,29 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformTenantInsight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Insight */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantInsightResponse'];
                 };
             };
             default: components['responses']['Error'];

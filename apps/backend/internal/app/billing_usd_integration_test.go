@@ -193,7 +193,7 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "50.00"}})
 		hc.expect(r, 201, "")
 		id := r.data()["id"].(string)
-		if _, err := h.owner.Exec(context.Background(), `UPDATE proformas SET currency = 'TRY', net_kurus = 100000, vat_kurus = 20000, total_kurus = 120000, message_balance_kurus = 100000 WHERE id = $1`, id); err != nil {
+		if _, err := h.owner.Exec(context.Background(), `UPDATE proformas SET currency = 'TRY', net_kurus = 100000, vat_kurus = 20000, total_kurus = 120000, message_amount_kurus = 100000 WHERE id = $1`, id); err != nil {
 			t.Fatal(err)
 		}
 		before := hc.wallet()

@@ -120,6 +120,22 @@ func TestDetectLocaleAndAddresses(t *testing.T) {
 		detectLocale(map[string]string{"content-language": "en-GB"}, "x") != "en" || detectLocale(nil, "123") != "tr" {
 		t.Error("detectLocale")
 	}
+	for text, want := range map[string]string{
+		"Guten Tag,\n\nich kann mich nicht anmelden. Können Sie mir helfen?\n\nFreundliche Grüße": "de",
+		"Bonjour,\n\nJe souhaite annuler mon abonnement.\n\nCordialement":                         "fr",
+		"Buongiorno, non riesco ad accedere al mio account. Grazie":                               "it",
+		"Hola, no puedo acceder a mi cuenta. ¿Pueden ayudarme? Gracias":                           "es",
+		"Merhaba, hesabima giremiyorum, bu konuda yardim rica ederim":                             "tr",
+		"Hi, can you send the invoice for May? Thanks":                                            "en",
+		"Invoice 2026-05": "tr",
+	} {
+		if got := detectLocale(nil, text); got != want {
+			t.Errorf("detectLocale(%q) = %q, want %q", text, got, want)
+		}
+	}
+	if detectLocale(map[string]string{"content-language": "fr-CH"}, "x") != "fr" {
+		t.Error("content-language")
+	}
 	if n, a := parseAddress(`"Ayşe Yılmaz" <AYSE@Example.com>`); n != "Ayşe Yılmaz" || a != "ayse@example.com" {
 		t.Errorf("parseAddress: %q %q", n, a)
 	}
@@ -161,5 +177,39 @@ func TestKVKKCategoryTargets(t *testing.T) {
 	upgrade(&old)
 	if _, ok := category(old, CategoryKVKK); !ok || old.Inbound.DefaultCategory != CategoryGeneral || validateSettings(&old) != nil {
 		t.Errorf("upgrade of an older document: %+v", old.Inbound)
+	}
+}
+
+// The signature and the categories follow the reader's language, then
+// English, then Turkish.
+func TestTextsInTheReadersLanguage(t *testing.T) {
+	st := DefaultSettings()
+	st.Signature = api.SupportSignature{Tr: "TR", En: "EN", De: ptr("DE"), Fr: ptr("  ")}
+	for loc, want := range map[string]string{"tr": "TR", "en": "EN", "de": "DE", "de-AT": "DE", "fr": "EN", "it": "EN", "ja": "EN", "": "EN"} {
+		if got := signatureFor(st, loc); got != want {
+			t.Errorf("signature for %q = %q, want %q", loc, got, want)
+		}
+	}
+	st.Signature.En = ""
+	if signatureFor(st, "it") != "TR" || signatureFor(st, "de") != "DE" {
+		t.Error("without an English signature")
+	}
+	st.Signature = api.SupportSignature{En: "EN"}
+	if signatureFor(st, "tr") != "EN" {
+		t.Error("without a Turkish signature")
+	}
+
+	// Settings saved before: the labels Messora came with are translated, an
+	// admin's own are not and fall back.
+	old := api.SupportSettings{Categories: []api.SupportCategory{{Key: "bug", LabelTr: "Hata", LabelEn: "Bug"}, {Key: "account", LabelTr: "Üyelik", LabelEn: "Membership"},
+		{Key: "billing", LabelTr: "Faturalama", LabelEn: "Billing", LabelDe: ptr("")}}}
+	upgraded(&old)
+	for key, want := range map[string]string{"bug": "Fehler", "account": "Membership", "billing": "Billing"} {
+		if got := categoryLabel(old, key, "de"); got != want {
+			t.Errorf("%s in German = %q, want %q", key, got, want)
+		}
+	}
+	if categoryLabel(old, "account", "tr-TR") != "Üyelik" {
+		t.Error("the Turkish label")
 	}
 }

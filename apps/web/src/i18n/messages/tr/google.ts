@@ -52,6 +52,14 @@ const google: Messages['google'] = {
         duration: 'Ortalama oturum',
         perDay: 'Günlük: {metric}',
         zone: 'Günler {zone} saat dilimine göre.',
+        today: 'Bugünün rakamları eksiktir; Google gün içinde tamamlar.',
+        thresholded:
+            'Google çok az kişiyle ilgili satırları gizler; bu yüzden listeler toplamdan kısa olabilir.',
+        since: {
+            title: 'Analytics {date} tarihinden beri sayıyor',
+            description:
+                'Bağlantı çalışıyor. Veri olan gün sayısı: {count}. Önceki dönemle karşılaştırma, yeterince gün biriktiğinde görünür.',
+        },
         sources: 'Kaynaklar',
         source: 'Kaynak / ortam',
         campaigns: 'Kampanyalar',
@@ -65,9 +73,10 @@ const google: Messages['google'] = {
         count: 'Sayı',
         keyEvent: 'Önemli etkinlik',
         empty: {
-            title: 'Bu dönemde kayıtlı ziyaret yok',
+            title: 'Bağlantı çalışıyor, ama bu dönem için veri yok',
             description:
-                'Bağlantı çalışıyor ama Analytics’te henüz veri yok. Site etiketi yüklediğinde ve ziyaretçi analiz çerezlerini kabul ettiğinde sayım başlar; ilk rakamlar birkaç saat sonra, son 30 dakikanınkiler hemen burada görünür.',
+                'Ziyaretler, site etiketi yüklendiğinde ve ziyaretçi analiz çerezlerini kabul ettiğinde sayılır. Google raporlara birkaç saat sonra, yeni bir mülkte bir iki gün sonra yazar; son 30 dakika yukarıda hemen görünür.',
+            live: 'Sitede şu anda ziyaretçi var. Google onları raporlara birkaç saat sonra, yeni bir mülkte bir iki gün sonra yazar.',
         },
         live: {
             title: 'Şu an',
@@ -342,7 +351,11 @@ const google: Messages['google'] = {
         testOk: 'Bağlandı: {detail}',
         testFailed: 'Bağlanamadı',
         unsaved: 'Önce kaydedin; deneme kayıtlı değerlerle yapılır.',
-        ready: 'Ayarlandı',
+        ready: 'Ayarlandı, denenmedi',
+        verified: 'Bağlantı çalışıyor',
+        broken: 'Bağlantı hatası',
+        checkedAt: 'Son yanıt: {time}',
+        answered: 'Google yanıt verdi.',
         notReady: 'Eksik',
     },
 };

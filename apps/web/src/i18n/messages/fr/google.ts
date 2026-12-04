@@ -52,6 +52,14 @@ const google: Messages['google'] = {
         duration: 'Session moyenne',
         perDay: '{metric} par jour',
         zone: 'Jours dans le fuseau horaire {zone}.',
+        today: 'Les chiffres d’aujourd’hui sont incomplets ; Google les complète au cours de la journée.',
+        thresholded:
+            'Google masque les lignes qui concernent très peu de personnes ; les listes peuvent donc être plus courtes que les totaux.',
+        since: {
+            title: 'Analytics compte depuis le {date}',
+            description:
+                'La connexion fonctionne. Jours avec des données à ce stade : {count}. La comparaison avec la période précédente apparaîtra après un nombre de jours suffisant.',
+        },
         sources: 'Sources',
         source: 'Source / support',
         campaigns: 'Campagnes',
@@ -65,9 +73,10 @@ const google: Messages['google'] = {
         count: 'Nombre',
         keyEvent: 'Événement clé',
         empty: {
-            title: 'Aucune visite enregistrée sur cette période',
+            title: 'La connexion fonctionne, mais il n’y a pas de données pour cette période',
             description:
-                'La connexion fonctionne, mais Analytics n’a pas encore de données. Les visiteurs sont comptés dès que le site web charge la balise et qu’ils acceptent les cookies d’analyse ; les premiers chiffres apparaissent ici après quelques heures, ceux des 30 dernières minutes immédiatement.',
+                'Les visites sont comptées dès que le site web charge la balise et que le visiteur accepte les cookies d’analyse. Google les ajoute aux rapports après quelques heures, ou après un à deux jours pour une nouvelle propriété ; les 30 dernières minutes apparaissent ci-dessus immédiatement.',
+            live: 'Des visiteurs sont en ce moment sur le site web. Google les ajoute aux rapports après quelques heures, ou après un à deux jours pour une nouvelle propriété.',
         },
         live: {
             title: 'En ce moment',
@@ -346,7 +355,11 @@ const google: Messages['google'] = {
         testFailed: 'Non connecté',
         unsaved:
             'Enregistrez d’abord ; le test utilise les valeurs enregistrées.',
-        ready: 'Configuré',
+        ready: 'Configuré, non testé',
+        verified: 'Connexion opérationnelle',
+        broken: 'Erreur de connexion',
+        checkedAt: 'Dernière réponse : {time}',
+        answered: 'Google a répondu.',
         notReady: 'Incomplet',
     },
 };

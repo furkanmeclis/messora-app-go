@@ -83,7 +83,8 @@ test('the platform admin enrols two-factor authentication and invites the first 
     // The installation's first workspace has no people yet.
     await page.goto(PLATFORM.adminUrl + '/tenants');
     await page.getByRole('link', { name: 'Default' }).click();
-    await expect(page.getByText('No owner yet.')).toBeVisible();
+    await expect(page.getByTestId('signal-no_owner')).toBeVisible();
+    await page.getByTestId('company-tab-people').click();
     await page.getByRole('button', { name: 'Invite owner' }).click();
     const dialog = page.getByRole('dialog');
     await dialog.getByLabel('E-mail').fill(OWNER.email);

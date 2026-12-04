@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -83,6 +84,9 @@ func invoiceToAPI(i db.Invoice, number, kind string) api.Invoice {
 		rate := ""
 		if v, err := i.TryRate.Value(); err == nil && v != nil {
 			rate = fmt.Sprint(v)
+			if strings.Contains(rate, ".") { // the column's six decimals
+				rate = strings.TrimRight(strings.TrimRight(rate, "0"), ".")
+			}
 		}
 		out.TryEquivalent = &api.InvoiceTryEquivalent{Rate: rate, RateOn: openapi_types.Date{Time: i.TryRateOn.Time}, Total: FormatKurus(*i.TryTotalKurus)}
 	}

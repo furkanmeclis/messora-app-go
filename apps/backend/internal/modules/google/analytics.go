@@ -18,10 +18,13 @@ import (
 // How long answers are kept.
 const (
 	analyticsTTL = 10 * time.Minute
-	realtimeTTL  = 15 * time.Second
-	searchTTL    = 30 * time.Minute
-	sitemapsTTL  = 5 * time.Minute
-	tagsTTL      = 5 * time.Minute
+	// emptyTTL is for reports without data: a new property's first figures
+	// should not wait for a cached "nothing".
+	emptyTTL    = time.Minute
+	realtimeTTL = 15 * time.Second
+	searchTTL   = 30 * time.Minute
+	sitemapsTTL = 5 * time.Minute
+	tagsTTL     = 5 * time.Minute
 )
 
 const (
@@ -107,10 +110,14 @@ func (s *Service) Analytics(ctx context.Context, from, to *openapi_types.Date, r
 	if err != nil {
 		return api.PlatformGoogleAnalytics{}, err
 	}
-	out, err := cached(ctx, s, "analytics:"+c.property.v+":"+r.key(), analyticsTTL, refresh, func(ctx context.Context) (api.PlatformGoogleAnalytics, error) {
+	key := "analytics:" + c.property.v + ":" + r.key()
+	out, err := cached(ctx, s, key, analyticsTTL, refresh, func(ctx context.Context) (api.PlatformGoogleAnalytics, error) {
 		return s.analytics(ctx, cl, c.property.v, r)
 	})
-	return out, s.fail(ctx, err, c)
+	if err == nil && out.Empty {
+		s.expire(key, emptyTTL)
+	}
+	return out, s.checked(ctx, api.Analytics, c, s.fail(ctx, err, c))
 }
 
 func (s *Service) analytics(ctx context.Context, cl *googleapi.Client, property string, r span) (api.PlatformGoogleAnalytics, error) {
@@ -155,9 +162,12 @@ func (s *Service) analytics(ctx context.Context, cl *googleapi.Client, property 
 	if err := g.Wait(); err != nil {
 		return api.PlatformGoogleAnalytics{}, err
 	}
-	out := api.PlatformGoogleAnalytics{From: date(r.from), To: date(r.to), TimeZone: first[0].Metadata.TimeZone, Empty: len(first[0].Rows) == 0,
+	out := api.PlatformGoogleAnalytics{From: date(r.from), To: date(r.to), TimeZone: first[0].Metadata.TimeZone, Empty: len(first[0].Rows) == 0 && len(first[2].Rows) == 0,
 		Totals: totalsOf(first[0]), Previous: totalsOf(first[1]), Days: []api.PlatformGoogleAnalyticsDay{}, Sources: channels(first[3], nil),
 		Campaigns: channels(first[4], noCampaign), Pages: []api.PlatformGoogleAnalyticsPage{}, Events: events(second[1], keyEvents), FetchedAt: s.now().UTC()}
+	for _, rep := range append(slices.Clone(first), second...) {
+		out.Thresholded = out.Thresholded || rep.Metadata.SubjectToThresholding
+	}
 	byDay := map[string]int{}
 	for i := range first[2].Rows {
 		byDay[first[2].Dim(i, 0)] = i

@@ -171,7 +171,8 @@ Every kind has a typed data struct (`VerifyEmailData`, …) that embeds
 fails with `ErrInvalidData` listing every missing or invalid field. All links
 must be absolute `https` URLs; `UnsubscribeURL` is rejected for security and
 billing mail. Locales are `tr` and `en`; anything else (`Locale("de-DE")`)
-falls back to English.
+falls back to English. The support team's four mails to a customer also exist
+in `de`, `fr`, `it` and `es` (`MoreLocales`, `SupportLocale`).
 
 Preview all of them with `make mail-preview` and open
 `tmp/mail-preview/index.html` (git-ignored).

@@ -313,7 +313,8 @@ func (s *Service) ListCodes(ctx context.Context, p api.ListPlatformPromoCodesPar
 		}
 		out = make([]api.PromoCode, len(rows))
 		for i, r := range rows {
-			out[i] = s.codeToAPI(listRowCode(r), r.BatchName, r.BatchActive, r.DiscountTotalKurus)
+			out[i] = s.codeToAPI(listRowCode(r), r.BatchName, r.BatchActive, r.DiscountTotalCents)
+			out[i].DiscountTotalTry = FormatKurus(r.DiscountTotalKurus)
 		}
 		return nil
 	})
