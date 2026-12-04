@@ -117,7 +117,7 @@ func (h *harness) mailsWith(part string) int {
 // transfer records an incoming transfer in the payments inbox.
 func (h *harness) transfer(amount, description string) map[string]any {
 	h.t.Helper()
-	r := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": amount,
+	r := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": amount, "currency": "USD",
 		"received_on": time.Now().Format(time.DateOnly), "sender_name": "ACME GIDA", "description": description}})
 	h.expect(r, 201, "")
 	return r.data()
@@ -546,7 +546,7 @@ func TestBillingSubscriptions(t *testing.T) {
 		csv := "Tarih;Tutar;Açıklama;Gönderen\n28.11.2026;3,60;" + f["reference_display"].(string) + " AI paketi;ACME GIDA\n" +
 			"28.11.2026;-50,00;masraf;BANKA\n28.11.2026;12,00;faiz;BANKA\n28.11.2026;12,00;faiz;BANKA\n"
 		import1 := func() map[string]any {
-			code, body, _ := h.uploadAt(adminHost, h.platformSession(), "POST", "/api/v1/platform/billing/transfers/import", "text/csv", []byte(csv))
+			code, body, _ := h.uploadAt(adminHost, h.platformSession(), "POST", "/api/v1/platform/billing/transfers/import?currency=USD", "text/csv", []byte(csv))
 			if code != 200 {
 				t.Fatalf("import: %d %s", code, body)
 			}
