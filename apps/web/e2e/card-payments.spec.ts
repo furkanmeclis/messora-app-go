@@ -137,9 +137,7 @@ test('a company pays its proforma by card and keeps the card', async ({
     await expect(page.getByTestId('store-card')).toBeChecked();
     await page.getByTestId('card-continue').click();
     const frame = page.frameLocator('[data-testid="paytr-frame"]');
-    await expect(frame.getByTestId('fake-paytr-amount')).toContainText(
-        '82.80',
-    );
+    await expect(frame.getByTestId('fake-paytr-amount')).toContainText('82.80');
     await frame.getByTestId('fake-paytr-pay').click();
     // PayTR's frame goes on to /payment/return, which takes the window
     // to the signed-in result page.

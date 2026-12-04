@@ -138,9 +138,7 @@ test('a trial company enters its invoice details and gets a proforma', async ({
     await expect(page.getByTestId('plan-change-result')).toBeVisible();
     const card = page.getByTestId('proforma-card').first();
     await expect(card).toBeVisible();
-    await expect(card.getByTestId('proforma-total')).toContainText(
-        /82[.,]80/,
-    );
+    await expect(card.getByTestId('proforma-total')).toContainText(/82[.,]80/);
     await expect(card.getByTestId('bank-iban')).toHaveText(
         IBAN.replace(/(.{4})(?=.)/g, '$1 '),
     );
