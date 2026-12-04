@@ -46,6 +46,9 @@ const config: ExpoConfig = {
     },
     android: {
         package: 'tech.messora.app',
+        // Firebase Cloud Messaging (push). Not a secret: every APK contains
+        // it. The key that sends is in the Expo credentials (docs/MOBILE.md).
+        googleServicesFile: './google-services.json',
         adaptiveIcon: {
             backgroundColor: BRAND_NIGHT,
             foregroundImage: './assets/images/adaptive-icon.png',
