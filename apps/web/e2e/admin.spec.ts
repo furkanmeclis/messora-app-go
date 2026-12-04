@@ -86,6 +86,7 @@ test('a company is opened, visited through support access, suspended and restore
     await page.getByTestId('tenant-plan-save').click();
     await expect(page.getByText('Plan saved.')).toBeVisible();
     await page.getByTestId('company-tab-settings').click();
+    await page.waitForURL(/tab=settings/);
     await page.reload();
     await expect(page.getByTestId('hosting-mode')).toHaveText(
         'Own addresses (Enterprise)',
