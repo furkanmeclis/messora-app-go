@@ -20,6 +20,16 @@ const ai: Messages['ai'] = {
         fake: 'Fittizio (test)',
     },
     unknown: 'sconosciuto',
+    /** Messora's own AI: no provider or model name is ever shown. */
+    system: {
+        name: 'Messora AI',
+        default: 'Messora AI (predefinita)',
+        hint: 'Messora AI risponde senza alcuna configurazione e si paga con i crediti IA.',
+        unavailable: 'Messora AI non è disponibile in questo momento.',
+        ownHint:
+            'Con una Sua chiave IA sceglie Lei il fornitore e il modello, e non vengono usati crediti IA.',
+        addKey: 'Aggiunga una chiave IA',
+    },
     settings: {
         title: 'Impostazioni IA dell’azienda',
         description:
@@ -27,16 +37,11 @@ const ai: Messages['ai'] = {
         enabled: 'IA attiva',
         enabledHint:
             'La attivi dopo aver collegato un fornitore e scelto il modello predefinito.',
-        enabledHintPlatform:
-            'La attivi dopo aver scelto il modello predefinito. Vengono usate le chiavi IA di Messora, pagate con crediti IA.',
-        enabledHintPlatformByo:
-            'La attivi dopo aver scelto il modello predefinito: le chiavi IA di Messora (pagate con crediti IA) o un Suo fornitore.',
-        typeModel: 'Digiti l’id del modello',
-        defaultProvider: 'Fornitore predefinito',
+        enabledHintSystem:
+            'Funziona senza configurazione: viene usata Messora AI, pagata con crediti IA.',
         defaultModel: 'Modello predefinito',
         defaultModelHint:
             'Usato quando un profilo IA non sceglie un proprio modello.',
-        none: 'Nessuno',
         chooseProvider: 'Scegli un fornitore',
         chooseModel: 'Scegli un modello',
         noModels:
@@ -187,6 +192,8 @@ const ai: Messages['ai'] = {
         title: 'Catalogo dei modelli',
         description:
             'Così come li riporta l’elenco di ciascun fornitore. “sconosciuto” significa che il fornitore non lo indica; Messora non tira mai a indovinare.',
+        ownOnly:
+            'Qui compaiono i modelli delle Sue chiavi IA e i relativi prezzi.',
         empty: 'Ancora nessun modello',
         emptyHint: 'Colleghi un fornitore e aggiorni il suo elenco di modelli.',
         columns: {

@@ -73,10 +73,14 @@ LIMIT @lim;
 -- name: AIUsageSummary :many
 -- Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
 -- (model | provider | purpose | campaign | day | total). Costs are summed
--- per currency.
+-- per currency. Calls with Messora's keys are one group, 'messora_ai'
+-- (ai.SystemKey): companies never see their provider or model. Calls
+-- refused before a key was chosen (no provider kind) count there too.
 SELECT (CASE @group_by::text
-            WHEN 'model' THEN u.provider_kind || '/' || u.model
-            WHEN 'provider' THEN coalesce(u.provider_id::text, u.provider_kind)
+            WHEN 'model' THEN CASE WHEN u.key_source = 'platform' OR u.provider_kind = '' THEN 'messora_ai'
+                                   ELSE u.provider_kind || '/' || u.model END
+            WHEN 'provider' THEN CASE WHEN u.key_source = 'platform' OR u.provider_kind = '' THEN 'messora_ai'
+                                      ELSE coalesce(u.provider_id::text, u.provider_kind) END
             WHEN 'purpose' THEN u.purpose
             WHEN 'campaign' THEN coalesce(u.campaign_id::text, '')
             WHEN 'day' THEN to_char(u.created_at AT TIME ZONE @time_zone::text, 'YYYY-MM-DD')
@@ -96,6 +100,18 @@ FROM ai_usage u
 WHERE u.created_at >= @from_at AND u.created_at < @to_at
 GROUP BY 1
 ORDER BY 1;
+
+-- name: OwnKeyAIUsage :many
+-- Which of the usage rows were calls with the company's own keys.
+SELECT id FROM ai_usage WHERE id = ANY(@ids::uuid[]) AND provider_kind <> '' AND key_source IS DISTINCT FROM 'platform';
+
+-- name: OwnKeyAIRuns :many
+-- Which of the automation runs made AI calls with the company's own keys
+-- only (@since: the start of the oldest run).
+SELECT automation_run_id::uuid AS run_id FROM ai_usage
+WHERE automation_run_id = ANY(@run_ids::uuid[]) AND created_at >= @since
+GROUP BY automation_run_id
+HAVING bool_and(provider_kind <> '' AND key_source IS DISTINCT FROM 'platform');
 
 -- name: CountAIEscalations :one
 -- Handoffs from the AI to people between @from_at and @to_at.

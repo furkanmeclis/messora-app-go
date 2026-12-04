@@ -20,6 +20,16 @@ const ai: Messages['ai'] = {
         fake: 'Fake (Tests)',
     },
     unknown: 'unbekannt',
+    /** Messora's own AI: no provider or model name is ever shown. */
+    system: {
+        name: 'Messora AI',
+        default: 'Messora AI (Standard)',
+        hint: 'Messora AI antwortet ohne Einrichtung und wird mit KI-Credits bezahlt.',
+        unavailable: 'Messora AI ist derzeit nicht verfügbar.',
+        ownHint:
+            'Mit einem eigenen KI-Schlüssel wählen Sie Anbieter und Modell selbst, und es werden keine KI-Credits verbraucht.',
+        addKey: 'KI-Schlüssel hinzufügen',
+    },
     settings: {
         title: 'KI-Einstellungen des Unternehmens',
         description:
@@ -27,16 +37,11 @@ const ai: Messages['ai'] = {
         enabled: 'KI ist aktiviert',
         enabledHint:
             'Aktivieren Sie sie, nachdem Sie einen Anbieter verbunden und das Standardmodell gewählt haben.',
-        enabledHintPlatform:
-            'Aktivieren Sie sie, nachdem Sie das Standardmodell gewählt haben. Es werden die KI-Schlüssel von Messora verwendet und mit KI-Credits bezahlt.',
-        enabledHintPlatformByo:
-            'Aktivieren Sie sie, nachdem Sie das Standardmodell gewählt haben: die KI-Schlüssel von Messora (bezahlt mit KI-Credits) oder ein eigener Anbieter.',
-        typeModel: 'Modell-ID eingeben',
-        defaultProvider: 'Standardanbieter',
+        enabledHintSystem:
+            'Funktioniert ohne Einrichtung: Messora AI wird verwendet und mit KI-Credits bezahlt.',
         defaultModel: 'Standardmodell',
         defaultModelHint:
             'Wird verwendet, wenn ein KI-Profil kein eigenes Modell wählt.',
-        none: 'Keiner',
         chooseProvider: 'Anbieter wählen',
         chooseModel: 'Modell wählen',
         noModels:
@@ -187,6 +192,8 @@ const ai: Messages['ai'] = {
         title: 'Modellkatalog',
         description:
             'So, wie die Liste jedes Anbieters sie meldet. „unbekannt“ bedeutet, dass der Anbieter es nicht angibt; Messora rät nie.',
+        ownOnly:
+            'Hier erscheinen die Modelle Ihrer eigenen KI-Schlüssel und ihre Preise.',
         empty: 'Noch keine Modelle',
         emptyHint:
             'Verbinden Sie einen Anbieter und aktualisieren Sie seine Modellliste.',

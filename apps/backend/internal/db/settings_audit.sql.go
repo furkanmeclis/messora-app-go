@@ -87,6 +87,58 @@ func (q *Queries) InsertSettingIfAbsent(ctx context.Context, arg InsertSettingIf
 	return result.RowsAffected(), nil
 }
 
+const knownAIConnections = `-- name: KnownAIConnections :many
+SELECT id FROM ai_providers
+UNION
+SELECT entity_id::uuid FROM audit_logs WHERE entity_type = 'ai_provider' AND entity_id IS NOT NULL
+`
+
+// The company's own AI connections, deleted ones included.
+func (q *Queries) KnownAIConnections(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, knownAIConnections)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const knownAIModels = `-- name: KnownAIModels :many
+SELECT DISTINCT model_id FROM ai_models
+`
+
+// The model ids of the company's own AI connections.
+func (q *Queries) KnownAIModels(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, knownAIModels)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var model_id string
+		if err := rows.Scan(&model_id); err != nil {
+			return nil, err
+		}
+		items = append(items, model_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAuditLogs = `-- name: ListAuditLogs :many
 SELECT a.id, a.occurred_at, a.actor_type, a.actor_id, a.action, a.entity_type, a.entity_id, a.request_id, a.ip, a.user_agent, a.changes, a.tenant_id, a.via, a.via_client,
        coalesce(u.name, k.name, '')::text AS actor_name

@@ -12,6 +12,8 @@ export type EditorData = {
     automations: { id: string; name: string }[];
     attributeKeys: string[];
     settings: Schemas['AISettings'];
+    /** The plan includes the company's own AI keys. */
+    byo: boolean;
 };
 
 /** What the profile editor offers; lists the user may not read stay empty. */
@@ -39,10 +41,11 @@ export async function loadEditorData(me: Me): Promise<EditorData> {
             ),
             optional<string[]>('contacts.read', '/contacts/attribute-keys', []),
         ]);
+    const byo = hasFeature(me, 'byo_ai_keys');
     return {
-        // A profile may name only an own key, and only with byo_ai_keys;
-        // otherwise it uses the company default (Messora's keys).
-        providers: hasFeature(me, 'byo_ai_keys') ? providers : [],
+        // Own keys are not used on plans without byo_ai_keys.
+        providers: byo ? providers : [],
+        byo,
         models,
         settings,
         numbers,

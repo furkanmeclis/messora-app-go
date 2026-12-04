@@ -13,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -24,6 +25,9 @@ func unb64url(s string) ([]byte, error) {
 }
 
 func toAPI(n db.Notification) api.Notification {
+	if Kind(n.Kind) == AutomationFailed {
+		n.Body = ai.TrimStoredError(n.Body) // may name the AI provider
+	}
 	return api.Notification{Id: n.ID, Kind: n.Kind, Category: n.Category, Title: n.Title, Body: n.Body, Link: n.Link,
 		Count: int(n.Count), Read: n.ReadAt != nil, ReadAt: n.ReadAt, CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt}
 }

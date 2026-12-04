@@ -326,8 +326,11 @@ export function LibraryClient({
                             data-testid="library-asset"
                             data-name={a.name}
                             onClick={() => setOpen(a.id)}
+                            // Not for Enter on the card's menu.
                             onKeyDown={(e) =>
-                                e.key === 'Enter' && setOpen(a.id)
+                                e.key === 'Enter' &&
+                                e.target === e.currentTarget &&
+                                setOpen(a.id)
                             }
                             className="group overflow-hidden rounded-xl border bg-card text-left transition hover:border-primary/60 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                         >

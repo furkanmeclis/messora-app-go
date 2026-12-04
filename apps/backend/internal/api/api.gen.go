@@ -175,33 +175,6 @@ func (e AIModelKeySource) Valid() bool {
 	}
 }
 
-// Defines values for AIPlatformProviderStatus.
-const (
-	AIPlatformProviderStatusError     AIPlatformProviderStatus = "error"
-	AIPlatformProviderStatusInvalid   AIPlatformProviderStatus = "invalid"
-	AIPlatformProviderStatusNoBalance AIPlatformProviderStatus = "no_balance"
-	AIPlatformProviderStatusOk        AIPlatformProviderStatus = "ok"
-	AIPlatformProviderStatusUnknown   AIPlatformProviderStatus = "unknown"
-)
-
-// Valid indicates whether the value is a known member of the AIPlatformProviderStatus enum.
-func (e AIPlatformProviderStatus) Valid() bool {
-	switch e {
-	case AIPlatformProviderStatusError:
-		return true
-	case AIPlatformProviderStatusInvalid:
-		return true
-	case AIPlatformProviderStatusNoBalance:
-		return true
-	case AIPlatformProviderStatusOk:
-		return true
-	case AIPlatformProviderStatusUnknown:
-		return true
-	default:
-		return false
-	}
-}
-
 // Defines values for AIPriceSource.
 const (
 	AIPriceSourceLitellm AIPriceSource = "litellm"
@@ -346,6 +319,24 @@ func (e AITestMessageRole) Valid() bool {
 	case AITestMessageRoleOperatorNote:
 		return true
 	case AITestMessageRoleUser:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AITestResultKeySource.
+const (
+	AITestResultKeySourcePlatform AITestResultKeySource = "platform"
+	AITestResultKeySourceTenant   AITestResultKeySource = "tenant"
+)
+
+// Valid indicates whether the value is a known member of the AITestResultKeySource enum.
+func (e AITestResultKeySource) Valid() bool {
+	switch e {
+	case AITestResultKeySourcePlatform:
+		return true
+	case AITestResultKeySourceTenant:
 		return true
 	default:
 		return false
@@ -7755,7 +7746,7 @@ type AIModel struct {
 	ContextWindow *int64         `json:"context_window"`
 	DisplayName   string         `json:"display_name"`
 
-	// KeySource tenant: the company's own key (no credits); platform: Messora's key (paid with AI credits).
+	// KeySource tenant: the company's own key (no credits); platform: Messora's key (the platform admin panel only).
 	KeySource  AIModelKeySource   `json:"key_source"`
 	Lifecycle  *string            `json:"lifecycle"`
 	MaxOutput  *int64             `json:"max_output"`
@@ -7769,7 +7760,7 @@ type AIModel struct {
 	SyncedAt     time.Time      `json:"synced_at"`
 }
 
-// AIModelKeySource tenant: the company's own key (no credits); platform: Messora's key (paid with AI credits).
+// AIModelKeySource tenant: the company's own key (no credits); platform: Messora's key (the platform admin panel only).
 type AIModelKeySource string
 
 // AIModelListResponse defines model for AIModelListResponse.
@@ -7788,26 +7779,6 @@ type AIModelSync struct {
 type AIModelSyncResponse struct {
 	Data AIModelSync `json:"data"`
 	Meta Meta        `json:"meta"`
-}
-
-// AIPlatformProvider defines model for AIPlatformProvider.
-type AIPlatformProvider struct {
-	Enabled bool               `json:"enabled"`
-	Id      openapi_types.UUID `json:"id"`
-
-	// Kind `fake` is a scriptable provider available only with AI_FAKE_PROVIDER (development and test).
-	Kind   AIProviderKind           `json:"kind"`
-	Name   string                   `json:"name"`
-	Status AIPlatformProviderStatus `json:"status"`
-}
-
-// AIPlatformProviderStatus defines model for AIPlatformProvider.Status.
-type AIPlatformProviderStatus string
-
-// AIPlatformProviderListResponse defines model for AIPlatformProviderListResponse.
-type AIPlatformProviderListResponse struct {
-	Data []AIPlatformProvider `json:"data"`
-	Meta Meta                 `json:"meta"`
 }
 
 // AIPrice defines model for AIPrice.
@@ -7928,15 +7899,18 @@ type AIProfile struct {
 	Handoff        AIHandoff          `json:"handoff"`
 	Id             openapi_types.UUID `json:"id"`
 
-	// Model null = the company default.
+	// Model The own connection's model; null = the company default.
 	Model         *string             `json:"model"`
 	Name          string              `json:"name"`
 	PhoneDisplay  string              `json:"phone_display"`
 	PhoneNumberId *openapi_types.UUID `json:"phone_number_id"`
 
-	// ProviderId null = the company default.
-	ProviderId   *openapi_types.UUID `json:"provider_id"`
-	Status       AIProfileStatus     `json:"status"`
+	// ProviderId One of the company's own connections; null = the company default.
+	ProviderId *openapi_types.UUID `json:"provider_id"`
+	Status     AIProfileStatus     `json:"status"`
+
+	// SystemAi Messora AI answers now (paid with AI credits): neither the profile nor the company default has a usable connection of the company.
+	SystemAi     bool                `json:"system_ai"`
 	SystemPrompt string              `json:"system_prompt"`
 	UpdatedAt    time.Time           `json:"updated_at"`
 	Warnings     []AIProfileWarnings `json:"warnings"`
@@ -7950,17 +7924,21 @@ type AIProfileWarnings string
 
 // AIProfileInput defines model for AIProfileInput.
 type AIProfileInput struct {
-	AllowedActions *[]string             `json:"allowed_actions,omitempty"`
-	AutoReply      *bool                 `json:"auto_reply,omitempty"`
-	DataCollection *AIDataCollection     `json:"data_collection,omitempty"`
-	DisclosureMode *AIDisclosureMode     `json:"disclosure_mode,omitempty"`
-	Handoff        *AIHandoff            `json:"handoff,omitempty"`
-	Model          *string               `json:"model"`
-	Name           string                `json:"name"`
-	PhoneNumberId  *openapi_types.UUID   `json:"phone_number_id"`
-	ProviderId     *openapi_types.UUID   `json:"provider_id"`
-	Status         *AIProfileInputStatus `json:"status,omitempty"`
-	SystemPrompt   *string               `json:"system_prompt,omitempty"`
+	AllowedActions *[]string         `json:"allowed_actions,omitempty"`
+	AutoReply      *bool             `json:"auto_reply,omitempty"`
+	DataCollection *AIDataCollection `json:"data_collection,omitempty"`
+	DisclosureMode *AIDisclosureMode `json:"disclosure_mode,omitempty"`
+	Handoff        *AIHandoff        `json:"handoff,omitempty"`
+
+	// Model A model of the own connection; not accepted without one.
+	Model         *string             `json:"model"`
+	Name          string              `json:"name"`
+	PhoneNumberId *openapi_types.UUID `json:"phone_number_id"`
+
+	// ProviderId One of the company's own connections; null = the company default.
+	ProviderId   *openapi_types.UUID   `json:"provider_id"`
+	Status       *AIProfileInputStatus `json:"status,omitempty"`
+	SystemPrompt *string               `json:"system_prompt,omitempty"`
 }
 
 // AIProfileInputStatus defines model for AIProfileInput.Status.
@@ -8044,9 +8022,13 @@ type AISettings struct {
 	ClassifyCampaignReplies bool `json:"classify_campaign_replies"`
 
 	// ContextMessages Recent messages an AI turn sees.
-	ContextMessages   int                 `json:"context_messages"`
-	DataSharingNotice AITexts             `json:"data_sharing_notice"`
-	DefaultModel      string              `json:"default_model"`
+	ContextMessages   int     `json:"context_messages"`
+	DataSharingNotice AITexts `json:"data_sharing_notice"`
+
+	// DefaultModel The model of the own connection; empty with Messora AI.
+	DefaultModel string `json:"default_model"`
+
+	// DefaultProviderId One of the company's own connections; null = Messora AI.
 	DefaultProviderId *openapi_types.UUID `json:"default_provider_id"`
 	Disclosure        AITexts             `json:"disclosure"`
 
@@ -8061,6 +8043,9 @@ type AISettings struct {
 
 	// MonthlyBudget Monthly AI budget in USD (calendar month, UTC); null = none. When used up, AI auto replies pause (escalation ai_budget).
 	MonthlyBudget *string `json:"monthly_budget"`
+
+	// SystemAiAvailable Whether Messora AI (Messora's key, paid with AI credits) can be used.
+	SystemAiAvailable bool `json:"system_ai_available"`
 }
 
 // AISettingsResponse defines model for AISettingsResponse.
@@ -8089,17 +8074,29 @@ type AITestResult struct {
 	Estimated bool `json:"estimated"`
 
 	// Instructions The full instructions sent to the model (company prompt plus platform rules).
-	Instructions string              `json:"instructions"`
-	LatencyMs    int64               `json:"latency_ms"`
-	Model        string              `json:"model"`
-	ProviderId   *openapi_types.UUID `json:"provider_id"`
-	ProviderName string              `json:"provider_name"`
-	Reply        *AIReply            `json:"reply"`
+	Instructions string `json:"instructions"`
+
+	// KeySource tenant: the company's own key; platform: Messora AI, paid with AI credits.
+	KeySource AITestResultKeySource `json:"key_source"`
+	LatencyMs int64                 `json:"latency_ms"`
+
+	// Model `Messora AI` for calls paid with AI credits.
+	Model string `json:"model"`
+
+	// ProviderId The company's own connection; null with Messora AI.
+	ProviderId *openapi_types.UUID `json:"provider_id"`
+
+	// ProviderName `Messora AI` for calls paid with AI credits.
+	ProviderName string   `json:"provider_name"`
+	Reply        *AIReply `json:"reply"`
 
 	// Text The raw model output.
 	Text  string        `json:"text"`
 	Usage AIUsageTokens `json:"usage"`
 }
+
+// AITestResultKeySource tenant: the company's own key; platform: Messora AI, paid with AI credits.
+type AITestResultKeySource string
 
 // AITestResultResponse defines model for AITestResultResponse.
 type AITestResultResponse struct {
@@ -8124,7 +8121,7 @@ type AIUsageGroup struct {
 	Failed      int64  `json:"failed"`
 	InputTokens int64  `json:"input_tokens"`
 
-	// Key The model (kind/model), provider id, purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD).
+	// Key The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD).
 	Key          string `json:"key"`
 	Label        string `json:"label"`
 	OutputTokens int64  `json:"output_tokens"`
@@ -8392,7 +8389,7 @@ type AssistantInfo struct {
 		MaxSteps int `json:"max_steps"`
 	} `json:"limits"`
 
-	// Model The model the assistant answers with.
+	// Model `Messora AI` while the assistant can answer, else null: the model itself is not shown.
 	Model *string `json:"model"`
 
 	// Reason Why the assistant cannot answer now (null when available).
@@ -14809,7 +14806,7 @@ type PlatformAISettings struct {
 	Assistant    PlatformAssistantModel `json:"assistant"`
 	DefaultModel string                 `json:"default_model"`
 
-	// DefaultProviderId Messora's key used when a workspace chose no provider.
+	// DefaultProviderId Messora's key every call without a usable own connection of the workspace goes to.
 	DefaultProviderId *openapi_types.UUID `json:"default_provider_id"`
 
 	// FakeProviderAvailable The fake provider can be added (AI_FAKE_PROVIDER; development and test stacks only).
@@ -19688,9 +19685,13 @@ type UpdateAISettingsRequest struct {
 	ClassifyCampaignReplies *bool `json:"classify_campaign_replies,omitempty"`
 
 	// ContextMessages Default 20.
-	ContextMessages   *int                `json:"context_messages,omitempty"`
-	DataSharingNotice AITexts             `json:"data_sharing_notice"`
-	DefaultModel      string              `json:"default_model"`
+	ContextMessages   *int    `json:"context_messages,omitempty"`
+	DataSharingNotice AITexts `json:"data_sharing_notice"`
+
+	// DefaultModel Required with an own connection, empty without one.
+	DefaultModel string `json:"default_model"`
+
+	// DefaultProviderId One of the company's own connections (/ai/providers); null = Messora AI.
 	DefaultProviderId *openapi_types.UUID `json:"default_provider_id"`
 	Disclosure        AITexts             `json:"disclosure"`
 	Enabled           bool                `json:"enabled"`
@@ -22794,12 +22795,9 @@ func (t *CampaignParams_Header) UnmarshalJSON(b []byte) error {
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
-	// ListAIModels Model catalogue with today's prices
+	// ListAIModels Models of the company's own AI connections with today's prices
 	// (GET /ai/models)
 	ListAIModels(w http.ResponseWriter, r *http.Request)
-	// ListAIPlatformProviders Messora's AI keys a workspace can use
-	// (GET /ai/platform-providers)
-	ListAIPlatformProviders(w http.ResponseWriter, r *http.Request)
 	// ListAIPrices AI price table (per 1M tokens)
 	// (GET /ai/prices)
 	ListAIPrices(w http.ResponseWriter, r *http.Request)
@@ -24478,15 +24476,9 @@ type ServerInterface interface {
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
 type Unimplemented struct{}
 
-// ListAIModels Model catalogue with today's prices
+// ListAIModels Models of the company's own AI connections with today's prices
 // (GET /ai/models)
 func (_ Unimplemented) ListAIModels(w http.ResponseWriter, r *http.Request) {
-	w.WriteHeader(http.StatusNotImplemented)
-}
-
-// ListAIPlatformProviders Messora's AI keys a workspace can use
-// (GET /ai/platform-providers)
-func (_ Unimplemented) ListAIPlatformProviders(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -27848,20 +27840,6 @@ func (siw *ServerInterfaceWrapper) ListAIModels(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListAIModels(w, r)
-	}))
-
-	for _, middleware := range siw.HandlerMiddlewares {
-		handler = middleware(handler)
-	}
-
-	handler.ServeHTTP(w, r)
-}
-
-// ListAIPlatformProviders operation middleware
-func (siw *ServerInterfaceWrapper) ListAIPlatformProviders(w http.ResponseWriter, r *http.Request) {
-
-	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		siw.Handler.ListAIPlatformProviders(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -44193,9 +44171,6 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/settings/email", wrapper.UpdateEmailSettings)
-	})
-	r.Group(func(r chi.Router) {
-		r.Get(options.BaseURL+"/ai/platform-providers", wrapper.ListAIPlatformProviders)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/notifications", wrapper.ListNotifications)

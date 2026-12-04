@@ -15,6 +15,7 @@ import {
     EmptyTitle,
 } from '@/components/ui/empty';
 import { useT } from '@/i18n/client';
+import { profileModel } from '@/lib/ai-model';
 import type { Schemas } from '@/lib/types';
 import { deleteProfileAction } from './actions';
 import { HelpLink } from '@/components/help-link';
@@ -37,17 +38,12 @@ export function ProfilesTable({
     const router = useRouter();
     const ask = useConfirm();
     const [, start] = useTransition();
-    const providerName = (id: string | null) =>
-        providers.find((p) => p.id === id)?.name;
-
     const model = (p: Profile) => {
-        if (p.provider_id)
-            return `${providerName(p.provider_id) ?? '?'} · ${p.model ?? '—'}`;
-        const base = settings.default_provider_id
-            ? `${providerName(settings.default_provider_id) ?? '?'} · ${p.model ?? settings.default_model}`
-            : '';
-        if (!base) return p.model ?? t('ai.profiles.companyDefault');
-        return p.model ? base : `${t('ai.profiles.companyDefault')} (${base})`;
+        const m = profileModel(providers, p, settings);
+        if (!m) return t('ai.system.name');
+        return m.source === 'default'
+            ? `${t('ai.profiles.companyDefault')} (${m.label})`
+            : m.label;
     };
 
     const remove = async (p: Profile) => {

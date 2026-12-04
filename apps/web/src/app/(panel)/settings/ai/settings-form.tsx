@@ -10,10 +10,12 @@ import { NumberField } from '@/components/ui/number-field';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
+import { usableProviders } from '@/lib/ai-model';
 import type { Schemas } from '@/lib/types';
 import { Row, Section } from '../section';
 import { saveAISettingsAction } from './actions';
 import { ProviderModelPicker } from './model-picker';
+import { SystemAINotice } from './system-ai';
 
 type Settings = Schemas['AISettings'];
 
@@ -39,21 +41,20 @@ export function AISettingsForm({
     providers,
     models,
     readOnly,
-    platform,
-    byo = true,
+    byo,
 }: {
     settings: Settings;
     providers: Schemas['AIProvider'][];
-    platform?: Schemas['AIPlatformProvider'][];
     models: Schemas['AIModel'][];
     readOnly: boolean;
     /** Own provider keys allowed (byo_ai_keys). */
-    byo?: boolean;
+    byo: boolean;
 }) {
     const t = useT();
     const router = useRouter();
     const [v, setV] = useState(() => initial(settings));
     const [saving, start] = useTransition();
+    const usable = usableProviders(providers, byo);
     const dirty = JSON.stringify(v) !== JSON.stringify(initial(settings));
     const budgetOK = BUDGET_RE.test(v.monthly_budget ?? '');
 
@@ -116,11 +117,9 @@ export function AISettingsForm({
                     </span>
                     <span className="block text-xs text-muted-foreground">
                         {t(
-                            !platform?.length
-                                ? 'ai.settings.enabledHint'
-                                : byo
-                                  ? 'ai.settings.enabledHintPlatformByo'
-                                  : 'ai.settings.enabledHintPlatform',
+                            settings.system_ai_available
+                                ? 'ai.settings.enabledHintSystem'
+                                : 'ai.settings.enabledHint',
                         )}
                     </span>
                 </span>
@@ -133,21 +132,36 @@ export function AISettingsForm({
             </label>
             <Row
                 label={t('ai.settings.defaultModel')}
-                hint={t('ai.settings.defaultModelHint')}
+                hint={
+                    usable.length > 0
+                        ? t('ai.settings.defaultModelHint')
+                        : undefined
+                }
             >
-                <ProviderModelPicker
-                    idPrefix="ai-default"
-                    providers={providers}
-                    platform={platform}
-                    models={models}
-                    providerId={v.default_provider_id}
-                    model={v.default_model}
-                    noneLabel={t('ai.settings.none')}
-                    disabled={readOnly}
-                    onChange={(p, m) =>
-                        setV({ ...v, default_provider_id: p, default_model: m })
-                    }
-                />
+                {usable.length > 0 ? (
+                    <ProviderModelPicker
+                        idPrefix="ai-default"
+                        providers={providers}
+                        models={models}
+                        providerId={v.default_provider_id}
+                        model={v.default_model}
+                        noneLabel={t('ai.system.default')}
+                        disabled={readOnly}
+                        onChange={(p, m) =>
+                            setV({
+                                ...v,
+                                default_provider_id: p,
+                                default_model: m,
+                            })
+                        }
+                    />
+                ) : (
+                    <SystemAINotice
+                        available={settings.system_ai_available}
+                        byo={byo}
+                        canManage={!readOnly}
+                    />
+                )}
             </Row>
             <div className="grid gap-4 sm:grid-cols-2">
                 <Row
