@@ -10,7 +10,6 @@ const campaigns = {
     noResults: 'No campaign matches the search.',
     open: 'Open',
     more: 'Campaign actions',
-    controls: 'Controls',
     status: {
         draft: 'Draft',
         scheduled: 'Scheduled',
@@ -106,7 +105,6 @@ const campaigns = {
         startShort: 'Start',
         scheduleShort: 'Schedule',
         sendLater: 'Send later',
-        back: 'Back',
         steps: {
             basics: 'Basics',
             audience: 'Audience',

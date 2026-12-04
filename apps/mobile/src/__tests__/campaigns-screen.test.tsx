@@ -510,7 +510,9 @@ test('the header menu on phones runs the same controls', async () => {
 
 test('a step opens the next one only when it is complete', async () => {
     mockWidth = 390;
-    await render(wrap(<CampaignWizard onDone={jest.fn()} />));
+    await render(
+        wrap(<CampaignWizard onDone={jest.fn()} onCancel={jest.fn()} />),
+    );
     expect(await screen.findByTestId('wizard-number-pn1')).toBeTruthy();
     expect(screen.queryByTestId('wizard-name-error')).toBeNull();
     await fireEvent.press(screen.getByTestId('wizard-next'));
@@ -553,7 +555,7 @@ test('the wizard asks for the variables and starts after confirmation', async ()
     const alert = jest
         .spyOn(Alert, 'alert')
         .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
-    await render(wrap(<CampaignWizard onDone={onDone} />));
+    await render(wrap(<CampaignWizard onDone={onDone} onCancel={jest.fn()} />));
     await fireEvent.changeText(
         await screen.findByTestId('wizard-name'),
         'Winter sale',

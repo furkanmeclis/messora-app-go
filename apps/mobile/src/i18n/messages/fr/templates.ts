@@ -1,8 +1,6 @@
 import type { Messages } from '../en';
 const templates: Messages['templates'] = {
     title: 'Modèles',
-    subtitle:
-        'Approuvés par Meta, pour les campagnes et les réponses après 24 heures',
     search: 'Rechercher par nom ou langue',
     new: 'Nouveau modèle',
     filters: 'Filtres',
@@ -38,10 +36,8 @@ const templates: Messages['templates'] = {
         account: 'Compte',
         language: 'Langue',
         category: 'Catégorie',
-        status: 'Statut',
         quality: 'Qualité',
         format: 'Variables',
-        rejected: 'Motif du refus de Meta',
         preview: 'Aperçu',
         synced: 'Synchronisé {time}',
         noEdit: 'Meta ne permet pas de modifier un modèle soumis. Créez-en plutôt un nouveau.',
@@ -59,7 +55,6 @@ const templates: Messages['templates'] = {
     },
     drafts: {
         title: 'Brouillons',
-        count: '{count} brouillon|{count} brouillons',
         open: 'Ouvrir le brouillon',
         delete: 'Supprimer le brouillon',
         deleted: 'Brouillon supprimé',
@@ -71,23 +66,18 @@ const templates: Messages['templates'] = {
     },
     builder: {
         title: 'Nouveau modèle',
-        draftTitle: 'Brouillon {name}',
         readOnly:
             'L’espace de travail est en lecture seule : les modèles ne peuvent pas être soumis pour le moment.',
         noAccounts: 'Connectez d’abord un compte WhatsApp dans le panneau web.',
         scope: 'Modèles standard. Les carrousels, offres à durée limitée et modèles d’authentification se créent dans le panneau web.',
-        basics: 'Bases',
         account: 'Compte WhatsApp',
         name: 'Nom',
-        nameHint:
-            'Lettres minuscules, chiffres et tirets bas, ex. winter_sale.',
-        language: 'Code de langue',
-        languageHint: 'Code de langue Meta, ex. fr ou en_US.',
-        category: 'Catégorie',
-        format: 'Variables',
+        nameHint: 'Seuls votre équipe et Meta le voient.',
+        languageHint:
+            'Le texte doit être dans cette langue, sinon Meta le refuse.',
+        format: 'Écriture des variables',
         positional: 'Numérotées {{1}}',
         named: 'Nommées {{name}}',
-        header: 'En-tête',
         headerKinds: {
             NONE: 'Aucun',
             TEXT: 'Texte',
@@ -105,45 +95,115 @@ const templates: Messages['templates'] = {
         chooseAccountFirst: 'Choisissez d’abord le compte.',
         body: 'Corps',
         bodyHint:
-            'Jusqu’à 1024 caractères. *gras*, _italique_ et ~barré~ fonctionnent comme dans WhatsApp.',
-        addVariable: 'Ajouter une variable',
+            '*gras*, _italique_ et ~barré~ fonctionnent comme dans WhatsApp.',
         examples: 'Valeurs d’exemple',
-        examplesHint: 'Meta exige un exemple pour chaque variable.',
+        examplesHint:
+            'Meta examine le message avec ces valeurs. Utilisez des valeurs fictives, pas celles d’un vrai client.',
         example: 'Exemple pour {name}',
         footer: 'Pied de page',
-        footerHint: 'Facultatif, 60 caractères max., sans variables.',
-        buttons: 'Boutons',
+        footerHint:
+            'Une petite ligne grise, sans variable. Idéale pour indiquer comment se désinscrire.',
         buttonTypes: {
             QUICK_REPLY: 'Réponse rapide',
             URL: 'Lien',
             PHONE_NUMBER: 'Appeler',
             COPY_CODE: 'Copier le code',
         },
-        addButton: 'Ajouter : {type}',
         buttonText: 'Texte du bouton',
         url: 'Adresse',
         urlHint: 'https://… ; {{1}} à la fin la personnalise.',
         urlExample: 'Adresse d’exemple',
         phone: 'Numéro de téléphone',
         code: 'Code d’exemple',
-        removeButton: 'Retirer le bouton {index}',
         preview: 'Aperçu',
-        problems: 'Corrigez ces points avant de soumettre',
         submit: 'Soumettre pour examen',
         submitShort: 'Soumettre',
         savedAs: 'Enregistré sous {name}',
         submitted: 'Soumis. Meta l’examine généralement en quelques minutes.',
-        discardTitle: 'Quitter l’éditeur ?',
-        discardBody:
-            'Ce que vous n’avez pas enregistré en brouillon sera perdu.',
-        discard: 'Quitter',
+        steps: {
+            purpose: 'Objectif',
+            message: 'Message',
+            frame: 'En-tête et pied de page',
+            buttons: 'Boutons',
+            review: 'Vérifier et soumettre',
+        },
+        stepHints: {
+            purpose:
+                'Indiquez à quoi sert le message. Meta l’examine sur cette base.',
+            message:
+                'Rédigez le texte et insérez ce qui change d’une personne à l’autre.',
+            frame: 'Facultatif : un élément accrocheur en haut et une petite ligne à la fin.',
+            buttons: 'Facultatif : ce que l’on peut faire d’un seul geste.',
+            review: 'Un dernier regard avant l’examen de Meta.',
+        },
+        categoryTitle: 'À quoi sert-il ?',
+        categoryHints: {
+            MARKETING:
+                'Offres, actualités, invitations, tout ce qui est promotionnel',
+            UTILITY:
+                'Au sujet d’une action du client : commande, rendez-vous, paiement',
+        },
+        categoryRule:
+            'Meta vérifie la catégorie. Un message qui fait aussi de la promotion relève du marketing, et Meta peut la modifier.',
+        languageTitle: 'Choisir la langue',
+        languageOf: 'Langue du message',
+        bodyPlaceholder: 'Bonjour, votre commande est en route.',
+        personal: 'Insérer une donnée variable',
+        personalHint:
+            'Inséré à l’emplacement du curseur. Son contenu se choisit à l’envoi.',
+        variables: {
+            name: 'Nom du client',
+            order: 'Numéro de commande',
+            date: 'Date',
+            amount: 'Montant',
+            other: 'Autre chose',
+            nameExample: 'Camille',
+            orderExample: '10482',
+            dateExample: '12 mars',
+            amountExample: '49,90 €',
+        },
+        formatHint: 'N’a d’importance que pour l’envoi via l’API.',
+        advice: {
+            edge: 'Meta refuse souvent un texte qui commence ou finit par une variable. Ajoutez un mot avant ou après.',
+            adjacent:
+                'Deux variables se suivent. Meta le refuse souvent : ajoutez des mots entre elles.',
+            many: 'Beaucoup de variables pour si peu de texte. Meta peut refuser : étoffez le texte.',
+            shortLink:
+                'Les liens raccourcis et wa.me sont souvent refusés. Utilisez votre propre adresse.',
+        },
+        headerTitle: 'En haut',
+        headerHints: {
+            NONE: 'Seulement le texte',
+            TEXT: 'Une ligne en gras au-dessus du texte',
+            IMAGE: 'Une image du produit ou de l’offre',
+            VIDEO: 'Un court clip lu dans la discussion',
+            DOCUMENT: 'Un PDF, p. ex. une facture ou un catalogue',
+        },
+        addButtonTitle: 'Ajouter un bouton',
+        buttonHints: {
+            QUICK_REPLY: 'Répond d’un geste ; vous le voyez dans la discussion',
+            URL: 'Ouvre une page',
+            PHONE_NUMBER: 'Appelle un numéro',
+            COPY_CODE: 'Copie un code promo',
+        },
+        buttonsRule:
+            'Jusqu’à 10 boutons : deux liens, un appel, un code. Les réponses rapides restent groupées.',
+        removeThisButton: 'Supprimer ce bouton',
+        noButtons: 'Aucun bouton',
+        previewEmpty: 'Votre texte apparaît ici au fil de la saisie.',
+        check: 'Tout y est ?',
+        fixThis: 'Il manque quelque chose ici. Touchez pour corriger.',
+        afterTitle: 'Meta examine chaque modèle',
+        afterBody:
+            'Cela prend souvent quelques minutes, un jour au plus. D’ici là, il ne peut pas être envoyé. En cas de refus, la raison figure dans le modèle.',
+        notSubmitted: 'Le modèle n’a pas été soumis',
     },
     validation: {
         headerText: 'Saisissez le texte d’en-tête.',
         headerSample: 'Choisissez un fichier d’exemple pour l’en-tête.',
         chooseAccount: 'Choisissez un compte.',
-        name: 'Utilisez des lettres minuscules, des chiffres et des tirets bas.',
-        language: 'Code de langue, ex. en_US.',
+        name: 'Donnez-lui un nom avec des lettres ou des chiffres.',
+        language: 'Choisissez la langue.',
         bodyRequired: 'Le corps du message est obligatoire.',
         headerOneVariable: 'Un en-tête peut contenir une seule variable.',
         footerNoVariables: 'Le pied de page ne peut pas contenir de variables.',

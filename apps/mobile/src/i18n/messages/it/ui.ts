@@ -36,5 +36,9 @@ const ui: Messages['ui'] = {
         open: 'Apri l’editor',
     },
     step: 'Passaggio {index} di {count}',
+    leaveTitle: 'Uscire senza terminare?',
+    leaveBody: 'Ciò che ha inserito e non salvato andrà perso.',
+    leave: 'Esci',
+    stay: 'Resta',
 };
 export default ui;

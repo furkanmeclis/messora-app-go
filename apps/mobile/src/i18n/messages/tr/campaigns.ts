@@ -12,7 +12,6 @@ const campaigns: Messages['campaigns'] = {
     noResults: 'Aramayla eşleşen kampanya yok.',
     open: 'Aç',
     more: 'Kampanya işlemleri',
-    controls: 'Kontroller',
     status: {
         draft: 'Taslak',
         scheduled: 'Zamanlandı',
@@ -109,7 +108,6 @@ const campaigns: Messages['campaigns'] = {
         startShort: 'Başlat',
         scheduleShort: 'Planla',
         sendLater: 'Daha sonra gönder',
-        back: 'Geri',
         steps: {
             basics: 'Temel bilgiler',
             audience: 'Hedef kitle',

@@ -54,10 +54,8 @@ jest.mock('expo-router', () => ({
     },
 }));
 
-const type = (testID: string, value: string) =>
-    fireEvent(screen.getByTestId(testID), 'textChange', {
-        nativeEvent: { value },
-    });
+const write = (testID: string, value: string) =>
+    fireEvent.changeText(screen.getByTestId(testID), value);
 
 /** A press inside a sheet: its host takes no touches in tests. */
 const tapInSheet = async (testID: string) => {
@@ -373,45 +371,56 @@ test('tablets show the template beside the list', async () => {
     expect(screen.getByTestId('template-delete')).toBeTruthy();
 });
 
-test('the builder starts from the defaults and submits for review', async () => {
+test('the builder asks step by step and submits for review', async () => {
     mockWidth = 390;
     const done = jest.fn();
     await render(wrap(<TemplateBuilder onDone={done} />));
-    // The defaults (language en_US, footer Acme) end up in the request.
-    expect(await screen.findByTestId('builder-language')).toBeTruthy();
-    expect(screen.getByTestId('builder-preview')).toBeTruthy();
+    // The language by its name, from the workspace's defaults.
+    expect(await screen.findByText('English (US)')).toBeTruthy();
 
-    // Submitting an empty draft lists the problems, inline too.
-    await fireEvent.press(screen.getByTestId('builder-submit'));
-    expect(await screen.findByTestId('builder-problems')).toBeTruthy();
-    expect(screen.getByTestId('builder-name-error')).toBeTruthy();
-    expect(calls.some((c) => c.method === 'POST')).toBe(false);
+    // A step with something missing stays, and says what.
+    await fireEvent.press(screen.getByTestId('builder-continue'));
+    expect(await screen.findByTestId('builder-name-error')).toBeTruthy();
+    await write('builder-name', 'Sipariş Hazır');
+    expect(screen.getByText('Saved as siparis_hazir')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('builder-continue'));
 
-    await type('builder-name', 'Order Ready');
-    await type('builder-body', 'Hi, your order is ready ');
-    await fireEvent(screen.getByTestId('builder-add-variable'), 'buttonPress');
+    // The text, with a variable that brings its example.
+    await write('builder-body', 'Hi, your order is ready ');
+    await fireEvent.press(screen.getByTestId('builder-add-variable-name'));
     expect(await screen.findByTestId('builder-example-b-1')).toBeTruthy();
-    await type('builder-example-b-1', 'Ayşe');
-    await fireEvent(
-        screen.getByTestId('builder-add-QUICK_REPLY'),
-        'buttonPress',
-    );
-    await type('builder-button-text-0', 'Thanks');
-    await fireEvent.press(screen.getByTestId('builder-submit'));
+    expect(screen.getByTestId('builder-advice-edge')).toBeTruthy();
+    await write('builder-example-b-1', 'Ayşe');
+    await write('builder-body', 'Hi {{1}}, your order is ready');
+    expect(screen.queryByTestId('builder-advice-edge')).toBeNull();
+    expect(screen.getByTestId('builder-preview')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('builder-continue'));
+
+    expect(await screen.findByTestId('builder-footer')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('builder-continue'));
+    await fireEvent.press(await screen.findByTestId('builder-add-QUICK_REPLY'));
+    await fireEvent.press(screen.getByTestId('builder-continue'));
+    expect(
+        await screen.findByTestId('builder-button-text-0-error'),
+    ).toBeTruthy();
+    await write('builder-button-text-0', 'Thanks');
+    await fireEvent.press(screen.getByTestId('builder-continue'));
+
+    await fireEvent.press(await screen.findByTestId('builder-send'));
     await waitFor(() => expect(done).toHaveBeenCalledWith('t9'));
     const post = calls.find(
         (c) => c.method === 'POST' && c.url.pathname === '/api/v1/templates',
     )!;
     expect(post.body).toEqual({
         account_id: ACC,
-        name: 'order_ready',
+        name: 'siparis_hazir',
         language: 'en_US',
         category: 'UTILITY',
         parameter_format: 'POSITIONAL',
         components: [
             {
                 type: 'BODY',
-                text: 'Hi, your order is ready {{1}}',
+                text: 'Hi {{1}}, your order is ready',
                 example: { body_text: [['Ayşe']] },
             },
             { type: 'FOOTER', text: 'Acme' },
@@ -423,11 +432,17 @@ test('the builder starts from the defaults and submits for review', async () => 
     });
 });
 
-test('the builder saves a draft', async () => {
+test('the builder saves a draft, and asks before entries are lost', async () => {
     mockWidth = 390;
-    await render(wrap(<TemplateBuilder onDone={jest.fn()} />));
+    const done = jest.fn();
+    const alert = jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
+    await render(wrap(<TemplateBuilder onDone={done} />));
     expect(await screen.findByTestId('builder-name')).toBeTruthy();
-    await type('builder-name', 'order_ready');
+    expect(screen.queryByTestId('builder-back')).toBeNull();
+    await write('builder-name', 'order_ready');
+    expect(screen.getByTestId('builder-back')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('builder-save-draft'));
     await waitFor(() =>
         expect(
@@ -439,6 +454,14 @@ test('the builder saves a draft', async () => {
         ).toBe(true),
     );
     expect(await screen.findByText('Draft saved')).toBeTruthy();
+    // Saved: nothing is lost by leaving.
+    await waitFor(() =>
+        expect(screen.queryByTestId('builder-back')).toBeNull(),
+    );
+    await write('builder-name', 'order_is_ready');
+    await fireEvent.press(screen.getByTestId('builder-back'));
+    expect(alert).toHaveBeenCalled();
+    expect(done).toHaveBeenCalledWith();
 });
 
 test('the inbox sender asks for the header file of a media template', async () => {

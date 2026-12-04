@@ -8,8 +8,8 @@ import {
     Send,
     Users,
 } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
-import { Alert, BackHandler, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useCan, useMe } from '@/api/use-api';
@@ -55,6 +55,7 @@ import {
     useToast,
 } from '@/ui/kit';
 import { StepHeader } from '@/ui/step-header';
+import { useStepBack } from '@/ui/use-step-back';
 
 import {
     useAudienceSample,
@@ -104,7 +105,13 @@ function startValues(t: Template): ParamValues {
  * contact of it. Every step has its main button at the end and in the
  * header; the back button and the system's back go one step back.
  */
-export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
+export function CampaignWizard({
+    onDone,
+    onCancel,
+}: {
+    onDone: (c: Campaign) => void;
+    onCancel: () => void;
+}) {
     const { t, intl } = useI18n();
     const { spacing } = useTheme();
     const toast = useToast();
@@ -168,15 +175,11 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
         setStep(to);
     };
     const back = idx > 0 ? steps[idx - 1]! : null;
-    useEffect(() => {
-        if (!back) return;
-        const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-            errors.clear();
-            setStep(back);
-            return true;
-        });
-        return () => sub.remove();
-    }, [back, errors]);
+    const leave = useStepBack({
+        onBack: back ? () => goTo(back) : undefined,
+        dirty: Boolean(s.name.trim() || s.template || audience),
+        onLeave: onCancel,
+    });
 
     /** Marks what is missing on a step; true when nothing is. */
     const check = (on: WizardStep) =>
@@ -292,14 +295,14 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
             <Stack.Screen
                 options={{
                     title: t('campaigns.wizard.title'),
-                    headerBackVisible: !back,
-                    gestureEnabled: !back,
-                    headerLeft: back
+                    headerBackVisible: !leave.blocked,
+                    gestureEnabled: !leave.blocked,
+                    headerLeft: leave.blocked
                         ? () => (
                               <HeaderTextButton
                                   testID="wizard-back"
-                                  label={t('campaigns.wizard.back')}
-                                  onPress={() => goTo(back)}
+                                  label={leave.label}
+                                  onPress={leave.back}
                               />
                           )
                         : undefined,

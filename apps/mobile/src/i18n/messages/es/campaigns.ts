@@ -12,7 +12,6 @@ const campaigns: Messages['campaigns'] = {
     noResults: 'Ninguna campaña coincide con la búsqueda.',
     open: 'Abrir',
     more: 'Acciones de la campaña',
-    controls: 'Controles',
     status: {
         draft: 'Borrador',
         scheduled: 'Programada',
@@ -108,7 +107,6 @@ const campaigns: Messages['campaigns'] = {
         startShort: 'Iniciar',
         scheduleShort: 'Programar',
         sendLater: 'Enviar más tarde',
-        back: 'Atrás',
         steps: {
             basics: 'Datos básicos',
             audience: 'Audiencia',

@@ -77,21 +77,6 @@ export const HEADER_KINDS: readonly HeaderKind[] = [
     'DOCUMENT',
 ];
 
-/** Language codes the builder suggests (any Meta code may be typed). */
-export const TEMPLATE_LANGUAGES = [
-    'tr',
-    'en_US',
-    'en_GB',
-    'de',
-    'fr',
-    'es',
-    'it',
-    'pt_BR',
-    'nl',
-    'ar',
-    'ru',
-];
-
 export type TemplateDefaults = Schemas['TemplateDefaults'];
 
 /** A new template's starting state, prefilled with the workspace defaults. */
@@ -239,6 +224,129 @@ export function nextVariable(body: string, named: boolean): string {
         const v = i === 1 ? 'name' : `value_${i}`;
         if (!vars.includes(v)) return v;
     }
+}
+
+/** What a variable often stands for: its name and Meta's example. */
+export const VARIABLE_KINDS = ['name', 'order', 'date', 'amount'] as const;
+export type VariableKind = (typeof VARIABLE_KINDS)[number];
+
+const NAMES: Record<VariableKind, string> = {
+    name: 'name',
+    order: 'order_no',
+    date: 'date',
+    amount: 'amount',
+};
+
+/**
+ * Puts a variable into the body where the cursor is (at the end without
+ * one), with a space where it would touch a word. A known kind brings its
+ * example; a named variable its name.
+ */
+export function insertVariable(
+    d: Draft,
+    at: number | undefined,
+    kind?: VariableKind,
+    example = '',
+): Draft {
+    const used = variablesOf(d.body);
+    const own = kind && NAMES[kind];
+    const v =
+        d.format === 'NAMED' && own && !used.includes(own)
+            ? own
+            : nextVariable(d.body, d.format === 'NAMED');
+    const i = Math.min(at ?? d.body.length, d.body.length);
+    const before = d.body.slice(0, i);
+    const after = d.body.slice(i);
+    const gap = (c: string | undefined) =>
+        c && /[\p{L}\p{N}}{]/u.test(c) ? ' ' : '';
+    const examples = { ...d.examples };
+    if (example) examples[`b:${v}`] = example;
+    return {
+        ...d,
+        body: `${before}${gap(before.slice(-1))}{{${v}}}${gap(after[0])}${after}`,
+        examples,
+    };
+}
+
+/** Renames the variables when numbers become names, or the other way. */
+export function withFormat(d: Draft, format: Format): Draft {
+    if (format === d.format) return d;
+    const examples: Record<string, string> = {};
+    const convert = (text: string, prefix: 'h' | 'b') => {
+        const to = new Map(
+            sortVars(variablesOf(text), d.format === 'NAMED').map((v, i) => [
+                v,
+                format === 'POSITIONAL'
+                    ? String(i + 1)
+                    : i === 0
+                      ? 'name'
+                      : `value_${i + 1}`,
+            ]),
+        );
+        for (const [from, name] of to) {
+            const ex = d.examples[`${prefix}:${from}`];
+            if (ex) examples[`${prefix}:${name}`] = ex;
+        }
+        return text.replace(
+            /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g,
+            (all, v: string) => (to.has(v) ? `{{${to.get(v)}}}` : all),
+        );
+    };
+    const header = convert(d.header, 'h');
+    const body = convert(d.body, 'b');
+    return { ...d, format, header, body, examples };
+}
+
+/** What Meta often rejects, though it is no error: keys of the advice. */
+export type Advice = 'edge' | 'adjacent' | 'many' | 'shortLink';
+
+export function adviceOf(d: Draft): Advice[] {
+    const out: Advice[] = [];
+    const body = d.body.trim();
+    const vars = variablesOf(body);
+    if (/^\{\{[^}]*\}\}/.test(body) || /\{\{[^}]*\}\}$/.test(body))
+        out.push('edge');
+    if (/\}\}\s*\{\{/.test(body)) out.push('adjacent');
+    const words = body
+        .replace(/\{\{[^}]*\}\}/g, ' ')
+        .split(/\s+/)
+        .filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+    if (vars.length && words < vars.length * 3) out.push('many');
+    const links = [
+        body,
+        ...d.buttons.map((b) => (b.type === 'URL' ? b.value : '')),
+    ];
+    if (
+        links.some((x) =>
+            /\b(bit\.ly|tinyurl\.com|t\.co|goo\.gl|wa\.me|cutt\.ly|is\.gd)\//i.test(
+                x,
+            ),
+        )
+    )
+        out.push('shortLink');
+    return out;
+}
+
+export const BUILDER_STEPS = [
+    'purpose',
+    'message',
+    'frame',
+    'buttons',
+    'review',
+] as const;
+export type BuilderStep = (typeof BUILDER_STEPS)[number];
+
+/** The step a problem of `validateDraft` is fixed on. */
+export function stepOf(field: string): BuilderStep {
+    if (field === 'body' || field.startsWith('example-b:')) return 'message';
+    if (
+        field === 'header' ||
+        field === 'footer' ||
+        field.startsWith('example-h:')
+    )
+        return 'frame';
+    if (field.startsWith('button')) return 'buttons';
+    return 'purpose';
 }
 
 function sortVars(vars: string[], named: boolean): string[] {

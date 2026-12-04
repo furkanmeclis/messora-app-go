@@ -34,5 +34,9 @@ const ui = {
         open: 'Open the editor',
     },
     step: 'Step {index} of {count}',
+    leaveTitle: 'Leave without finishing?',
+    leaveBody: 'What you entered and did not save is lost.',
+    leave: 'Leave',
+    stay: 'Stay',
 };
 export default ui;
