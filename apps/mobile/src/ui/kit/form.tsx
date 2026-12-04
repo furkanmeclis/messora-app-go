@@ -72,20 +72,20 @@ export const GROUPED_BACKGROUND = {
  * grey. Screens set only their title themselves (the stack layouts set the
  * colours), so this is applied once, and again when the theme changes.
  */
-function useGroupedHeader() {
+export function useGroupedHeader(on = true) {
     // The context, not useNavigation: a Form outside a navigator (tests,
     // previews) simply keeps the default bar.
     const navigation = useContext(NavigationContext);
     const { scheme } = useTheme();
     useEffect(() => {
-        if (Platform.OS !== 'ios' || !navigation) return;
+        if (!on || Platform.OS !== 'ios' || !navigation) return;
         const bg = GROUPED_BACKGROUND[scheme];
         navigation.setOptions({
             headerStyle: { backgroundColor: bg },
             headerLargeStyle: { backgroundColor: bg },
             contentStyle: { backgroundColor: bg },
         });
-    }, [navigation, scheme]);
+    }, [on, navigation, scheme]);
 }
 
 /**

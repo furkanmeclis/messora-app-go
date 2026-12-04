@@ -56,6 +56,7 @@ export {
     SheetRow,
     SheetSection,
     SheetText,
+    type IconTone,
 } from './sheet-parts';
 export { FieldError, FieldFrame, fieldBox, TextField } from './text-field';
 export { useFormErrors, type FieldHandle } from './form-errors';
@@ -64,6 +65,7 @@ export { ErrorNotice, Notice, NoticeAction, type NoticeTone } from './notice';
 export { Pill, type PillTone } from './badges';
 export { IconTap } from './icon-tap';
 export { GroupBox } from './group';
+export { BoxRow, BoxRows } from './box-row';
 export {
     NativeList,
     READABLE_WIDTH,

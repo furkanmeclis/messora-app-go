@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from '@/design/theme';
+import type { Palette } from '@/design/tokens';
 
 import { rowKey, rowsOf } from './sections';
 import { MAX_FONT_SCALE, systemType } from './type';
@@ -179,15 +180,30 @@ export function SheetInfo({
     );
 }
 
-/** The tinted round icon of a sheet's rows. */
+export type IconTone =
+    'primary' | 'success' | 'warning' | 'danger' | 'neutral' | 'ai';
+
+const ICON_TONES: Record<IconTone, { bg: keyof Palette; fg: keyof Palette }> = {
+    primary: { bg: 'primarySoft', fg: 'onPrimarySoft' },
+    success: { bg: 'successSoft', fg: 'onSuccessSoft' },
+    warning: { bg: 'warningSoft', fg: 'onWarningSoft' },
+    danger: { bg: 'dangerSoft', fg: 'danger' },
+    neutral: { bg: 'surfaceSunken', fg: 'textMuted' },
+    ai: { bg: 'ai', fg: 'onAi' },
+};
+
+/** The tinted round icon of a sheet's rows, and of a `BoxRow`. */
 export function SheetIcon({
     icon: Icon,
     destructive,
+    tone = destructive ? 'danger' : 'primary',
 }: {
     icon: LucideIcon;
     destructive?: boolean;
+    tone?: IconTone;
 }) {
     const { colors } = useTheme();
+    const c = ICON_TONES[tone];
     return (
         <View
             style={{
@@ -196,15 +212,10 @@ export function SheetIcon({
                 borderRadius: 17,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: destructive
-                    ? colors.dangerSoft
-                    : colors.primarySoft,
+                backgroundColor: colors[c.bg],
             }}
         >
-            <Icon
-                color={destructive ? colors.danger : colors.onPrimarySoft}
-                size={18}
-            />
+            <Icon color={colors[c.fg]} size={18} />
         </View>
     );
 }

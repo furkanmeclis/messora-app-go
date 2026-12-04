@@ -7148,6 +7148,7 @@ export interface components {
             email?: string;
             group_ids?: string[];
             name?: string;
+            /** @description Tag names, replacing the contact's tags. A name without a tag creates it; the id of an existing tag means that tag. */
             tags?: string[];
             var1?: string;
             var2?: string;
@@ -9078,6 +9079,12 @@ export interface components {
             occurred_at: string;
             /** Format: uuid */
             phone_number_id: string | null;
+            /** @description The number's or template's new quality, e.g. RED (empty when not reported). */
+            quality?: string;
+            /** @description The template's new review status, e.g. APPROVED (empty when it did not change). */
+            status?: string;
+            /** @description The message template the event is about (empty for others). */
+            template?: string;
         };
         OpsActivity: {
             /** @description Messages per hour of the last 24 hours (hours without messages are left out). */

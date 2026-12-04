@@ -6023,6 +6023,8 @@ components:
           maxLength: 200
           type: string
         tags:
+          description: Tag names, replacing the contact's tags. A name without a tag
+            creates it; the id of an existing tag means that tag.
           items:
             maxLength: 60
             minLength: 1
@@ -10246,6 +10248,17 @@ components:
           type:
             - string
             - "null"
+        quality:
+          description: The number's or template's new quality, e.g. RED (empty when
+            not reported).
+          type: string
+        status:
+          description: The template's new review status, e.g. APPROVED (empty when
+            it did not change).
+          type: string
+        template:
+          description: The message template the event is about (empty for others).
+          type: string
       required:
         - id
         - account_id

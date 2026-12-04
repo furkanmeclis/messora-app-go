@@ -93,7 +93,7 @@ test('stored problems are translated by their text', () => {
             'tr',
             'The access token lacks the permission whatsapp_business_messaging.',
         ),
-        'Erişim token’ında şu izin eksik: whatsapp_business_messaging.',
+        'Erişim anahtarının bir izni eksik. Eksik olan: whatsapp_business_messaging. Meta’nın Business Settings sayfasında bu izni içeren yeni bir anahtar oluşturun.',
     );
     for (const en of Object.keys(storedErrors)) {
         assert.notEqual(

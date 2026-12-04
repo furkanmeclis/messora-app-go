@@ -11642,6 +11642,12 @@ export interface components {
             kind: string;
             /** Format: date-time */
             occurred_at: string;
+            /** @description The message template the event is about (empty for others). */
+            template?: string;
+            /** @description The template's new review status, e.g. APPROVED (empty when it did not change). */
+            status?: string;
+            /** @description The number's or template's new quality, e.g. RED (empty when not reported). */
+            quality?: string;
         };
         OpsOverviewResponse: {
             data: components['schemas']['OpsOverview'];
@@ -13497,6 +13503,7 @@ export interface components {
             attributes?: {
                 [key: string]: string;
             };
+            /** @description Tag names, replacing the contact's tags. A name without a tag creates it; the id of an existing tag means that tag. */
             tags?: string[];
             group_ids?: string[];
             /** @description "" clears it. */

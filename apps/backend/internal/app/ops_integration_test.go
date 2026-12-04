@@ -184,6 +184,18 @@ func TestOpsOverview(t *testing.T) {
 	if al["failed_jobs"] != float64(1) || len(al["numbers"].([]any)) != 1 {
 		t.Fatalf("alerts: %v", al)
 	}
+	// A template's review says which template and how it ended.
+	h.sqlOne(`INSERT INTO whatsapp_account_events (account_id, kind, payload, occurred_at)
+	          SELECT id, 'template_change', '{"template":"welcome","status_from":"PENDING","status_to":"APPROVED","quality_from":"UNKNOWN","quality_to":"UNKNOWN"}', now()
+	          FROM whatsapp_accounts LIMIT 1 RETURNING id::text`)
+	found := false
+	for _, x := range section(t, h.overview(owner, ""), "alerts")["events"].([]any) {
+		e := x.(map[string]any)
+		found = found || e["kind"] == "template_change" && e["template"] == "welcome" && e["status"] == "APPROVED" && e["quality"] == "UNKNOWN"
+	}
+	if !found {
+		t.Fatalf("the template event misses its details: %v", al)
+	}
 
 	// The agent: conversations only, and only what the agent may open.
 	o = h.overview(agent, "")

@@ -15132,6 +15132,9 @@ components:
         display_phone_number: { type: [string, "null"] }
         kind: { type: string, description: "The webhook field and event, e.g. account_update.account_restriction." }
         occurred_at: { type: string, format: date-time }
+        template: { type: string, description: The message template the event is about (empty for others). }
+        status: { type: string, description: "The template's new review status, e.g. APPROVED (empty when it did not change)." }
+        quality: { type: string, description: "The number's or template's new quality, e.g. RED (empty when not reported)." }
 
     OpsOverviewResponse:
       type: object
@@ -16780,6 +16783,7 @@ components:
           additionalProperties: { type: string, maxLength: 1000 }
         tags:
           type: array
+          description: Tag names, replacing the contact's tags. A name without a tag creates it; the id of an existing tag means that tag.
           maxItems: 50
           items: { type: string, minLength: 1, maxLength: 60 }
         group_ids:

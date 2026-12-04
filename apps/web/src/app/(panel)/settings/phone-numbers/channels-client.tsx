@@ -1,12 +1,10 @@
 'use client';
 
 import { messagingLimit, throughputLevel } from '@/i18n/meta-terms';
-import { storedError } from '@/i18n/stored-errors';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
     AlertCircle,
-    AlertTriangle,
     Copy,
     KeyRound,
     BellRing,
@@ -20,7 +18,7 @@ import { ClientDataTable } from '@/components/client-data-table';
 import { TextField } from '@/components/forms';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -54,7 +52,7 @@ import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useFormatDateTime } from '@/components/display-preferences';
-import { useLocale, useT } from '@/i18n/client';
+import { useT } from '@/i18n/client';
 import type { ActionResult, PhoneNumber, WhatsAppAccount } from '@/lib/types';
 import {
     connectAccountAction,
@@ -64,7 +62,12 @@ import {
     syncAccountAction,
     updateAccountAction,
 } from './actions';
-import { AccountProblem, SystemUserGuide, TokenHealth } from './token-health';
+import {
+    AccountProblem,
+    MetaProblem,
+    SystemUserGuide,
+    TokenHealth,
+} from './token-health';
 import { HelpLink } from '@/components/help-link';
 
 type Failure = Extract<ActionResult<unknown>, { ok: false }>;
@@ -293,7 +296,6 @@ function AccountRow({
     manage: boolean;
 }) {
     const t = useT();
-    const uiLocale = useLocale();
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
     const [pending, startTransition] = useTransition();
@@ -407,14 +409,10 @@ function AccountRow({
                 }
             />
             {a.last_error && a.status !== 'error' && (
-                <Alert variant="destructive">
-                    <AlertTriangle />
-                    <AlertTitle>{t('channels.accounts.lastError')}</AlertTitle>
-                    <AlertDescription>
-                        <p>{storedError(uiLocale, a.last_error)}</p>
-                        <p>{t('channels.accounts.lastErrorHint')}</p>
-                    </AlertDescription>
-                </Alert>
+                <MetaProblem
+                    raw={a.last_error}
+                    hint={t('channels.accounts.lastErrorHint')}
+                />
             )}
             {a.status !== 'disabled' && (
                 <TokenHealth account={a} manage={manage} />

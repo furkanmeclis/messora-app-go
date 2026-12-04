@@ -793,32 +793,6 @@ const apiTexts: ApiTexts = {
             'L’e-mail de test n’a pas pu être envoyé : ',
     },
     stored: {
-        'The access token has expired. Replace the access token under Channels (a System User token never expires).':
-            'Le jeton d’accès a expiré. Remplacez le jeton d’accès sous Canaux (un jeton System User n’expire jamais).',
-        "The access token was invalidated (password change, logout, or the app's access was removed). Replace the access token under Channels (a System User token never expires).":
-            'Le jeton d’accès a été invalidé (changement de mot de passe, déconnexion ou suppression de l’accès de l’application). Remplacez le jeton d’accès sous Canaux (un jeton System User n’expire jamais).',
-        'Meta rejected the access token. Replace the access token under Channels (a System User token never expires).':
-            'Meta a refusé le jeton d’accès. Remplacez le jeton d’accès sous Canaux (un jeton System User n’expire jamais).',
-        'The access token lacks a permission (whatsapp_business_messaging and whatsapp_business_management are required, with access to this WhatsApp Business Account).':
-            'Il manque une autorisation au jeton d’accès (whatsapp_business_messaging et whatsapp_business_management sont requises, avec un accès à ce compte WhatsApp Business).',
-        'Meta has restricted this WhatsApp Business Account; check Business Manager.':
-            'Meta a restreint ce compte WhatsApp Business ; vérifiez Business Manager.',
-        'The phone number is not registered for the Cloud API; register it under Channels.':
-            'Le numéro de téléphone n’est pas enregistré pour la Cloud API ; enregistrez-le sous Canaux.',
-        'The access token of %q expires on %s; afterwards nothing can be sent. Replace it with a System User token under Channels.':
-            'Le jeton d’accès de « {1} » expire le {2} ; ensuite, plus rien ne pourra être envoyé. Remplacez-le par un jeton System User sous Canaux.',
-        'The access token lacks the permission %s.':
-            'Il manque l’autorisation {1} au jeton d’accès.',
-        'The access token has no access to WhatsApp Business Account %s; assign the account to the System User in Business Settings.':
-            'Le jeton d’accès n’a pas accès au compte WhatsApp Business {1} ; attribuez le compte au System User dans Business Settings.',
-        'Meta says this access token is not valid%s. Create a System User token in Business Settings (it never expires).':
-            'Meta indique que ce jeton d’accès n’est pas valide{1}. Créez un jeton System User dans Business Settings (il n’expire jamais).',
-        "Disconnected from Messora's Meta app. Connect it again with Meta, or with your own app.":
-            'Déconnecté de l’application Meta de Messora. Reconnectez-le avec Meta ou avec votre propre application.',
-        'This token expires on %s. A System User token (Business Settings → System users → Generate token) never expires; replace it before then.':
-            'Ce jeton expire le {1}. Un jeton System User (Business Settings → System users → Generate token) n’expire jamais ; remplacez-le avant cette date.',
-        "Meta did not report this token's expiry, so Messora cannot warn before it stops working. Use a System User token, or add the App ID and App secret.":
-            'Meta n’a pas indiqué la date d’expiration de ce jeton : Messora ne peut donc pas vous prévenir avant qu’il cesse de fonctionner. Utilisez un jeton System User ou ajoutez l’App ID et l’App secret.',
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',
         'Could not read the file header.':
             'Impossible de lire l’en-tête du fichier.',
