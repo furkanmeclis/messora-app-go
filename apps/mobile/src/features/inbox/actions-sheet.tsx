@@ -14,20 +14,16 @@ import {
     Users,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe, useTags, useUsers } from '@/api/use-api';
-import { useTheme } from '@/design/theme';
 import { ConversationAIModePicker } from '@/features/agents/conversation-ai';
 import { TagDot } from '@/features/contacts/tag-picker';
 import { useI18n } from '@/i18n/i18n';
 import {
     Avatar,
-    FilterChip,
     NativeSheet,
-    Segmented,
     TextField,
     SheetRow,
     SheetSection,
@@ -40,11 +36,11 @@ import {
 import {
     useContact,
     useConversationAction,
-    useOffers,
     useSetContactTags,
     type ConversationAction,
 } from './api';
-import { offerReply } from './offer';
+import { HandoffForm } from './handoff-form';
+import { OfferPicker } from './offer-picker';
 
 type Conversation = Schemas['Conversation'];
 export type ActionsView = 'menu' | 'assign' | 'handoff' | 'labels' | 'offers';
@@ -78,7 +74,6 @@ export function ActionsSheet({
     const { t } = useI18n();
     const toast = useToast();
     const router = useRouter();
-    const { spacing } = useTheme();
     const can = useCan();
     const me = useMe();
     const [view, setView] = useState<View_>(initialView);
@@ -93,12 +88,9 @@ export function ActionsSheet({
     const tags = useTags();
     const contact = useContact(view === 'labels' ? c.contact.id : undefined);
     const setTags = useSetContactTags(c.contact.id);
-    const offers = useOffers(view === 'offers');
     const [memberQ, setMemberQ] = useState('');
-    const [handoffTo, setHandoffTo] = useState<'human' | 'ai'>('human');
-    const [handoffNote, setHandoffNote] = useState('');
-    const [handoffAssignee, setHandoffAssignee] = useState<string | null>(null);
     const [picked, setPicked] = useState<string[] | null>(null);
+    const [offer, setOffer] = useState<Schemas['Offer'] | null>(null);
     const myId = me.data?.user.id;
     const canAssign = can('conversations.assign');
     const canReply = can('conversations.reply');
@@ -109,7 +101,7 @@ export function ActionsSheet({
         setProblem(null);
         setView('menu');
         setPicked(null);
-        setHandoffNote('');
+        setOffer(null);
         setMemberQ('');
         onClose();
     };
@@ -307,57 +299,7 @@ export function ActionsSheet({
                 </SheetSection>
             </>
         );
-    else if (view === 'handoff')
-        body = (
-            <>
-                <Segmented
-                    label={t('inbox.actions.handoff')}
-                    value={handoffTo}
-                    onChange={setHandoffTo}
-                    options={[
-                        {
-                            value: 'human',
-                            label: t('inbox.actions.handoffHuman'),
-                        },
-                        { value: 'ai', label: t('inbox.actions.handoffAi') },
-                    ]}
-                />
-                {handoffTo === 'human' ? (
-                    <View
-                        style={{
-                            flexDirection: 'row',
-                            flexWrap: 'wrap',
-                            gap: spacing.sm,
-                        }}
-                    >
-                        <FilterChip
-                            label={t('inbox.actions.handoffPool')}
-                            selected={handoffAssignee === null}
-                            onPress={() => setHandoffAssignee(null)}
-                        />
-                        {(users.data ?? [])
-                            .filter((u) => u.id !== myId)
-                            .map((u) => (
-                                <FilterChip
-                                    key={u.id}
-                                    label={u.name}
-                                    selected={handoffAssignee === u.id}
-                                    onPress={() => setHandoffAssignee(u.id)}
-                                />
-                            ))}
-                    </View>
-                ) : null}
-                <TextField
-                    label={t('inbox.actions.handoffNote')}
-                    optional
-                    counter
-                    value={handoffNote}
-                    onChangeText={setHandoffNote}
-                    maxLength={500}
-                    multiline
-                />
-            </>
-        );
+    else if (view === 'handoff') body = <HandoffForm c={c} onDone={close} />;
     else if (view === 'labels')
         body = (
             <>
@@ -398,71 +340,23 @@ export function ActionsSheet({
         );
     else if (view === 'offers')
         body = (
-            <>
-                {!windowOpen ? (
-                    <SheetText kind="note">
-                        {t('inbox.actions.offerTemplate')}
-                    </SheetText>
-                ) : null}
-                {offers.isPending ? <StateView kind="loading" /> : null}
-                {offers.data && offers.data.length === 0 ? (
-                    <StateView
-                        kind="empty"
-                        icon={Gift}
-                        title={t('inbox.actions.offerNone')}
-                    />
-                ) : null}
-                <SheetSection>
-                    {(offers.data ?? []).map((o) => (
-                        <SheetRow
-                            key={o.id}
-                            title={o.title}
-                            subtitle={[o.discount_text, o.product]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            icon={Gift}
-                            onPress={() => {
-                                if (!windowOpen) {
-                                    if (!o.template_id) {
-                                        setProblem(
-                                            t('inbox.actions.offerNoTemplate'),
-                                        );
-                                        return;
-                                    }
-                                    close();
-                                    onOfferTemplate(o.template_id);
-                                    return;
-                                }
-                                const r = offerReply(o);
-                                onQueue(r.body, r.preview);
-                                toast.show(
-                                    t('inbox.actions.offerSent'),
-                                    'success',
-                                );
-                                close();
-                            }}
-                        />
-                    ))}
-                </SheetSection>
-            </>
+            <OfferPicker
+                picked={offer}
+                onPicked={setOffer}
+                windowOpen={windowOpen}
+                onSend={(reply, preview) => {
+                    onQueue(reply, preview);
+                    toast.show(t('inbox.actions.offerSent'), 'success');
+                    close();
+                }}
+                onTemplate={(id) => {
+                    close();
+                    onOfferTemplate(id);
+                }}
+            />
         );
 
     const confirm: Partial<Record<View_, SheetAction>> = {
-        handoff: {
-            testID: 'action-handoff-send',
-            label: t('inbox.actions.handoff'),
-            loading: action.isPending,
-            onPress: () =>
-                run(
-                    {
-                        kind: 'handoff',
-                        to: handoffTo,
-                        assigneeId: handoffAssignee,
-                        note: handoffNote,
-                    },
-                    t('inbox.actions.handedOff'),
-                ),
-        },
         labels: {
             testID: 'action-labels-save',
             label: t('common.save'),
@@ -491,7 +385,8 @@ export function ActionsSheet({
                     ? undefined
                     : () => {
                           setProblem(null);
-                          setView('menu');
+                          if (offer) setOffer(null);
+                          else setView('menu');
                       }
             }
             title={titles[view]}

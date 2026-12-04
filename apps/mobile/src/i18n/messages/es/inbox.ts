@@ -12,7 +12,7 @@ const inbox: Messages['inbox'] = {
         anyStatus: 'Cualquier estado',
         unread: 'No leídas',
         labels: 'Etiquetas',
-        searchPlaceholder: 'Buscar nombre o número',
+        searchPlaceholder: 'Buscar en las conversaciones',
         clear: 'Borrar filtros',
     },
     list: {
@@ -37,6 +37,7 @@ const inbox: Messages['inbox'] = {
         mine: 'Asignarme',
         close: 'Cerrar',
         reopen: 'Reabrir',
+        more: 'Más',
     },
     kind: {
         text: 'Mensaje',
@@ -175,6 +176,32 @@ const inbox: Messages['inbox'] = {
         mentionHint: 'Mencionar a {name}',
         noteAdded: 'Nota añadida',
     },
+    emoji: {
+        recent: 'Usados recientemente',
+        smileys: 'Caras',
+        people: 'Manos y personas',
+        hearts: 'Corazones y símbolos',
+        nature: 'Animales y naturaleza',
+        food: 'Comida y bebida',
+        things: 'Objetos y viajes',
+    },
+    fields: {
+        first_name: 'Nombre',
+        name: 'Nombre completo',
+        phone: 'Teléfono',
+        email: 'Correo electrónico',
+        var1: 'Campo 1',
+        var2: 'Campo 2',
+        var3: 'Campo 3',
+        var4: 'Campo 4',
+        var5: 'Campo 5',
+    },
+    search: {
+        chats: 'Conversaciones',
+        contacts: 'Contactos',
+        everything: 'Todo',
+        widen: 'Ninguna conversación ni mensaje coincide. También puede buscar en todo lo demás.',
+    },
     quick: {
         title: 'Respuestas rápidas',
         empty: 'Aún no hay respuestas rápidas',
@@ -305,7 +332,13 @@ const inbox: Messages['inbox'] = {
         openMap: 'Abrir en Mapas',
         contactCard: 'Tarjeta de contacto',
         unsupported: 'Este tipo de mensaje solo se muestra en WhatsApp.',
-        bubbleHint: 'Deslice a la derecha o use las acciones para responder',
+        bubbleHint:
+            'Mantenga pulsado para ver las acciones, deslice a la derecha para responder',
+        readMore: 'Leer más',
+        openLink: 'Abre el enlace',
+        actions: 'Acciones',
+        reactWith: 'Reaccionar con {emoji}',
+        moreReactions: 'Más reacciones',
     },
     infoSheet: {
         title: 'Info. del mensaje',
@@ -329,11 +362,15 @@ const inbox: Messages['inbox'] = {
         photos: 'Fotos y vídeos',
         document: 'Documento',
         library: 'Biblioteca multimedia',
-        template: 'Plantilla',
-        offer: 'Oferta',
+        templates: 'Plantilla',
+        offers: 'Oferta',
         quick: 'Respuestas rápidas',
         note: 'Nota interna',
         exitNote: 'Volver a la respuesta',
+        handoff: 'Transferir',
+        keyboard: 'Mostrar el teclado',
+        larger: 'Mostrar sobre todo el chat',
+        smaller: 'Reducir',
     },
     voice: {
         hold: 'Mantenga pulsado para grabar un mensaje de voz',
@@ -347,7 +384,7 @@ const inbox: Messages['inbox'] = {
     },
     picker: {
         title: 'Plantillas',
-        search: 'Buscar por nombre o idioma',
+        search: 'Buscar por nombre, texto o idioma',
         all: 'Todas',
         language: 'Idioma',
         category: {
@@ -358,8 +395,7 @@ const inbox: Messages['inbox'] = {
         },
         categoryNote:
             'Meta cobra los mensajes de plantilla según la categoría ({category}) y el país. Se aplican las tarifas de su cuenta de WhatsApp.',
-        change: 'Elegir otra plantilla',
-        fill: 'Rellene los valores',
+
         previewTitle: 'Cómo lo ve el cliente',
         errors: {
             required: 'Rellene este campo',
@@ -368,16 +404,14 @@ const inbox: Messages['inbox'] = {
             tooLong: 'Demasiado largo',
             url: 'El final del enlace no puede contener espacios',
         },
-        buttonTypes: {
-            QUICK_REPLY: 'Respuesta rápida',
-            URL: 'Sitio web',
-            PHONE_NUMBER: 'Llamar',
-            COPY_CODE: 'Copiar código',
-            FLOW: 'Formulario',
-            OTP: 'Código',
-        },
         cards: '{count} tarjeta|{count} tarjetas',
-        noPreviewMedia: 'Elija el archivo del encabezado para previsualizarlo',
+
+        noMatch: 'Ninguna plantilla coincide.',
+        values: '{count} valor|{count} valores',
+        buttons: '{count} botón|{count} botones',
+        step: 'Valor {at} de {count}',
+        next: 'Valor siguiente',
+        fromContact: 'Datos de este cliente',
     },
     info: {
         title: 'Info. del contacto',

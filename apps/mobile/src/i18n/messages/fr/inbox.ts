@@ -11,7 +11,7 @@ const inbox: Messages['inbox'] = {
         anyStatus: 'Tous les statuts',
         unread: 'Non lues',
         labels: 'Étiquettes',
-        searchPlaceholder: 'Rechercher un nom ou un numéro',
+        searchPlaceholder: 'Rechercher dans les conversations',
         clear: 'Effacer les filtres',
     },
     list: {
@@ -36,6 +36,7 @@ const inbox: Messages['inbox'] = {
         mine: 'M’attribuer',
         close: 'Fermer',
         reopen: 'Rouvrir',
+        more: 'Plus',
     },
     kind: {
         text: 'Message',
@@ -175,6 +176,32 @@ const inbox: Messages['inbox'] = {
         mentionHint: 'Mentionner {name}',
         noteAdded: 'Note ajoutée',
     },
+    emoji: {
+        recent: 'Récents',
+        smileys: 'Smileys',
+        people: 'Mains et personnes',
+        hearts: 'Cœurs et symboles',
+        nature: 'Animaux et nature',
+        food: 'Nourriture et boissons',
+        things: 'Objets et voyages',
+    },
+    fields: {
+        first_name: 'Prénom',
+        name: 'Nom complet',
+        phone: 'Téléphone',
+        email: 'E-mail',
+        var1: 'Champ 1',
+        var2: 'Champ 2',
+        var3: 'Champ 3',
+        var4: 'Champ 4',
+        var5: 'Champ 5',
+    },
+    search: {
+        chats: 'Conversations',
+        contacts: 'Contacts',
+        everything: 'Tout',
+        widen: 'Aucune conversation ni aucun message ne correspond. Vous pouvez aussi chercher dans tout le reste.',
+    },
     quick: {
         title: 'Réponses rapides',
         empty: 'Aucune réponse rapide pour l’instant',
@@ -307,7 +334,12 @@ const inbox: Messages['inbox'] = {
         contactCard: 'Fiche contact',
         unsupported: 'Ce type de message s’affiche uniquement sur WhatsApp.',
         bubbleHint:
-            'Balayez vers la droite ou utilisez les actions pour répondre',
+            'Maintenez pour les actions, balayez vers la droite pour répondre',
+        readMore: 'Lire la suite',
+        openLink: 'Ouvre le lien',
+        actions: 'Actions',
+        reactWith: 'Réagir avec {emoji}',
+        moreReactions: 'Autres réactions',
     },
     infoSheet: {
         title: 'Infos du message',
@@ -331,11 +363,15 @@ const inbox: Messages['inbox'] = {
         photos: 'Photos et vidéos',
         document: 'Document',
         library: 'Médiathèque',
-        template: 'Modèle',
-        offer: 'Offre',
+        templates: 'Modèle',
+        offers: 'Offre',
         quick: 'Réponses rapides',
         note: 'Note interne',
         exitNote: 'Retour à la réponse',
+        handoff: 'Transférer',
+        keyboard: 'Afficher le clavier',
+        larger: 'Afficher sur toute la conversation',
+        smaller: 'Réduire',
     },
     voice: {
         hold: 'Maintenez pour enregistrer un message vocal',
@@ -349,7 +385,7 @@ const inbox: Messages['inbox'] = {
     },
     picker: {
         title: 'Modèles',
-        search: 'Rechercher par nom ou langue',
+        search: 'Rechercher par nom, texte ou langue',
         all: 'Tous',
         language: 'Langue',
         category: {
@@ -360,8 +396,7 @@ const inbox: Messages['inbox'] = {
         },
         categoryNote:
             'Meta facture les messages modèles selon la catégorie ({category}) et le pays. Les tarifs de votre compte WhatsApp s’appliquent.',
-        change: 'Choisir un autre modèle',
-        fill: 'Remplir les valeurs',
+
         previewTitle: 'Ce que voit le client',
         errors: {
             required: 'Champ obligatoire',
@@ -370,16 +405,14 @@ const inbox: Messages['inbox'] = {
             tooLong: 'Trop long',
             url: 'La fin du lien ne peut pas contenir d’espaces',
         },
-        buttonTypes: {
-            QUICK_REPLY: 'Réponse rapide',
-            URL: 'Site web',
-            PHONE_NUMBER: 'Appeler',
-            COPY_CODE: 'Copier le code',
-            FLOW: 'Formulaire',
-            OTP: 'Code',
-        },
         cards: '{count} carte|{count} cartes',
-        noPreviewMedia: 'Choisissez le fichier d’en-tête pour l’aperçu',
+
+        noMatch: 'Aucun modèle ne correspond.',
+        values: '{count} valeur|{count} valeurs',
+        buttons: '{count} bouton|{count} boutons',
+        step: 'Valeur {at} sur {count}',
+        next: 'Valeur suivante',
+        fromContact: 'Données de ce client',
     },
     info: {
         title: 'Infos du contact',

@@ -1,11 +1,14 @@
 import { Stack, useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import { MessagesSquare, SquarePen } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { useApi } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
-import { useDebounced } from '@/features/contacts/parts';
 import { useTheme } from '@/design/theme';
+import { webUrl, type Target } from '@/features/search/search-logic';
+import { useDebounced } from '@/features/search/use-search';
 import { useI18n } from '@/i18n/i18n';
 import {
     HeaderButton,
@@ -16,16 +19,18 @@ import {
 
 import { ConversationList } from './conversation-list';
 import { ConversationView } from './conversation-view';
+import { InboxSearch } from './inbox-search';
 
 /**
- * The inbox: a native large title with a search bar and the new
- * conversation action, then the list. Phones open a conversation over the
+ * The inbox: a native large title with a search bar (the global search,
+ * narrowed to conversations) and the new conversation action, then the list. Phones open a conversation over the
  * tabs; wide windows show the list and the conversation side by side
  * (rotating keeps the selection).
  */
 export function InboxScreen({ initialId }: { initialId?: string }) {
     const { t } = useI18n();
     const router = useRouter();
+    const { ws } = useApi();
     const { split, listWidth } = useLayout();
     const { colors } = useTheme();
     const [selected, setSelected] = useState<string | undefined>(initialId);
@@ -36,10 +41,10 @@ export function InboxScreen({ initialId }: { initialId?: string }) {
         if (initialId) setSelected(initialId);
     }
     const [q, setQ] = useState('');
-    const debounced = useDebounced(q, 300);
+    const debounced = useDebounced(q);
     const current = selected ?? initialId;
 
-    const list = (
+    const all = (
         <ConversationList
             selectedId={split ? current : undefined}
             query={debounced}
@@ -51,6 +56,22 @@ export function InboxScreen({ initialId }: { initialId?: string }) {
                 router.push({ pathname: '/inbox/info', params: { id: c.id } })
             }
         />
+    );
+
+    const open = (target: Target) => {
+        if (target.kind === 'web') {
+            void WebBrowser.openBrowserAsync(webUrl(ws.origin, target.path));
+            return;
+        }
+        // Beside the list, a found conversation opens in its place.
+        const id = /^\/inbox\/([0-9a-f-]{36})$/.exec(target.href)?.[1];
+        if (split && id) setSelected(id);
+        else router.push(target.href as never);
+    };
+    const list = q.trim() ? (
+        <InboxSearch text={q} query={debounced} onOpen={open} fallback={all} />
+    ) : (
+        all
     );
 
     return (

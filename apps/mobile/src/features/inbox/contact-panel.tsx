@@ -356,6 +356,7 @@ function Panel({ c }: { c: Schemas['Conversation'] }) {
                 visible={templateId !== undefined}
                 onClose={() => setTemplateId(undefined)}
                 accountId={c.phone_number.account_id}
+                contact={contact.data ?? c.contact}
                 ws={ws}
                 headers={headers}
                 initialTemplateId={templateId}

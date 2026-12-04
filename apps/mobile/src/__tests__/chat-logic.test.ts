@@ -58,7 +58,7 @@ import {
     fieldErrors,
     HEADER_PARAM_MAX,
 } from '@/features/inbox/template-params';
-import { filterTemplates } from '@/features/inbox/template-sheet';
+import { filterTemplates } from '@/features/inbox/template-picker';
 import { definitionView } from '@/features/inbox/template-view';
 import { fillVariables, slotsOf } from '@/features/inbox/templates';
 import { dictionaries } from '@/i18n/messages';

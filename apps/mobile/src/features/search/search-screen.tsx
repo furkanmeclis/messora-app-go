@@ -83,7 +83,7 @@ const ICONS: Record<SearchType, LucideIcon> = {
     library: Images,
 };
 
-const LEAD = 36;
+export const LEAD = 36;
 
 /** Text with the matched ranges in the accent colour and bold. */
 function Highlighted({
@@ -157,7 +157,7 @@ function RowAction({
     );
 }
 
-const HitRow = memo(function HitRow({
+export const HitRow = memo(function HitRow({
     hit,
     onOpen,
 }: {
@@ -330,7 +330,7 @@ function QuickActions({
     );
 }
 
-function SectionTitle({
+export function SectionTitle({
     title,
     right,
 }: {
