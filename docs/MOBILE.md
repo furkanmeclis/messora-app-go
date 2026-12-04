@@ -126,7 +126,7 @@ The deep links of the panel's paths (`src/navigation/deep-links.ts`) open these 
 | Presence | The API has no live presence; Team shows the last sign-in (a dot within 24 hours) and says so. Members, invitations and roles need `users.manage` in the API, so other members see their own role. |
 | Audit log filters | Action, person and item type (the API has no date filter). |
 | Template drafts | There is no PATCH for drafts: saving an opened draft creates a new one and deletes the old; a submitted draft is deleted, as on the web. |
-| Dates (campaign schedule, offers) | Quick picks and text or stepper fields instead of a native date picker, so no new native module. |
+| Dates (campaign schedule, offers) | The app's own calendar and clock in a sheet (`src/ui/date`), in the profile's time zone and named there. Only JavaScript, no native picker module. |
 | Campaign costs | Meta costs and the rate card are not shown in the app. |
 | Ticket context | The API's context fields (`page_url` as `messora-app://<host><route>`, screen, viewport, locale, time zone), with the app version and device in the User-Agent. |
 | API subset | Every operation the modules call was already marked `x-mobile`. `UpdateContactRequest` now puts `minProperties` on the schema itself, so its generated type is plain `ContactFields` (it was `ContactFields & Record<string, never>`) and the contacts code needs no casts. |
@@ -200,7 +200,7 @@ scale (`systemType`).
 | `FormSwitch`, `FormPicker` | SwiftUI `Toggle` / M3 `Switch`; a menu picker | Settings. Put a `FormPicker` in a section whose title names the choice. |
 | `ContextMenu` | Long-press menu: SwiftUI context menu (lifted preview) / M3 dropdown | Rows and bubbles. Children are a render function: pass `onLongPress` to your own pressable (Android). Items: `{ id, title, icon (SF Symbol), destructive, disabled, checked, hidden, children, inline }`. |
 | `ActionMenu` | Tap menu: SwiftUI `Menu` / M3 dropdown | Header "more" buttons, filter pickers, the composer's "+". Give it a `label`; the trigger must not be a pressable. |
-| `NativeSheet` | SwiftUI sheet with detents / M3 modal bottom sheet, React Native content | Pickers and forms (`size`: `auto`, `half`, `full`; `title` adds a header with a close button). Inside, use plain pressables and scroll views. |
+| `NativeSheet` | SwiftUI sheet with detents / M3 modal bottom sheet, React Native content | Every sheet of the app, see [Sheets, forms and errors](#sheets-forms-and-errors). |
 | `NativeButton` | SwiftUI / M3 button (`filled`, `outlined`, `text`; `block`, `loading`) | Primary and secondary actions. |
 | `Segmented` | SwiftUI segmented picker / M3 segmented buttons (a chip row for four or more on Android) | Two to four exclusive views. |
 | `Cell`, `CellSeparator`, `CountBadge` | A list cell for FlashList: leading view, title, meta (time), subtitle, accessories, pressed state, long press | Conversations, contacts, notifications and other live lists. |
@@ -213,9 +213,89 @@ scale (`systemType`).
 | `NativeList` (stage B) | FlashList with the header's insets, pull to refresh, the next page, loading/error/empty `StateView`s and room under the floating tab bar | Every live list (pass the TanStack query). |
 | `ScrollBody`, `GroupBox` (stage B) | A scroll view with the native header's insets, the bottom space and a readable width (`READABLE_WIDTH`, centred on tablets); an inset-grouped box for React Native content | Dashboards, charts, the automation canvas, previews. |
 | `FilterChip`, `MenuChip`, `ChipBar` (stage B) | The inbox's filter pills, a chip that opens a menu of choices, and their scrolling row | Filters above lists. |
-| `SheetRow`, `SheetField`, `SheetButton` (stage B) | React Native rows (check, chevron), fields and buttons in the platform's metrics | The inside of a `NativeSheet`. |
+| `SheetSection`, `SheetRow`, `SheetInfo`, `SheetText`, `SheetButton`, `TextField` | React Native rows, facts, texts, buttons and fields in the platform's metrics | The inside of a `NativeSheet`. |
 | `Pill`, `Notice` (stage B) | A status capsule; an attention box with an icon and an optional action | Statuses in cells and headers; warnings and errors above content. |
 | `useBottomSpace` (stage B) | The home indicator plus air | Custom scroll views. |
+
+### Sheets, forms and errors
+
+The shared parts every screen builds on. All are JavaScript on the native
+modules the app already has, so they ship over the air. Colours come from the
+theme (`sheet`, `sheetCard`, `field`, `fieldBorder`, `placeholder`,
+`dangerSoft` …), never from the system, so a phone in dark mode with the app
+on Light looks right.
+
+**Sheets.** `NativeSheet` has the header (close, title, confirming `action`),
+the scrolling, the side padding, the keyboard and the safe areas. Do not build
+a header or a scroll view inside it.
+
+```tsx
+<NativeSheet
+    visible={open}
+    onClose={close}
+    title={t('contacts.note')}
+    action={{ label: t('common.save'), onPress: save, loading: add.isPending }}
+    error={add.isError ? errorMessage(t, add.error) : null}
+>
+    <TextField label={t('contacts.note')} value={text} onChangeText={setText} multiline />
+</NativeSheet>
+```
+
+- `size`: `auto` (the content's height), `half` (can be dragged up) or `full`
+  (long forms and lists). `footer` stays under the content. `onBack` turns the
+  close button into a back button on a second page. A list with its own
+  scroll view needs `scroll={false}`.
+- A toast is drawn under an open sheet and cannot be seen: pass a failure as
+  `error`.
+
+**Fields.** `TextField` in React Native content, `FormTextField` in a native
+`Form`; both look the same. The label is always visible. A placeholder is an
+example of what to type, never the label again. `optional` writes "Optional"
+after the label. `FieldFrame` gives a control of your own the same label,
+error and hint.
+
+**Errors.** `useFormErrors` keeps the wrong fields of a form:
+
+```tsx
+const errors = useFormErrors<'name' | 'phone'>();
+const submit = () => {
+    const ok = errors.check({
+        name: !name.trim() && t('contacts.nameMissing'),
+        phone: !valid(phone) && t('contacts.phoneInvalid'),
+    });
+    if (ok) save.mutate(body, { onError: (e) => errors.fromApi(e, ['name', 'phone']) });
+};
+<TextField label={…} value={name} onChangeText={setName} {...errors.field('name')} />
+```
+
+`check` marks every wrong field, moves to the first one (list them in the
+order of the screen), reads it out and answers whether the form is fine. Do
+not disable Save for a missing field: let the person press it and see what is
+missing. A choice in a native section that has no field of its own shows
+`FormError` as its first row. For a whole form or screen use `ErrorNotice`
+(`FormNotice` with `tone="danger"` in a `Form`) with a way on: `onRetry`,
+`onFix`. `info` is for hints only.
+
+**Sections without content.** `FormSection`, `GroupBox` and `SheetSection` draw
+nothing, the title included, when they have no rows. Write the condition in
+the section's children (`{notes.length ? … : null}`) and no "nothing here yet"
+row; a list that is the whole screen keeps its `StateView`.
+
+**Titles.** A tab's first screen spreads `tabTitleOptions(t('inbox.title'))`:
+on iOS the large title is in the row of the header's buttons, without the
+empty strip above it. Screens with a back button keep `headerLargeTitle`.
+
+**Markdown** (`src/ui/markdown`). `MarkdownEditor` (React Native content) and
+`FormMarkdownField` (native `Form`) have the toolbar, a preview and a
+whole-screen editor; `MarkdownView` renders the text.
+
+**Dates** (`src/ui/date`). `DateTimeField` and `FormDateTimeField` take and give
+an ISO instant and pick it on the clock of the profile's time zone, which they
+name; `min` and `presets` are optional. `useTimeZone()` formats planned times
+the same way (`tz.format(iso)`, `tz.label(iso)`). Never let a person type a
+date, and never compute one with the phone's zone. The web panel's
+`DateTimePicker` follows the same rule with `useDisplayPrefs().timeZone`,
+`zonedToUtc` and `utcToZoned`.
 
 ### Chat screen
 

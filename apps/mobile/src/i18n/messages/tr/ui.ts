@@ -4,7 +4,6 @@ import type { Messages } from '../en';
 const ui: Messages['ui'] = {
     fix: 'Göster',
     fieldInvalid: 'Lütfen bu alanı kontrol edin.',
-    checkFields: 'Lütfen kırmızıyla işaretlenen alanları kontrol edin.',
     date: {
         choose: 'Tarih ve saat seçin',
         date: 'Tarih',

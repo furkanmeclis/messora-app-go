@@ -1,5 +1,6 @@
 import {
     applyFormat,
+    continueList,
     parseInline,
     parseMarkdown,
     plainText,
@@ -123,4 +124,34 @@ describe('parser', () => {
     test('plain text for previews', () => {
         expect(plainText('**Hi** _there_\n\n- a\n- b')).toBe('Hi there a, b');
     });
+});
+
+describe('Enter in a list', () => {
+    const enter = (before: string, at = before.length) =>
+        continueList(before, `${before.slice(0, at)}\n${before.slice(at)}`);
+
+    test('starts the next item', () => {
+        expect(enter('- milk')?.text).toBe('- milk\n- ');
+        expect(enter('9. nine')?.text).toBe('9. nine\n10. ');
+        expect(enter('- one\n- two', 5)?.text).toBe('- one\n- \n- two');
+    });
+
+    test('ends the list on an empty item', () => {
+        expect(enter('- milk\n- ')).toEqual({
+            text: '- milk\n',
+            selection: { start: 7, end: 7 },
+        });
+    });
+
+    test('leaves other changes alone', () => {
+        expect(enter('plain text')).toBeNull();
+        expect(continueList('- a', '- ab')).toBeNull();
+        expect(continueList('- a', '')).toBeNull();
+    });
+});
+
+test('heading marks the line and takes the mark away again', () => {
+    const on = applyFormat('Rules', { start: 2, end: 2 }, 'heading');
+    expect(on.text).toBe('## Rules');
+    expect(applyFormat(on.text, on.selection, 'heading').text).toBe('Rules');
 });

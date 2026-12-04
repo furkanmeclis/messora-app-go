@@ -471,12 +471,11 @@ function BuilderForm({
                                 ? undefined
                                 : () => {
                                       if (!d.account_id) {
-                                          toast.show(
-                                              t(
+                                          form.check({
+                                              header: t(
                                                   'templates.builder.chooseAccountFirst',
                                               ),
-                                              'error',
-                                          );
+                                          });
                                           return;
                                       }
                                       setPicking(true);

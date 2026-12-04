@@ -4,7 +4,6 @@ import type { Messages } from '../en';
 const ui: Messages['ui'] = {
     fix: 'Mostrar',
     fieldInvalid: 'Revise este campo.',
-    checkFields: 'Revise los campos marcados en rojo.',
     date: {
         choose: 'Elija fecha y hora',
         date: 'Fecha',

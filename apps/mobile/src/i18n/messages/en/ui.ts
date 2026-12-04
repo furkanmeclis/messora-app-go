@@ -2,7 +2,6 @@
 const ui = {
     fix: 'Show me',
     fieldInvalid: 'Please check this field.',
-    checkFields: 'Please check the fields marked in red.',
     date: {
         choose: 'Choose a date and time',
         date: 'Date',
