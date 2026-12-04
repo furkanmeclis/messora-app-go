@@ -10,7 +10,7 @@ import { parse as parseYaml } from 'yaml';
 import type { Loader } from 'astro/loaders';
 import { company, companyHtml, type CompanyKey } from './config/company';
 // @ts-ignore plain ES module shared with the server
-import { LANGS } from '../server/i18n.mjs';
+import { LANGS, panelUrl } from '../server/i18n.mjs';
 import type { Lang } from './data/types';
 
 function markdownLoader(dir: string): Loader {
@@ -29,7 +29,9 @@ function markdownLoader(dir: string): Loader {
           if (!m) { logger.warn(`${dir}/${lang}/${file}: no front matter`); continue; }
           const front = parseYaml(m[1]) ?? {};
           const body = m[2].replace(/\{\{\s*([a-zA-Z]+)\s*\}\}/g, (all, key: string) =>
-            key in company ? companyHtml(key as CompanyKey, lang) : all);
+            key in company ? companyHtml(key as CompanyKey, lang) : all)
+            // Links into the panel carry the language of the text.
+            .replace(/\]\(https:\/\/app\.messora\.tech(\/(?:login|signup))\)/g, (_, path: string) => `](${panelUrl(path, lang)})`);
           const slug = file.replace(/\.md$/, '');
           const id = `${lang}/${slug}`;
           const words = body.replace(/<[^>]+>/g, ' ').split(/\s+/).filter(Boolean).length;

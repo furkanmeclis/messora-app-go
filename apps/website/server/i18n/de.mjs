@@ -125,7 +125,7 @@ export default {
  "Send WhatsApp notifications instead of SMS to your software’s customers: from your own number and name, with expiring credits per customer. Apply with the form.": "Senden Sie den Kunden Ihrer Software WhatsApp-Benachrichtigungen statt SMS: mit eigener Nummer, eigenem Namen und befristeten Credits pro Kunde.",
  "Legal documents": "Rechtliche Dokumente",
  "Legal": "Rechtliches",
- "Messora’s privacy notice, privacy and cookie policies, terms of service, distance sales, refund terms, data processing agreement and sub-processors.": "Datenschutzhinweise, Datenschutz- und Cookie-Richtlinie, Nutzungsbedingungen, Fernabsatzvertrag, Erstattungsbedingungen, Auftragsverarbeitungsvertrag und Unterauftragsverarbeiter von Messora.",
+ "Messora’s privacy notice, privacy and cookie policies, terms of service, distance sales, refund terms, data processing agreement and sub-processors.": "Rechtliche Dokumente von Messora: Datenschutz und Cookies, Nutzungsbedingungen, Vertrag und Erstattung, Auftragsverarbeitung und Unterauftragnehmer.",
  "Data requests and data deletion": "Datenanfragen und Datenlöschung",
  "Data requests and deletion": "Datenanfragen und Löschung",
  "Data requests": "Datenanfragen",
