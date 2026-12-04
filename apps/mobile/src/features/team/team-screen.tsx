@@ -18,7 +18,7 @@ import {
     X,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Alert, Platform, Pressable, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
@@ -48,6 +48,7 @@ import {
     TextField,
     useFormErrors,
     useToast,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import {
@@ -150,7 +151,7 @@ export function TeamScreen() {
             <Stack.Screen
                 options={{
                     title: t('team.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    headerLargeTitle: hasLargeTitle(t('team.title')),
                     headerRight: manage
                         ? () => (
                               <HeaderButton
@@ -221,7 +222,7 @@ function OwnCard({ header }: { header: ReactNode }) {
                                     {user.email}
                                 </Text>
                             </View>
-                            <Pill label={user.role.name} />
+                            <Pill label={t(`team.roles.${user.role.key}`)} />
                         </View>
                         <Text
                             maxFontSizeMultiplier={MAX_FONT_SCALE}
@@ -294,7 +295,7 @@ function Members({ header }: { header: ReactNode }) {
                             : m.name;
                     const role =
                         m.status === 'active'
-                            ? m.role.name
+                            ? t(`team.roles.${m.role.key}`)
                             : t('team.status.disabled');
                     return (
                         <Cell
@@ -387,7 +388,7 @@ function MemberSheet({
                         <SheetInfo
                             icon={ShieldCheck}
                             label={t('team.role')}
-                            value={m.role.name}
+                            value={t(`team.roles.${m.role.key}`)}
                         />
                     </SheetSection>
                     <SheetSection>
@@ -473,7 +474,7 @@ function Invitations({
                 action: { label: t('team.invite.button'), onPress: onInvite },
             }}
             renderItem={({ item: i }) => {
-                const subtitle = `${i.role.name} · ${
+                const subtitle = `${t(`team.roles.${i.role.key}`)} · ${
                     i.status === 'expired'
                         ? t('team.invitation.expired')
                         : t('team.invitation.expires', {

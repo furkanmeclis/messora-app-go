@@ -161,7 +161,7 @@ function Loaded({
                 />
             ) : null}
             <View testID="campaign-detail" style={{ flex: 1 }}>
-                <ScrollBody>
+                <ScrollBody grouped>
                     <StatusCard
                         campaign={c}
                         controls={controls}

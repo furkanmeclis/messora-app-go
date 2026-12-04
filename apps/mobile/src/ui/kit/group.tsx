@@ -3,6 +3,7 @@ import { beforeUppercase } from '@/i18n/text';
 import type { ReactNode } from 'react';
 import {
     Platform,
+    StyleSheet,
     Text,
     View,
     type StyleProp,
@@ -11,6 +12,7 @@ import {
 
 import { useTheme } from '@/design/theme';
 
+import { BackdropProvider, useBackdrop } from './page';
 import { rowsOf } from './sections';
 import { MAX_FONT_SCALE, systemType } from './type';
 
@@ -23,6 +25,7 @@ import { MAX_FONT_SCALE, systemType } from './type';
  */
 export function GroupBox({
     title,
+    verbatim = false,
     footer,
     right,
     children,
@@ -31,6 +34,8 @@ export function GroupBox({
     testID,
 }: {
     title?: string;
+    /** The title is a name (a template's): not in capitals. */
+    verbatim?: boolean;
     footer?: string;
     /** A node at the end of the header (a menu, a link). */
     right?: ReactNode;
@@ -42,6 +47,7 @@ export function GroupBox({
     const { colors, spacing } = useTheme();
     const { locale } = useI18n();
     const ios = Platform.OS === 'ios';
+    const plain = useBackdrop() === 'plain';
     if (!rowsOf(children).length) return null;
     return (
         <View testID={testID} style={[{ gap: 6 }, style]}>
@@ -66,11 +72,12 @@ export function GroupBox({
                                         ? colors.textMuted
                                         : colors.primary,
                                     fontWeight: ios ? '400' : '500',
-                                    textTransform: ios ? 'uppercase' : 'none',
+                                    textTransform:
+                                        ios && !verbatim ? 'uppercase' : 'none',
                                 },
                             ]}
                         >
-                            {beforeUppercase(title, locale)}
+                            {verbatim ? title : beforeUppercase(title, locale)}
                         </Text>
                     ) : (
                         <View style={{ flex: 1 }} />
@@ -82,13 +89,18 @@ export function GroupBox({
                 style={{
                     backgroundColor: colors.surface,
                     borderRadius: ios ? 12 : 16,
-                    borderWidth: ios ? 0 : 1,
+                    // White on the plain page needs an outline on iOS too.
+                    borderWidth: !ios
+                        ? 1
+                        : plain
+                          ? StyleSheet.hairlineWidth
+                          : 0,
                     borderColor: colors.border,
                     padding: padded ? spacing.lg : 0,
                     overflow: 'hidden',
                 }}
             >
-                {children}
+                <BackdropProvider value="box">{children}</BackdropProvider>
             </View>
             {footer ? (
                 <Text

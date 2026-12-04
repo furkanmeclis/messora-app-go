@@ -139,7 +139,7 @@ const inbox: Messages['inbox'] = {
         variables: 'Valeurs',
         variable: 'Valeur {name}',
         header: 'En-tête {name}',
-        button: 'Lien du bouton {index}',
+        button: 'Lien du bouton « {name} »',
         headerFile: 'Fichier d’en-tête',
         pickHeaderHint: 'Ouvre la médiathèque',
         preview: 'Aperçu',

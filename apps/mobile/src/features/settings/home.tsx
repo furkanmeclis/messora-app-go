@@ -118,6 +118,8 @@ export function SettingsHome() {
             ],
         );
 
+    const roleKey = me.data?.user.role.key;
+    const role = roleKey && t(`team.roles.${roleKey}`);
     const icon = (I: LucideIcon) => (
         // As wide as a flag, so every title starts at the same place.
         <View style={{ width: 32, alignItems: 'center' }}>
@@ -137,11 +139,11 @@ export function SettingsHome() {
                     <FormItem
                         testID="settings-profile"
                         title={user?.name ?? ws.name}
-                        // Android: the role on its own line, so a long
-                        // email ellipsizes instead of breaking mid-word.
-                        subtitle={[user?.email, me.data?.user.role.name]
+                        // The role on its own line: a long address leaves
+                        // no room for it.
+                        subtitle={[user?.email, role]
                             .filter(Boolean)
-                            .join(Platform.OS === 'android' ? '\n' : ' · ')}
+                            .join('\n')}
                         leading={
                             <Avatar name={user?.name ?? ws.name} size={44} />
                         }

@@ -31,6 +31,7 @@ import {
     searchBarOptions,
     systemType,
     type MenuItem,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import {
@@ -140,7 +141,7 @@ export function AuditScreen() {
             <Stack.Screen
                 options={{
                     title: t('audit.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    headerLargeTitle: hasLargeTitle(t('audit.title')),
                     headerSearchBarOptions: {
                         ...searchBarOptions({
                             placeholder: t('audit.actionPlaceholder'),

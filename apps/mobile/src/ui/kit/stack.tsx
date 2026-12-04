@@ -57,6 +57,15 @@ function TabTitle({ title }: { title: string }) {
 }
 
 /**
+ * Whether a pushed screen's title stands large under the bar. iOS leaves
+ * the space of a long one empty instead of drawing it ("Telefon
+ * numaraları"), so those stay in the bar.
+ */
+export function hasLargeTitle(title: string): boolean {
+    return Platform.OS === 'ios' && title.length <= 16;
+}
+
+/**
  * The title of a tab's first screen (Inbox, Contacts, Search …). UIKit puts
  * a large title under the bar's row of buttons; a screen without a back
  * button has nothing on the left of that row, so the title would stand

@@ -47,6 +47,7 @@ import {
     StateView,
     systemType,
     useToast,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import { useOpsLive, useOpsOverview, usePauseCampaign } from './api';
@@ -232,7 +233,7 @@ export function DashboardScreen() {
             <Stack.Screen
                 options={{
                     title: t('dashboard.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    headerLargeTitle: hasLargeTitle(t('dashboard.title')),
                 }}
             />
             <ScrollBody

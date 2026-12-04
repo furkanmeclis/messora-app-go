@@ -28,6 +28,7 @@ import {
     SheetSection,
     SheetText,
     TextField,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import { CampaignAnalytics } from './campaign-analytics';
@@ -86,7 +87,9 @@ export function AnalyticsScreen({ initialId }: { initialId?: string }) {
                 <Stack.Screen
                     options={{
                         title: t('campaigns.analytics.title'),
-                        headerLargeTitle: Platform.OS === 'ios',
+                        headerLargeTitle: hasLargeTitle(
+                            t('campaigns.analytics.title'),
+                        ),
                     }}
                 />
                 <OfflineBanner />

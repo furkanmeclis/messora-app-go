@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 import { Building2, Phone, RefreshCw } from 'lucide-react-native';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
@@ -20,6 +20,7 @@ import {
     SheetIcon,
     StateView,
     systemType,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import {
@@ -54,7 +55,7 @@ export function ChannelsScreen() {
         <Stack.Screen
             options={{
                 title: t('channels.title'),
-                headerLargeTitle: Platform.OS === 'ios',
+                headerLargeTitle: hasLargeTitle(t('channels.title')),
                 headerRight: () => (
                     <HeaderButton
                         testID="channels-refresh"
@@ -70,7 +71,9 @@ export function ChannelsScreen() {
         return (
             <>
                 {header}
-                <StateView kind="loading" />
+                <ScrollBody grouped>
+                    <StateView kind="loading" />
+                </ScrollBody>
             </>
         );
     if (error && !numbers.data)

@@ -140,7 +140,7 @@ const inbox: Messages['inbox'] = {
         variables: 'Werte',
         variable: 'Wert {name}',
         header: 'Kopfzeile {name}',
-        button: 'Button-Link {index}',
+        button: 'Link der Schaltfläche „{name}“',
         headerFile: 'Kopfzeilendatei',
         pickHeaderHint: 'Öffnet die Medienbibliothek',
         preview: 'Vorschau',

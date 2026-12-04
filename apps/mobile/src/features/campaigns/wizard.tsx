@@ -439,6 +439,7 @@ export function CampaignWizard({
                                     />
                                     <GroupBox
                                         title={s.template.name}
+                                        verbatim
                                         padded={false}
                                     >
                                         <TemplateFullPreview

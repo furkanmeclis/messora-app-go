@@ -65,6 +65,7 @@ export function Overview({
     );
     return (
         <ScrollBody
+            grouped
             testID="analytics-overview"
             refreshing={q.isRefetching}
             onRefresh={() => void q.refetch()}

@@ -3,7 +3,7 @@ import { RNHostView } from '@expo/ui';
 import { Stack, useRouter } from 'expo-router';
 import { Bot, Pencil, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
@@ -27,6 +27,7 @@ import {
     StateView,
     systemType,
     useToast,
+    hasLargeTitle,
 } from '@/ui/kit';
 import { FormMarkdownField, MarkdownView } from '@/ui/markdown';
 
@@ -401,7 +402,7 @@ export function AgentsScreen({ initialId }: { initialId?: string }) {
             <Stack.Screen
                 options={{
                     title: t('agents.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    headerLargeTitle: hasLargeTitle(t('agents.title')),
                 }}
             />
             {split ? (

@@ -105,6 +105,7 @@ export function TemplateDetail({
         <View testID="template-detail" style={{ flex: 1 }}>
             {header ? <Stack.Screen options={{ title: x.name }} /> : null}
             <ScrollBody
+                grouped
                 refreshing={tpl.isRefetching}
                 onRefresh={() => void tpl.refetch()}
             >

@@ -5,6 +5,7 @@ import { ScrollView, View } from 'react-native';
 import type { Schemas } from '@/api/client';
 import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
+import { languageName } from '@/features/templates/languages';
 import { useI18n } from '@/i18n/i18n';
 import type { Workspace } from '@/workspace/workspaces';
 
@@ -77,7 +78,7 @@ export function TemplatesPage({
                     dock={dock}
                     fixed
                     title={template.name}
-                    subtitle={`${categoryLabel(t, template.category)} · ${template.language}`}
+                    subtitle={`${categoryLabel(t, template.category)} · ${languageName(template.language)}`}
                     onBack={() => setId('')}
                 />
                 <TemplateFill

@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { Settings2, Upload } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCan } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
@@ -9,7 +9,12 @@ import { useTheme } from '@/design/theme';
 import { useDebounced } from '@/features/contacts/parts';
 import { useT } from '@/i18n/i18n';
 import { ModuleGate } from '@/navigation/use-modules';
-import { ActionMenu, HeaderButton, searchBarOptions } from '@/ui/kit';
+import {
+    ActionMenu,
+    HeaderButton,
+    searchBarOptions,
+    hasLargeTitle,
+} from '@/ui/kit';
 
 import type { LocalFile } from './api';
 import { AssetDetail, NoAssetSelected } from './asset-detail';
@@ -61,7 +66,7 @@ export function LibraryScreen({ initialId }: { initialId?: string }) {
                 <Stack.Screen
                     options={{
                         title: t('library.title'),
-                        headerLargeTitle: Platform.OS === 'ios',
+                        headerLargeTitle: hasLargeTitle(t('library.title')),
                         headerSearchBarOptions: searchBarOptions({
                             placeholder: t('library.searchPlaceholder'),
                             onChange: setQ,

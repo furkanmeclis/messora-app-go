@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { languageName } from '@/features/templates/languages';
 import { useI18n } from '@/i18n/i18n';
 import { NativeSheet, StateView } from '@/ui/kit';
 import type { Workspace } from '@/workspace/workspaces';
@@ -59,7 +60,7 @@ export function TemplateSheet({
             title={template ? template.name : t('inbox.picker.title')}
             subtitle={
                 template
-                    ? `${categoryLabel(t, template.category)} · ${template.language}`
+                    ? `${categoryLabel(t, template.category)} · ${languageName(template.language)}`
                     : undefined
             }
             testID="template-sheet"

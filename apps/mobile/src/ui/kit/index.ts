@@ -37,6 +37,7 @@ export { StateView } from './states';
 export {
     HeaderButton,
     HeaderTextButton,
+    hasLargeTitle,
     searchBarOptions,
     tabTitleOptions,
     useStackOptions,
