@@ -16,6 +16,9 @@ paths = [
   '''^\.claude/''',
   # Repository secrets on the maintainer's machine (git-ignored).
   '''^secrets\.env$''',
+  # Firebase client configuration of the Android app: every APK contains it,
+  # and its API key only works for Firebase.
+  '''^apps/mobile/google-services\.json$''',
   # oapi-codegen embeds the gzipped spec as base64; random-looking by design.
   '''^apps/backend/internal/api/api\.gen\.go$''',
   # Its path before the apps/ layout (the history scan reads old commits).
