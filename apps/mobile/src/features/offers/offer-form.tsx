@@ -1,17 +1,19 @@
 import { Stack } from 'expo-router';
-import { ImagePlus, X } from 'lucide-react-native';
+import { ImagePlus, LayoutTemplate, X } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
+import { templateKey } from '@/features/inbox/templates';
 import { LibraryPicker } from '@/features/library/picker';
+import { languageName } from '@/features/templates/languages';
+import { TemplatePicker } from '@/features/templates/template-picker';
 import { useT } from '@/i18n/i18n';
 import { FormDateTimeField } from '@/ui/date';
 import {
     Form,
     FormItem,
     FormNotice,
-    FormPicker,
     FormSection,
     FormSwitch,
     FormTextField,
@@ -104,12 +106,13 @@ function OfferFormBody({
     const { colors } = useTheme();
     const [f, setF] = useState<OfferForm>(initial);
     const [picker, setPicker] = useState(false);
+    const [choosing, setChoosing] = useState(false);
     const templates = useOfferTemplates();
     const save = useSaveOffer(id);
     const set = <K extends keyof OfferForm>(k: K, v: OfferForm[K]) =>
         setF((p) => ({ ...p, [k]: v }));
     const errors = useFormErrors<OfferField>();
-    const known = (templates.data ?? []).some((x) => x.id === f.template_id);
+    const chosen = (templates.data ?? []).find((x) => x.id === f.template_id);
 
     const submit = () => {
         const problems = formProblems(f);
@@ -281,22 +284,34 @@ function OfferFormBody({
                     title={t('offers.fields.template')}
                     footer={t('offers.fallbackNote')}
                 >
-                    <FormPicker
+                    <FormItem
                         testID="offer-template"
-                        label={t('offers.chooseTemplate')}
-                        value={f.template_id}
-                        options={[
-                            { value: '', label: t('offers.noTemplate') },
-                            ...(f.template_id && !known
-                                ? [{ value: f.template_id, label: '…' }]
-                                : []),
-                            ...(templates.data ?? []).map((x) => ({
-                                value: x.id,
-                                label: `${x.name} (${x.language})`,
-                            })),
-                        ]}
-                        onChange={(v) => set('template_id', v)}
+                        title={
+                            chosen
+                                ? chosen.name
+                                : f.template_id
+                                  ? '…'
+                                  : t('offers.chooseTemplate')
+                        }
+                        subtitle={
+                            chosen
+                                ? `${languageName(chosen.language)} · ${t('offers.changeTemplate')}`
+                                : undefined
+                        }
+                        tone={f.template_id ? 'default' : 'accent'}
+                        leading={
+                            <LayoutTemplate color={colors.primary} size={20} />
+                        }
+                        onPress={() => setChoosing(true)}
                     />
+                    {f.template_id ? (
+                        <FormItem
+                            testID="offer-template-none"
+                            title={t('offers.removeTemplate')}
+                            tone="destructive"
+                            onPress={() => set('template_id', '')}
+                        />
+                    ) : null}
                 </FormSection>
                 <FormSection>
                     <FormSwitch
@@ -307,6 +322,13 @@ function OfferFormBody({
                     />
                 </FormSection>
             </Form>
+            <TemplatePicker
+                visible={choosing}
+                onClose={() => setChoosing(false)}
+                category="MARKETING"
+                selected={chosen ? templateKey(chosen) : undefined}
+                onPick={(x) => set('template_id', x.id)}
+            />
             <LibraryPicker
                 visible={picker}
                 onClose={() => setPicker(false)}

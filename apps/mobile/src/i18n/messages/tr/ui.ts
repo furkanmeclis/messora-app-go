@@ -35,5 +35,10 @@ const ui: Messages['ui'] = {
         empty: 'Henüz bir şey yazılmadı.',
         open: 'Düzenleyiciyi aç',
     },
+    step: 'Adım {index} / {count}',
+    leaveTitle: 'Bitirmeden çıkılsın mı?',
+    leaveBody: 'Girdiğiniz ve kaydetmediğiniz bilgiler kaybolur.',
+    leave: 'Çık',
+    stay: 'Kal',
 };
 export default ui;

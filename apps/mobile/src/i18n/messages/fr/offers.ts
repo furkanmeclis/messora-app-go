@@ -80,5 +80,7 @@ const offers: Messages['offers'] = {
         empty: 'Aucune conversation ouverte',
         notActive: 'Seules les offres actives peuvent être envoyées.',
     },
+    changeTemplate: 'Changer de modèle',
+    removeTemplate: 'Utiliser sans modèle',
 };
 export default offers;

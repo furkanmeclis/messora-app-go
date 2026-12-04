@@ -80,5 +80,7 @@ const offers: Messages['offers'] = {
         empty: 'Açık konuşma yok',
         notActive: 'Yalnızca etkin teklifler gönderilebilir.',
     },
+    changeTemplate: 'Şablonu değiştir',
+    removeTemplate: 'Şablonsuz kullan',
 };
 export default offers;

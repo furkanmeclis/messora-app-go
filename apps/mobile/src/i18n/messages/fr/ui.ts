@@ -35,5 +35,10 @@ const ui: Messages['ui'] = {
         empty: 'Rien n’a encore été écrit.',
         open: 'Ouvrir l’éditeur',
     },
+    step: 'Étape {index} sur {count}',
+    leaveTitle: 'Quitter sans terminer ?',
+    leaveBody: 'Ce que vous avez saisi sans l’enregistrer sera perdu.',
+    leave: 'Quitter',
+    stay: 'Rester',
 };
 export default ui;

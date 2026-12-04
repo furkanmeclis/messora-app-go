@@ -1,20 +1,21 @@
 import type { Schemas } from '@/api/client';
-import { emptyValues } from '@/features/inbox/template-params';
 import {
     allowedActions,
     applyCampaignEvent,
     audienceOf,
     createBody,
     formatEta,
-    headerMediaKind,
     isActive,
     preflightBody,
     progressOf,
-    startBody,
+    resultsOf,
+    money,
     wizardProblems,
+    wizardSteps,
     type WizardState,
 } from '@/features/campaigns/model';
 import { presets } from '@/features/campaigns/schedule';
+import { emptyValues } from '@/features/templates/params';
 
 const template = (
     components: Record<string, unknown>[],
@@ -36,6 +37,7 @@ const base = (over: Partial<WizardState> = {}): WizardState => ({
     phoneNumberId: 'pn1',
     audienceKind: 'tag',
     audienceId: 'tag1',
+    classes: [],
     template: template([{ type: 'BODY', text: 'Hi {{1}}, {{2}} off' }]),
     values: {
         ...emptyValues(),
@@ -136,14 +138,9 @@ test('the wizard builds the create, start and preflight bodies', () => {
         template_language: 'tr',
         phone_number_id: 'pn1',
     });
-    expect(startBody({})).toEqual({});
-    const at = new Date('2030-01-02T09:00:00Z');
-    expect(startBody({ scheduledAt: at })).toEqual({
-        scheduled_at: '2030-01-02T09:00:00.000Z',
-    });
 });
 
-test('audiences: everyone, a tag, a group or a segment', () => {
+test('audiences: everyone, a tag, a group, a segment or the unreached', () => {
     expect(audienceOf(base({ audienceKind: 'all' }))).toEqual({ all: true });
     expect(
         audienceOf(base({ audienceKind: 'group', audienceId: 'g' })),
@@ -152,6 +149,15 @@ test('audiences: everyone, a tag, a group or a segment', () => {
         audienceOf(base({ audienceKind: 'segment', audienceId: 's' })),
     ).toEqual({ segment_id: 's' });
     expect(audienceOf(base({ audienceId: undefined }))).toBeUndefined();
+    const previous = { audienceKind: 'previous', audienceId: 'c0' } as const;
+    expect(audienceOf(base(previous))).toBeUndefined();
+    expect(wizardProblems(base(previous))[0]).toMatchObject({
+        reason: 'classes',
+        field: 'audience',
+    });
+    expect(audienceOf(base({ ...previous, classes: ['temporary'] }))).toEqual({
+        previous_campaign: { campaign_id: 'c0', classes: ['temporary'] },
+    });
 });
 
 test('a media header needs a library file and is sent by asset id', () => {
@@ -159,14 +165,20 @@ test('a media header needs a library file and is sent by asset id', () => {
         { type: 'HEADER', format: 'DOCUMENT' },
         { type: 'BODY', text: 'Your catalogue' },
     ]);
-    expect(headerMediaKind(tpl)).toBe('document');
     const s = base({ template: tpl, values: emptyValues() });
     expect(wizardProblems(s)).toEqual([
-        { step: 'template', reason: 'header', field: 'header' },
+        { step: 'variables', reason: 'file', field: 'media' },
     ]);
     const done = {
         ...s,
-        headerAsset: { id: 'a1', kind: 'document' as const, name: 'cat.pdf' },
+        values: {
+            ...s.values,
+            media: {
+                type: 'document' as const,
+                asset_id: 'a1',
+                filename: 'cat.pdf',
+            },
+        },
     };
     expect(wizardProblems(done)).toEqual([]);
     expect(createBody(done).template_params).toEqual({
@@ -184,10 +196,46 @@ test('every missing piece is reported in the order of the steps', () => {
         'basics:name',
         'template:template',
     ]);
-    expect(fields({ values: emptyValues() })).toContain('template:body.1');
+    expect(fields({ values: emptyValues() })).toContain('variables:body:1');
     expect(fields({ scheduledAt: new Date(Date.now() - 3600_000) })).toEqual([
-        'schedule:schedule',
+        'review:schedule',
     ]);
+});
+
+test('only a template with something to fill in has a step for it', () => {
+    const plain = template([{ type: 'BODY', text: 'Hello' }]);
+    expect(wizardSteps(plain)).not.toContain('variables');
+    expect(wizardSteps(base().template)).toContain('variables');
+    expect(
+        wizardSteps(template([{ type: 'HEADER', format: 'IMAGE' }])),
+    ).toContain('variables');
+    expect(wizardSteps(undefined)).toContain('variables');
+});
+
+test('a template Meta has not approved and an offer that ended stop it', () => {
+    expect(
+        wizardProblems(
+            base({ template: { ...base().template!, status: 'PAUSED' } }),
+        ),
+    ).toEqual([{ step: 'template', reason: 'notApproved', field: 'template' }]);
+    const now = Date.parse('2030-01-01T10:00:00Z');
+    const offer = template([
+        { type: 'LIMITED_TIME_OFFER', limited_time_offer: { text: 'Sale' } },
+        { type: 'BODY', text: 'Hi' },
+    ]);
+    const values = { ...emptyValues(), expirationMs: now + 3600_000 };
+    const s = base({ template: offer, values });
+    expect(wizardProblems(s, now)).toEqual([]);
+    // It would start after the offer's end.
+    expect(
+        wizardProblems({ ...s, scheduledAt: new Date(now + 7200_000) }, now)[0],
+    ).toMatchObject({ step: 'variables', reason: 'expiration' });
+});
+
+test('money keeps the fractions of small sums', () => {
+    expect(money('12.4', 'USD', 'en-GB')).toBe('US$12.40');
+    expect(money('0.0125', 'USD', 'en-GB')).toBe('US$0.0125');
+    expect(money('x', 'USD', 'en-GB')).toBe('–');
 });
 
 test("the quick choices follow the person's time zone", () => {
@@ -200,4 +248,29 @@ test("the quick choices follow the person's time zone", () => {
         '2030-01-02T06:00:00.000Z',
     ]);
     expect(at('America/New_York')[1]).toBe('2030-01-02T14:00:00.000Z');
+});
+
+test('shares of several campaigns are of their sums, as in the panel', () => {
+    const c = (counts: Record<string, number>, total_recipients: number) => ({
+        counts,
+        total_recipients,
+    });
+    const r = resultsOf([
+        c(
+            {
+                a_sent: 80,
+                a_delivered: 60,
+                a_read: 30,
+                a_replied: 6,
+                a_failed: 10,
+                a_blocked: 10,
+            },
+            100,
+        ),
+        c({ a_sent: 20, a_delivered: 20, a_read: 10 }, 20),
+    ]);
+    expect(r).toMatchObject({ recipients: 120, eligible: 110, sent: 100 });
+    expect(r.rates).toMatchObject({ delivery: 0.8, read: 0.5, reply: 0.075 });
+    expect(r.rates.sent).toBeCloseTo(100 / 110);
+    expect(resultsOf([]).rates.read).toBeNull();
 });
