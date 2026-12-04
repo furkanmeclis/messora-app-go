@@ -5,7 +5,7 @@
 //
 // Source: GET https://app.messora.tech/api/v1/plans
 //   { updated_at, plans: [{ key, name:{tr,en}, description:{tr,en},
-//     prices:{ monthly_try, yearly_try, vat_rate, currency, custom_pricing },
+//     prices:{ currency:'USD', monthly_usd, yearly_usd, tax_rate, tax_name, tax_included, custom_pricing },
 //     limits:{ phone_numbers, users, ai_agents, automation_flows, ai_credits_per_month,
 //              api_calls_per_month, webhook_endpoints, storage_bytes, campaign_messages_per_second },
 //     features:{ custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents } }] }
@@ -34,13 +34,13 @@ export function normalize(json) {
     const tr = str(p?.name?.tr), en = str(p?.name?.en) ?? tr;
     const pr = p?.prices ?? {};
     const custom = pr.custom_pricing === true;
-    const monthly = num(pr.monthly_try);
+    const monthly = num(pr.monthly_usd);
     if (!key || !/^[a-z0-9_-]{1,40}$/.test(key) || !tr) return null;
     if (monthly === undefined && !custom) return null;
-    if ((pr.currency ?? 'TRY') !== 'TRY') return null;
-    let vat = num(pr.vat_rate);
-    if (vat === undefined) vat = 0.2;
-    if (vat > 1) vat /= 100;
+    // Dollars or nothing: a number must never be shown in another currency than the app charges.
+    if (pr.currency !== 'USD') return null;
+    const tax = num(pr.tax_rate) ?? 0;
+    if (tax > 1) return null;
     const limits = {};
     for (const [k, v] of Object.entries(p?.limits ?? {})) {
       const kk = LIMIT_KEYS.includes(k) ? k : LIMIT_ALIASES[k];
@@ -51,11 +51,11 @@ export function normalize(json) {
     const features = {};
     for (const k of FEATURE_KEYS) if (typeof p?.features?.[k] === 'boolean') features[k] = p.features[k];
     out.push({
-      key, custom, vat,
+      key, custom, tax, taxName: str(pr.tax_name) ?? 'VAT', included: pr.tax_included === true,
       name: { tr, en },
       desc: { tr: str(p?.description?.tr) ?? '', en: str(p?.description?.en) ?? str(p?.description?.tr) ?? '' },
       monthly: monthly ?? null,
-      yearly: num(pr.yearly_try) ?? null,
+      yearly: num(pr.yearly_usd) ?? null,
       limits, features,
     });
   }
@@ -69,7 +69,7 @@ export function toApiShape(plans, updatedAt = new Date().toISOString()) {
     updated_at: updatedAt,
     plans: plans.map((p) => ({
       key: p.key, name: p.name, description: p.desc,
-      prices: { monthly_try: p.monthly, yearly_try: p.yearly, vat_rate: p.vat, currency: 'TRY', custom_pricing: p.custom },
+      prices: { currency: 'USD', monthly_usd: p.monthly, yearly_usd: p.yearly, tax_rate: p.tax, tax_name: p.taxName, tax_included: p.included, custom_pricing: p.custom },
       limits: p.limits, features: p.features,
     })),
   };
@@ -85,21 +85,45 @@ export function hashPlans(plans) {
 // ── Formatting ─────────────────────────────────────────────
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const intl = (lang) => (LANG_INFO[lang] ?? LANG_INFO.en).intl;
-export const tl = (n, lang) => new Intl.NumberFormat(intl(lang)).format(Math.round(n));
-const tl2 = (n, lang) => new Intl.NumberFormat(intl(lang), { maximumFractionDigits: 0 }).format(n);
+export const int = (n, lang) => new Intl.NumberFormat(intl(lang)).format(Math.round(n));
+const digits = (n) => (Number.isInteger(n) ? 0 : 2);
+/** A dollar price: whole dollars without cents ($29), others with two ($24.17). */
+export const usd = (n, lang) => new Intl.NumberFormat(intl(lang), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) }).format(n);
+/** The same with the number in its own element; whole prices count up when they come into view. */
+const usdHtml = (n, lang, count) => {
+  const num = new Intl.NumberFormat(intl(lang), { minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) }).format(n);
+  return count && Number.isInteger(n) ? usd(n, lang).replace(num, () => `<span data-count="${n}">${num}</span>`) : usd(n, lang);
+};
+const short = (n, lang) => new Intl.NumberFormat(intl(lang), { maximumFractionDigits: 0 }).format(n);
 // T(tr, en, ...args): German, French, Italian and Spanish come from the phrase books (server/i18n.mjs).
 const L = (lang) => picker(lang);
 /** Plan name and description in a language (the API has Turkish and English). */
 export const planName = (p, lang) => phrase(lang, p.name.tr, p.name.en);
 export const planDesc = (p, lang) => phrase(lang, p.desc.tr, p.desc.en);
 const priced = (plans) => plans.filter((p) => !p.custom && p.monthly);
-const yearlyMonthly = (p) => (p.yearly ? Math.round(p.yearly / 12) : null);
+const yearlyMonthly = (p) => (p.yearly ? Math.round((p.yearly * 100) / 12) / 100 : null);
+
+// ── Tax ────────────────────────────────────────────────────
+// The API gives the default rate; what a buyer pays follows the country in their billing details.
+/** KDV and VAT are one tax, named in the language; any other name is shown as the admin wrote it. */
+const taxName = (p, lang) => (/^(kdv|vat)$/i.test(p.taxName) ? L(lang)('KDV', 'VAT') : p.taxName);
+const percent = (p, lang) => new Intl.NumberFormat(intl(lang), { maximumFractionDigits: 3 }).format(p.tax * 100);
+/** The monthly price with the tax on top, in whole cents, half up as the app rounds. */
+export const withTax = (p) => {
+  const cents = Math.round(p.monthly * 100);
+  return (p.included ? cents : cents + Math.floor((cents * Math.round(p.tax * 1e5) + 5e4) / 1e5)) / 100;
+};
+const perMonth = (p, lang) => {
+  const T = L(lang);
+  if (!p.tax) return T('/ ay', '/ month');
+  return p.included ? T('/ ay, {0} dahil', '/ month, {0} included', esc(taxName(p, lang))) : T('+ {0} / ay', '+ {0} / month', esc(taxName(p, lang)));
+};
 
 function big(n, lang) {
   const T = L(lang);
-  if (n >= 1e6) return T('{0} milyon', '{0} million', tl2(n / 1e6, lang));
-  if (n >= 1e3) return T('{0} bin', '{0}k', tl2(n / 1e3, lang));
-  return tl(n, lang);
+  if (n >= 1e6) return T('{0} milyon', '{0} million', short(n / 1e6, lang));
+  if (n >= 1e3) return T('{0} bin', '{0}k', short(n / 1e3, lang));
+  return int(n, lang);
 }
 function fmtLimit(p, k, lang) {
   const T = L(lang);
@@ -112,8 +136,8 @@ function fmtLimit(p, k, lang) {
     return p.custom ? T('Özel', 'Custom') : T('Sınırsız', 'Unlimited');
   }
   if (k === 'api_calls_per_month') return big(v, lang);
-  if (k === 'storage_bytes') return `${tl2(v / 1e9, lang)} GB`;
-  return tl(v, lang);
+  if (k === 'storage_bytes') return `${short(v / 1e9, lang)} GB`;
+  return int(v, lang);
 }
 
 const LIMIT_ROWS = [
@@ -158,15 +182,15 @@ export function keyPoints(p, lang) {
     return out;
   }
   if (l.phone_numbers !== undefined && l.users !== undefined) {
-    const n = l.phone_numbers === null ? T('Sınırsız numara', 'Unlimited numbers') : `${tl(l.phone_numbers, lang)} ${T('numara', l.phone_numbers === 1 ? 'number' : 'numbers')}`;
-    const u = l.users === null ? T('sınırsız kullanıcı', 'unlimited users') : `${tl(l.users, lang)} ${T('kullanıcı', l.users === 1 ? 'user' : 'users')}`;
+    const n = l.phone_numbers === null ? T('Sınırsız numara', 'Unlimited numbers') : `${int(l.phone_numbers, lang)} ${T('numara', l.phone_numbers === 1 ? 'number' : 'numbers')}`;
+    const u = l.users === null ? T('sınırsız kullanıcı', 'unlimited users') : `${int(l.users, lang)} ${T('kullanıcı', l.users === 1 ? 'user' : 'users')}`;
     out.push(`${n}, ${u}`);
   }
   if (l.ai_agents !== undefined && p.features.ai_agents !== false) {
-    const a = l.ai_agents === null ? T('Sınırsız AI ajanı', 'Unlimited AI agents') : `${tl(l.ai_agents, lang)} ${T('AI ajanı', l.ai_agents === 1 ? 'AI agent' : 'AI agents')}`;
-    out.push(l.ai_credits_per_month ? `${a}, ${tl(l.ai_credits_per_month, lang)} ${T('AI kredisi/ay', 'AI credits/mo')}` : a);
+    const a = l.ai_agents === null ? T('Sınırsız AI ajanı', 'Unlimited AI agents') : `${int(l.ai_agents, lang)} ${T('AI ajanı', l.ai_agents === 1 ? 'AI agent' : 'AI agents')}`;
+    out.push(l.ai_credits_per_month ? `${a}, ${int(l.ai_credits_per_month, lang)} ${T('AI kredisi/ay', 'AI credits/mo')}` : a);
   }
-  if (l.automation_flows !== undefined) out.push(l.automation_flows === null ? T('Sınırsız otomasyon', 'Unlimited automations') : `${tl(l.automation_flows, lang)} ${T('aktif otomasyon', 'active automations')}`);
+  if (l.automation_flows !== undefined) out.push(l.automation_flows === null ? T('Sınırsız otomasyon', 'Unlimited automations') : `${int(l.automation_flows, lang)} ${T('aktif otomasyon', 'active automations')}`);
   if (p.features.public_api === false || l.api_calls_per_month === 0) { if (p.features.webhooks !== false) out.push(T('Webhook’lar', 'Webhooks')); }
   else if (l.api_calls_per_month !== undefined) out.push(l.api_calls_per_month === null ? T('API: sınırsız çağrı', 'API: unlimited calls') : `API: ${big(l.api_calls_per_month, lang)} ${T('çağrı/ay', 'calls/mo')}`);
   return out;
@@ -180,14 +204,29 @@ export function phrases(plans, lang) {
   const ratios = pp.filter((p) => p.yearly).map((p) => p.yearly / p.monthly);
   const tenFor12 = ratios.length && ratios.every((r) => Math.abs(r - 10) < 0.01);
   const save = ratios.length ? Math.round((1 - Math.min(...ratios) / 12) * 100) : 0;
-  const vatPct = Math.round((pp[0]?.vat ?? 0.2) * 100);
   const ex = pp.find((p) => p.key === POPULAR) ?? pp[0];
+  const first = pp[0] ?? plans[0];
+  const tax = first?.tax ? taxName(first, lang) : '';
+  const pick = (none, added, included) => (!tax ? none : first.included ? included : added);
   return {
-    from: from ? T('aylık {0} TL + KDV’den başlar', 'start at {0} TL + VAT per month', tl(from, lang)) : T('teklifle belirlenir', 'are quoted on request'),
+    from: !from ? T('teklifle belirlenir', 'are quoted on request') : pick(
+      T('aylık {0} ile başlar', 'start at {0} per month', usd(from, lang)),
+      T('aylık {0} + {1} ile başlar', 'start at {0} + {1} per month', usd(from, lang), tax),
+      T('{1} dahil aylık {0} ile başlar', 'start at {0} per month including {1}', usd(from, lang), tax)),
+    lead: pick(
+      T('Fiyatlar aylık ve ABD doları olarak.', 'Prices in US dollars per month.'),
+      T('Fiyatlar ABD doları + {0}, aylık.', 'Prices in US dollars + {0} per month.', tax),
+      T('Fiyatlar ABD doları, {0} dahil, aylık.', 'Prices in US dollars including {0}, per month.', tax)),
     yearly: !ratios.length ? '' : tenFor12 ? T('Yıllık ödemede 12 ay, 10 ay fiyatına.', 'Pay yearly: 12 months for the price of 10.') : T('Yıllık ödemede %{0}’e varan indirim.', 'Pay yearly and save up to {0}%.', save),
     yearlyChip: !ratios.length ? '' : tenFor12 ? T('2 ay bedava', '2 months free') : T('%{0}’e varan indirim', 'save up to {0}%', save),
-    vat: T('%{0} KDV hariçtir', 'exclude {0}% VAT', vatPct),
-    vatExample: ex ? T('Örneğin {0} paketinin KDV dahil aylık fiyatı: {1} TL.', 'For example, {0} is {1} TL per month including VAT.', planName(ex, lang), tl(ex.monthly * (1 + ex.vat), lang)) : '',
+    tax: pick(
+      T('Fiyatlar ABD dolarıdır; vergi eklenmez.', 'Prices are in US dollars; no tax is added.'),
+      T('Hayır. Fiyatlar ABD dolarıdır ve {0} hariçtir.', 'No. Prices are in US dollars and exclude {0}.', tax),
+      T('Evet. Fiyatlar ABD dolarıdır ve {0} dahildir.', 'Yes. Prices are in US dollars and include {0}.', tax)),
+    taxExample: !ex ? '' : pick(
+      T('Örneğin {0} paketi aylık {1}.', 'For example, {0} is {1} per month.', planName(ex, lang), usd(ex.monthly, lang)),
+      T('Örneğin {0} paketi %{2} {3} ile aylık {1}.', 'For example, {0} is {1} per month with {2}% {3}.', planName(ex, lang), usd(withTax(ex), lang), percent(ex, lang), tax),
+      T('Örneğin {0} paketi için ödediğiniz aylık toplam {1}.', 'For example, the total you pay for {0} is {1} per month.', planName(ex, lang), usd(ex.monthly, lang))),
   };
 }
 
@@ -214,11 +253,11 @@ export function pricingCards(plans, lang, contactHref) {
     const ym = yearlyMonthly(p);
     const from = p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : '';
     const mPrice = p.monthly != null
-      ? `<p class="price">${from}<span data-count="${p.monthly}">${tl(p.monthly, lang)}</span><small> TL</small></p>`
+      ? `<p class="price">${from}${usdHtml(p.monthly, lang, true)}</p>`
       : `<p class="price price-q">${T('Teklifle', 'On request')}</p>`;
-    const mPer = p.custom ? T('+ KDV / ay, teklifle', '+ VAT / month, by quote') : T('+ KDV / ay', '+ VAT / month');
-    const yPrice = ym ? `<p class="price">${tl(ym, lang)}<small> TL</small></p>` : mPrice.replace(/ data-count="\d+"/, '');
-    const yPer = ym ? T('+ KDV / ay · yıllık {0} TL', '+ VAT / month · {0} TL yearly', tl(p.yearly, lang)) : (p.custom ? T('sözleşmeyle', 'by contract') : mPer);
+    const mPer = p.custom ? `${perMonth(p, lang)}, ${T('teklifle', 'by quote')}` : perMonth(p, lang);
+    const yPrice = ym ? `<p class="price">${usdHtml(ym, lang)}</p>` : mPrice.replace(/ data-count="\d+"/, '');
+    const yPer = ym ? `${perMonth(p, lang)} · ${T('yıllık {0}', '{0} yearly', usd(p.yearly, lang))}` : (p.custom ? T('sözleşmeyle', 'by contract') : mPer);
     const pop = p.key === POPULAR;
     const cta = p.custom
       ? `<a class="btn btn-ghost" href="${esc(contactHref)}">${T('Teklif isteyin', 'Get a quote')}</a>`
@@ -227,11 +266,13 @@ export function pricingCards(plans, lang, contactHref) {
   }).join('')}</div>`;
 }
 
-export function vatNote(plans, lang) {
+export function taxNote(plans, lang) {
   const T = L(lang);
   const pp = priced(plans);
-  const list = pp.map((p) => `${esc(planName(p, lang))} ${tl(p.monthly * (1 + p.vat), lang)} TL`).join(' · ');
-  return `<p class="note center">${list ? `${T('KDV dahil aylık', 'Monthly incl. VAT')}${lang === 'fr' ? '\u00a0' : ''}: ${list}. ` : ''}${T('Ödeme havale/EFT ile; kartla ödeme yakında (PayTR).', 'Payment by bank transfer; card payments coming soon.')}</p>`;
+  const taxed = pp.filter((p) => p.tax && !p.included);
+  const list = taxed.map((p) => `${esc(planName(p, lang))} ${usd(withTax(p), lang)}`).join(' · ');
+  const label = list ? T('%{0} {1} ile aylık', 'Monthly with {0}% {1}', percent(taxed[0], lang), esc(taxName(taxed[0], lang))) : '';
+  return `<p class="note center">${list ? `${label}${lang === 'fr' ? '\u00a0' : ''}: ${list}. ` : ''}${T('Vergi oranı, fatura bilgilerinizdeki ülkeye göre belirlenir.', 'The tax rate follows the country in your billing details.')} ${T('Ödeme havale/EFT ile; kartla ödeme yakında (PayTR).', 'Payment by bank transfer; card payments coming soon.')}</p>`;
 }
 
 export function compareTable(plans, lang) {
@@ -258,9 +299,9 @@ export function teaser(plans, lang) {
   const T = L(lang);
   return `<div class="grid g4 plans-mini">${plans.map((p) => {
     const price = p.monthly != null
-      ? `<p class="price">${p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : ''}<span data-count="${p.monthly}">${tl(p.monthly, lang)}</span> <small>TL</small></p>`
+      ? `<p class="price">${p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : ''}${usdHtml(p.monthly, lang, true)}</p>`
       : `<p class="price">${T('Teklifle', 'On request')}</p>`;
-    return `<div class="card rv${p.key === POPULAR ? ' pop' : ''}">${p.key === POPULAR ? `<span class="pop-tag">${T('Önerilen', 'Recommended')}</span>` : ''}<h3>${esc(planName(p, lang))}</h3>${price}<p class="per">${T('+ KDV / ay', '+ VAT / month')}</p><p>${esc(planDesc(p, lang))}</p></div>`;
+    return `<div class="card rv${p.key === POPULAR ? ' pop' : ''}">${p.key === POPULAR ? `<span class="pop-tag">${T('Önerilen', 'Recommended')}</span>` : ''}<h3>${esc(planName(p, lang))}</h3>${price}<p class="per">${perMonth(p, lang)}</p><p>${esc(planDesc(p, lang))}</p></div>`;
   }).join('')}</div>`;
 }
 
@@ -275,15 +316,15 @@ export function softwareLd(plans, lang) {
     description: L(lang)('Resmi WhatsApp Business Cloud API üzerinde ekip gelen kutusu, izinli kampanyalar, yapay zekâ ajanları, otomasyonlar, analitik ve API.',
       'Team inbox, consent-aware campaigns, AI agents, automations, analytics and an API on the official WhatsApp Business Cloud API.'),
     publisher: { '@id': `${SITE}/#org` },
-    ...(pp.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'TRY', lowPrice: Math.min(...pp.map((p) => p.monthly)), highPrice: Math.max(...priced(plans).map((p) => p.monthly), Math.min(...pp.map((p) => p.monthly))), offerCount: plans.length, url: pricingUrl(lang) } } : {}),
+    ...(pp.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: Math.min(...pp.map((p) => p.monthly)), highPrice: Math.max(...priced(plans).map((p) => p.monthly), Math.min(...pp.map((p) => p.monthly))), offerCount: plans.length, url: pricingUrl(lang) } } : {}),
   };
 }
 export function productsLd(plans, lang) {
   return plans.filter((p) => p.monthly).map((p) => ({
     '@type': 'Product', name: `Messora ${planName(p, lang)}`, description: planDesc(p, lang), image: pricingImage(lang), brand: { '@type': 'Brand', name: 'Messora' },
     offers: {
-      '@type': 'Offer', url: pricingUrl(lang), priceCurrency: 'TRY', price: p.monthly, availability: 'https://schema.org/InStock',
-      priceSpecification: { '@type': 'UnitPriceSpecification', price: p.monthly, priceCurrency: 'TRY', unitCode: 'MON', valueAddedTaxIncluded: false, ...(p.custom ? { minPrice: p.monthly } : {}) },
+      '@type': 'Offer', url: pricingUrl(lang), priceCurrency: 'USD', price: p.monthly, availability: 'https://schema.org/InStock',
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: p.monthly, priceCurrency: 'USD', unitCode: 'MON', valueAddedTaxIncluded: p.included, ...(p.custom ? { minPrice: p.monthly } : {}) },
     },
   }));
 }
@@ -297,7 +338,7 @@ export const LD_RE = /<script type="application\/ld\+json" data-plans-ld="(home|
 /** Re-renders every plan block in a built page for new plan data. */
 export function rerender(html, oldPlans, newPlans, contactHref) {
   let out = html.replace(SLOT_RE, (_m, name, lang) => {
-    const f = { cards: () => pricingCards(newPlans, lang, contactHref(lang)), vat: () => vatNote(newPlans, lang), table: () => compareTable(newPlans, lang), teaser: () => teaser(newPlans, lang) }[name];
+    const f = { cards: () => pricingCards(newPlans, lang, contactHref(lang)), tax: () => taxNote(newPlans, lang), table: () => compareTable(newPlans, lang), teaser: () => teaser(newPlans, lang) }[name];
     return f ? slot(`${name}:${lang}`, f()) : _m;
   });
   out = out.replace(LD_RE, (_m, kind, lang) => `<script type="application/ld+json" data-plans-ld="${kind}:${lang}">${plansLdJson(newPlans, kind, lang)}</script>`);

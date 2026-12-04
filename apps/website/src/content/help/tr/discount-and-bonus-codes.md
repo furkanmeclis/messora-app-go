@@ -12,7 +12,7 @@ howto:
     - "Planlar bölümünde ödeme dönemini ve kişi aralığını seçin."
     - "Kodu İndirim kodu alanına yazıp Uygula'ya tıklayın."
     - "Her plandaki indirimli fiyatı kontrol edip Seç'e basın."
-    - "Proformayı ödeyin: indirim KDV'den önce ayrı bir satır olarak görünür."
+    - "Proformayı ödeyin: indirim vergiden önce ayrı bir satır olarak görünür."
 faq:
   - q: "İki indirim kodunu birlikte kullanabilir miyim?"
     a: "Hayır. Aynı anda tek bir indirim geçerli olur. Bonus kodlar (AI kredisi, mesaj bakiyesi, deneme süresi, süreli özellik) bir indirimin yanında da kullanılabilir."
@@ -34,7 +34,7 @@ Kodlarda büyük-küçük harf fark etmez: `BAHAR25` ile `bahar25` aynı koddur.
 1. **Ayarlar** → **Faturalama** sayfasını açın.
 2. **Planlar** bölümünde ödeme dönemini (**Aylık** ya da **Yıllık**) ve planınızda varsa kişi aralığını seçin.
 3. Kodu **İndirim kodu** alanına yazıp **Uygula**'ya tıklayın. Her plan indirimli fiyatını gösterir; kodun geçerli olmadığı plan bunu belirtir.
-4. İstediğiniz planda **Seç**'e tıklayın. Proformada indirim ayrı bir satırdır; KDV indirimli tutar üzerinden hesaplanır.
+4. İstediğiniz planda **Seç**'e tıklayın. Proformada indirim ayrı bir satırdır; vergi indirimli tutar üzerinden hesaplanır.
 5. Proformayı kartla ya da havaleyle ödeyin. Kart ödemesi ve fatura indirimli tutar üzerindendir.
 
 Bir indirim kodu bazı planlarla, aylık ya da yıllık dönemle, ilk satın almayla, en düşük tutarla veya tarihlerle sınırlı olabilir. Kod geçerli değilse panel nedenini söyler.
@@ -61,5 +61,5 @@ Kazandığınız şey hemen eklenir:
 
 - Kodları yalnızca çalışma alanının ayarlarını değiştirebilen kişiler kullanabilir.
 - Messora aksini belirtmedikçe bir kod çalışma alanı başına bir kez kullanılır; her kodun kendi toplam sınırı ve tarihleri vardır.
-- İndirim bir dönemi tamamen ücretsiz yapmaz; ödenecek en az 1 TL (KDV hariç) kalır.
+- İndirim bir dönemi tamamen ücretsiz yapmaz; ödenecek en az 1 ABD doları kalır.
 - Bir ödeme iade edilirse indirim kendiliğinden geri verilmez; Messora desteğine yazın.

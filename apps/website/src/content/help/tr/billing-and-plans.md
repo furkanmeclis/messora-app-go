@@ -4,7 +4,7 @@ seoTitle: "Faturalama, planlar ve ödeme | Messora"
 description: "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
 category: "account"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-04
 howto:
   name: "Messora aboneliğini kartla ödeme"
   steps:
@@ -46,11 +46,11 @@ Bir plan kişi sayısı aralıklarıyla satılabilir; aralık yükseldikçe plan
 
 ## Plan seçme ve değiştirme
 
-1. Faturalama sayfasında **Fatura bilgileri** bölümünü doldurun: firma (ticari unvan, vergi dairesi, VKN) ya da şahıs (ad soyad, TCKN), adres ve fatura e-postası. İlk proformadan önce zorunludur.
+1. Faturalama sayfasında **Fatura bilgileri** bölümünü doldurun: firma ya da şahıs, ülke, adres ve fatura e-postası. Türkiye'de firmalar vergi dairesi ile VKN'yi, şahıslar TCKN'yi de girer; diğer ülkelerde vergi numarası isteğe bağlıdır. İlk proformadan önce zorunludur.
 2. **Planlar** bölümünden planı ve dönemi (**Aylık** ya da **Yıllık**) seçip **Seç**'e basın.
 3. Bir proforma oluşturulur; ödendiğinde plan geçerli olur.
 
-Üst plana geçiş, kalan süreye göre hesaplanan proforma ödendiğinde hemen geçerli olur. Alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır; planlanan değişikliği **Mevcut planda kal** ile geri alabilirsiniz. Fiyatlar KDV hariç gösterilir; proformada KDV dahil tutar yer alır.
+Üst plana geçiş, kalan süreye göre hesaplanan proforma ödendiğinde hemen geçerli olur. Alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır; planlanan değişikliği **Mevcut planda kal** ile geri alabilirsiniz. Fiyatlar ABD dolarıdır. Vergi, fatura bilgilerinizdeki ülkeye göre belirlenir: Faturalama sayfası verginin fiyata dahil mi olduğunu yoksa eklendiğini mi gösterir; proformada verginin adı, oranı ve tutarı ayrı bir satırdır.
 
 İndirim kodunuz varsa planı seçmeden önce planların üstündeki **İndirim kodu** alanına girin; bkz. [İndirim ve bonus kodları](/help/discount-and-bonus-codes). Başka bir Messora müşterisinin davetiyle mi geldiniz? Davetin ilk alım indirimi kendiliğinden uygulanır; bkz. [Davet programı](/help/referral-programme).
 
@@ -70,11 +70,15 @@ Proformada banka hesap bilgileri ve bir **Ödeme referansı** gösterilir. Ödem
 
 ## Proformalar ve faturalar
 
-- **Açık proformalar**: ödenmeyi bekleyen belgeler, son ödeme tarihi, KDV dahil toplam ve kalan tutar. Her proformanın PDF'ini indirebilirsiniz.
+- **Açık proformalar**: ödenmeyi bekleyen belgeler, son ödeme tarihi, vergi dahil toplam ve kalan tutar. Her proformanın PDF'ini indirebilirsiniz.
 - **Proformalar**: abonelik, plan yükseltme, AI kredi paketi ve mesaj bakiyesi proformalarının geçmişi.
 - **Faturalar**: ödeme alındığında faturanız burada **Düzenleniyor** olarak görünür; resmî fatura düzenlendiğinde fatura numarasıyla **Düzenlendi** olur ve **İndir** ile alabilirsiniz.
 
 Proformalar, hatırlatmalar ve ödeme bildirimleri fatura e-postasına ve çalışma alanının sahiplerine gönderilir.
+
+### Türk lirası belgeler
+
+Messora önceden Türk lirasıyla fiyatlandırıyordu. O dönemde düzenlenen proforma ve faturalar para birimini ve tutarını korur; açık bir TL proforması kartla ya da TL hesabına havaleyle yine TL olarak ödenir. Sonrasında düzenlenen her belge ABD dolarıdır. Bir havale yalnızca kendi para birimindeki proformaları öder. TL ödemelerden kalan alacak ayrı gösterilir; dolara çevrilmesi için destek talebi açın.
 
 ## AI kredisi
 
@@ -85,7 +89,7 @@ Her plan her ay belirli bir AI kredisi içerir; kredi Messora'nın anahtarlarıy
 Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messora planına dahil değildir.
 
 - **Kendi Meta uygulamanızla bağlıysanız** Meta size doğrudan fatura eder; Messora'da mesaj bakiyesi gerekmez.
-- **Messora'nın Tech Provider bağlantısını kullanıyorsanız** Meta ücretleri **Mesaj bakiyesi**'nden düşülür. Bakiyeyi **Mesaj bakiyesi yükle** ile proforma oluşturup yüklersiniz. Bakiye biterse şablon mesajları ve kampanyalar duraklar; 24 saatlik müşteri hizmeti penceresindeki ücretsiz yanıtlar çalışmaya devam eder.
+- **Messora'nın Tech Provider bağlantısını kullanıyorsanız** Meta ücretleri **Mesaj bakiyesi**'nden düşülür. Bakiyeyi **Mesaj bakiyesi yükle** ile ABD doları bir proforma oluşturup yüklersiniz; bakiyeye vergisiz tutar eklenir. Bakiye biterse şablon mesajları ve kampanyalar duraklar; 24 saatlik müşteri hizmeti penceresindeki ücretsiz yanıtlar çalışmaya devam eder.
 
 Ücret kategorileri için [WhatsApp fiyatlandırma rehberi](/blog/whatsapp-pricing-2026-guide) yazımıza ve [Fiyatlandırma](/pricing) sayfasına bakabilirsiniz.
 

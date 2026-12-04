@@ -150,11 +150,12 @@ Plans, prices and limits come from the app: `GET https://app.messora.tech/api/v1
 
 - **Build:** `src/lib/plans.ts` fetches the API (6 s timeout) and checks the shape
   (`server/plans-core.mjs` → `normalize`). If the API is unreachable or the shape is
-  unexpected, it uses `src/data/plans-fallback.json` (same shape as the API). The data
+  unexpected, it uses `src/data/plans-fallback.json` (same shape as the API). Prices must be
+  US dollars (`currency: USD`); anything else is refused. The data
   the build used is written to `dist/plans-snapshot.json`.
-- **Pages:** the pricing cards, the comparison table, the VAT note, the home teaser, the
+- **Pages:** the pricing cards, the comparison table, the tax note, the home teaser, the
   `SoftwareApplication`/`Product`/`Offer` JSON-LD and the price phrases in copy (meta
-  description, "starts at …", yearly discount, FAQ VAT example, ad landing pages) are all
+  description, "starts at …", yearly discount, FAQ tax example, ad landing pages) are all
   rendered by `plans-core.mjs`, so prices are in the HTML.
 - **Server:** `server/plans-live.mjs` fetches the API in the background (5 minutes,
   stale-while-revalidate, `If-None-Match`; one-minute retry after an error). When the live

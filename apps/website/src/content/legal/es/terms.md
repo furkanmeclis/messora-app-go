@@ -2,7 +2,7 @@
 title: "Condiciones del servicio"
 description: "Condiciones de uso del software Messora para la WhatsApp Business API: cuenta, prueba, precios, políticas de Meta, datos, responsabilidad y resolución."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 Estas Condiciones del servicio y Contrato de servicios (el «**Contrato**») establecen los derechos y obligaciones relativos al uso del servicio de software {{marka}}. El Contrato se perfecciona cuando usted lo acepta al crear una cuenta, compra un plan de pago o empieza a utilizar el Servicio. Si acepta el Contrato en nombre de una empresa u organización, declara que está facultado para obligarla.
@@ -105,7 +105,7 @@ El Servicio no puede utilizarse para los siguientes fines:
 
 ## 8. Precios, pago y facturación
 
-8.1. Los precios de los Planes se muestran en la página [Precios](/es/pricing) en liras turcas y sin IVA (KDV); en la factura se añade el IVA al tipo vigente. Los precios del Plan Enterprise se determinan mediante oferta y contrato escrito.
+8.1. Los precios de los Planes se muestran en la página [Precios](/es/pricing) en dólares estadounidenses; la misma página indica si los impuestos están incluidos. El impuesto aplicable y su tipo se muestran por separado en el resumen del pedido y en la factura. Los precios del Plan Enterprise se determinan mediante oferta y contrato escrito.
 
 8.2. Los Planes se venden por adelantado por periodos mensuales o anuales. En el pago anual se aplica el descuento indicado en la página [Precios](/es/pricing).
 

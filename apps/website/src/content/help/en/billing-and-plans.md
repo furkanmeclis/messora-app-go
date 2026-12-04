@@ -4,7 +4,7 @@ seoTitle: "Billing, plans and payment | Messora"
 description: "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, AI credits and Meta fees."
 category: "account"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-04
 howto:
   name: "How to pay for a Messora subscription by card"
   steps:
@@ -46,11 +46,11 @@ A plan can be sold in contact ranges; a higher range adds an amount to the plan'
 
 ## Choosing and changing a plan
 
-1. On the Billing page, fill in **Invoice details**: company (company title, tax office, VKN) or individual (full name, TCKN), address and billing e-mail. This is required before the first proforma.
+1. On the Billing page, fill in **Invoice details**: company or individual, country, address and billing e-mail. In Türkiye a company also enters its tax office and VKN and an individual the TCKN; elsewhere the tax or VAT number is optional. This is required before the first proforma.
 2. In **Plans**, pick the plan and the cycle (**Monthly** or **Yearly**) and click **Choose**.
 3. A proforma is created; the plan applies when it is paid.
 
-A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. Prices are shown VAT excluded; the proforma shows the amount with VAT.
+A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. Prices are in US dollars. The tax follows the country in your invoice details: the Billing page shows whether it is included in the price or added to it, and the proforma shows its name, rate and amount on a line of its own.
 
 If you have a discount code, enter it in **Discount code** above the plans before you choose; see [Discount and bonus codes](/en/help/discount-and-bonus-codes). Invited by another Messora customer? The invitation's first-purchase discount applies on its own; see [Referral programme](/en/help/referral-programme).
 
@@ -70,11 +70,15 @@ The proforma shows the bank account details and a **Payment reference**. Write t
 
 ## Proformas and invoices
 
-- **Open proformas**: documents waiting for payment, with due date, total incl. VAT and what is left to pay. You can download each proforma's PDF.
+- **Open proformas**: documents waiting for payment, with due date, total including tax and what is left to pay. You can download each proforma's PDF.
 - **Proformas**: the history of subscription, plan upgrade, AI credit pack and message balance proformas.
 - **Invoices**: once a payment is received your invoice appears here as **Being issued**; when the official invoice is issued it shows **Issued** with its number and you can get it with **Download**.
 
 Proformas, reminders and payment notices go to the billing e-mail and to the workspace's owners.
+
+### Documents in Turkish lira
+
+Messora used to charge in Turkish lira. Proformas and invoices issued then keep their currency and amounts, and an open lira proforma is paid in lira, by card or by transfer to the lira account. Everything issued since is in US dollars. A transfer pays only proformas in its own currency. Credit from lira payments is shown separately; to have it converted to dollars, open a support ticket.
 
 ## AI credits
 
@@ -85,7 +89,7 @@ Every plan includes a monthly amount of AI credits, spent on AI requests made wi
 Meta charges per message for WhatsApp, and these fees are not part of the Messora plan.
 
 - **If you connect with your own Meta app**, Meta bills you directly; no message balance is needed in Messora.
-- **If you use Messora's Tech Provider connection**, Meta's fees are taken from your **Message balance**. You top it up with **Top up the message balance**, which creates a proforma. When the balance runs out, template messages and campaigns pause; free replies inside the 24-hour customer service window keep working.
+- **If you use Messora's Tech Provider connection**, Meta's fees are taken from your **Message balance**. You top it up with **Top up the message balance**, which creates a proforma in US dollars; the amount before tax is added to the balance. When the balance runs out, template messages and campaigns pause; free replies inside the 24-hour customer service window keep working.
 
 For the fee categories, see our [WhatsApp pricing guide](/en/blog/whatsapp-pricing-2026-guide) and the [Pricing](/en/pricing) page.
 

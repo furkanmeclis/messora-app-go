@@ -2,7 +2,7 @@
 title: "Termini di servizio"
 description: "Condizioni d’uso del servizio software Messora per la WhatsApp Business API: account, prova gratuita, prezzi, regole Meta, dati, responsabilità e cessazione."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 I presenti Termini di servizio e Contratto di servizio (il “**Contratto**”) disciplinano i diritti e gli obblighi relativi all’utilizzo del servizio software {{marka}}. Il Contratto si conclude quando lo accetta durante la creazione di un account, acquista un piano a pagamento o inizia a utilizzare il Servizio. Se accetta il Contratto per conto di una società o di un’organizzazione, dichiara di essere autorizzato a vincolare tale società.
@@ -105,7 +105,7 @@ Il Servizio non può essere utilizzato per le seguenti finalità:
 
 ## 8. Prezzi, pagamento e fatturazione
 
-8.1. I prezzi dei Piani sono indicati nella pagina [Prezzi](/it/pricing) in lire turche e al netto dell’IVA (KDV); l’IVA all’aliquota applicabile è aggiunta in fattura. I prezzi del Piano Enterprise sono determinati mediante preventivo e accordo scritto.
+8.1. I prezzi dei Piani sono indicati nella pagina [Prezzi](/it/pricing) in dollari statunitensi; la stessa pagina precisa se le imposte sono incluse. L’imposta applicabile e la relativa aliquota sono indicate separatamente nel riepilogo dell’ordine e in fattura. I prezzi del Piano Enterprise sono determinati mediante preventivo e accordo scritto.
 
 8.2. I Piani sono venduti con pagamento anticipato per periodi mensili o annuali. Per il pagamento annuale si applica lo sconto indicato nella pagina [Prezzi](/it/pricing).
 
