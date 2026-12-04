@@ -161,9 +161,12 @@ export function continueList(before: string, after: string): Edit | null {
     if (after.length !== before.length + 1) return null;
     let at = 0;
     while (at < before.length && before[at] === after[at]) at++;
-    // Enter next to an existing line break changes the text at its end.
     if (after[at] !== '\n') return null;
     if (before.slice(at) !== after.slice(at + 1)) return null;
+    // At the end of a line inside the text the new break looks as if it came
+    // after the old one: go back to the end of that line.
+    const single = before[at - 1] === '\n' && before[at - 2] !== '\n';
+    if (single && at < before.length) at--;
     const start = before.lastIndexOf('\n', at - 1) + 1;
     const line = before.slice(start, at);
     const m = ITEM.exec(line);

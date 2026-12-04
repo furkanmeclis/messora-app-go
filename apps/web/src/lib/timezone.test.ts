@@ -42,9 +42,6 @@ test('the label names the zone and its offset at that time', () => {
         zoneLabel(summer, 'America/New_York'),
         'America/New_York (UTC-04:00)',
     );
-    assert.equal(
-        zoneLabel(winter, 'Asia/Kolkata'),
-        'Asia/Kolkata (UTC+05:30)',
-    );
+    assert.equal(zoneLabel(winter, 'Asia/Kolkata'), 'Asia/Kolkata (UTC+05:30)');
     assert.equal(zoneLabel(winter, 'Not/AZone'), 'Not/AZone');
 });

@@ -399,9 +399,6 @@ error boundary (which now shows the kit's error state).
 
 **Deferred:**
 
-- Dates and times stay typed fields or React Native steppers (campaign
-  schedule, offer period): the universal Expo UI set has no date picker,
-  and a native one means per-platform `swift-ui`/`jetpack-compose` code.
 - Campaign and offer search work on the loaded list (no API parameter).
 - Native `Form`s have no pull to refresh: contact, campaign and template
   details rely on live updates or a header refresh (channels).
