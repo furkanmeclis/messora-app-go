@@ -33,9 +33,11 @@ import (
 //   - reference: the reference matches but the amount differs (a partial
 //     payment, or an overpayment kept as account credit);
 //   - amount: no reference, and exactly one open proforma of all companies
-//     owes this amount; several candidates are listed for a manual choice.
+//     owes this amount in this currency; several candidates are listed for a manual choice.
 //
-// Nothing is applied until the admin confirms (Match).
+// Nothing is applied until the admin confirms (Match). A transfer pays only
+// proformas of its own currency: lira for a dollar proforma is kept as the
+// company's lira credit, which an admin converts at a rate they enter.
 
 // Transfer is a recorded transfer.
 type Transfer struct {
@@ -47,6 +49,8 @@ type Transfer struct {
 // TransferInput is a transfer to record.
 type TransferInput struct {
 	AmountKurus int64
+	// Currency of the account it arrived in ("" = TRY).
+	Currency    string
 	ReceivedOn  time.Time
 	SenderName  string
 	SenderIBAN  string
@@ -58,7 +62,7 @@ type TransferInput struct {
 }
 
 // suggest finds the proforma a transfer most likely pays.
-func suggest(ctx context.Context, q *db.Queries, amount int64, ref *string) (*uuid.UUID, *string, error) {
+func suggest(ctx context.Context, q *db.Queries, amount int64, currency string, ref *string) (*uuid.UUID, *string, error) {
 	kind := func(s string) *string { return &s }
 	if ref != nil {
 		f, err := q.GetProformaByReference(ctx, *ref)
@@ -68,12 +72,12 @@ func suggest(ctx context.Context, q *db.Queries, amount int64, ref *string) (*uu
 		if err != nil {
 			return nil, nil, err
 		}
-		if (f.Status == "open" || f.Status == "partially_paid") && f.TotalKurus-f.PaidKurus == amount {
+		if (f.Status == "open" || f.Status == "partially_paid") && f.Currency == currency && f.TotalKurus-f.PaidKurus == amount {
 			return &f.ID, kind("reference_amount"), nil
 		}
 		return &f.ID, kind("reference"), nil
 	}
-	rows, err := q.OpenProformasByAmount(ctx, amount)
+	rows, err := q.OpenProformasByAmount(ctx, db.OpenProformasByAmountParams{Currency: currency, Amount: amount})
 	if err != nil || len(rows) != 1 {
 		return nil, nil, err
 	}
@@ -83,6 +87,12 @@ func suggest(ctx context.Context, q *db.Queries, amount int64, ref *string) (*uu
 func (s *Service) recordTransfer(ctx context.Context, q *db.Queries, admin *principal.Principal, in TransferInput) (db.BankTransfer, bool, error) {
 	if in.AmountKurus <= 0 {
 		return db.BankTransfer{}, false, apperr.Validation("amount", "Only incoming transfers (an amount above 0) are recorded.")
+	}
+	if in.Currency == "" {
+		in.Currency = TRY
+	}
+	if in.Currency != TRY && in.Currency != USD {
+		return db.BankTransfer{}, false, apperr.Validation("currency", "Choose USD or TRY.")
 	}
 	var ref *string
 	if strings.TrimSpace(in.Reference) != "" {
@@ -101,7 +111,7 @@ func (s *Service) recordTransfer(ctx context.Context, q *db.Queries, admin *prin
 		}
 		iban = &v
 	}
-	sp, kind, err := suggest(ctx, q, in.AmountKurus, ref)
+	sp, kind, err := suggest(ctx, q, in.AmountKurus, in.Currency, ref)
 	if err != nil {
 		return db.BankTransfer{}, false, err
 	}
@@ -109,7 +119,7 @@ func (s *Service) recordTransfer(ctx context.Context, q *db.Queries, admin *prin
 	if src == "" {
 		src = "manual"
 	}
-	row, err := q.InsertBankTransfer(ctx, db.InsertBankTransferParams{AmountKurus: in.AmountKurus, ReceivedOn: dateOnly(in.ReceivedOn),
+	row, err := q.InsertBankTransfer(ctx, db.InsertBankTransferParams{AmountKurus: in.AmountKurus, Currency: in.Currency, ReceivedOn: dateOnly(in.ReceivedOn),
 		SenderName: truncate(strings.TrimSpace(in.SenderName), 200), SenderIban: iban, Description: truncate(strings.TrimSpace(in.Description), 1000),
 		Reference: ref, Source: src, Fingerprint: in.Fingerprint, SuggestedProformaID: sp, Suggestion: kind, Note: truncate(strings.TrimSpace(in.Note), 500),
 		CreatedBy: actorID(admin)})
@@ -120,7 +130,7 @@ func (s *Service) recordTransfer(ctx context.Context, q *db.Queries, admin *prin
 		return db.BankTransfer{}, false, err
 	}
 	err = audit.Record(ctx, q, audit.Entry{Action: "platform.billing_transfer_record", EntityType: "bank_transfer", EntityID: &row.ID,
-		Changes: map[string]any{"amount": FormatKurus(row.AmountKurus), "received_on": in.ReceivedOn.Format(time.DateOnly), "reference": ref,
+		Changes: map[string]any{"amount": FormatKurus(row.AmountKurus), "currency": row.Currency, "received_on": in.ReceivedOn.Format(time.DateOnly), "reference": ref,
 			"source": src, "suggestion": kind}})
 	return row, true, err
 }
@@ -175,6 +185,10 @@ func (s *Service) Match(ctx context.Context, admin *principal.Principal, transfe
 			if err != nil {
 				return err
 			}
+			if p.Currency != t.Currency {
+				return apperr.Conflict("CURRENCY_MISMATCH", fmt.Sprintf("The transfer is in %s and proforma %s in %s. Match it to the company: it is kept as %s credit, which can be converted under the company's billing.",
+					t.Currency, p.Number, p.Currency, t.Currency))
+			}
 			f, company = &p, p.TenantID
 		case tenantID != nil:
 			if _, err := q.GetTenant(ctx, *tenantID); errors.Is(err, pgx.ErrNoRows) {
@@ -220,14 +234,14 @@ func (s *Service) Match(ctx context.Context, admin *principal.Principal, transfe
 			if f != nil {
 				reason, noteText = "overpayment", "Overpayment of "+f.Number
 			}
-			if err := s.addCredit(ctx, q, &sub, left, reason, &t.ID, proformaID, noteText, by); err != nil {
+			if err := s.addCredit(ctx, q, &sub, left, t.Currency, reason, &t.ID, proformaID, noteText, by); err != nil {
 				return err
 			}
 			if err := s.applyCredit(ctx, q, &sub, fx); err != nil {
 				return err
 			}
 		}
-		ch := map[string]any{"transfer": t.ID, "amount": FormatKurus(t.AmountKurus), "method": method, "kept_as_credit": FormatKurus(left)}
+		ch := map[string]any{"transfer": t.ID, "amount": FormatKurus(t.AmountKurus), "currency": t.Currency, "method": method, "kept_as_credit": FormatKurus(left)}
 		if f != nil {
 			ch["proforma"] = f.Number
 		}
@@ -287,6 +301,7 @@ var csvColumns = map[string]string{
 // parseCSVAmount reads 1234.56, 1,234.56, 1.234,56 or 1234,56.
 func parseCSVAmount(s string) (int64, error) {
 	s = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(strings.ReplaceAll(s, "TL", "")), "TRY"))
+	s = strings.TrimSpace(strings.TrimPrefix(strings.TrimSuffix(s, "USD"), "$"))
 	s = strings.ReplaceAll(strings.ReplaceAll(s, " ", ""), " ", "")
 	dot, comma := strings.LastIndexByte(s, '.'), strings.LastIndexByte(s, ',')
 	switch {
@@ -318,8 +333,8 @@ func parseCSVDate(s string) (time.Time, error) {
 // ImportCSV records the incoming lines of a bank statement (docs/BILLING.md
 // "Statement CSV"). Each line is imported once: its fingerprint covers
 // date, amount, sender, description and how many identical lines came
-// before it in the file.
-func (s *Service) ImportCSV(ctx context.Context, admin *principal.Principal, body io.Reader) (ImportResult, error) {
+// before it in the file. currency is the account's.
+func (s *Service) ImportCSV(ctx context.Context, admin *principal.Principal, currency string, body io.Reader) (ImportResult, error) {
 	raw, err := io.ReadAll(io.LimitReader(body, 2<<20))
 	if err != nil {
 		return ImportResult{}, err
@@ -387,10 +402,13 @@ func (s *Service) ImportCSV(ctx context.Context, admin *principal.Principal, bod
 				continue // outgoing or empty lines are not payments
 			}
 			key := strings.Join([]string{day.Format(time.DateOnly), FormatKurus(amount), strings.ToLower(get("sender")), normalize(get("description"))}, "|")
+			if currency == USD {
+				key += "|" + USD // lira lines keep the fingerprints of before
+			}
 			seen[key]++
 			sum := sha256.Sum256(fmt.Appendf(nil, "%s#%d", key, seen[key]))
 			fp := hex.EncodeToString(sum[:])
-			row, created, err := s.recordTransfer(ctx, q, admin, TransferInput{AmountKurus: amount, ReceivedOn: day, SenderName: get("sender"),
+			row, created, err := s.recordTransfer(ctx, q, admin, TransferInput{AmountKurus: amount, Currency: currency, ReceivedOn: day, SenderName: get("sender"),
 				SenderIBAN: get("sender_iban"), Description: get("description"), Source: "csv", Fingerprint: &fp})
 			if e, ok := apperr.As(err); ok && e.Status == 422 {
 				res.Errors = append(res.Errors, LineError{Line: line, Message: e.Message})

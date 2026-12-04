@@ -11,18 +11,21 @@ import (
 // quota"): a plan may be sold in contact ranges, each with its own price
 // on top of the plan's. The company's chosen tier (subscriptions.
 // contact_tier; the first tier when none is chosen) sets the plan's
-// Contacts limit. Prices are billing's (decimal TL strings, VAT excluded).
+// Contacts limit. Prices are billing's (US dollars as decimal strings). The
+// stored JSON may still hold the lira prices of before (monthly_price,
+// yearly_price); nothing reads them, and a tier without monthly_usd has no
+// price.
 
 // ContactTier is one range of a plan (plans.contact_tiers).
 type ContactTier struct {
 	Key string `json:"key"`
 	// MaxContacts is the range's upper end; 0 = no limit (last tier only).
 	MaxContacts int64 `json:"max_contacts"`
-	// MonthlyPrice is added to the plan's monthly price ("0.00" for the
-	// tier the plan includes).
-	MonthlyPrice string `json:"monthly_price"`
-	// YearlyPrice is added to the yearly price; nil = ten monthly prices.
-	YearlyPrice *string `json:"yearly_price"`
+	// MonthlyUSD is added to the plan's monthly price ("0.00" for the tier
+	// the plan includes).
+	MonthlyUSD string `json:"monthly_usd"`
+	// YearlyUSD is added to the yearly price; nil = ten monthly prices.
+	YearlyUSD *string `json:"yearly_usd"`
 }
 
 // MaxContactTiers bounds a plan's tiers.
@@ -69,8 +72,8 @@ func ValidateContactTiers(tiers []ContactTier, validPrice func(string) bool) err
 		}
 		last = t.MaxContacts
 		if validPrice != nil {
-			if !validPrice(t.MonthlyPrice) || (t.YearlyPrice != nil && !validPrice(*t.YearlyPrice)) {
-				return fmt.Errorf("%w: tier %s needs a price (e.g. 0 or 490.00)", ErrTiers, t.Key)
+			if !validPrice(t.MonthlyUSD) || (t.YearlyUSD != nil && !validPrice(*t.YearlyUSD)) {
+				return fmt.Errorf("%w: tier %s needs a price (e.g. 0 or 12.00)", ErrTiers, t.Key)
 			}
 		}
 	}

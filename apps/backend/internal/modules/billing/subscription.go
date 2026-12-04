@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
@@ -51,37 +50,23 @@ func AddCycle(t time.Time, cycle string) time.Time {
 	return addMonths(t, 1)
 }
 
-// numericKurus converts a numeric(12,2) list price into kuruş.
-func numericKurus(n pgtype.Numeric) (int64, bool) {
-	if !n.Valid {
-		return 0, false
-	}
-	v, err := n.Value()
-	if err != nil || v == nil {
-		return 0, false
-	}
-	k, err := ParseKurus(fmt.Sprint(v))
-	return k, err == nil
-}
-
-// PlanPrice is a plan's price for one period of cycle, VAT excluded: the
-// yearly list price, else ten monthly prices (12 months for 10); custom
-// (the company's own price) wins.
+// PlanPrice is a plan's price for one period of cycle in cents: the yearly
+// list price, else ten monthly prices (12 months for 10); custom (the
+// company's own price) wins. A plan without a dollar price is not sold.
 func PlanPrice(p db.Plan, cycle string, custom *int64) (int64, bool) {
 	if custom != nil {
 		return *custom, true
 	}
-	monthly, ok := numericKurus(p.PriceMonthly)
-	if cycle == CycleYearly {
-		if y, ok := numericKurus(p.PriceYearly); ok {
-			return y, true
-		}
-		if !ok {
-			return 0, false
-		}
-		return monthly * 10, true
+	if cycle == CycleYearly && p.PriceYearlyCents != nil {
+		return *p.PriceYearlyCents, true
 	}
-	return monthly, ok
+	if p.PriceMonthlyCents == nil {
+		return 0, false
+	}
+	if cycle == CycleYearly {
+		return *p.PriceMonthlyCents * 10, true
+	}
+	return *p.PriceMonthlyCents, true
 }
 
 // monthlyValue is the monthly recurring value of a period price.
@@ -129,9 +114,9 @@ func (s *Service) Ensure(ctx context.Context) (db.Subscription, error) {
 
 func subParams(sub db.Subscription) db.UpdateSubscriptionParams {
 	return db.UpdateSubscriptionParams{BillingCycle: sub.BillingCycle, PeriodStart: sub.PeriodStart, PeriodEnd: sub.PeriodEnd,
-		PendingPlanKey: sub.PendingPlanKey, PendingCycle: sub.PendingCycle, CustomPriceKurus: sub.CustomPriceKurus,
+		PendingPlanKey: sub.PendingPlanKey, PendingCycle: sub.PendingCycle, CustomPriceKurus: sub.CustomPriceKurus, CustomPriceCents: sub.CustomPriceCents,
 		GraceEndsAt: sub.GraceEndsAt, ReadOnlySince: sub.ReadOnlySince, StatusReason: sub.StatusReason,
-		AccountCreditKurus: sub.AccountCreditKurus, ContactTier: sub.ContactTier, PendingContactTier: sub.PendingContactTier,
+		AccountCreditKurus: sub.AccountCreditKurus, AccountCreditCents: sub.AccountCreditCents, ContactTier: sub.ContactTier, PendingContactTier: sub.PendingContactTier,
 		AutoRenew: sub.AutoRenew}
 }
 
@@ -305,7 +290,7 @@ func (s *Service) ChangePlanWithCode(ctx context.Context, actor *principal.Princ
 		}
 		curPrice := int64(0)
 		if cur != nil {
-			cp, ct, _ := TermsPrice(*cur, curTier, sub.BillingCycle, sub.CustomPriceKurus)
+			cp, ct, _ := TermsPrice(*cur, curTier, sub.BillingCycle, sub.CustomPriceCents)
 			curPrice = cp + ct
 		}
 		samePlan := cur != nil && cur.Key == want.Key
@@ -468,7 +453,7 @@ func (s *Service) renewalTerms(ctx context.Context, q *db.Queries, sub db.Subscr
 	if err != nil {
 		return terms{cycle: cycle}, err
 	}
-	custom := sub.CustomPriceKurus
+	custom := sub.CustomPriceCents
 	if sub.PendingPlanKey != nil && (t.PlanKey == nil || *sub.PendingPlanKey != *t.PlanKey) {
 		custom = nil // a company price belongs to its plan
 	}
@@ -538,9 +523,7 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 		sub.PendingPlanKey, sub.PendingCycle, sub.GraceEndsAt, sub.ReadOnlySince, sub.StatusReason = nil, nil, nil, nil, ""
 		sub.ContactTier, sub.PendingContactTier = f.ContactTier, nil
 		if f.PlanKey != nil && (t.PlanKey == nil || *t.PlanKey != *f.PlanKey) {
-			if sub.CustomPriceKurus != nil {
-				sub.CustomPriceKurus = nil
-			}
+			sub.CustomPriceKurus, sub.CustomPriceCents = nil, nil
 			if _, err := q.SetTenantPlanKey(ctx, db.SetTenantPlanKeyParams{ID: id, PlanKey: f.PlanKey}); err != nil {
 				return err
 			}
@@ -565,7 +548,7 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 			if _, err := q.SetTenantPlanKey(ctx, db.SetTenantPlanKeyParams{ID: id, PlanKey: f.PlanKey}); err != nil {
 				return err
 			}
-			sub.CustomPriceKurus, sub.PendingPlanKey = nil, nil
+			sub.CustomPriceKurus, sub.CustomPriceCents, sub.PendingPlanKey = nil, nil, nil
 			sub.ContactTier, sub.PendingContactTier = f.ContactTier, nil
 			if err := s.save(ctx, q, sub); err != nil {
 				return err
@@ -590,7 +573,7 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 		if f.MessageAmountKurus == nil {
 			return errors.New("billing: the top-up has no amount")
 		}
-		if err := s.topUp(ctx, q, *f.MessageAmountKurus*MicrosPerKurus, &f.ID, "Top-up "+f.Number, nil); err != nil {
+		if err := s.topUp(ctx, q, *f.MessageAmountKurus, f.Currency, &f.ID, "Top-up "+f.Number, nil); err != nil {
 			return err
 		}
 	}
@@ -600,7 +583,7 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 	if err := s.invoice(ctx, q, f); err != nil {
 		return err
 	}
-	ch := map[string]any{"proforma": f.Number, "kind": f.Kind, "total": FormatKurus(f.TotalKurus)}
+	ch := map[string]any{"proforma": f.Number, "kind": f.Kind, "total": FormatKurus(f.TotalKurus), "currency": f.Currency}
 	if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.proforma_paid", EntityType: "proforma", EntityID: &f.ID, Changes: ch}); err != nil {
 		return err
 	}
@@ -718,8 +701,10 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			priced := tm.priced
 			_, profileErr := q.GetBillingProfile(ctx)
 			switch {
-			case !Configured(seller):
-				s.o.Logger.WarnContext(ctx, "renewal not issued: set the seller and a bank account in the platform panel", "tenant_id", id)
+			case !s.configured(ctx, seller):
+				s.o.Logger.WarnContext(ctx, "renewal not issued: set the seller and a USD bank account or card payments in the platform panel", "tenant_id", id)
+			case !hasTax(pricing, now):
+				s.o.Logger.WarnContext(ctx, "renewal not issued: no tax rate is in effect", "tenant_id", id)
 			case !priced:
 				s.o.Logger.WarnContext(ctx, "renewal not issued: the plan has no price for this company", "tenant_id", id)
 			case profileErr != nil:

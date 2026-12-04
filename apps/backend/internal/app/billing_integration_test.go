@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -58,7 +57,8 @@ func (h *harness) setupSeller() {
 	r := h.adminDo(call{method: "PUT", path: "/billing/settings", body: map[string]any{"seller": map[string]any{
 		"company_name": "Messora Teknoloji A.Ş.", "tax_office": "Beşiktaş", "tax_number": "9876543210", "address": "Levent, İstanbul",
 		"email": "fatura@messora.test", "phone": "", "website": "https://messora.tech", "invoice_note": "",
-		"bank_accounts": []any{map[string]any{"bank_name": "Örnek Bank", "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR33 0006 1005 1978 6457 8413 26"}}}}})
+		"bank_accounts": []any{map[string]any{"bank_name": "Örnek Bank", "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR33 0006 1005 1978 6457 8413 26"},
+			map[string]any{"bank_name": "Örnek Bank", "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR33 0006 1005 1978 6457 8413 26", "currency": "USD"}}}}})
 	h.expect(r, 200, "")
 }
 
@@ -171,14 +171,14 @@ func TestBillingSubscriptions(t *testing.T) {
 		if o["profile"] == nil || sub(o)["status"] != "trial" || sub(o)["read_only"] != false || len(sub(o)["code"].(string)) != 4 {
 			t.Fatalf("overview: %v", o)
 		}
-		// Prices with VAT apart: growth 2,990 TL monthly, yearly 10 months.
+		// Prices with the tax apart: growth $69 monthly, yearly 10 months.
 		var growth map[string]any
 		for _, p := range o["offer"].(map[string]any)["plans"].([]any) {
 			if p.(map[string]any)["key"] == "growth" {
 				growth = p.(map[string]any)
 			}
 		}
-		if growth["monthly"] != "2990.00" || growth["yearly"] != "29900.00" || growth["current"] != true {
+		if growth["monthly"] != "69.00" || growth["yearly"] != "690.00" || growth["current"] != true {
 			t.Fatalf("offer: %v", growth)
 		}
 	})
@@ -191,8 +191,8 @@ func TestBillingSubscriptions(t *testing.T) {
 		}
 		trialProforma = r.data()["proforma"].(map[string]any)
 		f := trialProforma
-		if f["kind"] != "subscription" || f["net"] != "2990.00" || f["vat"] != "598.00" || f["total"] != "3588.00" || f["vat_rate_percent"] != "20" ||
-			f["status"] != "open" || f["due"] != "3588.00" {
+		if f["kind"] != "subscription" || f["net"] != "69.00" || f["vat"] != "13.80" || f["total"] != "82.80" || f["vat_rate_percent"] != "20" || f["currency"] != "USD" || f["tax_name"] != "KDV" || f["prices_include_tax"] != false ||
+			f["status"] != "open" || f["due"] != "82.80" {
 			t.Fatalf("proforma: %v", f)
 		}
 		ref := f["reference"].(string)
@@ -214,7 +214,7 @@ func TestBillingSubscriptions(t *testing.T) {
 		// Choosing again replaces the unpaid proforma (one open plan proforma).
 		r = hb.do(call{method: "POST", path: "/api/v1/billing/plan-change", token: ownerB, body: map[string]any{"plan_key": "growth", "billing_cycle": "yearly"}})
 		hb.expect(r, 200, "")
-		if hb.proforma(ownerB, f["id"].(string))["status"] != "void" || r.data()["proforma"].(map[string]any)["total"] != "35880.00" {
+		if hb.proforma(ownerB, f["id"].(string))["status"] != "void" || r.data()["proforma"].(map[string]any)["total"] != "828.00" {
 			t.Fatalf("replace: %s", r.raw)
 		}
 		r = hb.do(call{method: "POST", path: "/api/v1/billing/plan-change", token: ownerB, body: map[string]any{"plan_key": "growth", "billing_cycle": "monthly"}})
@@ -257,7 +257,7 @@ func TestBillingSubscriptions(t *testing.T) {
 
 	t.Run("payment by reference brings it back to active at once", func(t *testing.T) {
 		f := trialProforma
-		tr := h.transfer("3588.00", "EFT "+strings.ToLower(f["reference_display"].(string))+" abonelik")
+		tr := h.transfer("82.80", "EFT "+strings.ToLower(f["reference_display"].(string))+" abonelik")
 		if tr["suggestion"] != "reference_amount" || tr["suggested_proforma"].(map[string]any)["id"] != f["id"] || tr["status"] != "unmatched" {
 			t.Fatalf("suggestion: %v", tr)
 		}
@@ -336,7 +336,7 @@ func TestBillingSubscriptions(t *testing.T) {
 				renewal = f.(map[string]any)
 			}
 		}
-		if renewal == nil || renewal["total"] != "3588.00" || renewal["due_at"] == nil {
+		if renewal == nil || renewal["total"] != "82.80" || renewal["due_at"] == nil {
 			t.Fatalf("renewal: %v", renewal)
 		}
 		ps, _ := time.Parse(time.RFC3339, renewal["period_start"].(string))
@@ -386,17 +386,17 @@ func TestBillingSubscriptions(t *testing.T) {
 	})
 
 	t.Run("a partial payment holds; the rest pays it; a lapsed period restarts", func(t *testing.T) {
-		tr := h.transfer("1000.00", "odeme "+renewal["reference"].(string))
+		tr := h.transfer("30.00", "odeme "+renewal["reference"].(string))
 		if tr["suggestion"] != "reference" {
 			t.Fatalf("partial suggestion: %v", tr)
 		}
 		h.match(tr["id"].(string), renewal["id"].(string))
 		f := hb.proforma(ownerB, renewal["id"].(string))
-		if f["status"] != "partially_paid" || f["paid"] != "1000.00" || f["due"] != "2588.00" || hb.subStatus() != "read_only" {
+		if f["status"] != "partially_paid" || f["paid"] != "30.00" || f["due"] != "52.80" || hb.subStatus() != "read_only" {
 			t.Fatalf("partial: %v %s", f, hb.subStatus())
 		}
 		// The rest, without a reference: one open proforma owes exactly this.
-		tr = h.transfer("2588.00", "ACME GIDA HAVALE")
+		tr = h.transfer("52.80", "ACME GIDA HAVALE")
 		if tr["suggestion"] != "amount" || tr["suggested_proforma"].(map[string]any)["id"] != renewal["id"] {
 			t.Fatalf("amount suggestion: %v", tr)
 		}
@@ -416,9 +416,9 @@ func TestBillingSubscriptions(t *testing.T) {
 		r := hb.do(call{method: "POST", path: "/api/v1/billing/plan-change", token: ownerB, body: map[string]any{"plan_key": "pro", "billing_cycle": "monthly"}})
 		hb.expect(r, 200, "")
 		f := r.data()["proforma"].(map[string]any)
-		want := billing.Prorate(649000-299000, clk.Now(), ps, pe)
+		want := billing.Prorate(14900-6900, clk.Now(), ps, pe)
 		if r.data()["effect"] != "proforma" || f["kind"] != "upgrade" || f["net"] != billing.FormatKurus(want) ||
-			f["total"] != billing.FormatKurus(want+billing.VAT(want, 2000)) {
+			f["total"] != billing.FormatKurus(billing.Taxed(want, 2000, false).Total) {
 			t.Fatalf("upgrade: %s (want net %d)", r.raw, want)
 		}
 		// Nothing changes until it is paid.
@@ -450,7 +450,7 @@ func TestBillingSubscriptions(t *testing.T) {
 		for _, x := range hb.billingOverview(ownerB)["open_proformas"].([]any) {
 			next = x.(map[string]any)
 		}
-		if next["plan_key"] != "starter" || next["total"] != "1548.00" {
+		if next["plan_key"] != "starter" || next["total"] != "34.80" {
 			t.Fatalf("renewal with the lower plan: %v", next)
 		}
 		// Changing the cycle inside the renewal window re-issues the renewal.
@@ -462,10 +462,10 @@ func TestBillingSubscriptions(t *testing.T) {
 		for _, x := range hb.billingOverview(ownerB)["open_proformas"].([]any) {
 			next = x.(map[string]any)
 		}
-		if next["billing_cycle"] != "yearly" || next["total"] != "15480.00" || next["renewal"] != true {
+		if next["billing_cycle"] != "yearly" || next["total"] != "348.00" || next["renewal"] != true {
 			t.Fatalf("yearly renewal: %v", next)
 		}
-		tr = h.transfer("15480.00", next["reference"].(string))
+		tr = h.transfer("348.00", next["reference"].(string))
 		h.match(tr["id"].(string), next["id"].(string))
 		clk.set(pe.Add(time.Hour))
 		s = sub(hb.billingOverview(ownerB))
@@ -482,10 +482,10 @@ func TestBillingSubscriptions(t *testing.T) {
 		r := hb.do(call{method: "POST", path: "/api/v1/billing/proformas", token: ownerB, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
 		hb.expect(r, 201, "")
 		f := r.data()
-		if f["total"] != "708.00" || f["ai_credits"] != float64(1000) {
+		if f["total"] != "16.80" || f["ai_credits"] != float64(1000) {
 			t.Fatalf("pack: %v", f)
 		}
-		tr := h.transfer("708.00", f["reference"].(string))
+		tr := h.transfer("16.80", f["reference"].(string))
 		h.match(tr["id"].(string), f["id"].(string))
 		after := hb.do(call{method: "GET", path: "/api/v1/plan", token: ownerB}).data()["ai_credits"].(map[string]any)["granted"].(float64)
 		if after-before != 1000 {
@@ -503,7 +503,7 @@ func TestBillingSubscriptions(t *testing.T) {
 		hc.billingProfile(ownerC)
 		fb := hb.do(call{method: "POST", path: "/api/v1/billing/proformas", token: ownerB, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}}).data()
 		fc := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: ownerC, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}}).data()
-		tr := h.transfer("708.00", "havale")
+		tr := h.transfer("16.80", "havale")
 		if tr["suggestion"] != nil || len(tr["candidates"].([]any)) != 2 {
 			t.Fatalf("ambiguous: %v", tr)
 		}
@@ -512,18 +512,18 @@ func TestBillingSubscriptions(t *testing.T) {
 		if hc.proforma(ownerC, fc["id"].(string))["status"] != "paid" || hb.proforma(ownerB, fb["id"].(string))["status"] != "open" {
 			t.Fatal("manual match")
 		}
-		// 1,000 TL for a 708 TL proforma: 292 TL account credit, applied to
+		// $30 for a $16.80 proforma: $13.20 account credit, applied to
 		// the next proforma at once.
-		tr = h.transfer("1000.00", fb["reference"].(string))
+		tr = h.transfer("30.00", fb["reference"].(string))
 		if tr["suggestion"] != "reference" {
 			t.Fatalf("overpayment suggestion: %v", tr)
 		}
 		h.match(tr["id"].(string), fb["id"].(string))
-		if s := sub(hb.billingOverview(ownerB)); s["account_credit"] != "292.00" {
+		if s := sub(hb.billingOverview(ownerB)); s["account_credit"] != "13.20" {
 			t.Fatalf("account credit: %v", s["account_credit"])
 		}
 		f := hb.do(call{method: "POST", path: "/api/v1/billing/proformas", token: ownerB, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}}).data()
-		if f["status"] != "partially_paid" || f["paid"] != "292.00" || f["due"] != "416.00" || sub(hb.billingOverview(ownerB))["account_credit"] != "0.00" {
+		if f["status"] != "partially_paid" || f["paid"] != "13.20" || f["due"] != "3.60" || sub(hb.billingOverview(ownerB))["account_credit"] != "0.00" {
 			t.Fatalf("credit applied: %v", f)
 		}
 		// A transfer for a company only goes to its account credit.
@@ -543,7 +543,7 @@ func TestBillingSubscriptions(t *testing.T) {
 
 	t.Run("bank statement CSV: imported once", func(t *testing.T) {
 		f := hb.do(call{method: "GET", path: "/api/v1/billing/proformas", token: ownerB}).list()[0].(map[string]any)
-		csv := "Tarih;Tutar;Açıklama;Gönderen\n28.11.2026;416,00;" + f["reference_display"].(string) + " AI paketi;ACME GIDA\n" +
+		csv := "Tarih;Tutar;Açıklama;Gönderen\n28.11.2026;3,60;" + f["reference_display"].(string) + " AI paketi;ACME GIDA\n" +
 			"28.11.2026;-50,00;masraf;BANKA\n28.11.2026;12,00;faiz;BANKA\n28.11.2026;12,00;faiz;BANKA\n"
 		import1 := func() map[string]any {
 			code, body, _ := h.uploadAt(adminHost, h.platformSession(), "POST", "/api/v1/platform/billing/transfers/import", "text/csv", []byte(csv))
@@ -653,10 +653,10 @@ func TestBillingSubscriptions(t *testing.T) {
 		st := h.adminDo(call{method: "GET", path: "/billing/settings"})
 		h.expect(st, 200, "")
 		p := st.data()["pricing"].(map[string]any)
-		p["fx_usd_try"] = "43.10"
+		p["prices_include_tax"], p["low_balance_threshold"] = true, "7.50"
 		r = h.adminDo(call{method: "PUT", path: "/billing/settings", body: map[string]any{"pricing": p}})
 		h.expect(r, 200, "")
-		if r.data()["pricing"].(map[string]any)["fx_usd_try"] != "43.10" || r.data()["pricing"].(map[string]any)["fx_updated_at"] == nil {
+		if x := r.data()["pricing"].(map[string]any); x["prices_include_tax"] != true || x["low_balance_threshold"] != "7.50" {
 			t.Fatalf("pricing: %s", r.raw)
 		}
 	})
@@ -716,7 +716,7 @@ func (h *harness) webhookAs(method string, body []byte) {
 func (h *harness) wallet() int64 {
 	h.t.Helper()
 	var b int64
-	if err := h.pool.QueryRow(h.ctx(), "SELECT coalesce((SELECT balance_micros FROM message_wallets), 0)").Scan(&b); err != nil {
+	if err := h.pool.QueryRow(h.ctx(), "SELECT coalesce((SELECT balance_usd_micros FROM message_wallets), 0)").Scan(&b); err != nil {
 		h.t.Fatal(err)
 	}
 	return b
@@ -754,15 +754,15 @@ func TestBillingReadOnlyAndMessageBalance(t *testing.T) {
 		if me := h.do(call{method: "GET", path: "/api/v1/me", token: token}).data()["tenant"].(map[string]any)["plan"].(map[string]any); me["message_balance_exhausted"] != true {
 			t.Fatalf("/me: %v", me)
 		}
-		h.adjustBalance("100.00")
+		h.adjustBalance("4.00")
 		h.setMethod("own_app")
 		id, wamid := h.sendTemplate(token, "+"+testCustomer, "order_update")
-		// Utility, tier 2 this month ($0.003): ($0.003 + $0.0006) × 42 = 0.1512 TL.
+		// Utility, tier 2 this month ($0.003): $0.003 + $0.0006 = $0.0036.
 		st := whatsapptest.StatusUpdate(testPNID, wamid, "sent", testCustomer, id, time.Now(), 0,
 			whatsapp.Pricing{Type: "regular", Category: "utility", PricingModel: "PMP", Billable: &billable})
 		h.webhookAs("tech_provider", st)
 		h.webhookAs("tech_provider", st) // Meta repeats webhooks
-		want := int64(100_000_000 - 151_200)
+		want := int64(4_000_000 - 3_600)
 		if got := h.wallet(); got != want {
 			t.Fatalf("wallet %d, want %d", got, want)
 		}
@@ -776,7 +776,7 @@ func TestBillingReadOnlyAndMessageBalance(t *testing.T) {
 		if h.wallet() != want {
 			t.Fatal("a free message was charged")
 		}
-		// Below the alert threshold (200 TL): one credit_low e-mail.
+		// Below the alert threshold ($5): one credit_low e-mail.
 		var n int
 		_ = h.pool.QueryRow(h.ctx(), "SELECT count(*) FROM outbox_events WHERE topic = 'task:billing:notify'").Scan(&n)
 		if n != 1 {
@@ -792,7 +792,7 @@ func TestBillingReadOnlyAndMessageBalance(t *testing.T) {
 		d := h.do(call{method: "GET", path: "/api/v1/billing/message-balance", token: token})
 		h.expect(d, 200, "")
 		e := d.data()["entries"].([]any)[0].(map[string]any)
-		if e["kind"] != "charge" || e["amount"] != "-0.151200" || e["meta_usd"] != "0.003000" || !strings.HasPrefix(fmt.Sprint(e["fx_rate"]), "42") {
+		if e["kind"] != "charge" || e["amount"] != "-0.003600" || e["currency"] != "USD" || e["meta_usd"] != "0.003000" || e["fx_rate"] != nil {
 			t.Fatalf("entry: %v", e)
 		}
 	})
@@ -835,9 +835,9 @@ func TestBillingReadOnlyAndMessageBalance(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		// Marketing $0.015 × 1.20 × 42 = 0.756 TL each.
-		if got := start - h.wallet(); got != int64(len(ids))*756_000 {
-			t.Fatalf("debited %d, want %d", got, int64(len(ids))*756_000)
+		// Marketing $0.015 × 1.20 = $0.018 each.
+		if got := start - h.wallet(); got != int64(len(ids))*18_000 {
+			t.Fatalf("debited %d, want %d", got, int64(len(ids))*18_000)
 		}
 		var last int64
 		_ = h.pool.QueryRow(h.ctx(), "SELECT balance_after FROM message_wallet_entries WHERE kind = 'charge' ORDER BY balance_after LIMIT 1").Scan(&last)

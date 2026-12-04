@@ -117,29 +117,28 @@ func (q *Queries) CountSeatsForPlan(ctx context.Context) (int64, error) {
 }
 
 const createPlan = `-- name: CreatePlan :one
-INSERT INTO plans (key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency,
-                   price_monthly, price_yearly, custom_pricing, active, public)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-        ($10::text)::numeric(12, 2), ($11::text)::numeric(12, 2),
-        $12, $13, $14)
-RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers
+INSERT INTO plans (key, name_tr, name_en, description_tr, description_en, sort_order, limits, features,
+                   price_monthly_cents, price_yearly_cents, custom_pricing, active, public)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+        $9, $10,
+        $11, $12, $13)
+RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers, price_monthly_cents, price_yearly_cents
 `
 
 type CreatePlanParams struct {
-	Key           string
-	NameTr        string
-	NameEn        string
-	DescriptionTr string
-	DescriptionEn string
-	SortOrder     int64
-	Limits        []byte
-	Features      []byte
-	Currency      string
-	PriceMonthly  *string
-	PriceYearly   *string
-	CustomPricing bool
-	Active        bool
-	Public        bool
+	Key               string
+	NameTr            string
+	NameEn            string
+	DescriptionTr     string
+	DescriptionEn     string
+	SortOrder         int64
+	Limits            []byte
+	Features          []byte
+	PriceMonthlyCents *int64
+	PriceYearlyCents  *int64
+	CustomPricing     bool
+	Active            bool
+	Public            bool
 }
 
 func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, error) {
@@ -152,9 +151,8 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 		arg.SortOrder,
 		arg.Limits,
 		arg.Features,
-		arg.Currency,
-		arg.PriceMonthly,
-		arg.PriceYearly,
+		arg.PriceMonthlyCents,
+		arg.PriceYearlyCents,
 		arg.CustomPricing,
 		arg.Active,
 		arg.Public,
@@ -178,6 +176,8 @@ func (q *Queries) CreatePlan(ctx context.Context, arg CreatePlanParams) (Plan, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTiers,
+		&i.PriceMonthlyCents,
+		&i.PriceYearlyCents,
 	)
 	return i, err
 }
@@ -297,7 +297,7 @@ func (q *Queries) GetOpenPlanChangeRequest(ctx context.Context) (PlanChangeReque
 }
 
 const getPlan = `-- name: GetPlan :one
-SELECT key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers FROM plans WHERE key = $1
+SELECT key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers, price_monthly_cents, price_yearly_cents FROM plans WHERE key = $1
 `
 
 func (q *Queries) GetPlan(ctx context.Context, key string) (Plan, error) {
@@ -321,6 +321,8 @@ func (q *Queries) GetPlan(ctx context.Context, key string) (Plan, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTiers,
+		&i.PriceMonthlyCents,
+		&i.PriceYearlyCents,
 	)
 	return i, err
 }
@@ -716,30 +718,32 @@ func (q *Queries) ListPlanChangeRequests(ctx context.Context, arg ListPlanChange
 }
 
 const listPlans = `-- name: ListPlans :many
-SELECT p.key, p.name_tr, p.name_en, p.description_tr, p.description_en, p.sort_order, p.limits, p.features, p.currency, p.price_monthly, p.price_yearly, p.custom_pricing, p.active, p.public, p.created_at, p.updated_at, p.contact_tiers, (SELECT count(*) FROM tenants t WHERE t.plan_key = p.key AND t.status <> 'deleted') AS tenant_count
+SELECT p.key, p.name_tr, p.name_en, p.description_tr, p.description_en, p.sort_order, p.limits, p.features, p.currency, p.price_monthly, p.price_yearly, p.custom_pricing, p.active, p.public, p.created_at, p.updated_at, p.contact_tiers, p.price_monthly_cents, p.price_yearly_cents, (SELECT count(*) FROM tenants t WHERE t.plan_key = p.key AND t.status <> 'deleted') AS tenant_count
 FROM plans p
 ORDER BY p.sort_order, p.key
 `
 
 type ListPlansRow struct {
-	Key           string
-	NameTr        string
-	NameEn        string
-	DescriptionTr string
-	DescriptionEn string
-	SortOrder     int64
-	Limits        []byte
-	Features      []byte
-	Currency      string
-	PriceMonthly  pgtype.Numeric
-	PriceYearly   pgtype.Numeric
-	CustomPricing bool
-	Active        bool
-	Public        bool
-	CreatedAt     time.Time
-	UpdatedAt     time.Time
-	ContactTiers  []byte
-	TenantCount   int64
+	Key               string
+	NameTr            string
+	NameEn            string
+	DescriptionTr     string
+	DescriptionEn     string
+	SortOrder         int64
+	Limits            []byte
+	Features          []byte
+	Currency          string
+	PriceMonthly      pgtype.Numeric
+	PriceYearly       pgtype.Numeric
+	CustomPricing     bool
+	Active            bool
+	Public            bool
+	CreatedAt         time.Time
+	UpdatedAt         time.Time
+	ContactTiers      []byte
+	PriceMonthlyCents *int64
+	PriceYearlyCents  *int64
+	TenantCount       int64
 }
 
 func (q *Queries) ListPlans(ctx context.Context) ([]ListPlansRow, error) {
@@ -769,6 +773,8 @@ func (q *Queries) ListPlans(ctx context.Context) ([]ListPlansRow, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ContactTiers,
+			&i.PriceMonthlyCents,
+			&i.PriceYearlyCents,
 			&i.TenantCount,
 		); err != nil {
 			return nil, err
@@ -910,7 +916,7 @@ func (q *Queries) ListPlatformAdmins(ctx context.Context) ([]ListPlatformAdminsR
 }
 
 const listPublicPlans = `-- name: ListPublicPlans :many
-SELECT key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers FROM plans WHERE public AND active ORDER BY sort_order, key
+SELECT key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers, price_monthly_cents, price_yearly_cents FROM plans WHERE public AND active ORDER BY sort_order, key
 `
 
 func (q *Queries) ListPublicPlans(ctx context.Context) ([]Plan, error) {
@@ -940,6 +946,8 @@ func (q *Queries) ListPublicPlans(ctx context.Context) ([]Plan, error) {
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.ContactTiers,
+			&i.PriceMonthlyCents,
+			&i.PriceYearlyCents,
 		); err != nil {
 			return nil, err
 		}
@@ -1101,7 +1109,7 @@ func (q *Queries) ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanC
 }
 
 const setPlanContactTiers = `-- name: SetPlanContactTiers :one
-UPDATE plans SET contact_tiers = $1, updated_at = now() WHERE key = $2 RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers
+UPDATE plans SET contact_tiers = $1, updated_at = now() WHERE key = $2 RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers, price_monthly_cents, price_yearly_cents
 `
 
 type SetPlanContactTiersParams struct {
@@ -1130,6 +1138,8 @@ func (q *Queries) SetPlanContactTiers(ctx context.Context, arg SetPlanContactTie
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTiers,
+		&i.PriceMonthlyCents,
+		&i.PriceYearlyCents,
 	)
 	return i, err
 }
@@ -1242,28 +1252,27 @@ func (q *Queries) StorageBytesUsed(ctx context.Context) (int64, error) {
 const updatePlan = `-- name: UpdatePlan :one
 UPDATE plans SET
     name_tr = $1, name_en = $2, description_tr = $3, description_en = $4,
-    sort_order = $5, limits = $6, features = $7, currency = $8,
-    price_monthly = ($9::text)::numeric(12, 2), price_yearly = ($10::text)::numeric(12, 2),
-    custom_pricing = $11, active = $12, public = $13, updated_at = now()
-WHERE key = $14
-RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers
+    sort_order = $5, limits = $6, features = $7,
+    price_monthly_cents = $8, price_yearly_cents = $9,
+    custom_pricing = $10, active = $11, public = $12, updated_at = now()
+WHERE key = $13
+RETURNING key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, active, public, created_at, updated_at, contact_tiers, price_monthly_cents, price_yearly_cents
 `
 
 type UpdatePlanParams struct {
-	NameTr        string
-	NameEn        string
-	DescriptionTr string
-	DescriptionEn string
-	SortOrder     int64
-	Limits        []byte
-	Features      []byte
-	Currency      string
-	PriceMonthly  *string
-	PriceYearly   *string
-	CustomPricing bool
-	Active        bool
-	Public        bool
-	Key           string
+	NameTr            string
+	NameEn            string
+	DescriptionTr     string
+	DescriptionEn     string
+	SortOrder         int64
+	Limits            []byte
+	Features          []byte
+	PriceMonthlyCents *int64
+	PriceYearlyCents  *int64
+	CustomPricing     bool
+	Active            bool
+	Public            bool
+	Key               string
 }
 
 func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, error) {
@@ -1275,9 +1284,8 @@ func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, e
 		arg.SortOrder,
 		arg.Limits,
 		arg.Features,
-		arg.Currency,
-		arg.PriceMonthly,
-		arg.PriceYearly,
+		arg.PriceMonthlyCents,
+		arg.PriceYearlyCents,
 		arg.CustomPricing,
 		arg.Active,
 		arg.Public,
@@ -1302,6 +1310,8 @@ func (q *Queries) UpdatePlan(ctx context.Context, arg UpdatePlanParams) (Plan, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.ContactTiers,
+		&i.PriceMonthlyCents,
+		&i.PriceYearlyCents,
 	)
 	return i, err
 }

@@ -80,8 +80,34 @@ func Token(key, salt string, parts ...string) string {
 	return base64.StdEncoding.EncodeToString(m.Sum(nil))
 }
 
-// TL renders kuruş as PayTR's TL decimal ("1290.50").
-func TL(kurus int64) string {
+// PayTR's names of the currencies we charge in. A merchant account takes
+// foreign currencies only after PayTR enabled them.
+const (
+	currencyTL  = "TL"
+	currencyUSD = "USD"
+)
+
+// Code is PayTR's name of an ISO currency.
+func Code(iso string) (string, error) {
+	switch iso {
+	case "TRY":
+		return currencyTL, nil
+	case currencyUSD:
+		return currencyUSD, nil
+	}
+	return "", fmt.Errorf("paytr: currency %q is not supported", iso)
+}
+
+// ISO is the ISO code of a currency PayTR named ("" when it named none).
+func ISO(code string) string {
+	if code = strings.ToUpper(strings.TrimSpace(code)); code == currencyTL {
+		return "TRY"
+	}
+	return code
+}
+
+// Decimal renders minor units as PayTR's decimal ("1290.50").
+func Decimal(kurus int64) string {
 	sign := ""
 	if kurus < 0 {
 		sign, kurus = "-", -kurus
@@ -89,7 +115,7 @@ func TL(kurus int64) string {
 	return fmt.Sprintf("%s%d.%02d", sign, kurus/100, kurus%100)
 }
 
-// ParseKurus reads an integer kuruş field of a callback ("34500").
+// ParseKurus reads an integer minor-unit field of a callback ("34500").
 func ParseKurus(s string) (int64, bool) {
 	if !kurusRE.MatchString(s) {
 		return 0, false
@@ -100,9 +126,10 @@ func ParseKurus(s string) (int64, bool) {
 
 var kurusRE = regexp.MustCompile(`^[0-9]{1,15}$`)
 
-// ParseTL reads a TL decimal of a response ("345.00", "345") into kuruş.
-func ParseTL(s string) (int64, bool) {
-	s = strings.TrimSpace(s)
+// ParseDecimal reads a decimal of a response ("345.00", "345", "10,8") into
+// minor units.
+func ParseDecimal(s string) (int64, bool) {
+	s = strings.ReplaceAll(strings.TrimSpace(s), ",", ".")
 	whole, frac, _ := strings.Cut(s, ".")
 	if whole == "" || len(frac) > 2 || !kurusRE.MatchString(whole) || (frac != "" && !kurusRE.MatchString(frac)) {
 		return 0, false
@@ -125,7 +152,7 @@ type Item struct {
 func basketJSON(items []Item) []byte {
 	rows := make([][]any, len(items))
 	for i, it := range items {
-		rows[i] = []any{it.Name, TL(it.Kurus), it.Quantity}
+		rows[i] = []any{it.Name, Decimal(it.Kurus), it.Quantity}
 	}
 	b, _ := json.Marshal(rows)
 	return b
@@ -151,7 +178,8 @@ type Checkout struct {
 	OrderID  string
 	Email    string
 	UserIP   string
-	Kurus    int64 // payment_amount
+	Kurus    int64  // payment_amount in minor units of Currency
+	Currency string // ISO: USD or TRY
 	Basket   []Item
 	UserName string
 	Address  string
@@ -244,7 +272,11 @@ func (c Config) IFrameToken(ctx context.Context, co Checkout) (string, error) {
 	}
 	basket := BasketIFrame(co.Basket)
 	amount := strconv.FormatInt(co.Kurus, 10)
-	noInstallment, maxInstallment, currency := "1", "0", "TL"
+	noInstallment, maxInstallment := "1", "0"
+	currency, err := Code(co.Currency)
+	if err != nil {
+		return "", err
+	}
 	token := Token(c.Key, c.Salt, c.MerchantID, co.UserIP, co.OrderID, co.Email, amount, basket, noInstallment, maxInstallment, currency, c.testMode())
 	f := url.Values{}
 	f.Set("merchant_id", c.MerchantID)
@@ -366,7 +398,8 @@ type Charge struct {
 	OrderID  string
 	Email    string
 	UserIP   string
-	Kurus    int64
+	Kurus    int64  // in minor units of Currency
+	Currency string // ISO: USD or TRY
 	Basket   []Item
 	UserName string
 	Address  string
@@ -394,7 +427,11 @@ func (c Config) ChargeStored(ctx context.Context, ch Charge) (ChargeResult, erro
 	if err := c.ready(); err != nil {
 		return ChargeResult{}, err
 	}
-	amount, paymentType, installments, currency, non3D := TL(ch.Kurus), "card", "0", "TL", "1"
+	currency, err := Code(ch.Currency)
+	if err != nil {
+		return ChargeResult{}, err
+	}
+	amount, paymentType, installments, non3D := Decimal(ch.Kurus), "card", "0", "1"
 	token := Token(c.Key, c.Salt, c.MerchantID, ch.UserIP, ch.OrderID, ch.Email, amount, paymentType, installments, currency, c.testMode(), non3D)
 	f := url.Values{}
 	f.Set("merchant_id", c.MerchantID)
@@ -508,14 +545,15 @@ func (c Config) DeleteCard(ctx context.Context, utoken, ctoken string) error {
 
 // ── Refund and status ─────────────────────────────────────────────────────
 
-// Refund returns kurus of order orderID (all or part): POST /odeme/iade,
+// Refund returns kurus (in the order's currency) of order orderID (all or
+// part): POST /odeme/iade,
 // hash = merchant_id + merchant_oid + return_amount. referenceNo makes the
 // refund identifiable (letters and digits).
 func (c Config) Refund(ctx context.Context, orderID string, kurus int64, referenceNo string) error {
 	if err := c.ready(); err != nil {
 		return err
 	}
-	amount := TL(kurus)
+	amount := Decimal(kurus)
 	f := url.Values{}
 	f.Set("merchant_id", c.MerchantID)
 	f.Set("merchant_oid", orderID)
@@ -539,7 +577,9 @@ type Status struct {
 	Kurus, TotalKurus int64
 	// RefundedKurus is the sum of the refunds.
 	RefundedKurus int64
-	Reason        string
+	// Currency is PayTR's name of the order's currency ("" = not told).
+	Currency string
+	Reason   string
 }
 
 // Status asks PayTR about an order: POST /odeme/durum-sorgu, hash =
@@ -556,6 +596,7 @@ func (c Config) Status(ctx context.Context, orderID string) (Status, error) {
 		statusReply
 		PaymentAmount string `json:"payment_amount"`
 		PaymentTotal  string `json:"payment_total"`
+		Currency      string `json:"currency"`
 		Returns       []struct {
 			ReturnAmount string `json:"return_amount"`
 		} `json:"returns"`
@@ -563,11 +604,11 @@ func (c Config) Status(ctx context.Context, orderID string) (Status, error) {
 	if err := c.post(ctx, "status", "/odeme/durum-sorgu", f, &r); err != nil {
 		return Status{}, err
 	}
-	out := Status{Paid: r.Status == "success", Reason: strings.TrimSpace(r.ErrNo + " " + r.ErrMsg)}
-	out.Kurus, _ = ParseTL(r.PaymentAmount)
-	out.TotalKurus, _ = ParseTL(r.PaymentTotal)
+	out := Status{Paid: r.Status == "success", Currency: r.Currency, Reason: strings.TrimSpace(r.ErrNo + " " + r.ErrMsg)}
+	out.Kurus, _ = ParseDecimal(r.PaymentAmount)
+	out.TotalKurus, _ = ParseDecimal(r.PaymentTotal)
 	for _, x := range r.Returns {
-		if k, ok := ParseTL(x.ReturnAmount); ok {
+		if k, ok := ParseDecimal(x.ReturnAmount); ok {
 			out.RefundedKurus += k
 		}
 	}

@@ -15,7 +15,7 @@ import (
 
 // The proforma PDF (Go fonts, BSD licensed, cover Turkish characters), in
 // Messora's brand: an Indigo header with the wordmark and a Mint accent,
-// the seller and the buyer, the lines with VAT apart, the bank accounts
+// the seller and the buyer, the lines with the tax apart, the bank accounts
 // and the payment reference to write in the transfer description.
 
 var (
@@ -26,12 +26,15 @@ var (
 	fog    = [3]int{0xF4, 0xF6, 0xFB}
 )
 
-// tl renders kuruş the Turkish way: 3.588,00 TL.
-func tl(k int64) string {
+// amountTR renders an amount the Turkish way: 3.588,00 TL, 69,00 USD.
+func amountTR(k int64, currency string) string {
 	s := FormatKurus(k)
 	neg := strings.HasPrefix(s, "-")
 	s = strings.TrimPrefix(s, "-")
 	whole, frac, _ := strings.Cut(s, ".")
+	if currency == TRY {
+		currency = "TL"
+	}
 	var b strings.Builder
 	for i, r := range whole {
 		if i > 0 && (len(whole)-i)%3 == 0 {
@@ -39,7 +42,7 @@ func tl(k int64) string {
 		}
 		b.WriteRune(r)
 	}
-	out := b.String() + "," + frac + " TL"
+	out := b.String() + "," + frac + " " + currency
 	if neg {
 		out = "-" + out
 	}
@@ -65,6 +68,8 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 	_ = json.Unmarshal(f.Buyer, &buyer)
 	var lines []line
 	_ = json.Unmarshal(f.Lines, &lines)
+
+	amount := func(k int64) string { return amountTR(k, f.Currency) }
 
 	pdf := fpdf.New("P", "mm", "A4", "")
 	pdf.AddUTF8FontFromBytes("go", "", goregular.TTF)
@@ -109,7 +114,10 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 		var rows []string
 		if p.TaxOffice != "" || p.TaxNumber != "" {
 			label := "VKN"
-			if len(p.TaxNumber) == 11 {
+			switch {
+			case p.Country != "" && p.Country != HomeCountry:
+				label = "Vergi no / Tax ID"
+			case len(p.TaxNumber) == 11:
 				label = "TCKN"
 			}
 			rows = append(rows, strings.TrimSpace(strings.TrimPrefix(p.TaxOffice+" V.D. · ", " V.D. · ")+label+" "+p.TaxNumber))
@@ -120,6 +128,9 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 		addr := p.Address
 		if p.City != "" {
 			addr += ", " + p.City
+		}
+		if p.Country != "" && p.Country != HomeCountry {
+			addr += ", " + p.Country
 		}
 		rows = append(rows, addr)
 		if p.Email != "" {
@@ -156,8 +167,8 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 		pdf.SetXY(126, y)
 		pdf.SetFont("go", "", 9)
 		pdf.CellFormat(16, 5, fmt.Sprint(l.Quantity), "", 0, "R", false, 0, "")
-		pdf.CellFormat(26, 5, tl(l.UnitKurus), "", 0, "R", false, 0, "")
-		pdf.CellFormat(26, 5, tl(l.NetKurus), "", 0, "R", false, 0, "")
+		pdf.CellFormat(26, 5, amount(l.UnitKurus), "", 0, "R", false, 0, "")
+		pdf.CellFormat(26, 5, amount(l.NetKurus), "", 0, "R", false, 0, "")
 		pdf.SetXY(16, end+1.5)
 	}
 	pdf.Line(16, pdf.GetY(), 194, pdf.GetY())
@@ -172,12 +183,23 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 		pdf.CellFormat(58, 6, label, "", 0, "R", false, 0, "")
 		pdf.CellFormat(26, 6, value, "", 1, "R", false, 0, "")
 	}
-	total("Ara toplam (KDV hariç) / Subtotal", tl(f.NetKurus), false)
-	total("KDV %"+FormatRateBP(f.VatRateBp)+" / VAT", tl(f.VatKurus), false)
-	total("Genel toplam (KDV dahil) / Total", tl(f.TotalKurus), true)
+	tax, rate := f.TaxName, FormatRateBP(f.VatRateBp)
+	suffix := ""
+	if tax == "KDV" {
+		suffix = " / VAT"
+	}
+	if f.PricesIncludeTax {
+		total("Genel toplam ("+tax+" dahil) / Total", amount(f.TotalKurus), true)
+		total("Vergisiz tutar / Amount without tax", amount(f.NetKurus), false)
+		total("İçindeki "+tax+" %"+rate+suffix, amount(f.VatKurus), false)
+	} else {
+		total("Ara toplam ("+tax+" hariç) / Subtotal", amount(f.NetKurus), false)
+		total(tax+" %"+rate+suffix, amount(f.VatKurus), false)
+		total("Genel toplam ("+tax+" dahil) / Total", amount(f.TotalKurus), true)
+	}
 	if f.PaidKurus > 0 {
-		total("Ödenen / Paid", tl(f.PaidKurus), false)
-		total("Kalan / Due", tl(max(f.TotalKurus-f.PaidKurus, 0)), true)
+		total("Ödenen / Paid", amount(f.PaidKurus), false)
+		total("Kalan / Due", amount(max(f.TotalKurus-f.PaidKurus, 0)), true)
 	}
 
 	// Payment: reference box and the bank accounts.
@@ -202,6 +224,10 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 	pdf.SetXY(16, y+26)
 	pdf.SetFont("go", "B", 9)
 	pdf.CellFormat(0, 6, "Banka hesapları / Bank accounts", "", 1, "L", false, 0, "")
+	if len(seller.Banks) == 0 {
+		pdf.SetFont("go", "", 9)
+		pdf.CellFormat(0, 5, "Panelden kartla ödeyin / Pay by card in the panel ("+f.Currency+")", "", 1, "L", false, 0, "")
+	}
 	for _, b := range seller.Banks {
 		pdf.SetFont("go", "B", 9)
 		pdf.CellFormat(50, 5, b.BankName, "", 0, "L", false, 0, "")
@@ -212,8 +238,8 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 	pdf.Ln(3)
 	pdf.SetFont("go", "", 8)
 	color(muted)
-	note := "Bu belge bir ödeme talebidir (proforma), mali değeri yoktur. Resmî e-Fatura / e-Arşiv faturanız ödeme tahsil edildiği gün TL olarak düzenlenir. " +
-		"This is a request for payment, not a tax invoice; the official invoice is issued in TL on the day the payment is received."
+	note := "Bu belge bir ödeme talebidir (proforma), mali değeri yoktur. Resmî e-Fatura / e-Arşiv faturanız ödeme tahsil edildiği gün düzenlenir. " +
+		"This is a request for payment, not a tax invoice; the official invoice is issued on the day the payment is received."
 	if seller.Note != "" {
 		note += " " + seller.Note
 	}

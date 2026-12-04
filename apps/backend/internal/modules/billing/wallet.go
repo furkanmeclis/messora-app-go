@@ -19,12 +19,17 @@ import (
 // send through Messora's Tech Provider connection send through Messora's
 // Meta account, so Messora pays Meta and passes the fee on: every message
 // Meta charges (pricing type "regular" in its status webhook) is debited
-// once at Meta's USD rate card price × the platform's FX rate, plus the
-// margin (marketing × marketing_markup, other categories + other_markup_usd
+// once, in dollars, at Meta's USD rate card price plus the margin (marketing × marketing_markup, other categories + other_markup_usd
 // per message). Free messages (the customer service window, free entry
 // points) cost nothing; a failed message has no pricing and is never
 // charged. Companies on their own Meta app are billed by Meta directly:
 // nothing is debited and nothing is checked.
+//
+// A balance of before the change to dollars is in message_wallets.
+// balance_micros (lira). Migration 00097 converted it at the rate messages
+// were charged at; what the previous release still books there while both
+// run is converted at the same rate when the wallet is next written, and
+// counted in every read before that.
 
 // TypeNotify is the task that sends a billing notice after the
 // transaction that triggered it (the low message balance e-mail).
@@ -76,7 +81,7 @@ func (s *Service) ChargeMessage(ctx context.Context, tx pgx.Tx, q *db.Queries, m
 	if err != nil {
 		return err
 	}
-	amount := MessageCharge(int64(usd), category, pricing.FX, pricing.MarketingMarkup, pricing.OtherMarkupUSD)
+	amount := MessageCharge(int64(usd), category, pricing.MarketingMarkup, pricing.OtherMarkupUSD)
 	if amount <= 0 {
 		return nil
 	}
@@ -85,7 +90,7 @@ func (s *Service) ChargeMessage(ctx context.Context, tx pgx.Tx, q *db.Queries, m
 	}
 	usdMicros := int64(usd)
 	entry, err := q.InsertMessageCharge(ctx, db.InsertMessageChargeParams{AmountMicros: -amount, MessageID: &m.ID, Category: &category,
-		MetaUsdMicros: &usdMicros, FxRate: pricing.FX.String()})
+		MetaUsdMicros: &usdMicros})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil // charged before (a repeated webhook)
 	}
@@ -96,10 +101,13 @@ func (s *Service) ChargeMessage(ctx context.Context, tx pgx.Tx, q *db.Queries, m
 	if err != nil {
 		return err
 	}
-	if err := q.SetWalletEntryBalance(ctx, db.SetWalletEntryBalanceParams{ID: entry, BalanceAfter: w.BalanceMicros}); err != nil {
+	if err := q.SetWalletEntryBalance(ctx, db.SetWalletEntryBalanceParams{ID: entry, BalanceAfter: w.BalanceUsdMicros}); err != nil {
 		return err
 	}
-	if w.BalanceMicros < pricing.LowThreshold*MicrosPerKurus && w.LowNotifiedAt == nil {
+	if w, err = convertLira(ctx, q, w, pricing.WalletRate); err != nil {
+		return err
+	}
+	if w.BalanceUsdMicros < pricing.LowThreshold*MicrosPerKurus && w.LowNotifiedAt == nil {
 		n, err := q.MarkWalletLowNotified(ctx)
 		if err != nil {
 			return err
@@ -112,44 +120,74 @@ func (s *Service) ChargeMessage(ctx context.Context, tx pgx.Tx, q *db.Queries, m
 	return nil
 }
 
-// topUp adds micros to the wallet (a paid top-up or an admin adjustment);
-// a balance back above the alert threshold re-arms the low balance e-mail.
-func (s *Service) topUp(ctx context.Context, q *db.Queries, micros int64, proforma *uuid.UUID, note string, by *uuid.UUID) error {
-	if micros == 0 {
+// convertLira converts the lira on w that is not converted yet.
+func convertLira(ctx context.Context, q *db.Queries, w db.MessageWallet, rate Rate) (db.MessageWallet, error) {
+	if w.BalanceMicros == w.TryConvertedMicros {
+		return w, nil
+	}
+	if err := q.ConvertMessageWallet(ctx, rate.String()); err != nil {
+		return w, err
+	}
+	return q.GetMessageWallet(ctx)
+}
+
+// walletUSD is w's balance in micro-dollars, with the lira not converted yet.
+func walletUSD(w db.MessageWallet, rate Rate) int64 {
+	return w.BalanceUsdMicros + ToUSD(w.BalanceMicros-w.TryConvertedMicros, rate)
+}
+
+// topUp adds minor units of currency to the wallet (a paid top-up or an
+// admin adjustment); a lira top-up (a proforma of before the change) is
+// booked in dollars at the wallet's conversion rate, with its lira amount. A
+// balance back above the alert threshold re-arms the low balance e-mail.
+func (s *Service) topUp(ctx context.Context, q *db.Queries, minor int64, currency string, proforma *uuid.UUID, note string, by *uuid.UUID) error {
+	if minor == 0 {
 		return nil
-	}
-	if err := q.EnsureMessageWallet(ctx); err != nil {
-		return err
-	}
-	w, err := q.AddMessageWalletBalance(ctx, micros)
-	if err != nil {
-		return err
-	}
-	kind := "top_up"
-	if proforma == nil {
-		kind = "adjustment"
-	}
-	if _, err := q.InsertMessageWalletEntry(ctx, db.InsertMessageWalletEntryParams{Kind: kind, AmountMicros: micros, BalanceAfter: w.BalanceMicros,
-		ProformaID: proforma, Note: note, CreatedBy: by}); err != nil {
-		return err
 	}
 	_, pricing, err := s.settings(ctx)
 	if err != nil {
 		return err
 	}
-	if w.BalanceMicros >= pricing.LowThreshold*MicrosPerKurus && w.LowNotifiedAt != nil {
+	e := db.InsertMessageWalletEntryParams{Kind: "top_up", AmountMicros: minor * MicrosPerKurus, ProformaID: proforma, Note: note, CreatedBy: by}
+	if proforma == nil {
+		e.Kind = "adjustment"
+	}
+	if currency != USD {
+		lira, rate := e.AmountMicros, pricing.WalletRate.String()
+		e.AmountMicros, e.OriginalTryMicros, e.FxRate = ToUSD(lira, pricing.WalletRate), &lira, &rate
+	}
+	if err := q.EnsureMessageWallet(ctx); err != nil {
+		return err
+	}
+	w, err := q.AddMessageWalletBalance(ctx, e.AmountMicros)
+	if err != nil {
+		return err
+	}
+	e.BalanceAfter = w.BalanceUsdMicros
+	if _, err := q.InsertMessageWalletEntry(ctx, e); err != nil {
+		return err
+	}
+	if w, err = convertLira(ctx, q, w, pricing.WalletRate); err != nil {
+		return err
+	}
+	if w.BalanceUsdMicros >= pricing.LowThreshold*MicrosPerKurus && w.LowNotifiedAt != nil {
 		return q.ClearWalletLowNotified(ctx)
 	}
 	return nil
 }
 
-// balanceMicros is the context tenant's wallet balance (0 without one).
-func balanceMicros(ctx context.Context, q *db.Queries) (int64, error) {
+// balanceMicros is the context tenant's wallet balance in micro-dollars (0
+// without one).
+func (s *Service) balanceMicros(ctx context.Context, q *db.Queries) (int64, error) {
 	w, err := q.GetMessageWallet(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return 0, nil
 	}
-	return w.BalanceMicros, err
+	if err != nil || w.BalanceMicros == w.TryConvertedMicros {
+		return w.BalanceUsdMicros, err
+	}
+	_, pricing, err := s.settings(ctx)
+	return walletUSD(w, pricing.WalletRate), err
 }
 
 // CheckMessageBalance answers 402 MESSAGE_BALANCE_EXHAUSTED when a template
@@ -164,7 +202,7 @@ func (s *Service) CheckMessageBalance(ctx context.Context, q *db.Queries, phoneN
 	if err != nil || !tp {
 		return err
 	}
-	b, err := balanceMicros(ctx, q)
+	b, err := s.balanceMicros(ctx, q)
 	if err != nil {
 		return err
 	}
@@ -188,13 +226,13 @@ func (s *Service) messageBalance(ctx context.Context, q *db.Queries) (api.Messag
 	if err != nil {
 		return api.MessageBalance{}, err
 	}
-	b, err := balanceMicros(ctx, q)
+	b, err := s.balanceMicros(ctx, q)
 	if err != nil {
 		return api.MessageBalance{}, err
 	}
 	low := pricing.LowThreshold * MicrosPerKurus
 	return api.MessageBalance{Used: used, Balance: FormatKurus(MicrosToKurus(b)), BalanceExact: FormatMicros(b), Low: b < low,
-		Exhausted: b <= 0, LowThreshold: FormatKurus(pricing.LowThreshold), FxUsdTry: pricing.FX.String(),
+		Exhausted: b <= 0, LowThreshold: FormatKurus(pricing.LowThreshold),
 		MarketingMarkup: pricing.MarketingMarkup.String(), OtherMarkupUsd: pricing.OtherMarkupUSD.String()}, nil
 }
 
@@ -205,12 +243,13 @@ func (s *Service) MessageBalanceExhausted(ctx context.Context) bool {
 	if err != nil || !used {
 		return false
 	}
-	b, err := balanceMicros(ctx, s.q)
+	b, err := s.balanceMicros(ctx, s.q)
 	return err == nil && b <= 0
 }
 
 func entryToAPI(e db.MessageWalletEntry) api.MessageBalanceEntry {
 	out := api.MessageBalanceEntry{Id: e.ID, Kind: api.MessageBalanceEntryKind(e.Kind), Amount: FormatMicros(e.AmountMicros),
+		Currency:     api.BillingCurrency(e.Currency),
 		BalanceAfter: FormatMicros(e.BalanceAfter), Category: e.Category, Note: e.Note, CreatedAt: e.CreatedAt}
 	if e.MetaUsdMicros != nil {
 		v := metacost.Micros(*e.MetaUsdMicros).String()
@@ -221,6 +260,10 @@ func entryToAPI(e db.MessageWalletEntry) api.MessageBalanceEntry {
 			s := fmt.Sprint(v)
 			out.FxRate = &s
 		}
+	}
+	if e.OriginalTryMicros != nil {
+		v := FormatMicros(*e.OriginalTryMicros)
+		out.OriginalTry = &v
 	}
 	return out
 }

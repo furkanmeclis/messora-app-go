@@ -35,12 +35,12 @@ func TestTokenVectors(t *testing.T) {
 		// Step 2: merchant_oid + salt + status + total_amount.
 		{"callback", paytr.CallbackHash(key, salt, "MC0001", "success", "358800"), "iawbGLlHbzZVxvWfWcH7Klp3nW5GyJI8tQueRU2COsU="},
 		// Refund: merchant_id + merchant_oid + return_amount (TL decimal).
-		{"refund", paytr.Token(key, salt, "123456", "MC0001", paytr.TL(10050)), "Ejfa2MwZXmDAIffPDpOuic2FGcxfoCZKSMT/OQJiwuM="},
+		{"refund", paytr.Token(key, salt, "123456", "MC0001", paytr.Decimal(10050)), "Ejfa2MwZXmDAIffPDpOuic2FGcxfoCZKSMT/OQJiwuM="},
 		// Card list: utoken; card delete: ctoken + utoken.
 		{"card-list", paytr.Token(key, salt, "UT1"), "dq8qg4wSIbQXRhcWZre66KPI82JRSWNVYl+xOT4nZVo="},
 		{"card-delete", paytr.Token(key, salt, "CT1", "UT1"), "qY55eaRUvswO0o9HK0f6AFPZXVb6xUyOkNSinpI1XU4="},
 		// Direkt API: … + payment_amount (TL) + payment_type + installment_count + currency + test_mode + non_3d.
-		{"direct", paytr.Token(key, salt, "123456", "85.34.78.112", "MR0001", "ayse@acme.test", paytr.TL(358800), "card", "0", "TL", "1", "1"),
+		{"direct", paytr.Token(key, salt, "123456", "85.34.78.112", "MR0001", "ayse@acme.test", paytr.Decimal(358800), "card", "0", "TL", "1", "1"),
 			"meSgRdQaINx+YfLYpcQ0Ly3TtW4jPGrA+JgM84LB/Ps="},
 	}
 	for _, c := range cases {
@@ -52,18 +52,18 @@ func TestTokenVectors(t *testing.T) {
 
 func TestAmounts(t *testing.T) {
 	for k, s := range map[int64]string{0: "0.00", 5: "0.05", 358800: "3588.00", 129050: "1290.50", -120: "-1.20"} {
-		if got := paytr.TL(k); got != s {
-			t.Errorf("TL(%d) = %s, want %s", k, got, s)
+		if got := paytr.Decimal(k); got != s {
+			t.Errorf("Decimal(%d) = %s, want %s", k, got, s)
 		}
 	}
-	for s, want := range map[string]int64{"3588.00": 358800, "3588": 358800, "3588.5": 358850, "0.05": 5} {
-		if got, ok := paytr.ParseTL(s); !ok || got != want {
-			t.Errorf("ParseTL(%s) = %d %v", s, got, ok)
+	for s, want := range map[string]int64{"3588.00": 358800, "3588": 358800, "3588.5": 358850, "0.05": 5, "10,8": 1080, "1,00": 100} {
+		if got, ok := paytr.ParseDecimal(s); !ok || got != want {
+			t.Errorf("ParseDecimal(%s) = %d %v", s, got, ok)
 		}
 	}
-	for _, bad := range []string{"", "1.234", "-1", "a", "1,00"} {
-		if _, ok := paytr.ParseTL(bad); ok {
-			t.Errorf("ParseTL(%q) accepted", bad)
+	for _, bad := range []string{"", "1.234", "-1", "a", "1,234", "1.234,56"} {
+		if _, ok := paytr.ParseDecimal(bad); ok {
+			t.Errorf("ParseDecimal(%q) accepted", bad)
 		}
 	}
 	if k, ok := paytr.ParseKurus("358800"); !ok || k != 358800 {
@@ -116,10 +116,10 @@ func TestClientAgainstFake(t *testing.T) {
 	c := paytr.Config{MerchantID: "123456", Key: key, Salt: salt, TestMode: true, BaseURL: srv.URL}
 	ctx := context.Background()
 
-	if _, err := (paytr.Config{MerchantID: "1", Key: "wrong", Salt: salt, BaseURL: srv.URL}).IFrameToken(ctx, paytr.Checkout{OrderID: "A1", Kurus: 1}); err == nil {
+	if _, err := (paytr.Config{MerchantID: "1", Key: "wrong", Salt: salt, BaseURL: srv.URL}).IFrameToken(ctx, paytr.Checkout{OrderID: "A1", Kurus: 1, Currency: "USD"}); err == nil {
 		t.Fatal("a wrong key got a token")
 	}
-	tok, err := c.IFrameToken(ctx, paytr.Checkout{OrderID: "MC0001", Email: "a@b.test", UserIP: "1.2.3.4", Kurus: 358800,
+	tok, err := c.IFrameToken(ctx, paytr.Checkout{OrderID: "MC0001", Email: "a@b.test", UserIP: "1.2.3.4", Kurus: 358800, Currency: "USD",
 		Basket: []paytr.Item{{Name: "Plan", Kurus: 358800, Quantity: 1}}, OKURL: "https://x/ok", FailURL: "https://x/fail", Lang: "tr", StoreCard: true})
 	if err != nil {
 		t.Fatal(err)
@@ -137,7 +137,7 @@ func TestClientAgainstFake(t *testing.T) {
 		t.Fatalf("return: %d %s", res.StatusCode, res.Header.Get("Location"))
 	}
 	mu.Lock()
-	if len(got) != 1 || !c.Verify(got[0]) || got[0].Get("status") != "success" || got[0].Get("utoken") == "" {
+	if len(got) != 1 || !c.Verify(got[0]) || got[0].Get("status") != "success" || got[0].Get("utoken") == "" || got[0].Get("currency") != "USD" {
 		t.Fatalf("callback %v", got)
 	}
 	ut := got[0].Get("utoken")
@@ -146,15 +146,25 @@ func TestClientAgainstFake(t *testing.T) {
 	if err != nil || len(cards) != 1 || cards[0].Last4 != "4358" {
 		t.Fatalf("cards %v %v", cards, err)
 	}
-	r, err := c.ChargeStored(ctx, paytr.Charge{OrderID: "MR0001", Email: "a@b.test", UserIP: "1.2.3.4", Kurus: 358800, UToken: ut, CToken: cards[0].CToken,
+	r, err := c.ChargeStored(ctx, paytr.Charge{OrderID: "MR0001", Email: "a@b.test", UserIP: "1.2.3.4", Kurus: 358800, Currency: "TRY", UToken: ut, CToken: cards[0].CToken,
 		Basket: []paytr.Item{{Name: "Plan", Kurus: 358800, Quantity: 1}}})
 	if err != nil || r.Status != "success" {
 		t.Fatalf("charge %+v %v", r, err)
 	}
 	fake.FailCharges(1)
-	r, err = c.ChargeStored(ctx, paytr.Charge{OrderID: "MR0002", Email: "a@b.test", UserIP: "1.2.3.4", Kurus: 100, UToken: ut, CToken: cards[0].CToken})
+	r, err = c.ChargeStored(ctx, paytr.Charge{OrderID: "MR0002", Email: "a@b.test", UserIP: "1.2.3.4", Kurus: 100, Currency: "USD", UToken: ut, CToken: cards[0].CToken})
 	if err != nil || r.Status != "failed" || r.Reason == "" {
 		t.Fatalf("declined charge %+v %v", r, err)
+	}
+	if st, err := c.Status(ctx, "MR0001"); err != nil || paytr.ISO(st.Currency) != "TRY" {
+		t.Fatalf("a lira charge: %+v %v", st, err)
+	}
+	// A request without a currency PayTR would take as lira is not sent.
+	if _, err := c.IFrameToken(ctx, paytr.Checkout{OrderID: "NOCUR", Kurus: 100}); err == nil {
+		t.Fatal("asked without a currency")
+	}
+	if _, err := c.ChargeStored(ctx, paytr.Charge{OrderID: "NOCUR", Kurus: 100, Currency: "EUR"}); err == nil {
+		t.Fatal("charged in a currency we do not use")
 	}
 	if err := c.Refund(ctx, "MC0001", 10050, "R1"); err != nil {
 		t.Fatal(err)
@@ -163,7 +173,7 @@ func TestClientAgainstFake(t *testing.T) {
 		t.Fatal("refunded more than was paid")
 	}
 	st, err := c.Status(ctx, "MC0001")
-	if err != nil || !st.Paid || st.Kurus != 358800 || st.RefundedKurus != 10050 {
+	if err != nil || !st.Paid || st.Kurus != 358800 || paytr.ISO(st.Currency) != "USD" || st.RefundedKurus != 10050 {
 		t.Fatalf("status %+v %v", st, err)
 	}
 	if err := c.DeleteCard(ctx, ut, cards[0].CToken); err != nil {

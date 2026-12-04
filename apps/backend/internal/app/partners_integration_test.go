@@ -45,8 +45,8 @@ func (h *harness) providerPlan(key string, partner bool) {
 	if !partner {
 		features = `{"partner": false, "public_api": true}`
 	}
-	if _, err := h.owner.Exec(context.Background(), `INSERT INTO plans (key, name_tr, name_en, limits, features, price_monthly, public)
-		VALUES ($1, $1, $1, '{}', $2, 2990, false)`, key, features); err != nil {
+	if _, err := h.owner.Exec(context.Background(), `INSERT INTO plans (key, name_tr, name_en, limits, features, price_monthly_cents, public)
+		VALUES ($1, $1, $1, '{}', $2, 6900, false)`, key, features); err != nil {
 		h.t.Fatal(err)
 	}
 }
@@ -72,8 +72,8 @@ func TestPartnerApplications(t *testing.T) {
 	h.platformSession() // a platform admin to tell
 	h.providerPlan("provider", true)
 	h.providerPlan("plain", false)
-	if _, err := h.owner.Exec(context.Background(), `INSERT INTO plans (key, name_tr, name_en, limits, features, price_monthly, public)
-		VALUES ('no-api', 'no-api', 'no-api', '{}', '{"partner": true, "public_api": false}', 2990, false)`); err != nil {
+	if _, err := h.owner.Exec(context.Background(), `INSERT INTO plans (key, name_tr, name_en, limits, features, price_monthly_cents, public)
+		VALUES ('no-api', 'no-api', 'no-api', '{}', '{"partner": true, "public_api": false}', 6900, false)`); err != nil {
 		t.Fatal(err)
 	}
 

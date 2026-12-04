@@ -1,5 +1,5 @@
 Subject: Your message credits are running low
-Preheader: 1,250 left, below your alert threshold of 2,000.
+Preheader: $4.12 left, below your alert threshold of $5.00.
 
 Messora · Acme Gıda
 ========================================
@@ -10,8 +10,8 @@ Hi Ayşe,
 
 The message credits balance of the Acme Gıda workspace has dropped below the threshold you set.
 
-  Remaining balance: 1,250
-  Alert threshold: 2,000
+  Remaining balance: $4.12
+  Alert threshold: $5.00
 
 When the balance runs out, campaigns and message sending will pause. Top up now to avoid any interruption:
 https://acme.messora.tech/billing/credits

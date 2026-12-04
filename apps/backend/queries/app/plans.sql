@@ -39,18 +39,18 @@ SELECT coalesce(max(updated_at), 'epoch'::timestamptz)::timestamptz AS updated_a
 SELECT * FROM plans WHERE key = @key;
 
 -- name: CreatePlan :one
-INSERT INTO plans (key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency,
-                   price_monthly, price_yearly, custom_pricing, active, public)
-VALUES (@key, @name_tr, @name_en, @description_tr, @description_en, @sort_order, @limits, @features, @currency,
-        (sqlc.narg(price_monthly)::text)::numeric(12, 2), (sqlc.narg(price_yearly)::text)::numeric(12, 2),
+INSERT INTO plans (key, name_tr, name_en, description_tr, description_en, sort_order, limits, features,
+                   price_monthly_cents, price_yearly_cents, custom_pricing, active, public)
+VALUES (@key, @name_tr, @name_en, @description_tr, @description_en, @sort_order, @limits, @features,
+        sqlc.narg(price_monthly_cents), sqlc.narg(price_yearly_cents),
         @custom_pricing, @active, @public)
 RETURNING *;
 
 -- name: UpdatePlan :one
 UPDATE plans SET
     name_tr = @name_tr, name_en = @name_en, description_tr = @description_tr, description_en = @description_en,
-    sort_order = @sort_order, limits = @limits, features = @features, currency = @currency,
-    price_monthly = (sqlc.narg(price_monthly)::text)::numeric(12, 2), price_yearly = (sqlc.narg(price_yearly)::text)::numeric(12, 2),
+    sort_order = @sort_order, limits = @limits, features = @features,
+    price_monthly_cents = sqlc.narg(price_monthly_cents), price_yearly_cents = sqlc.narg(price_yearly_cents),
     custom_pricing = @custom_pricing, active = @active, public = @public, updated_at = now()
 WHERE key = @key
 RETURNING *;

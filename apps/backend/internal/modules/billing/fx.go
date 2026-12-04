@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -18,19 +19,17 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// The exchange rate (docs/BILLING.md "Exchange rate"). The
-// message balance converts Meta's USD prices at the rate in effect,
-// pricing.fx_usd_try. With the daily rate on (the default) a platform job
-// fetches TCMB's bulletin (today.xml) every hour, stores each bulletin
-// once (USD and EUR, every field) and applies the new bulletin's USD rate.
-// The field is TCMB's ForexSelling (döviz satış) by default: Messora
-// buys the dollars it pays Meta with by transfer, so the forex selling
-// rate is its cost; BanknoteSelling (cash) may be chosen. TCMB publishes
-// on business days only (around 15:30): on weekends and holidays today.xml
-// keeps the last bulletin, which is already stored, so nothing changes;
-// when the fetch fails the last rate stays in effect. A platform admin can
-// set a rate by hand at any time (kept in the history); with the daily
-// rate on, the next bulletin replaces it.
+// The reference exchange rate (docs/BILLING.md "Exchange rate"). Prices,
+// cards and message charges are in US dollars and use no rate; TCMB's USD
+// and EUR rates are kept as a reference, e.g. for the lira equivalent of an
+// official invoice. A platform job fetches TCMB's bulletin (today.xml) every
+// hour and stores each bulletin once, with every field. With the daily rate
+// on (the default) a new bulletin's USD rate becomes the reference; the
+// field is ForexSelling (döviz satış) unless BanknoteSelling (cash) is
+// chosen. TCMB publishes on business days only (around 15:30): on weekends
+// and holidays today.xml keeps the last bulletin, so nothing changes; when
+// the fetch fails the last rate stays. A platform admin can set a rate by
+// hand at any time (kept in the history); the next bulletin replaces it.
 
 // FXSettingKey is the platform_settings key of the daily rate.
 const FXSettingKey = "billing_fx"
@@ -75,23 +74,9 @@ func nonEmpty(v string) *string {
 	return &v
 }
 
-// applyRate makes r the USD → TL rate in effect (q in a platform
-// transaction).
-func (s *Service) applyRate(ctx context.Context, q *db.Queries, r Rate) error {
-	_, cur, err := ReadSettings(ctx, q)
-	if err != nil {
-		return err
-	}
-	in := cur.API
-	in.FxUsdTry = r.String()
-	now := s.now()
-	in.FxUpdatedAt = &now
-	return saveSetting(ctx, q, PricingKey, in)
-}
-
 // FetchFX fetches TCMB's bulletin, stores it once and, with the daily rate
-// on, applies a new bulletin's USD rate. It returns whether a new rate was
-// applied.
+// on, makes a new bulletin's USD rate the reference. It returns whether it
+// did.
 func (s *Service) FetchFX(ctx context.Context) (bool, error) {
 	url := s.o.TCMBURL
 	if url == "" {
@@ -134,9 +119,6 @@ func (s *Service) FetchFX(ctx context.Context) (bool, error) {
 				st.LastError = "the bulletin's USD rate is not a number"
 				return saveSetting(ctx, q, FXSettingKey, st)
 			}
-			if err := s.applyRate(ctx, q, rate); err != nil {
-				return err
-			}
 			if err := q.MarkRateApplied(ctx, db.MarkRateAppliedParams{Day: day, Currency: "USD"}); err != nil {
 				return err
 			}
@@ -151,25 +133,19 @@ func (s *Service) FetchFX(ctx context.Context) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if applied {
-		s.InvalidateSettings()
-	}
 	if ferr != nil {
 		s.o.Logger.WarnContext(ctx, "TCMB rates: the last rate stays in effect", "err", ferr)
 	}
 	return applied, ferr
 }
 
-// SetManualFX sets the USD → TL rate by hand (platform admin).
+// SetManualFX sets the reference rate by hand (platform admin).
 func (s *Service) SetManualFX(ctx context.Context, admin *principal.Principal, value string) (api.FXOverview, error) {
 	r, err := ParseRate(value)
 	if err != nil || r.IsZero() {
 		return api.FXOverview{}, apperr.Validation("usd_try", "Enter the USD → TL rate, e.g. 42.18.")
 	}
 	err = s.platformTx(ctx, func(ctx context.Context, q *db.Queries, _ *effects) error {
-		if err := s.applyRate(ctx, q, r); err != nil {
-			return err
-		}
 		if err := q.InsertManualRate(ctx, db.InsertManualRateParams{Day: pgDate(s.now()), Currency: "USD", Rate: r.String(), CreatedBy: actorID(admin)}); err != nil {
 			return err
 		}
@@ -179,7 +155,6 @@ func (s *Service) SetManualFX(ctx context.Context, admin *principal.Principal, v
 	if err != nil {
 		return api.FXOverview{}, err
 	}
-	s.InvalidateSettings()
 	return s.FXOverview(ctx)
 }
 
@@ -213,16 +188,19 @@ func (s *Service) FXOverview(ctx context.Context) (api.FXOverview, error) {
 	if err != nil {
 		return api.FXOverview{}, err
 	}
-	_, pricing, err := ReadSettings(pctx, s.q)
-	if err != nil {
+	cur, err := s.q.LatestAppliedRate(pctx, USD)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return api.FXOverview{}, err
 	}
 	rows, err := s.q.ListFXRates(pctx, db.ListFXRatesParams{Lim: 120})
 	if err != nil {
 		return api.FXOverview{}, err
 	}
-	out := api.FXOverview{Settings: api.FXSettings{Auto: st.Auto, RateType: api.FXSettingsRateType(st.RateType)}, UsdTry: pricing.FX.String(),
-		UpdatedAt: pricing.API.FxUpdatedAt, LastFetchError: st.LastError, History: make([]api.FXRate, len(rows))}
+	out := api.FXOverview{Settings: api.FXSettings{Auto: st.Auto, RateType: api.FXSettingsRateType(st.RateType)}, UsdTry: trimRate(cur.Rate),
+		LastFetchError: st.LastError, History: make([]api.FXRate, len(rows))}
+	if err == nil {
+		out.UpdatedAt = &cur.CreatedAt
+	}
 	for i, r := range rows {
 		out.History[i] = api.FXRate{Id: r.ID, Day: openapi_types.Date{Time: r.Day.Time}, Currency: r.Currency, Source: api.FXRateSource(r.Source),
 			ForexBuying: trimRate(r.ForexBuying), ForexSelling: trimRate(r.ForexSelling), BanknoteBuying: trimRate(r.BanknoteBuying),
@@ -241,25 +219,3 @@ func trimRate(v string) string {
 	}
 	return strings.TrimRight(strings.TrimRight(v, "0"), ".")
 }
-
-// TCMBSource is the FXSource of the stored TCMB bulletins: the newest USD
-// rate on or before day (the last known one over weekends and holidays).
-type TCMBSource struct{ S *Service }
-
-// Rate implements FXSource.
-func (t TCMBSource) Rate(ctx context.Context, day time.Time) (Rate, error) {
-	rows, err := t.S.q.ListFXRates(tenant.Platform(ctx), db.ListFXRatesParams{Currency: ptrTo("USD"), Lim: 400})
-	if err != nil {
-		return Rate{}, err
-	}
-	for _, r := range rows {
-		if r.Source == "tcmb" && !r.Day.Time.After(day) {
-			return ParseRate(r.Rate)
-		}
-	}
-	return Rate{}, errors.New("billing: no TCMB rate stored yet")
-}
-
-func ptrTo[T any](v T) *T { return &v }
-
-var _ FXSource = TCMBSource{}

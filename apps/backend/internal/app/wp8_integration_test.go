@@ -219,9 +219,9 @@ func TestPlansAndEntitlements(t *testing.T) {
 
 	t.Run("plan edits are platform work and audited", func(t *testing.T) {
 		r := h.adminDo(call{method: "PATCH", path: "/plans/starter", body: map[string]any{"limits": map[string]any{"webhook_endpoints": 4},
-			"price_monthly": "1390"}})
+			"price_monthly": "39"}})
 		h.expect(r, 200, "")
-		if r.data()["limits"].(map[string]any)["webhook_endpoints"] != float64(4) || r.data()["price_monthly"] != "1390.00" ||
+		if r.data()["limits"].(map[string]any)["webhook_endpoints"] != float64(4) || r.data()["price_monthly"] != "39.00" ||
 			r.data()["limits"].(map[string]any)["users"] != float64(2) {
 			t.Fatalf("patched plan: %s", r.raw)
 		}
@@ -313,8 +313,8 @@ func TestPlansAndEntitlements(t *testing.T) {
 		if pro["features"].(map[string]any)["custom_domain"] != false || ent["features"].(map[string]any)["custom_domain"] != true {
 			t.Fatalf("custom_domain is enterprise only (00036): %v / %v", pro["features"], ent["features"])
 		}
-		if p := ent["prices"].(map[string]any); p["custom_pricing"] != true || p["monthly_try"] != float64(14990) || p["yearly_try"] != nil ||
-			p["vat_rate"] != 0.2 || p["currency"] != "TRY" {
+		if p := ent["prices"].(map[string]any); p["custom_pricing"] != true || p["monthly_usd"] != float64(349) || p["yearly_usd"] != nil ||
+			p["tax_rate"] != 0.2 || p["tax_name"] != "KDV" || p["tax_included"] != false || p["currency"] != "USD" {
 			t.Fatalf("enterprise prices: %v", p)
 		}
 		if l := ent["limits"].(map[string]any); l["users"] != nil || l["webhook_endpoints"] != float64(50) {

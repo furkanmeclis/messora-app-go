@@ -23,7 +23,7 @@
 //
 //   - ai_credits: a lot of Credits AI credits (source "grant") that
 //     expires after CreditValidityMonths (the billing pricing setting);
-//   - message_balance: BalanceKurus (VAT excluded) added to the message
+//   - message_balance: BalanceCents (US dollars, without tax) added to the message
 //     wallet as an adjustment entry;
 //   - trial_days: Days added to a running trial; a trial that ended
 //     without a payment (read-only, never paid) starts again for Days;
@@ -72,7 +72,7 @@ const (
 const (
 	MaxDays    = 366
 	MaxMonths  = 12
-	MaxBalance = 1_000_000_00 // 1,000,000 TL in kuruş
+	MaxBalance = 100_000_00 // $100,000 in cents
 )
 
 // Reward is a right to grant.
@@ -80,9 +80,9 @@ type Reward struct {
 	Kind string
 	// Credits is the AI credits of an ai_credits reward.
 	Credits int64
-	// BalanceKurus is the message balance (VAT excluded) of a
+	// BalanceCents is the message balance (US dollars) of a
 	// message_balance reward.
-	BalanceKurus int64
+	BalanceCents int64
 	// Days is the length of a trial_days, feature or period_extension
 	// reward.
 	Days int
@@ -102,9 +102,11 @@ type Source struct {
 
 // Granted is what a reward gave (stored with the redemption as JSON).
 type Granted struct {
-	Kind             string     `json:"kind"`
-	Credits          int64      `json:"credits,omitempty"`
-	CreditsExpireAt  *time.Time `json:"credits_expire_at,omitempty"`
+	Kind            string     `json:"kind"`
+	Credits         int64      `json:"credits,omitempty"`
+	CreditsExpireAt *time.Time `json:"credits_expire_at,omitempty"`
+	BalanceCents    int64      `json:"balance_cents,omitempty"`
+	// BalanceKurus is what was granted before the change to dollars.
 	BalanceKurus     int64      `json:"balance_kurus,omitempty"`
 	TrialEndsAt      *time.Time `json:"trial_ends_at,omitempty"`
 	Feature          string     `json:"feature,omitempty"`
@@ -139,8 +141,8 @@ func (r Reward) Validate() error {
 			return fmt.Errorf("%w: credits between 1 and %d", ErrInvalid, credits.MaxGrant)
 		}
 	case MessageBalance:
-		if r.BalanceKurus <= 0 || r.BalanceKurus > MaxBalance {
-			return fmt.Errorf("%w: a balance between 0.01 and 1,000,000 TL", ErrInvalid)
+		if r.BalanceCents <= 0 || r.BalanceCents > MaxBalance {
+			return fmt.Errorf("%w: a balance between 0.01 and 100,000 USD", ErrInvalid)
 		}
 	case TrialDays:
 		if r.Days < 1 || r.Days > MaxDays {
@@ -170,9 +172,9 @@ func (r Reward) Validate() error {
 
 // Wallet adds message balance (billing's message wallet).
 type Wallet interface {
-	// AddBalance adds kurus (VAT excluded) to the wallet of the tenant q
+	// AddBalance adds cents to the wallet of the tenant q
 	// is scoped to, with a note on the wallet's entry.
-	AddBalance(ctx context.Context, q *db.Queries, kurus int64, note string, by *uuid.UUID) error
+	AddBalance(ctx context.Context, q *db.Queries, cents int64, note string, by *uuid.UUID) error
 }
 
 // Trial moves a company's trial (billing's subscription state).
@@ -285,10 +287,10 @@ func (s *Service) Grant(ctx context.Context, q *db.Queries, id uuid.UUID, r Rewa
 		}
 		g.Credits, g.CreditsExpireAt = r.Credits, &exp
 	case MessageBalance:
-		if err := s.o.Wallet.AddBalance(ctx, q, r.BalanceKurus, note, src.By); err != nil {
+		if err := s.o.Wallet.AddBalance(ctx, q, r.BalanceCents, note, src.By); err != nil {
 			return Granted{}, err
 		}
-		g.BalanceKurus = r.BalanceKurus
+		g.BalanceCents = r.BalanceCents
 	case TrialDays:
 		end, err := s.o.Trial.ExtendTrial(ctx, q, id, r.Days, note)
 		if err != nil {

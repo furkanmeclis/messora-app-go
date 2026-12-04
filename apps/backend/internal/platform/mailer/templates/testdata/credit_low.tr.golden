@@ -1,5 +1,5 @@
 Subject: Mesaj kredisi bakiyeniz azaldı
-Preheader: Kalan bakiye 1.250, uyarı eşiğiniz 2.000.
+Preheader: Kalan bakiye 4,12 $, uyarı eşiğiniz 5,00 $.
 
 Messora · Acme Gıda
 ========================================
@@ -10,8 +10,8 @@ Merhaba Ayşe,
 
 Acme Gıda çalışma alanındaki mesaj kredisi bakiyesi belirlediğiniz eşiğin altına düştü.
 
-  Kalan bakiye: 1.250
-  Uyarı eşiği: 2.000
+  Kalan bakiye: 4,12 $
+  Uyarı eşiği: 5,00 $
 
 Bakiye bittiğinde kampanya ve mesaj gönderimi duraklar. Kesinti yaşamamak için şimdiden yükleme yapabilirsiniz:
 https://acme.messora.tech/billing/credits
