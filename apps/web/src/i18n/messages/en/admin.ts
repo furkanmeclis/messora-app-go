@@ -239,7 +239,7 @@ const admin = {
             key: 'Lowercase letters, digits, - and _; 2–31 characters, starting with a letter.',
             required: 'Required.',
             tooLong: 'Too long.',
-            price: 'A price like 1990 or 1990.50.',
+            price: 'A price like 29 or 29.50.',
             limit: 'A whole number, 0 or more.',
         },
         tiers: {

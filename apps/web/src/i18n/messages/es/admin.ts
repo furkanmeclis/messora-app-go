@@ -241,7 +241,7 @@ const admin: Messages['admin'] = {
             key: 'Letras minúsculas, dígitos, - y _; de 2 a 31 caracteres, empezando por una letra.',
             required: 'Obligatorio.',
             tooLong: 'Demasiado largo.',
-            price: 'Un precio como 1990 o 1990.50.',
+            price: 'Un precio como 29 o 29.50.',
             limit: 'Un número entero, 0 o mayor.',
         },
         tiers: {

@@ -127,7 +127,7 @@ test('the plan page shows the plan, its usage and the comparison', async ({
             compare.getByRole('columnheader', { name: new RegExp(name) }),
         ).toBeVisible();
     }
-    await expect(compare).toContainText('+VAT');
+    await expect(compare).toContainText('$69');
     await expect(compare.getByText('Your plan')).toBeVisible();
 });
 

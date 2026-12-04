@@ -63,7 +63,7 @@ test.beforeAll(() => {
         INSERT INTO platform_settings (key, value) VALUES ('billing_seller', '{"company_name": "Messora Teknoloji A.Ş.",
             "tax_office": "Beşiktaş", "tax_number": "9876543210", "address": "Levent, İstanbul", "email": "", "phone": "",
             "website": "", "invoice_note": "", "bank_accounts": [{"bank_name": "Örnek Bank",
-            "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326"}]}')
+            "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326", "currency": "USD"}]}')
         ON CONFLICT (key) DO NOTHING;
         INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key)
         VALUES ('${SLUG}', 'Delta E2E', 'trial', now() + interval '10 days', 'growth')
@@ -138,7 +138,7 @@ test('a company pays its proforma by card and keeps the card', async ({
     await page.getByTestId('card-continue').click();
     const frame = page.frameLocator('[data-testid="paytr-frame"]');
     await expect(frame.getByTestId('fake-paytr-amount')).toContainText(
-        '3588.00',
+        '82.80',
     );
     await frame.getByTestId('fake-paytr-pay').click();
     // PayTR's frame goes on to /payment/return, which takes the window

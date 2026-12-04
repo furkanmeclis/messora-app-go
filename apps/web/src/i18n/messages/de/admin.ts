@@ -242,7 +242,7 @@ const admin: Messages['admin'] = {
             key: 'Kleinbuchstaben, Ziffern, - und _; 2–31 Zeichen, beginnend mit einem Buchstaben.',
             required: 'Pflichtfeld.',
             tooLong: 'Zu lang.',
-            price: 'Ein Preis wie 1990 oder 1990.50.',
+            price: 'Ein Preis wie 29 oder 29.50.',
             limit: 'Eine ganze Zahl, 0 oder größer.',
         },
         tiers: {

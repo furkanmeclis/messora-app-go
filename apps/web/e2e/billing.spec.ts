@@ -139,7 +139,7 @@ test('a trial company enters its invoice details and gets a proforma', async ({
     const card = page.getByTestId('proforma-card').first();
     await expect(card).toBeVisible();
     await expect(card.getByTestId('proforma-total')).toContainText(
-        /3[.,]588[.,]00/,
+        /82[.,]80/,
     );
     await expect(card.getByTestId('bank-iban')).toHaveText(
         IBAN.replace(/(.{4})(?=.)/g, '$1 '),
@@ -165,7 +165,7 @@ test('the admin records the transfer and confirms the match', async ({
     await signInAdmin(page);
     await page.goto(PLATFORM.adminUrl + '/payments');
     const form = page.getByTestId('record-transfer');
-    await form.locator('#tr-amount').fill('3588.00');
+    await form.locator('#tr-amount').fill('82.80');
     await form.locator('#tr-sender_name').fill('GAMMA GIDA');
     await form
         .locator('#tr-description')
