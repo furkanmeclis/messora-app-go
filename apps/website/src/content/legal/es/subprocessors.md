@@ -2,7 +2,7 @@
 title: "Subencargados del tratamiento"
 description: "Subencargados que Messora utiliza para prestar el servicio: alojamiento, correo, IA y pagos, dónde se encuentran y cómo se notifican los cambios en la lista."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Esta página enumera los proveedores de servicios terceros que tratan datos personales mientras {{unvan}} («**{{marka}}**») presta el Servicio. La lista se publica conforme a la cláusula 8 del [Contrato de encargo del tratamiento](/es/legal/dpa).
@@ -20,16 +20,16 @@ Esta versión en español se ofrece para su comodidad; en caso de discrepancia p
 
 ## 2. Proveedores de inteligencia artificial
 
-Los siguientes proveedores intervienen **solo cuando el Cliente activa las funciones de inteligencia artificial y elige el proveedor correspondiente**, y solo cuando se utiliza esa función. Al proveedor se le envían el contenido de la conversación necesario para generar una respuesta y las instrucciones del Cliente para el agente de IA. Las conversaciones no se utilizan para entrenar modelos.
+Los siguientes proveedores intervienen **solo cuando el Cliente activa las funciones de inteligencia artificial**, y solo cuando se utiliza esa función. Con {{marka}} AI, {{marka}} determina el proveedor entre los de esta lista; DeepSeek no se utiliza para {{marka}} AI. Al proveedor se le envían el contenido de la conversación necesario para generar una respuesta y las instrucciones del Cliente para el agente de IA. Las conversaciones no se utilizan para entrenar modelos.
 
 | Subencargado | Ubicación | Servicio | Nota |
 |---|---|---|---|
 | OpenAI, L.L.C. | Estados Unidos de América | Respuestas de IA y extracción de información | Las solicitudes se envían con `store: false` |
 | Anthropic, PBC | Estados Unidos de América | Respuestas de IA y extracción de información | Conforme a las condiciones comerciales, los datos de la API no se utilizan para entrenamiento |
 | Google LLC — Gemini API | Estados Unidos de América | Respuestas de IA y extracción de información | Debe utilizarse una clave de un proyecto con facturación activada (proyecto de pago) |
-| DeepSeek | Posiblemente la República Popular China | Respuestas de IA y extracción de información | Solo si el Cliente lo elige. Sus servidores pueden estar en China; antes de utilizarlo para respuestas que contengan datos personales, evalúe las condiciones del proveedor y los requisitos de las transferencias internacionales. |
+| DeepSeek | Posiblemente la República Popular China | Respuestas de IA y extracción de información | Solo si el Cliente conecta su propia clave de DeepSeek. Sus servidores pueden estar en China; antes de utilizarlo para respuestas que contengan datos personales, evalúe las condiciones del proveedor y los requisitos de las transferencias internacionales. |
 
-En el Plan Enterprise, si el Cliente utiliza su propia clave de proveedor, la relación contractual con el proveedor se establece entre el Cliente y el proveedor, y el proveedor no se considera subencargado de {{marka}}.
+En el Plan Enterprise, si el Cliente utiliza su propia clave de proveedor, elige el proveedor; la relación contractual con el proveedor se establece entre el Cliente y el proveedor, y el proveedor no se considera subencargado de {{marka}}.
 
 ## 3. Pago
 

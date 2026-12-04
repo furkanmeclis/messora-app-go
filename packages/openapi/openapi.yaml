@@ -14797,8 +14797,8 @@ components:
           type: object
           required: [input_tokens, output_tokens, credits, steps, tool_calls]
           properties:
-            input_tokens: { type: integer, format: int64 }
-            output_tokens: { type: integer, format: int64 }
+            input_tokens: { type: [integer, "null"], format: int64, description: "Always null: the assistant is paid with AI credits (Messora AI)." }
+            output_tokens: { type: [integer, "null"], format: int64, description: Always null. }
             credits: { type: number, format: double, description: AI credits charged. }
             steps: { type: integer }
             tool_calls: { type: integer }
@@ -16566,14 +16566,15 @@ components:
 
     AIUsageTokens:
       type: object
+      description: "Tokens of a call with the company's own key; every field is null for Messora AI."
       required: [input_tokens, cached_input_tokens, cache_write_tokens, cache_write_1h_tokens, output_tokens, reasoning_tokens]
       properties:
-        input_tokens: { type: integer, format: int64 }
-        cached_input_tokens: { type: integer, format: int64 }
-        cache_write_tokens: { type: integer, format: int64 }
-        cache_write_1h_tokens: { type: integer, format: int64 }
-        output_tokens: { type: integer, format: int64 }
-        reasoning_tokens: { type: integer, format: int64 }
+        input_tokens: { type: [integer, "null"], format: int64 }
+        cached_input_tokens: { type: [integer, "null"], format: int64 }
+        cache_write_tokens: { type: [integer, "null"], format: int64 }
+        cache_write_1h_tokens: { type: [integer, "null"], format: int64 }
+        output_tokens: { type: [integer, "null"], format: int64 }
+        reasoning_tokens: { type: [integer, "null"], format: int64 }
 
     AIReply:
       type: object
@@ -16590,7 +16591,7 @@ components:
 
     AITestResult:
       type: object
-      required: [reply, text, model, provider_id, provider_name, key_source, usage, cost, currency, estimated, latency_ms, instructions]
+      required: [reply, text, model, provider_id, provider_name, key_source, usage, cost, currency, credits, estimated, latency_ms, instructions]
       properties:
         reply:
           oneOf:
@@ -16602,8 +16603,9 @@ components:
         provider_id: { type: [string, "null"], format: uuid, description: The company's own connection; null with Messora AI. }
         provider_name: { type: string, description: "`Messora AI` for calls paid with AI credits." }
         usage: { $ref: "#/components/schemas/AIUsageTokens" }
-        cost: { type: [string, "null"], description: "Cost at today's price; null when no price matches the model." }
+        cost: { type: [string, "null"], description: "Cost at today's price; null when no price matches the model and for Messora AI." }
         currency: { type: [string, "null"] }
+        credits: { type: [number, "null"], format: double, description: "AI credits charged for Messora AI; null with the company's own key." }
         estimated: { type: boolean, description: A rate was missing and the input price was used instead. }
         latency_ms: { type: integer, format: int64 }
         instructions: { type: string, description: The full instructions sent to the model (company prompt plus platform rules). }
@@ -16859,16 +16861,21 @@ components:
 
     AIUsageTotals:
       type: object
-      required: [requests, replies, failed, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost, avg_latency_ms]
+      description: >-
+        Tokens and cost are those of requests with the company's own keys; they
+        are null when every request went to Messora AI, which is paid with AI
+        credits.
+      required: [requests, replies, failed, input_tokens, output_tokens, cached_tokens, cache_write_tokens, cost, credits, avg_latency_ms]
       properties:
         requests: { type: integer, format: int64 }
         replies: { type: integer, format: int64, description: Successful reply and suggestion requests. }
         failed: { type: integer, format: int64 }
-        input_tokens: { type: integer, format: int64 }
-        output_tokens: { type: integer, format: int64 }
-        cached_tokens: { type: integer, format: int64 }
-        cache_write_tokens: { type: integer, format: int64 }
-        cost: { type: string, description: USD (requests priced in another currency are left out). }
+        input_tokens: { type: [integer, "null"], format: int64 }
+        output_tokens: { type: [integer, "null"], format: int64 }
+        cached_tokens: { type: [integer, "null"], format: int64 }
+        cache_write_tokens: { type: [integer, "null"], format: int64 }
+        cost: { type: [string, "null"], description: USD (requests priced in another currency are left out). }
+        credits: { type: number, format: double, description: AI credits charged for Messora AI. }
         avg_latency_ms: { type: number }
 
     AIUsageGroup:
@@ -18991,17 +18998,22 @@ components:
             GET /ai/usage/summary. Empty without AI usage.
           items:
             type: object
-            required: [currency, cost, requests, failed, input_tokens, output_tokens, cached_tokens, conversations]
+            description: >-
+              Tokens and cost are those of requests with the company's own keys;
+              they are null when every request went to Messora AI, which counts
+              under USD with its AI credits.
+            required: [currency, cost, requests, failed, input_tokens, output_tokens, cached_tokens, conversations, credits]
             properties:
               currency: { type: string, description: "USD; requests without a price count under USD with no cost." }
-              cost: { type: string }
+              cost: { type: [string, "null"] }
               requests: { type: integer, format: int64 }
               failed: { type: integer, format: int64 }
-              input_tokens: { type: integer, format: int64 }
-              output_tokens: { type: integer, format: int64 }
-              cached_tokens: { type: integer, format: int64 }
+              input_tokens: { type: [integer, "null"], format: int64 }
+              output_tokens: { type: [integer, "null"], format: int64 }
+              cached_tokens: { type: [integer, "null"], format: int64 }
               conversations: { type: integer, format: int64, description: Conversations with AI requests for the campaign. }
-        total_cost: { type: [string, "null"], description: "Meta estimate + AI cost (the campaign's operating cost) when they share a currency." }
+              credits: { type: number, format: double, description: AI credits charged for Messora AI. }
+        total_cost: { type: [string, "null"], description: "Meta estimate + AI cost of the company's own keys (the campaign's operating cost) when they share a currency. Messora AI is paid with AI credits and not part of it." }
         counts: { type: object, additionalProperties: { type: integer, format: int64 } }
         metrics: { type: array, items: { $ref: "#/components/schemas/CampaignMetric" } }
         rates: { $ref: "#/components/schemas/CampaignRates" }

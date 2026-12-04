@@ -4527,8 +4527,13 @@ export interface components {
             text: string;
         };
         AITestResult: {
-            /** @description Cost at today's price; null when no price matches the model. */
+            /** @description Cost at today's price; null when no price matches the model and for Messora AI. */
             cost: string | null;
+            /**
+             * Format: double
+             * @description AI credits charged for Messora AI; null with the company's own key.
+             */
+            credits: number | null;
             currency: string | null;
             /** @description A rate was missing and the input price was used instead. */
             estimated: boolean;
@@ -4596,34 +4601,41 @@ export interface components {
             data: components["schemas"]["AIUsageSummary"];
             meta: components["schemas"]["Meta"];
         };
+        /** @description Tokens of a call with the company's own key; every field is null for Messora AI. */
         AIUsageTokens: {
             /** Format: int64 */
-            cache_write_1h_tokens: number;
+            cache_write_1h_tokens: number | null;
             /** Format: int64 */
-            cache_write_tokens: number;
+            cache_write_tokens: number | null;
             /** Format: int64 */
-            cached_input_tokens: number;
+            cached_input_tokens: number | null;
             /** Format: int64 */
-            input_tokens: number;
+            input_tokens: number | null;
             /** Format: int64 */
-            output_tokens: number;
+            output_tokens: number | null;
             /** Format: int64 */
-            reasoning_tokens: number;
+            reasoning_tokens: number | null;
         };
+        /** @description Tokens and cost are those of requests with the company's own keys; they are null when every request went to Messora AI, which is paid with AI credits. */
         AIUsageTotals: {
             avg_latency_ms: number;
             /** Format: int64 */
-            cache_write_tokens: number;
+            cache_write_tokens: number | null;
             /** Format: int64 */
-            cached_tokens: number;
+            cached_tokens: number | null;
             /** @description USD (requests priced in another currency are left out). */
-            cost: string;
+            cost: string | null;
+            /**
+             * Format: double
+             * @description AI credits charged for Messora AI.
+             */
+            credits: number;
             /** Format: int64 */
             failed: number;
             /** Format: int64 */
-            input_tokens: number;
+            input_tokens: number | null;
             /** Format: int64 */
-            output_tokens: number;
+            output_tokens: number | null;
             /**
              * Format: int64
              * @description Successful reply and suggestion requests.
@@ -4743,10 +4755,16 @@ export interface components {
                  * @description AI credits charged.
                  */
                 credits: number;
-                /** Format: int64 */
-                input_tokens: number;
-                /** Format: int64 */
-                output_tokens: number;
+                /**
+                 * Format: int64
+                 * @description Always null: the assistant is paid with AI credits (Messora AI).
+                 */
+                input_tokens: number | null;
+                /**
+                 * Format: int64
+                 * @description Always null.
+                 */
+                output_tokens: number | null;
                 steps: number;
                 tool_calls: number;
             };
@@ -5522,21 +5540,26 @@ export interface components {
             /** @description AI usage attributed to the campaign (ai_usage.campaign_id: each request belongs to the campaign that reached the contact last on the number within the attribution window, never to two), per currency; the same rows as the campaign group of GET /ai/usage/summary. Empty without AI usage. */
             ai_cost: {
                 /** Format: int64 */
-                cached_tokens: number;
+                cached_tokens: number | null;
                 /**
                  * Format: int64
                  * @description Conversations with AI requests for the campaign.
                  */
                 conversations: number;
-                cost: string;
+                cost: string | null;
+                /**
+                 * Format: double
+                 * @description AI credits charged for Messora AI.
+                 */
+                credits: number;
                 /** @description USD; requests without a price count under USD with no cost. */
                 currency: string;
                 /** Format: int64 */
                 failed: number;
                 /** Format: int64 */
-                input_tokens: number;
+                input_tokens: number | null;
                 /** Format: int64 */
-                output_tokens: number;
+                output_tokens: number | null;
                 /** Format: int64 */
                 requests: number;
             }[];
@@ -5600,7 +5623,7 @@ export interface components {
                     [key: string]: unknown;
                 };
             }[];
-            /** @description Meta estimate + AI cost (the campaign's operating cost) when they share a currency. */
+            /** @description Meta estimate + AI cost of the company's own keys (the campaign's operating cost) when they share a currency. Messora AI is paid with AI credits and not part of it. */
             total_cost?: string | null;
             /**
              * Format: int64

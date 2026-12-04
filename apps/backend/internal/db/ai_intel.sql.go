@@ -42,12 +42,17 @@ SELECT (CASE $1::text
        count(*)::bigint AS requests,
        count(*) FILTER (WHERE u.purpose IN ('reply', 'suggest') AND u.status = 'ok')::bigint AS replies,
        count(*) FILTER (WHERE u.status = 'error')::bigint AS failed,
-       coalesce(sum(u.input_tokens), 0)::bigint AS input_tokens,
-       coalesce(sum(u.output_tokens), 0)::bigint AS output_tokens,
-       coalesce(sum(u.cached_tokens), 0)::bigint AS cached_tokens,
-       coalesce(sum(u.cache_write_tokens + u.cache_write_1h_tokens), 0)::bigint AS cache_write_tokens,
-       coalesce(sum(u.cost) FILTER (WHERE coalesce(u.currency, 'USD') = 'USD'), 0)::text AS cost,
-       count(*) FILTER (WHERE u.cost IS NOT NULL AND u.currency <> 'USD')::bigint AS other_currency,
+       count(*) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform')::bigint AS own_requests,
+       coalesce(sum(u.input_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS input_tokens,
+       coalesce(sum(u.output_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS output_tokens,
+       coalesce(sum(u.cached_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS cached_tokens,
+       coalesce(sum(u.cache_write_tokens + u.cache_write_1h_tokens)
+                FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS cache_write_tokens,
+       coalesce(sum(u.cost) FILTER (WHERE coalesce(u.currency, 'USD') = 'USD'
+                                      AND u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::text AS cost,
+       coalesce(sum(u.credits) FILTER (WHERE u.key_source = 'platform'), 0)::bigint AS credits,
+       count(*) FILTER (WHERE u.cost IS NOT NULL AND u.currency <> 'USD'
+                          AND u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform')::bigint AS other_currency,
        coalesce(avg(u.latency_ms) FILTER (WHERE u.status = 'ok'), 0)::float8 AS avg_latency_ms,
        count(DISTINCT u.conversation_id) FILTER (WHERE u.purpose = 'reply')::bigint AS ai_conversations
 FROM ai_usage u
@@ -68,11 +73,13 @@ type AIUsageSummaryRow struct {
 	Requests         int64
 	Replies          int64
 	Failed           int64
+	OwnRequests      int64
 	InputTokens      int64
 	OutputTokens     int64
 	CachedTokens     int64
 	CacheWriteTokens int64
 	Cost             string
+	Credits          int64
 	OtherCurrency    int64
 	AvgLatencyMs     float64
 	AiConversations  int64
@@ -83,7 +90,10 @@ type AIUsageSummaryRow struct {
 // (model | provider | purpose | campaign | day | total). Costs are summed
 // per currency. Calls with Messora's keys are one group, 'messora_ai'
 // (ai.SystemKey): companies never see their provider or model. Calls
-// refused before a key was chosen (no provider kind) count there too.
+// refused before a key was chosen (no provider kind) count there too. For
+// the same reason tokens and cost are those of the calls with the company's
+// own keys (own_requests) only; the others are paid with credits
+// (millicredits).
 func (q *Queries) AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error) {
 	rows, err := q.db.Query(ctx, aIUsageSummary,
 		arg.GroupBy,
@@ -103,11 +113,13 @@ func (q *Queries) AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) 
 			&i.Requests,
 			&i.Replies,
 			&i.Failed,
+			&i.OwnRequests,
 			&i.InputTokens,
 			&i.OutputTokens,
 			&i.CachedTokens,
 			&i.CacheWriteTokens,
 			&i.Cost,
+			&i.Credits,
 			&i.OtherCurrency,
 			&i.AvgLatencyMs,
 			&i.AiConversations,

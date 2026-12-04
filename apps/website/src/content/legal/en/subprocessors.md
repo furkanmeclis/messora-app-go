@@ -2,7 +2,7 @@
 title: "Sub-processors"
 description: "The sub-processors Messora uses to provide its service: hosting, e-mail, AI and payment providers, where they are located and how changes are notified."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 This page lists the third-party service providers that process personal data while {{unvan}} ("**{{marka}}**") provides the Service. The list is published under clause 8 of the [Data Processing Agreement](/en/legal/dpa).
@@ -20,16 +20,16 @@ This English version is provided for convenience; the Turkish version prevails i
 
 ## 2. Artificial intelligence providers
 
-The following providers are engaged **only when the Customer enables artificial intelligence features and selects the relevant provider**, and only when that feature is used. The conversation content needed to generate a reply and the Customer's AI agent instructions are sent to the provider. Conversations are not used for model training.
+The following providers are engaged **only when the Customer enables artificial intelligence features**, and only when that feature is used. With {{marka}} AI, {{marka}} picks the provider from this list; DeepSeek is not used for {{marka}} AI. The conversation content needed to generate a reply and the Customer's AI agent instructions are sent to the provider. Conversations are not used for model training.
 
 | Sub-processor | Location | Service | Note |
 |---|---|---|---|
 | OpenAI, L.L.C. | United States of America | AI replies and information extraction | Requests are sent with `store: false` |
 | Anthropic, PBC | United States of America | AI replies and information extraction | Under the commercial terms, API data are not used for training |
 | Google LLC — Gemini API | United States of America | AI replies and information extraction | A key from a project with billing enabled (paid project) must be used |
-| DeepSeek | Possibly the People's Republic of China | AI replies and information extraction | Only if the Customer selects it. Its servers may be in China; before using it for replies containing personal data, assess the provider's terms and the conditions for international transfers. |
+| DeepSeek | Possibly the People's Republic of China | AI replies and information extraction | Only if the Customer connects its own DeepSeek key. Its servers may be in China; before using it for replies containing personal data, assess the provider's terms and the conditions for international transfers. |
 
-Under the Enterprise Plan, if the Customer uses its own provider key, the contractual relationship with the provider is between the Customer and the provider, and the provider is not deemed a sub-processor of {{marka}}.
+Under the Enterprise Plan, if the Customer uses its own provider key, the Customer selects the provider; the contractual relationship with the provider is between the Customer and the provider, and the provider is not deemed a sub-processor of {{marka}}.
 
 ## 3. Payment
 

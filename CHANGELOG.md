@@ -99,6 +99,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Messora AI is counted in AI credits.** Companies no longer read the
+  tokens and the USD cost of calls with Messora's keys, from which the model
+  could be worked out: the AI usage page, the campaign analysis and its
+  report, the test console and the assistant show AI credits instead. Calls
+  with an own key keep tokens and cost. In the API the fields stay and are
+  `null` for Messora AI, next to a new `credits` field.
+- **DeepSeek only with an own key.** The platform admin panel no longer
+  accepts a DeepSeek key (nor an endpoint on deepseek.com) as Messora's key,
+  default or assistant key, and one stored earlier is never used. **Before
+  upgrading**, choose another default key if the default is a DeepSeek key;
+  Messora AI is unavailable otherwise.
+- **Legal texts on AI providers** in all six languages: with Messora AI
+  Messora picks the provider from the published sub-processor list, with an
+  own key the customer picks it and has its own contract with it.
 - **AI models are chosen only with an own key.** A company without an own
   AI key (or with a plan that has none) uses Messora AI: the platform's
   default provider and model, paid with AI credits. Platform keys and models

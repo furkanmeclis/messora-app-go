@@ -2,7 +2,7 @@
 title: "Sous-traitants ultérieurs"
 description: "Sous-traitants ultérieurs de Messora : hébergement, e-mail, IA et paiement, avec leur localisation et la procédure de notification des changements de la liste."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Cette page répertorie les prestataires de services tiers qui traitent des données à caractère personnel lorsque {{unvan}} (« **{{marka}}** ») fournit le Service. La liste est publiée au titre de l’article 8 de l’[Accord de traitement des données](/fr/legal/dpa).
@@ -20,16 +20,16 @@ La présente version française est fournie pour des raisons de commodité ; en
 
 ## 2. Fournisseurs d’intelligence artificielle
 
-Les fournisseurs suivants n’interviennent **que lorsque le Client active les fonctionnalités d’intelligence artificielle et choisit le fournisseur concerné**, et uniquement lorsque cette fonctionnalité est utilisée. Le contenu de la conversation nécessaire pour générer une réponse et les instructions de l’agent IA du Client sont envoyés au fournisseur. Les conversations ne sont pas utilisées pour l’entraînement de modèles.
+Les fournisseurs suivants n’interviennent **que lorsque le Client active les fonctionnalités d’intelligence artificielle**, et uniquement lorsque cette fonctionnalité est utilisée. Avec {{marka}} AI, {{marka}} détermine le fournisseur parmi ceux de cette liste ; DeepSeek n’est pas utilisé pour {{marka}} AI. Le contenu de la conversation nécessaire pour générer une réponse et les instructions de l’agent IA du Client sont envoyés au fournisseur. Les conversations ne sont pas utilisées pour l’entraînement de modèles.
 
 | Sous-traitant ultérieur | Localisation | Service | Remarque |
 |---|---|---|---|
 | OpenAI, L.L.C. | États-Unis d’Amérique | Réponses IA et extraction d’informations | Les requêtes sont envoyées avec `store: false` |
 | Anthropic, PBC | États-Unis d’Amérique | Réponses IA et extraction d’informations | Selon les conditions commerciales, les données de l’API ne sont pas utilisées pour l’entraînement |
 | Google LLC — Gemini API | États-Unis d’Amérique | Réponses IA et extraction d’informations | Une clé d’un projet dont la facturation est activée (projet payant) doit être utilisée |
-| DeepSeek | Éventuellement la République populaire de Chine | Réponses IA et extraction d’informations | Uniquement si le Client le choisit. Ses serveurs peuvent se trouver en Chine ; avant de l’utiliser pour des réponses contenant des données à caractère personnel, évaluez les conditions du fournisseur et les conditions applicables aux transferts internationaux. |
+| DeepSeek | Éventuellement la République populaire de Chine | Réponses IA et extraction d’informations | Uniquement si le Client connecte sa propre clé DeepSeek. Ses serveurs peuvent se trouver en Chine ; avant de l’utiliser pour des réponses contenant des données à caractère personnel, évaluez les conditions du fournisseur et les conditions applicables aux transferts internationaux. |
 
-Dans l’Offre Enterprise, si le Client utilise sa propre clé de fournisseur, la relation contractuelle avec le fournisseur s’établit entre le Client et le fournisseur, et celui-ci n’est pas considéré comme un sous-traitant ultérieur de {{marka}}.
+Dans l’Offre Enterprise, si le Client utilise sa propre clé de fournisseur, il choisit le fournisseur ; la relation contractuelle avec le fournisseur s’établit entre le Client et le fournisseur, et celui-ci n’est pas considéré comme un sous-traitant ultérieur de {{marka}}.
 
 ## 3. Paiement
 

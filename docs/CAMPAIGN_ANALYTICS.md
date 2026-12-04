@@ -93,9 +93,10 @@ sets `replied_at`. Opt-outs are the marketing consent becoming `opted_out`
 (`user_preferences`); a 131050 error only reveals an earlier Stop and is
 counted separately (`err_131050`). AI usage is attributed with the same
 window (`ai_usage.campaign_id`, docs/AI.md "Campaign attribution"); the
-analysis center's `ai_cost` (requests, tokens, conversations, cost) sums
-those rows, the same ones the AI usage page groups by campaign, and the
-campaign's operating cost is Meta + AI.
+analysis center's `ai_cost` (requests, conversations, tokens and cost of the
+company's own keys, AI credits of Messora AI) sums those rows, the same ones
+the AI usage page groups by campaign, and the campaign's operating cost is
+Meta + the cost of the own keys.
 
 ## Positive / negative reactions
 

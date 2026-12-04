@@ -2,7 +2,7 @@
 title: "Condiciones del servicio"
 description: "Condiciones de uso del software Messora para la WhatsApp Business API: cuenta, prueba, precios, políticas de Meta, datos, responsabilidad y resolución."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 Estas Condiciones del servicio y Contrato de servicios (el «**Contrato**») establecen los derechos y obligaciones relativos al uso del servicio de software {{marka}}. El Contrato se perfecciona cuando usted lo acepta al crear una cuenta, compra un plan de pago o empieza a utilizar el Servicio. Si acepta el Contrato en nombre de una empresa u organización, declara que está facultado para obligarla.
@@ -129,7 +129,7 @@ El Servicio no puede utilizarse para los siguientes fines:
 
 ## 10. Funciones de inteligencia artificial
 
-10.1. Las funciones de inteligencia artificial solo funcionan cuando el Cliente las activa. El Cliente determina el proveedor que se utilizará y las instrucciones, las fuentes de conocimiento y las reglas de traspaso del agente de IA.
+10.1. Las funciones de inteligencia artificial solo funcionan cuando el Cliente las activa. El Cliente determina las instrucciones, las fuentes de conocimiento y las reglas de traspaso del agente de IA. Con {{marka}} AI, {{marka}} determina el proveedor entre los de la lista publicada de [Subencargados](/es/legal/subprocessors). Cuando el Cliente conecta su propia clave de proveedor (Plan Enterprise), elige por sí mismo el proveedor y tiene su propio contrato con él.
 
 10.2. Los resultados de la inteligencia artificial se generan de forma probabilística; pueden contener resultados **inexactos, incompletos, desactualizados o inadecuados al contexto**. El Cliente es responsable de las respuestas que el agente de IA da a sus clientes, de las decisiones que se tomen a partir de esas respuestas y del uso de los datos recogidos por la IA. El Cliente debe revisar las respuestas de la IA mediante sus propios procesos en materias como precios, condiciones contractuales, salud, derecho o finanzas.
 
@@ -185,7 +185,7 @@ El Contrato se celebra por el periodo mensual o anual elegido por el Cliente y c
 
 16.1. Salvo lo indicado expresamente en el Contrato, el Servicio se presta sin compromiso alguno de idoneidad para un fin determinado ni de un resultado comercial concreto. {{marka}} no garantiza que las campañas realizadas a través del Servicio alcancen un determinado índice de ventas, conversión o respuesta; las previsiones que muestra el Servicio se basan en datos pasados y no son definitivas.
 
-16.2. {{marka}} no es responsable de las decisiones y actuaciones de Meta (restricciones de cuentas, números o plantillas, procesos de aprobación, cambios de tarifas), de los actos del Cliente o de los Usuarios contrarios al Contrato o a la legislación, de los servicios del proveedor de inteligencia artificial elegido por el Cliente ni de los problemas en los propios sistemas del Cliente (direcciones de webhook, integraciones).
+16.2. {{marka}} no es responsable de las decisiones y actuaciones de Meta (restricciones de cuentas, números o plantillas, procesos de aprobación, cambios de tarifas), de los actos del Cliente o de los Usuarios contrarios al Contrato o a la legislación, de los servicios del proveedor de inteligencia artificial que el Cliente conecta con su propia clave ni de los problemas en los propios sistemas del Cliente (direcciones de webhook, integraciones).
 
 16.3. En la medida en que la ley lo permita, queda excluida la responsabilidad de las partes por daños indirectos, lucro cesante, daño reputacional y pérdida de datos.
 

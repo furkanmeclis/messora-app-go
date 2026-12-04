@@ -654,15 +654,22 @@ func (h *Handler) TestAIProfile(w http.ResponseWriter, r *http.Request, id api.P
 		h.fail(w, r, err)
 		return
 	}
-	u := res.Usage
 	out := api.AITestResult{Text: res.Text, Model: res.Model, ProviderId: res.ProviderID, ProviderName: res.ProviderName,
 		KeySource: api.AITestResultKeySource(res.KeySource),
-		Usage: api.AIUsageTokens{InputTokens: u.InputTokens, CachedInputTokens: u.CachedInputTokens, CacheWriteTokens: u.CacheWriteTokens,
-			CacheWrite1hTokens: u.CacheWrite1hTokens, OutputTokens: u.OutputTokens, ReasoningTokens: u.ReasoningTokens},
-		Cost: res.Cost, Estimated: res.Estimated, LatencyMs: res.Latency.Milliseconds(), Instructions: res.Instructions}
-	if res.Cost != nil {
-		c := trimZeros(*res.Cost)
-		out.Cost, out.Currency = &c, &res.Currency
+		LatencyMs: res.Latency.Milliseconds(), Instructions: res.Instructions}
+	if res.KeySource == KeySourcePlatform {
+		// Tokens and cost would tell the model of Messora AI.
+		c := CreditsToAPI(res.Credits)
+		out.Credits = &c
+	} else {
+		u := res.Usage
+		out.Usage = api.AIUsageTokens{InputTokens: &u.InputTokens, CachedInputTokens: &u.CachedInputTokens, CacheWriteTokens: &u.CacheWriteTokens,
+			CacheWrite1hTokens: &u.CacheWrite1hTokens, OutputTokens: &u.OutputTokens, ReasoningTokens: &u.ReasoningTokens}
+		out.Estimated = res.Estimated
+		if res.Cost != nil {
+			c := trimZeros(*res.Cost)
+			out.Cost, out.Currency = &c, &res.Currency
+		}
 	}
 	if rp := res.Reply; rp != nil {
 		fields := rp.ExtractedFields
