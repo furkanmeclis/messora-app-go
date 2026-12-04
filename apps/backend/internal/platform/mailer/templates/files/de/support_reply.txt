@@ -1,0 +1,15 @@
+{{define "subject"}}{{if .D.Excerpt}}Der Support hat geantwortet{{else}}Ihre Supportanfrage wurde aktualisiert{{end}}: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}{{if .D.Excerpt}}Es gibt eine neue Antwort auf „{{.D.Subject}}“.{{else}}Status von „{{.D.Subject}}“: {{index (dict "open" "offen" "pending" "wartet auf Ihre Antwort" "resolved" "gelöst" "closed" "geschlossen") .D.Status}}.{{end}}{{end}}
+{{define "title"}}{{if .D.Excerpt}}Der Support hat geantwortet{{else}}Ihre Supportanfrage wurde aktualisiert{{end}}{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil eine Supportanfrage, die Sie{{with .C.TenantName}} im Arbeitsbereich {{.}}{{end}} bei Messora gestellt haben, aktualisiert wurde.{{end}}
+{{define "content"}}{{if .D.Excerpt}}Es gibt eine neue Antwort auf Ihre Anfrage {{.D.TicketNumber}}, „{{.D.Subject}}“.
+{{with .D.Agent}}{{.}} (Messora Support):{{else}}Messora Support:{{end}}
+{{.D.Excerpt}}
+{{else}}Der Status Ihrer Anfrage {{.D.TicketNumber}}, „{{.D.Subject}}“, hat sich geändert.
+{{end}}{{template "rows" (rows "Anfragenummer" .D.TicketNumber "Betreff" .D.Subject "Status" (index (dict "" "" "open" "Offen" "pending" "Wartet auf Ihre Antwort" "resolved" "Gelöst" "closed" "Geschlossen") .D.Status))}}
+{{if eq .D.Status "resolved" "closed"}}Wenn Ihr Problem gelöst ist, können Sie unseren Support bewerten; andernfalls öffnen Sie die Anfrage erneut:{{else}}Öffnen Sie die Anfrage, um die vollständige Antwort zu lesen und zu antworten:{{end}}
+{{.D.TicketURL}}
+{{with .D.Signature}}
+--
+{{mdtext .}}
+{{end}}{{end}}

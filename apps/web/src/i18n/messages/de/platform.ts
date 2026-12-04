@@ -57,14 +57,6 @@ const platform: Messages['platform'] = {
     },
     overview: {
         title: 'Übersicht',
-        description: 'Die Plattform auf einen Blick.',
-        tenants: 'Unternehmen',
-        active: 'Aktiv',
-        suspended: 'Gesperrt',
-        trial: 'In der Testphase',
-        users: 'Konten',
-        signups: 'Neu in 7 Tagen',
-        support: 'Offene Support-Sitzungen',
     },
     tenants: {
         title: 'Unternehmen',
@@ -130,8 +122,6 @@ const platform: Messages['platform'] = {
         reason: 'Grund',
         suspended: 'Gesperrt: {reason}',
         unsuspended: 'Sperre aufgehoben.',
-        owners: 'Inhaber',
-        noOwners: 'Noch kein Inhaber.',
         inviteOwner: 'Inhaber einladen',
         inviteTitle: 'Inhaber einladen',
         invited: 'Einladung erstellt.',

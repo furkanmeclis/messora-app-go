@@ -44,7 +44,7 @@ func run() error {
 	}
 	var entries []entry
 	for _, k := range templates.Kinds() {
-		for _, loc := range templates.Locales {
+		for _, loc := range templates.LocalesOf(k) {
 			e, err := r.Email(k, loc, templates.Sample(k, loc))
 			if err != nil {
 				return err

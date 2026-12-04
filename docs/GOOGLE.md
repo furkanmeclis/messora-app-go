@@ -22,7 +22,11 @@ panels**. Code: `apps/backend/internal/modules/google`, the HTTP client in
 3. Enter the values, in one of two places.
 
 **In the panel:** Platform settings → Google. Each service has a connection
-test. The key is encrypted with `APP_ENCRYPTION_KEY`, is never returned by
+test. "Set up" and "works" are two things there: a service whose settings are
+complete is only set up until Google has answered with them. The last answer
+(a test or a page's read), with its time and reason, is stored in
+`platform_settings` under `google_check_<service>` and is void once the key
+or an id changes. The key is encrypted with `APP_ENCRYPTION_KEY`, is never returned by
 the API and is not written to logs or the audit log (the audit entry names
 the service account's address).
 
@@ -53,8 +57,18 @@ where each value comes from.
 - **Tag Manager:** tags, triggers and variables of a workspace, the changes
   waiting to be published, adding a pixel from a template, publishing.
 
-Answers are kept in the API's memory: reports 10 minutes (Analytics) and 30
-minutes (Search Console), sitemaps and the container 5 minutes. "Read again"
+**No figures yet?** The period ends today, so a property that counts since
+yesterday shows its two days: the page says since when Analytics counts, and
+the chart leaves out the empty days before. Google fills reports with a delay
+of hours, for a new property of a day or two; until then the report is empty
+and only "right now" has figures. The page tells the three cases apart: not
+connected, connected without data for the period, and refused (with the
+reason, also for the live figures alone). With very few visitors Google also
+hides rows (data thresholds); the page then says that the lists can be
+shorter than the totals.
+
+Answers are kept in the API's memory: reports 10 minutes (Analytics; an empty one
+1 minute) and 30 minutes (Search Console), sitemaps and the container 5 minutes. "Read again"
 asks Google, at most every few seconds. Each call has a timeout, and what
 Google refuses is shown with what to do about it (codes `GOOGLE_*`).
 

@@ -776,7 +776,8 @@ const apiTexts: ApiTexts = {
             'Use a–z, 0–9 y _ (empezando por una letra).',
         'Category keys must be unique':
             'Las claves de categoría deben ser únicas.',
-        'Both labels are required': 'Ambas etiquetas son obligatorias.',
+        'The Turkish and the English label are required':
+            'Los nombres en turco y en inglés son obligatorios',
         'Between 1 and 8760 hours': 'Entre 1 y 8760 horas.',
         'The resolution target cannot be shorter than the first response target':
             'El objetivo de resolución no puede ser más corto que el objetivo de primera respuesta.',

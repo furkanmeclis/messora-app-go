@@ -1,0 +1,11 @@
+{{define "subject"}}Nous avons reçu votre demande de support: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}Votre demande « {{.D.Subject}} » est parvenue à notre équipe de support.{{end}}
+{{define "title"}}Nous avons reçu votre demande de support{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que vous avez ouvert une demande de support{{with .C.TenantName}} dans l’espace de travail {{.}}{{end}} sur Messora.{{end}}
+{{define "content"}}Votre demande est parvenue à notre équipe de support. {{if .D.ResponseHours}}Nous visons une réponse sous {{.D.ResponseHours}} heures.{{else}}Nous répondrons dès que possible.{{end}}
+{{template "rows" (rows "Numéro de demande" .D.TicketNumber "Objet" .D.Subject "Catégorie" .D.Category "Priorité" (index (dict "low" "Basse" "normal" "Normale" "high" "Haute") .D.Priority))}}
+Suivez les réponses et le statut de la demande dans le panneau, ou envoyez des précisions et des captures d’écran:
+{{.D.TicketURL}}
+
+Nous vous enverrons un e-mail lorsque nous répondrons.
+{{end}}
