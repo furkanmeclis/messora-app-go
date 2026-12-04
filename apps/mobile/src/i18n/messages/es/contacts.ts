@@ -2,7 +2,6 @@ import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
     title: 'Contactos',
-    searchLabel: 'Buscar contactos',
     searchPlaceholder: 'Nombre, teléfono o correo',
     allTags: 'Todas',
     tagsFilter: 'Filtrar por etiqueta',
@@ -33,7 +32,6 @@ const contacts: Messages['contacts'] = {
     removeField: 'Quitar {name}',
     fieldKeyInvalid: 'Use solo letras, dígitos y guiones bajos.',
     variable: 'Variable {n}',
-    message: 'Mensaje',
     messageHint: 'Abre la conversación con este contacto',
     history: 'Conversaciones',
     conversationOpen: 'Abierta',
@@ -67,8 +65,6 @@ const contacts: Messages['contacts'] = {
     },
     addedLabel: 'Añadido',
     lastMessageLabel: 'Último mensaje',
-    created: 'Añadido {date}',
-    lastInbound: 'Último mensaje {date}',
     delete: 'Eliminar contacto',
     deleteConfirm: '¿Eliminar a {name}?',
     deleteBody:
@@ -80,8 +76,6 @@ const contacts: Messages['contacts'] = {
     readOnly: 'Su rol puede ver los contactos, pero no modificarlos.',
     limitTitle: 'Límite de contactos alcanzado',
     call: 'Llamar',
-    noteDeleteHint: 'Toque una nota para eliminarla.',
-    select: 'Seleccionar',
     selectRow: 'Seleccionar',
     selectAll: 'Seleccionar todo',
     deselectAll: 'Deseleccionar todo',
@@ -104,15 +98,10 @@ const contacts: Messages['contacts'] = {
         'Etiqueta quitada de {count} contacto|Etiqueta quitada de {count} contactos',
     bulkTooMany:
         'Se han desmarcado demasiadas filas para una sola acción. Acote la búsqueda o el filtro de etiquetas.',
-    pickTag: 'Elija una etiqueta',
     shareNotLoaded:
         'Solo se comparten los contactos cargados en pantalla ({count}).',
     checked: 'Seleccionado',
     notChecked: 'No seleccionado',
-    bulkPickedTags:
-        '{count} etiqueta seleccionada|{count} etiquetas seleccionadas',
-    bulkNewTag: 'Nueva etiqueta',
-    bulkNewTagHint: 'Se crea y se añade a los contactos seleccionados.',
     bulkTagsApply: 'Añadir',
     bulkTagsRemove: 'Quitar',
     bulkNothing:
@@ -122,12 +111,47 @@ const contacts: Messages['contacts'] = {
     bulkTagsRemoved:
         '{tags} etiquetas quitadas del contacto seleccionado|{tags} etiquetas quitadas de {count} contactos',
     bulkTagsPartial: 'Solo se aplicaron {done} de {total} etiquetas. {reason}',
-    more: 'Más acciones',
     exportCsv: 'Exportar como CSV',
     exportCsvCount:
         'Exportar {count} contacto como CSV|Exportar {count} contactos como CSV',
     exporting: 'Preparando el archivo…',
     exportFailed: 'No se ha podido preparar el archivo. Inténtelo de nuevo.',
     shareUnavailable: 'Este dispositivo no puede compartir archivos.',
+    tagSearchOrNew: 'Busque o escriba una etiqueta nueva',
+    tagSearch: 'Buscar etiquetas',
+    tagExample: 'VIP',
+    createTag: 'Crear «{name}»',
+    removeTag: 'Quitar la etiqueta {name}',
+    tagNotFound: 'Ninguna etiqueta coincide.',
+    tagNoneYet:
+        'Todavía no hay etiquetas. Escriba un nombre arriba para crear la primera.',
+    chooseTags: 'Elegir etiquetas',
+    group: 'Grupo',
+    noGroups: 'Todavía no hay grupos',
+    noGroupsBody: 'Los grupos se crean en el panel web.',
+    bulkAddGroup: 'Añadir a un grupo',
+    bulkRemoveGroup: 'Quitar de un grupo',
+    bulkGroupAdded:
+        '{count} contacto añadido a {group}|{count} contactos añadidos a {group}',
+    bulkGroupRemoved:
+        '{count} contacto quitado de {group}|{count} contactos quitados de {group}',
+    moreFields: 'Más campos',
+    moreFieldsBody: 'Campos personalizados y variables de plantillas',
+    variables: 'Variables',
+    noteMissing: 'Escriba primero la nota.',
+    noteAbout: 'Sobre {name}',
+    noteTeamOnly: 'Solo la ve su equipo. Nunca se envía al cliente.',
+    noteWrittenBy: 'Escrita por',
+    noteWrittenAt: 'Escrita el',
+    messageShort: 'Mensaje',
+    barTags: 'Etiquetas',
+    barGroup: 'Grupo',
+    allSelectedTitle: 'Todos seleccionados',
+    allSelectedCount:
+        '{count} contacto seleccionado|{count} contactos seleccionados',
+    allSelectedBody:
+        'Todos los contactos de su espacio de trabajo, también los de más abajo que aún no se han cargado. Toque una fila para excluir a alguien.',
+    allSelectedFilter:
+        'Todas las personas que coinciden con la búsqueda y la etiqueta, también las que aún no se han cargado. Toque una fila para excluir a alguien.',
 };
 export default contacts;

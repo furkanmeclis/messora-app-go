@@ -76,6 +76,7 @@ export function NativeList<T>({
     testID,
     getItemType,
     numColumns,
+    bottomExtra = 0,
     ...rest
 }: {
     query: ListQuery;
@@ -97,13 +98,15 @@ export function NativeList<T>({
     testID?: string;
     getItemType?: FlashListProps<T>['getItemType'];
     numColumns?: number;
+    /** Room under the last row for something floating (`FloatingBar`). */
+    bottomExtra?: number;
 } & Pick<
     FlashListProps<T>,
     'keyboardDismissMode' | 'onScroll' | 'stickyHeaderIndices'
 >) {
     const t = useT();
     const { colors, spacing } = useTheme();
-    const bottom = useBottomSpace();
+    const bottom = useBottomSpace() + bottomExtra;
     const Separator =
         separatorInset === null
             ? undefined

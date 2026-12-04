@@ -44,6 +44,12 @@ export { FormTextField } from './fields';
 export { ChipBar, FilterChip, MenuChip } from './chips';
 export { NativeSheet, type SheetAction, type SheetSize } from './sheet';
 export {
+    FloatingBar,
+    FLOATING_BAR_SPACE,
+    type BarAction,
+} from './floating-bar';
+export {
+    ChoiceMark,
     SheetButton,
     SheetIcon,
     SheetInfo,

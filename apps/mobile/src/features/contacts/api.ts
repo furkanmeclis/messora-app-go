@@ -42,6 +42,44 @@ export function useContactList(filter: ContactFilter) {
     });
 }
 
+/**
+ * How many contacts match the filter. The list is paged by cursor and such
+ * pages have no total, so it is asked for on its own (a numbered page has
+ * one).
+ */
+export function useContactCount(filter: ContactFilter) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: qk.contactCount(ws.id, filter),
+        queryFn: async () =>
+            (
+                await unwrap(
+                    api.GET('/contacts', {
+                        params: {
+                            query: {
+                                q: filter.q?.trim() || undefined,
+                                tag_id: filter.tagId || undefined,
+                                page: 1,
+                                limit: 1,
+                            },
+                        },
+                    }),
+                )
+            ).meta.total ?? null,
+    });
+}
+
+/** The workspace's contact groups. */
+export function useContactGroups(enabled = true) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: wsKey(ws.id, 'contact-groups'),
+        enabled,
+        staleTime: 5 * 60_000,
+        queryFn: async () => (await unwrap(api.GET('/groups'))).data,
+    });
+}
+
 export function useContact(id: string | undefined) {
     const { api, ws } = useApi();
     const queryClient = useQueryClient();
@@ -129,6 +167,8 @@ function useInvalidate() {
     const queryClient = useQueryClient();
     return (id?: string) => {
         void queryClient.invalidateQueries({ queryKey: qk.contacts(ws.id) });
+        // New tags come with a contact, and the counts change.
+        void queryClient.invalidateQueries({ queryKey: qk.tags(ws.id) });
         if (id)
             void queryClient.invalidateQueries({
                 queryKey: qk.contact(ws.id, id),
@@ -201,6 +241,7 @@ export function useBulkContacts() {
                 qk.contacts(ws.id),
                 qk.tags(ws.id),
                 wsKey(ws.id, 'contact'),
+                wsKey(ws.id, 'contact-groups'),
                 wsKey(ws.id, 'tag-contacts'),
             ])
                 void queryClient.invalidateQueries({ queryKey });
