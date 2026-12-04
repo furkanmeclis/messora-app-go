@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-ignore: plain ES modules of the site's server, without types
-import { LANGS, EXTRA, MISSES, PHRASES, localizeLinks, langOfPath, phrase } from '../../server/i18n.mjs';
+import { LANGS, EXTRA, MISSES, PHRASES, localizeLinks, langOfPath, panelUrl, phrase } from '../../server/i18n.mjs';
 // @ts-ignore
 import { forms } from '../../server/forms-spec.mjs';
 // @ts-ignore
@@ -81,4 +81,12 @@ test('links in translations point at the same page in the language', () => {
   assert.equal(langOfPath('/demo'), 'tr');
   assert.equal(phrase('tr', 'a', 'b'), 'a');
   assert.equal(phrase('en', 'a', 'b'), 'b');
+});
+
+test('links into the panel carry the language of the page', () => {
+  for (const lang of LANGS) assert.equal(panelUrl('/login', lang), `https://app.messora.tech/login?lang=${lang}`);
+  assert.equal(panelUrl('/signup', 'xx'), 'https://app.messora.tech/signup?lang=en');
+  const cards = P.pricingCards(P.normalize(fallback), 'es', '/es/contact');
+  assert.ok(cards.includes('https://app.messora.tech/signup?lang=es'));
+  assert.ok(!/app\.messora\.tech\/signup(?!\?lang=es)/.test(cards));
 });

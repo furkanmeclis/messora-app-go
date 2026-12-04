@@ -3,7 +3,7 @@ title: "WhatsApp toplu mesaj gönderme: Türkiye'de yasal çerçeve"
 seoTitle: "WhatsApp toplu mesaj: yasal çerçeve ve İYS"
 description: "WhatsApp toplu mesaj göndermeden önce bilinmesi gerekenler: 6563 sayılı Kanun, İYS, ret hakkı, KVKK, Meta onay kuralları ve uygulanabilir kontrol listesi."
 date: 2026-11-14
-updated: 2026-11-28
+updated: 2026-12-04
 translationKey: "legal-bulk"
 tags: ["WhatsApp toplu mesaj", "İYS", "KVKK", "Mevzuat"]
 faq:
@@ -204,4 +204,4 @@ Resmi WhatsApp Business API'de gönderim kapasitesi limitlerle sınırlı ve mes
 
 [Messora'nın kampanya modülünde](/features/campaigns) her kişinin onayı pazarlama ve hizmet mesajları için ayrı tutulur; ne zaman, nereden ve neden değiştiği kayıt altındadır. Pazarlamadan çıkmış bir kişiye pazarlama şablonu, tüm mesajlardan çıkmış bir kişiye hiçbir şablon gönderilmez; bu engeli hiçbir ayar, API çağrısı veya otomasyon aşamaz. DUR, STOP, İPTAL gibi kelimeler Türkçe karakter farkları dikkate alınarak tanınır; "bana tekrar yazmayın" gibi cümleler temsilciye bildirilir. Gönderimden önce kaç kişinin gönderilebilir, kaç kişinin engelli olduğunu ve nedenini görürsünüz: "Kampanyanız 1.200 kişiye ulaştı; 85'i mesaj almak istemiyor, onlara göndermedik."
 
-İYS kaydı ve sorgulaması ise hizmet sağlayıcı olarak sizin yükümlülüğünüzdür; Messora'daki onay geçmişi bu süreci yürütürken elinizdeki kaydı düzenli tutmanıza yardımcı olur. Ayrıntılar için [demo talep edebilir](/demo) veya planları [fiyatlar sayfasında](/pricing) inceleyebilirsiniz.
+İYS kaydı ve sorgulaması ise hizmet sağlayıcı olarak sizin yükümlülüğünüzdür; Messora'daki onay geçmişi bu süreci yürütürken elinizdeki kaydı düzenli tutmanıza yardımcı olur. Onay akışını kendi listenizle görmek için [demo talep edebilirsiniz](/demo).

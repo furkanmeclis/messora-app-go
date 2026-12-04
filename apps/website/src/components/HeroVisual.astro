@@ -2,24 +2,26 @@
 // Home hero product visual: a layered mock of the Messora inbox built in
 // HTML/CSS. Elements with data-at appear step by step (ui.ts); without JS or
 // with reduced motion the final state is shown. Data shown is illustrative.
-import { translator } from '../i18n/tx';
+import { translator, colon } from '../i18n/tx';
+import { persona } from '../data/personas';
 import type { Lang } from '../data/types';
 import Icon from './Icon.astro';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const tr = lang === 'tr';
 const T = translator(lang);
+const who = persona(lang);
+const av = who.initials(who.name);
 const list = [
-  { n: 'Ayşe Yılmaz', i: 'AY', c: 'a', p: T('Adresi değiştirebilir miyim?', 'Can I change the address?'), t: '14:02', on: true },
-  { n: 'Mert Kaya', i: 'MK', c: 'b', p: T('Teşekkürler, ulaştı.', 'Thanks, it arrived.'), t: '13:48', chip: ['ai', 'AI'] },
-  { n: '+90 532 *** 41 07', i: '+', c: 'c', p: T('Fiyat listesi var mı?', 'Do you have a price list?'), t: '13:31', chip: ['soon', T('Atanmamış', 'Unassigned')] },
-  { n: 'Deniz Ö.', i: 'DÖ', c: 'd', p: T('Yarın açık mısınız?', 'Are you open tomorrow?'), t: '12:57', chip: ['ai', 'AI'] },
-  { n: 'Can Bilgin', i: 'CB', c: 'e', p: T('Kargo kodu gelmedi', 'No tracking code yet'), t: '12:10', chip: ['gray', 'Mert'] },
+  { n: who.name, i: av, c: 'a', p: T('Adresi değiştirebilir miyim?', 'Can I change the address?'), t: '14:02', on: true },
+  { n: who.others.done, i: who.initials(who.others.done), c: 'b', p: T('Teşekkürler, ulaştı.', 'Thanks, it arrived.'), t: '13:48', chip: ['ai', who.ai] },
+  { n: who.phone, i: '+', c: 'c', p: T('Fiyat listesi var mı?', 'Do you have a price list?'), t: '13:31', chip: ['soon', T('Atanmamış', 'Unassigned')] },
+  { n: who.others.brief, i: who.initials(who.others.brief), c: 'd', p: T('Yarın açık mısınız?', 'Are you open tomorrow?'), t: '12:57', chip: ['ai', who.ai] },
+  { n: who.others.waiting, i: who.initials(who.others.waiting), c: 'e', p: T('Kargo kodu gelmedi', 'No tracking code yet'), t: '12:10', chip: ['gray', who.colleague] },
 ];
 ---
 <div class="hv" data-hv>
   <div class="hv-stage" data-tilt>
-    <div class="hv-win" role="img" aria-label={T('Messora gelen kutusundan örnek görünüm: AI bir soruyu yanıtlıyor, emin olmadığında konuşmayı ekipten Elif’e devrediyor.', 'Illustrative view of the Messora inbox: the AI answers a question and hands the conversation to Elif from the team when it isn’t sure.')}>
+    <div class="hv-win" role="img" aria-label={T('Messora gelen kutusundan örnek görünüm: AI bir soruyu yanıtlıyor, emin olmadığında konuşmayı ekipten {0}’e devrediyor.', 'Illustrative view of the Messora inbox: the AI answers a question and hands the conversation to {0} from the team when it isn’t sure.', who.agent)}>
       <div class="hv-bar" aria-hidden="true"><i></i><i></i><i></i><span class="url"><Icon name="lock" size={11} />app.messora.tech/inbox</span></div>
       <div class="hv-app" aria-hidden="true">
         <div class="hv-rail">
@@ -31,7 +33,7 @@ const list = [
           <span><Icon name="users" size={18} /></span>
         </div>
         <div class="hv-list">
-          <div class="hv-lh"><b>{T('Gelen kutusu', 'Inbox')}</b><span class="tabs"><em class="on">{T('Bana', 'Mine')} 4</em><em>{T('Atanmamış', 'Unassigned')} 2</em><em>AI 7</em></span></div>
+          <div class="hv-lh"><b>{T('Gelen kutusu', 'Inbox')}</b><span class="tabs"><em class="on">{T('Bana', 'Mine')} 4</em><em>{T('Atanmamış', 'Unassigned')} 2</em><em>{who.ai} 7</em></span></div>
           <ul>
             {list.map((x) => (
               <li class:list={{ on: x.on }}>
@@ -40,7 +42,7 @@ const list = [
                 <span class="mt">
                   <time>{x.t}</time>
                   {x.on
-                    ? <span class="sw"><em class="chip ai" data-at="0" data-until="5">AI</em><em class="chip gray" data-at="5">Elif</em></span>
+                    ? <span class="sw"><em class="chip ai" data-at="0" data-until="5">{who.ai}</em><em class="chip gray" data-at="5">{who.agent}</em></span>
                     : <em class:list={['chip', x.chip![0]]}>{x.chip![1]}</em>}
                 </span>
               </li>
@@ -49,10 +51,10 @@ const list = [
         </div>
         <div class="hv-chat">
           <div class="hv-ch">
-            <span class="av a">AY</span>
-            <span class="who"><b>Ayşe Yılmaz</b><span>WhatsApp · +90 532 *** 41 07</span></span>
+            <span class="av a">{av}</span>
+            <span class="who"><b>{who.name}</b><span>WhatsApp · {who.phone}</span></span>
             <span class="win-pill"><svg viewBox="0 0 20 20" width="16" height="16"><circle cx="10" cy="10" r="7" /><circle class="arc" cx="10" cy="10" r="7" pathLength="100" /></svg>{T('Pencere 21 sa', 'Window 21 h')}</span>
-            <span class="owner">{T('Sahibi', 'Owner')}: <span class="sw"><b data-at="0" data-until="5">{T('AI ajanı', 'AI agent')}</b><b data-at="5">Elif K.</b></span></span>
+            <span class="owner">{T('Sahibi', 'Owner')}{colon(lang)} <span class="sw"><b data-at="0" data-until="5">{T('AI ajanı', 'AI agent')}</b><b data-at="5">{who.agentName}</b></span></span>
           </div>
           <div class="hv-msgs">
             <p class="m in" data-at="0">{T('Merhaba, 48213 numaralı siparişim ne zaman gelir?', 'Hi, when will order 48213 arrive?')}<time>14:00</time></p>
@@ -61,17 +63,17 @@ const list = [
               <p class="m ai" data-at="2"><small><Icon name="sparkle" size={11} />{T('AI cevapladı', 'AI replied')}</small>{T('Siparişiniz dün kargoya verildi, yarın teslim edilmesi bekleniyor.', 'Your order shipped yesterday and should arrive tomorrow.')}<time>14:00</time></p>
             </div>
             <p class="m in" data-at="3">{T('Adresi değiştirebilir miyim?', 'Can I change the address?')}<time>14:02</time></p>
-            <p class="sys" data-at="4"><Icon name="handoff" size={13} />{T('AI emin olmadı, Elif’e devretti', 'AI wasn’t sure and handed over to Elif')}</p>
-            <p class="nt" data-at="6"><Icon name="note" size={13} /><span><b>Elif:</b> {T('Kargo firmasını arıyorum, 10 dk.', 'Calling the courier, 10 min.')}</span><em>{T('Ekibe özel', 'Internal')}</em></p>
+            <p class="sys" data-at="4"><Icon name="handoff" size={13} />{T('AI emin olmadı, {0}’e devretti', 'AI wasn’t sure and handed over to {0}', who.agent)}</p>
+            <p class="nt" data-at="6"><Icon name="note" size={13} /><span><b>{who.agent}:</b> {T('Kargo firmasını arıyorum, 10 dk.', 'Calling the courier, 10 min.')}</span><em>{T('Ekibe özel', 'Internal')}</em></p>
           </div>
           <div class="hv-cmp"><span>{T('Yanıt yazın…', 'Write a reply…')}</span><em>{T('Not ekle', 'Add note')}</em><b><Icon name="send" size={15} /></b></div>
         </div>
         <div class="hv-side">
-          <div class="pf"><span class="av a lg">AY</span><b>Ayşe Yılmaz</b><span>İzmir</span></div>
+          <div class="pf"><span class="av a lg">{av}</span><b>{who.name}</b><span>{who.city}</span></div>
           <dl>
             <div><dt>{T('Pazarlama izni', 'Marketing consent')}</dt><dd class="ok"><Icon name="check-circle" size={13} />{T('Var · web formu', 'Yes · web form')}</dd></div>
-            <div><dt>{T('Etiketler', 'Tags')}</dt><dd><em class="chip gray">{T('sadık-müşteri', 'loyal')}</em> <em class="chip gray">izmir</em></dd></div>
-            <div class="cap" data-at="2"><dt><Icon name="sparkle" size={12} />{T('AI’ın yakaladığı', 'Captured by AI')}</dt><dd><em>{T('Ad: Ayşe', 'Name: Ayşe')}</em><em>{T('Şehir: İzmir', 'City: İzmir')}</em></dd></div>
+            <div><dt>{T('Etiketler', 'Tags')}</dt><dd><em class="chip gray">{T('sadık-müşteri', 'loyal')}</em> <em class="chip gray">{who.tag}</em></dd></div>
+            <div class="cap" data-at="2"><dt><Icon name="sparkle" size={12} />{T('AI’ın yakaladığı', 'Captured by AI')}</dt><dd><em>{T('Ad: {0}', 'Name: {0}', who.first)}</em><em>{T('Şehir: {0}', 'City: {0}', who.city)}</em></dd></div>
             <div><dt>{T('24 saat penceresi', '24-hour window')}</dt><dd><span class="bar"><i></i></span></dd></div>
           </dl>
         </div>
@@ -81,9 +83,9 @@ const list = [
     <div class="hv-float hv-camp" data-depth="1.4" aria-hidden="true">
       <div class="fh"><span class="chip">{T('Gönderim öncesi', 'Before sending')}</span><b>{T('Kasım indirimi', 'November sale')}</b></div>
       <dl>
-        <div><dt>{T('Kitle', 'Audience')}</dt><dd>1.200</dd></div>
-        <div class="warn"><dt>{T('İzin yok, gönderilmeyecek', 'Opted out, skipped')}</dt><dd>85</dd></div>
-        <div><dt>{T('Tahmini Meta ücreti', 'Est. Meta fee')}</dt><dd>12,15 $</dd></div>
+        <div><dt>{T('Kitle', 'Audience')}</dt><dd>{who.audience.all}</dd></div>
+        <div class="warn"><dt>{T('İzin yok, gönderilmeyecek', 'Opted out, skipped')}</dt><dd>{who.audience.out}</dd></div>
+        <div><dt>{T('Tahmini Meta ücreti', 'Est. Meta fee')}</dt><dd>{who.money}</dd></div>
       </dl>
       <span class="lane"><i></i></span>
     </div>
@@ -96,7 +98,7 @@ const list = [
 </div>
 
 <style>
-  .hv { position: relative; z-index: 2; max-width: 1160px; margin: 0 auto; font-size: 13px; line-height: 1.45; color: var(--on-dark); }
+  .hv { position: relative; z-index: 2; font-size: 13px; line-height: 1.45; color: var(--on-dark); }
   .hv::before { content: ""; position: absolute; left: 0; right: 0; top: -4%; bottom: -14%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(91,107,240,.42), rgba(45,212,167,.08) 65%, transparent); pointer-events: none; }
   .hv-stage { position: relative; transform: perspective(1800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .8s var(--ease-out); transform-style: preserve-3d; }
   :global(.js) .hv-stage { animation: hvIn 1.4s var(--ease-out) .25s backwards; }
@@ -195,7 +197,7 @@ const list = [
   .hv-float { position: absolute; transform: translate3d(0, var(--py, 0px), 0); transition: transform .2s linear; }
   :global(.js) .hv-float { animation: hvFloatIn 1.2s var(--ease-out) backwards; }
   @keyframes hvFloatIn { from { opacity: 0; translate: 0 24px; } }
-  .hv-camp { left: -48px; bottom: 56px; width: 270px; padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,.97); color: var(--ink); box-shadow: 0 1px 0 #fff inset, 0 30px 70px -20px rgba(3,7,18,.6), 0 0 0 1px rgba(11,18,32,.06); animation-delay: .9s !important; }
+  .hv-camp { left: 24px; bottom: -44px; width: 270px; padding: 14px 16px; border-radius: 18px; background: rgba(255,255,255,.97); color: var(--ink); box-shadow: 0 1px 0 #fff inset, 0 30px 70px -20px rgba(3,7,18,.6), 0 0 0 1px rgba(11,18,32,.06); animation-delay: .9s !important; }
   .fh { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
   .fh .chip { background: var(--indigo-soft); color: var(--indigo-d); }
   .fh b { font: 700 13.5px/1.2 var(--f-head); }
@@ -208,7 +210,7 @@ const list = [
   .lane i { display: block; height: 100%; width: 62%; border-radius: 3px; background: linear-gradient(90deg, var(--indigo), var(--indigo-l)); }
   :global(.js) .hv[data-play] .lane i { animation: lane 6s var(--ease-io) infinite alternate; }
   @keyframes lane { from { width: 18%; } to { width: 78%; } }
-  .hv-ai { right: -20px; top: -40px; display: flex; gap: 10px; align-items: center; padding: 11px 16px 11px 12px; border-radius: 16px; background: rgba(13,20,36,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 0 0 1px rgba(45,212,167,.35), 0 24px 50px -18px rgba(0,0,0,.7), 0 0 40px -10px rgba(45,212,167,.35); animation-delay: 1.15s !important; }
+  .hv-ai { right: 24px; top: -30px; display: flex; gap: 10px; align-items: center; padding: 11px 16px 11px 12px; border-radius: 16px; background: rgba(13,20,36,.82); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 0 0 1px rgba(45,212,167,.35), 0 24px 50px -18px rgba(0,0,0,.7), 0 0 40px -10px rgba(45,212,167,.35); animation-delay: 1.15s !important; }
   .hv-ai b { display: block; color: #F4F6FB; font-size: 12.5px; }
   .hv-ai small { display: block; color: var(--muted-d); font-size: 11px; }
   .dot { position: relative; width: 30px; height: 30px; border-radius: 10px; background: var(--mint); flex: none; }
@@ -224,18 +226,18 @@ const list = [
   :global(.hv[data-play]) .m.ai[data-at] { transform-origin: bottom right; }
   :global(.hv[data-play]) .m.in[data-at] { transform-origin: bottom left; }
 
-  @media (max-width: 1180px) { .hv-app { grid-template-columns: 58px 260px minmax(0, 1fr); } .hv-side { display: none; } .hv-camp { left: -12px; } .hv-ai { right: -10px; } }
+  @media (max-width: 1180px) { .hv-app { grid-template-columns: 58px 260px minmax(0, 1fr); } .hv-side { display: none; } }
   @media (max-width: 820px) {
     .hv-app { grid-template-columns: 52px minmax(0, 1fr); height: 440px; }
     .hv-list { display: none; }
-    .hv-camp { left: 12px; bottom: -40px; width: 240px; }
+    .hv-camp { left: 12px; bottom: -104px; width: 240px; }
     .hv-ai { right: 10px; top: -22px; }
   }
   @media (max-width: 560px) {
     .hv { font-size: 12px; }
     .hv-app { grid-template-columns: minmax(0, 1fr); height: 420px; }
     .hv-rail, .owner, .win-pill { display: none; }
-    .hv-camp { left: 8px; bottom: -88px; width: 220px; padding: 12px 14px; }
+    .hv-camp { left: 8px; bottom: -132px; width: 220px; padding: 12px 14px; }
     .hv-ai { right: 6px; top: -26px; padding: 9px 12px 9px 10px; }
     .hv-ai small { display: none; }
     .m { max-width: 88%; }

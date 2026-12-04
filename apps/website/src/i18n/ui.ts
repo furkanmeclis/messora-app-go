@@ -21,7 +21,7 @@ export const ui = {
     breadcrumbHome: 'Ana sayfa',
     footer: {
       tagline: 'Konuşmak, satmanın en kısa yolu.',
-      about: 'Türk işletmeleri için resmi WhatsApp Business API platformu. Verileriniz AB’de, Frankfurt’ta.',
+      about: 'WhatsApp’ta satış, destek ve kampanya; Meta’nın resmi Business API’si üzerinde. Verileriniz AB’de kalır.',
       product: 'Ürün', solutions: 'Çözümler', company: 'Şirket', legal: 'Yasal',
       aboutUs: 'Hakkımızda', contact: 'İletişim', partners: 'İş ortaklığı', providers: 'Sağlayıcı programı', status: 'Sistem durumu', help: 'Yardım merkezi',
       cookiePrefs: 'Çerez tercihleri',
@@ -74,13 +74,13 @@ export const ui = {
     breadcrumbHome: 'Home',
     footer: {
       tagline: 'Talking is the shortest way to sell.',
-      about: 'The official WhatsApp Business API platform for businesses in Türkiye. Your data stays in the EU, in Frankfurt.',
+      about: 'Sales, support and campaigns on WhatsApp, on Meta’s official Business API. Your data stays in the EU.',
       product: 'Product', solutions: 'Solutions', company: 'Company', legal: 'Legal',
       aboutUs: 'About', contact: 'Contact', partners: 'Partners', providers: 'Provider programme', status: 'System status', help: 'Help center',
       cookiePrefs: 'Cookie preferences',
       rights: 'All rights reserved.',
       meta: 'WhatsApp is a trademark of Meta Platforms, Inc. Messora is not a Meta product.',
-      payments: 'Payment: bank transfer. Card payments coming soon (PayTR).',
+      payments: 'Payment: bank transfer. Card payments coming soon.',
     },
     cookie: {
       title: 'Cookie preferences',

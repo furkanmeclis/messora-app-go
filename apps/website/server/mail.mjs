@@ -35,7 +35,7 @@ const copy = {
   tr: {
     hi: 'Merhaba {0},',
     got: {
-      contact: 'Mesajınız bize ulaştı. İş günlerinde, genellikle aynı gün içinde size dönüyoruz.',
+      contact: 'Mesajınız bize ulaştı. İş günlerinde size dönüyoruz.',
       demo: 'Demo talebiniz bize ulaştı. İş günlerinde size e-postayla dönüp uygun bir görüşme saati öneriyoruz.',
       partner: 'İş ortaklığı başvurunuz bize ulaştı. İnceleyip iş günlerinde size dönüyoruz.',
       lp: 'Demo talebiniz bize ulaştı. İş günlerinde sizi arıyor ya da yazıyoruz.',
@@ -52,7 +52,7 @@ const copy = {
   en: {
     hi: 'Hello {0},',
     got: {
-      contact: 'We have received your message. We reply on business days, usually the same day.',
+      contact: 'We have received your message. We reply on business days.',
       demo: 'We have received your demo request. We will e-mail you on business days to suggest a time for the call.',
       partner: 'We have received your partner application. We will review it and get back to you on business days.',
       lp: 'We have received your demo request. We will call or write to you on business days.',

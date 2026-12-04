@@ -1,5 +1,5 @@
 ---
-import { translator } from '../i18n/tx';
+import { translator, colon } from '../i18n/tx';
 // Blog post or the pillar guide page.
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
@@ -40,7 +40,7 @@ if (d.faq?.length) ld.push(faqLd(d.faq) as any);
 ---
 <Base lang={lang} title={d.seoTitle ?? d.title} description={d.description} path={path} alt={alt} crumbs={crumbs} jsonLd={ld} ogType="article" article={{ published, modified: d.updated }}>
   <PageHero lang={lang} eyebrow={kind === 'guide' ? (T('Rehber', 'Guide')) : d.tags?.[0]} title={d.title} lead={d.description} crumbs={crumbs}>
-    <p class="docmeta"><span>{u.updated}: {fmtDate(d.updated ?? published, lang)}</span><span>{readingMinutes(d.words)} {u.minRead}</span><span>Messora</span></p>
+    <p class="docmeta"><span>{u.updated}{colon(lang)} {fmtDate(d.updated ?? published, lang)}</span><span>{readingMinutes(d.words)} {u.minRead}</span><span>Messora</span></p>
   </PageHero>
   <section class="sec">
     <div class="wrap doc">

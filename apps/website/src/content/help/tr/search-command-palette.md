@@ -49,7 +49,7 @@ Yazdığınız metin şu gruplarda aranır:
 | **Sayfalar** ve **Ayarlar** | Panelin sayfaları ve ayar sayfaları |
 | **Hızlı işlemler** | Aşağıdaki işlemler |
 
-Telefon numarasını yazdığınız biçimle arayabilirsiniz: `905551234567`, `5551234567` ya da `05551234567` aynı kişiyi bulur.
+Telefon numarasını yazdığınız biçimle arayabilirsiniz: `905001234567`, `5001234567` ya da `05001234567` aynı kişiyi bulur.
 
 > **Not:** Mesaj araması varsayılan olarak son 6 ayı kapsar. Kampanya gönderimleri mesaj sonuçlarında yer almaz.
 

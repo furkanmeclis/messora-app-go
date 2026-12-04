@@ -32,25 +32,25 @@ const values: { i: IconName; h: string; p: string }[] = T([
 <Base lang={lang} title={m.title} description={m.description} path={r(lang, 'about')} alt={staticRoutes.about} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Her müşteri konuşması bir sonraki satışa dönüşsün.', 'Every customer conversation should lead to the next sale.')}
-    lead={T('Türkiye’de müşteriler işletmelere en çok WhatsApp’tan yazıyor. Ama bu konuşmalar çoğu zaman tek bir telefonda, tek bir kişinin elinde kalıyor. Messora’yı bunu değiştirmek için yapıyoruz.', 'In Türkiye, customers message businesses on WhatsApp more than anywhere else. Yet those conversations often sit on one phone, with one person. We build Messora to change that.')} />
+    lead={T('Türkiye’de müşteriler işletmelere en çok WhatsApp’tan yazıyor. Ama bu konuşmalar çoğu zaman tek bir telefonda, tek bir kişinin elinde kalıyor. Messora’yı bunu değiştirmek için yapıyoruz.', 'More and more customers write to businesses on WhatsApp. Yet those conversations often sit on one phone, with one person. We build Messora to change that.')} />
   <section class="sec">
-    <div class="wrap narrow prose">
+    <div class="wrap"><div class="prose">
       {tr ? (
         <Fragment>
           <p>Messora; Türk işletmelerinin WhatsApp’taki satış, destek ve kampanyalarını tek panelde toplayan, yapay zekâyı ekibin yanında çalıştıran bir platform. Yalnızca Meta’nın resmi WhatsApp Business Cloud API’si üzerinde çalışıyoruz; numaranızı riske atan gayriresmî araçlara yer yok.</p>
           <p>Ürünü üç ilkeyle kuruyoruz. Birincisi şeffaflık: bir kampanyanın kaç kişiye gideceği, kaçının izin vermediği ve Meta’nın ne kadar alacağı göndermeden önce görünmeli. İkincisi ekip: her konuşmanın bir sahibi olmalı, not ve devir geçmişi kaybolmamalı. Üçüncüsü ölçülü yapay zekâ: AI sık soruları yanıtlasın, bilgiyi toplasın, emin olmadığında insana devretsin.</p>
-          <p>Verileri Avrupa Birliği’nde, AWS Frankfurt’ta tutuyoruz ve her firmanın verisini veritabanı seviyesinde ayırıyoruz. Fiyatlarımızı TL olarak, KDV hariç ve taahhütsüz yayımlıyoruz.</p>
+          <p>Verileri Avrupa Birliği’nde, AWS Avrupa’da tutuyoruz ve her firmanın verisini diğerlerinden ayırıyoruz. Fiyatlarımızı TL olarak, KDV hariç ve taahhütsüz yayımlıyoruz.</p>
           <p>Messora yeni bir ürün. Müşteri logosu, sayılar ya da ödül göstermiyoruz; bunun yerine ürünü 14 gün ücretsiz denemenizi ve bize doğrudan yazmanızı istiyoruz.</p>
         </Fragment>
       ) : (
         <Fragment>
-          <p>{T.e('Messora is a platform that brings the sales, support and campaigns of businesses in Türkiye on WhatsApp into one panel, with AI working next to the team. We work only on Meta’s official WhatsApp Business Cloud API — there is no room for unofficial tools that put your number at risk.')}</p>
+          <p>{T.e('Messora is a platform that brings the sales, support and campaigns of businesses on WhatsApp into one panel, with AI working next to the team. We work only on Meta’s official WhatsApp Business Cloud API — there is no room for unofficial tools that put your number at risk.')}</p>
           <p>{T.e('We build the product on three principles. Transparency: how many people a campaign reaches, how many haven’t consented and what Meta will charge should be visible before you send. Teamwork: every conversation should have an owner, and notes and hand-overs shouldn’t get lost. Measured AI: let it answer common questions and collect details, and hand over to a person when it isn’t sure.')}</p>
-          <p>{T.e('We keep data in the European Union, on AWS Frankfurt, and separate each company’s data at the database level. We publish our prices in Turkish lira, excluding VAT, with no lock-in.')}</p>
+          <p>{T.e('We keep data in the European Union, on AWS in Europe, and each company’s data apart from every other’s. We publish our prices in Turkish lira, excluding VAT, with no lock-in.')}</p>
           <p>{T.e('Messora is a new product. We don’t show customer logos, numbers or awards; instead, we invite you to try it free for 14 days and to write to us directly.')}</p>
         </Fragment>
       )}
-    </div>
+    </div></div>
   </section>
   <section class="sec fog">
     <div class="wrap">
