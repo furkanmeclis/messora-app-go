@@ -1,0 +1,6 @@
+{{define "content"}}
+{{template "rich" .D.Body}}
+{{template "rows" (rows "Anfragenummer" (mono .D.TicketNumber) "Betreff" .D.Subject "Anhänge" (join .D.Attachments))}}
+<p {{ui "small"}}>Antworten Sie einfach auf diese E-Mail und lassen Sie die Nummer <strong>{{.D.TicketNumber}}</strong> in der Betreffzeile stehen.</p>
+{{template "sig" .D.Signature}}
+{{end}}

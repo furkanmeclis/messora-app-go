@@ -52,6 +52,14 @@ const google: Messages['google'] = {
         duration: 'Sessione media',
         perDay: '{metric} al giorno',
         zone: 'Giorni nel fuso orario {zone}.',
+        today: 'I dati di oggi sono incompleti; Google li completa nel corso della giornata.',
+        thresholded:
+            'Google nasconde le righe che riguardano pochissime persone; gli elenchi possono quindi essere più brevi dei totali.',
+        since: {
+            title: 'Analytics conta dal {date}',
+            description:
+                'La connessione funziona. Giorni con dati finora: {count}. Il confronto con il periodo precedente comparirà quando saranno trascorsi abbastanza giorni.',
+        },
         sources: 'Sorgenti',
         source: 'Sorgente / mezzo',
         campaigns: 'Campagne',
@@ -65,9 +73,10 @@ const google: Messages['google'] = {
         count: 'Conteggio',
         keyEvent: 'Evento chiave',
         empty: {
-            title: 'Nessuna visita registrata in questo periodo',
+            title: 'La connessione funziona, ma non ci sono dati per questo periodo',
             description:
-                'La connessione funziona, ma Analytics non ha ancora dati. I visitatori vengono conteggiati quando il sito web carica il tag e accettano i cookie di analisi; i primi dati compaiono qui dopo alcune ore, quelli degli ultimi 30 minuti subito.',
+                'Le visite vengono conteggiate quando il sito web carica il tag e il visitatore accetta i cookie di analisi. Google le aggiunge ai report dopo alcune ore, per una nuova proprietà dopo uno o due giorni; gli ultimi 30 minuti compaiono subito qui sopra.',
+            live: 'In questo momento ci sono visitatori sul sito web. Google li aggiunge ai report dopo alcune ore, per una nuova proprietà dopo uno o due giorni.',
         },
         live: {
             title: 'In questo momento',
@@ -343,7 +352,11 @@ const google: Messages['google'] = {
         testOk: 'Connesso: {detail}',
         testFailed: 'Non connesso',
         unsaved: 'Salvi prima; la verifica usa i valori salvati.',
-        ready: 'Configurato',
+        ready: 'Configurato, non verificato',
+        verified: 'Connessione attiva',
+        broken: 'Errore di connessione',
+        checkedAt: 'Ultima risposta: {time}',
+        answered: 'Google ha risposto.',
         notReady: 'Incompleto',
     },
 };

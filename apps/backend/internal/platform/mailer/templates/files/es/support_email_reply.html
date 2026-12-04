@@ -1,0 +1,6 @@
+{{define "content"}}
+{{template "rich" .D.Body}}
+{{template "rows" (rows "Número de solicitud" (mono .D.TicketNumber) "Asunto" .D.Subject "Archivos adjuntos" (join .D.Attachments))}}
+<p {{ui "small"}}>Para contestar, responda a este correo; conserve el número <strong>{{.D.TicketNumber}}</strong> en el asunto.</p>
+{{template "sig" .D.Signature}}
+{{end}}

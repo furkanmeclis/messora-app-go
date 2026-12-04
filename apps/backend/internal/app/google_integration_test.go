@@ -129,6 +129,30 @@ func TestGoogleSettings(t *testing.T) {
 	h.expect(h.admin(admin, "GET", "/google/analytics", nil), 503, "GOOGLE_UNAVAILABLE")
 	f.Fail("batchRunReports", 0, "", "")
 
+	// What was tested last is stored with the settings it was made with.
+	state := func() map[string]any {
+		t.Helper()
+		r := h.admin(admin, "GET", "/google/settings", nil)
+		h.expect(r, 200, "")
+		out := map[string]any{}
+		for _, c := range r.data()["checks"].([]any) {
+			out[c.(map[string]any)["service"].(string)] = c.(map[string]any)["ok"]
+		}
+		return out
+	}
+	if st := state(); len(st) != 3 || st["analytics"] != false || st["search_console"] != true {
+		t.Fatalf("checks after failed reads: %v", st)
+	}
+	// A page that can be read again is a check too.
+	h.expect(h.admin(admin, "GET", "/google/analytics", nil), 200, "")
+	if st := state(); st["analytics"] != true {
+		t.Fatalf("checks after a read: %v", st)
+	}
+	h.expect(h.admin(admin, "PATCH", "/google/settings", map[string]any{"ga4_property_id": "999"}), 200, "")
+	if _, ok := state()["analytics"]; ok {
+		t.Fatal("a check of other settings is shown")
+	}
+
 	// Removing the panel's values falls back to the environment's.
 	h.svc.google.SetEnv(config.GoogleConfig{ServiceAccount: config.Secret(f.ServiceAccount()), GA4PropertyID: "999"}, nil)
 	r = h.admin(admin, "PATCH", "/google/settings", map[string]any{"service_account_json": "", "ga4_property_id": "", "search_console_site": ""})
@@ -194,6 +218,21 @@ func TestGoogleReports(t *testing.T) {
 	if r.data()["empty"] != true {
 		t.Fatalf("empty search: %s", r.raw)
 	}
+
+	// A property that counts since yesterday: the default range reaches
+	// today, so its two days are in it.
+	today := time.Now().In(time.FixedZone("TRT", 3*3600))
+	f.NoData, f.Since = false, today.AddDate(0, 0, -1).Format("2006-01-02")
+	r = h.admin(admin, "GET", "/google/analytics", nil)
+	h.expect(r, 200, "")
+	d = r.data()
+	list := d["days"].([]any)
+	seen := func(i int) any { return list[i].(map[string]any)["visitors"] }
+	if d["empty"] != false || d["to"] != today.Format("2006-01-02") || len(list) != 28 || d["thresholded"] != true ||
+		seen(27) != 2.0 || seen(26) != 4.0 || seen(25) != 0.0 || d["previous"].(map[string]any)["visitors"] != 0.0 {
+		t.Fatalf("a young property: %s", r.raw)
+	}
+	f.NoData, f.Since = true, ""
 
 	// Sitemaps.
 	r = h.admin(admin, "GET", "/google/sitemaps", nil)

@@ -1,0 +1,6 @@
+{{define "content"}}
+{{template "rich" .D.Body}}
+{{template "rows" (rows "Numéro de demande" (mono .D.TicketNumber) "Objet" .D.Subject "Pièces jointes" (join .D.Attachments))}}
+<p {{ui "small"}}>Pour répondre, il suffit de répondre à cet e-mail ; conservez le numéro <strong>{{.D.TicketNumber}}</strong> dans l’objet.</p>
+{{template "sig" .D.Signature}}
+{{end}}

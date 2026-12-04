@@ -1,0 +1,11 @@
+{{define "subject"}}Abbiamo ricevuto la Sua richiesta di supporto: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}La Sua richiesta «{{.D.Subject}}» è arrivata al nostro team di supporto.{{end}}
+{{define "title"}}Abbiamo ricevuto la Sua richiesta di supporto{{end}}
+{{define "reason"}}Riceve questa e-mail perché ha aperto una richiesta di supporto{{with .C.TenantName}} nell’area di lavoro {{.}}{{end}} su Messora.{{end}}
+{{define "content"}}La Sua richiesta è arrivata al nostro team di supporto. {{if .D.ResponseHours}}Puntiamo a rispondere entro {{.D.ResponseHours}} ore.{{else}}Risponderemo il prima possibile.{{end}}
+{{template "rows" (rows "Numero della richiesta" .D.TicketNumber "Oggetto" .D.Subject "Categoria" .D.Category "Priorità" (index (dict "low" "Bassa" "normal" "Normale" "high" "Alta") .D.Priority))}}
+Segua le risposte e lo stato della richiesta nel pannello, oppure invii altri dettagli e screenshot:
+{{.D.TicketURL}}
+
+Le invieremo un’e-mail quando risponderemo.
+{{end}}

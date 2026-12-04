@@ -82,6 +82,12 @@ func (h *Handler) GetPlatformTenant(w http.ResponseWriter, r *http.Request, id a
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
+// GetPlatformTenantInsight implements api.ServerInterface.
+func (h *Handler) GetPlatformTenantInsight(w http.ResponseWriter, r *http.Request, id api.TenantId) {
+	v, err := h.svc.Insight(r.Context(), id)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
 // UpdatePlatformTenant implements api.ServerInterface. trial_ends_at: null
 // clears the trial end; leaving it out keeps it.
 func (h *Handler) UpdatePlatformTenant(w http.ResponseWriter, r *http.Request, id api.TenantId) {

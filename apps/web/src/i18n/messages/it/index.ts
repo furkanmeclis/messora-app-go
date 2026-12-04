@@ -38,6 +38,8 @@ import admin from './admin';
 import cards from './cards';
 import codes from './codes';
 import ops from './ops';
+import company from './company';
+import adminHome from './admin-home';
 import signin from './signin';
 import acquisition from './acquisition';
 import google from './google';
@@ -90,6 +92,8 @@ export const it: Messages = {
     cards,
     codes,
     ops,
+    company,
+    adminHome,
     signin,
     acquisition,
     google,

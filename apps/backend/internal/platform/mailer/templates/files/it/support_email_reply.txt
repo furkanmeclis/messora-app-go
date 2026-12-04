@@ -1,0 +1,11 @@
+{{define "subject"}}Re: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}{{with .D.Agent}}{{.}} (Supporto Messora){{else}}Il supporto Messora{{end}} ha risposto alla Sua richiesta.{{end}}
+{{define "title"}}Risposta alla Sua richiesta{{end}}
+{{define "reason"}}Riceve questa e-mail perché ha scritto a {{.D.Address}}.{{end}}
+{{define "content"}}{{mdtext .D.Body}}
+{{template "rows" (rows "Numero della richiesta" .D.TicketNumber "Oggetto" .D.Subject "Allegati" (join .D.Attachments))}}
+Per rispondere basta rispondere a questa e-mail; mantenga il numero {{.D.TicketNumber}} nell’oggetto.
+{{with .D.Signature}}
+--
+{{mdtext .}}
+{{end}}{{end}}

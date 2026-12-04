@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
-import { ChartNoAxesCombined } from 'lucide-react';
+import { ChartNoAxesCombined, Info } from 'lucide-react';
+import { useFormatDate } from '@/components/display-preferences';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import {
     Empty,
@@ -11,7 +13,7 @@ import {
     EmptyTitle,
 } from '@/components/ui/empty';
 import { useT } from '@/i18n/client';
-import { duration } from '@/lib/google';
+import { countingSince, duration } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
 import {
     Metrics,
@@ -35,16 +37,21 @@ export function AnalyticsClient({
     data,
     last,
     live,
+    visitorsNow,
 }: {
     data: Data;
     last: string;
     live: React.ReactNode;
+    /** Visitors of the last 30 minutes, when known. */
+    visitorsNow: number;
 }) {
     const t = useT();
     const num = useNum();
     const pct = usePercent();
     const [metric, setMetric] = useState<Charted>('visitors');
+    const formatDate = useFormatDate();
     const { totals: now, previous: before } = data;
+    const { since, counted, shown } = countingSince(data.days, before);
 
     const figure = (
         id: Charted,
@@ -115,12 +122,29 @@ export function AnalyticsClient({
                             {t('google.analytics.empty.title')}
                         </EmptyTitle>
                         <EmptyDescription>
-                            {t('google.analytics.empty.description')}
+                            {visitorsNow > 0
+                                ? t('google.analytics.empty.live')
+                                : t('google.analytics.empty.description')}
                         </EmptyDescription>
                     </EmptyHeader>
                 </Empty>
             ) : (
                 <>
+                    {since && (
+                        <Alert data-testid="google-since">
+                            <Info />
+                            <AlertTitle>
+                                {t('google.analytics.since.title', {
+                                    date: formatDate(`${since}T12:00:00Z`),
+                                })}
+                            </AlertTitle>
+                            <AlertDescription>
+                                {t('google.analytics.since.description', {
+                                    count: counted,
+                                })}
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <Metrics
                         items={metrics}
                         days={data.days.length}
@@ -145,14 +169,21 @@ export function AnalyticsClient({
                     <TrendChart
                         title={t('google.analytics.perDay', { metric: label })}
                         label={label}
-                        points={data.days.map((d) => ({
+                        points={shown.map((d) => ({
                             date: d.date,
                             value: d[metric],
                         }))}
                         format={num}
-                        note={t('google.analytics.zone', {
-                            zone: data.time_zone || 'Europe/Istanbul',
-                        })}
+                        note={[
+                            t('google.analytics.zone', {
+                                zone: data.time_zone || 'Europe/Istanbul',
+                            }),
+                            data.to >= last && t('google.analytics.today'),
+                            data.thresholded &&
+                                t('google.analytics.thresholded'),
+                        ]
+                            .filter(Boolean)
+                            .join(' ')}
                     />
                     <div className="grid gap-6 xl:grid-cols-2">
                         <RankCard
