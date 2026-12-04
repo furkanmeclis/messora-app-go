@@ -1,6 +1,6 @@
 import type { Messages } from '../en';
 
-/** Passkeys and sign-in with GitHub / Google. */
+/** Passkeys and sign-in with GitHub, Google and Apple. */
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Passkey verwenden',
@@ -13,6 +13,9 @@ const signin: Messages['signin'] = {
     oauth: {
         continueWith: 'Weiter mit {provider}',
         signupWith: 'Mit {provider} registrieren',
+        appleContinue: 'Mit Apple fortfahren',
+        appleSignup: 'Mit Apple anmelden',
+        moveOn: 'Weiter',
         errors: {
             OAUTH_PROVIDER_DISABLED:
                 'Diese Anmeldemethode ist nicht verfügbar.',
@@ -24,6 +27,8 @@ const signin: Messages['signin'] = {
                 'Ihr Konto dort hat keine bestätigte E-Mail-Adresse. Bestätigen Sie sie zuerst beim Anbieter.',
             OAUTH_NO_ACCOUNT:
                 'Für diese Adresse gibt es kein Messora-Konto. Melden Sie sich mit Ihrem Passwort an oder bitten Sie um eine Einladung.',
+            OAUTH_RELAY_NO_ACCOUNT:
+                'Apple verbirgt Ihre E-Mail-Adresse. Messora kann daher das zugehörige Konto oder die Einladung nicht finden. Melden Sie sich mit der Adresse an, an die Ihre Einladung ging, und verknüpfen Sie Apple dann unter Konto → Sicherheit.',
             OAUTH_ACCOUNT_UNVERIFIED:
                 'Bestätigen Sie zuerst Ihre Messora-E-Mail-Adresse und verknüpfen Sie dann dieses Konto.',
             OAUTH_IDENTITY_TAKEN:
@@ -38,6 +43,8 @@ const signin: Messages['signin'] = {
         },
         signupNotice:
             '{provider} hat {email} bestätigt. Wählen Sie ein Passwort und benennen Sie Ihr Unternehmen, um abzuschließen.',
+        relayNotice:
+            'Apple verbirgt Ihre eigene Adresse: Nachrichten an diese Adresse werden an Sie weitergeleitet. Wenn Sie bereits ein Konto oder eine Einladung unter einer anderen Adresse haben, melden Sie sich damit an und verknüpfen Sie Apple unter Konto → Sicherheit.',
     },
     passkeys: {
         title: 'Passkeys',
@@ -69,13 +76,16 @@ const signin: Messages['signin'] = {
     linked: {
         title: 'Verknüpfte Konten',
         description:
-            'Mit GitHub oder Google anmelden. Verknüpfen und Aufheben erfordern eine erneute Bestätigung.',
+            'Mit GitHub, Google oder Apple anmelden. Verknüpfen und Aufheben erfordern eine erneute Bestätigung.',
         link: 'Verknüpfen',
         unlink: 'Verknüpfung aufheben',
         unlinkTitle: 'Verknüpfung mit {provider} aufheben?',
         unlinkBody:
             'Sie können sich damit nicht mehr anmelden. Ihr Passwort funktioniert weiterhin.',
         linkedAs: 'Verknüpft als {email}',
+        relay: 'Apple verbirgt Ihre Adresse und leitet Nachrichten an diese Adresse an Sie weiter.',
+        relayOff:
+            'Sie haben die Weiterleitung für diese Adresse bei Apple ausgeschaltet: Nachrichten an sie erreichen Sie nicht.',
         notLinked: 'Nicht verknüpft',
         linkedDone: '{provider}-Konto verknüpft.',
         unlinked: 'Verknüpfung mit {provider}-Konto aufgehoben.',
@@ -85,8 +95,8 @@ const signin: Messages['signin'] = {
         accountNav: 'Meine Sicherheit',
         title: 'Anmeldemethoden',
         description:
-            'Anmeldung mit GitHub und Google für die Mitarbeitenden der Unternehmen. Beide sind aus, bis Sie den Client hinzufügen und sie einschalten.',
-        allowSignup: 'Registrierung mit GitHub oder Google erlauben',
+            'Anmeldung mit GitHub, Google und Apple für die Mitarbeitenden der Unternehmen. Jede Methode ist aus, bis Sie ihre Angaben hinzufügen und sie einschalten.',
+        allowSignup: 'Registrierung mit GitHub, Google oder Apple erlauben',
         allowSignupHint:
             'Eine Person ohne Konto kann die Registrierung über einen Anbieter starten (dessen bestätigte Adresse wird verwendet).',
         enabled: 'Aktiviert',
@@ -104,6 +114,36 @@ const signin: Messages['signin'] = {
         saved: 'Anmeldeeinstellungen gespeichert.',
         save: 'Speichern',
         clearSecret: 'Secret entfernen',
+        apple: {
+            keySet: 'Privater Schlüssel gespeichert – fügen Sie einen neuen ein, um ihn zu ersetzen',
+            keyUnset: 'Privater Schlüssel nicht festgelegt',
+            servicesId: 'Services-ID',
+            teamId: 'Team-ID',
+            keyId: 'Schlüssel-ID (Key ID)',
+            key: 'Privater Schlüssel (.p8)',
+            keyHint:
+                'Fügen Sie den gesamten Inhalt der .p8-Datei ein. Apple lässt sie nur einmal herunterladen; Messora speichert sie verschlüsselt und zeigt sie nicht wieder an.',
+            returnUrl: 'Return URL',
+            returnUrlHint:
+                'Hinterlegen Sie sie bei der Services-ID, mit {domain} als Domain.',
+            notificationUrl: 'Endpunkt für Mitteilungen',
+            notificationHint:
+                'Hinterlegen Sie ihn bei der primären App-ID (Server-to-Server Notification Endpoint). Apple meldet dort, wenn jemand die Verbindung beendet.',
+            bundleId: 'iOS-Bundle-ID',
+            bundleHint:
+                'Ohne sie bietet die iOS-App keine Anmeldung mit Apple an und wegen der App-Store-Regeln auch keine mit Google.',
+            test: 'Schlüssel testen',
+            notSigned:
+                'Der gespeicherte Schlüssel kann nicht signieren. Fügen Sie die .p8-Datei erneut ein.',
+            removeKey: 'Schlüssel entfernen',
+            check: {
+                accepted: 'Apple akzeptiert den Schlüssel für {id}.',
+                refused:
+                    'Apple lehnt den Schlüssel für {id} ab. Prüfen Sie die Kennungen und ob der Schlüssel für „Sign in with Apple“ und diese App gilt.',
+                unknown:
+                    'Apple hat für {id} nicht geantwortet. Versuchen Sie es später erneut.',
+            },
+        },
         accountTitle: 'Meine Sicherheit',
         accountDescription:
             'Passkeys für das Admin-Panel. Die Zwei-Faktor-Authentifizierung bleibt als Wiederherstellungsweg aktiv.',

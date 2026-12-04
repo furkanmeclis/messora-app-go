@@ -297,7 +297,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return entitlements.OwnHosts(ctx, planOf, id)
 	})
 	idsvc := identity.New(pool, rdb, sealer, st, mail, identity.Options{PublicAppURL: cfg.PublicAppURL, Hosts: hosts, Logger: log, Argon2: argon,
-		InvalidateHosts: resolver.Invalidate})
+		InvalidateHosts: resolver.Invalidate, HooksURL: cfg.Meta.WebhookBaseURL})
 	idsvc.SetPlans(planOf)
 	// Runtime settings (trial, brand, links, media limits, flags): the
 	// platform admin panel edits them, every process re-reads them.
@@ -471,7 +471,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// connections first and purges the search documents.
 	privOpts := privacy.Options{Identity: idsvc, Private: stores.Private, Public: stores.Public, Scratch: stores.Scratch,
 		Sealer: sealer, Logger: log, Raise: alertSvc.Raise, Invalidate: func() { resolver.Invalidate() },
-		Disconnect: func(ctx context.Context) error { return disconnectTechProvider(ctx, q, ch) }}
+		Disconnect:  func(ctx context.Context) error { return disconnectTechProvider(ctx, q, ch) },
+		Revocations: idsvc.IdentityRevocations}
 	if engine != nil {
 		privOpts.Search = engine
 	}
@@ -689,6 +690,9 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// Resend's inbound e-mail webhook: authenticated by its Svix
 	// signature with the stored secret; any host (hooks.<base> in Resend).
 	r.Handle(support.InboundPath, svc.support.InboundHandler())
+	// Apple's sign-in notifications: their signature authenticates them.
+	r.With(httpx.ClientMeta, perAddress("apple-sign-in", appleNotificationsPerMinute, ratelimit.New(rdb, "messora:rl"), log)).
+		Post(identity.AppleNotificationPath, srv.AppleNotification)
 	tp := svc.messaging.TechProviderWebhookHandler()
 	r.Handle(channels.TechProviderWebhookPath, tp)
 	r.Handle("/webhooks"+channels.TechProviderWebhookPath, tp)
@@ -765,6 +769,9 @@ const (
 	PublicStatusPath        = "/api/v1/status"
 	PublicStatusHistoryPath = "/api/v1/status/history"
 )
+
+// appleNotificationsPerMinute bounds one address's sign-in notifications.
+const appleNotificationsPerMinute = 300
 
 // clientErrorsPerMinute bounds one browser's error reports.
 const clientErrorsPerMinute = 30

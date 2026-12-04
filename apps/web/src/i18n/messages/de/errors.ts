@@ -289,6 +289,10 @@ const errors: Messages['errors'] = {
         'Dieser Anmeldeversuch ist abgelaufen. Beginnen Sie erneut.',
     OAUTH_NO_ACCOUNT:
         'Für diese Adresse gibt es kein Messora-Konto. Melden Sie sich mit Ihrem Passwort an oder bitten Sie um eine Einladung.',
+    APPLE_NOTIFICATION_INVALID:
+        'Die Mitteilung von Apple konnte nicht überprüft werden.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple verbirgt Ihre E-Mail-Adresse. Messora kann daher das zugehörige Konto oder die Einladung nicht finden. Melden Sie sich mit der Adresse an, an die Ihre Einladung ging, und verknüpfen Sie Apple dann unter Konto → Sicherheit.',
     OAUTH_PROVIDER_DISABLED: 'Diese Anmeldemethode ist nicht verfügbar.',
     OAUTH_STATE_INVALID:
         'Dieser Anmeldeversuch ist abgelaufen oder wurde bereits verwendet. Beginnen Sie erneut.',

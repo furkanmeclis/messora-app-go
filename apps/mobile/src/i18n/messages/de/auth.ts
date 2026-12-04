@@ -16,7 +16,6 @@ const auth: Messages['auth'] = {
     forgot: 'Passwort vergessen?',
     or: 'oder',
     google: 'Weiter mit Google',
-    googleUnavailable: 'Die Google-Anmeldung ist gerade nicht verfügbar.',
     otherAddress: 'Andere Adresse verwenden',
     ownDomain: 'Mit eigener Adresse anmelden',
     ownDomainHint: 'Hat Ihr Unternehmen eine eigene Messora-Adresse?',

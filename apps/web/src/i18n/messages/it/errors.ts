@@ -260,6 +260,10 @@ const errors: Messages['errors'] = {
     OAUTH_NONCE_INVALID: 'Questo tentativo di accesso è scaduto. Ricominci.',
     OAUTH_NO_ACCOUNT:
         'Non esiste un account Messora per questo indirizzo. Acceda con la password o richieda un invito.',
+    APPLE_NOTIFICATION_INVALID:
+        'Non è stato possibile verificare la notifica di Apple.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple nasconde il Suo indirizzo e-mail, quindi Messora non può trovare l’account o l’invito a cui appartiene. Acceda con l’indirizzo a cui è stato inviato l’invito, poi colleghi Apple in Account → Sicurezza.',
     OAUTH_PROVIDER_DISABLED: 'Questo metodo di accesso non è disponibile.',
     OAUTH_STATE_INVALID:
         'Questo tentativo di accesso è scaduto o è già stato usato. Ricominci.',

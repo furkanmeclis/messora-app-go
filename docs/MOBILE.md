@@ -37,7 +37,7 @@ and the main CI fails when it is stale. After a change, run `npm run api:generat
 |---|---|---|
 | `welcome` | Welcome | First start. |
 | `workspace/add` | Where is your workspace | One tap for the shared host (`EXPO_PUBLIC_MESSORA_HOST`, default `app.messora.tech`), or any address: a company host, a custom domain or a staging server (plain HTTP for local stacks in debug builds only). |
-| `sign-in?origin=` | Sign in | E-mail and password, Google (when the host allows it and the build has a client ID for the platform), then the TOTP or recovery code step. The host's workspace name and logo come from `getMobileAuthCapabilities`. |
+| `sign-in?origin=` | Sign in | E-mail and password, Apple (iOS, when the host offers it), Google (when the host allows it; see [Google sign-in in the app](#google-sign-in-in-the-app)), then the TOTP or recovery code step. The host's workspace name and logo come from `getMobileAuthCapabilities`. |
 | `(app)/inbox` | Inbox | A native large title with the search bar and the new conversation action; chips (all and unread with `conversations.read_all`, mine, unassigned), a label menu and a status menu (open, closed, any); WhatsApp-style rows (avatar with the AI or assignee badge, last message with ticks and a kind icon, time, unread count, waiting-for-a-person and closed marks); swipe actions (read; assign to me, close or reopen; also accessibility actions) and a long-press menu; the live dot, pull to refresh, cursor pages. Tablets: list and conversation side by side (`/inbox?c=<id>`). |
 | `(app)/inbox/[id]` | Conversation | Covers the tabs. The [chat screen](#chat-screen): header (avatar, name, window countdown, who replies; a tap opens the contact panel; a menu with the conversation's actions), the thread, the composer or, with the window closed, the template sender. |
 | `(app)/inbox/info?id=` | Contact panel | A native grouped list: call, copy the number; status, window, assignee (assign), who handles it, the business number; labels (edit); marketing and service consent, e-mail; the contact's notes and "Open the contact"; assign to me, take over from the AI, hand off, send an offer, close or reopen. |
@@ -51,7 +51,7 @@ The inbox and notifications tabs carry unread badges (open conversations with un
 
 ### How it works
 
-- **Sign-in and sessions** (`src/auth/`). `use-auth.ts` signs in (`mobileLogin`, `mobileLoginMfa`, `mobileGoogleLogin` with the server's nonce), stores the pair, adds the workspace and sends the push token (`PUT /mobile/device`). `SessionManager` keeps one refresh in flight per workspace, refreshes 60 s before `access_expires_at`, does not rotate again when another caller already did, signs the workspace out on `REFRESH_INVALID` and keeps the session on network errors. The installation ID (`msi_…`) is random and kept in the keychain.
+- **Sign-in and sessions** (`src/auth/`). `use-auth.ts` signs in (`mobileLogin`, `mobileLoginMfa`, `mobileAppleLogin` and `mobileGoogleLogin` with the server's nonce), stores the pair, adds the workspace and sends the push token (`PUT /mobile/device`). `SessionManager` keeps one refresh in flight per workspace, refreshes 60 s before `access_expires_at`, does not rotate again when another caller already did, signs the workspace out on `REFRESH_INVALID` and keeps the session on network errors. The installation ID (`msi_…`) is random and kept in the keychain.
 - **Workspace switcher.** Lists this device's workspaces (logo; signed-out ones ask to sign in again) and the account's other memberships at the host; picking one opens its own session with `switchMobileWorkspace`.
 - **Biometric unlock** (`src/auth/biometric.tsx`). Offered once after sign-in when the device has Face ID or a fingerprint; covers the app on start and after a minute in the background.
 - **Realtime** (`src/realtime/`). One Centrifugo connection per active workspace at `wss://<host>/connection/websocket`, with the panel's channels (`inbox:all` or `inbox:unassigned`; personal and notification channels are server-side) and the open conversation's own channel. Duplicates are dropped, gaps are closed with `GET /realtime/sync`, and events invalidate the matching queries (`src/features/inbox/live.ts`). The socket sleeps in the background.
@@ -73,11 +73,15 @@ The inbox and notifications tabs carry unread badges (open conversations with un
 
 ### Native modules added
 
-`expo-local-authentication`, `expo-notifications`, `expo-device`, `expo-image-picker`, `expo-document-picker`, `expo-crypto`, `expo-auth-session` (with `expo-web-browser`), `expo-video`, `expo-audio`, `expo-file-system`, `expo-sharing`, `expo-clipboard` and `expo-asset` (a peer of `expo-audio`), plus `centrifuge` (JS only). They change the fingerprint, so the next release is a native build. The config adds the `tech.messora.app` scheme (Google's redirect), the notification icon and colour, and the permission texts (camera, photos, the microphone for videos, Face ID); `expo-audio` asks for the microphone since voice messages can be recorded ([Native UI](#native-modules-stage-a)).
+`expo-local-authentication`, `expo-notifications`, `expo-device`, `expo-image-picker`, `expo-document-picker`, `expo-crypto`, `expo-auth-session` (with `expo-web-browser`), `expo-video`, `expo-audio`, `expo-file-system`, `expo-sharing`, `expo-clipboard` and `expo-asset` (a peer of `expo-audio`), plus `centrifuge` (JS only). They change the fingerprint, so the next release is a native build. The config adds the notification icon and colour, and the permission texts (camera, photos, the microphone for videos, Face ID); `expo-audio` asks for the microphone since voice messages can be recorded ([Native UI](#native-modules-stage-a)).
 
-### Google client IDs
+Sign-in adds `expo-apple-authentication` (with `ios.usesAppleSignIn`, which puts the Sign in with Apple entitlement into the build) and the local module `apps/mobile/modules/google-sign-in` (Android only, Kotlin, Credential Manager). Both change the fingerprint: the release that brings them needs new iOS and Android builds.
 
-Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (EAS environment variables; they are inlined into the JS bundle, so a change ships as an OTA update). The same IDs go into the admin panel's Sign-in methods page (Google card, "Mobile app"). Without the platform's ID the Google button stays hidden.
+### Google sign-in in the app
+
+- **Android** uses the Credential Manager ("Sign in with Google"): Google refuses custom URI schemes for new Android clients, so the browser flow cannot work. The app asks for an ID token for the **web** client ID, which the server names in its capabilities, so the build needs no ID. Google recognises the app by its Android client: package `tech.messora.app` and the SHA-1 of the certificate that signed the installed app, in the same Google Cloud project as the web client. Installs from Google Play carry the Play app signing key, builds installed directly the EAS upload key: one Android client for each. A wrong or missing SHA-1 shows as a failed or closed sheet.
+- **iOS** uses the system's sign-in sheet with PKCE and the redirect `com.googleusercontent.apps.<id>:/oauthredirect` (the iOS client ID reversed; no URL scheme has to be registered). Set `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in EAS (not a secret; inlined into the JS bundle, so a change ships as an OTA update). The button shows only when Apple sign-in is offered too (App Review guideline 4.8).
+- The Android and iOS client IDs also go into the admin panel's Sign-in methods page (Google card, "Mobile app"): the server accepts tokens of these clients only.
 
 ### Tests
 
@@ -686,8 +690,51 @@ issues) and the nonce. The admin enters the Android and iOS client IDs on the Si
 page (Google card, "Mobile app"; several separated by commas). Linking
 follows P7: by `(provider, subject)`, or on
 first use by a verified address on both sides. Sign-up stays on the web
-(`403 OAUTH_NO_ACCOUNT`). TOTP is asked as after a password. No Apple
-sign-in.
+(`403 OAUTH_NO_ACCOUNT`). TOTP is asked as after a password.
+
+### Apple
+
+Apple is a provider next to GitHub and Google, on the web and in the iOS
+app. The admin enters on the Sign-in methods page (Apple card) the Services
+ID (web), the team ID, the key ID, the private key (`.p8`, sealed and
+write-only) and the bundle ID (iOS app; empty = not offered there). **Test
+the key** signs a client secret and asks Apple's token endpoint with a
+made-up code whether it accepts it for the Services ID and the bundle ID.
+
+- **Web.** Apple documents no PKCE, so the code is protected by the single
+  use state (10 minutes), the nonce in the ID token and the client secret
+  (ES256, signed for each call, 5 minutes). Apple answers with a cross-site
+  form post (`response_mode=form_post`) to
+  `https://app.<base>/auth/oauth/callback/apple`, which carries no
+  SameSite=Lax cookies. A random value in a `SameSite=None; Secure;
+  HttpOnly` cookie (`__Host-messora_oauth`, 15 minutes) ties the sign-in to
+  the browser that started it: the API keeps its hash in the state and
+  compares it at the callback. The callback answers with a page that moves
+  on, not with a redirect, so Apple's page policy does not apply to the next
+  address. A sign-in started at a Kurumsal address has no such cookie (it
+  belongs to another host) and rests on the state alone, as GitHub and
+  Google do.
+- **iOS app.** `createMobileAppleNonce` (single use, 10 minutes), Apple's own
+  button and sheet, then `mobileAppleLogin` with the ID token and the
+  authorization code. The server checks signature, issuer, audience (the
+  bundle ID), expiry and nonce.
+- **Name.** Apple sends it once, at the first consent, unsigned; it only fills
+  the sign-up form.
+- **Hidden addresses.** A relay address counts as verified when Apple says so
+  and is matched exactly, never to another account. Someone invited at their
+  own address who hides it from Apple gets `403 OAUTH_RELAY_NO_ACCOUNT`, which
+  says: sign in with the invited address, then link Apple under Account →
+  Security. Messages to relay addresses arrive only when the sending domain
+  or address is registered with Apple (Services → Sign in with Apple for
+  Email Communication).
+- **Ending a connection.** The refresh token is kept sealed; unlinking and the
+  erasure of the account revoke it at Apple (best effort). Apple reports
+  `consent-revoked` and `account-deleted` to
+  `https://hooks.<base>/webhooks/apple/sign-in`, signed: the link is removed
+  and audited (`user.identity_revoked`); the password and open sessions stay.
+  `email-disabled` and `email-enabled` mark the linked account.
+- **Older app versions** do not call the new operations, do not read linked
+  accounts and ignore the new capability fields.
 
 ### Passkeys: later
 
@@ -730,7 +777,7 @@ column.
 | Refresh token and the shared host | The token names its tenant (`msf_<tenant>_…`), so the shared host finds it under RLS; a workspace's own address accepts its own tokens only. |
 | Push provider | Expo's push service (one integration for FCM and APNs, receipts); the access token sealed in platform settings. |
 | Push content | IDs and the deep link; the words only with previews on. |
-| Apple sign-in | Not offered. |
+| Apple sign-in | Offered on iOS (native) and on the web; not on Android. |
 | Passkeys | Later (see above). |
 
 ### The mobile OpenAPI subset

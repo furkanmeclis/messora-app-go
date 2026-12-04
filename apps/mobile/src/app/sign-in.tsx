@@ -9,7 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/error-message';
 import { parseWorkspaceHost } from '@/api/host';
-import { googleClientId, GoogleSignInButton } from '@/auth/google-button';
+import { AppleSignInButton } from '@/auth/apple-button';
+import { offersApple, offersGoogle } from '@/auth/google';
+import { GoogleSignInButton } from '@/auth/google-button';
 import {
     fetchCapabilities,
     useAuthActions,
@@ -72,8 +74,8 @@ export default function SignIn() {
 
     if (!target) return null;
     const workspace = caps.data?.workspace ?? null;
-    const showGoogle =
-        Boolean(caps.data?.google.enabled) && Boolean(googleClientId());
+    const showApple = offersApple(caps.data);
+    const showGoogle = offersGoogle(caps.data);
 
     const done = (ws: Workspace) => {
         toast.show(
@@ -337,33 +339,50 @@ export default function SignIn() {
                                     onPress={submitPassword}
                                 />
                             </View>
+                            {showApple || showGoogle ? (
+                                <AuthDivider label={t('auth.or')} />
+                            ) : null}
+                            {showApple ? (
+                                <AppleSignInButton
+                                    disabled={busy}
+                                    getNonce={() =>
+                                        auth.socialNonce(target, 'apple')
+                                    }
+                                    onAnswer={(answer) =>
+                                        handle(() =>
+                                            auth.signInWithApple(
+                                                target,
+                                                answer,
+                                            ),
+                                        )
+                                    }
+                                    onError={(err) =>
+                                        setError(errorMessage(t, err))
+                                    }
+                                />
+                            ) : null}
                             {showGoogle ? (
-                                <>
-                                    <AuthDivider label={t('auth.or')} />
-                                    <GoogleSignInButton
-                                        webClientId={
-                                            caps.data?.google.web_client_id ??
-                                            null
-                                        }
-                                        disabled={busy}
-                                        getNonce={async () =>
-                                            (await auth.googleNonce(target))
-                                                .nonce
-                                        }
-                                        onIdToken={(idToken, nonce) =>
-                                            handle(() =>
-                                                auth.signInWithGoogle(
-                                                    target,
-                                                    idToken,
-                                                    nonce,
-                                                ),
-                                            )
-                                        }
-                                        onError={(err) =>
-                                            setError(errorMessage(t, err))
-                                        }
-                                    />
-                                </>
+                                <GoogleSignInButton
+                                    webClientId={
+                                        caps.data?.google.web_client_id ?? null
+                                    }
+                                    disabled={busy}
+                                    getNonce={() =>
+                                        auth.socialNonce(target, 'google')
+                                    }
+                                    onIdToken={(idToken, nonce) =>
+                                        handle(() =>
+                                            auth.signInWithGoogle(
+                                                target,
+                                                idToken,
+                                                nonce,
+                                            ),
+                                        )
+                                    }
+                                    onError={(err) =>
+                                        setError(errorMessage(t, err))
+                                    }
+                                />
                             ) : null}
                         </View>
                     ) : (

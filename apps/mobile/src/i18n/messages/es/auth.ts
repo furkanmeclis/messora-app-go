@@ -16,8 +16,6 @@ const auth: Messages['auth'] = {
     forgot: '¿Ha olvidado su contraseña?',
     or: 'o',
     google: 'Continuar con Google',
-    googleUnavailable:
-        'El inicio de sesión con Google no está disponible ahora.',
     otherAddress: 'Usar otra dirección',
     ownDomain: 'Iniciar sesión con su propia dirección',
     ownDomainHint: '¿Tiene su empresa su propia dirección de Messora?',

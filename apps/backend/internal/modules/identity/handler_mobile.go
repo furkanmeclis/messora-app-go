@@ -72,6 +72,30 @@ func (h *Handler) MobileGoogleLogin(w http.ResponseWriter, r *http.Request) {
 	httpx.JSON(w, r, http.StatusOK, out)
 }
 
+// CreateMobileAppleNonce implements api.ServerInterface.
+func (h *Handler) CreateMobileAppleNonce(w http.ResponseWriter, r *http.Request) {
+	out, err := h.svc.NewMobileAppleNonce(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// MobileAppleLogin implements api.ServerInterface.
+func (h *Handler) MobileAppleLogin(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.MobileAppleLoginRequest](h, w, r)
+	if !ok {
+		return
+	}
+	out, err := h.svc.MobileAppleLogin(r.Context(), req)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
 // RefreshMobileSession implements api.ServerInterface.
 func (h *Handler) RefreshMobileSession(w http.ResponseWriter, r *http.Request) {
 	req, ok := decode[api.MobileRefreshRequest](h, w, r)

@@ -60,8 +60,8 @@ export const validationMessages: Record<string, string> = {
         'Passkey doğrulanamadı. Tekrar deneyin.',
     'The passkey must verify you (PIN, fingerprint or face).':
         'Passkey sizi doğrulamalı (PIN, parmak izi ya da yüz).',
-    'This sign-up link expired. Start again with GitHub or Google.':
-        'Bu kayıt bağlantısının süresi doldu. GitHub ya da Google ile yeniden başlayın.',
+    'This sign-up link expired. Start again with GitHub, Google or Apple.':
+        'Bu kayıt bağlantısının süresi doldu. GitHub, Google ya da Apple ile yeniden başlayın.',
     'Use 3–30 lowercase letters, digits or single hyphens inside':
         '3–30 küçük harf, rakam ya da aralarda tek tire kullanın.',
 
@@ -741,6 +741,18 @@ export const validationMessages: Record<string, string> = {
     'A client ID has no spaces.': 'İstemci kimliğinde boşluk olamaz.',
     'This secret looks too short (at least 8 characters, no spaces).':
         'Client secret çok kısa görünüyor (en az 8 karakter, boşluksuz).',
+    'This is not an Apple private key. Paste the whole content of the .p8 file.':
+        'Bu bir Apple özel anahtarı değil. .p8 dosyasının tüm içeriğini yapıştırın.',
+    'The team ID has 10 letters and digits.':
+        'Team ID 10 harf ve rakamdan oluşur.',
+    'The key ID has 10 letters and digits.':
+        'Key ID 10 harf ve rakamdan oluşur.',
+    'The bundle ID looks like com.example.app.':
+        'Bundle ID com.example.app biçiminde olur.',
+    'Turning Apple on needs the Services ID, team ID, key ID and private key.':
+        'Apple’ı açmak için Services ID, Team ID, Key ID ve özel anahtar gerekir.',
+    'Save the Services ID, team ID, key ID and private key first.':
+        'Önce Services ID, Team ID, Key ID ve özel anahtarı kaydedin.',
     'Turning a provider on needs its client ID and client secret.':
         'Bir giriş yöntemini açmak için client ID ve client secret gerekir.',
     'Not a valid e-mail address': 'Geçerli bir e-posta adresi değil',

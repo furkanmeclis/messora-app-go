@@ -1,6 +1,6 @@
 import type { Messages } from '../en';
 
-/** Passkeys and sign-in with GitHub / Google. */
+/** Passkeys and sign-in with GitHub, Google and Apple. */
 const signin: Messages['signin'] = {
     passkey: {
         button: 'Usar una llave de acceso',
@@ -13,6 +13,9 @@ const signin: Messages['signin'] = {
     oauth: {
         continueWith: 'Continuar con {provider}',
         signupWith: 'Registrarse con {provider}',
+        appleContinue: 'Continuar con Apple',
+        appleSignup: 'Registrarse con Apple',
+        moveOn: 'Continuar',
         errors: {
             OAUTH_PROVIDER_DISABLED:
                 'Este método de inicio de sesión no está disponible.',
@@ -24,6 +27,8 @@ const signin: Messages['signin'] = {
                 'Su cuenta en ese servicio no tiene una dirección de correo electrónico verificada. Verifíquela primero en el proveedor.',
             OAUTH_NO_ACCOUNT:
                 'No hay ninguna cuenta de Messora para esta dirección. Inicie sesión con su contraseña o solicite una invitación.',
+            OAUTH_RELAY_NO_ACCOUNT:
+                'Apple oculta su dirección de correo electrónico, por lo que Messora no puede encontrar la cuenta o la invitación a la que pertenece. Inicie sesión con la dirección a la que se envió la invitación y después vincule Apple en Cuenta → Seguridad.',
             OAUTH_ACCOUNT_UNVERIFIED:
                 'Confirme primero su dirección de correo electrónico de Messora y después vincule esta cuenta.',
             OAUTH_IDENTITY_TAKEN:
@@ -37,6 +42,8 @@ const signin: Messages['signin'] = {
         },
         signupNotice:
             '{provider} ha confirmado {email}. Elija una contraseña y ponga nombre a su empresa para terminar.',
+        relayNotice:
+            'Apple oculta su propia dirección: los mensajes enviados a esta se le reenvían. Si ya tiene una cuenta o una invitación en otra dirección, inicie sesión con ella y vincule Apple en Cuenta → Seguridad.',
     },
     passkeys: {
         title: 'Llaves de acceso',
@@ -68,13 +75,16 @@ const signin: Messages['signin'] = {
     linked: {
         title: 'Cuentas vinculadas',
         description:
-            'Inicie sesión con GitHub o Google. Para vincular y desvincular se necesita una confirmación reciente.',
+            'Inicie sesión con GitHub, Google o Apple. Para vincular y desvincular se necesita una confirmación reciente.',
         link: 'Vincular',
         unlink: 'Desvincular',
         unlinkTitle: '¿Desvincular {provider}?',
         unlinkBody:
             'Ya no podrá iniciar sesión con ella. Su contraseña sigue funcionando.',
         linkedAs: 'Vinculada como {email}',
+        relay: 'Apple oculta su dirección y le reenvía los mensajes enviados a esta.',
+        relayOff:
+            'Ha desactivado en Apple el reenvío de esta dirección: los mensajes que se envíen a ella no le llegan.',
         notLinked: 'Sin vincular',
         linkedDone: 'Cuenta de {provider} vinculada.',
         unlinked: 'Cuenta de {provider} desvinculada.',
@@ -84,8 +94,8 @@ const signin: Messages['signin'] = {
         accountNav: 'Mi seguridad',
         title: 'Métodos de inicio de sesión',
         description:
-            'Inicio de sesión con GitHub y Google para las personas de las empresas. Ambos están desactivados hasta que añada el cliente y los active.',
-        allowSignup: 'Permitir el registro con GitHub o Google',
+            'Inicio de sesión con GitHub, Google y Apple para las personas de las empresas. Cada método está desactivado hasta que añada sus datos y lo active.',
+        allowSignup: 'Permitir el registro con GitHub, Google o Apple',
         allowSignupHint:
             'Una persona sin cuenta puede registrarse a través de un proveedor (se usa su dirección verificada).',
         enabled: 'Activado',
@@ -103,6 +113,36 @@ const signin: Messages['signin'] = {
         saved: 'Configuración de inicio de sesión guardada.',
         save: 'Guardar',
         clearSecret: 'Quitar secreto',
+        apple: {
+            keySet: 'Clave privada guardada: pegue una nueva para sustituirla',
+            keyUnset: 'Clave privada sin configurar',
+            servicesId: 'Services ID',
+            teamId: 'ID del equipo (Team ID)',
+            keyId: 'ID de la clave (Key ID)',
+            key: 'Clave privada (.p8)',
+            keyHint:
+                'Pegue todo el contenido del archivo .p8. Apple solo permite descargarlo una vez; Messora lo guarda cifrado y no vuelve a mostrarlo.',
+            returnUrl: 'Return URL',
+            returnUrlHint:
+                'Regístrela en el Services ID, con {domain} como dominio.',
+            notificationUrl: 'Dirección de notificaciones',
+            notificationHint:
+                'Regístrela en el App ID principal (Server-to-Server Notification Endpoint). Apple avisa ahí cuando una persona pone fin a la conexión.',
+            bundleId: 'Bundle ID de iOS',
+            bundleHint:
+                'Sin él, la app de iOS no ofrece el inicio de sesión con Apple ni, por las normas de la App Store, el de Google.',
+            test: 'Probar la clave',
+            notSigned:
+                'La clave guardada no puede firmar. Vuelva a pegar el archivo .p8.',
+            removeKey: 'Quitar la clave',
+            check: {
+                accepted: 'Apple acepta la clave para {id}.',
+                refused:
+                    'Apple rechaza la clave para {id}. Compruebe los identificadores y que la clave esté habilitada para «Sign in with Apple» y esta app.',
+                unknown:
+                    'Apple no ha respondido para {id}. Vuelva a intentarlo más tarde.',
+            },
+        },
         accountTitle: 'Mi seguridad',
         accountDescription:
             'Llaves de acceso para el panel de administración. La autenticación en dos pasos sigue activa como vía de recuperación.',

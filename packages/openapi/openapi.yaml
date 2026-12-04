@@ -317,7 +317,8 @@ paths:
       summary: Sign-in methods the mobile app may offer at this address
       description: >-
         Google sign-in is offered when the Google provider is on (admin panel
-        → Sign-in methods) and an Android or iOS client ID is set.
+        → Sign-in methods) and an Android or iOS client ID is set; Apple's
+        when it is on with the app's bundle ID (shown on iOS only).
         `workspace` names the workspace of a Kurumsal address or custom
         domain (null at the shared app host).
       security: [{ mobile: [] }]
@@ -417,6 +418,53 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/MobileGoogleLoginRequest" }
+      responses:
+        "200":
+          description: Signed in, or a second factor is required
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileLoginResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/apple/nonce:
+    post:
+      operationId: createMobileAppleNonce
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: A one-time nonce for Sign in with Apple
+      description: >-
+        The app passes the nonce to iOS's Apple sign-in; the identity token
+        must carry it. Single use, 10 minutes.
+      security: [{ mobile: [] }]
+      responses:
+        "200":
+          description: Nonce
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileAppleNonceResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/auth/apple:
+    post:
+      operationId: mobileAppleLogin
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [mobile]
+      summary: Sign the mobile app in with an Apple identity token
+      description: >-
+        The token's signature, issuer, audience (the app's bundle ID), expiry
+        and nonce are checked. The authorization code is exchanged for a
+        refresh token, kept sealed to revoke the authorization later. Accounts
+        are linked as with Google; without one the answer is 403
+        OAUTH_NO_ACCOUNT, or 403 OAUTH_RELAY_NO_ACCOUNT when Apple hides the
+        address. A second factor is asked when TOTP is on.
+      security: [{ mobile: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileAppleLoginRequest" }
       responses:
         "200":
           description: Signed in, or a second factor is required
@@ -5940,10 +5988,12 @@ paths:
       operationId: startOAuthLogin
       x-messora-read-only: allow
       tags: [auth]
-      summary: Begin signing in (or up) with GitHub or Google
+      summary: Begin signing in (or up) with GitHub, Google or Apple
       description: >-
-        Returns the provider's authorization address (PKCE, state and, for
-        Google, an OpenID Connect nonce; valid 10 minutes). The callback is
+        Returns the provider's authorization address (state; PKCE for GitHub
+        and Google; an OpenID Connect nonce for Google and Apple; valid 10
+        minutes). Apple answers with a cross-site form post, so at the shared
+        app host its sign-in is bound to the browser with `browser`. The callback is
         always the shared app host; a sign-in started at a Kurumsal address
         returns there afterwards. 404 OAUTH_PROVIDER_DISABLED unless the
         platform admin turned the provider on.
@@ -5969,13 +6019,15 @@ paths:
       operationId: completeOAuth
       x-messora-read-only: allow
       tags: [auth]
-      summary: Finish a GitHub or Google sign-in at the shared app host
+      summary: Finish a GitHub, Google or Apple sign-in at the shared app host
       description: >-
         Exchanges the code (with the PKCE verifier) and reads the provider's
         verified e-mail address. A linked account signs in; an account with
         the same verified address is linked first (never when either side is
         unverified). Errors: 400 OAUTH_STATE_INVALID, 403
-        OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 409
+        OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 403
+        OAUTH_RELAY_NO_ACCOUNT (Apple hides the address, and no account uses
+        the relay address), 409
         OAUTH_IDENTITY_TAKEN, 404 OAUTH_PROVIDER_DISABLED.
       security: [{ panel: [] }]
       x-messora-host: any
@@ -5999,7 +6051,7 @@ paths:
       operationId: listMyIdentities
       x-mobile: true
       tags: [me]
-      summary: GitHub and Google accounts linked to the signed-in person
+      summary: GitHub, Google and Apple accounts linked to the signed-in person
       security: [{ session: [] }]
       responses:
         "200":
@@ -6014,11 +6066,19 @@ paths:
       operationId: linkMyIdentity
       x-messora-read-only: allow
       tags: [me]
-      summary: Begin linking a GitHub or Google account
-      description: Requires recent re-authentication. Returns the provider's authorization address.
+      summary: Begin linking a GitHub, Google or Apple account
+      description: >-
+        Requires recent re-authentication. Returns the provider's
+        authorization address. Apple needs `browser` at the shared app host
+        (see startOAuthLogin).
       security: [{ session: [] }]
       parameters:
         - { $ref: "#/components/parameters/OAuthProvider" }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OAuthLinkRequest" }
       responses:
         "200":
           description: Where to send the browser
@@ -6030,8 +6090,8 @@ paths:
       operationId: unlinkMyIdentity
       x-mobile: true
       tags: [me]
-      summary: Unlink a GitHub or Google account
-      description: Requires recent re-authentication.
+      summary: Unlink a GitHub, Google or Apple account
+      description: Requires recent re-authentication. Apple's authorization is revoked at Apple too.
       security: [{ session: [] }]
       parameters:
         - { $ref: "#/components/parameters/OAuthProvider" }
@@ -6797,7 +6857,7 @@ paths:
     get:
       operationId: getPlatformSignInSettings
       tags: [platform]
-      summary: GitHub and Google sign-in settings
+      summary: GitHub, Google and Apple sign-in settings
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -6810,8 +6870,10 @@ paths:
     patch:
       operationId: updatePlatformSignInSettings
       tags: [platform]
-      summary: Change GitHub and Google sign-in settings
-      description: Turning a provider on needs its client ID and secret. Both are off by default.
+      summary: Change GitHub, Google and Apple sign-in settings
+      description: >-
+        Turning a provider on needs its client ID and secret; Apple needs its
+        Services ID, team ID, key ID and private key. All are off by default.
       security: [{ platform: [] }]
       x-messora-host: platform
       requestBody:
@@ -6825,6 +6887,25 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformSignInSettingsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/settings/sign-in/apple/test:
+    post:
+      operationId: testPlatformAppleSignIn
+      tags: [platform]
+      summary: Check the stored Apple key and identifiers
+      description: >-
+        Signs a client secret with the stored private key and asks Apple's
+        token endpoint whether it accepts the Services ID (and the bundle ID,
+        when set) with it. Nothing is changed and nobody signs in.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: What worked
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAppleSignInTestResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/overview:
@@ -19814,7 +19895,7 @@ components:
           minLength: 20
           maxLength: 200
           description: >-
-            From a GitHub or Google sign-in without an account
+            From a GitHub, Google or Apple sign-in without an account
             (signup_required): the provider's verified address becomes the
             account's (email must match), and it is linked; no verification
             e-mail follows.
@@ -20047,7 +20128,8 @@ components:
 
     OAuthProviderName:
       type: string
-      enum: [github, google]
+      enum: [github, google, apple]
+      description: More providers may be added; a client ignores one it does not know.
 
     OAuthStartRequest:
       type: object
@@ -20063,6 +20145,22 @@ components:
           type: string
           maxLength: 512
           description: Panel path to open afterwards.
+        browser: { $ref: "#/components/schemas/OAuthBrowser" }
+
+    OAuthBrowser:
+      type: string
+      minLength: 32
+      maxLength: 128
+      description: >-
+        A random value the panel keeps in a cookie of the browser that starts
+        the sign-in; the callback must present the same one. Required for
+        Apple at the shared app host.
+
+    OAuthLinkRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        browser: { $ref: "#/components/schemas/OAuthBrowser" }
 
     OAuthStart:
       type: object
@@ -20077,6 +20175,11 @@ components:
       properties:
         code: { type: string, minLength: 1, maxLength: 2048 }
         state: { type: string, minLength: 20, maxLength: 200 }
+        browser: { $ref: "#/components/schemas/OAuthBrowser" }
+        name:
+          type: string
+          maxLength: 200
+          description: "Apple only: the person's name, which Apple hands to the browser at the first consent and never again."
 
     OAuthResult:
       type: object
@@ -20099,6 +20202,9 @@ components:
         signup_ticket: { type: string }
         email: { type: string }
         name: { type: string }
+        private_email:
+          type: boolean
+          description: "With signup_required: email is Apple's relay address (the person hides their own)."
 
     LinkedIdentity:
       type: object
@@ -20106,6 +20212,12 @@ components:
       properties:
         provider: { $ref: "#/components/schemas/OAuthProviderName" }
         email: { type: string }
+        private_email:
+          type: boolean
+          description: "Apple only: email is a relay address that forwards to the person's own."
+        email_disabled:
+          type: boolean
+          description: "Apple only: the person stopped the forwarding of the relay address."
         created_at: { type: string, format: date-time }
         last_used_at: { type: string, format: date-time }
 
@@ -20115,8 +20227,14 @@ components:
       properties:
         provider: { $ref: "#/components/schemas/OAuthProviderName" }
         enabled: { type: boolean }
-        client_id: { type: string }
-        client_secret_set: { type: boolean }
+        client_id: { type: string, description: "Apple: the Services ID." }
+        client_secret_set: { type: boolean, description: "Apple: whether the private key is stored." }
+        team_id: { type: string, description: "Apple only: the developer team's ID." }
+        key_id: { type: string, description: "Apple only: the private key's ID." }
+        bundle_id: { type: string, description: "Apple only: the iOS app's bundle ID (native sign-in)." }
+        notification_url:
+          type: string
+          description: "Apple only: the server-to-server notification endpoint to register at Apple."
         callback_url:
           type: string
           description: The redirect URI to register at the provider.
@@ -20146,8 +20264,15 @@ components:
       additionalProperties: false
       properties:
         enabled: { type: boolean }
-        client_id: { type: string, maxLength: 255 }
-        client_secret: { type: string, minLength: 1, maxLength: 512 }
+        client_id: { type: string, maxLength: 255, description: "Apple: the Services ID." }
+        client_secret:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: "Apple: the private key, the content of the .p8 file."
+        team_id: { type: string, maxLength: 10, description: "Apple only: the developer team's ID (10 characters)." }
+        key_id: { type: string, maxLength: 10, description: "Apple only: the private key's ID (10 characters)." }
+        bundle_id: { type: string, maxLength: 255, description: "Apple only: the iOS app's bundle ID; empty turns native sign-in off." }
         clear_secret: { type: boolean }
         android_client_ids:
           type: array
@@ -20167,6 +20292,27 @@ components:
         allow_signup: { type: boolean }
         github: { $ref: "#/components/schemas/PlatformSignInProviderPatch" }
         google: { $ref: "#/components/schemas/PlatformSignInProviderPatch" }
+        apple: { $ref: "#/components/schemas/PlatformSignInProviderPatch" }
+
+    PlatformAppleSignInCheck:
+      type: string
+      enum: [accepted, refused, unknown]
+      description: >-
+        accepted — Apple knows the identifier and accepts the key for it;
+        refused — it does not; unknown — Apple did not answer as expected.
+
+    PlatformAppleSignInTest:
+      type: object
+      required: [signed, services_id]
+      properties:
+        signed: { type: boolean, description: The stored key signs a client secret. }
+        services_id: { $ref: "#/components/schemas/PlatformAppleSignInCheck" }
+        bundle_id: { $ref: "#/components/schemas/PlatformAppleSignInCheck" }
+
+    PlatformAppleSignInTestResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformAppleSignInTest" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     PasskeyOptionsResponse:
       type: object
@@ -22718,6 +22864,29 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/MobileGoogleNonce" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MobileAppleLoginRequest:
+      type: object
+      additionalProperties: false
+      required: [id_token, nonce, device]
+      properties:
+        id_token: { type: string, minLength: 20, maxLength: 8192, description: Apple's identityToken. }
+        nonce: { type: string, minLength: 20, maxLength: 200, description: The nonce of createMobileAppleNonce. }
+        authorization_code:
+          type: string
+          maxLength: 2048
+          description: Apple's authorizationCode (single use, 5 minutes).
+        device: { $ref: "#/components/schemas/MobileDeviceInput" }
+        workspace: { type: string, format: uuid }
+    MobileAppleNonce:
+      type: object
+      required: [nonce, expires_at]
+      properties:
+        nonce: { type: string }
+        expires_at: { type: string, format: date-time }
+    MobileAppleNonceResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileAppleNonce" }, meta: { $ref: "#/components/schemas/Meta" } }
     MobileRefreshRequest:
       type: object
       additionalProperties: false
@@ -22794,6 +22963,14 @@ components:
             web_client_id:
               type: [string, "null"]
               description: The web client ID, for Android's server client ID (the ID token's audience).
+            android: { type: boolean, description: An Android client ID is set. }
+            ios: { type: boolean, description: An iOS client ID is set. }
+        apple:
+          type: object
+          description: Absent on servers older than Apple sign-in.
+          required: [enabled]
+          properties:
+            enabled: { type: boolean }
         passkeys: { type: boolean, description: Always false for now (docs/MOBILE.md). }
         workspace:
           description: The workspace of a Kurumsal address or custom domain; null at the shared app host.

@@ -178,6 +178,12 @@ func (s *Service) erase(ctx context.Context, r db.DataRequest) error {
 			return fmt.Errorf("referrals: %w", err)
 		}
 	}
+	var revoke func(ctx context.Context)
+	if s.o.Revocations != nil && len(sole) > 0 {
+		if revoke, err = s.o.Revocations(ctx, sole); err != nil {
+			return fmt.Errorf("sign-in authorizations: %w", err)
+		}
+	}
 	if err := anonymizeAccounts(sctx, tx, sole); err != nil {
 		return err
 	}
@@ -198,6 +204,9 @@ func (s *Service) erase(ctx context.Context, r db.DataRequest) error {
 	}
 	if err := tx.Commit(sctx); err != nil {
 		return err
+	}
+	if revoke != nil {
+		revoke(ctx)
 	}
 	if s.o.Invalidate != nil {
 		s.o.Invalidate()

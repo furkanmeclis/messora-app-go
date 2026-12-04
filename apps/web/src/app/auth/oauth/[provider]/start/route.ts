@@ -5,11 +5,12 @@ import { requestOrigin } from '@/lib/server/tenant-host';
 import { isProvider } from '@/lib/auth/providers';
 import { safeNext } from '@/lib/server/actions';
 import { workspaceId } from '@/lib/workspace-link';
+import { startOAuthBrowser } from '@/lib/server/oauth';
 import { setInviteCookie } from '@/lib/server/invite';
 import type { Schemas } from '@/lib/types';
 
 /**
- * Starts signing in (or up) with GitHub or Google: the API stores the
+ * Starts signing in (or up) with GitHub, Google or Apple: the API stores the
  * state and PKCE verifier and answers the provider's address.
  */
 export async function GET(
@@ -38,6 +39,7 @@ export async function GET(
                     next: safeNext(sp.get('next') ?? '/'),
                     workspace:
                         workspaceId(sp.get('workspace') ?? '') ?? undefined,
+                    browser: await startOAuthBrowser(provider),
                 },
             },
         );

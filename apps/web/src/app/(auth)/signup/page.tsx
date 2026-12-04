@@ -49,7 +49,7 @@ export default async function SignupPage({
     );
     // The website's utm_*/ft_* parameters (or an ad's), sent with the sign-up.
     const attribution = attributionFromRequest(query, h.get('referer'));
-    // An invitation link (?invite=CODE), or one kept through GitHub/Google.
+    // An invitation link (?invite=CODE), or one kept through the provider.
     const invite =
         cleanInvite(query[INVITE_PARAM]) ?? (await getInviteCookie());
     const invitation =
@@ -95,6 +95,11 @@ export default async function SignupPage({
                                     : oauth.provider,
                                 email: oauth.email,
                             })}
+                            {oauth.privateEmail && (
+                                <span className="mt-1 block">
+                                    {t('signin.oauth.relayNotice')}
+                                </span>
+                            )}
                         </span>
                     </FormAlert>
                 )}

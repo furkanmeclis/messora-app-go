@@ -32,7 +32,7 @@ export function WorkspacePasskeys(props: {
     return <PasskeysCard {...props} guard={guard} />;
 }
 
-/** GitHub and Google accounts linked to the person. */
+/** GitHub, Google and Apple accounts linked to the person. */
 export function LinkedAccountsCard({
     providers,
     identities,
@@ -104,6 +104,15 @@ export function LinkedAccountsCard({
                                               })
                                             : t('signin.linked.notLinked')}
                                     </p>
+                                    {id?.private_email && (
+                                        <p className="text-xs text-muted-foreground">
+                                            {t(
+                                                id.email_disabled
+                                                    ? 'signin.linked.relayOff'
+                                                    : 'signin.linked.relay',
+                                            )}
+                                        </p>
+                                    )}
                                 </div>
                                 {id ? (
                                     <Button

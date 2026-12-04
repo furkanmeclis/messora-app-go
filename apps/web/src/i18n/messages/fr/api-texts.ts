@@ -59,8 +59,8 @@ const apiTexts: ApiTexts = {
             'La clé d’accès n’a pas pu être vérifiée. Réessayez.',
         'The passkey must verify you (PIN, fingerprint or face).':
             'La clé d’accès doit vous identifier (code PIN, empreinte digitale ou visage).',
-        'This sign-up link expired. Start again with GitHub or Google.':
-            'Ce lien d’inscription a expiré. Recommencez avec GitHub ou Google.',
+        'This sign-up link expired. Start again with GitHub, Google or Apple.':
+            'Ce lien d’inscription a expiré. Recommencez avec GitHub, Google ou Apple.',
         'Use 3–30 lowercase letters, digits or single hyphens inside':
             'Utilisez 3 à 30 lettres minuscules, chiffres ou tirets simples à l’intérieur.',
         'The file is empty.': 'Le fichier est vide.',
@@ -751,6 +751,18 @@ const apiTexts: ApiTexts = {
         'A client ID has no spaces.': 'Un ID client ne contient pas d’espaces.',
         'This secret looks too short (at least 8 characters, no spaces).':
             'Ce secret semble trop court (au moins 8 caractères, sans espaces).',
+        'This is not an Apple private key. Paste the whole content of the .p8 file.':
+            'Ce n’est pas une clé privée Apple. Collez l’intégralité du contenu du fichier .p8.',
+        'The team ID has 10 letters and digits.':
+            'L’ID d’équipe comporte 10 lettres et chiffres.',
+        'The key ID has 10 letters and digits.':
+            'L’ID de clé comporte 10 lettres et chiffres.',
+        'The bundle ID looks like com.example.app.':
+            'Un Bundle ID ressemble à com.example.app.',
+        'Turning Apple on needs the Services ID, team ID, key ID and private key.':
+            'L’activation d’Apple nécessite le Services ID, l’ID d’équipe, l’ID de clé et la clé privée.',
+        'Save the Services ID, team ID, key ID and private key first.':
+            'Enregistrez d’abord le Services ID, l’ID d’équipe, l’ID de clé et la clé privée.',
         'Turning a provider on needs its client ID and client secret.':
             'L’activation d’un fournisseur nécessite son client ID et son client secret.',
         'Not a valid e-mail address': 'Adresse e-mail non valide.',
@@ -1157,6 +1169,8 @@ const apiTexts: ApiTexts = {
         'user.force_password_reset':
             'Nouveau mot de passe exigé d’un utilisateur',
         'user.identity_link': 'Compte de connexion associé',
+        'user.identity_revoked':
+            'Compte de connexion résilié chez le fournisseur',
         'user.identity_unlink': 'Compte de connexion dissocié',
         'user.login': 'Connexion',
         'user.login_failed': 'Échec de connexion',
@@ -1165,7 +1179,7 @@ const apiTexts: ApiTexts = {
         'user.mfa_enable': 'Connexion à deux facteurs activée',
         'user.mobile_refresh_reuse':
             'Session mobile fermée : une ancienne clé a été réutilisée',
-        'user.oauth_login': 'Connexion avec Google ou GitHub',
+        'user.oauth_login': 'Connexion avec Google, GitHub ou Apple',
         'user.passkey_add': 'Clé d’accès ajoutée',
         'user.passkey_delete': 'Clé d’accès supprimée',
         'user.passkey_login': 'Connexion avec une clé d’accès',

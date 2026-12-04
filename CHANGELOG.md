@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Sign in with Apple** on the web and in the iOS app, next to GitHub and
+  Google: an Apple card under Platform settings → Sign-in methods with a key
+  test, linking under Account → Security, hidden (relay) addresses, Apple's
+  notifications and revocation when a link or account is removed
+  (`docs/MOBILE.md` "Apple", migration 00095). The app needs new builds.
+- **Google sign-in in the app** works with newly created Google clients: the
+  Credential Manager on Android, the reversed client ID on iOS, where it is
+  offered only together with Apple. Linking an account in the app now sends
+  the security notice on the shared address too.
 - **Google in the admin panel.** Platform admins see the public website's
   Google accounts under "Google" (docs/GOOGLE.md): Analytics (visitors,
   sources, campaigns, pages, key events and who is there now), Search

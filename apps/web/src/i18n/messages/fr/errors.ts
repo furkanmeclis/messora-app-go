@@ -277,6 +277,10 @@ const errors: Messages['errors'] = {
     OAUTH_NONCE_INVALID: 'Cette tentative de connexion a expiré. Recommencez.',
     OAUTH_NO_ACCOUNT:
         'Aucun compte Messora n’existe pour cette adresse. Connectez-vous avec votre mot de passe ou demandez une invitation.',
+    APPLE_NOTIFICATION_INVALID:
+        'La notification d’Apple n’a pas pu être vérifiée.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple masque votre adresse e-mail : Messora ne peut donc pas retrouver le compte ou l’invitation correspondants. Connectez-vous avec l’adresse à laquelle vous avez été invité, puis associez Apple sous Compte → Sécurité.',
     OAUTH_PROVIDER_DISABLED: 'Cette méthode de connexion n’est pas disponible.',
     OAUTH_STATE_INVALID:
         'Cette tentative de connexion a expiré ou a déjà été utilisée. Recommencez.',

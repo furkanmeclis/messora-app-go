@@ -17,8 +17,11 @@ const errors: Messages['errors'] = {
     PASSWORD_RESET_REQUIRED:
         'Votre mot de passe doit être changé. Réinitialisez-le depuis le panneau web, puis connectez-vous.',
     OAUTH_NO_ACCOUNT:
-        'Aucun compte Messora n’utilise cette adresse Google. Demandez une invitation à votre espace de travail.',
-    OAUTH_EMAIL_UNVERIFIED: 'Google n’a pas vérifié cette adresse e-mail.',
+        'Aucun compte Messora n’utilise cette adresse. Demandez une invitation à votre espace de travail.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple masque votre adresse e-mail : Messora ne peut donc pas retrouver votre compte. Connectez-vous avec l’adresse à laquelle vous avez été invité, puis associez Apple dans le panneau web sous Compte → Sécurité.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'Cette adresse e-mail n’est pas vérifiée chez le fournisseur.',
     OAUTH_ACCOUNT_UNVERIFIED: 'Vérifiez d’abord votre adresse e-mail Messora.',
     OAUTH_NONCE_INVALID: 'Cette tentative de connexion a expiré. Recommencez.',
     REFRESH_INVALID: 'Votre session est terminée. Reconnectez-vous.',

@@ -293,7 +293,7 @@ type Querier interface {
 	DeleteExpiredOAuthTokens(ctx context.Context, grantID uuid.UUID) error
 	DeleteExpiredPlatformSessions(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
-	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (int64, error)
+	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
 	// Its sessions and refresh tokens go with it (ON DELETE CASCADE).
@@ -317,6 +317,9 @@ type Querier interface {
 	DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) error
 	// ── Recovery codes ──────────────────────────────────────────────────────────
 	DeleteRecoveryCodes(ctx context.Context, userID uuid.UUID) error
+	// The person ended the authorization at the provider. A link made after
+	// that (they came back) stays.
+	DeleteRevokedIdentity(ctx context.Context, arg DeleteRevokedIdentityParams) (uuid.UUID, error)
 	DeleteSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	DeleteSegment(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSetting(ctx context.Context, key string) error
@@ -940,6 +943,9 @@ type Querier interface {
 	ListGooglePages(ctx context.Context, site string) ([]GoogleUrlInspection, error)
 	ListGooglePagesDue(ctx context.Context, arg ListGooglePagesDueParams) ([]string, error)
 	ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([]UserIdentity, error)
+	// The stored refresh tokens of these people, to revoke them when their
+	// accounts are erased.
+	ListIdentityTokens(ctx context.Context, userIds []uuid.UUID) ([]UserIdentity, error)
 	// ListThreadMessages for the inbox: a reaction whose target message is
 	// stored is left out, it is shown on the target (ListReactionsToWAMIDs).
 	// Reactions to messages older than our history stay as rows.
@@ -1455,6 +1461,12 @@ type Querier interface {
 	SetConversationStatus(ctx context.Context, arg SetConversationStatusParams) (Conversation, error)
 	SetDefaultCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	SetDefaultPhoneNumber(ctx context.Context, id uuid.UUID) (int64, error)
+	// Apple: the person stopped (or resumed) the forwarding of their relay
+	// address.
+	SetIdentityEmailDisabled(ctx context.Context, arg SetIdentityEmailDisabledParams) (int64, error)
+	// The provider's refresh token (sealed), kept to revoke the authorization
+	// (Apple).
+	SetIdentityToken(ctx context.Context, arg SetIdentityTokenParams) error
 	SetInvoiceOfficial(ctx context.Context, arg SetInvoiceOfficialParams) (Invoice, error)
 	SetInvoicePDF(ctx context.Context, arg SetInvoicePDFParams) (Invoice, error)
 	SetMaterializeCursor(ctx context.Context, arg SetMaterializeCursorParams) error
