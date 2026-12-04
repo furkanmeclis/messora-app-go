@@ -1,27 +1,26 @@
 import {
-    GitBranch,
+    ListOrdered,
     Maximize2,
-    Zap,
+    Workflow,
     ZoomIn,
     ZoomOut,
 } from 'lucide-react-native';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { G, Path, Text as SvgText } from 'react-native-svg';
 
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
+import { GroupBox, SheetButton, SheetIcon } from '@/ui/kit';
 
 import type { Automation } from './api';
-import { stepLabel, triggerDetail, triggerLabel } from './format';
+import { stepLabel, stepText, triggerDetail, triggerLabel } from './format';
+import { stepLook, triggerIcon } from './look';
 import { Line } from './parts';
 import {
     buildFlow,
     edgePath,
-    formatSeconds,
     outline,
-    stepDetail,
-    stepSeconds,
     type FlowNode,
     type Step,
 } from './graph';
@@ -229,16 +228,15 @@ function NodeCard({
     const trigger = node.kind === 'trigger';
     const step = node.step;
     const cond = step?.type === 'condition';
-    const secs = step ? stepSeconds(step) : undefined;
     const title = trigger
         ? triggerLabel(t, automation.trigger_type)
         : stepLabel(t, step!.type);
     const detail = trigger
         ? triggerDetail(t, automation, intl)
-        : secs !== undefined
-          ? formatSeconds(secs, intl)
-          : stepDetail(step!);
-    const Icon = trigger ? Zap : cond ? GitBranch : null;
+        : stepText(t, step!, intl);
+    const Icon = trigger
+        ? triggerIcon(automation.trigger_type)
+        : stepLook(step!.type).icon;
     return (
         <View
             testID={`flow-node-${node.id}`}
@@ -268,14 +266,10 @@ function NodeCard({
                     gap: spacing.xs,
                 }}
             >
-                {Icon ? (
-                    <Icon
-                        size={16}
-                        color={
-                            trigger ? colors.onPrimarySoft : colors.textMuted
-                        }
-                    />
-                ) : null}
+                <Icon
+                    size={16}
+                    color={trigger ? colors.onPrimarySoft : colors.textMuted}
+                />
                 <Line role="caption" muted numberOfLines={1} maxScale={1}>
                     {trigger ? t('automations.when') : t('automations.then')}
                 </Line>
@@ -297,84 +291,193 @@ function NodeCard({
     );
 }
 
-/** The flow as an indented list (the accessible alternative). */
+/**
+ * The flow from top to bottom: what starts it, then each step with its icon
+ * on a line, the branches of a condition set in. This is how a phone (and a
+ * screen reader) reads an automation best; the canvas is the drawing.
+ */
 export function StepOutline({
-    steps,
+    automation,
     visited,
+    stopId,
 }: {
-    steps: Step[];
+    automation: Pick<Automation, 'steps' | 'trigger_type' | 'trigger'>;
     visited?: readonly string[];
+    stopId?: string;
 }) {
     const { t, intl } = useI18n();
-    const { colors, spacing } = useTheme();
     const ran = visited && visited.length ? new Set(visited) : undefined;
+    const items = outline(automation.steps as Step[]);
     return (
         <View
             testID="automation-outline"
             accessibilityLabel={t('automations.canvas.outline')}
-            style={{ gap: spacing.xs }}
         >
-            {outline(steps).map((o, i) => {
-                const secs = stepSeconds(o.step);
-                const detail =
-                    secs !== undefined
-                        ? formatSeconds(secs, intl)
-                        : stepDetail(o.step);
-                const status = ran
-                    ? ran.has(o.id)
-                        ? t('automations.canvas.ran')
-                        : t('automations.canvas.notReached')
-                    : '';
+            <OutlineRow
+                kicker={t('automations.when')}
+                title={triggerLabel(t, automation.trigger_type)}
+                detail={triggerDetail(t, automation, intl)}
+                icon={<SheetIcon icon={triggerIcon(automation.trigger_type)} />}
+                last={items.length === 0}
+            />
+            {items.map((o, i) => {
+                const look = stepLook(o.step.type);
+                const reached = !ran || ran.has(o.id);
                 return (
-                    <View
+                    <OutlineRow
                         key={o.id}
-                        accessible
-                        accessibilityLabel={[
+                        depth={o.depth}
+                        kicker={
                             o.branch
                                 ? t(
                                       o.branch === 'yes'
                                           ? 'automations.canvas.branchYes'
                                           : 'automations.canvas.branchNo',
                                   )
-                                : '',
-                            `${i + 1}. ${stepLabel(t, o.step.type)}`,
-                            detail,
-                            status,
-                        ]
-                            .filter(Boolean)
-                            .join(' ')}
-                        style={{
-                            marginLeft: o.depth * spacing.lg,
-                            paddingLeft: spacing.md,
-                            borderLeftWidth: 2,
-                            borderLeftColor:
-                                ran && ran.has(o.id)
-                                    ? colors.primary
-                                    : colors.border,
-                            paddingVertical: spacing.xs,
-                            opacity: ran && !ran.has(o.id) ? 0.55 : 1,
-                        }}
-                    >
-                        {o.branch ? (
-                            <Line role="caption" muted>
-                                {t(
-                                    o.branch === 'yes'
-                                        ? 'automations.canvas.branchYes'
-                                        : 'automations.canvas.branchNo',
-                                )}
-                            </Line>
-                        ) : null}
-                        <Line role="bodyStrong">
-                            {`${i + 1}. ${stepLabel(t, o.step.type)}`}
-                        </Line>
-                        {detail ? (
-                            <Line role="footnote" muted>
-                                {detail}
-                            </Line>
-                        ) : null}
-                    </View>
+                                : i === 0
+                                  ? t('automations.then')
+                                  : undefined
+                        }
+                        title={stepLabel(t, o.step.type)}
+                        detail={stepText(t, o.step, intl)}
+                        status={
+                            ran
+                                ? t(
+                                      reached
+                                          ? 'automations.canvas.ran'
+                                          : 'automations.canvas.notReached',
+                                  )
+                                : undefined
+                        }
+                        dim={!reached}
+                        icon={
+                            <SheetIcon
+                                icon={look.icon}
+                                tone={o.id === stopId ? 'danger' : look.tone}
+                            />
+                        }
+                        last={i === items.length - 1}
+                    />
                 );
             })}
+        </View>
+    );
+}
+
+function OutlineRow({
+    icon,
+    kicker,
+    title,
+    detail,
+    status,
+    depth = 0,
+    dim,
+    last,
+}: {
+    icon: ReactNode;
+    kicker?: string;
+    title: string;
+    detail?: string;
+    status?: string;
+    depth?: number;
+    dim?: boolean;
+    last: boolean;
+}) {
+    const { colors, spacing } = useTheme();
+    return (
+        <View
+            accessible
+            accessibilityLabel={[kicker, title, detail, status]
+                .filter(Boolean)
+                .join(', ')}
+            style={{
+                flexDirection: 'row',
+                gap: spacing.md,
+                // Deep flows keep room for their words.
+                marginLeft: Math.min(depth, 3) * spacing.xl,
+                opacity: dim ? 0.45 : 1,
+            }}
+        >
+            <View style={{ alignItems: 'center' }}>
+                {icon}
+                {last ? null : (
+                    <View
+                        style={{
+                            flex: 1,
+                            width: 2,
+                            minHeight: 14,
+                            marginVertical: 3,
+                            borderRadius: 1,
+                            backgroundColor: colors.border,
+                        }}
+                    />
+                )}
+            </View>
+            <View
+                style={{
+                    flex: 1,
+                    justifyContent: 'center',
+                    minHeight: 34,
+                    paddingBottom: last ? 0 : spacing.lg,
+                }}
+            >
+                {kicker ? (
+                    <Line role="caption" color={colors.primary}>
+                        {kicker}
+                    </Line>
+                ) : null}
+                <Line role="bodyStrong">{title}</Line>
+                {detail ? (
+                    <Line role="footnote" muted numberOfLines={4}>
+                        {detail}
+                    </Line>
+                ) : null}
+            </View>
+        </View>
+    );
+}
+
+/** The flow as steps, or as the panel's drawing. */
+export function FlowView({
+    automation,
+    visited,
+    stopId,
+}: {
+    automation: Automation;
+    visited?: readonly string[];
+    stopId?: string;
+}) {
+    const { t } = useI18n();
+    const { spacing } = useTheme();
+    const [diagram, setDiagram] = useState(false);
+    return (
+        <View style={{ gap: spacing.xs }}>
+            {diagram ? (
+                <FlowCanvas
+                    automation={automation}
+                    visited={visited}
+                    stopId={stopId}
+                />
+            ) : (
+                <GroupBox>
+                    <StepOutline
+                        automation={automation}
+                        visited={visited}
+                        stopId={stopId}
+                    />
+                </GroupBox>
+            )}
+            <SheetButton
+                testID="flow-view"
+                plain
+                icon={diagram ? ListOrdered : Workflow}
+                label={t(
+                    diagram
+                        ? 'automations.view.steps'
+                        : 'automations.view.diagram',
+                )}
+                onPress={() => setDiagram((d) => !d)}
+            />
         </View>
     );
 }

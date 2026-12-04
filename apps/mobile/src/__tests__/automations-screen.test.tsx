@@ -243,8 +243,14 @@ test('tablets: the flow, the read-only note and the failures tab', async () => {
     await render(wrap(<AutomationsScreen />));
     await fireEvent.press(await screen.findByTestId(`automation-row-${A1}`));
     expect(mockPush).not.toHaveBeenCalled();
-    expect(await screen.findByTestId('automation-canvas')).toBeTruthy();
+    // The steps in words first, the drawing on request.
+    expect(
+        await screen.findByLabelText('When, Message received, Contains: kargo'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Then, Reply, Tracking link')).toBeTruthy();
     expect(screen.getByTestId('automations-readonly-note')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('flow-view'));
+    expect(await screen.findByTestId('automation-canvas')).toBeTruthy();
     // The nodes are hidden from screen readers (the canvas has one label).
     expect(
         screen.getByTestId('flow-node-s1', { includeHiddenElements: true }),
@@ -255,8 +261,10 @@ test('tablets: the flow, the read-only note and the failures tab', async () => {
     ).toBeTruthy();
 
     await fireEvent(screen.getByTestId('automation-tabs'), 'selectionChange', {
-        nativeEvent: { selection: 3 },
+        nativeEvent: { selection: 1 },
     });
+    expect(await screen.findByTestId('run-row-r1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('runs-failed-only'));
     expect(await screen.findByTestId('automation-failures')).toBeTruthy();
     expect(await screen.findByTestId('run-row-r2')).toBeTruthy();
     expect(screen.queryByTestId('run-row-r1')).toBeNull();
@@ -269,6 +277,10 @@ test('a failed run shows its reason, path and steps', async () => {
     mockApi(['automations.read']);
     await render(wrap(<RunDetail id="r2" />));
     expect(await screen.findByText('The AI request failed.')).toBeTruthy();
-    expect(await screen.findByTestId('automation-canvas')).toBeTruthy();
+    // What ran and what was not reached, in words.
+    expect(
+        await screen.findByLabelText('Then, Reply, Tracking link, Ran'),
+    ).toBeTruthy();
+    expect(screen.getByLabelText('Add tag, order, Not reached')).toBeTruthy();
     expect(screen.getByTestId('run-step-0')).toBeTruthy();
 });
