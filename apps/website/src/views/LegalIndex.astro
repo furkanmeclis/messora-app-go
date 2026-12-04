@@ -4,38 +4,32 @@ import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
 import type { Lang } from '../data/types';
 import { meta } from '../data/meta';
-import { legalRoutes, staticRoutes, core, type LegalKey } from '../data/routes';
-import { isCore, translator } from '../i18n/tx';
+import { legalRoutes, staticRoutes, type LegalKey } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
 import { getCollection, getEntry, render } from 'astro:content';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const u = t(lang);
-const T = translator(lang);
 const m = meta.legal[lang];
-// Outside Turkish and English the legal texts are the English ones (see LegalDoc.astro).
-const own = isCore(lang);
-const src = own ? lang : 'en';
-const idx = await getEntry('legal', `${src}/index`);
+const idx = await getEntry('legal', `${lang}/index`);
 const Intro = idx ? (await render(idx)).Content : null;
-const docs = (await getCollection('legal', (e) => e.data.lang === src && e.data.slug !== 'index'));
+const docs = (await getCollection('legal', (e) => e.data.lang === lang && e.data.slug !== 'index'));
 const order = Object.keys(legalRoutes) as LegalKey[];
 docs.sort((a, b) => order.indexOf(a.data.slug as LegalKey) - order.indexOf(b.data.slug as LegalKey));
 const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }];
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'legal')} alt={core(staticRoutes.legal)} switchTo={staticRoutes.legal} canonical={own ? r(lang, 'legal') : staticRoutes.legal.en} crumbs={crumbs}>
+<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'legal')} alt={staticRoutes.legal} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} title={m.title} crumbs={crumbs} />
   <section class="sec">
     <div class="wrap">
-      {!own && <div class="tl-note" style="max-width:780px;margin-bottom:28px"><Icon name="info" /><div>{T.e('Our legal texts are published in English and Turkish only, and those versions are the authoritative ones. The documents below open in English.')}</div></div>}
-      {Intro && <div class="prose" style="max-width:780px;margin-bottom:36px" lang={own ? undefined : 'en'}><Intro /></div>}
+      {Intro && <div class="prose" style="max-width:780px;margin-bottom:36px"><Intro /></div>}
       <div class="grid g3">
         {docs.map((d) => (
           <a class="card" href={legalRoutes[d.data.slug as LegalKey]?.[lang]}>
             <span class="ibox"><Icon name="note" /></span>
-            <h2 class="h3">{own ? d.data.title : T.e(d.data.title)}</h2>
-            <p lang={own ? undefined : 'en'}>{d.data.description}</p>
+            <h2 class="h3">{d.data.title}</h2>
+            <p>{d.data.description}</p>
           </a>
         ))}
         <a class="card" href={r(lang, 'dataRequest')}>

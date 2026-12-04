@@ -49,7 +49,7 @@ const legal = defineCollection({
   loader: markdownLoader('legal'),
   schema: z.object({
     title: z.string(), description: z.string(), updated: date, version: z.string().optional(),
-    lang: z.enum(['tr', 'en']), slug: z.string(), words: z.number(),
+    lang: z.enum(['tr', 'en', 'de', 'fr', 'it', 'es']), slug: z.string(), words: z.number(),
   }),
 });
 

@@ -1,8 +1,8 @@
 ---
 title: "Mesafeli Satış Sözleşmesi"
 description: "Messora abonelik planlarının internet üzerinden satın alınmasına ilişkin, 6502 sayılı Kanun ve Mesafeli Sözleşmeler Yönetmeliği'ne uygun satış sözleşmesi."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Bu Mesafeli Satış Sözleşmesi ("**Sözleşme**"), 6502 sayılı Tüketicinin Korunması Hakkında Kanun ("**Kanun**") ve Mesafeli Sözleşmeler Yönetmeliği ("**Yönetmelik**") uyarınca, aşağıda bilgileri yer alan Satıcı ile Alıcı arasında, {{web}} ve app.messora.tech üzerinden elektronik ortamda kurulmuştur. Sözleşme, sipariş sırasında Alıcıya sunulur, Alıcının onayıyla kurulur ve bir örneği Alıcının e-posta adresine gönderilir.
@@ -85,7 +85,7 @@ Hizmet'in ayrıntılı koşulları, Sözleşme'nin ayrılmaz parçası olan [Kul
 
 ## 7. Aboneliğin sona erdirilmesi
 
-Alıcı aboneliğini panelden destek talebi açarak veya {{eposta}} adresine bildirimde bulunarak dilediği zaman sona erdirebilir; kartla otomatik yenilemeyi paneldeki faturalandırma ayarlarından kendisi kapatabilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur. Tüketici sıfatına sahip Alıcılar bakımından Kanun'un 51. maddesi ve ilgili mevzuatın abonelik sözleşmelerine ilişkin emredici hükümleri saklıdır. İade koşulları [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund)'nda düzenlenir.
+Alıcı aboneliğini panelden destek talebi açarak veya [İletişim](/contact) formu üzerinden bildirimde bulunarak dilediği zaman sona erdirebilir; kartla otomatik yenilemeyi paneldeki faturalandırma ayarlarından kendisi kapatabilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur. Tüketici sıfatına sahip Alıcılar bakımından Kanun'un 51. maddesi ve ilgili mevzuatın abonelik sözleşmelerine ilişkin emredici hükümleri saklıdır. İade koşulları [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund)'nda düzenlenir.
 
 ## 8. Tarafların yükümlülükleri
 
@@ -95,7 +95,7 @@ Alıcı aboneliğini panelden destek talebi açarak veya {{eposta}} adresine bil
 
 ## 9. Şikâyet ve itiraz
 
-9.1. Alıcı, Hizmet'e ilişkin şikâyet ve taleplerini {{eposta}} adresine, {{telefon}} numarasına, {{kep}} KEP adresine veya {{adres}} adresine iletebilir. Şikâyetler en geç 15 gün içinde yanıtlanır.
+9.1. Alıcı, Hizmet'e ilişkin şikâyet ve taleplerini [İletişim](/contact) formu üzerinden, {{telefon}} numarasına, {{kep}} KEP adresine veya {{adres}} adresine iletebilir. Şikâyetler en geç 15 gün içinde yanıtlanır.
 
 9.2. Tüketici sıfatına sahip Alıcı, uyuşmazlık hâlinde Ticaret Bakanlığı'nca her yıl ilan edilen parasal sınırlar dahilinde yerleşim yerinin bulunduğu veya tüketici işleminin yapıldığı yerdeki **Tüketici Hakem Heyeti**'ne, bu sınırları aşan uyuşmazlıklarda **Tüketici Mahkemesi**'ne başvurabilir. Başvurular Ticaret Bakanlığı'nın e-Devlet üzerinden sunduğu tüketici başvuru sistemi aracılığıyla da yapılabilir ([ticaret.gov.tr](https://www.ticaret.gov.tr)).
 

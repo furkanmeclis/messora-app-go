@@ -19,8 +19,6 @@ interface Props {
   description: string;
   path: string;             // this page's path
   alt?: Paths;              // the page in other languages (hreflang)
-  switchTo?: Paths;         // language menu targets when they differ from alt (legal texts)
-  canonical?: string;       // path of the canonical page when it is another one (legal texts outside tr/en)
   noindex?: boolean;
   jsonLd?: Record<string, unknown>[];
   crumbs?: Crumb[];
@@ -30,21 +28,18 @@ interface Props {
   article?: { published: Date; modified?: Date };
   plansLd?: 'home' | 'pricing';   // plan/price structured data (re-rendered live by the server)
 }
-const { lang, title, description, path, alt = {}, switchTo, canonical: canonicalPath = path, noindex = false, jsonLd = [], crumbs, minimal = false, ogType = 'website', ogImage, article, plansLd } = Astro.props;
+const { lang, title, description, path, alt = {}, noindex = false, jsonLd = [], crumbs, minimal = false, ogType = 'website', ogImage, article, plansLd } = Astro.props;
 const u = t(lang);
 const T = translator(lang);
 const fullTitle = /messora/i.test(title) ? title : `${title} | Messora`;
-const canonical = abs(canonicalPath);
+const canonical = abs(path);
 const og = abs(ogImage ?? ogFor(path));
 // hreflang: every language the page exists in, itself included, in menu order.
-// A page whose canonical is another page (legal texts outside tr/en) has none.
-const own = canonicalPath === path;
-const alternates: Paths = own ? Object.fromEntries(LANGS.filter((l) => l === lang || alt[l]).map((l) => [l, l === lang ? path : alt[l]!])) : {};
+const alternates: Paths = Object.fromEntries(LANGS.filter((l) => l === lang || alt[l]).map((l) => [l, l === lang ? path : alt[l]!]));
 const altLangs = LANGS.filter((l) => alternates[l]);
 // x-default: the Turkish page (the root), else English — as before the new languages.
 const xDefault = alternates.tr ?? alternates.en;
-const targets: Paths = { ...alternates, ...switchTo };
-const langLinks: LangLink[] = LANGS.map((l) => ({ lang: l, href: l === lang ? path : targets[l] ?? r(l, 'home'), here: l === lang || !!targets[l] }));
+const langLinks: LangLink[] = LANGS.map((l) => ({ lang: l, href: l === lang ? path : alternates[l] ?? r(l, 'home'), here: l === lang || !!alternates[l] }));
 // Suggestion banner (ui.ts): shown once when the browser prefers another language of the page.
 const suggest = JSON.stringify(Object.fromEntries(langLinks.filter((l) => l.lang !== lang && l.here).map((l) => [l.lang, { href: l.href, ...t(l.lang).suggest }])));
 
@@ -58,7 +53,7 @@ const org = {
 const website = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: 'Messora', inLanguage: LANGS.map((l) => LANG_INFO[l].ld), publisher: { '@id': `${SITE}/#org` } };
 const graph: Record<string, unknown>[] = [org, website, ...jsonLd];
 // Every indexable page says which language it is in (a view may add its own WebPage node).
-if (own && !noindex && !jsonLd.some((n) => n['@id'] === abs(path))) {
+if (!noindex && !jsonLd.some((n) => n['@id'] === abs(path))) {
   graph.push({ '@type': 'WebPage', '@id': abs(path), url: abs(path), name: fullTitle, description, inLanguage: LANG_INFO[lang].ld, isPartOf: { '@id': `${SITE}/#website` } });
 }
 if (crumbs?.length) {
