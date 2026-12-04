@@ -45,6 +45,10 @@ const templates: Messages['templates'] = {
         synced: 'Sincronizada {time}',
         noEdit: 'Meta no permite editar una plantilla enviada. Cree una nueva.',
         copy: 'Usar como punto de partida',
+        facts: 'Detalles',
+        actions: 'Acciones',
+        metaReason: 'Código de Meta: {code}',
+        previewHint: 'Las variables muestran los ejemplos facilitados a Meta.',
     },
     delete: {
         action: 'Eliminar plantilla',
@@ -158,6 +162,38 @@ const templates: Messages['templates'] = {
             'Numere las variables en orden y sin saltos: {{1}}, {{2}}, {{3}} …',
         namedChars:
             'Las variables con nombre usan minúsculas, dígitos y guiones bajos: {variable} no está permitido.',
+    },
+    allLanguages: 'Todos los idiomas',
+    card: {
+        offer: 'Oferta por tiempo limitado',
+        carousel: '{count} tarjeta|{count} tarjetas',
+    },
+    picker: {
+        title: 'Elegir una plantilla',
+        searchPlaceholder: 'Nombre, texto o idioma',
+        recent: 'Usadas recientemente',
+        all: 'Todas las plantillas',
+        more: 'Mostrar {count} más',
+        use: 'Usar esta plantilla',
+        change: 'Elegir otra plantilla',
+        emptyBody:
+            'Solo se pueden enviar plantillas aprobadas por Meta. Cree una en Plantillas.',
+        pending:
+            'Meta todavía la está revisando. Podrá enviarse cuando se apruebe.',
+        notApproved: 'Meta no permite enviarla en este momento.',
+    },
+    rejections: {
+        ABUSIVE_CONTENT:
+            'Meta consideró el contenido abusivo o engañoso. Redáctelo de forma neutra, sin amenazas ni promesas falsas.',
+        INCORRECT_CATEGORY:
+            'La categoría no coincide con el contenido. Las ofertas y novedades son marketing; los mensajes sobre un pedido o una cita son de utilidad.',
+        INVALID_FORMAT:
+            'El formato no es válido. Revise las variables, los caracteres especiales y los saltos de línea.',
+        PROMOTIONAL:
+            'El contenido es promocional. Cree la plantilla de nuevo en la categoría Marketing.',
+        SCAM: 'El contenido parece una estafa. Indique el nombre de su empresa y no pida contraseñas, códigos ni datos de tarjeta.',
+        TAG_CONTENT_MISMATCH:
+            'El idioma o la categoría no coinciden con el contenido. Compruebe en qué idioma está escrito el texto.',
     },
 };
 export default templates;

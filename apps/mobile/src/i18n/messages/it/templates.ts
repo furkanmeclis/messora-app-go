@@ -45,6 +45,10 @@ const templates: Messages['templates'] = {
         synced: 'Sincronizzato {time}',
         noEdit: 'Meta non consente di modificare un modello inviato. Ne crei uno nuovo.',
         copy: 'Usa come punto di partenza',
+        facts: 'Dettagli',
+        actions: 'Azioni',
+        metaReason: 'Codice di Meta: {code}',
+        previewHint: 'Le variabili mostrano gli esempi forniti a Meta.',
     },
     delete: {
         action: 'Elimina modello',
@@ -158,6 +162,38 @@ const templates: Messages['templates'] = {
             'Numeri le variabili in ordine senza salti: {{1}}, {{2}}, {{3}} …',
         namedChars:
             'Le variabili con nome usano lettere minuscole, cifre e trattini bassi: {variable} non è consentito.',
+    },
+    allLanguages: 'Tutte le lingue',
+    card: {
+        offer: 'Offerta a tempo limitato',
+        carousel: '{count} scheda|{count} schede',
+    },
+    picker: {
+        title: 'Scelga un modello',
+        searchPlaceholder: 'Nome, testo o lingua',
+        recent: 'Usati di recente',
+        all: 'Tutti i modelli',
+        more: 'Mostra altri {count}',
+        use: 'Usa questo modello',
+        change: 'Scelga un altro modello',
+        emptyBody:
+            'Si possono inviare solo i modelli approvati da Meta. Ne crei uno in Modelli.',
+        pending:
+            'Meta la sta ancora esaminando. Si potrà inviare dopo l’approvazione.',
+        notApproved: 'Al momento Meta non ne consente l’invio.',
+    },
+    rejections: {
+        ABUSIVE_CONTENT:
+            'Meta ha ritenuto il contenuto offensivo o fuorviante. Lo riscriva in modo neutro, senza minacce né false promesse.',
+        INCORRECT_CATEGORY:
+            'La categoria non corrisponde al contenuto. Offerte e novità sono marketing; i messaggi su un ordine o un appuntamento sono Utility.',
+        INVALID_FORMAT:
+            'Il formato non è valido. Controlli variabili, caratteri speciali e interruzioni di riga.',
+        PROMOTIONAL:
+            'Il contenuto è promozionale. Ricrei il modello nella categoria Marketing.',
+        SCAM: 'Il contenuto sembra una truffa. Indichi il nome dell’azienda e non chieda password, codici o dati della carta.',
+        TAG_CONTENT_MISMATCH:
+            'La lingua o la categoria non corrisponde al contenuto. Controlli in quale lingua è scritto il testo.',
     },
 };
 export default templates;

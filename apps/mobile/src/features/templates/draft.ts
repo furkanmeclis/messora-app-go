@@ -537,24 +537,6 @@ export function statusTone(status: string): StatusTone {
     }
 }
 
-export type ListFilter = { q: string; status?: string; category?: string };
-
-/** The list after search and filters, newest status groups first. */
-export function filterTemplates(
-    list: readonly Schemas['Template'][],
-    f: ListFilter,
-): Schemas['Template'][] {
-    const q = f.q.trim().toLowerCase();
-    return list.filter(
-        (x) =>
-            (!f.status || x.status.toUpperCase() === f.status) &&
-            (!f.category || x.category.toUpperCase() === f.category) &&
-            (!q ||
-                x.name.toLowerCase().includes(q) ||
-                x.language.toLowerCase().startsWith(q)),
-    );
-}
-
 /** Meta's rejection reason, when there is one to show. */
 export function rejectionOf(t: Schemas['Template']): string | undefined {
     const r = t.rejected_reason?.trim();

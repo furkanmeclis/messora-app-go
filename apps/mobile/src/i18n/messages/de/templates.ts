@@ -46,6 +46,11 @@ const templates: Messages['templates'] = {
         synced: 'Synchronisiert {time}',
         noEdit: 'Meta erlaubt keine Bearbeitung einer eingereichten Vorlage. Erstellen Sie stattdessen eine neue.',
         copy: 'Als Ausgangspunkt verwenden',
+        facts: 'Details',
+        actions: 'Aktionen',
+        metaReason: 'Code von Meta: {code}',
+        previewHint:
+            'Variablen zeigen die bei Meta hinterlegten Beispielwerte.',
     },
     delete: {
         action: 'Vorlage löschen',
@@ -161,6 +166,38 @@ const templates: Messages['templates'] = {
             'Nummerieren Sie Variablen der Reihe nach ohne Lücken: {{1}}, {{2}}, {{3}} …',
         namedChars:
             'Benannte Variablen verwenden Kleinbuchstaben, Ziffern und Unterstriche: {variable} ist nicht erlaubt.',
+    },
+    allLanguages: 'Alle Sprachen',
+    card: {
+        offer: 'Zeitlich begrenztes Angebot',
+        carousel: '{count} Karte|{count} Karten',
+    },
+    picker: {
+        title: 'Vorlage wählen',
+        searchPlaceholder: 'Name, Text oder Sprache',
+        recent: 'Zuletzt verwendet',
+        all: 'Alle Vorlagen',
+        more: '{count} weitere anzeigen',
+        use: 'Diese Vorlage verwenden',
+        change: 'Andere Vorlage wählen',
+        emptyBody:
+            'Nur von Meta genehmigte Vorlagen können gesendet werden. Erstellen Sie eine unter „Vorlagen“.',
+        pending:
+            'Meta prüft sie noch. Nach der Genehmigung kann sie gesendet werden.',
+        notApproved: 'Meta erlaubt den Versand derzeit nicht.',
+    },
+    rejections: {
+        ABUSIVE_CONTENT:
+            'Meta hält den Inhalt für missbräuchlich oder irreführend. Formulieren Sie ihn sachlich, ohne Drohungen oder falsche Versprechen.',
+        INCORRECT_CATEGORY:
+            'Die Kategorie passt nicht zum Inhalt. Angebote und Neuigkeiten sind Marketing, Nachrichten zu Bestellung oder Termin sind Utility.',
+        INVALID_FORMAT:
+            'Das Format ist ungültig. Prüfen Sie Variablen, Sonderzeichen und Zeilenumbrüche.',
+        PROMOTIONAL:
+            'Der Inhalt ist werblich. Erstellen Sie die Vorlage in der Kategorie Marketing neu.',
+        SCAM: 'Der Inhalt wirkt betrügerisch. Nennen Sie Ihr Unternehmen und fragen Sie nicht nach Passwörtern, Codes oder Kartendaten.',
+        TAG_CONTENT_MISMATCH:
+            'Sprache oder Kategorie passen nicht zum Inhalt. Prüfen Sie, in welcher Sprache der Text geschrieben ist.',
     },
 };
 export default templates;

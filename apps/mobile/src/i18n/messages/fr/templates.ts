@@ -46,6 +46,10 @@ const templates: Messages['templates'] = {
         synced: 'Synchronisé {time}',
         noEdit: 'Meta ne permet pas de modifier un modèle soumis. Créez-en plutôt un nouveau.',
         copy: 'Utiliser comme point de départ',
+        facts: 'Détails',
+        actions: 'Actions',
+        metaReason: 'Code de Meta : {code}',
+        previewHint: 'Les variables affichent les exemples fournis à Meta.',
     },
     delete: {
         action: 'Supprimer le modèle',
@@ -160,6 +164,38 @@ const templates: Messages['templates'] = {
             'Numérotez les variables dans l’ordre, sans trou : {{1}}, {{2}}, {{3}} …',
         namedChars:
             'Les variables nommées utilisent des lettres minuscules, des chiffres et des tirets bas : {variable} n’est pas autorisé.',
+    },
+    allLanguages: 'Toutes les langues',
+    card: {
+        offer: 'Offre à durée limitée',
+        carousel: '{count} carte|{count} cartes',
+    },
+    picker: {
+        title: 'Choisir un modèle',
+        searchPlaceholder: 'Nom, texte ou langue',
+        recent: 'Utilisés récemment',
+        all: 'Tous les modèles',
+        more: 'Afficher {count} de plus',
+        use: 'Utiliser ce modèle',
+        change: 'Choisir un autre modèle',
+        emptyBody:
+            'Seuls les modèles approuvés par Meta peuvent être envoyés. Créez-en un dans Modèles.',
+        pending:
+            'Meta l’examine encore. Il pourra être envoyé une fois approuvé.',
+        notApproved: 'Meta n’autorise pas son envoi pour le moment.',
+    },
+    rejections: {
+        ABUSIVE_CONTENT:
+            'Meta a jugé le contenu abusif ou trompeur. Reformulez-le de façon neutre, sans menaces ni fausses promesses.',
+        INCORRECT_CATEGORY:
+            'La catégorie ne correspond pas au contenu. Les offres et nouveautés relèvent du marketing ; les messages sur une commande ou un rendez-vous, de l’utilitaire.',
+        INVALID_FORMAT:
+            'Le format n’est pas valide. Vérifiez les variables, les caractères spéciaux et les sauts de ligne.',
+        PROMOTIONAL:
+            'Le contenu est promotionnel. Recréez le modèle dans la catégorie Marketing.',
+        SCAM: 'Le contenu ressemble à une arnaque. Nommez votre entreprise et ne demandez ni mot de passe, ni code, ni données de carte.',
+        TAG_CONTENT_MISMATCH:
+            'La langue ou la catégorie ne correspond pas au contenu. Vérifiez la langue du texte.',
     },
 };
 export default templates;

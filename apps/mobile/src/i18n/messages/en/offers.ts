@@ -78,5 +78,7 @@ const offers = {
         empty: 'No open conversations',
         notActive: 'Only active offers can be sent.',
     },
+    changeTemplate: 'Change template',
+    removeTemplate: 'Send without a template',
 };
 export default offers;

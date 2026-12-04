@@ -12,7 +12,6 @@ import {
     createRequest,
     draftFromSaved,
     emptyDraft,
-    filterTemplates,
     isStandard,
     nextVariable,
     rejectionOf,
@@ -287,20 +286,6 @@ describe('template list', () => {
         tpl('2', 'order_ready', 'PENDING', 'UTILITY'),
         tpl('3', 'spam', 'REJECTED', 'MARKETING', 'INVALID_FORMAT'),
     ];
-
-    it('filters by search, status and category', () => {
-        expect(filterTemplates(list, { q: 'ORDER' }).map((x) => x.id)).toEqual([
-            '2',
-        ]);
-        expect(
-            filterTemplates(list, { q: '', status: 'REJECTED' }).map(
-                (x) => x.id,
-            ),
-        ).toEqual(['3']);
-        expect(
-            filterTemplates(list, { q: '', category: 'MARKETING' }).length,
-        ).toBe(2);
-    });
 
     it('tones and rejection reasons', () => {
         expect(statusTone('APPROVED')).toBe('success');

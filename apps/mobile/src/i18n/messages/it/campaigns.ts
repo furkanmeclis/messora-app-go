@@ -30,7 +30,11 @@ const campaigns: Messages['campaigns'] = {
     scheduledFor: 'Inizia {when}',
     eta: 'Circa {time} rimanenti',
     rate: '{rate} messaggi/s',
-    units: { h: 'h', min: 'min', s: 's' },
+    units: {
+        h: 'h',
+        min: 'min',
+        s: 's',
+    },
     live: 'In diretta',
     progress: 'Avanzamento',
     stats: {

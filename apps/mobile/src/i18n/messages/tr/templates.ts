@@ -45,6 +45,11 @@ const templates: Messages['templates'] = {
         synced: 'Eşitlendi: {time}',
         noEdit: 'Meta gönderilmiş bir şablonun düzenlenmesine izin vermez. Yenisini oluşturun.',
         copy: 'Başlangıç olarak kullan',
+        facts: 'Ayrıntılar',
+        actions: 'İşlemler',
+        metaReason: 'Meta kodu: {code}',
+        previewHint:
+            'Değişkenler, Meta’ya verilen örnek değerlerle gösterilir.',
     },
     delete: {
         action: 'Şablonu sil',
@@ -156,6 +161,37 @@ const templates: Messages['templates'] = {
             'Değişkenleri boşluk bırakmadan sırayla numaralandırın: {{1}}, {{2}}, {{3}} …',
         namedChars:
             'Adlandırılmış değişkenlerde küçük harf, rakam ve alt çizgi kullanılır: {variable} kullanılamaz.',
+    },
+    allLanguages: 'Tüm diller',
+    card: {
+        offer: 'Süreli teklif',
+        carousel: '{count} kart',
+    },
+    picker: {
+        title: 'Şablon seçin',
+        searchPlaceholder: 'Ad, metin veya dil',
+        recent: 'Son kullanılanlar',
+        all: 'Tüm şablonlar',
+        more: '{count} şablon daha göster',
+        use: 'Bu şablonu kullan',
+        change: 'Başka şablon seç',
+        emptyBody:
+            'Yalnızca Meta’nın onayladığı şablonlar gönderilebilir. Şablonlar bölümünden bir tane oluşturun.',
+        pending: 'Meta hâlâ inceliyor. Onaylandığında gönderilebilir.',
+        notApproved: 'Meta şu anda gönderilmesine izin vermiyor.',
+    },
+    rejections: {
+        ABUSIVE_CONTENT:
+            'Meta içeriği rahatsız edici ya da aldatıcı buldu. Metni tehdit ve gerçek dışı vaat içermeyecek şekilde yeniden yazın.',
+        INCORRECT_CATEGORY:
+            'Kategori içerikle uyuşmuyor. Teklif ve duyurular Pazarlama, sipariş veya randevu bilgileri Hizmet kategorisindedir.',
+        INVALID_FORMAT:
+            'Biçim geçersiz. Değişkenleri, özel karakterleri ve satır sonlarını kontrol edin.',
+        PROMOTIONAL:
+            'İçerik tanıtım amaçlı. Şablonu Pazarlama kategorisinde yeniden oluşturun.',
+        SCAM: 'İçerik dolandırıcılık şüphesi taşıyor. İşletmenizin adını belirtin; şifre, kod veya kart bilgisi istemeyin.',
+        TAG_CONTENT_MISMATCH:
+            'Dil ya da kategori içerikle uyuşmuyor. Metnin hangi dilde yazıldığını kontrol edin.',
     },
 };
 export default templates;

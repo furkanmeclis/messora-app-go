@@ -43,6 +43,10 @@ const templates = {
         synced: 'Synced {time}',
         noEdit: 'Meta does not allow editing a submitted template. Create a new one instead.',
         copy: 'Use as a starting point',
+        facts: 'Details',
+        actions: 'Actions',
+        metaReason: 'Meta’s code: {code}',
+        previewHint: 'Variables show the example values given to Meta.',
     },
     delete: {
         action: 'Delete template',
@@ -156,6 +160,38 @@ const templates = {
             'Number variables in order without gaps: {{1}}, {{2}}, {{3}} …',
         namedChars:
             'Named variables use lowercase letters, digits and underscores: {variable} is not allowed.',
+    },
+    allLanguages: 'All languages',
+    card: {
+        offer: 'Limited-time offer',
+        carousel: '{count} card|{count} cards',
+    },
+    picker: {
+        title: 'Choose a template',
+        searchPlaceholder: 'Name, text or language',
+        recent: 'Recently used',
+        all: 'All templates',
+        more: 'Show {count} more',
+        use: 'Use this template',
+        change: 'Choose another template',
+        emptyBody:
+            'Only templates approved by Meta can be sent. Create one under Templates.',
+        pending:
+            'Meta is still reviewing it. It can be sent once it is approved.',
+        notApproved: 'Meta does not allow sending it right now.',
+    },
+    rejections: {
+        ABUSIVE_CONTENT:
+            'Meta found the content abusive or misleading. Rewrite it neutrally and without threats or false promises.',
+        INCORRECT_CATEGORY:
+            'The category does not match the content. Offers and news are Marketing; messages about an order or appointment are Utility.',
+        INVALID_FORMAT:
+            'The format is not valid. Check the variables, special characters and line breaks.',
+        PROMOTIONAL:
+            'The content is promotional. Create it again in the Marketing category.',
+        SCAM: 'The content looks like a scam. Name your business and do not ask for passwords, codes or card details.',
+        TAG_CONTENT_MISMATCH:
+            'The language or category does not match the content. Check which language the text is written in.',
     },
 };
 export default templates;

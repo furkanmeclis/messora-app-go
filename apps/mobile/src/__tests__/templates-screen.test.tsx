@@ -15,6 +15,7 @@ import { ThemeProvider } from '@/design/theme';
 import { TemplateSheet } from '@/features/inbox/template-sheet';
 import { TemplateBuilder } from '@/features/templates/builder';
 import { TemplateDetail } from '@/features/templates/template-detail';
+import { TemplatePicker } from '@/features/templates/template-picker';
 import { TemplatesScreen } from '@/features/templates/templates-screen';
 import { I18nProvider } from '@/i18n/i18n';
 import {
@@ -57,6 +58,14 @@ const type = (testID: string, value: string) =>
     fireEvent(screen.getByTestId(testID), 'textChange', {
         nativeEvent: { value },
     });
+
+/** A press inside a sheet: its host takes no touches in tests. */
+const tapInSheet = async (testID: string) => {
+    const node = await screen.findByTestId(testID);
+    await act(async () => {
+        node.props.onClick?.({ nativeEvent: {} });
+    });
+};
 
 jest.mock('expo-image-picker', () => ({}));
 jest.mock('expo-document-picker', () => ({}));
@@ -301,7 +310,7 @@ test('a draft is deleted from its swipe action after confirmation', async () => 
     );
 });
 
-test('a template opens as a native form with copy and delete', async () => {
+test('a template opens with its preview, copy and delete', async () => {
     mockWidth = 390;
     const onCopy = jest.fn();
     await render(
@@ -315,9 +324,31 @@ test('a template opens as a native form with copy and delete', async () => {
         ),
     );
     expect(await screen.findByTestId('template-preview')).toBeTruthy();
-    await fireEvent(screen.getByTestId('template-copy'), 'buttonPress');
+    await fireEvent.press(screen.getByTestId('template-copy'));
     expect(onCopy).toHaveBeenCalledWith('t1');
     expect(screen.getByTestId('template-delete')).toBeTruthy();
+});
+
+test('the picker shows a template before it is taken, approved ones only', async () => {
+    mockWidth = 390;
+    const onPick = jest.fn();
+    await render(
+        wrap(<TemplatePicker visible onClose={jest.fn()} onPick={onPick} />),
+    );
+    // Approved templates first; the others behind their status.
+    expect(await screen.findByTestId('template-pick-t1')).toBeTruthy();
+    expect(screen.queryByTestId('template-pick-t2')).toBeNull();
+
+    await tapInSheet('template-status-REJECTED');
+    await tapInSheet('template-pick-t2');
+    expect(await screen.findByTestId('template-not-approved')).toBeTruthy();
+    expect(screen.getAllByText(/The format is not valid/).length).toBe(2);
+    expect(screen.queryByTestId('template-use')).toBeNull();
+
+    await tapInSheet('template-status-APPROVED');
+    await tapInSheet('template-pick-t1');
+    await tapInSheet('template-use');
+    expect(onPick).toHaveBeenCalledWith(expect.objectContaining({ id: 't1' }));
 });
 
 test('readers see no create button and no drafts', async () => {

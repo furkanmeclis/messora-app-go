@@ -30,7 +30,11 @@ const campaigns: Messages['campaigns'] = {
     scheduledFor: '{when} başlar',
     eta: 'Yaklaşık {time} kaldı',
     rate: 'Saniyede {rate} mesaj',
-    units: { h: 'sa', min: 'dk', s: 'sn' },
+    units: {
+        h: 'sa',
+        min: 'dk',
+        s: 'sn',
+    },
     live: 'Canlı',
     progress: 'İlerleme',
     stats: {
