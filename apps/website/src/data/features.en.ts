@@ -143,11 +143,11 @@ export const features: Feature[] = [
     faq: [
       {
         q: "Is sending bulk messages on WhatsApp allowed?",
-        a: "Sending through the official WhatsApp Business API, with a template Meta approved, to people who opted in follows Meta's rules. In Turkey, marketing messages are commercial electronic messages and need the recipient's prior consent and registration in İYS. Messora keeps consent records; registering in İYS is your responsibility.",
+        a: "Sending through the official WhatsApp Business API, with a template Meta approved, to people who opted in follows Meta's rules. In most countries, the EU included, the law also asks for the recipient's prior consent to marketing. Messora keeps the consent records; collecting valid consent is your responsibility.",
       },
       {
         q: "How much do I pay per message?",
-        a: "Meta charges for delivered template messages by country and category. On the 1 April 2026 rate card, a marketing message to Turkey is about 0.0109 USD and a utility or authentication message about 0.0009 USD. Check the current price on Meta's official pricing page; Messora calculates the amount before you start a campaign.",
+        a: "Meta charges for delivered template messages by country and category. Marketing messages cost the most; utility and authentication messages cost much less in most countries. Check the current price for your country on Meta's official pricing page; Messora calculates the amount before you start a campaign.",
       },
       {
         q: "Can I stop a campaign halfway?",
@@ -472,7 +472,7 @@ export const features: Feature[] = [
       },
       {
         q: "How often do the figures update?",
-        a: "Live. Delivery, reads and replies update the screen as they arrive, without a refresh. The counters are also recalculated from the underlying rows every few minutes as a check.",
+        a: "Live. Delivery, reads and replies update the screen as they arrive, without a refresh. The totals are also recounted every few minutes as a check.",
       },
       {
         q: "How do I send the report to my manager?",
@@ -509,7 +509,7 @@ export const features: Feature[] = [
       },
       {
         title: "Webhook events",
-        body: "Choose the events you want, and Messora sends a signed POST to your HTTPS address for each one. The event is recorded in the same database transaction as the change: a rolled-back change sends no event, and every committed change produces its event.",
+        body: "Choose the events you want, and Messora sends a signed POST to your HTTPS address for each one. An event is sent only for a change that really happened, and every such change produces its event.",
         points: [
           "message.received, message.status",
           "conversation.assigned, conversation.closed, conversation.reopened",

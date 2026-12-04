@@ -4,7 +4,7 @@ seoTitle: "Veri silme ve KVKK başvuruları | Messora"
 description: "Messora'da bir kişinin verilerini silme, KVKK başvurusu yapma, WhatsApp veri silme talepleri, sözleşme sonunda veriler ve verilerin barındırıldığı yer."
 category: "account"
 order: 3
-updated: 2026-11-30
+updated: 2026-12-04
 howto:
   name: "Messora panelinde bir kişinin verilerini kalıcı olarak silme"
   steps:
@@ -18,7 +18,7 @@ faq:
   - q: "Silinen bir kişiyi geri getirebilir miyim?"
     a: "Hayır. Kişiyi silmek kişi kaydını, notlarını, konuşmalarını ve mesaj geçmişini kalıcı olarak kaldırır; bu işlem geri alınamaz."
   - q: "Verilerimiz nerede barındırılıyor?"
-    a: "Messora, Amazon Web Services'in Frankfurt (Almanya, eu-central-1) bölgesinde barındırılır. Alt işleyenlerin listesi Alt İşleyenler sayfasındadır."
+    a: "Messora, Amazon Web Services'in Avrupa'daki altyapısında, Avrupa Birliği içinde barındırılır. Alt işleyenlerin listesi Alt İşleyenler sayfasındadır."
 ---
 
 Kişisel verilerle ilgili iki tür talep vardır: müşterilerinizin sizden verilerinin silinmesini istemesi ve sizin ya da başka birinin Messora'ya doğrudan başvurması. Bu yazıda her ikisini, panelde yapabileceklerinizi ve resmî başvuru yollarını anlatıyoruz.
@@ -78,4 +78,4 @@ Gizlilik Politikamıza göre sözleşme sona erdiğinde müşteri verileri 30 g�
 
 ## Verilerin barındırıldığı yer
 
-Messora, Amazon Web Services'in Frankfurt (Almanya, eu-central-1) bölgesinde barındırılır. Hizmetin kullandığı alt işleyenler ve bulundukları ülkeler [Alt İşleyenler](/legal/subprocessors) sayfasında listelenir. Altyapı güvenliğiyle ilgili ayrıntılar için [Güvenlik](/security) sayfasına bakabilirsiniz.
+Messora, Amazon Web Services'in Avrupa'daki altyapısında, Avrupa Birliği içinde barındırılır. Hizmetin kullandığı alt işleyenler ve bulundukları ülkeler [Alt İşleyenler](/legal/subprocessors) sayfasında listelenir. Altyapı güvenliğiyle ilgili ayrıntılar için [Güvenlik](/security) sayfasına bakabilirsiniz.

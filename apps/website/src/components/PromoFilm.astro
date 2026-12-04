@@ -9,13 +9,12 @@ import type { Lang } from '../data/types';
 import { promo } from '../data/media';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const tr = lang === 'tr';
 const T = translator(lang);
 const p = promo(lang);
 ---
 <section class="sec promo-sec dark lit" id="film">
   <div class="wrap">
-    <div class="sec-head center">
+    <div class="sec-head">
       <p class="eyebrow rv">{T('46 saniyede Messora', 'Messora in 46 seconds')}</p>
       <h2 class="rv-h">{T('Bir müşteri sorusu, gelen kutusundan kampanyaya.', 'One customer question, from the inbox to a campaign.')}</h2>
     </div>
@@ -43,14 +42,13 @@ const p = promo(lang);
 </section>
 
 <style>
-  .promo-sec { padding-block: clamp(72px, 9vw, 128px); }
-  .promo { margin: clamp(28px, 4vw, 48px) auto 0; max-width: 1120px; }
+  .promo { margin: 0; }
   .promo-frame { position: relative; aspect-ratio: 16 / 9; border-radius: clamp(14px, 2vw, 24px); overflow: hidden;
     background: #0B1220; box-shadow: 0 30px 80px -30px rgba(59, 76, 202, .55), 0 0 0 1px rgba(255, 255, 255, .08); }
   .promo-loop { display: block; width: 100%; height: 100%; object-fit: cover; }
   .promo-play { position: absolute; left: 50%; bottom: clamp(16px, 3vw, 32px); transform: translateX(-50%);
     display: inline-flex; align-items: center; gap: 12px; padding: 10px 20px 10px 10px; border: 0; border-radius: 999px;
-    background: rgba(11, 18, 32, .72); color: #F4F6FB; font: 600 1rem/1.2 var(--f-body); cursor: pointer;
+    background: rgba(11, 18, 32, .72); color: #F4F6FB; font: 600 1rem/1.2 var(--f-body); cursor: pointer; white-space: nowrap; max-width: calc(100% - 24px);
     backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 0 0 1px rgba(255, 255, 255, .14);
     transition: background .2s, transform .2s; }
   .promo-play:hover { background: rgba(59, 76, 202, .9); }

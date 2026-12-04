@@ -3,7 +3,7 @@ title: "WhatsApp Business API pricing in 2026: a practical guide"
 seoTitle: "WhatsApp API pricing guide 2026"
 description: "WhatsApp API pricing in 2026: the per-message model, categories, Turkey rates, the October 2026 changes, billing currency and worked examples to cut costs."
 date: 2026-11-18
-updated: 2026-11-28
+updated: 2026-12-04
 translationKey: "pricing"
 tags: ["WhatsApp API pricing", "Meta fees", "Costs"]
 faq:
@@ -128,4 +128,4 @@ Meta's fee is the same for everyone, but how it reaches you differs:
 
 Before launching a campaign in Messora you see a **pre-launch analysis**: how many recipients are eligible and how many are blocked by consent or opt-out, the expected duration and finish time, the **estimated Meta cost** from Meta's rate card per country and category, and expected performance when there are at least 3 past campaigns and 500 recipients (otherwise it says there isn't enough history). After sending, each message is priced from the category Meta reports and the rate valid that day. See [campaigns](/en/features/campaigns) and [analytics](/en/features/analytics-and-reports).
 
-Messora's subscription plans are separate from Meta's fees; see the [pricing page](/en/pricing).
+The fee for the platform itself is a separate item from Meta's fees, with any provider. Ask for both in writing before you compare offers; ours is on the [pricing page](/en/pricing).

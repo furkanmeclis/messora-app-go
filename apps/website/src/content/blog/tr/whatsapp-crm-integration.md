@@ -3,7 +3,7 @@ title: "WhatsApp CRM entegrasyonu: API ve webhook ile nasıl kurulur?"
 seoTitle: "WhatsApp CRM entegrasyonu rehberi"
 description: "WhatsApp CRM ve e-ticaret entegrasyonu: webhook olayları, imza doğrulama, tekrar korumalı istekler, sipariş ve sepet akışları, kendin yap mı hazır çözüm mü?"
 date: 2026-11-26
-updated: 2026-11-28
+updated: 2026-12-04
 translationKey: "crm"
 tags: ["WhatsApp CRM", "WhatsApp entegrasyonu", "Webhook", "API"]
 faq:
@@ -166,7 +166,7 @@ Entegrasyonların çoğu teknik olarak değil, veri tutarsızlığı yüzünden 
 
 ### Telefon numarası biçimi
 
-Aynı numara CRM'de "0532 123 45 67", e-ticaret sisteminde "5321234567", WhatsApp'ta "905321234567" olarak durabilir. Eşleştirme için tek bir biçim seçin: ülke koduyla başlayan uluslararası biçim (E.164, örneğin +905321234567). Entegrasyonunuz her iki yönde de numarayı bu biçime çevirsin. Aksi halde aynı müşteri için iki ayrı kayıt oluşur ve onay bilgisi yanlış kişiye yazılır.
+Aynı numara CRM'de "0500 123 45 67", e-ticaret sisteminde "5001234567", WhatsApp'ta "905001234567" olarak durabilir. Eşleştirme için tek bir biçim seçin: ülke koduyla başlayan uluslararası biçim (E.164, örneğin +905321234567). Entegrasyonunuz her iki yönde de numarayı bu biçime çevirsin. Aksi halde aynı müşteri için iki ayrı kayıt oluşur ve onay bilgisi yanlış kişiye yazılır.
 
 ### Hangi sistem neyin sahibi?
 
@@ -226,6 +226,6 @@ Entegrasyonu gerçek müşterilere açmadan önce bir test numarasıyla şu sena
 
 ## Messora'da API ve webhook
 
-Messora'nın [herkese açık REST API'si](/features/api-and-webhooks) yetki kapsamıyla sınırlanan API anahtarları, hız sınırları ve Idempotency-Key desteğiyle çalışır. Giden webhook'lar HMAC-SHA256 ile imzalanır, başarısız teslimler yaklaşık 24 saat boyunca yeniden denenir ve her teslimin kaydını panelde görürsünüz. API'nin temel adresi `https://app.messora.tech/api/v1`; şirketinizi API anahtarı belirler (Kurumsal pakette kendi adresinizi kullanırsınız). Kod yazmadan yapılacak akışlar için [otomasyonlar](/features/automations) da kullanılabilir.
+Messora'nın [herkese açık REST API'si](/features/api-and-webhooks) yetki kapsamıyla sınırlanan API anahtarları, hız sınırları ve Idempotency-Key desteğiyle çalışır. Giden webhook'lar HMAC-SHA256 ile imzalanır, başarısız teslimler yaklaşık 24 saat boyunca yeniden denenir ve her teslimin kaydını panelde görürsünüz. API'nin temel adresi `https://app.messora.tech/api/v1`; şirketinizi API anahtarı belirler. Kod yazmadan yapılacak akışlar için [otomasyonlar](/features/automations) da kullanılabilir.
 
-API erişimi plana göre değişir; Başlangıç planında yalnızca webhook, üst planlarda aylık API çağrısı kotası bulunur. Ayrıntılar [fiyatlar sayfasında](/pricing). Kendi sisteminize özel bir akışı konuşmak isterseniz [demo talep edebilirsiniz](/demo).
+Başlamadan önce gereken çağrı sayısını ve webhook olaylarını listeleyin; güncel kullanım sınırlarını [fiyatlar sayfasında](/pricing) bulursunuz. Kendi sisteminize özel bir akışı konuşmak isterseniz [demo talep edebilirsiniz](/demo).

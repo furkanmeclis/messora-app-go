@@ -80,8 +80,8 @@ What you write on the **Note** tab is never sent to the customer; only your team
 To get a teammate's attention, mention them with **@** in the note. You can mention someone by:
 
 - the part of their e-mail address before the @ (e.g. `@ayse` for `ayse@company.com`),
-- their first name (e.g. `@Ayşe`),
-- their first and last name written together (e.g. `@AyşeYılmaz`).
+- their first name (e.g. `@Emma`),
+- their first and last name written together (e.g. `@EmmaClark`).
 
 Upper and lower case do not matter. Only members who can open the conversation are notified; mentioning yourself sends nothing.
 
