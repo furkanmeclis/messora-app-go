@@ -3119,7 +3119,7 @@ export interface paths {
         };
         /**
          * Download a stored media file of a message in the conversation
-         * @description Images, video and audio of common types are served inline, everything else as an attachment; always with X-Content-Type-Options nosniff and a sandboxing Content-Security-Policy. 409 MEDIA_NOT_STORED while the worker has not downloaded the file from Meta yet.
+         * @description Images, video and audio of common types are served inline, everything else as an attachment; always with X-Content-Type-Options nosniff and a sandboxing Content-Security-Policy. 409 MEDIA_NOT_STORED while the worker has not downloaded the file from Meta yet. Also serves the media library file a message was sent with and the picture of a link preview, by the ids the message history gives.
          */
         get: operations['downloadConversationMedia'];
         put?: never;
@@ -14115,6 +14115,47 @@ export interface components {
             /** @enum {string} */
             status: 'pending' | 'stored' | 'failed';
         };
+        /**
+         * @description What a page says about itself, for the first link of a text message. Messora reads the page once and serves the picture itself; a client never contacts the page.
+         * @example {
+         *       "url": "https://example.com/kampanya",
+         *       "title": "Kış indirimi başladı",
+         *       "description": "Seçili ürünlerde yüzde 30 indirim.",
+         *       "site_name": "Örnek Mağaza",
+         *       "image": {
+         *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000099",
+         *         "width": 800,
+         *         "height": 420
+         *       }
+         *     }
+         */
+        LinkPreview: {
+            /** @description The link as it is written in the message. */
+            url: string;
+            title: string;
+            /** @description Empty when the page gives none. */
+            description: string;
+            /** @description Empty when the page gives none. */
+            site_name: string;
+            image?: components['schemas']['LinkPreviewImage'];
+        };
+        /**
+         * @description The page's picture, absent when it has none.
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000099",
+         *       "width": 800,
+         *       "height": 420
+         *     }
+         */
+        LinkPreviewImage: {
+            /**
+             * Format: uuid
+             * @description The file at GET /conversations/{conversationId}/media/{mediaId} (JPEG).
+             */
+            id: string;
+            width: number;
+            height: number;
+        };
         TemplateSnapshotText: {
             /** @description The text with its parameters substituted; a variable without a known value stays as {{name}}. */
             text: string;
@@ -14287,7 +14328,10 @@ export interface components {
             ai_usage_id: string | null;
             error_code: string | null;
             error_title: string | null;
+            /** @description The file of a media message, received or sent (also one sent from the media library); its id is served by GET /conversations/{conversationId}/media/{mediaId}. */
             media: components['schemas']['InboxMedia'] | null;
+            /** @description Text messages with a link, once the page was read; absent without one. Links that carry a credential (signed addresses, access tokens) are never opened. */
+            link_preview?: components['schemas']['LinkPreview'];
             /** @description Template messages: what the customer saw (header, body with its parameters, footer, buttons, carousel cards …); null for other types. */
             template: components['schemas']['TemplateSnapshot'] | null;
             /** Format: date-time */

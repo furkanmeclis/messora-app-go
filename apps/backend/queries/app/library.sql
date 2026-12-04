@@ -26,6 +26,10 @@ WHERE id = @id AND (visibility = 'team' OR owner_id = @viewer::uuid);
 -- (the asset was checked when it was chosen).
 SELECT * FROM media_assets WHERE id = @id;
 
+-- name: ListMediaAssetsAny :many
+-- Files by id regardless of the viewer: the media of sent messages.
+SELECT * FROM media_assets WHERE id = ANY (@ids::uuid[]);
+
 -- name: ListMediaAssets :many
 SELECT * FROM media_assets
 WHERE (visibility = 'team' OR owner_id = @viewer::uuid)

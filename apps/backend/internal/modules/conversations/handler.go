@@ -98,6 +98,15 @@ func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.Templat
 	return out
 }
 
+func linkPreviewToAPI(m db.Message, p db.LinkPreview) *api.LinkPreview {
+	link, _ := messaging.LinkOf(m)
+	out := &api.LinkPreview{Url: link, Title: p.Title, Description: p.Description, SiteName: p.SiteName}
+	if p.ImageKey != nil {
+		out.Image = &api.LinkPreviewImage{Id: p.ID, Width: int(p.ImageWidth), Height: int(p.ImageHeight)}
+	}
+	return out
+}
+
 // templateToAPI converts a snapshot (the shapes match field for field) and
 // points its media at Messora's copies.
 func templateToAPI(s messaging.TemplateSnapshot, files []db.MediaFile) *api.TemplateSnapshot {
@@ -249,6 +258,9 @@ func (h *Handler) ListConversationMessages(w http.ResponseWriter, r *http.Reques
 		}
 		// The history lists a reaction only when its target is not stored.
 		out[i] = messageToAPI(m, extras.Media[m.ID], rebuilt, reactions, messaging.UnresolvedReactionDetails(m))
+		if p, ok := extras.Links[m.ID]; ok {
+			out[i].LinkPreview = linkPreviewToAPI(m, p)
+		}
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }

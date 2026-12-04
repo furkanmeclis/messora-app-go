@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -17,7 +18,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -60,6 +63,48 @@ func mediaType(declared string, head []byte) string {
 		return sniffed
 	}
 	return declared
+}
+
+// keepMedia records a Meta media of a message and schedules its download.
+func keepMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, messageID uuid.UUID, metaID, mimeType, filename string) error {
+	f, err := q.InsertMediaFile(ctx, db.InsertMediaFileParams{MessageID: &messageID, MetaMediaID: &metaID, MimeType: mimeType, Filename: filename})
+	if err != nil {
+		return err
+	}
+	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeMediaDownload), map[string]string{"media_id": f.ID.String()}, 0)
+	return err
+}
+
+// keepSentMedia keeps a copy of the file a person sent from the inbox (POST
+// /media, then its id), so the conversation shows it like the customer sees
+// it. Library files need no copy (MediaAssetOf); automations and API
+// clients send one file to many customers, which must not be stored once
+// for each.
+func keepSentMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, messageID uuid.UUID, in SendInput) error {
+	if in.Media == nil || in.Media.ID == "" || in.Source != "panel" {
+		return nil
+	}
+	return keepMedia(ctx, tx, q, messageID, in.Media.ID, "", in.Media.Filename)
+}
+
+// MediaAssetOf is the library file an outbound message was sent with (its
+// id stays in the stored payload).
+func MediaAssetOf(m db.Message) (uuid.UUID, bool) {
+	if m.Direction != "outbound" {
+		return uuid.Nil, false
+	}
+	switch m.Type {
+	case "image", "video", "audio", "document":
+	default:
+		return uuid.Nil, false
+	}
+	var p map[string]json.RawMessage
+	var md whatsapp.Media
+	if json.Unmarshal(m.Payload, &p) != nil || json.Unmarshal(p[m.Type], &md) != nil || md.AssetID == "" {
+		return uuid.Nil, false
+	}
+	id, err := uuid.Parse(md.AssetID)
+	return id, err == nil
 }
 
 // DownloadMedia fetches inbound media from Meta into the object store,
@@ -134,7 +179,13 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 		_ = s.media.st.Delete(context.WithoutCancel(ctx), key)
 		return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr("checksum mismatch")})
 	}
-	return s.q.MarkMediaStored(ctx, db.MarkMediaStoredParams{ID: id, StorageKey: &key, SizeBytes: &n})
+	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		if err := q.MarkMediaStored(ctx, db.MarkMediaStoredParams{ID: id, StorageKey: &key, SizeBytes: &n, MimeType: declared}); err != nil {
+			return err
+		}
+		// Open threads show the file now.
+		return announceUpdated(ctx, tx, q, msg, realtime.ChangedMedia)
+	})
 }
 
 // Outbound media limits (Meta's Cloud API media reference).

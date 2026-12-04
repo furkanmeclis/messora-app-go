@@ -94,6 +94,9 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 		}
 		return c, nil
 	}
+	if err := scheduleLinkPreview(ctx, tx, m); err != nil {
+		return c, err
+	}
 	if reopened {
 		if _, err := q.InsertConversationEvent(ctx, db.InsertConversationEventParams{ConversationID: c.ID, Kind: "reopened", ActorType: "system"}); err != nil {
 			return c, err

@@ -209,6 +209,13 @@ type MessageEvent struct {
 // message arrived, was replaced, removed or refused.
 const ChangedReactions = "reactions"
 
+// Other values of message.updated's changed: the message's file was stored
+// (it can be shown now), or the preview of its link is ready.
+const (
+	ChangedMedia       = "media"
+	ChangedLinkPreview = "link_preview"
+)
+
 // NewMessageEvent describes m for an event of type typ.
 func NewMessageEvent(typ string, m db.Message) MessageEvent {
 	return MessageEvent{Envelope: NewEnvelope(typ), MessageID: m.ID, ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID,

@@ -68,6 +68,10 @@ type Options struct {
 	Resolver Resolver
 	// UserAgent is sent unless the request sets its own.
 	UserAgent string
+	// Allow narrows the URLs further (ports, query parameters …): an error
+	// refuses the request or the redirect hop. The address checks apply in
+	// any case.
+	Allow func(u *url.URL) error
 }
 
 // Client sends requests to user-supplied URLs.
@@ -113,6 +117,8 @@ func New(o Options) *Client {
 			if len(via) > o.MaxRedirects {
 				return http.ErrUseLastResponse
 			}
+			// The next host does not learn the address that led to it.
+			req.Header.Del("Referer")
 			_, err := c.CheckURL(req.URL.String())
 			return err
 		},
@@ -149,7 +155,18 @@ func IsBlocked(err error) bool {
 // (http too with AllowHTTP), a host, no ambiguous numeric host forms such as
 // "2130706433", "0x7f.1" or "0177.0.0.1", no "localhost", and, for IP
 // literals, an allowed address. Names are checked when they are resolved.
+// Options.Allow has the last word.
 func (c *Client) CheckURL(raw string) (*url.URL, error) {
+	u, err := c.checkURL(raw)
+	if err == nil && c.o.Allow != nil {
+		if err := c.o.Allow(u); err != nil {
+			return nil, &BlockedError{Host: u.Hostname(), Reason: err.Error()}
+		}
+	}
+	return u, err
+}
+
+func (c *Client) checkURL(raw string) (*url.URL, error) {
 	u, err := url.Parse(raw)
 	if err != nil {
 		return nil, &BlockedError{Reason: "invalid URL"}
@@ -363,6 +380,8 @@ type Response struct {
 	StatusCode int
 	Header     http.Header
 	Body       []byte
+	// URL is the address that answered (after redirects).
+	URL *url.URL
 	// Truncated is set when the body was longer than MaxResponseBytes.
 	Truncated bool
 	Duration  time.Duration
@@ -384,7 +403,7 @@ func (c *Client) Do(req *http.Request) (*Response, error) {
 	}
 	defer func() { _ = res.Body.Close() }()
 	body, err := io.ReadAll(io.LimitReader(res.Body, c.o.MaxResponseBytes+1))
-	out := &Response{StatusCode: res.StatusCode, Header: res.Header, Duration: time.Since(start)}
+	out := &Response{StatusCode: res.StatusCode, Header: res.Header, Duration: time.Since(start), URL: res.Request.URL}
 	if int64(len(body)) > c.o.MaxResponseBytes {
 		body, out.Truncated = body[:c.o.MaxResponseBytes], true
 	}

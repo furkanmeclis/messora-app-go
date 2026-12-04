@@ -256,8 +256,9 @@ RETURNING *;
 SELECT * FROM media_files WHERE id = @id;
 
 -- name: MarkMediaStored :exec
+-- Files we sent are recorded without a type: it is Meta's answer.
 UPDATE media_files SET status = 'stored', storage_key = @storage_key, size_bytes = @size_bytes,
-    last_error = NULL, updated_at = now()
+    mime_type = coalesce(nullif(mime_type, ''), @mime_type::text), last_error = NULL, updated_at = now()
 WHERE id = @id;
 
 -- name: MarkMediaFailed :exec

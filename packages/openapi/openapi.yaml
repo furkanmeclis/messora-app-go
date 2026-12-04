@@ -4754,7 +4754,9 @@ paths:
         Images, video and audio of common types are served inline, everything
         else as an attachment; always with X-Content-Type-Options nosniff and a
         sandboxing Content-Security-Policy. 409 MEDIA_NOT_STORED while the
-        worker has not downloaded the file from Meta yet.
+        worker has not downloaded the file from Meta yet. Also serves the media library
+        file a message was sent with and the picture of a link preview, by the ids the
+        message history gives.
       security:
         - { session: [conversations.read] }
         - { session: [conversations.read_all] }
@@ -17381,6 +17383,33 @@ components:
         filename: { type: string }
         size_bytes: { type: [integer, "null"], format: int64 }
         status: { type: string, enum: [pending, stored, failed] }
+    LinkPreview:
+      description: >-
+        What a page says about itself, for the first link of a text message. Messora reads
+        the page once and serves the picture itself; a client never contacts the page.
+      example:
+        url: https://example.com/kampanya
+        title: Kış indirimi başladı
+        description: Seçili ürünlerde yüzde 30 indirim.
+        site_name: Örnek Mağaza
+        image: {id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000099, width: 800, height: 420}
+      type: object
+      required: [url, title, description, site_name]
+      properties:
+        url: { type: string, description: The link as it is written in the message. }
+        title: { type: string, maxLength: 300 }
+        description: { type: string, maxLength: 600, description: Empty when the page gives none. }
+        site_name: { type: string, maxLength: 120, description: Empty when the page gives none. }
+        image: { $ref: "#/components/schemas/LinkPreviewImage" }
+    LinkPreviewImage:
+      description: The page's picture, absent when it has none.
+      example: {id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000099, width: 800, height: 420}
+      type: object
+      required: [id, width, height]
+      properties:
+        id: { type: string, format: uuid, description: "The file at GET /conversations/{conversationId}/media/{mediaId} (JPEG)." }
+        width: { type: integer }
+        height: { type: integer }
     TemplateSnapshotText:
       type: object
       required: [text, raw_text]
@@ -17527,9 +17556,17 @@ components:
         error_code: { type: [string, "null"] }
         error_title: { type: [string, "null"] }
         media:
+          description: >-
+            The file of a media message, received or sent (also one sent from the media
+            library); its id is served by GET /conversations/{conversationId}/media/{mediaId}.
           oneOf:
             - { $ref: "#/components/schemas/InboxMedia" }
             - { type: "null" }
+        link_preview:
+          $ref: "#/components/schemas/LinkPreview"
+          description: >-
+            Text messages with a link, once the page was read; absent without one. Links that
+            carry a credential (signed addresses, access tokens) are never opened.
         template:
           description: >-
             Template messages: what the customer saw (header, body with its parameters,
