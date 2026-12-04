@@ -178,7 +178,7 @@ function ProfileForm({
                     <InfoRow label={t('settings.email')} value={user.email} />
                     <InfoRow
                         label={t('settings.role')}
-                        value={user.role.name}
+                        value={t(`team.roles.${user.role.key}`)}
                     />
                 </FormSection>
             </Form>

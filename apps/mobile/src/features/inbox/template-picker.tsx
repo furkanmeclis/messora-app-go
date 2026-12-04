@@ -18,6 +18,7 @@ import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { LibraryPicker } from '@/features/library/picker';
+import { languageName } from '@/features/templates/languages';
 import { shapeOf, type ParamValues } from '@/features/templates/params';
 import { messageView, withFile } from '@/features/templates/slots';
 import {
@@ -90,6 +91,13 @@ export const categoryLabel = (t: Translate, c: string | undefined) =>
         `inbox.picker.category.${CATEGORIES.includes(c?.toUpperCase() as never) ? c!.toUpperCase() : 'other'}` as MessageKey,
     );
 
+/** The button's own words; its number while it has none. */
+function buttonText(template: Template, s: TemplateStep): string {
+    const p = parseComponents(template.components);
+    const buttons = s.card === undefined ? p.buttons : p.cards[s.card]?.buttons;
+    return buttons?.[Number(s.name)]?.text || String(Number(s.name) + 1);
+}
+
 /** Templates matching a search (name, language or text), by category. */
 export function filterTemplates(
     list: readonly Template[],
@@ -128,7 +136,7 @@ function TemplateRow({
     const values = templateSteps(x).length;
     const Icon = HEADER_ICON[p.headerFormat ?? ''] ?? LayoutTemplate;
     const facts = [
-        x.language,
+        languageName(x.language),
         values ? t('inbox.picker.values', { count: values }) : '',
         p.buttons.length
             ? t('inbox.picker.buttons', { count: p.buttons.length })
@@ -415,7 +423,9 @@ export function TemplateFill({
             header: () => t('inbox.template.header', { name: s.name }),
             body: () => t('inbox.template.variable', { name: s.name }),
             button: () =>
-                t('inbox.template.button', { index: Number(s.name) + 1 }),
+                t('inbox.template.button', {
+                    name: buttonText(template, s),
+                }),
             otp: () => t('params.otp'),
             expiration: () => t('params.expiration'),
             coupon: () => t('params.coupon'),

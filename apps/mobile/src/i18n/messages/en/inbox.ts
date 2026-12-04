@@ -136,7 +136,7 @@ const inbox = {
         variables: 'Values',
         variable: 'Value {name}',
         header: 'Header {name}',
-        button: 'Button link {index}',
+        button: 'Link of the button “{name}”',
         headerFile: 'Header file',
         pickHeaderHint: 'Opens the media library',
         preview: 'Preview',

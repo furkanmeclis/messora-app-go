@@ -676,18 +676,18 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
     const { palette } = ctx;
     const media = m.media;
     const caption = m.type !== 'text' ? m.body?.trim() : '';
-    const inner = Math.min(ctx.maxWidth - 6, 280);
+    const inner = Math.min(ctx.maxWidth - 6, 300);
     const time = clockTime(m.occurred_at || m.created_at, intl);
     const spacer = (fontSize?: number) => (
         <MetaSpacer time={time} ticks={outbound} fontSize={fontSize} />
     );
-    const text = (body: string) => (
+    const text = (body: string, width = ctx.maxWidth - 16) => (
         <BubbleText
             key={m.id}
             id={m.id}
             text={body}
             ctx={ctx}
-            width={ctx.maxWidth - 16}
+            width={width}
             spacer={spacer()}
         />
     );
@@ -724,8 +724,13 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                                 onSave={onSave}
                             />
                             {caption ? (
-                                <View style={{ paddingHorizontal: 5 }}>
-                                    {text(caption)}
+                                <View
+                                    style={{
+                                        width: inner,
+                                        paddingHorizontal: 5,
+                                    }}
+                                >
+                                    {text(caption, inner - 10)}
                                 </View>
                             ) : null}
                         </>
@@ -763,8 +768,13 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                                 onSave={onSave}
                             />
                             {caption ? (
-                                <View style={{ paddingHorizontal: 5 }}>
-                                    {text(caption)}
+                                <View
+                                    style={{
+                                        width: inner,
+                                        paddingHorizontal: 5,
+                                    }}
+                                >
+                                    {text(caption, inner - 10)}
                                 </View>
                             ) : null}
                         </>
@@ -830,8 +840,8 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                         palette={palette}
                     />
                     {caption ? (
-                        <View style={{ paddingHorizontal: 5 }}>
-                            {text(caption)}
+                        <View style={{ width: inner, paddingHorizontal: 5 }}>
+                            {text(caption, inner - 10)}
                         </View>
                     ) : null}
                 </>
@@ -1301,7 +1311,7 @@ export const OutboxBubble = memo(function OutboxBubble({
     const picture = outboxPicture(item, ctx);
     const text = picture ? picture.caption : outboxSnippet(item);
     const label = text || kindLabel(t, 'image');
-    const inner = Math.min(ctx.maxWidth - 6, 280);
+    const inner = Math.min(ctx.maxWidth - 6, 300);
     const Icon =
         p.type === 'media' && !picture
             ? p.media.kind === 'video'

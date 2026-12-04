@@ -101,6 +101,7 @@ export function CampaignAnalytics({
     const waiting = c && (c.status === 'scheduled' || c.status === 'draft');
     return (
         <ScrollBody
+            grouped
             testID="analytics-body"
             refreshing={q.isRefetching}
             onRefresh={() => void q.refetch()}

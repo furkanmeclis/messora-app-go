@@ -1,14 +1,14 @@
 import { Stack, useRouter } from 'expo-router';
 import { Library, Workflow } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCan } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import { OfflineBanner } from '@/ui/error-boundary';
-import { HeaderButton, StateView } from '@/ui/kit';
+import { HeaderButton, StateView, hasLargeTitle } from '@/ui/kit';
 
 import { AutomationDetail } from './automation-detail';
 import { AutomationList } from './automation-list';
@@ -41,7 +41,7 @@ export function AutomationsScreen({ initialId }: { initialId?: string }) {
             <Stack.Screen
                 options={{
                     title: t('automations.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    headerLargeTitle: hasLargeTitle(t('automations.title')),
                     headerRight: can('automations.manage')
                         ? () => (
                               <HeaderButton

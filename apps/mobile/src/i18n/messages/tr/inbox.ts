@@ -139,7 +139,7 @@ const inbox: Messages['inbox'] = {
         variables: 'Değerler',
         variable: '{name} değeri',
         header: 'Başlık {name}',
-        button: 'Düğme bağlantısı {index}',
+        button: '“{name}” düğmesinin bağlantısı',
         headerFile: 'Başlık dosyası',
         pickHeaderHint: 'Medya kütüphanesini açar',
         preview: 'Önizleme',

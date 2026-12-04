@@ -287,7 +287,7 @@ afterEach(() => jest.restoreAllMocks());
 test('settings show the account, the workspace row for the role and sign-out, never billing', async () => {
     await render(wrap(<SettingsHome />, 'tr'));
     await waitFor(() =>
-        expect(nativeTexts()).toContain('ayse@acme.com · Agent'),
+        expect(nativeTexts()).toContain('ayse@acme.com\nTemsilci'),
     );
     expect(screen.getByTestId('settings-workspace')).toBeTruthy();
     expect(nativeTexts()).toContain('Bu cihazda çıkış yap');

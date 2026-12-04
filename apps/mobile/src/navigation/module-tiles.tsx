@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Lock } from 'lucide-react-native';
+import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
@@ -18,9 +19,16 @@ export function ModuleTiles({ keys }: { keys: readonly ModuleKey[] }) {
     const router = useRouter();
     const { colors, spacing } = useTheme();
     const all = useModules();
+    // Three in a row on a phone, more where they fit; all the same width.
+    const [width, setWidth] = useState(0);
+    const columns = Math.max(3, Math.floor(width / 132));
+    const tile = width
+        ? Math.floor((width - spacing.sm * (columns - 1)) / columns)
+        : '31%';
     const mods = keys.flatMap((k) => all.filter((m) => m.key === k));
     return (
         <View
+            onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}
         >
             {mods.map((m) => {
@@ -37,10 +45,10 @@ export function ModuleTiles({ keys }: { keys: readonly ModuleKey[] }) {
                         }
                         onPress={() => router.navigate(`/${m.key}` as never)}
                         style={({ pressed }) => ({
-                            flexGrow: 1,
-                            flexBasis: 96,
+                            width: tile,
                             minHeight: 76,
-                            padding: spacing.sm,
+                            paddingVertical: spacing.sm,
+                            paddingHorizontal: 4,
                             gap: 6,
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -59,6 +67,8 @@ export function ModuleTiles({ keys }: { keys: readonly ModuleKey[] }) {
                         />
                         <Text
                             numberOfLines={2}
+                            adjustsFontSizeToFit
+                            minimumFontScale={0.8}
                             maxFontSizeMultiplier={1.4}
                             style={[
                                 systemType.footnote,

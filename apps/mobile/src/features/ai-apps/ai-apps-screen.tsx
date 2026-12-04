@@ -14,7 +14,7 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
@@ -35,6 +35,7 @@ import {
     SheetIcon,
     StateView,
     systemType,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import {
@@ -90,7 +91,7 @@ export function AiAppsScreen() {
         <Stack.Screen
             options={{
                 title: t('aiApps.title'),
-                headerLargeTitle: Platform.OS === 'ios',
+                headerLargeTitle: hasLargeTitle(t('aiApps.title')),
             }}
         />
     );
@@ -98,7 +99,9 @@ export function AiAppsScreen() {
         return (
             <>
                 {header}
-                <StateView kind="loading" />
+                <ScrollBody grouped>
+                    <StateView kind="loading" />
+                </ScrollBody>
             </>
         );
     if (!info.data)

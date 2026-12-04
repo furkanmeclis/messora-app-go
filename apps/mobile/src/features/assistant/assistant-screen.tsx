@@ -6,7 +6,7 @@ import {
     Trash2,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useLayout } from '@/design/layout';
@@ -30,6 +30,7 @@ import {
     useToast,
     type MenuItem,
     type SwipeAction,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import {
@@ -378,7 +379,7 @@ export function AssistantScreen({ initialId }: { initialId?: string }) {
             <Stack.Screen
                 options={{
                     title: t('assistant.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    headerLargeTitle: hasLargeTitle(t('assistant.title')),
                     headerRight: () => (
                         <HeaderButton
                             testID="assistant-new"

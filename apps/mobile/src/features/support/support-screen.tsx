@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { LifeBuoy, MessageSquareHeart, SquarePen } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
@@ -17,6 +17,7 @@ import {
     MAX_FONT_SCALE,
     NativeList,
     systemType,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import {
@@ -183,7 +184,8 @@ export function SupportScreen({ initialId }: { initialId?: string }) {
                 <Stack.Screen
                     options={{
                         title: t('support.title'),
-                        headerLargeTitle: Platform.OS === 'ios' && !split,
+                        headerLargeTitle:
+                            hasLargeTitle(t('support.title')) && !split,
                         headerRight: () => (
                             <View style={{ flexDirection: 'row', gap: 4 }}>
                                 <HeaderButton

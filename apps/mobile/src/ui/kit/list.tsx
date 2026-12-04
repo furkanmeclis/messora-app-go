@@ -21,6 +21,7 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
 import { CellSeparator } from './cell';
+import { BackdropProvider } from './page';
 import { GROUPED_BACKGROUND, useGroupedHeader } from './form';
 import { RevealProvider, useRevealRoot } from './reveal';
 import { StateView } from './states';
@@ -255,22 +256,28 @@ export function ScrollBody({
             }
             {...rest}
         >
-            {padded ? (
-                <View
-                    ref={innerRef}
-                    collapsable={false}
-                    style={{
-                        width: '100%',
-                        maxWidth: READABLE_WIDTH,
-                        alignSelf: 'center',
-                        gap: spacing.lg,
-                    }}
-                >
-                    <RevealProvider reveal={reveal}>{children}</RevealProvider>
-                </View>
-            ) : (
-                children
-            )}
+            <BackdropProvider
+                value={grouped && Platform.OS === 'ios' ? 'grouped' : 'plain'}
+            >
+                {padded ? (
+                    <View
+                        ref={innerRef}
+                        collapsable={false}
+                        style={{
+                            width: '100%',
+                            maxWidth: READABLE_WIDTH,
+                            alignSelf: 'center',
+                            gap: spacing.lg,
+                        }}
+                    >
+                        <RevealProvider reveal={reveal}>
+                            {children}
+                        </RevealProvider>
+                    </View>
+                ) : (
+                    children
+                )}
+            </BackdropProvider>
         </Scroll>
     );
 }

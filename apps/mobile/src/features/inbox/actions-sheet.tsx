@@ -283,7 +283,7 @@ export function ActionsSheet({
                         <SheetRow
                             key={u.id}
                             title={u.name}
-                            subtitle={u.role.name}
+                            subtitle={t(`team.roles.${u.role.key}`)}
                             leading={<Avatar name={u.name} size={36} />}
                             checked={c.assignee?.id === u.id}
                             onPress={() =>
