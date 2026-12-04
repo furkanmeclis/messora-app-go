@@ -111,7 +111,9 @@ export function SubscriptionsList({
             sortValue: (r) => Number(r.monthly_value),
             csv: (r) => r.monthly_value,
             cell: (r) => (
-                <span className="tabular-nums">{money(r.monthly_value)}</span>
+                <span className="tabular-nums">
+                    {money(r.monthly_value, 'USD')}
+                </span>
             ),
         },
         {
@@ -128,7 +130,12 @@ export function SubscriptionsList({
                             : 'tabular-nums'
                     }
                 >
-                    {money(r.open_amount)}
+                    {money(r.open_amount, 'USD')}
+                    {Number(r.open_amount_try) > 0 && (
+                        <span className="block text-xs text-muted-foreground">
+                            + {money(r.open_amount_try, 'TRY')}
+                        </span>
+                    )}
                 </span>
             ),
         },

@@ -17,7 +17,7 @@ const addCardRefund = `-- name: AddCardRefund :one
 UPDATE card_payments SET refunded_kurus = refunded_kurus + $1, updated_at = now()
 WHERE id = $2 AND tenant_id = app_tenant_id() AND status = 'paid'
   AND refunded_kurus + $1 <= coalesce(collected_kurus, amount_kurus)
-RETURNING id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at
+RETURNING id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency
 `
 
 type AddCardRefundParams struct {
@@ -50,6 +50,7 @@ func (q *Queries) AddCardRefund(ctx context.Context, arg AddCardRefundParams) (C
 		&i.FailedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
@@ -136,7 +137,7 @@ func (q *Queries) DropOtherContactQuotaPeriods(ctx context.Context, keep time.Ti
 }
 
 const getCardPaymentByOid = `-- name: GetCardPaymentByOid :one
-SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at FROM card_payments WHERE merchant_oid = $1
+SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency FROM card_payments WHERE merchant_oid = $1
 `
 
 // Any company's payment by its order number (platform: the callback).
@@ -165,12 +166,13 @@ func (q *Queries) GetCardPaymentByOid(ctx context.Context, merchantOid string) (
 		&i.FailedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
 
 const getCardPaymentForUpdate = `-- name: GetCardPaymentForUpdate :one
-SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at FROM card_payments WHERE id = $1 AND tenant_id = app_tenant_id() FOR UPDATE
+SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency FROM card_payments WHERE id = $1 AND tenant_id = app_tenant_id() FOR UPDATE
 `
 
 func (q *Queries) GetCardPaymentForUpdate(ctx context.Context, id uuid.UUID) (CardPayment, error) {
@@ -198,6 +200,7 @@ func (q *Queries) GetCardPaymentForUpdate(ctx context.Context, id uuid.UUID) (Ca
 		&i.FailedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
@@ -258,7 +261,7 @@ func (q *Queries) GetPaytrCallbackForUpdate(ctx context.Context, id uuid.UUID) (
 }
 
 const getPlatformCardPayment = `-- name: GetPlatformCardPayment :one
-SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at FROM card_payments WHERE id = $1
+SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency FROM card_payments WHERE id = $1
 `
 
 func (q *Queries) GetPlatformCardPayment(ctx context.Context, id uuid.UUID) (CardPayment, error) {
@@ -286,6 +289,7 @@ func (q *Queries) GetPlatformCardPayment(ctx context.Context, id uuid.UUID) (Car
 		&i.FailedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
@@ -331,9 +335,9 @@ func (q *Queries) HasContactQuotaPeriod(ctx context.Context, periodStart time.Ti
 const insertCardPayment = `-- name: InsertCardPayment :one
 
 
-INSERT INTO card_payments (proforma_id, merchant_oid, kind, amount_kurus, store_card, card_id, attempt, test_mode, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at
+INSERT INTO card_payments (proforma_id, merchant_oid, kind, amount_kurus, currency, store_card, card_id, attempt, test_mode, created_by)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+RETURNING id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency
 `
 
 type InsertCardPaymentParams struct {
@@ -341,6 +345,7 @@ type InsertCardPaymentParams struct {
 	MerchantOid string
 	Kind        string
 	AmountKurus int64
+	Currency    string
 	StoreCard   bool
 	CardID      *uuid.UUID
 	Attempt     int32
@@ -361,6 +366,7 @@ func (q *Queries) InsertCardPayment(ctx context.Context, arg InsertCardPaymentPa
 		arg.MerchantOid,
 		arg.Kind,
 		arg.AmountKurus,
+		arg.Currency,
 		arg.StoreCard,
 		arg.CardID,
 		arg.Attempt,
@@ -390,6 +396,7 @@ func (q *Queries) InsertCardPayment(ctx context.Context, arg InsertCardPaymentPa
 		&i.FailedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
@@ -596,7 +603,7 @@ func (q *Queries) KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesPara
 }
 
 const lastRecurringPayment = `-- name: LastRecurringPayment :one
-SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at FROM card_payments WHERE tenant_id = app_tenant_id() AND proforma_id = $1 AND kind = 'recurring'
+SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency FROM card_payments WHERE tenant_id = app_tenant_id() AND proforma_id = $1 AND kind = 'recurring'
 ORDER BY created_at DESC LIMIT 1
 `
 
@@ -626,12 +633,30 @@ func (q *Queries) LastRecurringPayment(ctx context.Context, proformaID uuid.UUID
 		&i.FailedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
 
+const latestAppliedRate = `-- name: LatestAppliedRate :one
+SELECT rate::text AS rate, created_at FROM fx_rates WHERE currency = $1 AND applied ORDER BY created_at DESC LIMIT 1
+`
+
+type LatestAppliedRateRow struct {
+	Rate      string
+	CreatedAt time.Time
+}
+
+// The reference rate: the newest one applied (TCMB's or set by hand).
+func (q *Queries) LatestAppliedRate(ctx context.Context, currency string) (LatestAppliedRateRow, error) {
+	row := q.db.QueryRow(ctx, latestAppliedRate, currency)
+	var i LatestAppliedRateRow
+	err := row.Scan(&i.Rate, &i.CreatedAt)
+	return i, err
+}
+
 const listCardPayments = `-- name: ListCardPayments :many
-SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at FROM card_payments WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC LIMIT $1
+SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency FROM card_payments WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC LIMIT $1
 `
 
 func (q *Queries) ListCardPayments(ctx context.Context, lim int32) ([]CardPayment, error) {
@@ -665,6 +690,7 @@ func (q *Queries) ListCardPayments(ctx context.Context, lim int32) ([]CardPaymen
 			&i.FailedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Currency,
 		); err != nil {
 			return nil, err
 		}
@@ -852,7 +878,7 @@ func (q *Queries) ListPaytrCallbacks(ctx context.Context, arg ListPaytrCallbacks
 }
 
 const listPlatformCardPayments = `-- name: ListPlatformCardPayments :many
-SELECT c.id, c.tenant_id, c.proforma_id, c.merchant_oid, c.kind, c.status, c.amount_kurus, c.collected_kurus, c.refunded_kurus, c.store_card, c.card_id, c.attempt, c.next_attempt_at, c.failed_reason_code, c.failed_reason, c.test_mode, c.created_by, c.paid_at, c.failed_at, c.created_at, c.updated_at, t.slug AS tenant_slug, t.name AS tenant_name, f.number AS proforma_number
+SELECT c.id, c.tenant_id, c.proforma_id, c.merchant_oid, c.kind, c.status, c.amount_kurus, c.collected_kurus, c.refunded_kurus, c.store_card, c.card_id, c.attempt, c.next_attempt_at, c.failed_reason_code, c.failed_reason, c.test_mode, c.created_by, c.paid_at, c.failed_at, c.created_at, c.updated_at, c.currency, t.slug AS tenant_slug, t.name AS tenant_name, f.number AS proforma_number
 FROM card_payments c JOIN tenants t ON t.id = c.tenant_id JOIN proformas f ON f.id = c.proforma_id
 WHERE ($1::text IS NULL OR c.status = $1::text)
   AND ($2::uuid IS NULL OR c.tenant_id = $2::uuid)
@@ -888,6 +914,7 @@ type ListPlatformCardPaymentsRow struct {
 	FailedAt         *time.Time
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
+	Currency         string
 	TenantSlug       string
 	TenantName       string
 	ProformaNumber   string
@@ -924,6 +951,7 @@ func (q *Queries) ListPlatformCardPayments(ctx context.Context, arg ListPlatform
 			&i.FailedAt,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.Currency,
 			&i.TenantSlug,
 			&i.TenantName,
 			&i.ProformaNumber,
@@ -984,7 +1012,7 @@ const markCardPaymentFailed = `-- name: MarkCardPaymentFailed :one
 UPDATE card_payments SET status = 'failed', failed_reason_code = $1, failed_reason = $2,
     next_attempt_at = $3, failed_at = now(), updated_at = now()
 WHERE id = $4 AND tenant_id = app_tenant_id() AND status = 'pending'
-RETURNING id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at
+RETURNING id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency
 `
 
 type MarkCardPaymentFailedParams struct {
@@ -1024,6 +1052,7 @@ func (q *Queries) MarkCardPaymentFailed(ctx context.Context, arg MarkCardPayment
 		&i.FailedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
@@ -1032,7 +1061,7 @@ const markCardPaymentPaid = `-- name: MarkCardPaymentPaid :one
 UPDATE card_payments SET status = 'paid', collected_kurus = $1, paid_at = now(), next_attempt_at = NULL,
     failed_reason_code = '', failed_reason = '', card_id = coalesce($2, card_id), updated_at = now()
 WHERE id = $3 AND tenant_id = app_tenant_id() AND status IN ('pending', 'failed')
-RETURNING id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at
+RETURNING id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency
 `
 
 type MarkCardPaymentPaidParams struct {
@@ -1066,6 +1095,7 @@ func (q *Queries) MarkCardPaymentPaid(ctx context.Context, arg MarkCardPaymentPa
 		&i.FailedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
@@ -1202,7 +1232,7 @@ func (q *Queries) SetPaytrCallbackOutcome(ctx context.Context, arg SetPaytrCallb
 }
 
 const setSubscriptionAutoRenew = `-- name: SetSubscriptionAutoRenew :one
-UPDATE subscriptions SET auto_renew = $1, updated_at = now() WHERE tenant_id = app_tenant_id() RETURNING tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc
+UPDATE subscriptions SET auto_renew = $1, updated_at = now() WHERE tenant_id = app_tenant_id() RETURNING tenant_id, code, billing_cycle, period_start, period_end, pending_plan_key, pending_cycle, custom_price_kurus, grace_ends_at, read_only_since, status_reason, account_credit_kurus, proforma_seq, created_at, updated_at, contact_tier, pending_contact_tier, auto_renew, paytr_utoken_enc, custom_price_cents, account_credit_cents
 `
 
 func (q *Queries) SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) (Subscription, error) {
@@ -1228,6 +1258,8 @@ func (q *Queries) SetSubscriptionAutoRenew(ctx context.Context, autoRenew bool) 
 		&i.PendingContactTier,
 		&i.AutoRenew,
 		&i.PaytrUtokenEnc,
+		&i.CustomPriceCents,
+		&i.AccountCreditCents,
 	)
 	return i, err
 }

@@ -43,9 +43,9 @@ test('formatBytes', () => {
 test('formatCredits and formatPrice', () => {
     assert.equal(formatCredits(12.3456), '12.346');
     assert.equal(formatCredits(2000), '2,000');
-    assert.equal(formatPrice(null, 'TRY'), null);
-    assert.equal(formatPrice('abc', 'TRY'), null);
-    assert.match(formatPrice('1290', 'TRY', 'tr') ?? '', /1\.290/);
+    assert.equal(formatPrice(null, 'USD'), null);
+    assert.equal(formatPrice('abc', 'USD'), null);
+    assert.match(formatPrice('1490', 'USD', 'tr') ?? '', /1\.490$/);
     assert.match(formatPrice('12.5', 'USD', 'en') ?? '', /12\.50/);
 });
 

@@ -27,9 +27,11 @@ import (
 
 // Order is an order the fake knows.
 type Order struct {
-	OrderID   string
-	Email     string
-	Kurus     int64
+	OrderID string
+	Email   string
+	Kurus   int64
+	// Currency is PayTR's name of the order's currency (TL, USD).
+	Currency  string
 	OKURL     string
 	FailURL   string
 	StoreCard bool
@@ -98,6 +100,16 @@ func (s *Server) Callbacks() int {
 	return s.callbacks
 }
 
+// currency is the currency of order id (TL for an unknown one).
+func (s *Server) currency(id string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if o, ok := s.orders[id]; ok {
+		return o.Currency
+	}
+	return "TL"
+}
+
 func randHex(n int) string {
 	b := make([]byte, n)
 	_, _ = rand.Read(b)
@@ -152,7 +164,7 @@ func (s *Server) getToken(w http.ResponseWriter, r *http.Request) {
 	}
 	tok := randHex(16)
 	s.orders[f("merchant_oid")] = &Order{OrderID: f("merchant_oid"), Email: f("email"), Kurus: k, OKURL: f("merchant_ok_url"),
-		FailURL: f("merchant_fail_url"), StoreCard: f("store_card") == "1", UToken: f("utoken"), Status: "pending", Basket: f("user_basket")}
+		FailURL: f("merchant_fail_url"), Currency: f("currency"), StoreCard: f("store_card") == "1", UToken: f("utoken"), Status: "pending", Basket: f("user_basket")}
 	s.tokens[tok] = f("merchant_oid")
 	reply(w, map[string]string{"status": "success", "token": tok})
 }
@@ -161,7 +173,7 @@ var pageTmpl = template.Must(template.New("page").Parse(`<!doctype html>
 <html lang="tr"><head><meta charset="utf-8"><title>PayTR test ödeme</title>
 <style>body{font-family:sans-serif;padding:24px}button{padding:10px 16px;margin-right:8px}</style></head>
 <body><h1>PayTR (test)</h1>
-<p>Sipariş <code>{{.OrderID}}</code> · Tutar <strong data-testid="fake-paytr-amount">{{.Amount}} TL</strong></p>
+<p>Sipariş <code>{{.OrderID}}</code> · Tutar <strong data-testid="fake-paytr-amount">{{.Amount}} {{.Currency}}</strong></p>
 <p>Test kartı: 4355 0843 5508 4358 · 12/30 · 000</p>
 <form method="post"><input type="hidden" name="result" value="success">
 <label><input type="checkbox" name="store" value="1"{{if .StoreCard}} checked{{end}}> Kartımı kaydet</label><br><br>
@@ -182,7 +194,7 @@ func (s *Server) page(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_ = pageTmpl.Execute(w, map[string]any{"OrderID": o.OrderID, "Amount": paytr.TL(o.Kurus), "StoreCard": o.StoreCard})
+	_ = pageTmpl.Execute(w, map[string]any{"OrderID": o.OrderID, "Amount": paytr.Decimal(o.Kurus), "Currency": o.Currency, "StoreCard": o.StoreCard})
 }
 
 // pay completes the page: the callback is sent (and must be answered OK)
@@ -255,7 +267,9 @@ func (s *Server) SendCallback(ctx context.Context, id, status string, kurus int6
 	f.Set("total_amount", total)
 	f.Set("payment_amount", total)
 	f.Set("payment_type", "card")
-	f.Set("currency", "TL")
+	if f.Get("currency") == "" {
+		f.Set("currency", s.currency(id))
+	}
 	f.Set("installment_count", "1")
 	f.Set("merchant_id", s.MerchantID)
 	f.Set("test_mode", "1")
@@ -292,7 +306,7 @@ func (s *Server) charge(w http.ResponseWriter, r *http.Request) {
 		fail(w, "paytr_token gecersiz")
 		return
 	}
-	k, ok := paytr.ParseTL(f("payment_amount"))
+	k, ok := paytr.ParseDecimal(f("payment_amount"))
 	if !ok {
 		fail(w, "payment_amount gecersiz")
 		return
@@ -308,7 +322,7 @@ func (s *Server) charge(w http.ResponseWriter, r *http.Request) {
 	if declined {
 		s.failCharges--
 	}
-	s.orders[f("merchant_oid")] = &Order{OrderID: f("merchant_oid"), Email: f("email"), Kurus: k, Status: "pending", Recurring: true, UToken: f("utoken")}
+	s.orders[f("merchant_oid")] = &Order{OrderID: f("merchant_oid"), Email: f("email"), Kurus: k, Currency: f("currency"), Status: "pending", Recurring: true, UToken: f("utoken")}
 	s.mu.Unlock()
 	status := "success"
 	if !found || declined {
@@ -364,7 +378,7 @@ func (s *Server) refund(w http.ResponseWriter, r *http.Request) {
 		fail(w, "paytr_token gecersiz")
 		return
 	}
-	k, ok := paytr.ParseTL(f("return_amount"))
+	k, ok := paytr.ParseDecimal(f("return_amount"))
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	o, found := s.orders[f("merchant_oid")]
@@ -393,10 +407,10 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request) {
 	if o.Status == "success" {
 		st = "success"
 	}
-	out := map[string]any{"status": st, "payment_amount": paytr.TL(o.Kurus), "payment_total": paytr.TL(o.Kurus), "currency": "TL",
+	out := map[string]any{"status": st, "payment_amount": paytr.Decimal(o.Kurus), "payment_total": paytr.Decimal(o.Kurus), "currency": o.Currency,
 		"returns": []map[string]string{}}
 	if o.Refunded > 0 {
-		out["returns"] = []map[string]string{{"return_amount": paytr.TL(o.Refunded), "reference_no": "R"}}
+		out["returns"] = []map[string]string{{"return_amount": paytr.Decimal(o.Refunded), "reference_no": "R"}}
 	}
 	reply(w, out)
 }

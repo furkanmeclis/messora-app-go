@@ -12,7 +12,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"log/slog"
 	"maps"
 	"slices"
@@ -142,31 +141,40 @@ func catalogue(limits, features []byte) entitlements.Plan {
 	return p
 }
 
-func price(n pgtype.Numeric) *api.Price {
-	if !n.Valid {
+// price renders cents as a list price.
+func price(cents *int64) *api.Price {
+	if cents == nil {
 		return nil
 	}
-	v, err := n.Value()
-	if err != nil || v == nil {
-		return nil
-	}
-	s := fmt.Sprint(v)
+	s := billing.FormatKurus(*cents)
 	return &s
+}
+
+// cents reads a list price of a request.
+func cents(field string, p *api.Price) (*int64, error) {
+	if p == nil {
+		return nil, nil
+	}
+	k, err := billing.ParseKurus(*p)
+	if err != nil || k < 0 {
+		return nil, apperr.Validation(field, "Enter a price in dollars, e.g. 29 or 29.50")
+	}
+	return &k, nil
 }
 
 func catalogToAPI(r db.Plan, current string) api.CatalogPlan {
 	p := catalogue(r.Limits, r.Features)
 	return api.CatalogPlan{Key: r.Key, NameTr: r.NameTr, NameEn: r.NameEn, DescriptionTr: r.DescriptionTr, DescriptionEn: r.DescriptionEn,
-		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: r.Currency, PriceMonthly: price(r.PriceMonthly),
-		PriceYearly: price(r.PriceYearly), CustomPricing: r.CustomPricing, Current: r.Key == current,
+		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: "USD", PriceMonthly: price(r.PriceMonthlyCents),
+		PriceYearly: price(r.PriceYearlyCents), CustomPricing: r.CustomPricing, Current: r.Key == current,
 		ContactTiers: billing.ContactTiersToAPI(billing.PlanTiers(r))}
 }
 
 func platformPlanToAPI(r db.ListPlansRow) api.PlatformPlan {
 	p := catalogue(r.Limits, r.Features)
 	return api.PlatformPlan{Key: r.Key, NameTr: r.NameTr, NameEn: r.NameEn, DescriptionTr: r.DescriptionTr, DescriptionEn: r.DescriptionEn,
-		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: r.Currency, PriceMonthly: price(r.PriceMonthly),
-		PriceYearly: price(r.PriceYearly), CustomPricing: r.CustomPricing, Active: r.Active, Public: r.Public, TenantCount: r.TenantCount,
+		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: "USD", PriceMonthly: price(r.PriceMonthlyCents),
+		PriceYearly: price(r.PriceYearlyCents), CustomPricing: r.CustomPricing, Active: r.Active, Public: r.Public, TenantCount: r.TenantCount,
 		CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, ContactTiers: billing.ContactTiersToAPI(billing.PlanTiers(db.Plan{ContactTiers: r.ContactTiers}))}
 }
 
@@ -175,7 +183,7 @@ func platformPlanToAPI(r db.ListPlansRow) api.PlatformPlan {
 func tiersJSON(in []api.ContactTierInput) ([]byte, error) {
 	tiers := make([]entitlements.ContactTier, len(in))
 	for i, t := range in {
-		tiers[i] = entitlements.ContactTier{Key: strings.TrimSpace(t.Key), MaxContacts: t.MaxContacts, MonthlyPrice: t.MonthlyPrice, YearlyPrice: t.YearlyPrice}
+		tiers[i] = entitlements.ContactTier{Key: strings.TrimSpace(t.Key), MaxContacts: t.MaxContacts, MonthlyUSD: t.MonthlyPrice, YearlyUSD: t.YearlyPrice}
 	}
 	if err := entitlements.ValidateContactTiers(tiers, billing.ValidPrice); err != nil {
 		return nil, apperr.Validation("contact_tiers", strings.TrimPrefix(err.Error(), entitlements.ErrTiers.Error()+": "))
@@ -532,10 +540,13 @@ func (s *Service) CreatePlan(ctx context.Context, in api.PlatformPlanInput) (api
 	}
 	p := db.CreatePlanParams{Key: in.Key, NameTr: strings.TrimSpace(in.NameTr), NameEn: strings.TrimSpace(in.NameEn),
 		DescriptionTr: deref(in.DescriptionTr), DescriptionEn: deref(in.DescriptionEn), SortOrder: derefInt(in.SortOrder), Limits: limits,
-		Features: features, Currency: "TRY", PriceMonthly: in.PriceMonthly, PriceYearly: in.PriceYearly, CustomPricing: derefBool(in.CustomPricing, false),
+		Features: features, CustomPricing: derefBool(in.CustomPricing, false),
 		Active: derefBool(in.Active, true), Public: derefBool(in.Public, true)}
-	if in.Currency != nil {
-		p.Currency = *in.Currency
+	if p.PriceMonthlyCents, err = cents("price_monthly", in.PriceMonthly); err != nil {
+		return api.PlatformPlan{}, err
+	}
+	if p.PriceYearlyCents, err = cents("price_yearly", in.PriceYearly); err != nil {
+		return api.PlatformPlan{}, err
 	}
 	err = s.platformTx(ctx, func(q *db.Queries) error {
 		if _, err := q.CreatePlan(pctx(ctx), p); err != nil {
@@ -590,13 +601,12 @@ func (s *Service) UpdatePlan(ctx context.Context, key string, in api.PlatformPla
 			return err
 		}
 		p := db.UpdatePlanParams{Key: key, NameTr: cur.NameTr, NameEn: cur.NameEn, DescriptionTr: cur.DescriptionTr, DescriptionEn: cur.DescriptionEn,
-			SortOrder: cur.SortOrder, Limits: limits, Features: features, Currency: cur.Currency, PriceMonthly: price(cur.PriceMonthly),
-			PriceYearly: price(cur.PriceYearly), CustomPricing: cur.CustomPricing, Active: cur.Active, Public: cur.Public}
+			SortOrder: cur.SortOrder, Limits: limits, Features: features, PriceMonthlyCents: cur.PriceMonthlyCents,
+			PriceYearlyCents: cur.PriceYearlyCents, CustomPricing: cur.CustomPricing, Active: cur.Active, Public: cur.Public}
 		setStr(&p.NameTr, in.NameTr)
 		setStr(&p.NameEn, in.NameEn)
 		setStr(&p.DescriptionTr, in.DescriptionTr)
 		setStr(&p.DescriptionEn, in.DescriptionEn)
-		setStr(&p.Currency, in.Currency)
 		if in.SortOrder != nil {
 			p.SortOrder = *in.SortOrder
 		}
@@ -611,10 +621,14 @@ func (s *Service) UpdatePlan(ctx context.Context, key string, in api.PlatformPla
 		}
 		// A price in the request (null clears it) replaces the stored one.
 		if in.PriceMonthly != nil {
-			p.PriceMonthly = in.PriceMonthly
+			if p.PriceMonthlyCents, err = cents("price_monthly", in.PriceMonthly); err != nil {
+				return err
+			}
 		}
 		if in.PriceYearly != nil {
-			p.PriceYearly = in.PriceYearly
+			if p.PriceYearlyCents, err = cents("price_yearly", in.PriceYearly); err != nil {
+				return err
+			}
 		}
 		if err := validNames(p.NameTr, p.NameEn); err != nil {
 			return err

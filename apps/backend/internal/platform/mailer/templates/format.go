@@ -361,6 +361,13 @@ func funcs(locale string) map[string]any {
 		},
 		"money": func(m Money) string { return formatMoney(m, tr) },
 		"num":   func(n int64) string { return group(n, tr) },
+		// quantity is an amount of money, or a count without one.
+		"quantity": func(n int64, m Money) string {
+			if m.Currency != "" {
+				return formatMoney(m, tr)
+			}
+			return group(n, tr)
+		},
 		"iban": func(s string) string {
 			s = strings.ToUpper(strings.ReplaceAll(s, " ", ""))
 			var b strings.Builder

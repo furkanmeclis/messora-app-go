@@ -76,7 +76,7 @@ const codes: Messages['codes'] = {
         nav: 'Codes',
         title: 'Codes de réduction et codes bonus',
         description:
-            'Réductions sur les périodes de forfait (hors TVA, sur une ligne distincte de la proforma et de la facture) et codes bonus qui ajoutent des crédits, du solde, des jours d’essai ou une fonctionnalité. Les codes ne sont pas sensibles à la casse.',
+            'Réductions sur les périodes de forfait (déduites du prix, sur une ligne distincte de la proforma et de la facture) et codes bonus qui ajoutent des crédits, du solde, des jours d’essai ou une fonctionnalité. Les codes ne sont pas sensibles à la casse.',
         tabs: {
             codes: 'Codes',
             batches: 'Lots',
@@ -133,7 +133,7 @@ const codes: Messages['codes'] = {
                 'Lettres, chiffres, - et _ (3 à 40). Enregistré en majuscules.',
             kind: 'Type',
             percent: 'Pourcentage',
-            amount: 'Montant (TL, hors TVA)',
+            amount: 'Montant (USD)',
             credits: 'Crédits IA',
             days: 'Jours',
             feature: 'Fonctionnalité',
@@ -150,7 +150,7 @@ const codes: Messages['codes'] = {
             maxHint: 'Vide : aucune limite.',
             perCompany: 'Par entreprise',
             firstPurchase: 'Premier achat uniquement',
-            minAmount: 'Prix minimum (TL, hors TVA)',
+            minAmount: 'Prix minimum du forfait (USD)',
             note: 'Note',
             active: 'Code actif',
             batchName: 'Nom du lot',

@@ -13,7 +13,7 @@ import (
 func p64(v int64) *int64  { return &v }
 func ps(v string) *string { return &v }
 
-func TestDiscountKurus(t *testing.T) {
+func TestDiscountCents(t *testing.T) {
 	cases := []struct {
 		name            string
 		net             int64
@@ -21,37 +21,37 @@ func TestDiscountKurus(t *testing.T) {
 		percentBP, amtK int64
 		want            int64
 	}{
-		{"20 % of 2,990 TL", 299000, PromoPercent, 2000, 0, 59800},
+		{"20 % of 2,990", 299000, PromoPercent, 2000, 0, 59800},
 		{"12.5 % rounds half up", 2999, PromoPercent, 1250, 0, 375}, // 374.875 → 375
-		{"12.5 % of an odd kuruş", 4, PromoPercent, 1250, 0, 0},     // never below the minimum
-		{"33.33 % of 100 TL", 10000, PromoPercent, 3333, 0, 3333},
-		{"half a kuruş rounds up", 101, PromoPercent, 5000, 0, 1}, // 50.5 → 51 but leaves ≥ 1 TL: 101-100 = 1
-		{"100 % leaves the minimum", 299000, PromoPercent, 10000, 0, 299000 - MinPayableKurus},
-		{"fixed 500 TL", 299000, PromoFixed, 0, 50000, 50000},
-		{"fixed above the price leaves the minimum", 29900, PromoFixed, 0, 50000, 29900 - MinPayableKurus},
-		{"a price at the minimum gets nothing", MinPayableKurus, PromoFixed, 0, 50000, 0},
+		{"12.5 % of an odd cent", 4, PromoPercent, 1250, 0, 0},      // never below the minimum
+		{"33.33 % of 100", 10000, PromoPercent, 3333, 0, 3333},
+		{"half a cent rounds up", 101, PromoPercent, 5000, 0, 1}, // 50.5 → 51 but leaves ≥ $1: 101-100 = 1
+		{"100 % leaves the minimum", 299000, PromoPercent, 10000, 0, 299000 - MinPayableCents},
+		{"fixed 500", 299000, PromoFixed, 0, 50000, 50000},
+		{"fixed above the price leaves the minimum", 29900, PromoFixed, 0, 50000, 29900 - MinPayableCents},
+		{"a price at the minimum gets nothing", MinPayableCents, PromoFixed, 0, 50000, 0},
 		{"a bonus kind is no discount", 299000, PromoAICredits, 0, 0, 0},
 	}
 	for _, c := range cases {
-		if got := DiscountKurus(c.net, c.kind, c.percentBP, c.amtK); got != c.want {
+		if got := DiscountCents(c.net, c.kind, c.percentBP, c.amtK); got != c.want {
 			t.Errorf("%s: got %d, want %d", c.name, got, c.want)
 		}
 	}
 }
 
-// The discount comes off the net before VAT: VAT is computed once on the
-// discounted net.
-func TestDiscountBeforeVAT(t *testing.T) {
-	net := int64(299000) // 2,990 TL
-	d := DiscountKurus(net, PromoPercent, 2000, 0)
-	tot := WithVAT(net-d, 2000)
+// The discount comes off the price before the tax: it is computed once on the
+// discounted price.
+func TestDiscountBeforeTax(t *testing.T) {
+	net := int64(299000) // 2,990
+	d := DiscountCents(net, PromoPercent, 2000, 0)
+	tot := Taxed(net-d, 2000, false)
 	if tot.Net != 239200 || tot.VAT != 47840 || tot.Total != 287040 {
 		t.Fatalf("totals %+v", tot)
 	}
-	// Not the same as taking 20 % off the gross price after VAT when it
-	// would round differently: 1 kuruş nets show the order matters.
-	d = DiscountKurus(10003, PromoPercent, 3333, 0) // 3,334.0 → 3334
-	if tot := WithVAT(10003-d, 1800); tot.Net != 6669 || tot.VAT != 1200 {
+	// Not the same as taking 20 % off the taxed price when it
+	// would round differently: 1 cent nets show the order matters.
+	d = DiscountCents(10003, PromoPercent, 3333, 0) // 3,334.0 → 3334
+	if tot := Taxed(10003-d, 1800, false); tot.Net != 6669 || tot.VAT != 1200 {
 		t.Fatalf("odd totals %+v (discount %d)", tot, d)
 	}
 }
@@ -117,7 +117,7 @@ func TestCodeStateAndCovers(t *testing.T) {
 		t.Error("an active code is an error")
 	}
 
-	d := db.PromoCode{Kind: PromoPercent, PercentBp: p64(1000), PlanKeys: []string{"growth"}, Cycles: []string{CycleYearly}, MinAmountKurus: p64(100000)}
+	d := db.PromoCode{Kind: PromoPercent, PercentBp: p64(1000), PlanKeys: []string{"growth"}, Cycles: []string{CycleYearly}, MinAmountCents: p64(100000)}
 	if !CodeCovers(d, "growth", CycleYearly) || CodeCovers(d, "starter", CycleYearly) || CodeCovers(d, "growth", CycleMonthly) {
 		t.Fatal("plan/cycle rules")
 	}

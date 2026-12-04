@@ -24,27 +24,27 @@ const crumbs = [{ name: u.nav.pricing, path: r(lang, 'pricing') }];
 const ph = P.phrases(plans, lang);
 const contactHref = (l: Lang) => r(l, 'contact');
 const description = T('Messora paketleri {0}. {1} Meta mesaj ücretleri ayrıdır ve göndermeden önce gösterilir.', 'Messora plans {0}. {1} Meta message fees are separate and shown before you send.', ph.from, ph.yearly);
-// {0} VAT rate, {1} VAT example, {2} yearly offer: filled from the plan data after translation.
+// {0} tax included or not, {1} price example, {2} yearly offer: filled from the plan data after translation.
 const faqs: Faq[] = (T([
-  { q: 'Fiyatlara KDV dahil mi?', a: 'Hayır. Tüm fiyatlar TL cinsindendir ve {0}. {1} Faturanız e-Fatura ya da e-Arşiv olarak kesilir.' },
+  { q: 'Fiyatlara vergi dahil mi?', a: '{0} {1} Oran, fatura bilgilerinizdeki ülkeye göre belirlenir; ödemeden önce proformada görürsünüz. Faturanız e-Fatura ya da e-Arşiv olarak kesilir.' },
   { q: 'Nasıl ödeme yapabilirim?', a: 'Şu an havale/EFT ile ödeme alıyoruz. Paketinizi seçtiğinizde IBAN bilgisini ve size özel ödeme referansını iletiyoruz; referansı açıklamaya yazmanız eşleştirmeyi hızlandırır. Kartla ödeme yakında PayTR altyapısıyla açılacak.' },
   { q: 'Taahhüt var mı?', a: 'Aylık paketlerde taahhüt yok; istediğiniz zaman iptal edebilirsiniz, iptal dönem sonunda geçerli olur. {2} Ayrıntılar [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund) sayfasında.' },
   { q: 'Meta’ya ayrıca ödeme yapacak mıyım?', a: 'Evet. Meta, iletilen şablon mesajları için kategori ve ülkeye göre ücret alır ve bu ücret paket fiyatına dahil değildir. Messora her kampanyadan önce tahmini Meta ücretini gösterir. Aşağıdaki “Meta ücretleri nasıl hesaplanır” bölümüne bakın.' },
   { q: 'Paket limitini aşarsam ne olur?', a: 'Kullanıcı, numara, AI ajanı ve aktif akış limitleri paketinize göre uygulanır; daha fazlası için üst pakete geçebilir ya da Kurumsal teklif isteyebilirsiniz. Kişi sayısı sınırsızdır, yalnızca adil kullanım koşulu geçerlidir.' },
   { q: 'AI kredisi nedir?', a: 'AI ajanlarının ve otomasyondaki AI adımlarının kullanımını ölçen birimdir. Standart modelde bir kredi yaklaşık bir AI yanıtına denk gelir. Plana dahil kredi her ay yenilenir. Kurumsal pakette kendi AI anahtarlarınızı kullanabilirsiniz.' }
 ], [
-  { q: 'Is VAT included?', a: 'No. All prices are in Turkish lira and {0}. {1} You receive an electronic invoice.' },
+  { q: 'Is tax included?', a: '{0} {1} The rate follows the country in your billing details; the proforma shows it before you pay. You receive an electronic invoice.' },
   { q: 'How can I pay?', a: 'For now we take bank transfers. When you choose a plan we send you the IBAN and your own payment reference; putting the reference in the description speeds up matching. Card payments are coming soon.' },
   { q: 'Is there a commitment?', a: 'Monthly plans have no commitment; cancel any time and it takes effect at the end of the period. {2} See the [Cancellation and Refund Terms](/en/legal/cancellation-refund).' },
   { q: 'Do I pay Meta separately?', a: 'Yes. Meta charges for delivered template messages by category and country, and this isn’t part of the plan price. Messora shows the estimated Meta fee before every campaign. See “How Meta fees are calculated” below.' },
   { q: 'What if I hit a plan limit?', a: 'Users, numbers, AI agents and active flows are limited by plan; move up a plan or ask for an Enterprise quote for more. Contacts are unlimited, subject to fair use.' },
   { q: 'What is an AI credit?', a: 'The unit that measures use of AI agents and AI steps in automations. On the standard model one credit is roughly one AI reply. Included credits renew every month. On Enterprise you can use your own AI keys.' }
-]) as Faq[]).map((f) => ({ q: f.q, a: fill(f.a, [ph.vat, ph.vatExample, ph.yearly]) }));
+]) as Faq[]).map((f) => ({ q: f.q, a: fill(f.a, [ph.tax, ph.taxExample, ph.yearly]) }));
 ---
 <Base lang={lang} title={m.title} description={description} path={r(lang, 'pricing')} alt={staticRoutes.pricing} crumbs={crumbs} jsonLd={[faqLd(faqs)]} plansLd="pricing">
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Sade paketler. Meta ücreti ayrı ve göndermeden önce ekranda.', 'Simple plans. Meta fees separate — and on screen before you send.')}
-    lead={T('Fiyatlar TL + KDV, aylık. {0} 14 gün ücretsiz deneyin, kart gerekmez.', 'Prices in TL + VAT per month. {0} Try it free for 14 days, no card needed.', ph.yearly)} />
+    lead={`${ph.lead} ${ph.yearly} ${T('14 gün ücretsiz deneyin, kart gerekmez.', 'Try it free for 14 days, no card needed.')}`} />
 
   <section class="sec-sm pr">
     <div class="wrap">
@@ -58,7 +58,7 @@ const faqs: Faq[] = (T([
         </div>
         <Fragment set:html={P.slot(`cards:${lang}`, P.pricingCards(plans, lang, contactHref(lang)))} />
       </fieldset>
-      <Fragment set:html={P.slot(`vat:${lang}`, P.vatNote(plans, lang))} />
+      <Fragment set:html={P.slot(`tax:${lang}`, P.taxNote(plans, lang))} />
     </div>
   </section>
 

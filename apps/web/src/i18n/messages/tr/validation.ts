@@ -349,8 +349,6 @@ export const validationMessages: Record<string, string> = {
     'The workspace is on this plan, contact tier and cycle already.':
         'Çalışma alanı zaten bu planda, kişi kademesinde ve ödeme döneminde.',
     'Enter the top-up amount.': 'Yüklenecek tutarı girin.',
-    'The minimum top-up is %s TL (VAT excluded).':
-        'En az {1} TL yüklenebilir (KDV hariç).',
     "A company's tax number (VKN) has 10 digits.":
         'Firmanın vergi numarası (VKN) 10 hanelidir.',
     'Enter the tax office.': 'Vergi dairesini girin.',
@@ -664,16 +662,7 @@ export const validationMessages: Record<string, string> = {
         'Bir IP adresi ya da CIDR aralığı girin, örneğin 193.192.0.0/24.',
     'Turning card payments on needs the merchant id, key and salt.':
         'Kartla ödemeyi açmak için mağaza numarası, anahtar ve tuz gerekir.',
-    'At most %s TL can be refunded.': 'En çok {1} TL iade edilebilir.',
     'The end must be after the start.': 'Bitiş başlangıçtan sonra olmalı.',
-    'Enter the amount (TL, VAT excluded).': 'Tutarı girin (TL, KDV hariç).',
-    'Enter a TL amount above zero (VAT excluded).':
-        'Sıfırdan büyük bir TL tutarı girin (KDV hariç).',
-    'Enter a TL amount above zero, or leave it empty.':
-        'Sıfırdan büyük bir TL tutarı girin ya da boş bırakın.',
-    'Enter a TL amount (VAT excluded).': 'Bir TL tutarı girin (KDV hariç).',
-    'Enter a TL amount other than zero.':
-        'Sıfırdan farklı bir TL tutarı girin.',
     'Enter the amount (negative to take away).':
         'Tutarı girin (düşmek için eksi yazın).',
     'Enter the percentage.': 'Yüzdeyi girin.',
@@ -782,4 +771,34 @@ export const validationMessages: Record<string, string> = {
         'Yalnızca aynı firmanın talepleri birleştirilebilir',
     'This ticket has no company': 'Bu talebin bir firması yok',
     'The test e-mail could not be sent: ': 'Test e-postası gönderilemedi: ',
+    'Choose USD or TRY.': 'USD ya da TRY seçin.',
+    'Choose a country.': 'Bir ülke seçin.',
+    'A tax number has 4 to 20 letters and digits; leave it empty when you have none.':
+        'Vergi numarası 4–20 harf ve rakamdan oluşur; yoksa boş bırakın.',
+    'This is not a VAT number of the chosen country; leave it empty when you have none.':
+        'Bu, seçilen ülkenin KDV numarası biçiminde değil; numaranız yoksa boş bırakın.',
+    'At most %s can be refunded.': 'En çok {1} iade edilebilir.',
+    'The minimum top-up is %s.': 'En az {1} yüklenebilir.',
+    'Enter a dollar amount.': 'Dolar olarak bir tutar girin.',
+    'Enter a dollar amount above zero.':
+        'Sıfırdan büyük bir dolar tutarı girin.',
+    'Enter a dollar amount above zero, or leave it empty.':
+        'Sıfırdan büyük bir dolar tutarı girin ya da boş bırakın.',
+    'Enter an amount other than zero.': 'Sıfırdan farklı bir tutar girin.',
+    'Enter the amount in dollars.': 'Tutarı dolar olarak girin.',
+    'Enter a price in dollars, e.g. 29 or 29.50':
+        'Dolar olarak bir fiyat girin, örneğin 29 ya da 29.50',
+    'Every top-up amount is a dollar amount at least the minimum top-up.':
+        'Her yükleme tutarı, en düşük yüklemeden az olmayan bir dolar tutarı olmalı.',
+    'Enter a percentage between 0 and 100, e.g. 20.':
+        '0 ile 100 arasında bir yüzde girin, örneğin 20.',
+    'Name the tax as it is printed on documents, e.g. KDV or VAT.':
+        'Verginin belgelerde yazacak adını girin, örneğin KDV ya da VAT.',
+    'The last day is before the first one.': 'Son gün ilk günden önce.',
+    'Enter the lira per dollar, e.g. 42.38.':
+        '1 doların kaç TL olduğunu girin, örneğin 42.38.',
+    'Enter the lira per dollar of a dollar invoice, e.g. 42.38.':
+        'Dolar faturası için 1 doların kaç TL olduğunu girin, örneğin 42.38.',
+    'The credit is less than a cent at this rate.':
+        'Alacak bu kurdan bir sentin altında kalıyor.',
 };

@@ -352,8 +352,6 @@ const apiTexts: ApiTexts = {
         'The workspace is on this plan, contact tier and cycle already.':
             'El espacio de trabajo ya tiene este plan, nivel de contactos y ciclo.',
         'Enter the top-up amount.': 'Introduzca el importe de la recarga.',
-        'The minimum top-up is %s TL (VAT excluded).':
-            'La recarga mínima es de {1} TL (IVA no incluido).',
         "A company's tax number (VKN) has 10 digits.":
             'El número de identificación fiscal de una empresa (VKN) tiene 10 dígitos.',
         'Enter the tax office.': 'Introduzca la oficina tributaria.',
@@ -663,20 +661,8 @@ const apiTexts: ApiTexts = {
             'Introduzca una dirección IP o un rango CIDR, p. ej., 193.192.0.0/24.',
         'Turning card payments on needs the merchant id, key and salt.':
             'Para activar los pagos con tarjeta se necesitan el ID de comerciante, la clave y el salt.',
-        'At most %s TL can be refunded.':
-            'Se pueden reembolsar como máximo {1} TL.',
         'The end must be after the start.':
             'El fin debe ser posterior al inicio.',
-        'Enter the amount (TL, VAT excluded).':
-            'Introduzca el importe (TL, IVA no incluido).',
-        'Enter a TL amount above zero (VAT excluded).':
-            'Introduzca un importe en TL superior a cero (IVA no incluido).',
-        'Enter a TL amount above zero, or leave it empty.':
-            'Introduzca un importe en TL superior a cero o déjelo vacío.',
-        'Enter a TL amount (VAT excluded).':
-            'Introduzca un importe en TL (IVA no incluido).',
-        'Enter a TL amount other than zero.':
-            'Introduzca un importe en TL distinto de cero.',
         'Enter the amount (negative to take away).':
             'Introduzca el importe (negativo para restar).',
         'Enter the percentage.': 'Introduzca el porcentaje.',
@@ -796,6 +782,38 @@ const apiTexts: ApiTexts = {
         'This ticket has no company': 'Esta solicitud no tiene empresa.',
         'The test e-mail could not be sent: ':
             'No se ha podido enviar el correo electrónico de prueba: ',
+        'Choose USD or TRY.': 'Elija USD o TRY.',
+        'Choose a country.': 'Elija un país.',
+        'A tax number has 4 to 20 letters and digits; leave it empty when you have none.':
+            'Un número fiscal tiene de 4 a 20 letras y cifras; deje el campo vacío si no tiene.',
+        'This is not a VAT number of the chosen country; leave it empty when you have none.':
+            'No es un número de IVA del país elegido; deje el campo vacío si no tiene.',
+        'At most %s can be refunded.': 'Se pueden reembolsar como máximo {1}.',
+        'The minimum top-up is %s.': 'La recarga mínima es de {1}.',
+        'Enter a dollar amount.': 'Introduzca un importe en dólares.',
+        'Enter a dollar amount above zero.':
+            'Introduzca un importe en dólares superior a cero.',
+        'Enter a dollar amount above zero, or leave it empty.':
+            'Introduzca un importe en dólares superior a cero o deje el campo vacío.',
+        'Enter an amount other than zero.':
+            'Introduzca un importe distinto de cero.',
+        'Enter the amount in dollars.': 'Introduzca el importe en dólares.',
+        'Enter a price in dollars, e.g. 29 or 29.50':
+            'Introduzca un precio en dólares, p. ej. 29 o 29.50',
+        'Every top-up amount is a dollar amount at least the minimum top-up.':
+            'Cada importe de recarga es en dólares y no inferior a la recarga mínima.',
+        'Enter a percentage between 0 and 100, e.g. 20.':
+            'Introduzca un porcentaje entre 0 y 100, p. ej. 20.',
+        'Name the tax as it is printed on documents, e.g. KDV or VAT.':
+            'Indique el nombre del impuesto tal como aparece en los documentos, p. ej. IVA.',
+        'The last day is before the first one.':
+            'El último día es anterior al primero.',
+        'Enter the lira per dollar, e.g. 42.38.':
+            'Introduzca el tipo en liras por dólar, p. ej. 42.38.',
+        'Enter the lira per dollar of a dollar invoice, e.g. 42.38.':
+            'Para una factura en dólares, introduzca el tipo en liras por dólar, p. ej. 42.38.',
+        'The credit is less than a cent at this rate.':
+            'A este tipo, el saldo es inferior a un centavo.',
     },
     stored: {
         'The access token has expired. Replace the access token under Channels (a System User token never expires).':
@@ -1202,6 +1220,13 @@ const apiTexts: ApiTexts = {
         'webhook.redeliver': 'Entrega del webhook reenviada',
         'webhook.rotate_secret': 'Secreto del webhook renovado',
         'webhook.update': 'Webhook modificado',
+        'billing.admin_convert_account_credit':
+            'Messora convirtió el saldo en liras a dólares',
+        'platform.tax_rate_create': 'Tipo impositivo añadido',
+        'platform.tax_rate_delete': 'Tipo impositivo eliminado',
+        'platform.tax_rate_update': 'Tipo impositivo modificado',
+        'tenant.billing_convert_account_credit':
+            'Saldo en liras de una empresa convertido',
     },
     schema: {
         'minimum string length is 1': 'Este campo es obligatorio.',

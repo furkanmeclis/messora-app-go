@@ -23,9 +23,9 @@ RETURNING *;
 UPDATE subscriptions SET
     billing_cycle = @billing_cycle, period_start = sqlc.narg(period_start), period_end = sqlc.narg(period_end),
     pending_plan_key = sqlc.narg(pending_plan_key), pending_cycle = sqlc.narg(pending_cycle),
-    custom_price_kurus = sqlc.narg(custom_price_kurus), grace_ends_at = sqlc.narg(grace_ends_at),
+    custom_price_kurus = sqlc.narg(custom_price_kurus), custom_price_cents = sqlc.narg(custom_price_cents), grace_ends_at = sqlc.narg(grace_ends_at),
     read_only_since = sqlc.narg(read_only_since), status_reason = @status_reason,
-    account_credit_kurus = @account_credit_kurus, contact_tier = sqlc.narg(contact_tier),
+    account_credit_kurus = @account_credit_kurus, account_credit_cents = @account_credit_cents, contact_tier = sqlc.narg(contact_tier),
     pending_contact_tier = sqlc.narg(pending_contact_tier), auto_renew = @auto_renew, updated_at = now()
 WHERE tenant_id = app_tenant_id()
 RETURNING *;
@@ -50,7 +50,7 @@ RETURNING *;
 -- The tenant registry row with its plan (readable without a tenant).
 SELECT t.id, t.slug, t.name, t.status, t.subscription_status, t.trial_ends_at, t.plan_key,
        coalesce(p.name_tr, '')::text AS plan_name_tr, coalesce(p.name_en, '')::text AS plan_name_en,
-       coalesce(p.price_monthly::text, '')::text AS plan_price_monthly, coalesce(p.price_yearly::text, '')::text AS plan_price_yearly,
+       p.price_monthly_cents AS plan_price_monthly, p.price_yearly_cents AS plan_price_yearly,
        coalesce(p.custom_pricing, false)::boolean AS plan_custom_pricing
 FROM tenants t LEFT JOIN plans p ON p.key = t.plan_key
 WHERE t.id = @id;
@@ -60,11 +60,14 @@ WHERE t.id = @id;
 -- status.
 SELECT t.id, t.slug, t.name, t.status, t.subscription_status, t.trial_ends_at, t.plan_key,
        coalesce(p.name_tr, '')::text AS plan_name_tr, coalesce(p.name_en, '')::text AS plan_name_en,
-       coalesce(p.price_monthly::text, '')::text AS plan_price_monthly, coalesce(p.price_yearly::text, '')::text AS plan_price_yearly,
+       p.price_monthly_cents AS plan_price_monthly, p.price_yearly_cents AS plan_price_yearly,
        s.billing_cycle, s.period_start, s.period_end, s.grace_ends_at, s.read_only_since, s.status_reason,
-       s.custom_price_kurus, s.account_credit_kurus, s.pending_plan_key, s.pending_cycle,
+       coalesce((SELECT b.country FROM billing_profiles b WHERE b.tenant_id = t.id), '')::text AS buyer_country,
+       s.custom_price_cents, s.account_credit_cents, s.account_credit_kurus, s.pending_plan_key, s.pending_cycle,
        (SELECT coalesce(sum(f.total_kurus - f.paid_kurus), 0) FROM proformas f
-        WHERE f.tenant_id = t.id AND f.status IN ('open', 'partially_paid'))::bigint AS open_kurus
+        WHERE f.tenant_id = t.id AND f.currency = 'USD' AND f.status IN ('open', 'partially_paid'))::bigint AS open_cents,
+       (SELECT coalesce(sum(f.total_kurus - f.paid_kurus), 0) FROM proformas f
+        WHERE f.tenant_id = t.id AND f.currency = 'TRY' AND f.status IN ('open', 'partially_paid'))::bigint AS open_kurus
 FROM tenants t
 LEFT JOIN subscriptions s ON s.tenant_id = t.id
 LEFT JOIN plans p ON p.key = t.plan_key
@@ -96,11 +99,13 @@ SELECT nextval('proforma_number_seq')::bigint;
 -- name: InsertProforma :one
 INSERT INTO proformas (number, reference, kind, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
                        plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus,
-                       buyer, seller, due_at, created_by, contact_tier, discount_kurus, promo_redemption_id)
+                       buyer, seller, due_at, created_by, contact_tier, discount_kurus, promo_redemption_id,
+                       currency, tax_name, tax_country, prices_include_tax)
 VALUES (@number, @reference, @kind, @renewal, @lines, @net_kurus, @vat_rate_bp, @vat_kurus, @total_kurus,
         sqlc.narg(plan_key), sqlc.narg(billing_cycle), sqlc.narg(period_start), sqlc.narg(period_end),
         sqlc.narg(ai_credits), sqlc.narg(pack_key), sqlc.narg(message_amount_kurus),
-        @buyer, @seller, @due_at, sqlc.narg(created_by), sqlc.narg(contact_tier), @discount_kurus, sqlc.narg(promo_redemption_id))
+        @buyer, @seller, @due_at, sqlc.narg(created_by), sqlc.narg(contact_tier), @discount_kurus, sqlc.narg(promo_redemption_id),
+        @currency, @tax_name, @tax_country, @prices_include_tax)
 RETURNING *;
 
 -- name: GetProforma :one
@@ -135,16 +140,17 @@ LIMIT @lim;
 
 -- name: OpenProformasByAmount :many
 -- Open proformas of every company still owing exactly amount (matching a
--- transfer without a reference).
+-- transfer without a reference) in its currency.
 SELECT * FROM proformas
-WHERE status IN ('open', 'partially_paid') AND total_kurus - paid_kurus = @amount
+WHERE status IN ('open', 'partially_paid') AND currency = @currency AND total_kurus - paid_kurus = @amount
 ORDER BY due_at
 LIMIT 10;
 
 -- name: LockOpenProformas :many
--- The company's open proformas in the order money is applied to them.
+-- The company's open proformas of one currency in the order money is
+-- applied to them.
 SELECT * FROM proformas
-WHERE tenant_id = app_tenant_id() AND status IN ('open', 'partially_paid')
+WHERE tenant_id = app_tenant_id() AND currency = @currency AND status IN ('open', 'partially_paid')
 ORDER BY due_at, created_at
 FOR UPDATE;
 
@@ -177,32 +183,34 @@ SELECT * FROM proformas WHERE tenant_id = app_tenant_id() AND kind = 'upgrade' A
 -- ── Payments and account credit ─────────────────────────────────────────────
 
 -- name: InsertBillingPayment :one
-INSERT INTO billing_payments (proforma_id, source, transfer_id, amount_kurus, received_on, created_by, card_payment_id)
-VALUES (@proforma_id, @source, sqlc.narg(transfer_id), @amount_kurus, @received_on, sqlc.narg(created_by), sqlc.narg(card_payment_id))
+INSERT INTO billing_payments (proforma_id, source, transfer_id, amount_kurus, currency, received_on, created_by, card_payment_id)
+VALUES (@proforma_id, @source, sqlc.narg(transfer_id), @amount_kurus, @currency, @received_on, sqlc.narg(created_by), sqlc.narg(card_payment_id))
 RETURNING *;
 
 -- name: ListBillingPayments :many
 SELECT * FROM billing_payments WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC LIMIT @lim;
 
 -- name: InsertAccountEntry :one
-INSERT INTO billing_account_entries (amount_kurus, balance_after, reason, transfer_id, proforma_id, note, created_by)
-VALUES (@amount_kurus, @balance_after, @reason, sqlc.narg(transfer_id), sqlc.narg(proforma_id), @note, sqlc.narg(created_by))
+INSERT INTO billing_account_entries (amount_kurus, currency, balance_after, reason, transfer_id, proforma_id, note, created_by)
+VALUES (@amount_kurus, @currency, @balance_after, @reason, sqlc.narg(transfer_id), sqlc.narg(proforma_id), @note, sqlc.narg(created_by))
 RETURNING *;
 
 -- name: ListAccountEntries :many
 SELECT * FROM billing_account_entries WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC LIMIT @lim;
 
 -- name: CollectedBetween :one
--- Money received by transfer across companies in [from, to) (platform).
+-- Money received by transfer across companies in [from, to) in one currency
+-- (platform).
 SELECT coalesce(sum(amount_kurus), 0)::bigint FROM bank_transfers
-WHERE status = 'matched' AND received_on >= @from_day AND received_on < @to_day;
+WHERE status = 'matched' AND currency = @currency AND received_on >= @from_day AND received_on < @to_day;
 
 -- ── Invoices ────────────────────────────────────────────────────────────────
 
 -- name: InsertInvoice :one
-INSERT INTO invoices (proforma_id, issuer, status, official_number, issued_on, net_kurus, vat_kurus, total_kurus, buyer, seller, discount_kurus)
+INSERT INTO invoices (proforma_id, issuer, status, official_number, issued_on, net_kurus, vat_kurus, total_kurus, buyer, seller, discount_kurus,
+                      currency, tax_name, tax_country, tax_rate_bp, prices_include_tax)
 VALUES (@proforma_id, @issuer, @status, sqlc.narg(official_number), sqlc.narg(issued_on), @net_kurus, @vat_kurus, @total_kurus, @buyer, @seller,
-        @discount_kurus)
+        @discount_kurus, @currency, @tax_name, @tax_country, @tax_rate_bp, @prices_include_tax)
 ON CONFLICT (tenant_id, proforma_id) DO NOTHING
 RETURNING *;
 
@@ -234,7 +242,8 @@ LIMIT @lim;
 
 -- name: SetInvoiceOfficial :one
 UPDATE invoices SET status = 'issued', official_number = @official_number, issued_on = @issued_on,
-    issued_by = sqlc.narg(issued_by), updated_at = now()
+    issued_by = sqlc.narg(issued_by), try_rate = (sqlc.narg(try_rate)::text)::numeric(14, 6), try_rate_on = sqlc.narg(try_rate_on),
+    try_total_kurus = sqlc.narg(try_total_kurus), updated_at = now()
 WHERE id = @id AND tenant_id = app_tenant_id()
 RETURNING *;
 
@@ -253,9 +262,9 @@ SELECT count(*) FROM billing_events WHERE kind = @kind;
 -- ── Transfers (platform) ────────────────────────────────────────────────────
 
 -- name: InsertBankTransfer :one
-INSERT INTO bank_transfers (amount_kurus, received_on, sender_name, sender_iban, description, reference, source, fingerprint,
+INSERT INTO bank_transfers (amount_kurus, currency, received_on, sender_name, sender_iban, description, reference, source, fingerprint,
                             suggested_proforma_id, suggestion, note, created_by)
-VALUES (@amount_kurus, @received_on, @sender_name, sqlc.narg(sender_iban), @description, sqlc.narg(reference), @source,
+VALUES (@amount_kurus, @currency, @received_on, @sender_name, sqlc.narg(sender_iban), @description, sqlc.narg(reference), @source,
         sqlc.narg(fingerprint), sqlc.narg(suggested_proforma_id), sqlc.narg(suggestion), @note, sqlc.narg(created_by))
 ON CONFLICT (fingerprint) DO NOTHING
 RETURNING *;
@@ -305,14 +314,18 @@ SELECT * FROM message_wallets WHERE tenant_id = app_tenant_id();
 
 -- name: AddMessageWalletBalance :one
 -- Concurrent debits and top-ups queue on the wallet row: no update is lost.
-UPDATE message_wallets SET balance_micros = balance_micros + @amount, updated_at = now()
+UPDATE message_wallets SET balance_usd_micros = balance_usd_micros + @amount, updated_at = now()
 WHERE tenant_id = app_tenant_id()
 RETURNING *;
 
+-- name: ConvertMessageWallet :exec
+-- Converts the wallet's lira that is not converted yet (migration 00097).
+SELECT message_wallet_convert((@rate::text)::numeric);
+
 -- name: InsertMessageCharge :one
 -- A message's charge, once (a repeated pricing webhook inserts nothing).
-INSERT INTO message_wallet_entries (kind, amount_micros, balance_after, message_id, category, meta_usd_micros, fx_rate)
-VALUES ('charge', @amount_micros, 0, @message_id, @category, @meta_usd_micros, (@fx_rate::text)::numeric(14, 6))
+INSERT INTO message_wallet_entries (kind, amount_micros, balance_after, currency, message_id, category, meta_usd_micros)
+VALUES ('charge', @amount_micros, 0, 'USD', @message_id, @category, @meta_usd_micros)
 ON CONFLICT (tenant_id, message_id) WHERE kind = 'charge' DO NOTHING
 RETURNING id;
 
@@ -320,8 +333,8 @@ RETURNING id;
 UPDATE message_wallet_entries SET balance_after = @balance_after WHERE id = @id;
 
 -- name: InsertMessageWalletEntry :one
-INSERT INTO message_wallet_entries (kind, amount_micros, balance_after, proforma_id, note, created_by)
-VALUES (@kind, @amount_micros, @balance_after, sqlc.narg(proforma_id), @note, sqlc.narg(created_by))
+INSERT INTO message_wallet_entries (kind, amount_micros, balance_after, currency, original_try_micros, fx_rate, proforma_id, note, created_by)
+VALUES (@kind, @amount_micros, @balance_after, 'USD', sqlc.narg(original_try_micros), (sqlc.narg(fx_rate)::text)::numeric(14, 6), sqlc.narg(proforma_id), @note, sqlc.narg(created_by))
 RETURNING *;
 
 -- name: ListMessageWalletEntries :many
@@ -338,3 +351,26 @@ SELECT a.connection_method FROM phone_numbers p JOIN whatsapp_accounts a ON a.id
 
 -- name: UsesTechProvider :one
 SELECT EXISTS (SELECT 1 FROM whatsapp_accounts WHERE connection_method = 'tech_provider' AND status <> 'disabled');
+
+-- ── Taxes ───────────────────────────────────────────────────────────────────
+
+-- name: ListTaxRates :many
+SELECT * FROM tax_rates ORDER BY country NULLS LAST, valid_from DESC NULLS LAST, created_at;
+
+-- name: LockTaxRates :exec
+-- Serializes changes of the rates (their overlaps are checked in Go).
+SELECT pg_advisory_xact_lock(hashtext('tax_rates'));
+
+-- name: InsertTaxRate :one
+INSERT INTO tax_rates (country, name, rate_bp, valid_from, valid_to, is_default, created_by)
+VALUES (sqlc.narg(country), @name, @rate_bp, sqlc.narg(valid_from), sqlc.narg(valid_to), @is_default, sqlc.narg(created_by))
+RETURNING *;
+
+-- name: UpdateTaxRate :one
+UPDATE tax_rates SET country = sqlc.narg(country), name = @name, rate_bp = @rate_bp, valid_from = sqlc.narg(valid_from),
+    valid_to = sqlc.narg(valid_to), is_default = @is_default, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: DeleteTaxRate :one
+DELETE FROM tax_rates WHERE id = @id RETURNING *;

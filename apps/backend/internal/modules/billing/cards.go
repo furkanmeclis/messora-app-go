@@ -382,7 +382,7 @@ func (s *Service) buyer(ctx context.Context, q *db.Queries, actor *principal.Pri
 func basketOf(f db.Proforma) []paytr.Item {
 	var lines []line
 	_ = json.Unmarshal(f.Lines, &lines)
-	// One line with what is owed (VAT included): PayTR checks that the
+	// One line with what is owed (tax included): PayTR checks that the
 	// basket adds up to the amount.
 	name := "Messora " + f.Number
 	if len(lines) > 0 {
@@ -431,12 +431,12 @@ func (s *Service) Checkout(ctx context.Context, actor *principal.Principal, id u
 		}
 		b = s.buyer(ctx, q, actor)
 		cp, err = q.InsertCardPayment(ctx, db.InsertCardPaymentParams{ProformaID: f.ID, MerchantOid: newOrderID("C", f.Reference), Kind: "checkout",
-			AmountKurus: f.TotalKurus - f.PaidKurus, StoreCard: storeCard, Attempt: 1, TestMode: cfg.TestMode, CreatedBy: actorID(actor)})
+			AmountKurus: f.TotalKurus - f.PaidKurus, Currency: f.Currency, StoreCard: storeCard, Attempt: 1, TestMode: cfg.TestMode, CreatedBy: actorID(actor)})
 		if err != nil {
 			return err
 		}
 		return audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.card_checkout", EntityType: "card_payment", EntityID: &cp.ID,
-			Changes: map[string]any{"proforma": f.Number, "amount": FormatKurus(cp.AmountKurus), "store_card": storeCard, "merchant_oid": cp.MerchantOid}})
+			Changes: map[string]any{"proforma": f.Number, "amount": FormatKurus(cp.AmountKurus), "currency": cp.Currency, "store_card": storeCard, "merchant_oid": cp.MerchantOid}})
 	})
 	if err != nil {
 		return api.CardCheckout{}, err
@@ -445,7 +445,7 @@ func (s *Service) Checkout(ctx context.Context, actor *principal.Principal, id u
 		lang = "tr"
 	}
 	c := s.client(cfg)
-	token, err := c.IFrameToken(ctx, paytr.Checkout{OrderID: cp.MerchantOid, Email: b.email, UserIP: userIP(ctx), Kurus: cp.AmountKurus,
+	token, err := c.IFrameToken(ctx, paytr.Checkout{OrderID: cp.MerchantOid, Email: b.email, UserIP: userIP(ctx), Kurus: cp.AmountKurus, Currency: cp.Currency,
 		Basket: basketOf(f), UserName: b.name, Address: b.address, Phone: b.phone, Lang: lang, StoreCard: storeCard, UToken: utoken,
 		OKURL: s.returnURL(ctx, tid, ReturnSuccess, cp.MerchantOid), FailURL: s.returnURL(ctx, tid, ReturnFailed, cp.MerchantOid),
 		TimeoutMinutes: 30})
@@ -457,7 +457,8 @@ func (s *Service) Checkout(ctx context.Context, actor *principal.Principal, id u
 		})
 		return api.CardCheckout{}, apperr.Unavailable("CARD_CHECKOUT_FAILED", "PayTR did not open the payment page; try again or pay by bank transfer.")
 	}
-	return api.CardCheckout{MerchantOid: cp.MerchantOid, IframeUrl: c.IFrameURL(token), Amount: FormatKurus(cp.AmountKurus), TestMode: cfg.TestMode}, nil
+	return api.CardCheckout{MerchantOid: cp.MerchantOid, IframeUrl: c.IFrameURL(token), Amount: FormatKurus(cp.AmountKurus),
+		Currency: api.BillingCurrency(cp.Currency), TestMode: cfg.TestMode}, nil
 }
 
 // ── The callback ───────────────────────────────────────────────────────────
@@ -599,7 +600,7 @@ func (s *Service) applyCallback(ctx context.Context, cb paytr.Callback, tok call
 	out := processed{TenantID: &cp.TenantID, Payment: &cp.ID}
 	var outcome string
 	if cb.Succeeded() {
-		outcome, err = s.settleSuccess(ctx, cp.TenantID, cp.ID, cb.TotalKurus, tok)
+		outcome, err = s.settleSuccess(ctx, cp.TenantID, cp.ID, collection{total: cb.TotalKurus, order: cb.PaymentKurus, currency: cb.Currency}, tok)
 	} else {
 		reason := cb.FailedMessage
 		if reason == "" {
@@ -615,25 +616,53 @@ func (s *Service) applyCallback(ctx context.Context, cb paytr.Callback, tok call
 	return out
 }
 
+// collection is what PayTR says it collected for an order.
+type collection struct {
+	total int64
+	// order is the order's amount (0: not reported).
+	order    int64
+	currency string
+}
+
+// check refuses money that is not what the order asked for: another amount
+// or currency. PayTR's hash covers the total but not the currency, and an
+// order without a currency is lira at PayTR, so a dollar order must come
+// back naming dollars.
+func (c collection) check(cp db.CardPayment) error {
+	got := paytr.ISO(c.currency)
+	if got == "" {
+		got = TRY
+	}
+	if got != cp.Currency {
+		return fmt.Errorf("PayTR collected in %s, the order is in %s", got, cp.Currency)
+	}
+	if c.total < cp.AmountKurus || (c.order != 0 && c.order != cp.AmountKurus) {
+		return fmt.Errorf("PayTR collected %s for an order of %s, the order is %s", FormatKurus(c.total), FormatKurus(c.order), Money(cp.AmountKurus, cp.Currency))
+	}
+	return nil
+}
+
 // settleSuccess applies a successful card payment: the proforma is paid
 // through the transfer path (fulfilment, invoice record, e-mail); money it
 // no longer needs (paid meanwhile, or voided) becomes account credit. A
 // stored card's token is kept and the cards are synced from PayTR.
-func (s *Service) settleSuccess(ctx context.Context, tid, cpID uuid.UUID, collected int64, tok callbackTokens) (string, error) {
+func (s *Service) settleSuccess(ctx context.Context, tid, cpID uuid.UUID, got collection, tok callbackTokens) (string, error) {
 	outcome := OutcomeProcessed
 	err := s.tenantTx(ctx, tid, func(ctx context.Context, q *db.Queries, fx *effects) error {
 		cp, err := q.GetCardPaymentForUpdate(ctx, cpID)
 		if err != nil {
 			return err
 		}
+		// Before the duplicate check: a second callback with another
+		// currency or amount is an alert, not a repetition.
+		if err := got.check(cp); err != nil {
+			return err
+		}
 		if cp.Status == "paid" {
 			outcome = OutcomeDuplicate
 			return nil
 		}
-		if collected < cp.AmountKurus {
-			return fmt.Errorf("PayTR collected %s, the order is %s", FormatKurus(collected), FormatKurus(cp.AmountKurus))
-		}
-		if cp, err = q.MarkCardPaymentPaid(ctx, db.MarkCardPaymentPaidParams{ID: cp.ID, CollectedKurus: &collected}); err != nil {
+		if cp, err = q.MarkCardPaymentPaid(ctx, db.MarkCardPaymentPaidParams{ID: cp.ID, CollectedKurus: &got.total}); err != nil {
 			return err
 		}
 		if err := q.ClearCardRetry(ctx, cp.ProformaID); err != nil {
@@ -653,7 +682,7 @@ func (s *Service) settleSuccess(ctx context.Context, tid, cpID uuid.UUID, collec
 			return err
 		}
 		if left > 0 {
-			if err := s.addCredit(ctx, q, &sub, left, "card", nil, &f.ID, "Card payment "+cp.MerchantOid+" for "+f.Number, nil); err != nil {
+			if err := s.addCredit(ctx, q, &sub, left, cp.Currency, "card", nil, &f.ID, "Card payment "+cp.MerchantOid+" for "+f.Number, nil); err != nil {
 				return err
 			}
 			if err := s.applyCredit(ctx, q, &sub, fx); err != nil {
@@ -671,7 +700,7 @@ func (s *Service) settleSuccess(ctx context.Context, tid, cpID uuid.UUID, collec
 			}
 			stored = true
 		}
-		ch := map[string]any{"merchant_oid": cp.MerchantOid, "proforma": f.Number, "amount": FormatKurus(cp.AmountKurus), "kind": cp.Kind,
+		ch := map[string]any{"merchant_oid": cp.MerchantOid, "proforma": f.Number, "amount": FormatKurus(cp.AmountKurus), "currency": cp.Currency, "kind": cp.Kind,
 			"kept_as_credit": FormatKurus(left), "card_stored": stored}
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.card_payment", EntityType: "card_payment", EntityID: &cp.ID, Changes: ch}); err != nil {
 			return err
@@ -1057,7 +1086,7 @@ func (s *Service) autoRenew(ctx context.Context, q *db.Queries, sub db.Subscript
 		return false, err
 	}
 	cp, err := q.InsertCardPayment(ctx, db.InsertCardPaymentParams{ProformaID: renewal.ID, MerchantOid: newOrderID("R", renewal.Reference), Kind: "recurring",
-		AmountKurus: renewal.TotalKurus - renewal.PaidKurus, CardID: &card.ID, Attempt: attempt, TestMode: cfg.TestMode})
+		AmountKurus: renewal.TotalKurus - renewal.PaidKurus, Currency: renewal.Currency, CardID: &card.ID, Attempt: attempt, TestMode: cfg.TestMode})
 	if err != nil {
 		return false, err
 	}
@@ -1087,7 +1116,7 @@ func (s *Service) charge(ctx context.Context, cfg PaytrConfig, cp db.CardPayment
 	if b.email == "" {
 		b.email = "billing@" + tid.String() + ".invalid"
 	}
-	res, err := s.client(cfg).ChargeStored(ctx, paytr.Charge{OrderID: cp.MerchantOid, Email: b.email, UserIP: "127.0.0.1", Kurus: cp.AmountKurus,
+	res, err := s.client(cfg).ChargeStored(ctx, paytr.Charge{OrderID: cp.MerchantOid, Email: b.email, UserIP: "127.0.0.1", Kurus: cp.AmountKurus, Currency: cp.Currency,
 		Basket: basketOf(f), UserName: b.name, Address: b.address, Phone: b.phone, UToken: utoken, CToken: ctoken, Lang: "tr",
 		OKURL: s.returnURL(ctx, tid, ReturnSuccess, cp.MerchantOid), FailURL: s.returnURL(ctx, tid, ReturnFailed, cp.MerchantOid)})
 	switch {
@@ -1102,7 +1131,7 @@ func (s *Service) charge(ctx context.Context, cfg PaytrConfig, cp db.CardPayment
 			_, err = s.settleFailure(ctx, tid, cp.ID, "network", "PayTR could not be reached")
 		}
 	case res.Status == "success":
-		_, err = s.settleSuccess(ctx, tid, cp.ID, cp.AmountKurus, callbackTokens{})
+		_, err = s.settleSuccess(ctx, tid, cp.ID, collection{total: cp.AmountKurus, currency: cp.Currency}, callbackTokens{})
 	case res.Status == "failed":
 		_, err = s.settleFailure(ctx, tid, cp.ID, res.Code, res.Reason)
 	default: // wait_callback
@@ -1115,7 +1144,8 @@ func (s *Service) charge(ctx context.Context, cfg PaytrConfig, cp db.CardPayment
 
 // ── Refunds, status and lists (platform) ───────────────────────────────────
 
-// Refund refunds kurus of card payment id through PayTR (platform admin).
+// Refund refunds kurus (in the payment's currency) of card payment id
+// through PayTR (platform admin).
 // It does not undo the fulfilment.
 func (s *Service) Refund(ctx context.Context, admin *principal.Principal, id uuid.UUID, kurus int64, reason string) (db.CardPayment, error) {
 	reason = strings.TrimSpace(reason)
@@ -1134,7 +1164,7 @@ func (s *Service) Refund(ctx context.Context, admin *principal.Principal, id uui
 		return cp, apperr.Conflict("CARD_PAYMENT_NOT_PAID", "Only a paid card payment can be refunded.")
 	}
 	if kurus <= 0 || cp.RefundedKurus+kurus > paid {
-		return cp, apperr.Validation("amount", fmt.Sprintf("At most %s TL can be refunded.", FormatKurus(paid-cp.RefundedKurus)))
+		return cp, apperr.Validation("amount", fmt.Sprintf("At most %s can be refunded.", Money(paid-cp.RefundedKurus, cp.Currency)))
 	}
 	cfg, err := s.Paytr(ctx)
 	if err != nil {
@@ -1165,7 +1195,7 @@ func (s *Service) Refund(ctx context.Context, admin *principal.Principal, id uui
 			Status: status, ReferenceNo: ref, Error: msg, CreatedBy: actorID(admin)}); err != nil {
 			return err
 		}
-		ch := map[string]any{"merchant_oid": cp.MerchantOid, "amount": FormatKurus(kurus), "reason": reason, "status": status, "reference_no": ref}
+		ch := map[string]any{"merchant_oid": cp.MerchantOid, "amount": FormatKurus(kurus), "currency": cp.Currency, "reason": reason, "status": status, "reference_no": ref}
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.card_refund", EntityType: "card_payment", EntityID: &cp.ID, Changes: ch}); err != nil {
 			return err
 		}
@@ -1197,14 +1227,14 @@ func (s *Service) Inquiry(ctx context.Context, id uuid.UUID) (api.CardPaymentInq
 	if err != nil {
 		return api.CardPaymentInquiry{}, apperr.Unavailable("PAYTR_UNAVAILABLE", "PayTR did not answer: "+err.Error())
 	}
-	return api.CardPaymentInquiry{Paid: st.Paid, Amount: FormatKurus(st.Kurus), Collected: FormatKurus(st.TotalKurus),
+	return api.CardPaymentInquiry{Paid: st.Paid, Amount: FormatKurus(st.Kurus), Currency: paytr.ISO(st.Currency), Collected: FormatKurus(st.TotalKurus),
 		Refunded: FormatKurus(st.RefundedKurus), Reason: st.Reason}, nil
 }
 
 // CardPaymentToAPI renders a card payment.
 func CardPaymentToAPI(c db.CardPayment, number string, refunds []db.CardRefund) api.CardPayment {
 	out := api.CardPayment{Id: c.ID, MerchantOid: c.MerchantOid, ProformaId: c.ProformaID, ProformaNumber: number, Kind: api.CardPaymentKind(c.Kind),
-		Status: api.CardPaymentStatus(c.Status), Amount: FormatKurus(c.AmountKurus), Collected: amountPtr(c.CollectedKurus),
+		Status: api.CardPaymentStatus(c.Status), Amount: FormatKurus(c.AmountKurus), Currency: api.BillingCurrency(c.Currency), Collected: amountPtr(c.CollectedKurus),
 		Refunded: FormatKurus(c.RefundedKurus), StoreCard: c.StoreCard, Attempt: int(c.Attempt), NextAttemptAt: c.NextAttemptAt,
 		FailedReason: c.FailedReason, TestMode: c.TestMode, PaidAt: c.PaidAt, FailedAt: c.FailedAt, CreatedAt: c.CreatedAt, Refunds: []api.CardRefund{}}
 	for _, r := range refunds {
@@ -1244,7 +1274,7 @@ func (s *Service) PlatformCardPayments(ctx context.Context, status *string, tid 
 	out := make([]api.CardPayment, len(rows))
 	for i, r := range rows {
 		cp := db.CardPayment{ID: r.ID, TenantID: r.TenantID, ProformaID: r.ProformaID, MerchantOid: r.MerchantOid, Kind: r.Kind, Status: r.Status,
-			AmountKurus: r.AmountKurus, CollectedKurus: r.CollectedKurus, RefundedKurus: r.RefundedKurus, StoreCard: r.StoreCard, CardID: r.CardID,
+			AmountKurus: r.AmountKurus, Currency: r.Currency, CollectedKurus: r.CollectedKurus, RefundedKurus: r.RefundedKurus, StoreCard: r.StoreCard, CardID: r.CardID,
 			Attempt: r.Attempt, NextAttemptAt: r.NextAttemptAt, FailedReasonCode: r.FailedReasonCode, FailedReason: r.FailedReason, TestMode: r.TestMode,
 			CreatedBy: r.CreatedBy, PaidAt: r.PaidAt, FailedAt: r.FailedAt, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 		var refunds []db.CardRefund

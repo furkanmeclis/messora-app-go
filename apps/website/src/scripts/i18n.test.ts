@@ -25,6 +25,9 @@ function shapes() {
   out.push(base.map((p: any) => ({ ...p, yearly: p.monthly ? Math.round(p.monthly * 11) : null, limits: { ...p.limits, phone_numbers: 1, users: 1, ai_agents: 1, api_calls_per_month: 2_500_000, storage_bytes: 5e9 } })));
   out.push(base.map((p: any) => ({ ...p, custom: true, features: { ...p.features, public_api: false, webhooks: false, custom_domain: true, custom_smtp: true, byo_ai_keys: true } })));
   out.push(base.map((p: any) => ({ ...p, yearly: null, monthly: null, custom: true })));
+  out.push(base.map((p: any) => ({ ...p, included: true })));
+  out.push(base.map((p: any) => ({ ...p, tax: 0 })));
+  out.push(base.map((p: any) => ({ ...p, taxName: 'Sales tax', tax: 0.08125 })));
   return out;
 }
 
@@ -34,7 +37,7 @@ test('every server-side string has a translation in de, fr, it and es', () => {
       P.pricingCards(plans, lang, '/contact');
       P.compareTable(plans, lang);
       P.teaser(plans, lang);
-      P.vatNote(plans, lang);
+      P.taxNote(plans, lang);
       P.phrases(plans, lang);
       P.plansLdJson(plans, 'pricing', lang);
     }
@@ -47,6 +50,34 @@ test('every server-side string has a translation in de, fr, it and es', () => {
   }
   const missing = [...MISSES].map((k) => k.replace('\u0000', ': '));
   assert.deepEqual(missing, [], `strings without a translation:\n${missing.join('\n')}`);
+});
+
+test('plan prices are dollars; another currency or shape is refused', () => {
+  const [plan] = fallback.plans as any[];
+  const only = (prices: object) => P.normalize({ plans: [{ ...plan, prices: { ...plan.prices, ...prices } }] });
+  assert.equal(only({})[0].monthly, 29);
+  assert.equal(only({ currency: 'TRY' }), null);
+  assert.equal(only({ currency: undefined }), null);
+  assert.equal(only({ currency: 'TRY', monthly_usd: undefined, monthly_try: 1290 }), null);
+  assert.deepEqual(P.normalize(P.toApiShape(P.normalize(fallback))), P.normalize(fallback));
+  const ld = JSON.parse(P.plansLdJson(P.normalize(fallback), 'pricing', 'en'))['@graph'];
+  assert.deepEqual([ld[0].offers.priceCurrency, ld[0].offers.lowPrice, ld[1].offers.priceCurrency, ld[1].offers.price], ['USD', 29, 'USD', 29]);
+  assert.equal(ld[1].offers.priceSpecification.valueAddedTaxIncluded, false);
+});
+
+test('the tax is added to the price or contained in it', () => {
+  const plans = P.normalize(fallback);
+  assert.equal(P.withTax(plans[1]), 82.8);
+  assert.equal(P.withTax({ ...plans[1], included: true }), 69);
+  assert.equal(P.withTax({ ...plans[1], monthly: 0.03 }), 0.04); // 0.6 of a cent
+  assert.equal(P.usd(29, 'en'), '$29');
+  assert.equal(P.usd(24.17, 'en'), '$24.17');
+  assert.equal(P.phrases(plans, 'en').from, 'start at $29 + VAT per month');
+  assert.match(P.taxNote(plans, 'en'), /Monthly with 20% VAT: Starter \$34\.80/);
+  const incl = plans.map((p: any) => ({ ...p, included: true }));
+  assert.equal(P.phrases(incl, 'en').from, 'start at $29 per month including VAT');
+  assert.doesNotMatch(P.taxNote(incl, 'en'), /Monthly with/);
+  assert.match(P.pricingCards(incl, 'en', '/contact'), /\/ month, VAT included/);
 });
 
 test('form labels exist in every language', () => {

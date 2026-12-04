@@ -21,7 +21,7 @@ import {
 import { useMoney } from '@/components/billing';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { useLocale, useT } from '@/i18n/client';
+import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { DailyChart } from './daily-chart';
@@ -139,15 +139,32 @@ export function AttentionCard({ items }: { items: Attention[] }) {
                                                                 )}
                                                             </span>
                                                             {(i.amount ||
+                                                                i.amount_try ||
                                                                 i.at) && (
                                                                 <span
                                                                     className="block text-xs text-muted-foreground"
                                                                     suppressHydrationWarning
                                                                 >
-                                                                    {i.amount
-                                                                        ? money(
-                                                                              i.amount,
-                                                                          )
+                                                                    {i.amount ||
+                                                                    i.amount_try
+                                                                        ? [
+                                                                              i.amount &&
+                                                                                  money(
+                                                                                      i.amount,
+                                                                                      'USD',
+                                                                                  ),
+                                                                              i.amount_try &&
+                                                                                  money(
+                                                                                      i.amount_try,
+                                                                                      'TRY',
+                                                                                  ),
+                                                                          ]
+                                                                              .filter(
+                                                                                  Boolean,
+                                                                              )
+                                                                              .join(
+                                                                                  ' + ',
+                                                                              )
                                                                         : t(
                                                                               i.kind ===
                                                                                   'errors'
@@ -189,16 +206,19 @@ export function BusinessSection({ overview: o }: { overview: Overview }) {
     const t = useT();
     const num = useNum();
     const money = useMoney();
-    const locale = useLocale();
-    // Whole lira in the headline; the table below has the kurus.
-    const whole = (v: string) => {
-        const n = num(Math.round(Number(v)));
-        return locale === 'tr' ? `${n} TL` : `TRY ${n}`;
-    };
     const m = o.metrics;
+    // Dollars, and beside them what still came in for lira documents. Only
+    // lira until the first dollar payment.
+    const lira = Number(m.revenue) === 0 && Number(m.revenue_try) > 0;
+    const [main, other] = lira
+        ? (['TRY', 'USD'] as const)
+        : (['USD', 'TRY'] as const);
+    const [now, before] = lira
+        ? [m.revenue_try, m.previous_revenue_try]
+        : [m.revenue, m.previous_revenue];
     // The figure that has something to show first.
     const [shown, setShown] = useState<Series>(() =>
-        Number(m.revenue) > 0
+        Number(now) > 0
             ? 'revenue'
             : m.messages.value > 0
               ? 'messages'
@@ -210,10 +230,14 @@ export function BusinessSection({ overview: o }: { overview: Overview }) {
         {
             id: 'revenue',
             label: t('adminHome.business.revenue'),
-            value: whole(m.revenue),
-            now: Number(m.revenue),
-            before: Number(m.previous_revenue),
-            beforeText: whole(m.previous_revenue),
+            value: money(now, main),
+            now: Number(now),
+            before: Number(before),
+            beforeText: money(before, main),
+            note:
+                !lira && Number(m.revenue_try) > 0
+                    ? `+ ${money(m.revenue_try, 'TRY')}`
+                    : undefined,
         },
         {
             id: 'messages',
@@ -299,16 +323,28 @@ export function BusinessSection({ overview: o }: { overview: Overview }) {
                                       id: 'failed',
                                       label: t('adminHome.business.failed'),
                                   }
-                                : undefined
+                                : shown === 'revenue' &&
+                                    !lira &&
+                                    Number(m.revenue_try) > 0
+                                  ? {
+                                        id: 'revenue_other',
+                                        label: `${t('adminHome.business.revenue')} (${other})`,
+                                        format: (v) =>
+                                            money(v.toFixed(2), other),
+                                    }
+                                  : undefined
                         }
                         points={o.series.map((d) => ({
                             ...d,
-                            revenue: Number(d.revenue),
+                            revenue: Number(lira ? d.revenue_try : d.revenue),
+                            revenue_other: Number(
+                                lira ? d.revenue : d.revenue_try,
+                            ),
                         }))}
                         format={
-                            // formatTL reads a number as kurus.
+                            // useMoney reads a number as minor units.
                             shown === 'revenue'
-                                ? (v) => money(v.toFixed(2))
+                                ? (v) => money(v.toFixed(2), main)
                                 : num
                         }
                         empty={t(`adminHome.business.empty.${shown}`)}
@@ -379,7 +415,7 @@ export function RecentCard({ events }: { events: Event[] }) {
                                 e.kind === 'provider_application'
                                     ? e.title
                                     : e.amount
-                                      ? money(e.amount)
+                                      ? money(e.amount, e.currency ?? 'USD')
                                       : '';
                             return (
                                 <li

@@ -93,10 +93,11 @@ export function ProformasTable({
             csv: (f) => f.total,
             cell: (f) => (
                 <div className="tabular-nums">
-                    {money(f.total)}
+                    {money(f.total, f.currency)}
                     {Number(f.paid) > 0 && f.status !== 'paid' && (
                         <div className="text-xs text-muted-foreground">
-                            {t('billing.proforma.paid')} {money(f.paid)}
+                            {t('billing.proforma.paid')}{' '}
+                            {money(f.paid, f.currency)}
                         </div>
                     )}
                 </div>

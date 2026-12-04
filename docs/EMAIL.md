@@ -104,7 +104,7 @@ triggered them, once each (`billing_events`). Links go to the workspace's
 | `payment_received` | a proforma is paid in full (matched transfer, account credit or card) | `Method`: `templates.MethodBankTransfer` ("Havale / EFT", "Bank transfer") or `templates.MethodCard` ("Kredi / banka kartı", "Card") |
 | `card_payment_failed` | an automatic renewal charge of the saved card failed (Phase 18 P1) | the card ("Visa •••• 4358"), the bank's reason, the due date, `NextAttempt` (zero after the last retry: pay by hand) and the bank transfer block |
 | `subscription_suspended` | the workspace turns read-only (trial ended, grace ended) | the unpaid renewal and its open amount when there is one |
-| `credit_low` | the message balance of a Tech Provider workspace falls below the threshold (once until a top-up re-arms it) | `CreditType` `message`, amounts in whole TL; queued as the outbox task `billing:notify` |
+| `credit_low` | the message balance of a Tech Provider workspace falls below the threshold (once until a top-up re-arms it) | `CreditType` `message`, amounts in dollars; queued as the outbox task `billing:notify` |
 
 WP9 needed no new kind; Phase 18 P1 added `card_payment_failed`.
 

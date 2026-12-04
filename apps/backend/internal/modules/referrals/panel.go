@@ -121,10 +121,7 @@ func grantedOf(raw []byte) api.ReferralGranted {
 	if g.Credits > 0 {
 		out.Credits, out.CreditsExpireAt = &g.Credits, g.CreditsExpireAt
 	}
-	if g.BalanceKurus > 0 {
-		b := billing.FormatKurus(g.BalanceKurus)
-		out.Balance = &b
-	}
+	out.Balance, out.BalanceCurrency = billing.GrantedBalance(g)
 	out.TrialEndsAt, out.PeriodEndsAt = g.TrialEndsAt, g.PeriodEndsAt
 	if g.Feature != "" {
 		out.Feature, out.FeatureExpiresAt = &g.Feature, g.FeatureExpiresAt

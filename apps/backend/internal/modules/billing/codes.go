@@ -31,9 +31,9 @@ import (
 // A discount code (percent or fixed) takes money off plan periods: the
 // period proforma of a first purchase or of a returning company (entered
 // with the plan choice), and the renewals that follow, for one period, N
-// periods or for good. The discount is a line of its own before VAT, so
-// VAT, the proforma's total and what PayTR or a transfer pays all follow
-// from the discounted net; it never leaves less than MinPayableKurus to
+// periods or for good. The discount is a line of its own in the prices'
+// terms, so the tax, the proforma's total and what PayTR or a transfer pays all follow
+// from the discounted net; it never leaves less than MinPayableCents to
 // pay. Prorated upgrades, AI credit packs and top-ups get no discount.
 //
 // Life of a discount: reserved with the proforma it was entered on;
@@ -94,9 +94,9 @@ const (
 	CodeNotStackable  = "CODE_NOT_STACKABLE"
 )
 
-// MinPayableKurus is what a discounted period always leaves to pay (VAT
+// MinPayableCents is what a discounted period always leaves to pay (VAT
 // excluded): a free period is a trial or an admin's extension, not a code.
-const MinPayableKurus = 100
+const MinPayableCents = 100
 
 // isDiscount reports a discount kind.
 func isDiscount(kind string) bool { return kind == PromoPercent || kind == PromoFixed }
@@ -110,10 +110,9 @@ func NormalizeCode(s string) (string, bool) {
 	return c, codeRe.MatchString(c)
 }
 
-// DiscountKurus is the discount of a code on a period's net price (VAT
-// excluded): percentBP basis points of it rounded half up, or amount; at
-// most what leaves MinPayableKurus to pay.
-func DiscountKurus(net int64, kind string, percentBP, amount int64) int64 {
+// DiscountCents is the discount of a code on a period's list price: percentBP basis points of it rounded half up, or amount; at
+// most what leaves MinPayableCents to pay.
+func DiscountCents(net int64, kind string, percentBP, amount int64) int64 {
 	var d int64
 	switch kind {
 	case PromoPercent:
@@ -121,7 +120,7 @@ func DiscountKurus(net int64, kind string, percentBP, amount int64) int64 {
 	case PromoFixed:
 		d = amount
 	}
-	return max(0, min(d, net-MinPayableKurus))
+	return max(0, min(d, net-MinPayableCents))
 }
 
 // codePeriods is how many periods a discount code applies to (nil:
@@ -193,10 +192,10 @@ func discountOn(c db.PromoCode, plan, cycle string, net int64) (int64, error) {
 	if !CodeCovers(c, plan, cycle) {
 		return 0, errNotApplicable("This code is not valid for this plan or billing cycle.")
 	}
-	if c.MinAmountKurus != nil && net < *c.MinAmountKurus {
-		return 0, errNotApplicable(fmt.Sprintf("This code needs a purchase of at least %s TL (VAT excluded).", FormatKurus(*c.MinAmountKurus)))
+	if c.MinAmountCents != nil && net < *c.MinAmountCents {
+		return 0, errNotApplicable(fmt.Sprintf("This code needs a purchase of at least %s.", Money(*c.MinAmountCents, USD)))
 	}
-	d := DiscountKurus(net, c.Kind, deref64(c.PercentBp), deref64(c.AmountKurus))
+	d := DiscountCents(net, c.Kind, deref64(c.PercentBp), deref64(c.AmountCents))
 	if d <= 0 {
 		return 0, errNotApplicable("This code takes nothing off this price.")
 	}
@@ -254,10 +253,10 @@ func (s *Service) findCode(ctx context.Context, q *db.Queries, raw string, lock 
 }
 
 func promoOf(r db.GetPromoCodeByCodeRow) db.PromoCode {
-	return db.PromoCode{ID: r.ID, Code: r.Code, BatchID: r.BatchID, Kind: r.Kind, PercentBp: r.PercentBp, AmountKurus: r.AmountKurus,
+	return db.PromoCode{ID: r.ID, Code: r.Code, BatchID: r.BatchID, Kind: r.Kind, PercentBp: r.PercentBp, AmountCents: r.AmountCents,
 		Credits: r.Credits, Days: r.Days, Feature: r.Feature, Duration: r.Duration, DurationPeriods: r.DurationPeriods, PlanKeys: r.PlanKeys,
 		Cycles: r.Cycles, StartsAt: r.StartsAt, EndsAt: r.EndsAt, MaxRedemptions: r.MaxRedemptions, PerCompanyLimit: r.PerCompanyLimit,
-		FirstPurchaseOnly: r.FirstPurchaseOnly, MinAmountKurus: r.MinAmountKurus, RedemptionCount: r.RedemptionCount, Active: r.Active,
+		FirstPurchaseOnly: r.FirstPurchaseOnly, MinAmountCents: r.MinAmountCents, RedemptionCount: r.RedemptionCount, Active: r.Active,
 		Note: r.Note, CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }
 
@@ -391,6 +390,14 @@ func (s *Service) discountDraft(ctx context.Context, q *db.Queries, d *draft) er
 	return nil
 }
 
+// inCurrency is f's discount when f is in currency, else 0.
+func inCurrency(f db.Proforma, currency string) int64 {
+	if f.Currency != currency {
+		return 0
+	}
+	return f.DiscountKurus
+}
+
 // discountPaid counts a paid period proforma's discount on its
 // redemption.
 func (s *Service) discountPaid(ctx context.Context, q *db.Queries, f db.Proforma) error {
@@ -413,11 +420,11 @@ func (s *Service) discountPaid(ctx context.Context, q *db.Queries, f db.Proforma
 		}
 	}
 	red, err = q.UpdatePromoRedemption(ctx, db.UpdatePromoRedemptionParams{ID: red.ID, Status: status, PeriodsUsed: used,
-		DiscountKurus: red.DiscountKurus + f.DiscountKurus, Reward: red.Reward, ReleasedAt: red.ReleasedAt, ReleaseReason: red.ReleaseReason})
+		DiscountKurus: red.DiscountKurus + inCurrency(f, TRY), DiscountCents: red.DiscountCents + inCurrency(f, USD), Reward: red.Reward, ReleasedAt: red.ReleasedAt, ReleaseReason: red.ReleaseReason})
 	if err != nil {
 		return err
 	}
-	return s.auditRedemption(ctx, q, "code_period", red, map[string]any{"proforma": f.Number, "discount": FormatKurus(f.DiscountKurus),
+	return s.auditRedemption(ctx, q, "code_period", red, map[string]any{"proforma": f.Number, "discount": FormatKurus(f.DiscountKurus), "currency": f.Currency,
 		"periods_used": used, "status": status})
 }
 
@@ -450,7 +457,7 @@ func (s *Service) release(ctx context.Context, q *db.Queries, red db.PromoRedemp
 	}
 	now := s.now()
 	out, err := q.UpdatePromoRedemption(ctx, db.UpdatePromoRedemptionParams{ID: red.ID, Status: RedemptionReleased, PeriodsUsed: red.PeriodsUsed,
-		DiscountKurus: red.DiscountKurus, Reward: red.Reward, ReleasedAt: &now, ReleaseReason: truncate(reason, 500)})
+		DiscountKurus: red.DiscountKurus, DiscountCents: red.DiscountCents, Reward: red.Reward, ReleasedAt: &now, ReleaseReason: truncate(reason, 500)})
 	if err != nil {
 		return out, err
 	}
@@ -504,8 +511,8 @@ func (s *Service) GrantReward(ctx context.Context, id uuid.UUID, r rewards.Rewar
 type walletAdapter struct{ s *Service }
 
 // AddBalance implements rewards.Wallet.
-func (w walletAdapter) AddBalance(ctx context.Context, q *db.Queries, kurus int64, note string, by *uuid.UUID) error {
-	return w.s.topUp(ctx, q, kurus*MicrosPerKurus, nil, truncate(note, 500), by)
+func (w walletAdapter) AddBalance(ctx context.Context, q *db.Queries, cents int64, note string, by *uuid.UUID) error {
+	return w.s.topUp(ctx, q, cents, USD, nil, truncate(note, 500), by)
 }
 
 type trialAdapter struct {
@@ -581,7 +588,7 @@ func (a trialAdapter) ExtendTrial(ctx context.Context, q *db.Queries, id uuid.UU
 
 // rewardOf is the reward of a bonus code.
 func rewardOf(c db.PromoCode) rewards.Reward {
-	r := rewards.Reward{Kind: c.Kind, Credits: deref64(c.Credits), BalanceKurus: deref64(c.AmountKurus), Days: int(deref64(c.Days))}
+	r := rewards.Reward{Kind: c.Kind, Credits: deref64(c.Credits), BalanceCents: deref64(c.AmountCents), Days: int(deref64(c.Days))}
 	if c.Feature != nil {
 		r.Feature = entitlements.Feature(*c.Feature)
 	}
@@ -632,6 +639,10 @@ func (s *Service) Preview(ctx context.Context, req api.PromoCodePreviewRequest) 
 		if req.Plans == nil {
 			return nil
 		}
+		tax, err := buyerTax(ctx, q, pricing, s.now())
+		if err != nil {
+			return err
+		}
 		for _, pl := range *req.Plans {
 			p, err := q.GetPlan(ctx, pl.PlanKey)
 			if errors.Is(err, pgx.ErrNoRows) {
@@ -657,7 +668,7 @@ func (s *Service) Preview(ctx context.Context, req api.PromoCodePreviewRequest) 
 				qt.Reason = &code
 				d = 0
 			}
-			tot := WithVAT(price-d, pricing.VATRateBP)
+			tot := Taxed(price-d, tax.RateBP, tax.Included)
 			qt.Applicable, qt.Discount, qt.Net, qt.Vat, qt.Total = derr == nil, FormatKurus(d), FormatKurus(tot.Net), FormatKurus(tot.VAT), FormatKurus(tot.Total)
 			out.Quotes = append(out.Quotes, qt)
 		}
@@ -670,7 +681,7 @@ func (s *Service) Preview(ctx context.Context, req api.PromoCodePreviewRequest) 
 }
 
 func previewOf(c db.PromoCode) api.PromoCodePreview {
-	return api.PromoCodePreview{Code: c.Code, Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountKurus),
+	return api.PromoCodePreview{Code: c.Code, Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountCents),
 		Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature, Duration: durationPtr(c.Duration), DurationPeriods: intPtr(c.DurationPeriods),
 		Quotes: []api.PromoQuote{}}
 }
@@ -733,7 +744,7 @@ func (s *Service) Redeem(ctx context.Context, actor *principal.Principal, raw st
 			fx.invalidate = append(fx.invalidate, id)
 		}
 		if red, err = q.UpdatePromoRedemption(ctx, db.UpdatePromoRedemptionParams{ID: red.ID, Status: red.Status, PeriodsUsed: red.PeriodsUsed,
-			DiscountKurus: red.DiscountKurus, Reward: g.JSON(), ReleasedAt: red.ReleasedAt, ReleaseReason: red.ReleaseReason}); err != nil {
+			DiscountKurus: red.DiscountKurus, DiscountCents: red.DiscountCents, Reward: g.JSON(), ReleasedAt: red.ReleasedAt, ReleaseReason: red.ReleaseReason}); err != nil {
 			return err
 		}
 		var ch map[string]any
@@ -805,9 +816,9 @@ func (s *Service) Codes(ctx context.Context) ([]api.PromoRedemption, error) {
 		out = make([]api.PromoRedemption, len(rows))
 		for i, r := range rows {
 			out[i] = redemptionToAPI(db.PromoRedemption{ID: r.ID, TenantID: r.TenantID, CodeID: r.CodeID, Code: r.Code, Kind: r.Kind, Status: r.Status,
-				PeriodsTotal: r.PeriodsTotal, PeriodsUsed: r.PeriodsUsed, DiscountKurus: r.DiscountKurus, ProformaID: r.ProformaID, Reward: r.Reward,
+				PeriodsTotal: r.PeriodsTotal, PeriodsUsed: r.PeriodsUsed, DiscountKurus: r.DiscountKurus, DiscountCents: r.DiscountCents, ProformaID: r.ProformaID, Reward: r.Reward,
 				RedeemedBy: r.RedeemedBy, ReleasedAt: r.ReleasedAt, ReleaseReason: r.ReleaseReason, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt},
-				db.PromoCode{Kind: r.Kind, PercentBp: r.PercentBp, AmountKurus: r.AmountKurus, Credits: r.Credits, Days: r.Days, Feature: r.Feature,
+				db.PromoCode{Kind: r.Kind, PercentBp: r.PercentBp, AmountCents: r.AmountCents, Credits: r.Credits, Days: r.Days, Feature: r.Feature,
 					Duration: r.Duration})
 		}
 		return nil
@@ -815,20 +826,31 @@ func (s *Service) Codes(ctx context.Context) ([]api.PromoRedemption, error) {
 	return out, err
 }
 
+// GrantedBalance is the message balance a reward gave and its currency
+// (lira for what was granted before the change to dollars).
+func GrantedBalance(g rewards.Granted) (*api.Amount, *api.BillingCurrency) {
+	amount, cur := g.BalanceCents, api.BillingCurrencyUSD
+	if amount == 0 {
+		amount, cur = g.BalanceKurus, api.BillingCurrencyTRY
+	}
+	if amount <= 0 {
+		return nil, nil
+	}
+	return amountPtr(&amount), &cur
+}
+
 func redemptionToAPI(r db.PromoRedemption, c db.PromoCode) api.PromoRedemption {
 	out := api.PromoRedemption{Id: r.ID, Code: r.Code, Kind: api.PromoCodeKind(r.Kind), Status: api.PromoRedemptionStatus(r.Status),
-		Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountKurus), Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature,
-		Duration: durationPtr(c.Duration), PeriodsTotal: r.PeriodsTotal, PeriodsUsed: r.PeriodsUsed, DiscountTotal: FormatKurus(r.DiscountKurus),
-		ProformaId: r.ProformaID, CreatedAt: r.CreatedAt, ReleasedAt: r.ReleasedAt, ReleaseReason: r.ReleaseReason}
+		Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountCents), Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature,
+		Duration: durationPtr(c.Duration), PeriodsTotal: r.PeriodsTotal, PeriodsUsed: r.PeriodsUsed, DiscountTotal: FormatKurus(r.DiscountCents),
+		DiscountTotalTry: FormatKurus(r.DiscountKurus),
+		ProformaId:       r.ProformaID, CreatedAt: r.CreatedAt, ReleasedAt: r.ReleasedAt, ReleaseReason: r.ReleaseReason}
 	var g rewards.Granted
 	if json.Unmarshal(r.Reward, &g) == nil {
 		if g.Credits > 0 {
 			out.Reward.Credits, out.Reward.CreditsExpireAt = &g.Credits, g.CreditsExpireAt
 		}
-		if g.BalanceKurus > 0 {
-			b := FormatKurus(g.BalanceKurus)
-			out.Reward.Balance = &b
-		}
+		out.Reward.Balance, out.Reward.BalanceCurrency = GrantedBalance(g)
 		out.Reward.TrialEndsAt = g.TrialEndsAt
 		if g.Feature != "" {
 			out.Reward.Feature, out.Reward.FeatureExpiresAt = &g.Feature, g.FeatureExpiresAt

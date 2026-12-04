@@ -66,11 +66,11 @@ func (s *Service) rulesOf(ctx context.Context, q *db.Queries, r api.PromoRules) 
 	}
 	amount := func(field string) (*int64, error) {
 		if r.Amount == nil {
-			return nil, apperr.Validation(field, "Enter the amount (TL, VAT excluded).")
+			return nil, apperr.Validation(field, "Enter the amount in dollars.")
 		}
 		k, err := ParseKurus(*r.Amount)
 		if err != nil || k <= 0 || k > rewards.MaxBalance {
-			return nil, apperr.Validation(field, "Enter a TL amount above zero (VAT excluded).")
+			return nil, apperr.Validation(field, "Enter a dollar amount above zero.")
 		}
 		return &k, nil
 	}
@@ -124,7 +124,7 @@ func (s *Service) rulesOf(ctx context.Context, q *db.Queries, r api.PromoRules) 
 		if r.MinAmount != nil {
 			k, err := ParseKurus(*r.MinAmount)
 			if err != nil || k <= 0 {
-				return out, apperr.Validation("rules.min_amount", "Enter a TL amount above zero, or leave it empty.")
+				return out, apperr.Validation("rules.min_amount", "Enter a dollar amount above zero, or leave it empty.")
 			}
 			out.minAmount = &k
 		}
@@ -171,10 +171,10 @@ func (s *Service) CreateCode(ctx context.Context, admin *principal.Principal, in
 		if err != nil {
 			return err
 		}
-		c, err := q.InsertPromoCode(ctx, db.InsertPromoCodeParams{Code: code, Kind: r.kind, PercentBp: r.percentBP, AmountKurus: r.amount,
+		c, err := q.InsertPromoCode(ctx, db.InsertPromoCodeParams{Code: code, Kind: r.kind, PercentBp: r.percentBP, AmountCents: r.amount,
 			Credits: r.credits, Days: r.days, Feature: r.feature, Duration: r.duration, DurationPeriods: r.durationPeriods, PlanKeys: r.planKeys,
 			Cycles: r.cycles, StartsAt: r.startsAt, EndsAt: r.endsAt, MaxRedemptions: r.maxRedemptions, PerCompanyLimit: r.perCompany,
-			FirstPurchaseOnly: r.firstPurchase, MinAmountKurus: r.minAmount, Active: true, Note: r.note, CreatedBy: actorID(admin)})
+			FirstPurchaseOnly: r.firstPurchase, MinAmountCents: r.minAmount, Active: true, Note: r.note, CreatedBy: actorID(admin)})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return codeTaken(code)
 		}
@@ -200,7 +200,7 @@ func (s *Service) UpdateCode(ctx context.Context, admin *principal.Principal, id
 			return err
 		}
 		// The same validation as a new code, with the code's own value.
-		rules := api.PromoRules{Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountKurus),
+		rules := api.PromoRules{Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountCents),
 			Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature, Duration: durationPtr(c.Duration), DurationPeriods: intPtr(c.DurationPeriods),
 			PlanKeys: &in.PlanKeys, StartsAt: in.StartsAt, EndsAt: in.EndsAt, MaxRedemptions: in.MaxRedemptions, PerCompanyLimit: &in.PerCompanyLimit,
 			FirstPurchaseOnly: &in.FirstPurchaseOnly, MinAmount: in.MinAmount, Note: &in.Note}
@@ -215,7 +215,7 @@ func (s *Service) UpdateCode(ctx context.Context, admin *principal.Principal, id
 		}
 		n, err := q.UpdatePromoCode(ctx, db.UpdatePromoCodeParams{ID: id, PlanKeys: r.planKeys, Cycles: r.cycles, StartsAt: r.startsAt,
 			EndsAt: r.endsAt, MaxRedemptions: r.maxRedemptions, PerCompanyLimit: r.perCompany, FirstPurchaseOnly: r.firstPurchase,
-			MinAmountKurus: r.minAmount, Active: in.Active, Note: r.note})
+			MinAmountCents: r.minAmount, Active: in.Active, Note: r.note})
 		if err != nil {
 			return err
 		}
@@ -252,18 +252,19 @@ func (s *Service) fillDiscountTotal(ctx context.Context, q *db.Queries, c *api.P
 	}
 	for _, r := range rows {
 		if r.ID == c.Id {
-			c.DiscountTotal = FormatKurus(r.DiscountTotalKurus)
+			c.DiscountTotal = FormatKurus(r.DiscountTotalCents)
+			c.DiscountTotalTry = FormatKurus(r.DiscountTotalKurus)
 		}
 	}
 	return nil
 }
 
 func (s *Service) codeToAPI(c db.PromoCode, batchName *string, batchActive bool, discount int64) api.PromoCode {
-	out := api.PromoCode{Id: c.ID, Code: c.Code, Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountKurus),
+	out := api.PromoCode{Id: c.ID, Code: c.Code, Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountCents),
 		Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature, Duration: durationPtr(c.Duration), DurationPeriods: intPtr(c.DurationPeriods),
 		PlanKeys: c.PlanKeys, Cycles: make([]api.BillingCycle, len(c.Cycles)), StartsAt: c.StartsAt, EndsAt: c.EndsAt,
 		MaxRedemptions: c.MaxRedemptions, PerCompanyLimit: c.PerCompanyLimit, FirstPurchaseOnly: c.FirstPurchaseOnly,
-		MinAmount: amountPtr(c.MinAmountKurus), RedemptionCount: c.RedemptionCount, DiscountTotal: FormatKurus(discount), Active: c.Active,
+		MinAmount: amountPtr(c.MinAmountCents), RedemptionCount: c.RedemptionCount, DiscountTotal: FormatKurus(discount), DiscountTotalTry: FormatKurus(0), Active: c.Active,
 		State: api.PromoCodeState(CodeState(c, batchActive, s.now())), Note: c.Note, CreatedAt: c.CreatedAt}
 	for i, x := range c.Cycles {
 		out.Cycles[i] = api.BillingCycle(x)
@@ -282,10 +283,10 @@ func (s *Service) codeToAPI(c db.PromoCode, batchName *string, batchActive bool,
 }
 
 func listRowCode(r db.ListPromoCodesRow) db.PromoCode {
-	return db.PromoCode{ID: r.ID, Code: r.Code, BatchID: r.BatchID, Kind: r.Kind, PercentBp: r.PercentBp, AmountKurus: r.AmountKurus,
+	return db.PromoCode{ID: r.ID, Code: r.Code, BatchID: r.BatchID, Kind: r.Kind, PercentBp: r.PercentBp, AmountCents: r.AmountCents,
 		Credits: r.Credits, Days: r.Days, Feature: r.Feature, Duration: r.Duration, DurationPeriods: r.DurationPeriods, PlanKeys: r.PlanKeys,
 		Cycles: r.Cycles, StartsAt: r.StartsAt, EndsAt: r.EndsAt, MaxRedemptions: r.MaxRedemptions, PerCompanyLimit: r.PerCompanyLimit,
-		FirstPurchaseOnly: r.FirstPurchaseOnly, MinAmountKurus: r.MinAmountKurus, RedemptionCount: r.RedemptionCount, Active: r.Active,
+		FirstPurchaseOnly: r.FirstPurchaseOnly, MinAmountCents: r.MinAmountCents, RedemptionCount: r.RedemptionCount, Active: r.Active,
 		Note: r.Note, CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}
 }
 
@@ -312,7 +313,8 @@ func (s *Service) ListCodes(ctx context.Context, p api.ListPlatformPromoCodesPar
 		}
 		out = make([]api.PromoCode, len(rows))
 		for i, r := range rows {
-			out[i] = s.codeToAPI(listRowCode(r), r.BatchName, r.BatchActive, r.DiscountTotalKurus)
+			out[i] = s.codeToAPI(listRowCode(r), r.BatchName, r.BatchActive, r.DiscountTotalCents)
+			out[i].DiscountTotalTry = FormatKurus(r.DiscountTotalKurus)
 		}
 		return nil
 	})
@@ -381,10 +383,10 @@ func (s *Service) WriteCodesCSV(ctx context.Context, w http.ResponseWriter, batc
 		return t.UTC().Format(time.RFC3339)
 	}
 	for _, r := range rows {
-		rec := []string{r.Code, csvSafe(str(r.BatchName)), r.Kind, str(percentPtr(r.PercentBp)), money(r.AmountKurus), num(r.Credits), num(r.Days),
+		rec := []string{r.Code, csvSafe(str(r.BatchName)), r.Kind, str(percentPtr(r.PercentBp)), money(r.AmountCents), num(r.Credits), num(r.Days),
 			str(r.Feature), str(r.Duration), num(r.DurationPeriods), strings.Join(r.PlanKeys, " "), strings.Join(r.Cycles, " "), ts(r.StartsAt),
 			ts(r.EndsAt), num(r.MaxRedemptions), strconv.FormatInt(r.PerCompanyLimit, 10), strconv.FormatBool(r.FirstPurchaseOnly),
-			money(r.MinAmountKurus), strconv.FormatInt(r.RedemptionCount, 10), strconv.FormatBool(r.Active), csvSafe(r.Note), ts(&r.CreatedAt)}
+			money(r.MinAmountCents), strconv.FormatInt(r.RedemptionCount, 10), strconv.FormatBool(r.Active), csvSafe(r.Note), ts(&r.CreatedAt)}
 		if err := cw.Write(rec); err != nil {
 			return err
 		}
@@ -446,9 +448,9 @@ func (s *Service) CreateBatch(ctx context.Context, admin *principal.Principal, i
 				}
 			}
 			got, err := q.InsertPromoBatchCodes(ctx, db.InsertPromoBatchCodesParams{BatchID: b.ID, Kind: r.kind, PercentBp: r.percentBP,
-				AmountKurus: r.amount, Credits: r.credits, Days: r.days, Feature: r.feature, Duration: r.duration, DurationPeriods: r.durationPeriods,
+				AmountCents: r.amount, Credits: r.credits, Days: r.days, Feature: r.feature, Duration: r.duration, DurationPeriods: r.durationPeriods,
 				PlanKeys: r.planKeys, Cycles: r.cycles, StartsAt: r.startsAt, EndsAt: r.endsAt, MaxRedemptions: r.maxRedemptions,
-				PerCompanyLimit: r.perCompany, FirstPurchaseOnly: r.firstPurchase, MinAmountKurus: r.minAmount, Note: r.note,
+				PerCompanyLimit: r.perCompany, FirstPurchaseOnly: r.firstPurchase, MinAmountCents: r.minAmount, Note: r.note,
 				CreatedBy: actorID(admin), Codes: codes})
 			if err != nil {
 				return err
@@ -538,7 +540,7 @@ func (s *Service) PlatformRedemptions(ctx context.Context, p api.ListPlatformPro
 				codes[r.CodeID] = c
 			}
 			v := redemptionToAPI(db.PromoRedemption{ID: r.ID, TenantID: r.TenantID, CodeID: r.CodeID, Code: r.Code, Kind: r.Kind, Status: r.Status,
-				PeriodsTotal: r.PeriodsTotal, PeriodsUsed: r.PeriodsUsed, DiscountKurus: r.DiscountKurus, ProformaID: r.ProformaID, Reward: r.Reward,
+				PeriodsTotal: r.PeriodsTotal, PeriodsUsed: r.PeriodsUsed, DiscountKurus: r.DiscountKurus, DiscountCents: r.DiscountCents, ProformaID: r.ProformaID, Reward: r.Reward,
 				RedeemedBy: r.RedeemedBy, ReleasedAt: r.ReleasedAt, ReleaseReason: r.ReleaseReason, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt}, c)
 			v.Tenant = &api.TenantRef{Id: r.TenantID, Slug: r.TenantSlug, Name: r.TenantName}
 			v.RedeemedByEmail, v.ProformaNumber = r.RedeemedByEmail, r.ProformaNumber
@@ -599,23 +601,26 @@ func (s *Service) Stats(ctx context.Context) (api.PromoStats, error) {
 			return err
 		}
 		out = api.PromoStats{Redemptions: st.Redemptions, Released: st.Released, LiveDiscounts: st.LiveDiscounts,
-			DiscountTotal: FormatKurus(st.DiscountTotalKurus), CreditsTotal: st.CreditsTotal, BalanceTotal: FormatKurus(st.BalanceTotalKurus),
+			DiscountTotal: FormatKurus(st.DiscountTotalCents), DiscountTotalTry: FormatKurus(st.DiscountTotalKurus),
+			CreditsTotal: st.CreditsTotal, BalanceTotal: FormatKurus(st.BalanceTotalCents), BalanceTotalTry: FormatKurus(st.BalanceTotalKurus),
 			TrialExtensions: st.TrialExtensions, FeatureUnlocks: st.FeatureUnlocks}
 		rows, err := q.PromoStatsByCode(ctx, 20)
 		if err != nil {
 			return err
 		}
 		type byCode = struct {
-			Code          string            `json:"code"`
-			CodeId        uuid.UUID         `json:"code_id"` //nolint:revive // the generated field name
-			DiscountTotal api.Amount        `json:"discount_total"`
-			Kind          api.PromoCodeKind `json:"kind"`
-			Redemptions   int64             `json:"redemptions"`
+			Code             string            `json:"code"`
+			CodeId           uuid.UUID         `json:"code_id"` //nolint:revive // the generated field name
+			DiscountTotal    api.Amount        `json:"discount_total"`
+			DiscountTotalTry api.Amount        `json:"discount_total_try"`
+			Kind             api.PromoCodeKind `json:"kind"`
+			Redemptions      int64             `json:"redemptions"`
 		}
 		out.ByCode = make([]byCode, 0, len(rows))
 		for _, r := range rows {
-			out.ByCode = append(out.ByCode, byCode{Code: r.Code, CodeId: r.CodeID, DiscountTotal: FormatKurus(r.DiscountTotalKurus),
-				Kind: api.PromoCodeKind(r.Kind), Redemptions: r.Redemptions})
+			out.ByCode = append(out.ByCode, byCode{Code: r.Code, CodeId: r.CodeID, DiscountTotal: FormatKurus(r.DiscountTotalCents),
+				DiscountTotalTry: FormatKurus(r.DiscountTotalKurus),
+				Kind:             api.PromoCodeKind(r.Kind), Redemptions: r.Redemptions})
 		}
 		return nil
 	})

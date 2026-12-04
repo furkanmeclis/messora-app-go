@@ -136,20 +136,25 @@ func buyerOf(p db.BillingProfile) party {
 		Country: p.Country, Email: p.Email, Phone: p.Phone}
 }
 
-func sellerOf(s api.BillingSeller) party {
+// sellerOf is the seller with its bank accounts of currency.
+func sellerOf(s api.BillingSeller, currency string) party {
 	out := party{Name: s.CompanyName, TaxOffice: s.TaxOffice, TaxNumber: s.TaxNumber, Address: s.Address, Email: s.Email, Phone: s.Phone,
 		Website: s.Website, Note: s.InvoiceNote}
 	if s.MersisNo != nil {
 		out.MersisNo = *s.MersisNo
 	}
 	for _, b := range s.BankAccounts {
+		if BankCurrency(b) != currency {
+			continue
+		}
 		out.Banks = append(out.Banks, bankAccount{BankName: b.BankName, AccountHolder: b.AccountHolder, IBAN: b.Iban})
 	}
 	return out
 }
 
 // issue creates a proforma for the tenant q is scoped to: the buyer (the
-// invoice details) and the seller are snapshots, the reference is the
+// invoice details), the seller and the tax (the buyer's country's today) are
+// snapshots, the currency is US dollars, the reference is the
 // company code + its next proforma counter + a check character, and the
 // company's account credit is applied to it at once.
 func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription, fx *effects, d draft) (db.Proforma, error) {
@@ -157,8 +162,8 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	if err != nil {
 		return db.Proforma{}, err
 	}
-	if !Configured(seller) {
-		return db.Proforma{}, apperr.Conflict(CodeNotConfigured, "Billing is not set up yet: Messora has not entered its bank accounts.")
+	if !s.configured(ctx, seller) {
+		return db.Proforma{}, apperr.Conflict(CodeNotConfigured, "Billing is not set up yet: Messora has no way to be paid in US dollars (a USD bank account or card payments).")
 	}
 	profile, err := q.GetBillingProfile(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -166,6 +171,11 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	}
 	if err != nil {
 		return db.Proforma{}, err
+	}
+	now := s.now()
+	tax, ok := pricing.TaxFor(profile.Country, now)
+	if !ok {
+		return db.Proforma{}, errNoTax()
 	}
 	seq, err := q.NextProformaSeq(ctx)
 	if err != nil {
@@ -182,20 +192,24 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	if err := s.discountDraft(ctx, q, &d); err != nil {
 		return db.Proforma{}, err
 	}
-	now := s.now()
 	due := now.AddDate(0, 0, pricing.API.DueDays)
 	if d.due != nil {
 		due = *d.due
 	}
-	tot := WithVAT(d.net, pricing.VATRateBP)
+	tot := Taxed(d.net, tax.RateBP, tax.Included)
+	if d.messageAmount != nil {
+		// The wallet gets what was paid without tax.
+		d.messageAmount = &tot.Net
+	}
 	lines, _ := json.Marshal(d.lines)
 	buyer, _ := json.Marshal(buyerOf(profile))
-	sel, _ := json.Marshal(sellerOf(seller))
+	sel, _ := json.Marshal(sellerOf(seller, USD))
 	f, err := q.InsertProforma(ctx, db.InsertProformaParams{Number: fmt.Sprintf("PF-%d-%06d", now.In(istanbul).Year(), n), Reference: ref,
 		Kind: d.kind, Renewal: d.renewal, Lines: lines, NetKurus: tot.Net, VatRateBp: tot.RateBP, VatKurus: tot.VAT, TotalKurus: tot.Total,
 		PlanKey: d.planKey, BillingCycle: d.cycle, PeriodStart: d.periodStart, PeriodEnd: d.periodEnd, AiCredits: d.aiCredits,
 		PackKey: d.packKey, MessageAmountKurus: d.messageAmount, Buyer: buyer, Seller: sel, DueAt: due, CreatedBy: d.createdBy,
-		ContactTier: d.contactTier, DiscountKurus: d.discount, PromoRedemptionID: d.redemption})
+		ContactTier: d.contactTier, DiscountKurus: d.discount, PromoRedemptionID: d.redemption,
+		Currency: USD, TaxName: tax.Name, TaxCountry: profile.Country, PricesIncludeTax: tax.Included})
 	if err != nil {
 		return db.Proforma{}, err
 	}
@@ -205,7 +219,7 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 		}
 	}
 	if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.proforma_issue", EntityType: "proforma", EntityID: &f.ID,
-		Changes: map[string]any{"number": f.Number, "kind": f.Kind, "total": FormatKurus(f.TotalKurus), "renewal": f.Renewal}}); err != nil {
+		Changes: map[string]any{"number": f.Number, "kind": f.Kind, "total": FormatKurus(f.TotalKurus), "currency": f.Currency, "renewal": f.Renewal}}); err != nil {
 		return db.Proforma{}, err
 	}
 	if _, err := q.InsertBillingEvent(ctx, db.InsertBillingEventParams{Kind: "proforma_issued", Key: f.ID.String(), ProformaID: &f.ID}); err != nil {
@@ -254,8 +268,8 @@ func (s *Service) Purchase(ctx context.Context, actor *principal.Principal, req 
 				return apperr.Validation("amount", "Enter the top-up amount.")
 			}
 			k, err := ParseKurus(*req.Amount)
-			if err != nil || k < pricing.MinTopUp || k > 100_000_000_00 {
-				return apperr.Validation("amount", fmt.Sprintf("The minimum top-up is %s TL (VAT excluded).", FormatKurus(pricing.MinTopUp)))
+			if err != nil || k < pricing.MinTopUp || k > 10_000_000_00 {
+				return apperr.Validation("amount", fmt.Sprintf("The minimum top-up is %s.", Money(pricing.MinTopUp, USD)))
 			}
 			d.messageAmount, d.net = &k, k
 			d.lines = []line{{DescriptionTR: "Mesaj bakiyesi yüklemesi (WhatsApp / Meta mesaj ücretleri)",
@@ -326,8 +340,8 @@ func (s *Service) Void(ctx context.Context, id uuid.UUID, reason string) (db.Pro
 
 // ── Payments ───────────────────────────────────────────────────────────────
 
-// pay applies amount (kuruş) of a transfer or of the account credit to an
-// open proforma and fulfils it when it is paid in full. It returns what
+// pay applies amount (in the proforma's currency) of a transfer, a card or
+// the account credit to an open proforma and fulfils it when it is paid in full. It returns what
 // the proforma did not need.
 func (s *Service) pay(ctx context.Context, q *db.Queries, sub *db.Subscription, f db.Proforma, amount int64, source string,
 	transfer *uuid.UUID, receivedOn time.Time, by *uuid.UUID, fx *effects) (int64, error) {
@@ -343,7 +357,7 @@ func (s *Service) pay(ctx context.Context, q *db.Queries, sub *db.Subscription, 
 		return 0, err
 	}
 	if _, err := q.InsertBillingPayment(ctx, db.InsertBillingPaymentParams{ProformaID: f.ID, Source: source, TransferID: transfer,
-		AmountKurus: take, ReceivedOn: pgDate(receivedOn), CreatedBy: by, CardPaymentID: fx.cardPayment}); err != nil {
+		AmountKurus: take, Currency: f.Currency, ReceivedOn: pgDate(receivedOn), CreatedBy: by, CardPaymentID: fx.cardPayment}); err != nil {
 		return 0, err
 	}
 	if source != "account_credit" {
@@ -355,17 +369,34 @@ func (s *Service) pay(ctx context.Context, q *db.Queries, sub *db.Subscription, 
 	return amount - take, nil
 }
 
-// applyCredit applies the account credit to the open proformas, the one
-// due first first.
+// creditOf is the subscription's account credit in currency.
+func creditOf(sub *db.Subscription, currency string) *int64 {
+	if currency == USD {
+		return &sub.AccountCreditCents
+	}
+	return &sub.AccountCreditKurus
+}
+
+// applyCredit applies the account credit to the open proformas of its own
+// currency, the one due first first.
 func (s *Service) applyCredit(ctx context.Context, q *db.Queries, sub *db.Subscription, fx *effects) error {
-	if sub.AccountCreditKurus <= 0 {
+	for _, cur := range []string{USD, TRY} {
+		if err := s.applyCreditIn(ctx, q, sub, cur, fx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) applyCreditIn(ctx context.Context, q *db.Queries, sub *db.Subscription, currency string, fx *effects) error {
+	credit := *creditOf(sub, currency)
+	if credit <= 0 {
 		return nil
 	}
-	open, err := q.LockOpenProformas(ctx)
+	open, err := q.LockOpenProformas(ctx, currency)
 	if err != nil {
 		return err
 	}
-	credit := sub.AccountCreditKurus
 	for _, f := range open {
 		if credit <= 0 {
 			break
@@ -376,24 +407,25 @@ func (s *Service) applyCredit(ctx context.Context, q *db.Queries, sub *db.Subscr
 		}
 		if used := credit - left; used > 0 {
 			credit = left
-			if _, err := q.InsertAccountEntry(ctx, db.InsertAccountEntryParams{AmountKurus: -used, BalanceAfter: credit, Reason: "applied",
+			if _, err := q.InsertAccountEntry(ctx, db.InsertAccountEntryParams{AmountKurus: -used, Currency: currency, BalanceAfter: credit, Reason: "applied",
 				ProformaID: &f.ID, Note: "Applied to " + f.Number}); err != nil {
 				return err
 			}
 		}
 	}
 	// fulfil may have saved the subscription meanwhile: keep its fields.
-	cur, err := q.GetSubscriptionForUpdate(ctx)
+	latest, err := q.GetSubscriptionForUpdate(ctx)
 	if err != nil {
 		return err
 	}
-	cur.AccountCreditKurus = credit
-	*sub = cur
+	*creditOf(&latest, currency) = credit
+	*sub = latest
 	return s.save(ctx, q, sub)
 }
 
-// addCredit keeps money the proformas did not need as account credit.
-func (s *Service) addCredit(ctx context.Context, q *db.Queries, sub *db.Subscription, amount int64, reason string, transfer, proforma *uuid.UUID,
+// addCredit keeps money the proformas did not need as account credit in its
+// currency.
+func (s *Service) addCredit(ctx context.Context, q *db.Queries, sub *db.Subscription, amount int64, currency, reason string, transfer, proforma *uuid.UUID,
 	note string, by *uuid.UUID) error {
 	if amount == 0 {
 		return nil
@@ -403,15 +435,33 @@ func (s *Service) addCredit(ctx context.Context, q *db.Queries, sub *db.Subscrip
 		return err
 	}
 	*sub = cur
-	if sub.AccountCreditKurus+amount < 0 {
+	credit := creditOf(sub, currency)
+	if *credit+amount < 0 {
 		return apperr.Validation("amount", "The account credit cannot go below zero.")
 	}
-	sub.AccountCreditKurus += amount
-	if _, err := q.InsertAccountEntry(ctx, db.InsertAccountEntryParams{AmountKurus: amount, BalanceAfter: sub.AccountCreditKurus, Reason: reason,
+	*credit += amount
+	if _, err := q.InsertAccountEntry(ctx, db.InsertAccountEntryParams{AmountKurus: amount, Currency: currency, BalanceAfter: *credit, Reason: reason,
 		TransferID: transfer, ProformaID: proforma, Note: note, CreatedBy: by}); err != nil {
 		return err
 	}
 	return s.save(ctx, q, sub)
+}
+
+// convertCredit turns the whole lira credit into dollars at rate (lira per
+// dollar, entered by a platform admin); both ledgers keep an entry.
+func (s *Service) convertCredit(ctx context.Context, q *db.Queries, sub *db.Subscription, rate Rate, note string, by *uuid.UUID) (lira, usd int64, err error) {
+	lira = sub.AccountCreditKurus
+	if lira <= 0 {
+		return 0, 0, apperr.Conflict("NO_TRY_CREDIT", "This company has no TL account credit.")
+	}
+	if usd = ToUSD(lira, rate); usd <= 0 {
+		return 0, 0, apperr.Validation("rate", "The credit is less than a cent at this rate.")
+	}
+	note = truncate(fmt.Sprintf("%s = %s at %s: %s", Money(lira, TRY), Money(usd, USD), rate.String(), note), 500)
+	if err := s.addCredit(ctx, q, sub, -lira, TRY, "conversion", nil, nil, note, by); err != nil {
+		return 0, 0, err
+	}
+	return lira, usd, s.addCredit(ctx, q, sub, usd, USD, "conversion", nil, nil, note, by)
 }
 
 func pgDate(t time.Time) pgtype.Date {
@@ -434,6 +484,7 @@ func (s *Service) invoice(ctx context.Context, q *db.Queries, f db.Proforma) err
 	var lines []line
 	_ = json.Unmarshal(f.Lines, &lines)
 	req := invoicing.Request{ProformaNumber: f.Number, Reference: f.Reference, Buyer: partyOf(f.Buyer), Seller: partyOf(f.Seller),
+		Currency: f.Currency, TaxName: f.TaxName, PricesIncludeTax: f.PricesIncludeTax,
 		NetKurus: f.NetKurus, VATRateBP: f.VatRateBp, VATKurus: f.VatKurus, TotalKurus: f.TotalKurus, DiscountKurus: f.DiscountKurus, PaidAt: s.now()}
 	for _, l := range lines {
 		req.Lines = append(req.Lines, invoicing.Line{Description: l.DescriptionTR, Quantity: l.Quantity, UnitKurus: l.UnitKurus, NetKurus: l.NetKurus,
@@ -444,7 +495,8 @@ func (s *Service) invoice(ctx context.Context, q *db.Queries, f db.Proforma) err
 		return fmt.Errorf("billing: issue the invoice: %w", err)
 	}
 	p := db.InsertInvoiceParams{ProformaID: f.ID, Issuer: s.o.Issuer.Name(), Status: "pending", NetKurus: f.NetKurus, VatKurus: f.VatKurus,
-		TotalKurus: f.TotalKurus, Buyer: f.Buyer, Seller: f.Seller, DiscountKurus: f.DiscountKurus}
+		TotalKurus: f.TotalKurus, Buyer: f.Buyer, Seller: f.Seller, DiscountKurus: f.DiscountKurus,
+		Currency: f.Currency, TaxName: f.TaxName, TaxCountry: f.TaxCountry, TaxRateBp: &f.VatRateBp, PricesIncludeTax: f.PricesIncludeTax}
 	if res.Issued && res.Number != "" {
 		p.Status, p.OfficialNumber, p.IssuedOn = "issued", &res.Number, pgDate(res.IssuedOn)
 	}

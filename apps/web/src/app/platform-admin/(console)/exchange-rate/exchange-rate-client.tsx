@@ -122,7 +122,7 @@ export function ExchangeRate({ fx }: { fx: Schemas['FXOverview'] }) {
                         {amount(fx.usd_try)}
                     </span>
                     <span className="text-xs text-muted-foreground">
-                        USD → TL
+                        USD → TRY
                         {fx.updated_at &&
                             ' · ' +
                                 t('cards.admin.fx.updated', {

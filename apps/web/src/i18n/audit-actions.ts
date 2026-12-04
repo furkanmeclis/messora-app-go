@@ -60,6 +60,11 @@ const ACTIONS: [string, string, string][] = [
         'Messora ücretsiz ay verdi',
     ],
     [
+        'billing.admin_convert_account_credit',
+        'Messora converted the lira credit to dollars',
+        'Messora TL alacağını dolara çevirdi',
+    ],
+    [
         'billing.admin_extend_days',
         'Messora extended the period',
         'Messora dönemi uzattı',
@@ -615,6 +620,13 @@ const ACTIONS: [string, string, string][] = [
         'PayTR settings changed',
         'PayTR ayarları değiştirildi',
     ],
+    ['platform.tax_rate_create', 'Tax rate added', 'Vergi oranı eklendi'],
+    ['platform.tax_rate_delete', 'Tax rate deleted', 'Vergi oranı silindi'],
+    [
+        'platform.tax_rate_update',
+        'Tax rate changed',
+        'Vergi oranı değiştirildi',
+    ],
     [
         'platform.plan_request_resolve',
         'Plan request answered',
@@ -797,6 +809,11 @@ const ACTIONS: [string, string, string][] = [
         'tenant.billing_comp_months',
         'Free months given to a company',
         'Firmaya ücretsiz ay verildi',
+    ],
+    [
+        'tenant.billing_convert_account_credit',
+        'Lira credit of a company converted to dollars',
+        'Firmanın TL alacağı dolara çevrildi',
     ],
     [
         'tenant.billing_extend_days',

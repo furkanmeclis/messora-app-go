@@ -43,6 +43,7 @@ import {
 } from '@/lib/company';
 import { formatBytes, formatCredits, usagePercent } from '@/lib/plan';
 import { adminStatus, statusVariant } from '@/lib/support';
+import { PRICE_CURRENCY, toMinor } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { EmptyState } from '../../admin-table';
@@ -397,9 +398,19 @@ export function PlanCard({
     const s = b?.subscription;
     const price = s?.custom_price ?? s?.price;
     const last = b?.payments[0];
-    const due = (b?.proformas ?? [])
-        .filter((p) => p.status === 'open' || p.status === 'partially_paid')
-        .reduce((sum, p) => sum + Number(p.due), 0);
+    // Documents of before the dollar prices are owed in lira.
+    const due = (['USD', 'TRY'] as const)
+        .map((currency) => ({
+            currency,
+            minor: (b?.proformas ?? [])
+                .filter(
+                    (p) =>
+                        p.currency === currency &&
+                        (p.status === 'open' || p.status === 'partially_paid'),
+                )
+                .reduce((sum, p) => sum + (toMinor(p.due) ?? 0), 0),
+        }))
+        .filter((d) => d.minor > 0);
     const usage = plan.usage
         .filter((u) => !u.unlimited && u.limit > 0)
         .sort(
@@ -441,17 +452,19 @@ export function PlanCard({
                     )}
                     {price && (
                         <Row label={t('company.plan.price')}>
-                            {money(price)}
+                            {money(price, PRICE_CURRENCY)}
                         </Row>
                     )}
                     <Row label={t('company.plan.lastPayment')}>
                         {last
-                            ? `${money(last.amount)} · ${date(last.received_on)}`
+                            ? `${money(last.amount, last.currency)} · ${date(last.received_on)}`
                             : '—'}
                     </Row>
-                    {due > 0 && (
+                    {due.length > 0 && (
                         <Row label={t('company.plan.due')}>
-                            {money(due.toFixed(2))}
+                            {due
+                                .map((d) => money(d.minor, d.currency))
+                                .join(' + ')}
                         </Row>
                     )}
                 </dl>

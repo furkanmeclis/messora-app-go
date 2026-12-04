@@ -2,7 +2,7 @@
 title: "Kullanım Koşulları ve Hizmet Sözleşmesi"
 description: "Messora WhatsApp Business API yazılım hizmetinin kullanım koşulları: hesap, deneme süresi, ücretler, Meta politikaları, veri, sorumluluk ve fesih hükümleri."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Bu Kullanım Koşulları ve Hizmet Sözleşmesi ("**Sözleşme**"), {{marka}} yazılım hizmetinin kullanımına ilişkin hak ve yükümlülükleri düzenler. Hesap oluştururken Sözleşme'yi onaylamanız, ücretli bir plan satın almanız veya Hizmet'i kullanmaya başlamanızla Sözleşme kurulmuş olur. Sözleşme'yi bir şirket veya kurum adına kabul ediyorsanız, o şirketi bağlamaya yetkili olduğunuzu beyan edersiniz.
@@ -103,7 +103,7 @@ Hizmet aşağıdaki amaçlarla kullanılamaz:
 
 ## 8. Ücretler, ödeme ve fatura
 
-8.1. Plan ücretleri [Fiyatlar](/pricing) sayfasında Türk lirası olarak ve KDV hariç gösterilir; faturada yürürlükteki oranda KDV eklenir. Kurumsal Plan ücretleri teklif ve yazılı sözleşmeyle belirlenir.
+8.1. Plan ücretleri [Fiyatlar](/pricing) sayfasında ABD doları olarak gösterilir; vergilerin fiyata dahil olup olmadığı aynı sayfada belirtilir. Uygulanan vergi ile oranı sipariş özetinde ve faturada ayrıca gösterilir. Kurumsal Plan ücretleri teklif ve yazılı sözleşmeyle belirlenir.
 
 8.2. Planlar aylık veya yıllık dönemler için peşin olarak satılır. Yıllık ödemede [Fiyatlar](/pricing) sayfasında belirtilen indirim uygulanır.
 

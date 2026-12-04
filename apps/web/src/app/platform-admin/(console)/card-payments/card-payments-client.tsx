@@ -60,8 +60,8 @@ export function CardPaymentsTable({ rows }: { rows: Row[] }) {
                     state: res.data.paid
                         ? t('cards.admin.payments.paidState')
                         : t('cards.admin.payments.notPaidState'),
-                    collected: money(res.data.collected),
-                    refunded: money(res.data.refunded),
+                    collected: money(res.data.collected, r.currency),
+                    refunded: money(res.data.refunded, r.currency),
                 }),
             );
         });
@@ -134,11 +134,11 @@ export function CardPaymentsTable({ rows }: { rows: Row[] }) {
             header: t('cards.admin.callbacks.amount'),
             cell: (r) => (
                 <div className="grid">
-                    <span>{money(r.collected ?? r.amount)}</span>
+                    <span>{money(r.collected ?? r.amount, r.currency)}</span>
                     {Number(r.refunded) > 0 && (
                         <span className="text-xs text-muted-foreground">
                             {t('cards.admin.payments.refunded', {
-                                amount: money(r.refunded),
+                                amount: money(r.refunded, r.currency),
                             })}
                         </span>
                     )}
@@ -220,7 +220,9 @@ export function CardPaymentsTable({ rows }: { rows: Row[] }) {
                     <div className="grid gap-3">
                         <div className="grid gap-2">
                             <Label htmlFor="refund-amount">
-                                {t('cards.admin.payments.refundAmount')}
+                                {t('cards.admin.payments.refundAmount', {
+                                    currency: refund?.currency ?? 'USD',
+                                })}
                             </Label>
                             <Input
                                 id="refund-amount"

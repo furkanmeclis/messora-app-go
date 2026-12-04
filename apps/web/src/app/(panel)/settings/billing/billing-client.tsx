@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, useTransition } from 'react';
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
     AlertTriangle,
@@ -22,6 +22,7 @@ import { notify } from '@/components/notify';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Combobox } from '@/components/ui/combobox';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import {
@@ -40,7 +41,8 @@ import {
     TableRow,
 } from '@/components/ui/table';
 import { useLocale, useT } from '@/i18n/client';
-import { fromKurus, toKurus, withVAT } from '@/lib/billing';
+import { fromMinor, toMinor, withTax } from '@/lib/billing';
+import { countryOptions } from '@/lib/countries';
 import { formatCredits } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -77,7 +79,9 @@ export function BillingPage({
 }) {
     const t = useT();
     const s = o.subscription;
-    const configured = o.seller.bank_accounts.length > 0;
+    const configured =
+        o.card_payments.enabled ||
+        o.seller.bank_accounts.some((b) => b.currency === 'USD');
     return (
         <div className="grid gap-6" data-testid="billing-page">
             <SubscriptionCard overview={o} canManage={canManage} />
@@ -191,10 +195,18 @@ function SubscriptionCard({
                         {planName}
                         {s.price && (
                             <span className="ml-2 text-base font-normal text-muted-foreground">
-                                {t('billing.plan.price', {
-                                    price: money(s.price),
-                                    per: t(`billing.per.${s.billing_cycle}`),
-                                })}
+                                {t(
+                                    o.offer.tax.included
+                                        ? 'billing.plan.priceIncluded'
+                                        : 'billing.plan.price',
+                                    {
+                                        price: money(s.price, 'USD'),
+                                        tax: o.offer.tax.name,
+                                        per: t(
+                                            `billing.per.${s.billing_cycle}`,
+                                        ),
+                                    },
+                                )}
                             </span>
                         )}
                     </h2>
@@ -282,8 +294,18 @@ function SubscriptionCard({
                     {t('billing.plan.accountCredit')}
                 </dt>
                 <dd className="font-semibold" data-testid="account-credit">
-                    {money(s.account_credit)}
+                    {money(s.account_credit, 'USD')}
                 </dd>
+                {Number(s.account_credit_try) > 0 && (
+                    <>
+                        <dt className="mt-2 text-xs text-muted-foreground">
+                            {t('billing.plan.accountCreditTry')}
+                        </dt>
+                        <dd data-testid="account-credit-try">
+                            {money(s.account_credit_try, 'TRY')}
+                        </dd>
+                    </>
+                )}
                 <dt className="mt-2 text-xs text-muted-foreground">
                     {t('billing.plan.code')}
                 </dt>
@@ -349,13 +371,12 @@ function Balances({ overview: o }: { overview: Overview }) {
                     {mb.used ? (
                         <>
                             <div className="text-2xl font-semibold">
-                                {money(mb.balance)}
+                                {money(mb.balance, 'USD')}
                             </div>
                             <p className="mt-2 text-xs text-muted-foreground">
                                 {t('billing.balances.messageRates', {
                                     markup: mb.marketing_markup,
                                     usd: mb.other_markup_usd,
-                                    fx: mb.fx_usd_try,
                                 })}
                             </p>
                         </>
@@ -377,7 +398,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
     const [cycle, setCycle] = useState<Cycle>(o.subscription.billing_cycle);
     const [pending, start] = useTransition();
     const [result, setResult] = useState<string | null>(null);
-    const vat = o.offer.vat_rate_percent;
+    const tax = o.offer.tax;
     const locale = useLocale();
     const tr = locale === 'tr';
     const tierRange = useTierRange();
@@ -423,6 +444,13 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
         });
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [cycle, tiers, promo]);
+    const taxed = (price: string) =>
+        tax.included
+            ? money(price, 'USD')
+            : t('billing.choose.net', {
+                  price: money(price, 'USD'),
+                  tax: tax.name,
+              });
     const quoteOf = (key: string) =>
         promo?.preview.quotes.find((q) => q.plan_key === key);
     const choose = (key: string) =>
@@ -442,7 +470,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                 r.data.effect === 'proforma' && f
                     ? t('billing.choose.proforma', {
                           number: f.number,
-                          total: money(f.total),
+                          total: money(f.total, f.currency),
                       })
                     : t('billing.choose.scheduled'),
             );
@@ -501,8 +529,8 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                             : tier.monthly_price
                         : '0.00';
                     const price = base
-                        ? fromKurus(
-                              (toKurus(base) ?? 0) + (toKurus(tierPrice) ?? 0),
+                        ? fromMinor(
+                              (toMinor(base) ?? 0) + (toMinor(tierPrice) ?? 0),
                           )
                         : null;
                     const q = paid ? undefined : quoteOf(p.key);
@@ -510,7 +538,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                     const gross = discounted
                         ? { total: discounted.total }
                         : price
-                          ? withVAT(price, vat)
+                          ? withTax(price, tax)
                           : null;
                     const current =
                         paid &&
@@ -571,6 +599,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                                                           'yearly'
                                                                           ? x.yearly_price
                                                                           : x.monthly_price,
+                                                                      'USD',
                                                                   ),
                                                               },
                                                           )
@@ -591,13 +620,13 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                         className="text-lg font-semibold"
                                         data-testid="plan-price"
                                     >
-                                        {t('billing.choose.net', {
-                                            price: money(
-                                                discounted
-                                                    ? discounted.net
-                                                    : price,
-                                            ),
-                                        })}
+                                        {taxed(
+                                            discounted
+                                                ? tax.included
+                                                    ? discounted.total
+                                                    : discounted.net
+                                                : price,
+                                        )}
                                         <span className="text-sm font-normal text-muted-foreground">
                                             {' / '}
                                             {t(`billing.per.${cycle}`)}
@@ -608,7 +637,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                             className="text-xs text-muted-foreground"
                                             data-testid="plan-price-before"
                                         >
-                                            <s>{money(price)}</s>
+                                            <s>{money(price, 'USD')}</s>
                                         </div>
                                     )}
                                     {promo && q && !q.applicable && (
@@ -618,9 +647,17 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                     )}
                                     {gross && (
                                         <div className="text-xs text-muted-foreground">
-                                            {t('billing.choose.gross', {
-                                                price: money(gross.total),
-                                            })}
+                                            {tax.included
+                                                ? t('billing.choose.included', {
+                                                      tax: tax.name,
+                                                  })
+                                                : t('billing.choose.gross', {
+                                                      price: money(
+                                                          gross.total,
+                                                          'USD',
+                                                      ),
+                                                      tax: tax.name,
+                                                  })}
                                         </div>
                                     )}
                                 </>
@@ -660,7 +697,7 @@ function Purchases({ overview: o }: { overview: Overview }) {
     const [pending, start] = useTransition();
     const min = o.offer.min_message_topup;
     const [amount, setAmount] = useState(o.offer.message_topups[0] ?? min);
-    const vat = o.offer.vat_rate_percent;
+    const tax = o.offer.tax;
     const buy = (body: Schemas['CreateBillingProformaRequest']) =>
         start(async () => {
             const r = await createBillingProformaAction(body);
@@ -679,8 +716,22 @@ function Purchases({ overview: o }: { overview: Overview }) {
                 router.refresh();
             }
         });
-    const custom = toKurus(amount);
-    const tooLow = custom === null || custom < (toKurus(min) ?? 0);
+    const taxed = (price: string) =>
+        tax.included
+            ? money(price, 'USD')
+            : t('billing.choose.net', {
+                  price: money(price, 'USD'),
+                  tax: tax.name,
+              });
+    const total = (price: string) =>
+        tax.included
+            ? t('billing.choose.included', { tax: tax.name })
+            : t('billing.choose.gross', {
+                  price: money(withTax(price, tax)?.total ?? 0, 'USD'),
+                  tax: tax.name,
+              });
+    const custom = toMinor(amount);
+    const tooLow = custom === null || custom < (toMinor(min) ?? 0);
     return (
         <Section title={t('billing.buy.title')}>
             <div className="grid gap-6 lg:grid-cols-2">
@@ -705,15 +756,7 @@ function Purchases({ overview: o }: { overview: Overview }) {
                                     })}
                                 </div>
                                 <div className="text-xs text-muted-foreground">
-                                    {t('billing.choose.net', {
-                                        price: money(p.price),
-                                    })}{' '}
-                                    ·{' '}
-                                    {t('billing.choose.gross', {
-                                        price: money(
-                                            withVAT(p.price, vat)?.total ?? 0,
-                                        ),
-                                    })}
+                                    {taxed(p.price)} · {total(p.price)}
                                 </div>
                             </div>
                             <Button
@@ -734,7 +777,9 @@ function Purchases({ overview: o }: { overview: Overview }) {
                         {t('billing.buy.topup')}
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                        {t('billing.buy.topupHint', { min: money(min) })}
+                        {t('billing.buy.topupHint', {
+                            min: money(min, 'USD'),
+                        })}
                     </p>
                     <div className="flex flex-wrap gap-2">
                         {o.offer.message_topups.map((a) => (
@@ -744,7 +789,7 @@ function Purchases({ overview: o }: { overview: Overview }) {
                                 variant={a === amount ? 'default' : 'outline'}
                                 onClick={() => setAmount(a)}
                             >
-                                {money(a)}
+                                {money(a, 'USD')}
                             </Button>
                         ))}
                     </div>
@@ -759,16 +804,23 @@ function Purchases({ overview: o }: { overview: Overview }) {
                     </Row>
                     {custom !== null && !tooLow && (
                         <p className="text-xs text-muted-foreground">
-                            {t('billing.choose.gross', {
-                                price: money(
-                                    withVAT(fromKurus(custom), vat)?.total ?? 0,
-                                ),
-                            })}
+                            {total(fromMinor(custom))}
+                            {tax.included &&
+                                ' · ' +
+                                    t('billing.buy.added', {
+                                        amount: money(
+                                            withTax(fromMinor(custom), tax)
+                                                ?.net ?? 0,
+                                            'USD',
+                                        ),
+                                    })}
                         </p>
                     )}
                     {tooLow && (
                         <p className="text-xs text-destructive">
-                            {t('billing.buy.minimum', { min: money(min) })}
+                            {t('billing.buy.minimum', {
+                                min: money(min, 'USD'),
+                            })}
                         </p>
                     )}
                     <div>
@@ -779,7 +831,7 @@ function Purchases({ overview: o }: { overview: Overview }) {
                                 custom !== null &&
                                 buy({
                                     kind: 'message_balance',
-                                    amount: fromKurus(custom),
+                                    amount: fromMinor(custom),
                                 })
                             }
                         >
@@ -870,7 +922,9 @@ function Documents({
                                             · {fmtDate(f.created_at)}
                                         </div>
                                     </TableCell>
-                                    <TableCell>{money(f.total)}</TableCell>
+                                    <TableCell>
+                                        {money(f.total, f.currency)}
+                                    </TableCell>
                                     <TableCell>
                                         <ProformaStatusBadge
                                             status={f.status}
@@ -940,7 +994,9 @@ function Documents({
                                             )}
                                         </div>
                                     </TableCell>
-                                    <TableCell>{money(i.total)}</TableCell>
+                                    <TableCell>
+                                        {money(i.total, i.currency)}
+                                    </TableCell>
                                     <TableCell>
                                         <Badge variant="outline">
                                             {t(
@@ -989,7 +1045,10 @@ function ProfileForm({
     const t = useT();
     const router = useRouter();
     const [pending, start] = useTransition();
+    const locale = useLocale();
+    const countries = useMemo(() => countryOptions(locale), [locale]);
     const initial = {
+        country: profile?.country || 'TR',
         kind: (profile?.kind ?? 'company') as 'company' | 'individual',
         title: profile?.title ?? '',
         tax_office: profile?.tax_office ?? '',
@@ -1008,8 +1067,10 @@ function ProfileForm({
         start(async () => {
             const r = await saveBillingProfileAction({
                 kind: v.kind,
+                country: v.country,
                 title: v.title.trim(),
-                tax_office: v.tax_office.trim() || undefined,
+                tax_office:
+                    (v.country === 'TR' && v.tax_office.trim()) || undefined,
                 tax_number: v.tax_number.trim(),
                 address: v.address.trim(),
                 city: v.city.trim() || undefined,
@@ -1037,6 +1098,7 @@ function ProfileForm({
         </Row>
     );
     const company = v.kind === 'company';
+    const turkish = v.country === 'TR';
     return (
         <Section
             title={t('billing.profile.title')}
@@ -1070,6 +1132,20 @@ function ProfileForm({
                         ]}
                     />
                 </Row>
+                <Row
+                    label={t('billing.profile.country')}
+                    htmlFor="bp-country"
+                    hint={errors.country ?? t('billing.profile.countryHint')}
+                >
+                    <Combobox
+                        id="bp-country"
+                        options={countries}
+                        value={v.country}
+                        onValueChange={(country) => setV({ ...v, country })}
+                        disabled={!canManage}
+                        aria-label={t('billing.profile.country')}
+                    />
+                </Row>
                 <div className="grid gap-4 md:grid-cols-2">
                     {field(
                         'title',
@@ -1078,13 +1154,21 @@ function ProfileForm({
                             : t('billing.profile.fullName'),
                     )}
                     {company &&
+                        turkish &&
                         field('tax_office', t('billing.profile.taxOffice'))}
                     {field(
                         'tax_number',
-                        company
-                            ? t('billing.profile.vkn')
-                            : t('billing.profile.tckn'),
-                        { inputMode: 'numeric', maxLength: company ? 10 : 11 },
+                        !turkish
+                            ? t('billing.profile.taxNumber')
+                            : company
+                              ? t('billing.profile.vkn')
+                              : t('billing.profile.tckn'),
+                        turkish
+                            ? {
+                                  inputMode: 'numeric',
+                                  maxLength: company ? 10 : 11,
+                              }
+                            : { maxLength: 40 },
                     )}
                     {field('city', t('billing.profile.city'))}
                 </div>

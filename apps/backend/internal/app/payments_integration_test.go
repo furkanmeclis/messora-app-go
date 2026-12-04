@@ -25,7 +25,7 @@ import (
 )
 
 // Card payments through PayTR (against the fake PayTR), the
-// TCMB exchange rate and contact tiers with the per-period quota
+// reference exchange rate of TCMB and contact tiers with the per-period quota
 // (docs/BILLING.md, docs/ENTITLEMENTS.md).
 
 const (
@@ -71,7 +71,7 @@ func (h *harness) postCallback(form url.Values) (int, string) {
 }
 
 func signedCallback(oid, status string, kurus string) url.Values {
-	return url.Values{"merchant_oid": {oid}, "status": {status}, "total_amount": {kurus}, "payment_amount": {kurus},
+	return url.Values{"merchant_oid": {oid}, "status": {status}, "total_amount": {kurus}, "payment_amount": {kurus}, "currency": {"USD"},
 		"hash": {paytr.CallbackHash(paytrKey, paytrSalt, oid, status, kurus)}}
 }
 
@@ -153,16 +153,16 @@ func TestCardPaymentsPaytr(t *testing.T) {
 		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas/" + pfID + "/card-checkout", token: owner, body: map[string]any{"store_card": true}})
 		hc.expect(r, 201, "")
 		oid, iframe = r.data()["merchant_oid"].(string), r.data()["iframe_url"].(string)
-		if r.data()["amount"] != "3588.00" || r.data()["test_mode"] != true || !strings.Contains(iframe, "/odeme/guvenli/") || !paytr.OrderID.MatchString(oid) {
+		if r.data()["amount"] != "82.80" || r.data()["test_mode"] != true || !strings.Contains(iframe, "/odeme/guvenli/") || !paytr.OrderID.MatchString(oid) {
 			t.Fatalf("checkout: %s", r.raw)
 		}
 		o, ok := fake.Order(oid)
-		if !ok || o.Kurus != 358800 || !o.StoreCard || !strings.Contains(o.OKURL, billing.PaymentReturnPath+"?") || !strings.Contains(o.OKURL, "status=success") ||
+		if !ok || o.Kurus != 8280 || o.Currency != "USD" || !o.StoreCard || !strings.Contains(o.OKURL, billing.PaymentReturnPath+"?") || !strings.Contains(o.OKURL, "status=success") ||
 			!strings.Contains(o.FailURL, "status=failed") || !strings.Contains(o.OKURL, "workspace="+hc.tenantID.String()) {
 			t.Fatalf("PayTR order: %+v", o)
 		}
 		basket, err := paytrfake.DecodeBasket(o.Basket)
-		if err != nil || len(basket) != 1 || basket[0][1] != "3588.00" {
+		if err != nil || len(basket) != 1 || basket[0][1] != "82.80" {
 			t.Fatalf("basket %v %v", basket, err)
 		}
 		if cp := hc.do(call{method: "GET", path: "/api/v1/billing/card-payments/" + oid, token: owner}).data(); cp["status"] != "pending" {
@@ -171,7 +171,7 @@ func TestCardPaymentsPaytr(t *testing.T) {
 	})
 
 	t.Run("a callback with a wrong hash is refused and logged", func(t *testing.T) {
-		bad := signedCallback(oid, "success", "358800")
+		bad := signedCallback(oid, "success", "8280")
 		bad.Set("hash", "AAAA")
 		if code, body := h.postCallback(bad); code != 400 || body == "OK" {
 			t.Fatalf("bad hash answered %d %q", code, body)
@@ -189,7 +189,7 @@ func TestCardPaymentsPaytr(t *testing.T) {
 
 	t.Run("the address allowlist refuses other senders", func(t *testing.T) {
 		h.enablePaytr(map[string]any{"allowed_ips": []string{"10.9.9.0/24"}})
-		if code, _ := h.postCallback(signedCallback(oid, "success", "358800")); code != 403 {
+		if code, _ := h.postCallback(signedCallback(oid, "success", "8280")); code != 403 {
 			t.Fatalf("outside sender answered %d", code)
 		}
 		if f := hc.proforma(owner, pfID); f["status"] != "open" {
@@ -230,7 +230,7 @@ func TestCardPaymentsPaytr(t *testing.T) {
 			t.Fatalf("tokens: %v", err)
 		}
 		cp := hc.do(call{method: "GET", path: "/api/v1/billing/card-payments/" + oid, token: owner}).data()
-		if cp["status"] != "paid" || cp["collected"] != "3588.00" {
+		if cp["status"] != "paid" || cp["collected"] != "82.80" {
 			t.Fatalf("card payment: %v", cp)
 		}
 		if p := h.callbacks("?merchant_oid=" + oid); len(p) == 0 || p[0].(map[string]any)["outcome"] != "processed" ||
@@ -240,7 +240,7 @@ func TestCardPaymentsPaytr(t *testing.T) {
 	})
 
 	t.Run("a repeated callback is acknowledged and applied once", func(t *testing.T) {
-		if code, body := h.postCallback(signedCallback(oid, "success", "358800")); code != 200 || body != "OK" {
+		if code, body := h.postCallback(signedCallback(oid, "success", "8280")); code != 200 || body != "OK" {
 			t.Fatalf("duplicate answered %d %q", code, body)
 		}
 		if hc.count("SELECT count(*) FROM billing_payments WHERE source = 'card'") != 1 {
@@ -268,7 +268,7 @@ func TestCardPaymentsPaytr(t *testing.T) {
 	t.Run("a failed processing is retried by PayTR and re-processed by the admin", func(t *testing.T) {
 		// A top-up proforma paid on the page while its order's amount is
 		// tampered with: processing fails (not OK, PayTR repeats it).
-		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "1000.00"}})
+		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "25.00"}})
 		hc.expect(r, 201, "")
 		topID := r.data()["id"].(string)
 		co := hc.do(call{method: "POST", path: "/api/v1/billing/proformas/" + topID + "/card-checkout", token: owner, body: map[string]any{}})
@@ -285,7 +285,7 @@ func TestCardPaymentsPaytr(t *testing.T) {
 			t.Fatal("a short payment paid the top-up")
 		}
 		// PayTR's correct callback then arrives.
-		if code, body := h.postCallback(signedCallback(topOID, "success", "120000")); code != 200 || body != "OK" {
+		if code, body := h.postCallback(signedCallback(topOID, "success", "3000")); code != 200 || body != "OK" {
 			t.Fatalf("callback answered %d %q", code, body)
 		}
 		if hc.proforma(owner, topID)["status"] != "paid" {
@@ -293,7 +293,10 @@ func TestCardPaymentsPaytr(t *testing.T) {
 		}
 		r = h.adminDo(call{method: "POST", path: "/billing/paytr/callbacks/" + failed[0].(map[string]any)["id"].(string) + "/reprocess"})
 		h.expect(r, 200, "")
-		if r.data()["outcome"] != "duplicate" || r.data()["attempts"] != float64(2) {
+		// It names another amount than the order's, so it stays an alert
+		// although the order is paid by now; nothing is applied again.
+		if r.data()["outcome"] != "failed" || r.data()["attempts"] != float64(2) ||
+			h.ownerCount("SELECT count(*) FROM billing_payments WHERE proforma_id = $1", topID) != 1 {
 			t.Fatalf("reprocess: %s", r.raw)
 		}
 		if h.ownerCount("SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.paytr_reprocess'") < 2 {
@@ -313,19 +316,19 @@ func TestCardPaymentsPaytr(t *testing.T) {
 		if cpID == "" {
 			t.Fatalf("card payments: %s", list.raw)
 		}
-		h.expect(h.adminDo(call{method: "POST", path: "/billing/card-payments/" + cpID + "/refund", body: map[string]any{"amount": "4000.00", "reason": "too much"}}),
+		h.expect(h.adminDo(call{method: "POST", path: "/billing/card-payments/" + cpID + "/refund", body: map[string]any{"amount": "90.00", "reason": "too much"}}),
 			422, "VALIDATION_ERROR")
-		r := h.adminDo(call{method: "POST", path: "/billing/card-payments/" + cpID + "/refund", body: map[string]any{"amount": "100.00", "reason": "goodwill"}})
+		r := h.adminDo(call{method: "POST", path: "/billing/card-payments/" + cpID + "/refund", body: map[string]any{"amount": "10.00", "reason": "goodwill"}})
 		h.expect(r, 200, "")
-		if r.data()["refunded"] != "100.00" || len(r.data()["refunds"].([]any)) != 1 {
+		if r.data()["refunded"] != "10.00" || len(r.data()["refunds"].([]any)) != 1 {
 			t.Fatalf("refund: %s", r.raw)
 		}
-		if o, _ := fake.Order(oid); o.Refunded != 10000 {
+		if o, _ := fake.Order(oid); o.Refunded != 1000 {
 			t.Fatalf("PayTR refunded %d", o.Refunded)
 		}
 		st := h.adminDo(call{method: "GET", path: "/billing/card-payments/" + cpID + "/status"})
 		h.expect(st, 200, "")
-		if st.data()["paid"] != true || st.data()["refunded"] != "100.00" {
+		if st.data()["paid"] != true || st.data()["refunded"] != "10.00" {
 			t.Fatalf("status inquiry: %s", st.raw)
 		}
 		if h.ownerCount("SELECT count(*) FROM platform_audit_logs WHERE action = 'tenant.card_refund'") != 1 ||
@@ -535,9 +538,10 @@ func TestTCMBExchangeRate(t *testing.T) {
 	if o["usd_try"] != "42.3833" || o["last_bulletin_day"] != "2026-11-27" || len(o["history"].([]any)) != 2 {
 		t.Fatalf("after the first fetch: %v", o)
 	}
+	// It is a reference: nothing that is sold or charged follows it.
 	_, pricing, err := billing.ReadSettings(h.ctx(), h.svc.queries)
-	if err != nil || pricing.FX.String() != "42.3833" {
-		t.Fatalf("message balance rate %v %v", pricing.FX, err)
+	if err != nil || pricing.WalletRate.String() != "42" {
+		t.Fatalf("the rate of the old lira balances moved: %v %v", pricing.WalletRate, err)
 	}
 	// Weekends and holidays: today.xml keeps the last bulletin; nothing new.
 	if o := fetch(); len(o["history"].([]any)) != 2 || o["usd_try"] != "42.3833" {
@@ -583,11 +587,6 @@ func TestTCMBExchangeRate(t *testing.T) {
 	if h.ownerCount("SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.fx_rate'") < 3 {
 		t.Fatal("rates not audited")
 	}
-	// FXSource answers the stored bulletins.
-	rate, err := billing.TCMBSource{S: h.svc.billing}.Rate(h.ctx(), time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC))
-	if err != nil || rate.String() != "42.3833" {
-		t.Fatalf("TCMB source: %v %v", rate, err)
-	}
 }
 
 func TestContactTiersAndQuota(t *testing.T) {
@@ -613,7 +612,7 @@ func TestContactTiersAndQuota(t *testing.T) {
 		for _, p := range r.list() {
 			if p.(map[string]any)["key"] == "starter" {
 				ts := p.(map[string]any)["contact_tiers"].([]any)
-				if len(ts) != 3 || ts[2].(map[string]any)["max_contacts"] != nil || ts[1].(map[string]any)["monthly_try"] != float64(490) {
+				if len(ts) != 3 || ts[2].(map[string]any)["max_contacts"] != nil || ts[1].(map[string]any)["monthly_usd"] != float64(490) {
 					t.Fatalf("public tiers: %v", ts)
 				}
 			}
@@ -742,7 +741,7 @@ func TestContactTiersAndQuota(t *testing.T) {
 		tr := h.transfer(f["total"].(string), f["reference"].(string))
 		h.match(tr["id"].(string), f["id"].(string))
 		h.svc.planDB.InvalidateAll()
-		if s := sub(hq.billingOverview(owner)); s["contact_tier"].(map[string]any)["key"] != "c6" || s["price"] != "1780.00" {
+		if s := sub(hq.billingOverview(owner)); s["contact_tier"].(map[string]any)["key"] != "c6" || s["price"] != "519.00" {
 			t.Fatalf("subscription after the upgrade: %v", s)
 		}
 		hq.created(owner, "/api/v1/contacts", map[string]any{"phone": "+905555000002"})

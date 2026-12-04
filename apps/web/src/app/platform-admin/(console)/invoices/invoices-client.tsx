@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { FileDrop } from '@/components/ui/file-drop';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { recordInvoiceAction } from '../../billing-actions';
@@ -86,7 +87,11 @@ export function InvoicesTable({
             className: 'text-right',
             sortValue: (i) => Number(i.total),
             csv: (i) => i.total,
-            cell: (i) => <span className="tabular-nums">{money(i.total)}</span>,
+            cell: (i) => (
+                <span className="tabular-nums">
+                    {money(i.total, i.currency)}
+                </span>
+            ),
         },
         {
             id: 'official',
@@ -235,6 +240,10 @@ function InvoiceRow({
     const [issuedOn, setIssuedOn] = useState(
         i.issued_on ?? new Date().toISOString().slice(0, 10),
     );
+    const eq = i.try_equivalent;
+    const [rate, setRate] = useState(eq?.rate ?? '');
+    const [rateOn, setRateOn] = useState(eq?.rate_on ?? '');
+    const dollars = i.currency === 'USD';
     const [pending, start] = useTransition();
     const record = () =>
         start(async () => {
@@ -243,6 +252,12 @@ function InvoiceRow({
                     await recordInvoiceAction(i.id, {
                         official_number: number.trim(),
                         issued_on: issuedOn,
+                        ...(dollars && rate.trim()
+                            ? {
+                                  try_rate: rate.trim().replace(',', '.'),
+                                  try_rate_on: rateOn || issuedOn,
+                              }
+                            : {}),
                     }),
                 )
             ) {
@@ -294,7 +309,7 @@ function InvoiceRow({
                     </Badge>
                 </div>
                 <div className="text-sm text-muted-foreground">
-                    {money(i.total)} · {fmtDate(i.created_at)}
+                    {money(i.total, i.currency)} · {fmtDate(i.created_at)}
                     {i.official_number &&
                         ` · ${t('billing.docs.official', { number: i.official_number })}`}
                 </div>
@@ -311,6 +326,35 @@ function InvoiceRow({
                     onValueChange={setIssuedOn}
                     placeholder={t('billing.admin.invoices.issuedOn')}
                 />
+                {dollars && (
+                    <div className="grid gap-2 rounded-xl border p-3">
+                        <Label htmlFor={`try-rate-${i.id}`}>
+                            {t('billing.admin.invoices.tryRate')}
+                        </Label>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                            <Input
+                                id={`try-rate-${i.id}`}
+                                inputMode="decimal"
+                                value={rate}
+                                onChange={(e) => setRate(e.target.value)}
+                            />
+                            <DatePicker
+                                value={rateOn}
+                                onValueChange={setRateOn}
+                                placeholder={t(
+                                    'billing.admin.invoices.tryRateOn',
+                                )}
+                            />
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            {eq
+                                ? t('billing.admin.invoices.tryTotal', {
+                                      total: money(eq.total, 'TRY'),
+                                  })
+                                : t('billing.admin.invoices.tryRateHint')}
+                        </p>
+                    </div>
+                )}
                 <Button
                     size="sm"
                     disabled={pending || !number.trim() || !issuedOn}

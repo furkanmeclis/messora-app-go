@@ -44,7 +44,7 @@ func (h *harness) codeRow(code string) (count, max int64) {
 
 func (h *harness) redemptionStatus(code string) (status string, used int64, discount int64) {
 	h.t.Helper()
-	if err := h.owner.QueryRow(context.Background(), `SELECT status, periods_used, discount_kurus FROM promo_redemptions
+	if err := h.owner.QueryRow(context.Background(), `SELECT status, periods_used, discount_cents FROM promo_redemptions
 		WHERE tenant_id = $1 AND code = $2 ORDER BY created_at DESC LIMIT 1`, h.tenantID, code).Scan(&status, &used, &discount); err != nil {
 		h.t.Fatal(err)
 	}
@@ -94,10 +94,10 @@ func TestPromoCodesDiscounts(t *testing.T) {
 			"rules": map[string]any{"kind": "percent", "percent": "0", "duration": "once"}}}), 422, "VALIDATION_ERROR")
 		h.expect(h.adminDo(call{method: "POST", path: "/billing/codes", body: map[string]any{"code": "NOPLAN",
 			"rules": map[string]any{"kind": "fixed", "amount": "10.00", "duration": "once", "plan_keys": []string{"nope"}}}}), 422, "VALIDATION_ERROR")
-		h.createCode("ILK100", map[string]any{"kind": "fixed", "amount": "100.00", "duration": "once", "first_purchase_only": true})
+		h.createCode("ILK100", map[string]any{"kind": "fixed", "amount": "10.00", "duration": "once", "first_purchase_only": true})
 		h.createCode("ESKI", map[string]any{"kind": "percent", "percent": "10", "duration": "once", "ends_at": start.Add(-time.Hour)})
 		h.createCode("YAKINDA", map[string]any{"kind": "percent", "percent": "10", "duration": "once", "starts_at": start.Add(48 * time.Hour)})
-		h.createCode("BUYUK", map[string]any{"kind": "percent", "percent": "10", "duration": "once", "min_amount": "5000.00"})
+		h.createCode("BUYUK", map[string]any{"kind": "percent", "percent": "10", "duration": "once", "min_amount": "100.00"})
 		if h.ownerCount("SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.code_create'") != 5 {
 			t.Fatal("code creation not audited")
 		}
@@ -112,15 +112,15 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		}
 	})
 
-	t.Run("preview: the discount before VAT, per plan", func(t *testing.T) {
+	t.Run("preview: the discount before the tax, per plan", func(t *testing.T) {
 		r := hc.do(call{method: "POST", path: "/api/v1/billing/codes/preview", token: owner, body: map[string]any{"code": " bahar25 ",
 			"billing_cycle": "monthly", "plans": []any{map[string]any{"plan_key": "growth"}, map[string]any{"plan_key": "starter"}}}})
 		hc.expect(r, 200, "")
 		q := r.data()["quotes"].([]any)
 		g, s := q[0].(map[string]any), q[1].(map[string]any)
-		// 2,990 − 25 % = 2,242.50; VAT 20 % on that = 448.50.
-		if g["applicable"] != true || g["price"] != "2990.00" || g["discount"] != "747.50" || g["net"] != "2242.50" || g["vat"] != "448.50" ||
-			g["total"] != "2691.00" {
+		// $69 − 25 % = $51.75; 20 % tax on that = $10.35.
+		if g["applicable"] != true || g["price"] != "69.00" || g["discount"] != "17.25" || g["net"] != "51.75" || g["vat"] != "10.35" ||
+			g["total"] != "62.10" {
 			t.Fatalf("growth quote: %v", g)
 		}
 		if s["applicable"] != false || s["reason"] != billing.CodeNotApplicable || s["discount"] != "0.00" {
@@ -162,9 +162,9 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		f := r.data()["proforma"].(map[string]any)
 		lines := f["lines"].([]any)
 		dl := lines[len(lines)-1].(map[string]any)
-		if f["net"] != "2242.50" || f["vat"] != "448.50" || f["total"] != "2691.00" || f["discount"] != "747.50" ||
-			dl["kind"] != "discount" || dl["net"] != "-747.50" || !strings.Contains(dl["description_tr"].(string), "BAHAR25") ||
-			lines[0].(map[string]any)["kind"] != "item" || lines[0].(map[string]any)["net"] != "2990.00" {
+		if f["net"] != "51.75" || f["vat"] != "10.35" || f["total"] != "62.10" || f["discount"] != "17.25" ||
+			dl["kind"] != "discount" || dl["net"] != "-17.25" || !strings.Contains(dl["description_tr"].(string), "BAHAR25") ||
+			lines[0].(map[string]any)["kind"] != "item" || lines[0].(map[string]any)["net"] != "69.00" {
 			t.Fatalf("proforma: %v", f)
 		}
 		if st, _, _ := hc.redemptionStatus("BAHAR25"); st != billing.RedemptionReserved {
@@ -177,7 +177,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		// and taken again; without the code the new proforma has none.
 		r = hc.do(call{method: "POST", path: "/api/v1/billing/plan-change", token: owner, body: map[string]any{"plan_key": "growth", "billing_cycle": "monthly"}})
 		hc.expect(r, 200, "")
-		if r.data()["proforma"].(map[string]any)["discount"] != "0.00" || r.data()["proforma"].(map[string]any)["total"] != "3588.00" {
+		if r.data()["proforma"].(map[string]any)["discount"] != "0.00" || r.data()["proforma"].(map[string]any)["total"] != "82.80" {
 			t.Fatalf("without the code: %s", r.raw)
 		}
 		if n, _ := h.codeRow("BAHAR25"); n != 0 {
@@ -202,10 +202,10 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas/" + pfID + "/card-checkout", token: owner, body: map[string]any{"store_card": true}})
 		hc.expect(r, 201, "")
 		oid, iframe := r.data()["merchant_oid"].(string), r.data()["iframe_url"].(string)
-		if r.data()["amount"] != "2691.00" {
+		if r.data()["amount"] != "62.10" {
 			t.Fatalf("checkout: %s", r.raw)
 		}
-		if o, ok := fake.Order(oid); !ok || o.Kurus != 269100 {
+		if o, ok := fake.Order(oid); !ok || o.Kurus != 6210 {
 			t.Fatalf("PayTR order: %+v", o)
 		}
 		payOnFakePage(t, iframe, "success", true)
@@ -215,17 +215,17 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		inv := hc.do(call{method: "GET", path: "/api/v1/billing/invoices", token: owner})
 		hc.expect(inv, 200, "")
 		i := inv.list()[0].(map[string]any)
-		if i["discount"] != "747.50" || i["net"] != "2242.50" || i["total"] != "2691.00" {
+		if i["discount"] != "17.25" || i["net"] != "51.75" || i["total"] != "62.10" {
 			t.Fatalf("invoice: %v", i)
 		}
 		st, used, disc := hc.redemptionStatus("BAHAR25")
-		if st != billing.RedemptionActive || used != 1 || disc != 74750 {
+		if st != billing.RedemptionActive || used != 1 || disc != 1725 {
 			t.Fatalf("redemption %s %d %d", st, used, disc)
 		}
 		list := hc.do(call{method: "GET", path: "/api/v1/billing/codes", token: owner})
 		hc.expect(list, 200, "")
 		if x := list.list()[0].(map[string]any); x["code"] != "BAHAR25" || x["status"] != "active" || x["periods_total"] != float64(2) ||
-			x["discount_total"] != "747.50" {
+			x["discount_total"] != "17.25" {
 			t.Fatalf("codes: %s", list.raw)
 		}
 		if len(hc.billingOverview(owner)["cards"].([]any)) != 1 {
@@ -257,18 +257,18 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		}
 		var total, discount int64
 		if err := h.owner.QueryRow(context.Background(), `SELECT total_kurus, discount_kurus FROM proformas WHERE tenant_id = $1 AND renewal AND status <> 'void'
-			ORDER BY created_at DESC LIMIT 1`, hc.tenantID).Scan(&total, &discount); err != nil || total != 269100 || discount != 74750 {
+			ORDER BY created_at DESC LIMIT 1`, hc.tenantID).Scan(&total, &discount); err != nil || total != 6210 || discount != 1725 {
 			t.Fatalf("renewal 1: total %d discount %d %v", total, discount, err)
 		}
 		clk.set(end.AddDate(0, 0, -3).Add(time.Minute))
 		if res := hc.billingTick(); len(res.Charges) != 1 {
 			t.Fatalf("no charge: %+v", res)
 		}
-		if n := h.ownerCount("SELECT count(*) FROM card_payments WHERE tenant_id = '" + hc.tenantID.String() + "' AND kind = 'recurring' AND status = 'paid' AND amount_kurus = 269100"); n != 1 {
+		if n := h.ownerCount("SELECT count(*) FROM card_payments WHERE tenant_id = '" + hc.tenantID.String() + "' AND kind = 'recurring' AND status = 'paid' AND amount_kurus = 6210"); n != 1 {
 			t.Fatalf("recurring charges at the discounted total: %d", n)
 		}
 		st, used, disc := hc.redemptionStatus("BAHAR25")
-		if st != billing.RedemptionCompleted || used != 2 || disc != 2*74750 {
+		if st != billing.RedemptionCompleted || used != 2 || disc != 2*1725 {
 			t.Fatalf("after 2 periods: %s %d %d", st, used, disc)
 		}
 		// The third period is at the list price.
@@ -278,13 +278,13 @@ func TestPromoCodesDiscounts(t *testing.T) {
 			t.Fatalf("renewal 2: %+v", res)
 		}
 		if err := h.owner.QueryRow(context.Background(), `SELECT total_kurus, discount_kurus FROM proformas WHERE tenant_id = $1 AND renewal AND status <> 'void'
-			ORDER BY created_at DESC LIMIT 1`, hc.tenantID).Scan(&total, &discount); err != nil || total != 358800 || discount != 0 {
+			ORDER BY created_at DESC LIMIT 1`, hc.tenantID).Scan(&total, &discount); err != nil || total != 8280 || discount != 0 {
 			t.Fatalf("renewal 2: total %d discount %d %v", total, discount, err)
 		}
 	})
 
 	t.Run("a discount redeemed during a paid period re-issues the open renewal", func(t *testing.T) {
-		h.createCode("SADIK", map[string]any{"kind": "fixed", "amount": "500.00", "duration": "forever"})
+		h.createCode("SADIK", map[string]any{"kind": "fixed", "amount": "20.00", "duration": "forever"})
 		r := hc.do(call{method: "POST", path: "/api/v1/billing/codes/redeem", token: owner, body: map[string]any{"code": "sadik"}})
 		hc.expect(r, 201, "")
 		if r.data()["status"] != "active" || r.data()["periods_total"] != nil {
@@ -292,7 +292,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		}
 		var total, discount int64
 		if err := h.owner.QueryRow(context.Background(), `SELECT total_kurus, discount_kurus FROM proformas WHERE tenant_id = $1 AND renewal AND status <> 'void'
-			ORDER BY created_at DESC LIMIT 1`, hc.tenantID).Scan(&total, &discount); err != nil || discount != 50000 || total != 298800 {
+			ORDER BY created_at DESC LIMIT 1`, hc.tenantID).Scan(&total, &discount); err != nil || discount != 2000 || total != 5880 {
 			t.Fatalf("re-issued renewal: total %d discount %d %v", total, discount, err)
 		}
 		// The plan change endpoint refuses a code during a paid period.
@@ -315,7 +315,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		}
 		st := h.adminDo(call{method: "GET", path: "/billing/codes/stats"})
 		h.expect(st, 200, "")
-		if st.data()["discount_total"] != "1495.00" || len(st.data()["by_code"].([]any)) == 0 {
+		if st.data()["discount_total"] != "34.50" || len(st.data()["by_code"].([]any)) == 0 {
 			t.Fatalf("stats: %s", st.raw)
 		}
 		rel := h.adminDo(call{method: "POST", path: "/billing/code-redemptions/" + sadik + "/release", body: map[string]any{"reason": "goodwill ended"}})
@@ -330,7 +330,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		}
 		codes := h.adminDo(call{method: "GET", path: "/billing/codes?q=bahar"})
 		h.expect(codes, 200, "")
-		if c := codes.list()[0].(map[string]any); c["discount_total"] != "1495.00" || c["redemption_count"] != float64(1) {
+		if c := codes.list()[0].(map[string]any); c["discount_total"] != "34.50" || c["redemption_count"] != float64(1) {
 			t.Fatalf("code list: %v", c)
 		}
 		// Switching a code off: no new redemption.
@@ -339,7 +339,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 			"cycles": []string{"monthly"}, "starts_at": nil, "ends_at": nil, "max_redemptions": nil, "per_company_limit": 1,
 			"first_purchase_only": false, "min_amount": nil, "note": "closed"}})
 		h.expect(up, 200, "")
-		if up.data()["state"] != "inactive" || up.data()["discount_total"] != "1495.00" {
+		if up.data()["state"] != "inactive" || up.data()["discount_total"] != "34.50" {
 			t.Fatalf("update: %s", up.raw)
 		}
 		ho := h.tenant("codeoff")

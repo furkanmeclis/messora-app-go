@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/big"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -23,19 +24,21 @@ import (
 // entity is not settled yet, so it is data, not code) and the prices.
 const (
 	SellerKey  = "billing_seller"
-	PricingKey = "billing_pricing"
+	PricingKey = "billing_pricing_usd"
+	// ChangeoverKey records the rates the lira prices and balances were
+	// converted at (migration 00098).
+	ChangeoverKey = "billing_changeover"
 )
 
 // DefaultPricing is the launch proposal (docs/design/rakip-fiyat-analizi.md):
-// 20 % VAT, marketing at Meta × 1.20, other categories Meta + $0.0006, AI
-// credit packs 1,000 / 5,000 / 20,000 credits for 590 / 2,490 / 7,990 TL,
-// message top-ups from 1,000 TL. The FX rate is a placeholder until the
-// platform admin sets the day's rate.
+// marketing at Meta × 1.20, other categories Meta + $0.0006, AI credit packs
+// 1,000 / 5,000 / 20,000 credits for $14 / $59 / $189, message top-ups from
+// $25. The tax is added to the prices; its rates are in tax_rates.
 func DefaultPricing() api.BillingPricing {
-	return api.BillingPricing{VatRatePercent: "20", FxUsdTry: "42.00", MarketingMarkup: "1.20", OtherMarkupUsd: "0.0006",
-		AiCreditPacks: []api.AICreditPack{{Key: "c1000", Credits: 1000, Price: "590.00"}, {Key: "c5000", Credits: 5000, Price: "2490.00"},
-			{Key: "c20000", Credits: 20000, Price: "7990.00"}},
-		MessageTopups: []api.Amount{"1000.00", "2500.00", "5000.00", "10000.00"}, MinMessageTopup: "1000.00", LowBalanceThreshold: "200.00",
+	return api.BillingPricing{PricesIncludeTax: false, MarketingMarkup: "1.20", OtherMarkupUsd: "0.0006",
+		AiCreditPacks: []api.AICreditPack{{Key: "c1000", Credits: 1000, Price: "14.00"}, {Key: "c5000", Credits: 5000, Price: "59.00"},
+			{Key: "c20000", Credits: 20000, Price: "189.00"}},
+		MessageTopups: []api.Amount{"25.00", "50.00", "100.00", "250.00"}, MinMessageTopup: "25.00", LowBalanceThreshold: "5.00",
 		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12}
 }
 
@@ -47,9 +50,11 @@ func DefaultSeller() api.BillingSeller {
 
 // Pricing is the parsed pricing setting.
 type Pricing struct {
-	API             api.BillingPricing
-	VATRateBP       int64
-	FX              Rate
+	API api.BillingPricing
+	// TaxRates are every tax rate (TaxFor picks one).
+	TaxRates []db.TaxRate
+	// WalletRate (lira per dollar) converts message balance still in lira.
+	WalletRate      Rate
 	MarketingMarkup Rate
 	OtherMarkupUSD  Rate
 	MinTopUp        int64
@@ -62,7 +67,7 @@ type Pricing struct {
 type Pack struct {
 	Key     string
 	Credits int64
-	Price   int64 // kuruş, VAT excluded
+	Price   int64 // cents
 }
 
 // Pack returns the pack with key.
@@ -81,12 +86,6 @@ func fieldErr(field, msg string) error { return apperr.Validation(field, msg) }
 func ParsePricing(in api.BillingPricing) (Pricing, error) {
 	p := Pricing{API: in}
 	var err error
-	if p.VATRateBP, err = ParseRateBP(in.VatRatePercent); err != nil {
-		return p, fieldErr("pricing.vat_rate_percent", err.Error())
-	}
-	if p.FX, err = ParseRate(in.FxUsdTry); err != nil || p.FX.IsZero() {
-		return p, fieldErr("pricing.fx_usd_try", "Enter the USD → TL rate, e.g. 42.18.")
-	}
 	if p.MarketingMarkup, err = ParseRate(in.MarketingMarkup); err != nil || p.MarketingMarkup.IsZero() {
 		return p, fieldErr("pricing.marketing_markup", "Enter a factor such as 1.20.")
 	}
@@ -94,15 +93,15 @@ func ParsePricing(in api.BillingPricing) (Pricing, error) {
 		return p, fieldErr("pricing.other_markup_usd", "Enter a USD amount such as 0.0006.")
 	}
 	if p.MinTopUp, err = ParseKurus(in.MinMessageTopup); err != nil || p.MinTopUp <= 0 {
-		return p, fieldErr("pricing.min_message_topup", "Enter a TL amount above 0.")
+		return p, fieldErr("pricing.min_message_topup", "Enter a dollar amount above 0.")
 	}
 	if p.LowThreshold, err = ParseKurus(in.LowBalanceThreshold); err != nil || p.LowThreshold < 0 {
-		return p, fieldErr("pricing.low_balance_threshold", "Enter a TL amount.")
+		return p, fieldErr("pricing.low_balance_threshold", "Enter a dollar amount.")
 	}
 	for _, t := range in.MessageTopups {
 		k, err := ParseKurus(t)
 		if err != nil || k < p.MinTopUp {
-			return p, fieldErr("pricing.message_topups", "Every top-up amount is a TL amount at least the minimum top-up.")
+			return p, fieldErr("pricing.message_topups", "Every top-up amount is a dollar amount at least the minimum top-up.")
 		}
 		p.TopUps = append(p.TopUps, k)
 	}
@@ -193,6 +192,14 @@ func ValidateSeller(in api.BillingSeller) (api.BillingSeller, error) {
 		if b.BankName == "" || b.AccountHolder == "" {
 			return in, fieldErr(fmt.Sprintf("seller.bank_accounts[%d]", i), "Name the bank and the account holder.")
 		}
+		cur := api.BillingCurrencyTRY
+		if b.Currency != nil {
+			cur = *b.Currency
+		}
+		if cur != api.BillingCurrencyTRY && cur != api.BillingCurrencyUSD {
+			return in, fieldErr(fmt.Sprintf("seller.bank_accounts[%d].currency", i), "Choose USD or TRY.")
+		}
+		b.Currency = &cur
 		in.BankAccounts[i] = b
 	}
 	if len(in.BankAccounts) > 0 && in.CompanyName == "" {
@@ -201,9 +208,39 @@ func ValidateSeller(in api.BillingSeller) (api.BillingSeller, error) {
 	return in, nil
 }
 
-// Configured reports whether proformas can be issued: a seller with at
-// least one bank account.
-func Configured(s api.BillingSeller) bool { return s.CompanyName != "" && len(s.BankAccounts) > 0 }
+// BankCurrency is the currency of a seller's account (accounts of before
+// the change have none: lira).
+func BankCurrency(b api.BankAccount) string {
+	if b.Currency != nil && *b.Currency == api.BillingCurrencyUSD {
+		return USD
+	}
+	return TRY
+}
+
+// Configured reports whether proformas can be issued: a seller that can be
+// paid in dollars, to a USD account or by card.
+func Configured(s api.BillingSeller, cards bool) bool {
+	if s.CompanyName == "" {
+		return false
+	}
+	return cards || slices.ContainsFunc(s.BankAccounts, func(b api.BankAccount) bool { return BankCurrency(b) == USD })
+}
+
+// configured is Configured with the current card settings.
+func (s *Service) configured(ctx context.Context, seller api.BillingSeller) bool {
+	if Configured(seller, false) {
+		return true
+	}
+	c, err := s.Paytr(ctx)
+	return err == nil && Configured(seller, c.On())
+}
+
+// changeover is the ChangeoverKey setting.
+type changeover struct {
+	ListUSDTRY   string    `json:"list_usd_try"`
+	WalletUSDTRY string    `json:"wallet_usd_try"`
+	At           time.Time `json:"at"`
+}
 
 // settingsTTL is how long the settings are used before they are read again
 // (a change in the panel applies on this replica at once).
@@ -248,6 +285,16 @@ func ReadSettings(ctx context.Context, q db.Querier) (api.BillingSeller, Pricing
 	p, perr := ParsePricing(raw)
 	if perr != nil {
 		p, _ = ParsePricing(DefaultPricing())
+	}
+	if p.TaxRates, err = q.ListTaxRates(tenant.System(ctx)); err != nil {
+		return seller, p, err
+	}
+	co, err := readSetting(ctx, q, ChangeoverKey, changeover{})
+	if err != nil {
+		return seller, p, err
+	}
+	if p.WalletRate, err = ParseRate(co.WalletUSDTRY); err != nil || p.WalletRate.IsZero() {
+		p.WalletRate, _ = ParseRate("42.00")
 	}
 	return seller, p, nil
 }

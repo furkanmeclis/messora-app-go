@@ -300,6 +300,7 @@ type BillingAccountEntry struct {
 	Note         string
 	CreatedBy    pgtype.UUID
 	CreatedAt    pgtype.Timestamptz
+	Currency     string
 }
 
 type BillingEvent struct {
@@ -322,6 +323,7 @@ type BillingPayment struct {
 	CreatedBy     pgtype.UUID
 	CreatedAt     pgtype.Timestamptz
 	CardPaymentID pgtype.UUID
+	Currency      string
 }
 
 type BillingProfile struct {
@@ -547,6 +549,7 @@ type CardPayment struct {
 	FailedAt         pgtype.Timestamptz
 	CreatedAt        pgtype.Timestamptz
 	UpdatedAt        pgtype.Timestamptz
+	Currency         string
 }
 
 type CardRefund struct {
@@ -948,23 +951,31 @@ type IdempotencyKey struct {
 }
 
 type Invoice struct {
-	ID             pgtype.UUID
-	TenantID       pgtype.UUID
-	ProformaID     pgtype.UUID
-	Issuer         string
-	Status         string
-	OfficialNumber *string
-	IssuedOn       pgtype.Date
-	PdfKey         *string
-	NetKurus       int64
-	VatKurus       int64
-	TotalKurus     int64
-	Buyer          []byte
-	Seller         []byte
-	IssuedBy       pgtype.UUID
-	CreatedAt      pgtype.Timestamptz
-	UpdatedAt      pgtype.Timestamptz
-	DiscountKurus  int64
+	ID               pgtype.UUID
+	TenantID         pgtype.UUID
+	ProformaID       pgtype.UUID
+	Issuer           string
+	Status           string
+	OfficialNumber   *string
+	IssuedOn         pgtype.Date
+	PdfKey           *string
+	NetKurus         int64
+	VatKurus         int64
+	TotalKurus       int64
+	Buyer            []byte
+	Seller           []byte
+	IssuedBy         pgtype.UUID
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	DiscountKurus    int64
+	Currency         string
+	TaxName          string
+	TaxCountry       string
+	TaxRateBp        *int64
+	PricesIncludeTax bool
+	TryRate          pgtype.Numeric
+	TryRateOn        pgtype.Date
+	TryTotalKurus    *int64
 }
 
 type MediaAsset struct {
@@ -1088,27 +1099,31 @@ type MessageTemplate struct {
 }
 
 type MessageWallet struct {
-	TenantID      pgtype.UUID
-	BalanceMicros int64
-	LowNotifiedAt pgtype.Timestamptz
-	CreatedAt     pgtype.Timestamptz
-	UpdatedAt     pgtype.Timestamptz
+	TenantID           pgtype.UUID
+	BalanceMicros      int64
+	LowNotifiedAt      pgtype.Timestamptz
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+	BalanceUsdMicros   int64
+	TryConvertedMicros int64
 }
 
 type MessageWalletEntry struct {
-	ID            pgtype.UUID
-	TenantID      pgtype.UUID
-	Kind          string
-	AmountMicros  int64
-	BalanceAfter  int64
-	MessageID     pgtype.UUID
-	ProformaID    pgtype.UUID
-	Category      *string
-	MetaUsdMicros *int64
-	FxRate        pgtype.Numeric
-	Note          string
-	CreatedBy     pgtype.UUID
-	CreatedAt     pgtype.Timestamptz
+	ID                pgtype.UUID
+	TenantID          pgtype.UUID
+	Kind              string
+	AmountMicros      int64
+	BalanceAfter      int64
+	MessageID         pgtype.UUID
+	ProformaID        pgtype.UUID
+	Category          *string
+	MetaUsdMicros     *int64
+	FxRate            pgtype.Numeric
+	Note              string
+	CreatedBy         pgtype.UUID
+	CreatedAt         pgtype.Timestamptz
+	Currency          string
+	OriginalTryMicros *int64
 }
 
 type MetaConnection struct {
@@ -1601,23 +1616,25 @@ type PhoneNumber struct {
 }
 
 type Plan struct {
-	Key           string
-	NameTr        string
-	NameEn        string
-	DescriptionTr string
-	DescriptionEn string
-	SortOrder     int64
-	Limits        []byte
-	Features      []byte
-	Currency      string
-	PriceMonthly  pgtype.Numeric
-	PriceYearly   pgtype.Numeric
-	CustomPricing bool
-	Active        bool
-	Public        bool
-	CreatedAt     pgtype.Timestamptz
-	UpdatedAt     pgtype.Timestamptz
-	ContactTiers  []byte
+	Key               string
+	NameTr            string
+	NameEn            string
+	DescriptionTr     string
+	DescriptionEn     string
+	SortOrder         int64
+	Limits            []byte
+	Features          []byte
+	Currency          string
+	PriceMonthly      pgtype.Numeric
+	PriceYearly       pgtype.Numeric
+	CustomPricing     bool
+	Active            bool
+	Public            bool
+	CreatedAt         pgtype.Timestamptz
+	UpdatedAt         pgtype.Timestamptz
+	ContactTiers      []byte
+	PriceMonthlyCents *int64
+	PriceYearlyCents  *int64
 }
 
 type PlanChangeRequest struct {
@@ -1748,6 +1765,9 @@ type Proforma struct {
 	ContactTier        *string
 	DiscountKurus      int64
 	PromoRedemptionID  pgtype.UUID
+	TaxName            string
+	TaxCountry         string
+	PricesIncludeTax   bool
 }
 
 type PromoBatch struct {
@@ -1788,6 +1808,8 @@ type PromoCode struct {
 	CreatedBy         pgtype.UUID
 	CreatedAt         pgtype.Timestamptz
 	UpdatedAt         pgtype.Timestamptz
+	AmountCents       *int64
+	MinAmountCents    *int64
 }
 
 type PromoRedemption struct {
@@ -1807,6 +1829,7 @@ type PromoRedemption struct {
 	ReleaseReason string
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
+	DiscountCents int64
 }
 
 type PushSubscription struct {
@@ -2019,6 +2042,8 @@ type Subscription struct {
 	PendingContactTier *string
 	AutoRenew          bool
 	PaytrUtokenEnc     []byte
+	CustomPriceCents   *int64
+	AccountCreditCents int64
 }
 
 type SupportAccessGrant struct {
@@ -2128,6 +2153,19 @@ type Tag struct {
 	Color     string
 	CreatedAt pgtype.Timestamptz
 	TenantID  pgtype.UUID
+}
+
+type TaxRate struct {
+	ID        pgtype.UUID
+	Country   *string
+	Name      string
+	RateBp    int64
+	ValidFrom pgtype.Date
+	ValidTo   pgtype.Date
+	IsDefault bool
+	CreatedBy pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
 }
 
 type TemplateDraft struct {

@@ -5,19 +5,23 @@ import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../../heading';
 import { BillingSettingsForm } from './settings-client';
+import { TaxRates } from './tax-rates';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
     return { title: t('billing.admin.settings.title') };
 }
 
-/** Seller identity, bank accounts and prices. */
+/** Taxes, seller identity, bank accounts and prices. */
 export default async function BillingSettingsPage() {
-    const [t, settings] = await Promise.all([
+    const [t, settings, rates] = await Promise.all([
         getT(),
         papi<Schemas['PlatformBillingSettings']>(
             '/platform/billing/settings',
         ).then((r) => r.data),
+        papi<Schemas['TaxRate'][]>('/platform/billing/tax-rates').then(
+            (r) => r.data,
+        ),
     ]);
     return (
         <>
@@ -26,7 +30,10 @@ export default async function BillingSettingsPage() {
                 title={t('billing.admin.settings.title')}
                 description={t('billing.admin.settings.description')}
             />
-            <BillingSettingsForm settings={settings} />
+            <div className="grid gap-6">
+                <TaxRates rates={rates} />
+                <BillingSettingsForm settings={settings} />
+            </div>
         </>
     );
 }

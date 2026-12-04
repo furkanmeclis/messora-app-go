@@ -111,6 +111,13 @@ const errors: Messages['errors'] = {
     MESSAGE_BALANCE_EXHAUSTED:
         'Il saldo messaggi è esaurito; lo ricarichi in Fatturazione per inviare di nuovo i modelli.',
     BILLING_PROFILE_REQUIRED: 'Inserisca prima i dati di fatturazione.',
+    CURRENCY_MISMATCH:
+        'Bonifico e proforma sono in valute diverse. Lo abbini all’azienda: resta come credito nella propria valuta.',
+    NO_TRY_CREDIT: 'Questa azienda non ha credito in lire turche.',
+    TAX_RATE_OVERLAP:
+        'In alcuni di questi giorni è già in vigore un’altra aliquota per questo Paese o un’altra aliquota predefinita. La chiuda prima.',
+    TAX_RATE_REQUIRED:
+        'Nessuna aliquota è in vigore. Senza un’aliquota predefinita non si può vendere nulla.',
     BILLING_NOT_CONFIGURED: 'I pagamenti non sono ancora configurati.',
     PLAN_NOT_SELF_SERVE:
         'Il prezzo di questo piano è su offerta; richieda un’offerta a Messora.',

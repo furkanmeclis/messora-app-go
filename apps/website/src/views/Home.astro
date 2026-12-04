@@ -228,7 +228,7 @@ const faqs: Faq[] = T([
         <div>
           <p class="eyebrow rv">{u.nav.pricing}</p>
           <h2 class="rv-h">{T('Taahhüt yok. Meta ücreti ayrı ve görünür.', 'No lock-in. Meta fees separate and visible.')}</h2>
-          <p class="lead rv">{T('Fiyatlar TL + KDV, aylık. {0}', 'Prices in TL + VAT per month. {0}', ph.yearly)}</p>
+          <p class="lead rv">{ph.lead} {ph.yearly}</p>
         </div>
         <a class="btn btn-ghost rv" href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}<Icon name="arrow-right" /></a>
       </div>

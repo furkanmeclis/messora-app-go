@@ -86,39 +86,45 @@ func (s *Service) CountActivity(ctx context.Context, pool *pgxpool.Pool) (int64,
 	return q.RecountActivity(ctx, db.RecountActivityParams{FromID: firstID(start.Add(-time.Hour)), FromTime: start})
 }
 
-func lira(kurus int64) *string {
-	if kurus == 0 {
+// amount is an amount in minor units of its currency, nil for none.
+func amount(minor int64) *string {
+	if minor == 0 {
 		return nil
 	}
-	v := billing.FormatKurus(kurus)
+	v := billing.FormatKurus(minor)
 	return &v
 }
 
 // attention lists what there is, the most urgent first.
 func attention(a db.OverviewAttentionRow) []api.PlatformAttention {
 	out := []api.PlatformAttention{}
-	add := func(kind api.PlatformAttentionKind, level api.PlatformAttentionLevel, n int64, amount *string, at *time.Time) {
+	add := func(kind api.PlatformAttentionKind, level api.PlatformAttentionLevel, n int64, at *time.Time) {
 		if n > 0 {
-			out = append(out, api.PlatformAttention{Kind: kind, Level: level, Count: n, Amount: amount, At: at})
+			out = append(out, api.PlatformAttention{Kind: kind, Level: level, Count: n, At: at})
+		}
+	}
+	money := func(kind api.PlatformAttentionKind, level api.PlatformAttentionLevel, n, cents, kurus int64) {
+		if n > 0 {
+			out = append(out, api.PlatformAttention{Kind: kind, Level: level, Count: n, Amount: amount(cents), AmountTry: amount(kurus)})
 		}
 	}
 	const critical, warning, info = api.PlatformAttentionLevelCritical, api.PlatformAttentionLevelWarning, api.PlatformAttentionLevelInfo
-	add(api.PlatformAttentionKindFailedCards, critical, a.FailedCards, lira(a.FailedCardsKurus), nil)
-	add(api.PlatformAttentionKindOverdueTickets, critical, a.OverdueTickets, nil, nil)
-	add(api.PlatformAttentionKindErrors, critical, a.OpenErrors, nil, known(a.LastErrorAt))
-	add(api.PlatformAttentionKindFailedDataRequests, critical, a.FailedDataRequests, nil, nil)
-	add(api.PlatformAttentionKindReadOnly, warning, a.ReadOnly, nil, nil)
-	add(api.PlatformAttentionKindPastDue, warning, a.PastDue, nil, nil)
-	add(api.PlatformAttentionKindOverdueProformas, warning, a.OverdueProformas, lira(a.OverdueKurus), nil)
-	add(api.PlatformAttentionKindDataRequests, warning, a.DataRequests, nil, known(a.DataRequestDue))
-	add(api.PlatformAttentionKindUnmatchedTransfers, warning, a.UnmatchedTransfers, lira(a.UnmatchedKurus), nil)
-	add(api.PlatformAttentionKindFailedOnboardings, warning, a.FailedOnboardings, nil, nil)
-	add(api.PlatformAttentionKindOpenTickets, info, a.OpenTickets, nil, nil)
-	add(api.PlatformAttentionKindPlanRequests, info, a.PlanRequests, nil, nil)
-	add(api.PlatformAttentionKindProviderApplications, info, a.ProviderApplications, nil, nil)
-	add(api.PlatformAttentionKindPendingInvoices, info, a.PendingInvoices, nil, nil)
-	add(api.PlatformAttentionKindTrialsEnding, info, a.TrialsEnding, nil, known(a.NextTrialEnd))
-	add(api.PlatformAttentionKindFeedback, info, a.NewFeedback, nil, nil)
+	money(api.PlatformAttentionKindFailedCards, critical, a.FailedCards, a.FailedCardsCents, a.FailedCardsKurus)
+	add(api.PlatformAttentionKindOverdueTickets, critical, a.OverdueTickets, nil)
+	add(api.PlatformAttentionKindErrors, critical, a.OpenErrors, known(a.LastErrorAt))
+	add(api.PlatformAttentionKindFailedDataRequests, critical, a.FailedDataRequests, nil)
+	add(api.PlatformAttentionKindReadOnly, warning, a.ReadOnly, nil)
+	add(api.PlatformAttentionKindPastDue, warning, a.PastDue, nil)
+	money(api.PlatformAttentionKindOverdueProformas, warning, a.OverdueProformas, a.OverdueCents, a.OverdueKurus)
+	add(api.PlatformAttentionKindDataRequests, warning, a.DataRequests, known(a.DataRequestDue))
+	money(api.PlatformAttentionKindUnmatchedTransfers, warning, a.UnmatchedTransfers, a.UnmatchedCents, a.UnmatchedKurus)
+	add(api.PlatformAttentionKindFailedOnboardings, warning, a.FailedOnboardings, nil)
+	add(api.PlatformAttentionKindOpenTickets, info, a.OpenTickets, nil)
+	add(api.PlatformAttentionKindPlanRequests, info, a.PlanRequests, nil)
+	add(api.PlatformAttentionKindProviderApplications, info, a.ProviderApplications, nil)
+	add(api.PlatformAttentionKindPendingInvoices, info, a.PendingInvoices, nil)
+	add(api.PlatformAttentionKindTrialsEnding, info, a.TrialsEnding, known(a.NextTrialEnd))
+	add(api.PlatformAttentionKindFeedback, info, a.NewFeedback, nil)
 	return out
 }
 
@@ -155,7 +161,7 @@ func (s *Service) Overview(ctx context.Context) (api.PlatformOverview, error) {
 	out := api.PlatformOverview{Tenants: counts.Tenants, ActiveTenants: counts.ActiveTenants, SuspendedTenants: counts.SuspendedTenants,
 		TrialTenants: counts.TrialTenants, Users: counts.Users, Signups7d: counts.Signups7d, ActiveSupportSessions: counts.ActiveSupportSessions,
 		Days: overviewDays, Attention: attention(waiting), Series: make([]api.PlatformOverviewDay, overviewDays), Recent: []api.PlatformRecentEvent{}}
-	money := make([]int64, overviewDays)
+	dollars, lira := make([]int64, overviewDays), make([]int64, overviewDays)
 	for i := range out.Series {
 		out.Series[i].Date = openapi_types.Date{Time: since.AddDate(0, 0, i)}
 	}
@@ -192,21 +198,27 @@ func (s *Service) Overview(ctx context.Context) (api.PlatformOverview, error) {
 			}
 		}
 	}
-	var earned api.PlatformMetric
+	var earned, earnedTry api.PlatformMetric
 	for _, r := range revenue {
 		if i, ok := index(r.Day); ok {
-			add(&earned, i, r.Kurus)
+			add(&earned, i, r.Cents)
+			add(&earnedTry, i, r.Kurus)
 			if i >= 0 {
-				money[i] = r.Kurus
+				dollars[i], lira[i] = r.Cents, r.Kurus
 			}
 		}
 	}
 	m.Revenue, m.PreviousRevenue = billing.FormatKurus(earned.Value), billing.FormatKurus(earned.Previous)
-	for i, k := range money {
-		out.Series[i].Revenue = billing.FormatKurus(k)
+	m.RevenueTry, m.PreviousRevenueTry = billing.FormatKurus(earnedTry.Value), billing.FormatKurus(earnedTry.Previous)
+	for i := range out.Series {
+		out.Series[i].Revenue, out.Series[i].RevenueTry = billing.FormatKurus(dollars[i]), billing.FormatKurus(lira[i])
 	}
 	for _, r := range recent {
-		e := api.PlatformRecentEvent{Kind: api.PlatformRecentEventKind(r.Kind), At: r.At, Title: r.Title, Amount: lira(r.AmountKurus), RefId: r.RefID}
+		e := api.PlatformRecentEvent{Kind: api.PlatformRecentEventKind(r.Kind), At: r.At, Title: r.Title, Amount: amount(r.AmountMinor), RefId: r.RefID}
+		if e.Amount != nil {
+			c := api.BillingCurrency(r.Currency)
+			e.Currency = &c
+		}
 		if r.TenantID != uuid.Nil {
 			e.Tenant = &api.TenantRef{Id: r.TenantID, Name: r.TenantName, Slug: r.TenantSlug}
 		}

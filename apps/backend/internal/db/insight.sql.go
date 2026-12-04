@@ -322,13 +322,18 @@ SELECT
         AND trial_ends_at BETWEEN now() AND now() + interval '7 days')::timestamptz AS next_trial_end,
     (SELECT count(*) FROM proformas p WHERE p.status IN ('open', 'partially_paid') AND EXISTS (
         SELECT 1 FROM card_payments c WHERE c.tenant_id = p.tenant_id AND c.proforma_id = p.id AND c.status = 'failed')) AS failed_cards,
-    (SELECT coalesce(sum(total_kurus - paid_kurus), 0) FROM proformas p WHERE p.status IN ('open', 'partially_paid') AND EXISTS (
+    (SELECT coalesce(sum(total_kurus - paid_kurus) FILTER (WHERE currency = 'USD'), 0) FROM proformas p WHERE p.status IN ('open', 'partially_paid') AND EXISTS (
+        SELECT 1 FROM card_payments c WHERE c.tenant_id = p.tenant_id AND c.proforma_id = p.id AND c.status = 'failed'))::bigint AS failed_cards_cents,
+    (SELECT coalesce(sum(total_kurus - paid_kurus) FILTER (WHERE currency = 'TRY'), 0) FROM proformas p WHERE p.status IN ('open', 'partially_paid') AND EXISTS (
         SELECT 1 FROM card_payments c WHERE c.tenant_id = p.tenant_id AND c.proforma_id = p.id AND c.status = 'failed'))::bigint AS failed_cards_kurus,
     (SELECT count(*) FROM proformas WHERE status IN ('open', 'partially_paid') AND due_at < now()) AS overdue_proformas,
-    (SELECT coalesce(sum(total_kurus - paid_kurus), 0) FROM proformas
+    (SELECT coalesce(sum(total_kurus - paid_kurus) FILTER (WHERE currency = 'USD'), 0) FROM proformas
+        WHERE status IN ('open', 'partially_paid') AND due_at < now())::bigint AS overdue_cents,
+    (SELECT coalesce(sum(total_kurus - paid_kurus) FILTER (WHERE currency = 'TRY'), 0) FROM proformas
         WHERE status IN ('open', 'partially_paid') AND due_at < now())::bigint AS overdue_kurus,
     (SELECT count(*) FROM bank_transfers WHERE status = 'unmatched') AS unmatched_transfers,
-    (SELECT coalesce(sum(amount_kurus), 0) FROM bank_transfers WHERE status = 'unmatched')::bigint AS unmatched_kurus,
+    (SELECT coalesce(sum(amount_kurus) FILTER (WHERE currency = 'USD'), 0) FROM bank_transfers WHERE status = 'unmatched')::bigint AS unmatched_cents,
+    (SELECT coalesce(sum(amount_kurus) FILTER (WHERE currency = 'TRY'), 0) FROM bank_transfers WHERE status = 'unmatched')::bigint AS unmatched_kurus,
     (SELECT count(*) FROM invoices WHERE status = 'pending') AS pending_invoices,
     (SELECT count(*) FROM support_tickets WHERE status = 'open') AS open_tickets,
     (SELECT count(*) FROM support_tickets WHERE status = 'open'
@@ -350,10 +355,13 @@ type OverviewAttentionRow struct {
 	TrialsEnding         int64
 	NextTrialEnd         time.Time
 	FailedCards          int64
+	FailedCardsCents     int64
 	FailedCardsKurus     int64
 	OverdueProformas     int64
+	OverdueCents         int64
 	OverdueKurus         int64
 	UnmatchedTransfers   int64
+	UnmatchedCents       int64
 	UnmatchedKurus       int64
 	PendingInvoices      int64
 	OpenTickets          int64
@@ -380,10 +388,13 @@ func (q *Queries) OverviewAttention(ctx context.Context) (OverviewAttentionRow, 
 		&i.TrialsEnding,
 		&i.NextTrialEnd,
 		&i.FailedCards,
+		&i.FailedCardsCents,
 		&i.FailedCardsKurus,
 		&i.OverdueProformas,
+		&i.OverdueCents,
 		&i.OverdueKurus,
 		&i.UnmatchedTransfers,
+		&i.UnmatchedCents,
 		&i.UnmatchedKurus,
 		&i.PendingInvoices,
 		&i.OpenTickets,
@@ -404,26 +415,26 @@ func (q *Queries) OverviewAttention(ctx context.Context) (OverviewAttentionRow, 
 const overviewRecent = `-- name: OverviewRecent :many
 SELECT e.kind::text AS kind, e.at::timestamptz AS at, coalesce(e.tenant_id, '00000000-0000-0000-0000-000000000000')::uuid AS tenant_id,
     coalesce(t.name, '')::text AS tenant_name, coalesce(t.slug, '')::text AS tenant_slug, e.title::text AS title,
-    e.amount_kurus::bigint AS amount_kurus, coalesce(e.ref_id, '00000000-0000-0000-0000-000000000000')::uuid AS ref_id
+    e.amount_minor::bigint AS amount_minor, e.currency::text AS currency, coalesce(e.ref_id, '00000000-0000-0000-0000-000000000000')::uuid AS ref_id
 FROM (
-    (SELECT 'company_created' AS kind, created_at AS at, id AS tenant_id, '' AS title, 0 AS amount_kurus, id AS ref_id
+    (SELECT 'company_created' AS kind, created_at AS at, id AS tenant_id, '' AS title, 0 AS amount_minor, '' AS currency, id AS ref_id
         FROM tenants ORDER BY created_at DESC LIMIT $1)
     UNION ALL
-    (SELECT 'payment', created_at, tenant_id, source, amount_kurus, proforma_id
+    (SELECT 'payment', created_at, tenant_id, source, amount_kurus, currency, proforma_id
         FROM billing_payments WHERE source IN ('card', 'transfer') ORDER BY created_at DESC LIMIT $1)
     UNION ALL
-    (SELECT 'card_failed', failed_at, tenant_id, failed_reason, amount_kurus, proforma_id
+    (SELECT 'card_failed', failed_at, tenant_id, failed_reason, amount_kurus, currency, proforma_id
         FROM card_payments WHERE status = 'failed' AND failed_at IS NOT NULL ORDER BY failed_at DESC LIMIT $1)
     UNION ALL
-    (SELECT 'ticket', created_at, tenant_id, subject, 0, id FROM support_tickets ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'ticket', created_at, tenant_id, subject, 0, '', id FROM support_tickets ORDER BY created_at DESC LIMIT $1)
     UNION ALL
-    (SELECT 'plan_request', created_at, tenant_id, requested_plan, 0, id FROM plan_change_requests ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'plan_request', created_at, tenant_id, requested_plan, 0, '', id FROM plan_change_requests ORDER BY created_at DESC LIMIT $1)
     UNION ALL
-    (SELECT 'data_request', created_at, tenant_id, kind, 0, id FROM data_requests ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'data_request', created_at, tenant_id, kind, 0, '', id FROM data_requests ORDER BY created_at DESC LIMIT $1)
     UNION ALL
-    (SELECT 'provider_application', created_at, tenant_id, company, 0, id FROM partner_applications ORDER BY created_at DESC LIMIT $1)
+    (SELECT 'provider_application', created_at, tenant_id, company, 0, '', id FROM partner_applications ORDER BY created_at DESC LIMIT $1)
     UNION ALL
-    (SELECT 'number_connected', completed_at, tenant_id, name, 0, id
+    (SELECT 'number_connected', completed_at, tenant_id, name, 0, '', id
         FROM meta_onboardings WHERE status = 'completed' AND completed_at IS NOT NULL ORDER BY completed_at DESC LIMIT $1)
 ) e LEFT JOIN tenants t ON t.id = e.tenant_id
 ORDER BY e.at DESC LIMIT $1
@@ -436,7 +447,8 @@ type OverviewRecentRow struct {
 	TenantName  string
 	TenantSlug  string
 	Title       string
-	AmountKurus int64
+	AmountMinor int64
+	Currency    string
 	RefID       uuid.UUID
 }
 
@@ -457,7 +469,8 @@ func (q *Queries) OverviewRecent(ctx context.Context, lim int32) ([]OverviewRece
 			&i.TenantName,
 			&i.TenantSlug,
 			&i.Title,
-			&i.AmountKurus,
+			&i.AmountMinor,
+			&i.Currency,
 			&i.RefID,
 		); err != nil {
 			return nil, err
@@ -500,16 +513,19 @@ func (q *Queries) RecountActivity(ctx context.Context, arg RecountActivityParams
 }
 
 const revenueByDay = `-- name: RevenueByDay :many
-SELECT received_on AS day, sum(amount_kurus)::bigint AS kurus
+SELECT received_on AS day, coalesce(sum(amount_kurus) FILTER (WHERE currency = 'USD'), 0)::bigint AS cents,
+    coalesce(sum(amount_kurus) FILTER (WHERE currency = 'TRY'), 0)::bigint AS kurus
 FROM billing_payments WHERE received_on >= $1::date AND source IN ('card', 'transfer') GROUP BY 1
 `
 
 type RevenueByDayRow struct {
 	Day   pgtype.Date
+	Cents int64
 	Kurus int64
 }
 
-// Money received, by card and by transfer; an account credit is none.
+// Money received, by card and by transfer; an account credit is none. Lira
+// only comes in for documents of before the dollar prices.
 func (q *Queries) RevenueByDay(ctx context.Context, since pgtype.Date) ([]RevenueByDayRow, error) {
 	rows, err := q.db.Query(ctx, revenueByDay, since)
 	if err != nil {
@@ -519,7 +535,7 @@ func (q *Queries) RevenueByDay(ctx context.Context, since pgtype.Date) ([]Revenu
 	items := []RevenueByDayRow{}
 	for rows.Next() {
 		var i RevenueByDayRow
-		if err := rows.Scan(&i.Day, &i.Kurus); err != nil {
+		if err := rows.Scan(&i.Day, &i.Cents, &i.Kurus); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

@@ -203,7 +203,8 @@ const admin: Messages['admin'] = {
                 'Wird Unternehmen und auf der Preisseite in ihrer Sprache angezeigt.',
             visibility: 'Verfügbarkeit',
             pricing: 'Listenpreise',
-            pricingHint: 'Ohne MwSt. Leer: nicht angezeigt.',
+            pricingHint:
+                'In US-Dollar. Ob die Steuer enthalten ist, legen die Abrechnungseinstellungen fest. Leer: nicht angezeigt und nicht verkauft.',
         },
         limitGroups: {
             workspace: 'Workspace',
@@ -241,8 +242,7 @@ const admin: Messages['admin'] = {
             key: 'Kleinbuchstaben, Ziffern, - und _; 2–31 Zeichen, beginnend mit einem Buchstaben.',
             required: 'Pflichtfeld.',
             tooLong: 'Zu lang.',
-            price: 'Ein Preis wie 1990 oder 1990.50.',
-            currency: 'Ein dreistelliger Währungscode, z. B. TRY.',
+            price: 'Ein Preis wie 29 oder 29.50.',
             limit: 'Eine ganze Zahl, 0 oder größer.',
         },
         tiers: {

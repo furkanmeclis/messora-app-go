@@ -179,8 +179,8 @@ func TestRewardOf(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if r, _ := RewardOf(ok["balance"]); r.BalanceKurus != 25000 {
-		t.Fatalf("balance %d", r.BalanceKurus)
+	if r, _ := RewardOf(ok["balance"]); r.BalanceCents != 25000 {
+		t.Fatalf("balance %d", r.BalanceCents)
 	}
 	bad := map[string]api.ReferralReward{
 		"no credits":     {Kind: rewards.AICredits},

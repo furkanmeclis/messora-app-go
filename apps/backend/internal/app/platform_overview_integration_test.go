@@ -90,14 +90,21 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 	}
 	// An overdue proforma whose card was refused; the payments are made up.
 	if _, err := h.owner.Exec(ctx, `WITH p AS (
-			INSERT INTO proformas (tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
+			INSERT INTO proformas (currency, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
 				paid_kurus, plan_key, billing_cycle, buyer, seller, due_at)
-			VALUES ($1, 'PF-2026-000001', 'MSR000000001', 'subscription', 'open', false, '[{}]', 100000, 2000, 20000, 120000, 0, 'growth', 'monthly', '{}', '{}',
+			VALUES ('USD', $1, 'PF-2026-000001', 'MSR000000001', 'subscription', 'open', false, '[{}]', 100000, 2000, 20000, 120000, 0, 'growth', 'monthly', '{}', '{}',
 				now() - interval '1 day') RETURNING id),
-		c AS (INSERT INTO card_payments (tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, attempt, failed_reason_code, failed_reason, failed_at)
-			SELECT $1, id, 'OID0000011', 'recurring', 'failed', 120000, 1, '10', 'Limit', now() FROM p)
-		INSERT INTO billing_payments (tenant_id, proforma_id, source, amount_kurus, received_on)
-		SELECT $1, id, v.source, v.kurus, current_date - v.ago FROM p, (VALUES ('card', 154800, 3), ('transfer', 100000, 45)) v(source, kurus, ago)`,
+		c AS (INSERT INTO card_payments (currency, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, attempt, failed_reason_code, failed_reason, failed_at)
+			SELECT 'USD', $1, id, 'OID0000011', 'recurring', 'failed', 120000, 1, '10', 'Limit', now() FROM p),
+		-- A lira document of before the dollar prices, overdue too.
+		old AS (INSERT INTO proformas (currency, tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
+				paid_kurus, plan_key, billing_cycle, buyer, seller, due_at)
+			VALUES ('TRY', $1, 'PF-2026-000002', 'MSR000000002', 'ai_credits', 'partially_paid', false, '[{}]', 59000, 2000, 11800, 70800, 70000, NULL, NULL, '{}', '{}',
+				now() - interval '1 day') RETURNING id),
+		lira AS (INSERT INTO billing_payments (currency, tenant_id, proforma_id, source, amount_kurus, received_on)
+			SELECT 'TRY', $1, id, 'transfer', 70000, current_date - 2 FROM old)
+		INSERT INTO billing_payments (currency, tenant_id, proforma_id, source, amount_kurus, received_on)
+		SELECT 'USD', $1, id, v.source, v.cents, current_date - v.ago FROM p, (VALUES ('card', 154800, 3), ('transfer', 100000, 45)) v(source, cents, ago)`,
 		h.tenantID); err != nil {
 		t.Fatal(err)
 	}
@@ -117,8 +124,13 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 	if m["revenue"] != "1548.00" || m["previous_revenue"] != "1000.00" {
 		t.Fatalf("revenue: %v, before %v", m["revenue"], m["previous_revenue"])
 	}
+	// Lira is never added to dollars.
+	if m["revenue_try"] != "700.00" || m["previous_revenue_try"] != "0.00" {
+		t.Fatalf("lira revenue: %v, before %v", m["revenue_try"], m["previous_revenue_try"])
+	}
 	a := attentionOf(t, r)
-	if a["failed_cards"]["amount"] != "1200.00" || a["overdue_proformas"]["count"] != 1.0 {
+	if a["failed_cards"]["amount"] != "1200.00" || a["failed_cards"]["amount_try"] != nil || a["overdue_proformas"]["count"] != 2.0 ||
+		a["overdue_proformas"]["amount"] != "1200.00" || a["overdue_proformas"]["amount_try"] != "8.00" {
 		t.Fatalf("payments that wait: %s", r.raw)
 	}
 	if a["trials_ending"]["count"] != 1.0 || a["trials_ending"]["at"] == nil || a["open_tickets"]["count"] != 1.0 || a["overdue_tickets"]["level"] != "critical" {
@@ -126,7 +138,11 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 	}
 	var kinds []string
 	for _, e := range r.data()["recent"].([]any) {
-		kinds = append(kinds, e.(map[string]any)["kind"].(string))
+		ev := e.(map[string]any)
+		kinds = append(kinds, ev["kind"].(string))
+		if want := map[any]string{"1548.00": "USD", "1000.00": "USD", "1200.00": "USD", "700.00": "TRY"}[ev["amount"]]; ev["amount"] != nil && ev["currency"] != want {
+			t.Fatalf("event: %v", ev)
+		}
 	}
 	if s := strings.Join(kinds, " "); !strings.Contains(s, "ticket") || !strings.Contains(s, "payment") || !strings.Contains(s, "company_created") {
 		t.Fatalf("recent: %s", s)

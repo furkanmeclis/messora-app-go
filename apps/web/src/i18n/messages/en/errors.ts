@@ -101,6 +101,13 @@ const errors = {
     MESSAGE_BALANCE_EXHAUSTED:
         'The message balance is used up; top it up in Billing to send templates again.',
     BILLING_PROFILE_REQUIRED: 'Enter the invoice details first.',
+    CURRENCY_MISMATCH:
+        'The transfer and the proforma are in different currencies. Match it to the company: it is kept as credit in its own currency.',
+    NO_TRY_CREDIT: 'This company has no lira credit.',
+    TAX_RATE_OVERLAP:
+        'Another rate of this country, or another default, is in effect on some of these days. End that one first.',
+    TAX_RATE_REQUIRED:
+        'No tax rate is in effect. Nothing can be sold without a default rate.',
     BILLING_NOT_CONFIGURED: 'Payments are not set up yet.',
     PLAN_NOT_SELF_SERVE:
         'This plan is priced per offer; ask Messora for an offer.',

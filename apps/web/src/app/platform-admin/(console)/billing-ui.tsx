@@ -115,11 +115,14 @@ export function ReasonButton({
 export function Stat({
     label,
     value,
+    note,
     testId,
     tone,
 }: {
     label: string;
     value: string;
+    /** A second line under the value. */
+    note?: string;
     testId?: string;
     tone?: 'warning';
 }) {
@@ -135,6 +138,9 @@ export function Stat({
             >
                 {value}
             </div>
+            {note && (
+                <div className="text-xs text-muted-foreground">{note}</div>
+            )}
         </div>
     );
 }

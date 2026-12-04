@@ -291,9 +291,9 @@ func RewardOf(r api.ReferralReward) (rewards.Reward, error) {
 		}
 		k, err := billing.ParseKurus(*r.Balance)
 		if err != nil {
-			return out, fmt.Errorf("%w: a balance like 250.00", rewards.ErrInvalid)
+			return out, fmt.Errorf("%w: a balance like 5.00", rewards.ErrInvalid)
 		}
-		out.BalanceKurus = k
+		out.BalanceCents = k
 	case rewards.TrialDays:
 		out.Days = derefInt(r.Days)
 	case rewards.Feature:

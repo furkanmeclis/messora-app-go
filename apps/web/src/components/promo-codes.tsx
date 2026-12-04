@@ -23,7 +23,9 @@ export function useCodeSummary() {
                         ? t('codes.summary.percent', {
                               percent: c.percent ?? '',
                           })
-                        : t('codes.summary.fixed', { amount: money(c.amount) });
+                        : t('codes.summary.fixed', {
+                              amount: money(c.amount, 'USD'),
+                          });
                 const n = c.duration_periods ?? c.periods_total;
                 const span =
                     c.duration === 'repeating' && n
@@ -39,7 +41,7 @@ export function useCodeSummary() {
                 });
             case 'message_balance':
                 return t('codes.summary.message_balance', {
-                    amount: money(c.amount),
+                    amount: money(c.amount, 'USD'),
                 });
             case 'trial_days':
                 return t('codes.summary.trial_days', {

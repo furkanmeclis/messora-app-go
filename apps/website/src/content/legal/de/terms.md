@@ -2,7 +2,7 @@
 title: "Nutzungsbedingungen"
 description: "Nutzungsbedingungen des WhatsApp-Business-API-Dienstes Messora: Konto, Testphase, Entgelte, Meta-Richtlinien, Daten, Haftungsbeschränkung und Kündigung."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Diese Nutzungsbedingungen und dieser Dienstleistungsvertrag (der „**Vertrag**“) regeln die Rechte und Pflichten im Zusammenhang mit der Nutzung des Softwaredienstes {{marka}}. Der Vertrag kommt zustande, wenn Sie ihm bei der Erstellung eines Kontos zustimmen, einen kostenpflichtigen Tarif erwerben oder beginnen, den Dienst zu nutzen. Nehmen Sie den Vertrag im Namen eines Unternehmens oder einer Organisation an, so erklären Sie, dass Sie befugt sind, dieses Unternehmen zu verpflichten.
@@ -105,7 +105,7 @@ Der Dienst darf nicht für folgende Zwecke genutzt werden:
 
 ## 8. Entgelte, Zahlung und Rechnungsstellung
 
-8.1. Die Tarifentgelte sind auf der Seite [Preise](/de/pricing) in türkischen Lira und ohne Mehrwertsteuer (KDV) angegeben; auf der Rechnung wird die Mehrwertsteuer zum geltenden Satz hinzugerechnet. Die Entgelte des Enterprise-Tarifs werden durch Angebot und schriftliche Vereinbarung festgelegt.
+8.1. Die Tarifentgelte sind auf der Seite [Preise](/de/pricing) in US-Dollar angegeben; dort steht auch, ob Steuern enthalten sind. Die anwendbare Steuer und ihr Satz werden in der Bestellübersicht und auf der Rechnung getrennt ausgewiesen. Die Entgelte des Enterprise-Tarifs werden durch Angebot und schriftliche Vereinbarung festgelegt.
 
 8.2. Tarife werden im Voraus für monatliche oder jährliche Zeiträume verkauft. Bei jährlicher Zahlung gilt der auf der Seite [Preise](/de/pricing) angegebene Rabatt.
 

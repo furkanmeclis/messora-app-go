@@ -159,7 +159,7 @@ function Preview({ d }: { d: PlanDraft }) {
     const name = (lang === 'tr' ? d.name_tr : d.name_en) || d.key || '—';
     const desc = lang === 'tr' ? d.description_tr : d.description_en;
     const money = (v: string) =>
-        formatPrice(priceValue(v), d.currency || 'TRY', lang) ?? null;
+        formatPrice(priceValue(v), 'USD', lang) ?? null;
     const line = (key: string) => {
         const v = d.limits[key] ?? 0;
         const label = t(`plans.limits.${key}` as MessageKey);
@@ -217,7 +217,7 @@ function Preview({ d }: { d: PlanDraft }) {
                         <p className="text-3xl font-bold tabular-nums">
                             {money(d.price_monthly) ?? '—'}
                             <span className="ml-1 text-sm font-normal text-muted-foreground">
-                                / {t('admin.plans.month')} {t('plans.plusVat')}
+                                / {t('admin.plans.month')}
                             </span>
                         </p>
                     )}
@@ -544,7 +544,7 @@ export function PlanEditor({
                                 </span>
                             </span>
                         </label>
-                        <div className="grid gap-4 sm:grid-cols-3">
+                        <div className="grid gap-4 sm:grid-cols-2">
                             {(['price_monthly', 'price_yearly'] as const).map(
                                 (f) => (
                                     <div key={f} className="grid gap-1.5">
@@ -567,33 +567,13 @@ export function PlanEditor({
                                                 }
                                             />
                                             <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-xs text-muted-foreground">
-                                                {d.currency}{' '}
-                                                {t('plans.plusVat')}
+                                                USD
                                             </span>
                                         </div>
                                         <FieldError code={shownErrors[f]} />
                                     </div>
                                 ),
                             )}
-                            <div className="grid gap-1.5">
-                                <Label htmlFor="plan-currency">
-                                    {t('plans.admin.plans.currency')}
-                                </Label>
-                                <Input
-                                    id="plan-currency"
-                                    value={d.currency}
-                                    maxLength={3}
-                                    lang="en"
-                                    className="max-w-24 font-mono uppercase"
-                                    onChange={(e) =>
-                                        set(
-                                            'currency',
-                                            e.target.value.toUpperCase(),
-                                        )
-                                    }
-                                />
-                                <FieldError code={shownErrors.currency} />
-                            </div>
                         </div>
                         {yearlyWarning(d) && (
                             <p className="flex items-center gap-2 rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning">

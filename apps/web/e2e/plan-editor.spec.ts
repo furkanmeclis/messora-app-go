@@ -42,15 +42,15 @@ test('a plan is created, validated and previewed in the editor', async ({
     await page.getByTestId('plan-tab-pricing').click();
     await page.getByLabel('Monthly price').fill('12.345');
     await page.getByTestId('plan-save').click();
-    await expect(page.getByText('A price like 1990 or 1990.50.')).toBeVisible();
-    await page.getByLabel('Monthly price').fill('990');
-    await page.getByLabel('Yearly price').fill('20000');
+    await expect(page.getByText('A price like 29 or 29.50.')).toBeVisible();
+    await page.getByLabel('Monthly price').fill('99');
+    await page.getByLabel('Yearly price').fill('2000');
     await expect(
         page.getByText(
             'The yearly price is more than twelve monthly payments.',
         ),
     ).toBeVisible();
-    await page.getByLabel('Yearly price').fill('9900');
+    await page.getByLabel('Yearly price').fill('990');
 
     // Limits: grouped, with units; storage in GiB; unlimited switches.
     await page.getByTestId('plan-tab-limits').click();

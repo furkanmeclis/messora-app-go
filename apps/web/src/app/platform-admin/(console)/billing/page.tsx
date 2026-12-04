@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TrendingUp } from 'lucide-react';
 import { getLocale, getT } from '@/i18n/server';
-import { formatTL } from '@/lib/billing';
+import { formatMoney } from '@/lib/billing';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Stat } from '../billing-ui';
@@ -22,7 +22,10 @@ export default async function BillingOverviewPage() {
             '/platform/billing/overview',
         ).then((r) => r.data),
     ]);
-    const money = (v: string) => formatTL(v, locale);
+    const money = (v: string) => formatMoney(v, 'USD', locale);
+    // Lira of before the changeover, next to the dollars and never added.
+    const lira = (v: string) =>
+        Number(v) > 0 ? `+ ${formatMoney(v, 'TRY', locale)}` : undefined;
     return (
         <>
             <Heading
@@ -43,14 +46,17 @@ export default async function BillingOverviewPage() {
                 <Stat
                     label={t('billing.admin.overview.collectedThisMonth')}
                     value={money(o.collected_this_month)}
+                    note={lira(o.collected_this_month_try)}
                 />
                 <Stat
                     label={t('billing.admin.overview.collectedLastMonth')}
                     value={money(o.collected_last_month)}
+                    note={lira(o.collected_last_month_try)}
                 />
                 <Stat
                     label={t('billing.admin.overview.open')}
                     value={money(o.open_amount)}
+                    note={lira(o.open_amount_try)}
                 />
                 <Link href="/payments?status=unmatched">
                     <Stat

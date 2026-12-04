@@ -202,7 +202,8 @@ const admin: Messages['admin'] = {
                 'Affichés aux entreprises et sur la page des tarifs dans leur langue.',
             visibility: 'Disponibilité',
             pricing: 'Prix catalogue',
-            pricingHint: 'Hors TVA. Vide : non affiché.',
+            pricingHint:
+                'En dollars américains. Les paramètres de facturation déterminent si la taxe est comprise. Vide : ni affiché ni vendu.',
         },
         limitGroups: {
             workspace: 'Espace de travail',
@@ -240,8 +241,7 @@ const admin: Messages['admin'] = {
             key: 'Lettres minuscules, chiffres, - et _ ; 2 à 31 caractères, en commençant par une lettre.',
             required: 'Obligatoire.',
             tooLong: 'Trop long.',
-            price: 'Un prix comme 1990 ou 1990.50.',
-            currency: 'Un code de devise à trois lettres, p. ex. TRY.',
+            price: 'Un prix comme 29 ou 29.50.',
             limit: 'Un nombre entier, 0 ou plus.',
         },
         tiers: {

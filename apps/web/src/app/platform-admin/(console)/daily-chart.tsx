@@ -28,7 +28,7 @@ export function DailyChart({
     points: ({ date: string } & Record<string, number | string>)[];
     format: (v: number) => string;
     /** Only in the tooltip and the table. */
-    extra?: DailySeries;
+    extra?: DailySeries & { format?: (v: number) => string };
     empty: string;
     emptyHint?: string;
     testId?: string;
@@ -47,6 +47,8 @@ export function DailyChart({
         notation: 'compact',
         maximumFractionDigits: 1,
     });
+    const text = (p: (typeof points)[number], s: DailySeries) =>
+        (s === extra && extra.format ? extra.format : format)(at(p, s.id));
     const at = (p: (typeof points)[number], id: string) => Number(p[id] ?? 0);
     if (points.every((p) => series.every((s) => at(p, s.id) === 0))) {
         return (
@@ -143,7 +145,7 @@ export function DailyChart({
                                                 {s.label}
                                             </span>
                                             <span className="ml-auto pl-4 font-medium tabular-nums">
-                                                {format(at(p, s.id))}
+                                                {text(p, s)}
                                             </span>
                                         </span>
                                     ))}
@@ -203,7 +205,7 @@ export function DailyChart({
                                             key={s.id}
                                             className="py-1 pl-3 text-right tabular-nums"
                                         >
-                                            {format(at(p, s.id))}
+                                            {text(p, s)}
                                         </td>
                                     ))}
                                 </tr>

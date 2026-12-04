@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -47,10 +49,11 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 	out := api.Proforma{Id: f.ID, Number: f.Number, Reference: f.Reference, ReferenceDisplay: DisplayReference(f.Reference),
 		Kind: api.ProformaKind(f.Kind), Status: api.ProformaStatus(f.Status), Renewal: f.Renewal, Lines: make([]api.ProformaLine, len(lines)),
 		Net: FormatKurus(f.NetKurus), VatRatePercent: FormatRateBP(f.VatRateBp), Vat: FormatKurus(f.VatKurus), Total: FormatKurus(f.TotalKurus),
-		Paid: FormatKurus(f.PaidKurus), Due: FormatKurus(f.TotalKurus - f.PaidKurus), Currency: f.Currency, PlanKey: f.PlanKey,
+		Paid: FormatKurus(f.PaidKurus), Due: FormatKurus(f.TotalKurus - f.PaidKurus), Currency: api.BillingCurrency(f.Currency), PlanKey: f.PlanKey,
 		BillingCycle: cyclePtr(f.BillingCycle), PeriodStart: f.PeriodStart, PeriodEnd: f.PeriodEnd, AiCredits: f.AiCredits,
 		MessageAmount: amountPtr(f.MessageAmountKurus), Buyer: map[string]any{}, Seller: map[string]any{}, DueAt: f.DueAt, PaidAt: f.PaidAt,
-		VoidedAt: f.VoidedAt, VoidReason: f.VoidReason, CreatedAt: f.CreatedAt, ContactTier: f.ContactTier, Discount: FormatKurus(f.DiscountKurus)}
+		VoidedAt: f.VoidedAt, VoidReason: f.VoidReason, CreatedAt: f.CreatedAt, ContactTier: f.ContactTier, Discount: FormatKurus(f.DiscountKurus),
+		TaxName: f.TaxName, TaxCountry: f.TaxCountry, PricesIncludeTax: f.PricesIncludeTax}
 	if f.Status == "void" || f.Status == "paid" {
 		out.Due = FormatKurus(0)
 	}
@@ -68,10 +71,26 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 }
 
 func invoiceToAPI(i db.Invoice, number, kind string) api.Invoice {
-	return api.Invoice{Id: i.ID, ProformaId: i.ProformaID, ProformaNumber: number, ProformaKind: kind, Issuer: i.Issuer,
+	out := api.Invoice{Id: i.ID, ProformaId: i.ProformaID, ProformaNumber: number, ProformaKind: kind, Issuer: i.Issuer,
 		Status: api.InvoiceStatus(i.Status), OfficialNumber: i.OfficialNumber, IssuedOn: datePtr(i.IssuedOn), HasPdf: i.PdfKey != nil,
 		Net: FormatKurus(i.NetKurus), Vat: FormatKurus(i.VatKurus), Total: FormatKurus(i.TotalKurus), CreatedAt: i.CreatedAt,
-		Discount: FormatKurus(i.DiscountKurus)}
+		Discount: FormatKurus(i.DiscountKurus), Currency: api.BillingCurrency(i.Currency), TaxName: i.TaxName, TaxCountry: i.TaxCountry,
+		PricesIncludeTax: i.PricesIncludeTax}
+	if i.TaxRateBp != nil {
+		v := FormatRateBP(*i.TaxRateBp)
+		out.TaxRatePercent = &v
+	}
+	if i.TryTotalKurus != nil && i.TryRateOn.Valid {
+		rate := ""
+		if v, err := i.TryRate.Value(); err == nil && v != nil {
+			rate = fmt.Sprint(v)
+			if strings.Contains(rate, ".") { // the column's six decimals
+				rate = strings.TrimRight(strings.TrimRight(rate, "0"), ".")
+			}
+		}
+		out.TryEquivalent = &api.InvoiceTryEquivalent{Rate: rate, RateOn: openapi_types.Date{Time: i.TryRateOn.Time}, Total: FormatKurus(*i.TryTotalKurus)}
+	}
+	return out
 }
 
 func profileToAPI(p db.BillingProfile) api.BillingProfile {
@@ -89,7 +108,8 @@ func (s *Service) subscriptionView(ctx context.Context, q *db.Queries, id uuid.U
 	out := api.BillingSubscription{Status: api.SubscriptionStatus(t.SubscriptionStatus), Code: sub.Code, PlanKey: t.PlanKey,
 		BillingCycle: api.BillingCycle(sub.BillingCycle), PeriodStart: sub.PeriodStart, PeriodEnd: sub.PeriodEnd, TrialEndsAt: t.TrialEndsAt,
 		GraceEndsAt: sub.GraceEndsAt, ReadOnlySince: sub.ReadOnlySince, StatusReason: sub.StatusReason, PendingPlanKey: sub.PendingPlanKey,
-		PendingCycle: cyclePtr(sub.PendingCycle), AccountCredit: FormatKurus(sub.AccountCreditKurus), CustomPrice: amountPtr(sub.CustomPriceKurus),
+		PendingCycle: cyclePtr(sub.PendingCycle), Currency: api.BillingCurrencyUSD, AccountCredit: FormatKurus(sub.AccountCreditCents),
+		AccountCreditTry: FormatKurus(sub.AccountCreditKurus), CustomPrice: amountPtr(sub.CustomPriceCents),
 		PendingContactTier: sub.PendingContactTier, AutoRenew: sub.AutoRenew}
 	out.ReadOnly, _ = s.readOnly(ctx, id, s.now())
 	if p, err := planOf(ctx, q, t.PlanKey); err != nil {
@@ -104,7 +124,7 @@ func (s *Service) subscriptionView(ctx context.Context, q *db.Queries, id uuid.U
 			v := ContactTierToAPI(tiers, i)
 			out.ContactTier = &v
 		}
-		if pp, tp, ok := TermsPrice(*p, tier, sub.BillingCycle, sub.CustomPriceKurus); ok {
+		if pp, tp, ok := TermsPrice(*p, tier, sub.BillingCycle, sub.CustomPriceCents); ok {
 			price := pp + tp
 			out.Price = amountPtr(&price)
 		}
@@ -146,7 +166,11 @@ func (s *Service) offer(ctx context.Context, q *db.Queries, currentKey *string) 
 	if err != nil {
 		return api.BillingOffer{}, err
 	}
-	out := api.BillingOffer{VatRatePercent: FormatRateBP(pricing.VATRateBP), AiCreditPacks: pricing.API.AiCreditPacks,
+	tax, err := buyerTax(ctx, q, pricing, s.now())
+	if err != nil {
+		return api.BillingOffer{}, err
+	}
+	out := api.BillingOffer{Tax: taxToAPI(tax), AiCreditPacks: pricing.API.AiCreditPacks,
 		MessageTopups: pricing.API.MessageTopups, MinMessageTopup: pricing.API.MinMessageTopup, Plans: []api.BillingOfferPlan{}}
 	if out.AiCreditPacks == nil {
 		out.AiCreditPacks = []api.AICreditPack{}
@@ -265,7 +289,9 @@ func (s *Service) Invoices(ctx context.Context) ([]api.Invoice, error) {
 	for i, r := range rows {
 		out[i] = invoiceToAPI(db.Invoice{ID: r.ID, TenantID: r.TenantID, ProformaID: r.ProformaID, Issuer: r.Issuer, Status: r.Status,
 			OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
-			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus}, r.ProformaNumber, r.ProformaKind)
+			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus, Currency: r.Currency, TaxName: r.TaxName,
+			TaxCountry: r.TaxCountry, TaxRateBp: r.TaxRateBp, PricesIncludeTax: r.PricesIncludeTax, TryRate: r.TryRate, TryRateOn: r.TryRateOn,
+			TryTotalKurus: r.TryTotalKurus}, r.ProformaNumber, r.ProformaKind)
 	}
 	return out, nil
 }

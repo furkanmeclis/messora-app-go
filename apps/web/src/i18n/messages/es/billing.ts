@@ -5,7 +5,7 @@ const billing: Messages['billing'] = {
     tab: 'Facturación',
     title: 'Facturación',
     description:
-        'Su suscripción, saldos, proformas y facturas. El pago se realiza por transferencia bancaria.',
+        'Su suscripción, saldos, proformas y facturas. Los precios están en dólares estadounidenses.',
     status: {
         trial: 'Prueba',
         active: 'Activa',
@@ -28,7 +28,9 @@ const billing: Messages['billing'] = {
         pendingCanceled: 'Se ha descartado el cambio programado.',
         accountCredit: 'Saldo a favor',
         code: 'Código de pago',
-        price: '{price} + IVA por {per}',
+        price: '{price} + {tax} por {per}',
+        priceIncluded: '{price} por {per}, {tax} incluido',
+        accountCreditTry: 'Saldo de pagos en liras turcas',
     },
     alert: {
         readOnlyTitle: 'El espacio de trabajo está en solo lectura',
@@ -56,7 +58,7 @@ const billing: Messages['billing'] = {
         messageNotUsed:
             'Su número de WhatsApp usa su propia aplicación de Meta: Meta le factura directamente las tarifas de mensajes, así que no necesita saldo de mensajes.',
         messageRates:
-            'Marketing: Meta × {markup} · otras categorías: Meta + ${usd} por mensaje · tipo de cambio {fx} TL/USD. Los mensajes de servicio gratuitos no cuestan nada.',
+            'Marketing: Meta × {markup} · otras categorías: Meta + ${usd} por mensaje. Los mensajes de servicio gratuitos no cuestan nada.',
         low: 'Bajo',
         exhausted:
             'Agotado: los mensajes de plantilla y las campañas están en pausa.',
@@ -64,10 +66,10 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Planes',
         description:
-            'Los precios no incluyen IVA; la proforma los muestra con IVA. Un plan superior se aplica en cuanto se paga su proforma prorrateada; un plan inferior u otro ciclo, en la próxima renovación.',
+            'Los precios están en dólares estadounidenses. El impuesto depende del país de sus datos de facturación y aparece por separado en la proforma. Un plan superior se aplica en cuanto se paga su proforma prorrateada; un plan inferior u otro ciclo, en la próxima renovación.',
         yearlyHint: 'Anual: 12 meses al precio de 10',
-        net: '{price} + IVA',
-        gross: '{price} IVA incl.',
+        net: '{price} + {tax}',
+        gross: '{price} {tax} incl.',
         select: 'Elegir',
         current: 'Su plan',
         custom: 'Precio según oferta',
@@ -75,6 +77,7 @@ const billing: Messages['billing'] = {
         proforma:
             'La proforma {number} está lista: pague {total} con la referencia que aparece abajo.',
         scheduled: 'Guardado: el cambio se aplica en la próxima renovación.',
+        included: '{tax} incluido',
     },
     buy: {
         title: 'Créditos de IA y saldo de mensajes',
@@ -83,11 +86,12 @@ const billing: Messages['billing'] = {
         buy: 'Comprar',
         topup: 'Recargar el saldo de mensajes',
         topupHint:
-            'Para las tarifas de mensajes de Meta (números de Tech Provider). Mínimo {min} + IVA.',
-        custom: 'Otro importe (TL, sin IVA)',
+            'Para las tarifas de mensajes de Meta (números de Tech Provider). Mínimo {min}.',
+        custom: 'Otro importe (USD)',
         topupButton: 'Crear proforma',
         created: 'Proforma {number} creada.',
         minimum: 'La recarga mínima es de {min}.',
+        added: 'se añaden {amount} al saldo',
     },
     proforma: {
         open: 'Proformas pendientes',
@@ -96,8 +100,8 @@ const billing: Messages['billing'] = {
         due: 'Vence el {date}',
         net: 'Subtotal',
         beforeDiscount: 'Precio antes del descuento',
-        vat: 'IVA {rate} %',
-        total: 'Total IVA incl.',
+        vat: '{tax} {rate} %',
+        total: 'Total con impuesto',
         paid: 'Pagado',
         remaining: 'Pendiente de pago',
         reference: 'Referencia de pago',
@@ -145,6 +149,9 @@ const billing: Messages['billing'] = {
             'Las proformas, los recordatorios y los recibos se envían aquí y a los propietarios.',
         phone: 'Teléfono',
         saved: 'Datos de facturación guardados.',
+        country: 'País',
+        countryHint: 'Determina el impuesto aplicable.',
+        taxNumber: 'Número fiscal (si lo tiene, con el prefijo del país)',
     },
     docs: {
         proformas: 'Proformas',
@@ -201,7 +208,7 @@ const billing: Messages['billing'] = {
             description:
                 'Transferencias bancarias recibidas: regístrelas, revise la asociación sugerida y confírmela.',
             record: 'Registrar una transferencia',
-            amount: 'Importe (TL)',
+            amount: 'Importe',
             receivedOn: 'Fecha',
             sender: 'Ordenante',
             senderIban: 'IBAN del ordenante',
@@ -244,6 +251,8 @@ const billing: Messages['billing'] = {
             ignoreReason: '¿Por qué no es un pago de un cliente?',
             ignored: 'Transferencia ignorada.',
             matchedTo: 'Asociada a {tenant}',
+            currency: 'Moneda',
+            statementCurrency: 'Moneda del extracto',
         },
         subs: {
             title: 'Suscripciones',
@@ -278,11 +287,16 @@ const billing: Messages['billing'] = {
             uploaded: 'PDF adjuntado.',
             all: 'Todas',
             empty: 'No hay facturas.',
+            tryRate: 'Tipo para el contravalor en liras turcas (opcional)',
+            tryRateOn: 'Fecha del tipo',
+            tryRateHint:
+                'Indique el tipo y su fecha si su contable quiere registrar el contravalor en liras turcas; el importe se guarda con la factura.',
+            tryTotal: 'Contravalor registrado en liras turcas: {total}',
         },
         settings: {
             title: 'Configuración de facturación',
             description:
-                'Quién vende y factura, las cuentas bancarias de las proformas y los precios.',
+                'Impuestos, quién vende y factura, las cuentas bancarias de las proformas y los precios.',
             seller: 'Vendedor',
             companyName: 'Nombre de la empresa',
             taxOffice: 'Oficina tributaria',
@@ -308,25 +322,28 @@ const billing: Messages['billing'] = {
             iban: 'IBAN',
             addBank: 'Añadir cuenta',
             remove: 'Quitar',
-            pricing: 'Precios',
-            vat: 'IVA (%)',
-            fx: 'Tipo de cambio USD → TL',
-            fxUpdated: 'Actualizado el {date}',
+            pricing: 'Precios (USD)',
             marketingMarkup: 'Margen de marketing (× Meta)',
             otherMarkup: 'Otras categorías (+ USD por mensaje)',
             packs: 'Paquetes de créditos de IA',
             packKey: 'Clave',
             packCredits: 'Créditos',
-            packPrice: 'Precio (TL, sin IVA)',
+            packPrice: 'Precio (USD)',
             addPack: 'Añadir paquete',
-            topups: 'Importes de recarga (TL, separados por comas)',
-            minTopup: 'Recarga mínima (TL)',
-            lowThreshold: 'Aviso de saldo bajo (TL)',
+            topups: 'Importes de recarga (USD, separados por comas)',
+            minTopup: 'Recarga mínima (USD)',
+            lowThreshold: 'Aviso de saldo bajo (USD)',
             leadDays: 'Proforma de renovación (días antes del fin)',
             dueDays: 'Plazo de pago (días)',
             graceDays: 'Periodo de gracia (días)',
             validity: 'Validez de los créditos de IA comprados (meses)',
             saved: 'Configuración de facturación guardada.',
+            bankCurrency: 'Moneda',
+            banksHint:
+                'Una proforma solo muestra las cuentas en su propia moneda. Las ventas nuevas son en dólares: añada al menos una cuenta en USD para cobrar por transferencia; las cuentas en TRY sirven para las proformas anteriores en liras.',
+            includeTax: 'Los precios incluyen el impuesto',
+            includeTaxHint:
+                'Activado: el precio de tarifa es lo que se paga y el impuesto se extrae de él. Desactivado: el impuesto se suma al precio. Se aplica a planes, tramos de contactos, paquetes de créditos y recargas; los documentos ya emitidos no cambian.',
         },
         tenant: {
             title: 'Facturación',
@@ -340,8 +357,8 @@ const billing: Messages['billing'] = {
             applied: 'Hecho.',
             days: 'Días',
             months: 'Meses',
-            price: 'Precio por ciclo (TL, sin IVA; vacío = precio de tarifa)',
-            amount: 'Importe (TL; negativo para restar)',
+            price: 'Precio por ciclo (USD; vacío = precio de tarifa)',
+            amount: 'Importe (USD; negativo para restar)',
             actions: {
                 extend_days: 'Ampliar el periodo',
                 comp_months: 'Regalar meses',
@@ -350,6 +367,7 @@ const billing: Messages['billing'] = {
                 set_custom_price: 'Fijar un precio para la empresa',
                 adjust_message_balance: 'Ajustar el saldo de mensajes',
                 adjust_account_credit: 'Ajustar el saldo a favor',
+                convert_account_credit: 'Convertir el saldo en liras a dólares',
             },
             source: {
                 transfer: 'Transferencia',
@@ -362,7 +380,37 @@ const billing: Messages['billing'] = {
                 applied: 'Aplicado',
                 adjustment: 'Ajuste',
                 card: 'Pago con tarjeta',
+                conversion: 'Conversión a dólares',
             },
+            rate: 'Tipo (liras por dólar)',
+            convertHint:
+                'Todo el saldo en liras de la empresa se convierte a dólares a este tipo. Ambos importes y el tipo quedan en los movimientos de su cuenta; no se puede deshacer.',
+        },
+        taxes: {
+            title: 'Impuestos',
+            description:
+                'Los tipos que se aplican según el país de los datos de facturación del comprador. Un país sin tipo propio recibe el de «Todos los demás países», si existe, o el predeterminado. Decida con su asesor fiscal qué impuesto cobrar en cada lugar.',
+            others: 'Todos los demás países',
+            country: 'País',
+            name: 'Nombre en los documentos',
+            rate: 'Tipo',
+            validity: 'Vigencia',
+            always: 'Sin fecha límite',
+            from: 'Primer día (opcional)',
+            to: 'Último día (opcional)',
+            default: 'Predeterminado',
+            defaultHint:
+                'Se usa mientras no se conoce el país del comprador (por ejemplo, en el sitio web) y donde no se aplica otro tipo.',
+            inactive: 'No vigente',
+            add: 'Añadir un tipo',
+            edit: 'Editar el tipo',
+            delete: 'Eliminar el tipo',
+            frozen: 'Un cambio se aplica a los documentos nuevos; las proformas y facturas ya emitidas conservan su impuesto. Si un tipo cambia en una fecha, finalice el anterior y añada el nuevo.',
+            deleteConfirm: '¿Eliminar el tipo {name} ({country})?',
+            deleteHint:
+                'Los documentos ya emitidos no cambian. A partir de ahora, este país recibe el tipo de los demás países o el predeterminado.',
+            saved: 'Tipo impositivo guardado.',
+            deleted: 'Tipo impositivo eliminado.',
         },
     },
 };

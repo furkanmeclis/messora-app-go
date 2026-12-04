@@ -24,16 +24,16 @@ func PlanTiers(p db.Plan) []entitlements.ContactTier {
 	return t
 }
 
-// TierPrice is a tier's price for one period of cycle, VAT excluded: the
+// TierPrice is a tier's price for one period of cycle in cents: the
 // yearly price, else ten monthly prices.
 func TierPrice(t entitlements.ContactTier, cycle string) (int64, bool) {
-	monthly, err := ParseKurus(t.MonthlyPrice)
+	monthly, err := ParseKurus(t.MonthlyUSD)
 	if err != nil || monthly < 0 {
 		return 0, false
 	}
 	if cycle == CycleYearly {
-		if t.YearlyPrice != nil {
-			y, err := ParseKurus(*t.YearlyPrice)
+		if t.YearlyUSD != nil {
+			y, err := ParseKurus(*t.YearlyUSD)
 			return y, err == nil && y >= 0
 		}
 		return monthly * 10, true
@@ -41,7 +41,7 @@ func TierPrice(t entitlements.ContactTier, cycle string) (int64, bool) {
 	return monthly, true
 }
 
-// ValidPrice reports a TL decimal price of zero or more.
+// ValidPrice reports a decimal price of zero or more.
 func ValidPrice(s string) bool {
 	k, err := ParseKurus(s)
 	return err == nil && k >= 0
