@@ -42,6 +42,7 @@ test('a company is opened, visited through support access, suspended and restore
     ).toBeVisible();
     // A new company (trial, Growth) is used at the shared app host; its
     // own sub-domain is for Kurumsal (Enterprise) only.
+    await page.getByTestId('company-tab-settings').click();
     await expect(page.getByTestId('hosting-mode')).toHaveText(
         'Shared address only',
     );
@@ -51,6 +52,7 @@ test('a company is opened, visited through support access, suspended and restore
 
     // Read-only support access opens the company's panel in a new tab, at
     // the shared host.
+    await page.getByTestId('support-access').click();
     await page
         .getByLabel('Reason (shown to the company)')
         .fill('E2E support check');
@@ -78,10 +80,12 @@ test('a company is opened, visited through support access, suspended and restore
     // Kurumsal: the platform turns its own sub-domain on.
     await page.goto(PLATFORM.adminUrl + '/tenants?q=' + COMPANY.slug);
     await page.getByRole('link', { name: COMPANY.name }).click();
+    await page.getByTestId('company-tab-billing').click();
     await page.getByTestId('tenant-plan-select').click();
     await page.getByRole('option', { name: 'Enterprise', exact: true }).click();
     await page.getByTestId('tenant-plan-save').click();
     await expect(page.getByText('Plan saved.')).toBeVisible();
+    await page.getByTestId('company-tab-settings').click();
     await page.reload();
     await expect(page.getByTestId('hosting-mode')).toHaveText(
         'Own addresses (Enterprise)',
