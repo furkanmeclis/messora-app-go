@@ -83,7 +83,7 @@ export const solutions: Solution[] = [
         buttons: ["Back to cart", "No more messages"],
       },
     ],
-    compliance: "Marketing messages such as campaigns and cart reminders are commercial electronic messages under Turkish Law No. 6563: they need the customer's prior consent, and registering that consent in the Message Management System (İYS) is your responsibility. Send cart reminders only to customers with marketing consent. Messora keeps each customer's marketing and service consent separately and records the source and time of every change; a contact who opted out of marketing gets no marketing message through campaigns or automations. Order and shipping updates are utility templates. Meta prices marketing and utility messages differently, so choosing the category that fits the content matters for both compliance and cost.",
+    compliance: "Marketing messages such as campaigns and cart reminders need the customer's prior consent; in the EU this follows from the GDPR and the ePrivacy rules. Collecting valid consent is your responsibility. Send cart reminders only to customers with marketing consent. Messora keeps each customer's marketing and service consent separately and records the source and time of every change; a contact who opted out of marketing gets no marketing message through campaigns or automations. Order and shipping updates are utility templates. Meta prices marketing and utility messages differently, so choosing the category that fits the content matters for both compliance and cost.",
     faq: [
       {
         q: "Is there a ready integration for my store platform?",
@@ -95,7 +95,7 @@ export const solutions: Solution[] = [
       },
       {
         q: "What does one cart reminder cost?",
-        a: "A cart reminder is a marketing message. On the 1 April 2026 rate card, a delivered marketing message to Turkey costs about 0.0109 USD; check the current price on Meta's official page. For campaigns, Messora calculates the amount before sending.",
+        a: "A cart reminder is a marketing message. Meta sets the price by the recipient's country; check the current one on Meta's official page. For campaigns, Messora calculates the amount before sending.",
       },
       {
         q: "Who answers the questions that come in after a campaign?",
@@ -179,7 +179,7 @@ export const solutions: Solution[] = [
         buttons: ["Copy code", "See the offer"],
       },
     ],
-    compliance: "A phone number taken at the till or on a loyalty card form is not, on its own, consent to marketing messages. Sale and campaign announcements are commercial electronic messages: get the customer's explicit consent, record where and when it was given and register it in İYS. Messora keeps marketing and service consent separately and stores the source of every change; it does not send marketing templates to contacts without consent. Notices such as item ready or order status are utility templates. Meta prices the categories differently, and if you add promotional content to a utility template, Meta may classify it as marketing.",
+    compliance: "A phone number taken at the till or on a loyalty card form is not, on its own, consent to marketing messages. Sale and campaign announcements are marketing: get the customer's explicit consent and record where and when it was given. Messora keeps marketing and service consent separately and stores the source of every change; it does not send marketing templates to contacts without consent. Notices such as item ready or order status are utility templates. Meta prices the categories differently, and if you add promotional content to a utility template, Meta may classify it as marketing.",
     faq: [
       {
         q: "Can each of our stores have its own number?",
@@ -187,7 +187,7 @@ export const solutions: Solution[] = [
       },
       {
         q: "Can we send campaigns to the numbers we collected at the till?",
-        a: "Only if the customer explicitly agreed to marketing messages. When you import numbers, marketing consent starts as \"unknown\"; you need to mark the customers who consented and register them in İYS.",
+        a: "Only if the customer explicitly agreed to marketing messages. When you import numbers, marketing consent starts as \"unknown\"; you need to mark the customers who consented.",
       },
       {
         q: "Do store teams talk only to their own customers?",
@@ -281,7 +281,7 @@ export const solutions: Solution[] = [
         buttons: ["Copy code"],
       },
     ],
-    compliance: "Under Article 6 of Turkey's data protection law (KVKK), health data is a special category of personal data with stricter rules. Keep WhatsApp messages to appointment logistics (date, time, branch, address); do not put diagnoses, test results, medication or department details in templates or messages. Get the patient's explicit consent for appointment reminders and keep a record of it. Messora's AI profiles cannot be configured with fields such as health information or ID numbers, and the agent is told never to ask for or store them. If a patient volunteers health information, the message is kept in the conversation history, so let patients know not to share health details in this channel. Appointment notices are utility templates and sign-in codes are authentication templates; Meta prices the categories differently.",
+    compliance: "Under data protection law (Article 9 of the GDPR in the EU), health data is a special category of personal data with stricter rules. Keep WhatsApp messages to appointment logistics (date, time, branch, address); do not put diagnoses, test results, medication or department details in templates or messages. Get the patient's explicit consent for appointment reminders and keep a record of it. Messora's AI profiles cannot be configured with fields such as health information or ID numbers, and the agent is told never to ask for or store them. If a patient volunteers health information, the message is kept in the conversation history, so let patients know not to share health details in this channel. Appointment notices are utility templates and sign-in codes are authentication templates; Meta prices the categories differently.",
     faq: [
       {
         q: "Can we send test results over WhatsApp?",
@@ -376,7 +376,7 @@ export const solutions: Solution[] = [
         buttons: ["Browse programmes", "Talk to an adviser"],
       },
     ],
-    compliance: "If many of your students are under 18, communicate through parents and get consent from the parent. Keep children's data to a minimum: do not share grades, attendance or health information in messages. Messora's AI profiles cannot be configured with special fields such as ID numbers. Enrolment and promotional announcements are commercial electronic messages and need prior consent and İYS registration. Notices to enrolled students, such as class and exam reminders, are utility templates. Meta prices marketing and utility messages differently, so choose the template category by its content.",
+    compliance: "If many of your students are under 18, communicate through parents and get consent from the parent. Keep children's data to a minimum: do not share grades, attendance or health information in messages. Messora's AI profiles cannot be configured with special fields such as ID numbers. Enrolment and promotional announcements are marketing messages and need prior consent. Notices to enrolled students, such as class and exam reminders, are utility templates. Meta prices marketing and utility messages differently, so choose the template category by its content.",
     faq: [
       {
         q: "Can we send bulk announcements to parents?",
@@ -478,7 +478,7 @@ export const solutions: Solution[] = [
         buttons: ["I was happy", "I had a problem"],
       },
     ],
-    compliance: "Apply data minimisation to passport and ID details: do not ask guests for ID photos on WhatsApp; collect them at check-in or in your own secure system. Incoming media is kept in the conversation history. Messora's AI profiles cannot be configured with fields such as ID or passport numbers, and the agent is told not to ask for them. Booking confirmations and arrival details are utility templates; promotions and feedback requests are marketing templates, which need the guest's prior consent and, in Turkey, İYS registration. Meta charges differently by category and by the recipient's country, so messages to foreign guests are priced at that country's rate.",
+    compliance: "Apply data minimisation to passport and ID details: do not ask guests for ID photos on WhatsApp; collect them at check-in or in your own secure system. Incoming media is kept in the conversation history. Messora's AI profiles cannot be configured with fields such as ID or passport numbers, and the agent is told not to ask for them. Booking confirmations and arrival details are utility templates; promotions and feedback requests are marketing templates, which need the guest's prior consent. Meta charges differently by category and by the recipient's country, so messages to foreign guests are priced at that country's rate.",
     faq: [
       {
         q: "Can we message foreign guests in their own language?",
@@ -575,7 +575,7 @@ export const solutions: Solution[] = [
         buttons: ["View listings", "Talk to an agent"],
       },
     ],
-    compliance: "In Turkey, new listing and portfolio announcements are commercial electronic messages under Law No. 6563 and the Regulation on Commercial Communication and Commercial Electronic Messages. Having written to you through a listing portal is not consent to marketing messages: get the prospect's explicit consent before sending announcements, record its source and register it in İYS. Messora sends no marketing templates to prospects who opted out or have not consented, and switches off consent at once for anyone who writes \"STOP\". A viewing appointment notice is a utility template; Meta prices marketing and utility messages differently.",
+    compliance: "New listing and portfolio announcements are marketing messages. Having written to you through a listing portal is not consent to marketing messages: get the prospect's explicit consent before sending announcements and record its source. Messora sends no marketing templates to prospects who opted out or have not consented, and switches off consent at once for anyone who writes \"STOP\". A viewing appointment notice is a utility template; Meta prices marketing and utility messages differently.",
     faq: [
       {
         q: "What happens to conversations when an agent leaves?",
@@ -680,7 +680,7 @@ export const solutions: Solution[] = [
         body: "Hello {{1}}, your {{2}} is complete. Total: {{3}}. You can collect it until {{4}}.",
       },
     ],
-    compliance: "Appointment reminders and job-done notices are utility templates as long as they contain no promotion. If you add a discount or a new service announcement, Meta may classify the template as marketing, and marketing messages need the customer's prior consent and, in Turkey, İYS registration. Meta prices the categories differently. You can reply with free-form text within 24 hours of the customer's last message; since 1 October 2026, service messages beyond 1,000 free per number per month are also charged. Check the current rules on Meta's official pricing page.",
+    compliance: "Appointment reminders and job-done notices are utility templates as long as they contain no promotion. If you add a discount or a new service announcement, Meta may classify the template as marketing, and marketing messages need the customer's prior consent. Meta prices the categories differently. You can reply with free-form text within 24 hours of the customer's last message; since 1 October 2026, service messages beyond 1,000 free per number per month are also charged. Check the current rules on Meta's official pricing page.",
     faq: [
       {
         q: "We have no booking system. Can we still use it?",
@@ -692,7 +692,7 @@ export const solutions: Solution[] = [
       },
       {
         q: "What does one reminder message cost?",
-        a: "On the 1 April 2026 rate card, a delivered utility message to Turkey costs about 0.0009 USD. Check the current price on Meta's official page.",
+        a: "A reminder is a utility message. Meta sets its price by the recipient's country, and it usually costs much less than a marketing message. Check the current price on Meta's official page.",
       },
       {
         q: "How many of our staff can use the same number?",

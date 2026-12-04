@@ -2,7 +2,7 @@
 title: "Cos’è la WhatsApp Business API?"
 seoTitle: "Cos’è la WhatsApp Business API? Guida completa"
 description: "Cos’è la WhatsApp Business API, a chi serve, cosa permette di fare e quanto costa: Cloud API, requisiti, regole di messaggistica e domande frequenti."
-updated: 2026-11-28
+updated: 2026-12-04
 faq:
   - q: "La WhatsApp Business API è gratuita?"
     a: "No. Meta addebita i messaggi consegnati in base alla categoria e al paese del destinatario. Ogni numero ha 1.000 messaggi di servizio gratuiti al mese. A questo si aggiunge l’abbonamento della piattaforma che usa."
@@ -13,7 +13,7 @@ faq:
   - q: "Posso mantenere il mio numero WhatsApp attuale?"
     a: "Sì, ma l’account nell’app WhatsApp deve essere eliminato: un numero non può essere contemporaneamente sull’app e sull’API. L’opzione di coesistenza di Meta consente entrambi in alcune configurazioni; ne verifichi le condizioni attuali."
   - q: "L’invio massivo di messaggi con la WhatsApp Business API è legale?"
-    a: "Può scrivere a chi ha dato il consenso, usando template approvati e offrendo un modo semplice per disiscriversi. In Turchia si applicano anche la legge n. 6563, il regolamento sui messaggi elettronici commerciali, il registro İYS e la KVKK; nell’UE vale il GDPR. Verifichi i suoi processi con un consulente legale."
+    a: "Può scrivere a chi ha dato il consenso, usando template approvati e offrendo un modo semplice per disiscriversi. Si applicano inoltre le norme sulla protezione dei dati e sul marketing del paese del destinatario: nell’UE, il GDPR e le norme nazionali. Verifichi i suoi processi con un consulente legale."
 ---
 
 La WhatsApp Business API è l’interfaccia ufficiale di Meta per usare WhatsApp tramite software invece che con un’app sul telefono. Consente a più operatori di parlare con i clienti da un unico numero, di inviare campagne e notifiche con template approvati, di collegare WhatsApp a CRM e sistemi e-commerce e di usare chatbot e agenti AI.
@@ -77,7 +77,7 @@ Conta più il modo in cui usa WhatsApp che la dimensione dell’azienda. Valuti 
 
 **Template.** Formati di messaggio approvati in anticipo, in tre categorie: marketing, utilità e autenticazione. Secondo Meta la revisione può richiedere fino a 24 ore.
 
-**Consenso (opt-in).** Meta richiede che le persone le abbiano fornito il proprio numero e abbiano accettato di ricevere messaggi dalla sua azienda. Nell’UE si applica il GDPR; per i destinatari in Turchia valgono anche la normativa sui messaggi commerciali e il registro İYS.
+**Consenso (opt-in).** Meta richiede che le persone le abbiano fornito il proprio numero e abbiano accettato di ricevere messaggi dalla sua azienda. Si applicano inoltre le norme del paese del destinatario: nell’UE, per esempio, il GDPR e le norme nazionali sul marketing.
 
 **Limiti di messaggistica.** Un nuovo portfolio può scrivere fuori dalla finestra a 250 persone diverse ogni 24 ore mobili. La verifica o un invio di alta qualità portano il limite a 2.000, poi utilizzo e qualità lo portano a 10.000, 100.000 e illimitato. Il limite vale per portfolio aziendale, non per numero.
 
@@ -85,16 +85,16 @@ Conta più il modo in cui usa WhatsApp che la dimensione dell’azienda. Valuti 
 
 ## I costi in sintesi
 
-**1. Costi dei messaggi Meta.** Dal 1° luglio 2025 Meta addebita ogni messaggio consegnato in base alla categoria e al paese del destinatario. Tariffe indicative per destinatari in Turchia dal 1° aprile 2026:
+**1. Costi dei messaggi Meta.** Dal 1° luglio 2025 Meta addebita ogni messaggio consegnato in base alla categoria e al paese del destinatario. Che cosa significa per ogni categoria:
 
-| Categoria | Per messaggio (USD) |
+| Categoria | Che cosa addebita Meta |
 |---|---|
-| Marketing | ≈ 0,0109 |
-| Utilità | ≈ 0,0009 |
-| Autenticazione | ≈ 0,0009 |
-| Servizio (risposte) | 1.000 gratuiti al mese per numero; oltre, a pagamento dal 1° ottobre 2026 |
+| Marketing | Ogni messaggio consegnato; di solito la tariffa più alta |
+| Utilità | Ogni messaggio consegnato, dal 1° ottobre 2026 anche con la finestra di 24 ore aperta; di solito molto più economico del marketing |
+| Autenticazione | Ogni messaggio consegnato; di solito molto più economico del marketing |
+| Servizio (risposte) | 1.000 gratuiti per numero al mese; a pagamento oltre questa soglia dal 1° ottobre 2026 |
 
-Le tariffe variano in base al paese del destinatario: per i numeri di altri paesi si applica la tariffa di quel paese. Meta modifica le tariffe solo il 1° gennaio, il 1° aprile, il 1° luglio e il 1° ottobre, e la lira turca (TRY) non è una valuta di fatturazione. Consulti la [pagina dei prezzi di Meta](https://developers.facebook.com/docs/whatsapp/pricing) per i valori aggiornati e la nostra [guida ai prezzi di WhatsApp](/en/blog/whatsapp-pricing-2026-guide) (in inglese) per esempi di calcolo.
+Meta modifica le tariffe solo il 1° gennaio, il 1° aprile, il 1° luglio e il 1° ottobre. Consulti la [pagina dei prezzi di Meta](https://developers.facebook.com/docs/whatsapp/pricing) per le tariffe del suo paese e la nostra [guida ai prezzi di WhatsApp](/en/blog/whatsapp-pricing-2026-guide) (in inglese) per esempi di calcolo.
 
 **2. Costi della piattaforma.** L’abbonamento al software tramite cui usa l’API: inbox, campagne, automazioni e AI.
 
@@ -119,7 +119,7 @@ Istruzioni passo dopo passo: [How to apply for the WhatsApp Business API](/en/bl
 
 ## Il ruolo di Messora
 
-Messora è una piattaforma basata sulla WhatsApp Business Cloud API ufficiale, pensata per piccole e medie imprese, con i dati ospitati nell’UE (AWS Francoforte). All’infrastruttura di Meta aggiunge:
+Messora è una piattaforma basata sulla WhatsApp Business Cloud API ufficiale, pensata per piccole e medie imprese. All’infrastruttura di Meta aggiunge:
 
 - [Inbox del team](/it/features/team-inbox): assegnazione, responsabilità, note interne, monitoraggio della finestra di 24 ore
 - [Campagne](/it/features/campaigns): segmenti ed elenchi, gestione di consenso e disiscrizioni, costo Meta e previsione prima dell’invio
@@ -129,6 +129,6 @@ Messora è una piattaforma basata sulla WhatsApp Business Cloud API ufficiale, p
 - [Analytics e report](/it/features/analytics-and-reports): risultati delle campagne, previsione vs risultati, esportazioni
 - [API e webhook](/it/features/api-and-webhooks): chiavi API con permessi limitati e webhook firmati
 
-Oggi collega la sua app Meta (App ID e token di utente di sistema) seguendo una procedura guidata; il collegamento con un clic tramite Embedded Signup arriverà a breve. I costi Meta sono separati dal prezzo del piano e vengono mostrati prima dell’invio. I dati sono ospitati su AWS Francoforte (UE); i dettagli sono nella pagina sulla [sicurezza](/it/security).
+Oggi collega la sua app Meta (App ID e token di utente di sistema) seguendo una procedura guidata; il collegamento con un clic tramite Embedded Signup arriverà a breve. I costi Meta sono separati dal prezzo del piano e vengono mostrati prima dell’invio. I dati sono ospitati su AWS in Europa, all’interno dell’UE; i dettagli sono nella pagina sulla [sicurezza](/it/security).
 
 Confronti i piani nella [pagina prezzi](/it/pricing), inizi una prova di 14 giorni senza carta o [prenoti una demo](/it/demo).

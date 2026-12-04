@@ -31,7 +31,7 @@ func TestHideSystemError(t *testing.T) {
 	if strings.Contains(out.Error(), id.String()) || !errors.Is(out, context.Canceled) || KindOf(out) != "" {
 		t.Fatalf("internal error: %v", out)
 	}
-	if hideSystemError(nil) != nil || hideSystemError(errCreditsExhausted) != error(errCreditsExhausted) {
+	if hideSystemError(nil) != nil || !errors.Is(hideSystemError(errCreditsExhausted), errCreditsExhausted) {
 		t.Fatal("nil and the credits refusal stay")
 	}
 }

@@ -2,7 +2,7 @@
 title: "WhatsApp Business API nedir?"
 seoTitle: "WhatsApp Business API nedir? Kapsamlı rehber"
 description: "WhatsApp Business API nedir, kimler için uygundur, ne yapılabilir, ne kadar tutar? Cloud API, gereksinimler, mesaj kuralları ve sık sorulan sorular."
-updated: 2026-11-28
+updated: 2026-12-04
 faq:
   - q: "WhatsApp Business API ücretsiz mi?"
     a: "Hayır. Meta teslim edilen mesajları kategoriye ve alıcının ülkesine göre ücretlendirir. Numara başına ayda 1.000 servis mesajı ücretsizdir. Bunun dışında kullandığınız platformun abonelik ücreti ayrıca ödenir."
@@ -164,6 +164,6 @@ Messora, resmi WhatsApp Business Cloud API üzerinde çalışan, Türkiye'deki K
 - [Analitik ve raporlar](/features/analytics-and-reports): kampanya sonuçları, tahmin ve gerçekleşen karşılaştırması, dışa aktarım
 - [API ve webhook](/features/api-and-webhooks): yetki kapsamlı API anahtarları, imzalı webhook'lar
 
-Meta bağlantısı şu an kendi Meta uygulamanızla (App ID ve sistem kullanıcısı token'ı) yapılıyor; panel adımları sırayla gösteriyor. Tek tıkla Embedded Signup yakında geliyor. Meta'nın mesaj ücretleri plan ücretinden ayrıdır ve gönderimden önce açıkça gösterilir. Veriler AWS Frankfurt (AB) bölgesinde barındırılır; güvenlik ayrıntıları [güvenlik sayfasında](/security).
+Meta bağlantısı şu an kendi Meta uygulamanızla (App ID ve sistem kullanıcısı token'ı) yapılıyor; panel adımları sırayla gösteriyor. Tek tıkla Embedded Signup yakında geliyor. Meta'nın mesaj ücretleri plan ücretinden ayrıdır ve gönderimden önce açıkça gösterilir. Veriler AWS’in Avrupa’daki altyapısında, AB içinde barındırılır; güvenlik ayrıntıları [güvenlik sayfasında](/security).
 
 Planları [fiyatlar sayfasında](/pricing) inceleyebilir, kart bilgisi vermeden 14 günlük denemeyi başlatabilir ya da [demo talep edebilirsiniz](/demo).

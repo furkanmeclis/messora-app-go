@@ -472,7 +472,7 @@ export const features: Feature[] = [
       },
       {
         q: "Rakamlar ne sıklıkla güncellenir?",
-        a: "Canlı. Teslim, okunma ve yanıtlar geldikçe ekran sayfa yenilemeden güncellenir. Sayaçlar ayrıca birkaç dakikada bir satırların kendisinden yeniden hesaplanıp kontrol edilir.",
+        a: "Canlı. Teslim, okunma ve yanıtlar geldikçe ekran sayfa yenilemeden güncellenir. Toplamlar ayrıca birkaç dakikada bir yeniden sayılarak kontrol edilir.",
       },
       {
         q: "Raporu yöneticime nasıl gönderirim?",
@@ -509,7 +509,7 @@ export const features: Feature[] = [
       },
       {
         title: "Webhook olayları",
-        body: "İstediğiniz olayları seçin, Messora her biri için HTTPS adresinize imzalı bir POST isteği gönderir. Olay, değişiklikle aynı veritabanı işleminde kaydedilir: geri alınan bir değişiklik için olay gitmez, gerçekleşen her değişiklik olayını üretir.",
+        body: "İstediğiniz olayları seçin, Messora her biri için HTTPS adresinize imzalı bir POST isteği gönderir. Olay yalnızca gerçekten gerçekleşen bir değişiklik için gider ve böyle her değişiklik kendi olayını üretir.",
         points: [
           "message.received, message.status",
           "conversation.assigned, conversation.closed, conversation.reopened",

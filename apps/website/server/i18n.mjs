@@ -33,6 +33,9 @@ export const LANG_INFO = {
 /** Path prefix of a language: '' for Turkish, '/en', '/de' … */
 export const prefix = (lang) => (lang === 'tr' ? '' : `/${lang}`);
 
+/** A page of the panel (/signup, /login …) that opens in the language of the site's page. */
+export const panelUrl = (path, lang) => `https://app.messora.tech${path}?lang=${isLang(lang) ? lang : 'en'}`;
+
 /** The language of a site path (/de/pricing → de, /pricing → tr). */
 export function langOfPath(path) {
   const m = /^\/([a-z]{2})(?=\/|$)/.exec(path);

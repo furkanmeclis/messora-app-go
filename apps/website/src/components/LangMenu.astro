@@ -21,7 +21,7 @@ const code = (l: Lang) => l.toUpperCase();
 ---
 {variant === 'menu' && (
   <details class="lm" data-lm>
-    <summary class="lang" aria-label={`${u.language}: ${cur.name}. ${u.chooseLanguage}`}>
+    <summary class="lang" aria-label={`${code(lang)}, ${cur.name}. ${u.chooseLanguage}`}>
       <Icon name="globe" /><span aria-hidden="true">{code(lang)}</span><Icon name="chevron-down" />
     </summary>
     <div class="lm-pop">

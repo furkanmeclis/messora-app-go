@@ -12,11 +12,10 @@
 // A null limit means unlimited (or custom on plans with custom pricing).
 // Unknown limit and feature keys are ignored.
 
-import { LANGS, LANG_INFO, phrase, picker, prefix } from './i18n.mjs';
+import { LANGS, LANG_INFO, panelUrl, phrase, picker, prefix } from './i18n.mjs';
 
 export const PLANS_API_URL = 'https://app.messora.tech/api/v1/plans';
 const SITE = 'https://messora.tech';
-const SIGNUP = 'https://app.messora.tech/signup';
 const POPULAR = 'growth';
 const LIMIT_KEYS = ['phone_numbers', 'users', 'ai_agents', 'automation_flows', 'ai_credits_per_month', 'api_calls_per_month', 'webhook_endpoints', 'storage_bytes', 'campaign_messages_per_second'];
 const LIMIT_ALIASES = { active_flows: 'automation_flows', monthly_ai_credits: 'ai_credits_per_month', api_calls_month: 'api_calls_per_month', campaign_msgs_per_sec: 'campaign_messages_per_second' };
@@ -223,7 +222,7 @@ export function pricingCards(plans, lang, contactHref) {
     const pop = p.key === POPULAR;
     const cta = p.custom
       ? `<a class="btn btn-ghost" href="${esc(contactHref)}">${T('Teklif isteyin', 'Get a quote')}</a>`
-      : `<a class="btn${pop ? '' : ' btn-ghost'}" href="${SIGNUP}" data-signup>${T('14 gün ücretsiz deneyin', 'Try free for 14 days')}</a>`;
+      : `<a class="btn${pop ? '' : ' btn-ghost'}" href="${panelUrl('/signup', lang)}" data-signup>${T('14 gün ücretsiz deneyin', 'Try free for 14 days')}</a>`;
     return `<div class="plan card rv${pop ? ' pop' : ''}" style="--rd:${i * 70}ms">${pop ? `<span class="badge">${T('Önerilen', 'Recommended')}</span>` : ''}<h2>${esc(planName(p, lang))}</h2><p class="bl">${esc(planDesc(p, lang))}</p><div class="pbox"><div class="mo">${mPrice}<p class="per">${mPer}</p></div><div class="yr">${yPrice}<p class="per">${yPer}</p></div></div><ul class="checks">${keyPoints(p, lang).map((x) => `<li>${ICON(CHECK)}${esc(x)}</li>`).join('')}</ul>${cta}</div>`;
   }).join('')}</div>`;
 }
@@ -232,7 +231,7 @@ export function vatNote(plans, lang) {
   const T = L(lang);
   const pp = priced(plans);
   const list = pp.map((p) => `${esc(planName(p, lang))} ${tl(p.monthly * (1 + p.vat), lang)} TL`).join(' · ');
-  return `<p class="note center">${list ? `${T('KDV dahil aylık', 'Monthly incl. VAT')}: ${list}. ` : ''}${T('Ödeme havale/EFT ile; kartla ödeme yakında (PayTR).', 'Payment by bank transfer; card payments coming soon (PayTR).')}</p>`;
+  return `<p class="note center">${list ? `${T('KDV dahil aylık', 'Monthly incl. VAT')}${lang === 'fr' ? '\u00a0' : ''}: ${list}. ` : ''}${T('Ödeme havale/EFT ile; kartla ödeme yakında (PayTR).', 'Payment by bank transfer; card payments coming soon.')}</p>`;
 }
 
 export function compareTable(plans, lang) {

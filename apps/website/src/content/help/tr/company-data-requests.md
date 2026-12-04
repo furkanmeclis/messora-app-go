@@ -1,7 +1,7 @@
 ---
 title: "Firmanızın verilerini dışa aktarma, anonimleştirme veya silme"
-seoTitle: "Firma veri talepleri: dışa aktarma, anonimleştirme ve silme | Messora"
-description: "Çalışma alanı sahibinin firmanın tüm verilerini şifreli bir ZIP dosyası olarak dışa aktarması ya da anonimleştirilmesini veya silinmesini istemesi ve her adımda ne olduğu."
+seoTitle: "Firma verileri: dışa aktarma ve silme | Messora"
+description: "Çalışma alanı sahibi firmanın verilerini şifreli bir ZIP olarak nasıl dışa aktarır, anonimleştirilmesini ya da silinmesini nasıl ister."
 category: "account"
 order: 4
 updated: 2026-11-30

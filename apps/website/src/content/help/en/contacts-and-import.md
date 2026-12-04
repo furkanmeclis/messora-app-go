@@ -80,7 +80,7 @@ On the **Contacts** page click **Import**. The **Import contacts** screen has th
 
 {{shot:contacts-import|The Import contacts screen with the file upload and column mapping steps.}}
 
-1. **Upload a file:** a CSV (.csv) or Excel (.xlsx) file of up to 50 MB. The first row must hold column names. Phone numbers need the country code (+90…). In CSV files, columns separated by commas, semicolons or tabs are recognised. Click **Upload and continue**.
+1. **Upload a file:** a CSV (.csv) or Excel (.xlsx) file of up to 50 MB. The first row must hold column names. Phone numbers need the country code (+44…, for example). In CSV files, columns separated by commas, semicolons or tabs are recognised. Click **Upload and continue**.
 2. **Choose what each column is:** for each column pick Phone number, Name, E-mail, Variable 1–5, Tags (separated by ; , or |) or Custom field under **Import as**; leave **Do not import** for columns you do not want. A phone number column is required.
 3. **Options:**
    - **When a phone number already exists:** **Skip the row** (existing contacts stay as they are) or **Update the contact** (filled cells replace the saved values; tags are added).

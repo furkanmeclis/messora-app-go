@@ -3,7 +3,7 @@ title: "WhatsApp şablon mesajları: kategoriler, örnekler ve onay süreci"
 seoTitle: "WhatsApp şablon mesaj onay süreci"
 description: "WhatsApp şablon mesajı nasıl hazırlanır ve onaylatılır? Kategoriler, bileşenler, değişken kuralları, ret nedenleri, kalite puanı ve Türkçe şablon örnekleri."
 date: 2026-11-20
-updated: 2026-11-28
+updated: 2026-12-04
 translationKey: "templates"
 tags: ["WhatsApp şablon mesaj", "Şablon onayı", "WhatsApp Business API"]
 faq:
@@ -253,4 +253,4 @@ Yalnızca belirli bir işleme dair geri bildirim isteyen ve tanıtım içermeyen
 
 ## Messora'da şablon oluşturma
 
-[Messora'nın şablon oluşturucusunda](/features/template-builder) metin ve medya başlıkları, butonlar, değişkenler, sınırlı süreli teklif, kaydırmalı kartlar, doğrulama (OTP) şablonları ve WhatsApp Flows hazırlayıp doğrudan Meta'ya onaya gönderebilirsiniz. Onay durumu, duraklatma ve kalite puanı panelde senkron kalır. Onaylanan şablonu [kampanyalarda](/features/campaigns) ve otomasyonlarda kullanabilirsiniz. Denemek için [fiyatlar sayfasından](/pricing) 14 günlük ücretsiz denemeyi başlatabilirsiniz.
+[Messora'nın şablon oluşturucusunda](/features/template-builder) metin ve medya başlıkları, butonlar, değişkenler, sınırlı süreli teklif, kaydırmalı kartlar, doğrulama (OTP) şablonları ve WhatsApp Flows hazırlayıp doğrudan Meta'ya onaya gönderebilirsiniz. Onay durumu, duraklatma ve kalite puanı panelde senkron kalır. Onaylanan şablonu [kampanyalarda](/features/campaigns) ve otomasyonlarda kullanabilirsiniz. İlk şablonunuzu birlikte hazırlamak isterseniz [demo talep edebilirsiniz](/demo).

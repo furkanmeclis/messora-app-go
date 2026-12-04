@@ -1,14 +1,16 @@
 ---
-import { translator } from '../i18n/tx';
+import { translator, colon } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import Mock from '../components/Mock.astro';
 import HeroVisual from '../components/HeroVisual.astro';
+import WorksWith from '../components/WorksWith.astro';
 import PromoFilm from '../components/PromoFilm.astro';
 import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
+import { persona } from '../data/personas';
 import { appUrls, staticRoutes } from '../data/routes';
 import { plans, P } from '../lib/plans';
 import { t } from '../i18n/ui';
@@ -17,7 +19,6 @@ import { faqLd } from '../lib/schema';
 import { getCollection } from 'astro:content';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const tr = lang === 'tr';
 const T = translator(lang);
 const u = t(lang);
 const m = meta.home[lang];
@@ -27,6 +28,7 @@ const posts = (await getCollection('blog', (e) => e.data.lang === (lang === 'tr'
 // Blog posts exist in Turkish and English; the other languages show the English ones.
 const blogLang = lang === 'tr' ? 'tr' : 'en';
 const blogBase = lang === 'tr' ? '/blog/' : '/en/blog/';
+const who = persona(lang);
 const ph = P.phrases(plans, lang);
 
 const rows = [
@@ -53,20 +55,19 @@ const rows = [
 ] as const;
 
 const ft = f('templates'), fa = f('analytics'), fapi = f('api');
-const providers = [['Meta WhatsApp Cloud API', T('resmi API', 'official API')], ['OpenAI', T('AI ajanları', 'AI agents')], ['Anthropic', T('AI ajanları', 'AI agents')], ['Google Gemini', T('AI ajanları', 'AI agents')], ['AWS', 'eu-central-1 · Frankfurt'], ['PostgreSQL', T('satır bazlı güvenlik', 'row-level security')]];
 
 const faqs: Faq[] = T([
   { q: 'Messora resmi WhatsApp API’si mi kullanıyor?', a: 'Evet. Messora yalnızca Meta’nın resmi WhatsApp Business Cloud API’si ile çalışır. QR kodla bağlanan, WhatsApp Web’i taklit eden yöntemler kullanmayız; bu yüzden numaranız kapanma riskiyle karşılaşmaz ve şablonlarınız Meta onayından geçer.' },
   { q: 'Meta’nın mesaj ücretleri pakete dahil mi?', a: 'Hayır. Meta, iletilen her şablon mesajı için kategoriye ve ülkeye göre ayrıca ücret alır. Messora bu ücreti kampanyayı göndermeden önce gösterir. Ayrıntılar için [fiyatlar sayfasındaki Meta ücretleri bölümüne](/pricing#meta-fees) bakın.' },
   { q: 'Deneme süresinde neler açık?', a: 'Panelin tamamını 14 gün boyunca ücretsiz kullanırsınız; kart bilgisi istemeyiz. Süre bitince size uyan paketi seçip kaldığınız yerden devam edersiniz. Meta’nın mesaj ücretleri denemede de Meta tarafından ayrıca uygulanır.' },
   { q: 'Mevcut WhatsApp numaramı kullanabilir miyim?', a: 'Kullanabilirsiniz. Numara WhatsApp Business uygulamasında kayıtlıysa önce oradan kaldırılması ya da Meta’nın taşıma adımlarının izlenmesi gerekir. Kurulum sihirbazı ve [rehberimiz](/blog/what-is-whatsapp-business-api-how-to-apply) adım adım anlatır.' },
-  { q: 'Verilerimiz nerede tutuluyor?', a: 'AWS’nin Frankfurt (eu-central-1) bölgesinde, Avrupa Birliği’nde. Her firmanın verisi veritabanında satır bazlı güvenlikle ayrılır ve her gece şifreli yedek alınır. Ayrıntılar [güvenlik sayfasında](/security).' },
+  { q: 'Verilerimiz nerede tutuluyor?', a: 'AWS Avrupa’da, Avrupa Birliği içinde. Her firmanın verisi diğerlerinden ayrı tutulur ve her gece şifreli yedek alınır. Ayrıntılar [güvenlik sayfasında](/security).' },
 ], [
   { q: 'Does Messora use the official WhatsApp API?', a: 'Yes. Messora works only with Meta’s official WhatsApp Business Cloud API. We don’t use QR-code tools that imitate WhatsApp Web, so your number isn’t put at risk and your templates go through Meta’s approval.' },
   { q: 'Are Meta’s message fees included?', a: 'No. Meta charges for each delivered template message, by category and country. Messora shows that fee before you send a campaign. See the [Meta fees section of the pricing page](/en/pricing#meta-fees).' },
   { q: 'What is included in the trial?', a: 'You can use the whole panel free for 14 days, and we don’t ask for a card. When it ends, choose the plan that fits and carry on where you left off. Meta’s message fees still apply during the trial.' },
   { q: 'Can I use my existing WhatsApp number?', a: 'Yes. If the number is registered in the WhatsApp Business app, it has to be removed from there first or moved following Meta’s steps. The setup wizard and [our guide](/en/blog/what-is-whatsapp-business-api-how-to-apply) walk you through it.' },
-  { q: 'Where is our data stored?', a: 'In AWS’s Frankfurt region (eu-central-1), in the European Union. Each company’s data is separated in the database with row-level security, and encrypted backups are taken every night. More on the [security page](/en/security).' },
+  { q: 'Where is our data stored?', a: 'On AWS in Europe, inside the European Union. Each company’s data is kept apart from every other company’s, and an encrypted backup is taken every night. More on the [security page](/en/security).' },
 ]);
 ---
 <Base lang={lang} title={m.title} description={m.description} path={r(lang, 'home')} alt={staticRoutes.home} jsonLd={[faqLd(faqs)]} plansLd="home">
@@ -77,40 +78,34 @@ const faqs: Faq[] = T([
       <p class="lead ld" style="--i:1">{T('Messora, ekibinizin WhatsApp konuşmalarını tek gelen kutusunda toplar, izin veren müşterilerinize kampanya gönderir ve yapay zekâyı ekibin yanında çalıştırır. Meta’nın ücretini göndermeden önce görürsünüz.',
         'Messora brings your team’s WhatsApp conversations into one inbox, sends campaigns to customers who said yes, and puts AI to work next to your team. You see Meta’s fee before you send.')}</p>
       <div class="actions ld" style="--i:2">
-        <a class="btn btn-lg" href={appUrls.signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
+        <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
         <a class="btn btn-ghost btn-lg" href={r(lang, 'demo')}>{u.demo}</a>
       </div>
       <ul class="hero-points ld" style="--i:3">
         <li><Icon name="check-circle" />{T('Meta’nın resmi Cloud API’si', 'Meta’s official Cloud API')}</li>
-        <li><Icon name="check-circle" />{T('Veriler AB’de, Frankfurt’ta', 'Data in the EU, in Frankfurt')}</li>
+        <li><Icon name="check-circle" />{T('Veriler AB’de kalır', 'Data stays in the EU')}</li>
         <li><Icon name="check-circle" />{T('Kart gerekmez', 'No card needed')}</li>
       </ul>
     </div>
     <div class="wrap hh-vis"><HeroVisual lang={lang} /></div>
   </section>
 
-  <section class="after-hero">
+  <div class="after-hero">
+    <WorksWith lang={lang} />
     <div class="wrap">
-      <p class="trust-label rv">{T('Üzerine kurulduğu altyapı', 'Built on')}</p>
-      <div class="marquee rv">
-        <div class="marquee-track">
-          <ul aria-label={T('Messora’nın kullandığı altyapı', 'Infrastructure Messora uses')}>{providers.map(([n, d]) => <li>{n}<small>{d}</small></li>)}</ul>
-          <ul aria-hidden="true">{providers.map(([n, d]) => <li>{n}<small>{d}</small></li>)}</ul>
-        </div>
-      </div>
       <div class="why">
         <div class="rv"><span class="ibox"><Icon name="shield" /></span><h2 class="h3">{T('Resmi API, kapanma korkusu yok', 'Official API, no ban roulette')}</h2><p>{T('Gönderimler Meta’nın onayladığı şablonlarla ve kalite kurallarına göre yapılır.', 'Messages go out with Meta-approved templates and within the quality rules.')}</p></div>
         <div class="rv"><span class="ibox"><Icon name="coin" /></span><h2 class="h3">{T('Ücret sürpriz değil', 'No surprise fees')}</h2><p>{T('Meta’nın ücreti, kampanyayı başlatmadan önce ülke ve kategoriye göre hesaplanır.', 'Meta’s fee is calculated by country and category before the campaign starts.')}</p></div>
         <div class="rv"><span class="ibox"><Icon name="check-circle" /></span><h2 class="h3">{T('İzin kayıt altında', 'Consent on record')}</h2><p>{T('Kim, ne zaman, hangi kategori için izin verdi ya da çıktı — geçmişiyle saklanır.', 'Who opted in or out, when and for which category — stored with its history.')}</p></div>
       </div>
     </div>
-  </section>
+  </div>
 
   <PromoFilm lang={lang} />
 
   <section class="sec story" data-story>
     <div class="wrap">
-      <div class="sec-head center">
+      <div class="sec-head">
         <p class="eyebrow rv">{T('Tek panel', 'One panel')}</p>
         <h2 class="rv-h">{T('Bir konuşmanın bütün yolculuğu, aynı ekranda.', 'A conversation’s whole journey, on one screen.')}</h2>
       </div>
@@ -164,7 +159,7 @@ const faqs: Faq[] = T([
           <span class="ibox"><Icon name={fapi.icon} /></span>
           <h3>{fapi.nav}</h3>
           <p>{fapi.summary}</p>
-          <pre aria-hidden="true"><code><span class="k">POST</span> /api/v1/messages{'\n'}<span class="c">Idempotency-Key:</span> siparis-48213{'\n'}<span class="c">→</span> <span class="ok">202 Accepted</span></code></pre>
+          <pre aria-hidden="true"><code><span class="k">POST</span> /api/v1/messages{'\n'}<span class="c">Idempotency-Key:</span> {who.orderRef}{'\n'}<span class="c">→</span> <span class="ok">202 Accepted</span></code></pre>
           <span class="more">{u.learnMore}<Icon name="arrow-right" /></span>
         </a>
         <div class="card b-sm rv"><span class="ibox"><Icon name="globe" /></span><h3>{T('Kurumsal’da kendi adresiniz', 'Your own address on Enterprise')}</h3><p>{T('Panel app.messora.tech’te; Kurumsal pakette firma.messora.tech ya da kendi alan adınız.', 'The panel is at app.messora.tech; on Enterprise, company.messora.tech or your own domain.')}</p></div>
@@ -199,13 +194,13 @@ const faqs: Faq[] = T([
       <div class="rv">
         <p class="eyebrow ai">{T('Güvenlik ve veri', 'Security and data')}</p>
         <h2>{T('Verileriniz AB’de, firmanıza ayrık ve şifreli.', 'Your data in the EU, isolated and encrypted.')}</h2>
-        <p class="lead">{T('Messora AWS’nin Frankfurt bölgesinde çalışır. Her kayıt firmanızla etiketlenir ve veritabanı başka firmanın satırını göstermez. Meta token’ları ve API anahtarları şifreli saklanır.', 'Messora runs in AWS’s Frankfurt region. Every record carries your company, and the database won’t show another company’s rows. Meta tokens and API keys are stored encrypted.')}</p>
+        <p class="lead">{T('Messora, AWS Avrupa’da çalışır. Her firmanın verisi ayrı tutulur; hiçbir firma bir başkasının kişilerini ya da konuşmalarını göremez. Meta erişim anahtarları ve API anahtarları şifreli saklanır.', 'Messora runs on AWS in Europe. Each company’s data is kept apart, so no company can see another’s contacts or conversations. Meta access keys and API keys are stored encrypted.')}</p>
         <ul class="checks">
           <li><Icon name="check" />{T('İki adımlı doğrulama, roller ve denetim kaydı', 'Two-factor sign-in, roles and an audit log')}</li>
           <li><Icon name="check" />{T('Her gece şifreli yedek', 'Encrypted backups every night')}</li>
-          <li><Icon name="check" />{T('KVKK ve GDPR’a uygun veri işleme sözleşmesi', 'A data processing agreement for KVKK and GDPR')}</li>
+          <li><Icon name="check" />{T('KVKK ve GDPR’a uygun veri işleme sözleşmesi', 'A data processing agreement under the GDPR')}</li>
         </ul>
-        <a class="more" href={r(lang, 'security')}>{u.nav.security}: {u.learnMore.toLowerCase()}<Icon name="arrow-right" /></a>
+        <a class="more" href={r(lang, 'security')}>{u.nav.security}{colon(lang)} {u.learnMore.toLowerCase()}<Icon name="arrow-right" /></a>
       </div>
       <div class="rv"><Mock kind="security" lang={lang} /></div>
     </div>
@@ -229,13 +224,15 @@ const faqs: Faq[] = T([
 
   <section class="sec fog">
     <div class="wrap">
-      <div class="sec-head center">
-        <p class="eyebrow rv">{u.nav.pricing}</p>
-        <h2 class="rv-h">{T('Taahhüt yok. Meta ücreti ayrı ve görünür.', 'No lock-in. Meta fees separate and visible.')}</h2>
-        <p class="lead rv">{T('Fiyatlar TL + KDV, aylık. {0}', 'Prices in TL + VAT per month. {0}', ph.yearly)}</p>
+      <div class="sec-head row-head">
+        <div>
+          <p class="eyebrow rv">{u.nav.pricing}</p>
+          <h2 class="rv-h">{T('Taahhüt yok. Meta ücreti ayrı ve görünür.', 'No lock-in. Meta fees separate and visible.')}</h2>
+          <p class="lead rv">{T('Fiyatlar TL + KDV, aylık. {0}', 'Prices in TL + VAT per month. {0}', ph.yearly)}</p>
+        </div>
+        <a class="btn btn-ghost rv" href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}<Icon name="arrow-right" /></a>
       </div>
       <Fragment set:html={P.slot(`teaser:${lang}`, P.teaser(plans, lang))} />
-      <p class="center" style="margin-top:36px"><a class="btn btn-ghost" href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}<Icon name="arrow-right" /></a></p>
     </div>
   </section>
 
@@ -287,19 +284,20 @@ const faqs: Faq[] = T([
   .hero-home .actions { justify-content: center; margin-top: 36px; }
   .hero-home .hero-points { justify-content: center; }
   .hh-vis { margin-top: clamp(56px, 7vw, 88px); margin-bottom: calc(-1 * clamp(90px, 14vw, 200px)); }
-  .after-hero { padding: calc(clamp(90px, 14vw, 200px) + clamp(56px, 7vw, 88px)) 0 clamp(64px, 8vw, 104px); background: linear-gradient(var(--white), var(--fog)); }
-  .trust-label { text-align: center; font: 600 12.5px/1 var(--f-body); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: 22px; }
+  .after-hero { padding: calc(clamp(90px, 14vw, 200px) + clamp(120px, 10vw, 132px)) 0 var(--sec); background: linear-gradient(var(--white), var(--fog)); }
   .why { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(56px, 7vw, 88px); border-top: 1px solid var(--line); }
   .why > div { padding: 32px 32px 0 0; }
   .why > div + div { padding-left: 32px; border-left: 1px solid var(--line); }
   .why .h3 { margin-bottom: 8px; }
   .why p { color: var(--muted); font-size: .97rem; }
+  @media (max-width: 820px) { .after-hero { padding-top: calc(clamp(90px, 14vw, 200px) + 164px); } }
+  @media (max-width: 560px) { .after-hero { padding-top: calc(clamp(90px, 14vw, 200px) + 176px); } }
   @media (max-width: 860px) { .why { grid-template-columns: minmax(0, 1fr); } .why > div, .why > div + div { padding: 28px 0; border-left: 0; border-bottom: 1px solid var(--line); } .why > div:last-child { border-bottom: 0; } }
 
   /* Sticky story */
-  .story-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); }
-  .story-step { position: relative; min-height: 78vh; display: flex; flex-direction: column; justify-content: center; padding: 40px 0 40px 32px; }
-  .story-step::before { content: ''; position: absolute; left: 0; top: 50%; height: 0; width: 2px; border-radius: 2px; background: linear-gradient(var(--indigo-l), var(--mint)); transform: translateY(-50%); transition: height .7s var(--ease-out); }
+  .story-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: var(--col-gap); }
+  .story-step { position: relative; min-height: 78vh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 40px 0; }
+  .story-step::before { content: ''; position: absolute; left: calc(var(--gut) * -.6); top: 50%; height: 0; width: 2px; border-radius: 2px; background: linear-gradient(var(--indigo-l), var(--mint)); transform: translateY(-50%); transition: height .7s var(--ease-out); }
   .story-step.on::before { height: 70%; }
   .story-step:not(.on) h2, .story-step:not(.on) .eyebrow { color: #5B6478; }
   .story-step h2 { transition: color var(--d-3); }
@@ -324,11 +322,11 @@ const faqs: Faq[] = T([
     .story-step::before { display: none; }
     .story-step:not(.on) h2, .story-step:not(.on) .eyebrow { color: inherit; }
     .story-step + .story-step { margin-top: 88px; }
-    .story-inline { display: block; margin-top: 32px; padding: 20px; border-radius: var(--r-lg); background: var(--night); }
+    .story-inline { display: block; width: 100%; margin-top: 32px; padding: 20px; border-radius: var(--r-lg); background: var(--night); }
   }
 
   /* Bento */
-  .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; }
+  .bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--gap); }
   .bento .card { overflow: hidden; }
   .b-tpl { grid-column: span 7; grid-row: span 2; display: flex !important; flex-direction: column; }
   .b-an, .b-api { grid-column: span 5; }
@@ -364,7 +362,5 @@ const faqs: Faq[] = T([
   .post-art :global(.ic) { width: 48px; height: 48px; padding: 11px; border-radius: 14px; background: rgba(255,255,255,.1); box-shadow: 0 0 0 1px rgba(255,255,255,.15) inset; transition: transform var(--d-3) var(--ease-spring); }
   .post:hover .post-art::before { transform: scale(1.08); }
   .post:hover .post-art :global(.ic) { transform: scale(1.08) rotate(-4deg); }
-  .faq-wrap { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: start; }
-  .faq-wrap .sec-head { position: sticky; top: 110px; margin-bottom: 0; }
-  @media (max-width: 900px) { .faq-wrap { grid-template-columns: minmax(0, 1fr); } .faq-wrap .sec-head { position: static; margin-bottom: 8px; } .row-head { flex-direction: column; align-items: flex-start; } }
+  @media (max-width: 900px) { .row-head { flex-direction: column; align-items: flex-start; } }
 </style>

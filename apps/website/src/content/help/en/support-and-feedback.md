@@ -1,10 +1,10 @@
 ---
 title: "Support and feedback: reach the Messora team"
 seoTitle: "Opening a support ticket and sending feedback | Messora"
-description: "Open a support ticket from the Messora panel, attach screenshots and files, follow the replies; send feedback, or write to merhaba@messora.tech."
+description: "Open a support ticket from the Messora panel, attach screenshots and files, follow the replies; send feedback, or write through the contact form."
 category: "workspace"
 order: 5
-updated: 2026-11-29
+updated: 2026-12-04
 howto:
   name: "How to open a support ticket from the Messora panel"
   steps:
@@ -20,7 +20,7 @@ faq:
   - q: "Can other people in my workspace see my tickets?"
     a: "Yes. Every member of the workspace sees the workspace's tickets, so the same problem is not reported twice. Replying to, closing and reopening a ticket is open to the person who opened it and to the Owner and Admin roles."
   - q: "How do I get support if I cannot sign in to the panel?"
-    a: "Send an e-mail to merhaba@messora.tech or fill in the contact form on messora.tech. Your e-mail reaches the support team as a ticket and the reply comes from the same address."
+    a: "Fill in the contact form on messora.tech and choose Technical support. Your message reaches the support team, and the answer comes by e-mail."
 ---
 
 When you run into a problem, want to ask something or request a feature, you can reach Messora's support team straight from the panel. Your tickets and the replies are kept in the panel, and you are kept informed by e-mail.
@@ -97,9 +97,8 @@ Feedback is a lighter route than a ticket: instead of reporting a problem, you s
 
 The page you were on is attached to the feedback. Every note is read.
 
-## The help center, e-mail and the contact form
+## The help center and the contact form
 
 - **Help center**: this [help center](/en/help) walks through every part of the panel step by step. To begin, see [Getting started](/en/help/getting-started).
-- **E-mail**: if you cannot sign in to the panel, or you are not a Messora user, write to **merhaba@messora.tech**. Your e-mail reaches the support team as a ticket and the reply comes from the same address.
 - **KVKK requests**: for requests about your personal data, use the [data request page](/en/data-request); details are in [Data deletion and KVKK](/en/help/data-deletion-kvkk).
-- **Contact form**: for sales, support, billing or partnerships, fill in the form on the [contact page](/en/contact). You get a reference number and a copy by e-mail.
+- **Contact form**: if you cannot sign in to the panel, or you are not a Messora user, this is the way to reach us. For sales, support, billing or partnerships, fill in the form on the [contact page](/en/contact). You get a reference number and a copy by e-mail.

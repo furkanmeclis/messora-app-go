@@ -1,5 +1,5 @@
 ---
-import { translator } from '../i18n/tx';
+import { translator, colon } from '../i18n/tx';
 // @ts-ignore plain ES module shared with the server
 import { fill } from '../../server/i18n.mjs';
 import Base from '../layouts/Base.astro';
@@ -9,7 +9,7 @@ import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
-import { staticRoutes, appUrls, legalRoutes } from '../data/routes';
+import { staticRoutes, legalRoutes } from '../data/routes';
 import { plans, P } from '../lib/plans';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
@@ -33,8 +33,8 @@ const faqs: Faq[] = (T([
   { q: 'Paket limitini aşarsam ne olur?', a: 'Kullanıcı, numara, AI ajanı ve aktif akış limitleri paketinize göre uygulanır; daha fazlası için üst pakete geçebilir ya da Kurumsal teklif isteyebilirsiniz. Kişi sayısı sınırsızdır, yalnızca adil kullanım koşulu geçerlidir.' },
   { q: 'AI kredisi nedir?', a: 'AI ajanlarının ve otomasyondaki AI adımlarının kullanımını ölçen birimdir. Standart modelde bir kredi yaklaşık bir AI yanıtına denk gelir. Plana dahil kredi her ay yenilenir. Kurumsal pakette kendi AI anahtarlarınızı kullanabilirsiniz.' }
 ], [
-  { q: 'Is VAT included?', a: 'No. All prices are in Turkish lira and {0}. {1} You receive an e-Fatura or e-Arşiv invoice.' },
-  { q: 'How can I pay?', a: 'For now we take bank transfers. When you choose a plan we send you the IBAN and your own payment reference; putting the reference in the description speeds up matching. Card payments via PayTR are coming soon.' },
+  { q: 'Is VAT included?', a: 'No. All prices are in Turkish lira and {0}. {1} You receive an electronic invoice.' },
+  { q: 'How can I pay?', a: 'For now we take bank transfers. When you choose a plan we send you the IBAN and your own payment reference; putting the reference in the description speeds up matching. Card payments are coming soon.' },
   { q: 'Is there a commitment?', a: 'Monthly plans have no commitment; cancel any time and it takes effect at the end of the period. {2} See the [Cancellation and Refund Terms](/en/legal/cancellation-refund).' },
   { q: 'Do I pay Meta separately?', a: 'Yes. Meta charges for delivered template messages by category and country, and this isn’t part of the plan price. Messora shows the estimated Meta fee before every campaign. See “How Meta fees are calculated” below.' },
   { q: 'What if I hit a plan limit?', a: 'Users, numbers, AI agents and active flows are limited by plan; move up a plan or ask for an Enterprise quote for more. Contacts are unlimited, subject to fair use.' },
@@ -80,37 +80,44 @@ const faqs: Faq[] = (T([
         <div class="stack" style="margin-top:18px">
           <p>{T('WhatsApp Business API’de Meta, iletilen her şablon mesaj için ayrı bir ücret alır. Ücret iki şeye bağlıdır: mesajın kategorisi ve alıcının ülke kodu. Bu ücret Messora paket fiyatına dahil değildir ve Meta hesabınıza yansır.', 'On the WhatsApp Business API, Meta charges for each delivered template message. The fee depends on two things: the message category and the recipient’s country code. It isn’t part of the Messora plan price and is billed to your Meta account.')}</p>
           <ul class="checks">
-            <li><Icon name="check" /><span><strong>{T('Pazarlama', 'Marketing')}:</strong> {T('kampanya, indirim, duyuru. Her zaman ücretli.', 'campaigns, offers, announcements. Always charged.')}</span></li>
-            <li><Icon name="check" /><span><strong>{T('Hizmet bildirimi (utility)', 'Utility')}:</strong> {T('sipariş, kargo, randevu, fatura bildirimi. 1 Ekim 2026’dan beri açık 24 saatlik pencere içinde de ücretli.', 'order, shipping, appointment, invoice updates. Since 1 October 2026 also charged inside an open 24-hour window.')}</span></li>
-            <li><Icon name="check" /><span><strong>{T('Kimlik doğrulama', 'Authentication')}:</strong> {T('tek kullanımlık şifre (OTP). Her zaman ücretli.', 'one-time passwords (OTP). Always charged.')}</span></li>
-            <li><Icon name="check" /><span><strong>{T('Servis', 'Service')}:</strong> {T('müşterinin yazdığı konuşmaya 24 saat içinde verilen serbest yanıtlar. Numara başına ayda 1.000 mesajdan sonrası utility ücretiyle faturalanır (1 Ekim 2026’dan itibaren).', 'free-form replies within 24 hours of the customer’s message. Beyond 1,000 per number per month they are billed at the utility rate (from 1 October 2026).')}</span></li>
+            <li><Icon name="check" /><span><strong>{T('Pazarlama', 'Marketing')}{colon(lang)}</strong> {T('kampanya, indirim, duyuru. Her zaman ücretli.', 'campaigns, offers, announcements. Always charged.')}</span></li>
+            <li><Icon name="check" /><span><strong>{T('Hizmet bildirimi (utility)', 'Utility')}{colon(lang)}</strong> {T('sipariş, kargo, randevu, fatura bildirimi. 1 Ekim 2026’dan beri açık 24 saatlik pencere içinde de ücretli.', 'order, shipping, appointment, invoice updates. Since 1 October 2026 also charged inside an open 24-hour window.')}</span></li>
+            <li><Icon name="check" /><span><strong>{T('Kimlik doğrulama', 'Authentication')}{colon(lang)}</strong> {T('tek kullanımlık şifre (OTP). Her zaman ücretli.', 'one-time passwords (OTP). Always charged.')}</span></li>
+            <li><Icon name="check" /><span><strong>{T('Servis', 'Service')}{colon(lang)}</strong> {T('müşterinin yazdığı konuşmaya 24 saat içinde verilen serbest yanıtlar. Numara başına ayda 1.000 mesajdan sonrası utility ücretiyle faturalanır (1 Ekim 2026’dan itibaren).', 'free-form replies within 24 hours of the customer’s message. Beyond 1,000 per number per month they are billed at the utility rate (from 1 October 2026).')}</span></li>
           </ul>
           <p class="muted small">{T('Meta fiyatlarını yalnızca 1 Ocak, 1 Nisan, 1 Temmuz ve 1 Ekim’de, bir ay önceden duyurarak değiştirir. Güncel liste için Meta’nın resmi fiyat sayfasına bakın:', 'Meta changes prices only on 1 January, 1 April, 1 July and 1 October, with a month’s notice. For the current list see Meta’s official pricing page:')} <a href="https://developers.facebook.com/docs/whatsapp/pricing" rel="noopener">developers.facebook.com/docs/whatsapp/pricing</a></p>
         </div>
       </div>
       <div class="calc card spot" id="calc">
         <h3>{T('Hızlı hesap', 'Quick estimate')}</h3>
-        <p class="small muted">{T('Türkiye numaraları için 1 Nisan 2026 tarifesiyle. Kur değerini kendiniz girin.', 'For Turkish numbers, at the 1 April 2026 rates. Enter your own exchange rate.')}</p>
+        {/* The Turkish page calculates with Meta's rates for Turkey; elsewhere the visitor enters the rate of their own country. */}
+        <p class="small muted">{tr ? 'Türkiye numaraları için 1 Nisan 2026 tarifesiyle. Kur değerini kendiniz girin.' : T.e('Enter the price for your country from Meta’s price list. The figure below is only an example.')}</p>
         <div class="form" style="margin-top:14px">
-          <div class="row2">
-            <div class="field"><label for="c-n">{T('Mesaj sayısı', 'Messages')}</label><input id="c-n" type="number" min="0" step="100" value="1000" inputmode="numeric" /></div>
-            <div class="field"><label for="c-fx">{T('1 USD kaç TL?', 'TL per 1 USD')}</label><input id="c-fx" type="number" min="1" step="0.1" value="50.5" inputmode="decimal" /></div>
+          {!tr && (<div class="row2">
+            <div class="field"><label for="c-n">{T.e('Messages')}</label><input id="c-n" type="number" min="0" step="100" value="1000" inputmode="numeric" /></div>
+            <div class="field"><label for="c-c">{T.e('Meta price per message (USD)')}</label><input id="c-c" type="number" min="0" step="0.0001" value="0.05" inputmode="decimal" /></div>
+          </div>)}
+          {tr && (<Fragment><div class="row2">
+            <div class="field"><label for="c-n">Mesaj sayısı</label><input id="c-n" type="number" min="0" step="100" value="1000" inputmode="numeric" /></div>
+            <div class="field"><label for="c-fx">1 USD kaç TL?</label><input id="c-fx" type="number" min="1" step="0.1" value="50.5" inputmode="decimal" /></div>
           </div>
-          <div class="field"><label for="c-c">{T('Kategori', 'Category')}</label>
-            <select id="c-c"><option value="0.0109">{T('Pazarlama · 0,0109 USD', 'Marketing · 0.0109 USD')}</option><option value="0.0009">{T('Hizmet bildirimi · 0,0009 USD', 'Utility · 0.0009 USD')}</option><option value="0.0009">{T('Kimlik doğrulama · 0,0009 USD', 'Authentication · 0.0009 USD')}</option></select>
-          </div>
+          <div class="field"><label for="c-c">Kategori</label>
+            <select id="c-c"><option value="0.0109">Pazarlama · 0,0109 USD</option><option value="0.0009">Hizmet bildirimi · 0,0009 USD</option><option value="0.0009">Kimlik doğrulama · 0,0009 USD</option></select>
+          </div></Fragment>)}
         </div>
-        <output class="res" for="c-n c-fx c-c" aria-live="polite"><span id="c-usd">10,90 USD</span><b id="c-tl">≈ 550,45 TL</b></output>
+        {tr
+          ? <output class="res" for="c-n c-fx c-c" aria-live="polite"><span id="c-usd">10,90 USD</span><b id="c-tl">≈ 550,45 TL</b></output>
+          : <output class="res" for="c-n c-c" aria-live="polite"><b id="c-usd">{lang === 'en' ? '50.00' : '50,00'} USD</b></output>}
         <p class="small muted">{T('Tahmindir; Meta’nın fatura kuru ve güncel tarifesi farklı olabilir. Messora, gönderim öncesi ekranında bu hesabı alıcıların ülkesine göre yapar.', 'An estimate; Meta’s billing rate and current price list may differ. Messora does this calculation per recipient country on the pre-send screen.')}</p>
       </div>
     </div>
   </section>
 
   <section class="sec fog">
-    <div class="wrap narrow">
+    <div class="wrap faq-wrap">
       <div class="sec-head"><h2>{T('Fiyatlarla ilgili sorular', 'Pricing questions')}</h2></div>
-      <FaqList items={faqs} />
-      <p class="note">{T('Ödeme ve iade koşulları:', 'Payment and refund terms:')} <a href={legalRoutes['distance-sales'][lang]}>{T('Mesafeli Satış Sözleşmesi', 'Distance Sales Agreement')}</a> · <a href={legalRoutes['pre-information'][lang]}>{T('Ön Bilgilendirme Formu', 'Pre-contract Information')}</a> · <a href={legalRoutes.refund[lang]}>{T('İptal ve İade', 'Cancellation and Refunds')}</a></p>
+      <div><FaqList items={faqs} />
+      <p class="note">{T('Ödeme ve iade koşulları:', 'Payment and refund terms:')} <a href={legalRoutes['distance-sales'][lang]}>{T('Mesafeli Satış Sözleşmesi', 'Distance Sales Agreement')}</a> · <a href={legalRoutes['pre-information'][lang]}>{T('Ön Bilgilendirme Formu', 'Pre-contract Information')}</a> · <a href={legalRoutes.refund[lang]}>{T('İptal ve İade', 'Cancellation and Refunds')}</a></p></div>
     </div>
   </section>
   <CtaBand lang={lang} />
@@ -118,14 +125,14 @@ const faqs: Faq[] = (T([
 
 <script>
   const n = document.getElementById('c-n') as HTMLInputElement;
-  const fx = document.getElementById('c-fx') as HTMLInputElement;
-  const c = document.getElementById('c-c') as HTMLSelectElement;
+  const fx = document.getElementById('c-fx') as HTMLInputElement | null; // only on the Turkish page
+  const c = document.getElementById('c-c') as HTMLInputElement | HTMLSelectElement;
   const loc = ({ en: 'en-GB', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES' } as Record<string, string>)[document.documentElement.lang] ?? 'tr-TR';
   const f = (v: number) => new Intl.NumberFormat(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v);
   function calc() {
     const usd = Math.max(0, +n.value || 0) * (+c.value || 0);
     document.getElementById('c-usd')!.textContent = `${f(usd)} USD`;
-    document.getElementById('c-tl')!.textContent = `≈ ${f(usd * Math.max(0, +fx.value || 0))} TL`;
+    if (fx) document.getElementById('c-tl')!.textContent = `≈ ${f(usd * Math.max(0, +fx.value || 0))} TL`;
   }
   [n, fx, c].forEach((el) => el?.addEventListener('input', calc));
   if (n) calc();

@@ -152,7 +152,7 @@ document.addEventListener('keydown', (e) => {
     else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
   }
 });
-matchMedia('(min-width: 1041px)').addEventListener('change', (m) => { if (m.matches && sheetOpen) setSheet(false); });
+matchMedia('(min-width: 1100px)').addEventListener('change', (m) => { if (m.matches && sheetOpen) setSheet(false); });
 
 /* ── Scroll reveal (staggered per batch) + count-ups ──────── */
 const fmt = new Intl.NumberFormat(INTL[lang]);
