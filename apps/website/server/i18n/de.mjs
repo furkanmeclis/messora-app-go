@@ -916,6 +916,7 @@ export default {
  "Company details": "Firmendaten",
  "Trade registry office and number": "Handelsregisteramt und -nummer",
  "Registered e-mail (KEP) address": "KEP-Adresse (türkische registrierte E-Mail)",
+ "City of the registered seat": "Stadt des Unternehmenssitzes",
  "Data controller contact person": "Ansprechperson des Verantwortlichen",
  "Start your first conversation today.": "Starten Sie noch heute Ihr erstes Gespräch.",
  "Write to us. We reply on business days.": "Schreiben Sie uns. Wir antworten an Werktagen.",

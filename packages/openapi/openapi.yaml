@@ -6156,6 +6156,54 @@ paths:
               example: {"error": {"code": "RATE_LIMITED", "message": "Too many requests", "details": []}, "meta": {"request_id": "019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff"}}
         default: { $ref: "#/components/responses/Error" }
 
+  /company:
+    get:
+      operationId: getPublicCompany
+      tags: [catalog]
+      summary: Company details of Messora
+      description: >-
+        The company behind Messora as the platform admin entered it, for the
+        website's legal texts, footer and contact page. Only the fields below
+        are ever served: no e-mail address, bank account or invoice text. A
+        field that is not set is `null`, and so is a tax number of 11 digits
+        (a sole trader's personal identity number). No authentication is
+        needed and any host answers (`Access-Control-Allow-Origin: *`).
+
+
+        Responses may be cached for one minute; send `If-None-Match` with the
+        last `ETag` to get `304 Not Modified`.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      # Read by the marketing site; integrations have no use for it.
+      x-messora-unlisted: true
+      x-rate-limit: { limit: 60, window: 1m, per: client address }
+      responses:
+        "200":
+          description: The company details
+          headers:
+            ETag:
+              description: Identifies this version of the details.
+              schema: { type: string, example: '"3f9a1c2b7d4e5f60a1b2c3d4"' }
+            Cache-Control:
+              description: "`public, max-age=60`"
+              schema: { type: string }
+            Access-Control-Allow-Origin:
+              description: "`*`: any website may read it."
+              schema: { type: string }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PublicCompanyResponse" }
+        "304":
+          description: Not modified since the `ETag`.
+        "429":
+          description: Too many requests from this client address (60 per minute). Wait `Retry-After` seconds.
+          headers:
+            Retry-After: { $ref: "#/components/headers/Retry-After" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+
   /status:
     get:
       operationId: getPublicStatus
@@ -20743,6 +20791,31 @@ components:
         custom_pricing: { type: boolean, description: "Priced per offer; price_monthly is the starting price." }
         current: { type: boolean, description: The workspace is on this plan. }
         contact_tiers: { type: array, items: { $ref: "#/components/schemas/ContactTier" }, description: "Contact ranges; empty when the plan has none." }
+    PublicCompanyResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: "#/components/schemas/PublicCompany" } }
+      example:
+        data: { company_name: "Örnek Teknoloji A.Ş.", mersis_no: "0000000000000000", trade_registry_office: "İstanbul Ticaret Sicili Müdürlüğü", trade_registry_number: "000000-0",
+                tax_office: "Beşiktaş", tax_number: "0000000000", address: "Örnek Mah. Örnek Sok. No: 1", registered_city: "İstanbul", kep_address: null, phone: null,
+                data_controller_contact: null }
+    PublicCompany:
+      type: object
+      additionalProperties: false
+      description: The part of the seller setting the website shows (null = not set).
+      required: [company_name, mersis_no, trade_registry_office, trade_registry_number, tax_office, tax_number, address, registered_city, kep_address, phone, data_controller_contact]
+      properties:
+        company_name: { type: [string, "null"] }
+        mersis_no: { type: [string, "null"] }
+        trade_registry_office: { type: [string, "null"] }
+        trade_registry_number: { type: [string, "null"] }
+        tax_office: { type: [string, "null"] }
+        tax_number: { type: [string, "null"] }
+        address: { type: [string, "null"] }
+        registered_city: { type: [string, "null"] }
+        kep_address: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        data_controller_contact: { type: [string, "null"] }
     PublicPlanCatalog:
       type: object
       required: [data, updated_at]
@@ -21600,6 +21673,13 @@ components:
         phone: { type: string, maxLength: 40 }
         website: { type: string, maxLength: 200 }
         mersis_no: { type: string, maxLength: 40 }
+        # Optional; together with the identity above they are what the website
+        # shows (PublicCompany).
+        trade_registry_office: { type: string, maxLength: 120, description: "Trade registry office, e.g. İstanbul Ticaret Sicili Müdürlüğü." }
+        trade_registry_number: { type: string, maxLength: 40 }
+        registered_city: { type: string, maxLength: 80, description: City of the registered seat (its courts have jurisdiction in the legal texts). }
+        kep_address: { type: string, maxLength: 254, description: Registered electronic mail (KEP) address. }
+        data_controller_contact: { type: string, maxLength: 200, description: The data controller's contact person. }
         invoice_note: { type: string, maxLength: 500, description: "Shown on proformas, e.g. how the e-Fatura/e-Arşiv invoice is sent." }
         bank_accounts: { type: array, maxItems: 5, items: { $ref: "#/components/schemas/BankAccount" } }
     AICreditPack:

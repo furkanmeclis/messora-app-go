@@ -10,6 +10,7 @@ import { t } from '../i18n/ui';
 import { translator, LANGS, LANG_INFO } from '../i18n/tx';
 import { abs, ogFor, r, SITE } from '../lib/site';
 import { plans, P } from '../lib/plans';
+import { companyData, C } from '../lib/company';
 
 export interface Crumb { name: string; path: string }
 type Paths = Partial<Record<Lang, string>>;
@@ -49,6 +50,7 @@ const org = {
   slogan: T('Konuşmak, satmanın en kısa yolu.', 'Talking is the shortest way to sell.'),
   // Support answers in Turkish and English.
   contactPoint: [{ '@type': 'ContactPoint', contactType: 'customer support', url: abs(r(lang, 'contact')), availableLanguage: ['Turkish', 'English'] }],
+  ...C.orgFields(companyData),
 };
 const website = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name: 'Messora', inLanguage: LANGS.map((l) => LANG_INFO[l].ld), publisher: { '@id': `${SITE}/#org` } };
 const graph: Record<string, unknown>[] = [org, website, ...jsonLd];
@@ -62,7 +64,7 @@ if (crumbs?.length) {
     itemListElement: [{ name: u.breadcrumbHome, path: r(lang, 'home') }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.path) })),
   });
 }
-const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+const ld = C.ldJson({ '@context': 'https://schema.org', '@graph': graph });
 ---
 <!doctype html>
 <html lang={lang} dir="ltr">
@@ -107,7 +109,7 @@ const ld = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph })
     window.gtag('set', 'ads_data_redaction', true);
   </script>
   <script is:inline src="/api/config.js" defer></script>
-  <script type="application/ld+json" set:html={ld} />
+  <script type="application/ld+json" data-co-ld set:html={ld} />
   {plansLd && <script type="application/ld+json" data-plans-ld={`${plansLd}:${lang}`} set:html={P.plansLdJson(plans, plansLd, lang)} />}
   <slot name="head" />
 </head>
