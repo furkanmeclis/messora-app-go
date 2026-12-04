@@ -136,7 +136,7 @@ for (const dir of ['../backend/internal', '../../docs', '../backend/cmd']) {
 
 // legalLinks() builds its URLs from SITE_URL: evaluate it.
 const contracts = await import(join(root, 'src/lib/auth/contracts.ts'));
-for (const locale of ['tr', 'en']) {
+for (const locale of ['tr', 'en', 'de', 'fr', 'it', 'es']) {
     for (const url of Object.values(contracts.legalLinks(locale)))
         siteLinks.set(url, `legalLinks('${locale}')`);
 }

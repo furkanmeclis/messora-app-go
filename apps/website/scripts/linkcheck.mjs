@@ -12,8 +12,7 @@
 //   - hreflang sets are complete and reciprocal: every page of a set lists the
 //     same language → URL pairs, itself under its own <html lang>, and an
 //     x-default that is one of them; canonical URLs are pages
-//   - a page whose canonical is another page (legal texts in de/fr/it/es) has
-//     no hreflang, points at a self-canonical page and is not in a sitemap
+//   - every indexable page is its own canonical page
 //   - no page lives at a retired path, every redirect target is a page
 //   - every public path is English: ASCII only, no Turkish route words
 //   - the sitemaps list exactly the indexable pages, once each, under their
@@ -136,13 +135,7 @@ export async function checkDist(dist) {
     if (canonical) {
       const c = internal(canonical, path);
       if (!c || !pages.has(c.path)) err(`${path}: canonical ${canonical} is not a page`);
-      else if (c.path !== path) {
-        // Only the legal texts outside Turkish and English point elsewhere (LegalDoc.astro).
-        if (!/^\/(de|fr|it|es)\/legal(\/|$)/.test(path)) err(`${path}: canonical ${canonical} names another page`);
-        if (selfCanonical(pages.get(c.path).html, c.path) !== true) err(`${path}: canonical ${canonical} is not a self-canonical page`);
-        if (alts.size) err(`${path}: has hreflang links although its canonical is another page`);
-        continue;
-      }
+      else if (c.path !== path) { err(`${path}: canonical ${canonical} names another page`); continue; }
     }
     if (!alts.size) continue;
     const htmlLang = html.match(/<html lang="([^"]+)"/)?.[1];

@@ -19,7 +19,7 @@ src/
   lib/plans.ts           build-time plan data (API → fallback), see "Plans and prices"
   content/
     blog/{tr,en}/*.md    articles (file name = URL slug)
-    legal/{tr,en}/*.md   legal documents
+    legal/{tr,en,de,fr,it,es}/*.md   legal documents (see "Legal texts")
     pages/{tr,en}/*.md   long-form pages (WhatsApp Business API guide)
     help/{tr,en}/*.md    help center articles (see "Help center")
   assets/help/{tr,en}/   help center screenshots (make help-screenshots)
@@ -50,7 +50,7 @@ server/mail.mjs          notification and confirmation e-mails
 npm ci
 npm run dev           # http://localhost:4321 (forms need the server, see below)
 npm run build         # dist/ + postbuild (fails on broken links/anchors, see Link check)
-npm test              # unit tests (attribution, consent, CSP, help search, provider form)
+npm test              # unit tests (attribution, consent, CSP, help search, provider form, legal texts)
 PORT=4321 RESEND_API_KEY=… FORMS_TO=… npm start
 ```
 
@@ -161,6 +161,21 @@ texts (tokens like `{{unvan}}`), footer, contact and KVKK pages. Fill in:
 (kvkk@messora.tech) are set but **need an inbound mailbox** before launch.
 
 The legal texts must be reviewed by a lawyer before they are relied on.
+
+## Legal texts
+
+`src/content/legal/<lang>/<key>.md`, one file per document and language; the paths are in
+`src/data/routes.ts` (`legalRoutes`). The Turkish text prevails; the English one is its
+translation, and German, French, Italian and Spanish are translated from the English text
+and checked against the Turkish one. Change all six together, with the same `updated` and
+`version`: `src/scripts/legal.test.ts` compares headings, clause numbers, tables, company
+tokens, numbers and links of the languages. Texts about Turkish law (KVKK, distance sales)
+stay about Turkish law in every language.
+
+Hosting is described as "AWS Europe" / "in the European Union", never by region, and
+database internals are not named. `{{eposta}}` appears only where the law or a formal notice
+needs an address (seller details, withdrawal, notices); everything else points to the
+contact or data request form.
 
 ## Environment
 

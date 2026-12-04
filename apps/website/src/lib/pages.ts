@@ -23,11 +23,10 @@ export async function allPages(): Promise<PageInfo[]> {
     }
     for (const f of features(lang)) out.push({ path: fPath(lang, f.key), title: f.h1, eyebrow: f.eyebrow, lang });
     for (const s of solutions(lang)) out.push({ path: sPath(lang, s.key), title: s.h1, eyebrow: s.eyebrow, lang });
-    // Legal texts exist in Turkish and English; the other languages show the English text.
-    const legal = await getCollection('legal', (e) => e.data.lang === (isCore(lang) ? lang : 'en') && e.data.slug !== 'index');
+    const legal = await getCollection('legal', (e) => e.data.lang === lang && e.data.slug !== 'index');
     for (const d of legal) {
       const p = legalRoutes[d.data.slug as LegalKey]?.[lang];
-      if (p) out.push({ path: p, title: isCore(lang) ? d.data.title : T.e(d.data.title), eyebrow: T('Yasal', 'Legal'), lang });
+      if (p) out.push({ path: p, title: d.data.title, eyebrow: T('Yasal', 'Legal'), lang });
     }
     if (!isCore(lang)) continue;
     const blog = await getCollection('blog', (e) => e.data.lang === lang);
