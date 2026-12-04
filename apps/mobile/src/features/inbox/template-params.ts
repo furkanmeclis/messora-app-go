@@ -45,6 +45,21 @@ export function missingSlots(
 }
 
 /**
+ * Button values as the API takes them, in a template and in a carousel
+ * card: `buttons[i]` belongs to button i, and a button without a value
+ * (a quick reply, a phone number, a fixed link) is an empty text.
+ */
+export function positions(
+    at: readonly number[],
+    values: Record<number, string>,
+): string[] | undefined {
+    if (!at.length) return undefined;
+    return Array.from({ length: Math.max(...at) + 1 }, (_, i) =>
+        at.includes(i) ? (values[i]?.trim() ?? '') : '',
+    );
+}
+
+/**
  * The API's `params` for a template (CampaignParams): positional templates
  * send arrays in variable order ("1", "2", …), named ones a map.
  */
@@ -60,8 +75,8 @@ export function templateParams(
     const out: Schemas['CampaignParams'] = {};
     if (slots.header.length) out.header = pick(slots.header, v.header);
     if (slots.body.length) out.body = pick(slots.body, v.body);
-    if (slots.urlButtons.length)
-        out.buttons = slots.urlButtons.map((i) => v.buttons[i]?.trim() ?? '');
+    const buttons = positions(slots.urlButtons, v.buttons);
+    if (buttons) out.buttons = buttons;
     if (slots.headerMediaKind && v.headerMedia)
         out.header_media = {
             type: v.headerMedia.type,

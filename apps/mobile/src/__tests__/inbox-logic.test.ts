@@ -28,6 +28,7 @@ import {
     emptyValues,
     metaComponents,
     missingSlots,
+    positions,
     templateParams,
     templatePreview,
 } from '@/features/inbox/template-params';
@@ -392,6 +393,65 @@ describe('templates', () => {
                 parameters: [{ type: 'text', text: 'TR42' }],
             },
         ]);
+    });
+
+    it('gives a link its value when other buttons come before it', () => {
+        const link = (n: number) => ({
+            type: 'URL',
+            text: `Link ${n}`,
+            url: `https://x.co/${n}/{{1}}`,
+        });
+        const reply = { type: 'QUICK_REPLY', text: 'Teşekkürler' };
+        const phone = {
+            type: 'PHONE_NUMBER',
+            text: 'Ara',
+            phone_number: '+905321234567',
+        };
+        const send = (buttons: object[], values: Record<number, string>) => {
+            const t = {
+                ...template,
+                components: [
+                    { type: 'BODY', text: 'Merhaba' },
+                    { type: 'BUTTONS', buttons },
+                ],
+            } as Schemas['Template'];
+            const v = { ...emptyValues(), buttons: values };
+            expect(missingSlots(slotsOf(t), v)).toEqual([]);
+            return {
+                params: templateParams(t, v)?.buttons,
+                // A new conversation names the button itself.
+                indexes: metaComponents(t, v).map((c) => c.index),
+            };
+        };
+        expect(send([reply, link(1)], { 1: ' TR42 ' })).toEqual({
+            params: ['', 'TR42'],
+            indexes: ['1'],
+        });
+        expect(send([phone, link(1), reply, link(2)], { 1: 'a', 3: 'b' }))
+            // Buttons after the last link need no entry.
+            .toEqual({ params: ['', 'a', '', 'b'], indexes: ['1', '3'] });
+        expect(send([link(1), reply], { 0: 'a' }).params).toEqual(['a']);
+        expect(send([reply, phone], {}).params).toBeUndefined();
+    });
+
+    it('keeps a carousel card’s buttons apart, by their own position', () => {
+        const buttons = [
+            { type: 'QUICK_REPLY', text: 'Sepete ekle' },
+            { type: 'URL', text: 'İncele', url: 'https://x.co/p/{{1}}' },
+        ];
+        const carousel = {
+            ...template,
+            components: [
+                { type: 'BODY', text: 'Yeni gelenler' },
+                {
+                    type: 'CAROUSEL',
+                    cards: [{ components: [{ type: 'BUTTONS', buttons }] }],
+                },
+            ],
+        } as Schemas['Template'];
+        expect(slotsOf(carousel).urlButtons).toEqual([]);
+        expect(templateParams(carousel, emptyValues())).toBeUndefined();
+        expect(positions([1], { 1: 'canta' })).toEqual(['', 'canta']);
     });
 
     it('renders a sent snapshot like the web', () => {
