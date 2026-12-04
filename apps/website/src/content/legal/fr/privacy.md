@@ -2,7 +2,7 @@
 title: "Politique de confidentialité"
 description: "Protection des données à caractère personnel sur le site et dans le service Messora : nos rôles, les données collectées, les mesures de sécurité et vos droits."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 La présente Politique de confidentialité explique dans les grandes lignes comment les données à caractère personnel sont traitées et protégées lorsque vous utilisez le site web {{web}} exploité par {{unvan}} (« **{{marka}}** », « **nous** ») et le service logiciel {{marka}} fondé sur l’API officielle WhatsApp Business Cloud (le « **Service** »).
@@ -55,12 +55,12 @@ Nous ne vendons pas vos données à caractère personnel. Nous n’utilisons pas
 
 ## 5. Fonctionnalités d’intelligence artificielle
 
-Les fonctionnalités d’intelligence artificielle du Service (agents IA qui répondent aux questions des clients, collecte d’informations, suggestions dans la boîte de réception) ne fonctionnent **que lorsque le Client les active**. Le Client choisit lui-même le fournisseur (OpenAI, Anthropic, Google Gemini ou DeepSeek). Lorsque ces fonctionnalités sont utilisées, le contenu de la conversation concernée est envoyé uniquement au fournisseur choisi.
+Les fonctionnalités d’intelligence artificielle du Service (agents IA qui répondent aux questions des clients, collecte d’informations, suggestions dans la boîte de réception) ne fonctionnent **que lorsque le Client les active**. Avec {{marka}} AI, {{marka}} détermine le fournisseur parmi ceux de la liste publiée des [Sous-traitants ultérieurs](/fr/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). Lorsque le Client connecte sa propre clé de fournisseur (Offre Enterprise), il choisit lui-même le fournisseur (OpenAI, Anthropic, Google Gemini ou DeepSeek) et dispose de son propre contrat avec celui-ci. Lorsque ces fonctionnalités sont utilisées, le contenu de la conversation concernée est envoyé uniquement au fournisseur qui répond à la requête.
 
 - Les requêtes à OpenAI sont envoyées avec l’option `store: false` ; par défaut, OpenAI n’utilise pas les données de l’API pour l’entraînement de modèles.
 - Selon ses conditions commerciales, Anthropic n’utilise pas les données de l’API pour l’entraînement de modèles.
 - Google n’utilise pas les requêtes à l’API Gemini provenant de projets dont la facturation est activée (projets payants) pour améliorer ses modèles ; une clé appartenant à un projet payant doit donc être utilisée.
-- Les serveurs de DeepSeek peuvent se trouver en République populaire de Chine. Avant d’utiliser ce fournisseur pour des conversations contenant des données à caractère personnel, le Client doit évaluer les conditions du fournisseur et les conditions applicables aux transferts internationaux.
+- DeepSeek n’est utilisé que si le Client connecte sa propre clé DeepSeek. Ses serveurs peuvent se trouver en République populaire de Chine. Avant d’utiliser ce fournisseur pour des conversations contenant des données à caractère personnel, le Client doit évaluer les conditions du fournisseur et les conditions applicables aux transferts internationaux.
 
 Meta interdit l’utilisation des données obtenues sur la plateforme WhatsApp pour l’entraînement de modèles ; {{marka}} respecte cette règle.
 

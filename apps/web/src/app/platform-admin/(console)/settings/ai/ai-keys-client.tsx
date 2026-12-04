@@ -2,12 +2,20 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { KeyRound, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react';
+import {
+    KeyRound,
+    Pencil,
+    Plus,
+    ShieldCheck,
+    Trash2,
+    TriangleAlert,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { ClientDataTable } from '@/components/client-data-table';
 import { useConfirm } from '@/components/confirm';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,6 +28,7 @@ import {
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -48,7 +57,21 @@ import { EmptyState } from '../../admin-table';
 
 type Provider = Schemas['PlatformAIProvider'];
 type Kind = Schemas['AIProviderKind'];
-const KINDS: Kind[] = ['openai', 'anthropic', 'gemini', 'deepseek'];
+// Without DeepSeek: it is used only with a company's own key, as the list of
+// sub-processors says (docs/AI.md). The API refuses it and never uses a key
+// stored before that rule.
+const KINDS: Kind[] = ['openai', 'anthropic', 'gemini'];
+
+/** A key that must not serve companies (the API's platformRefused). */
+function refused(p: Provider): boolean {
+    if (p.kind === 'deepseek') return true;
+    try {
+        const host = new URL(p.base_url ?? '').hostname;
+        return host === 'deepseek.com' || host.endsWith('.deepseek.com');
+    } catch {
+        return false;
+    }
+}
 
 const TONE: Record<Provider['status'], string> = {
     ok: 'border-success/40 bg-success/10 text-success',
@@ -74,6 +97,7 @@ export function AIKeysClient({
     const [pending, start] = useTransition();
     const [editing, setEditing] = useState<Provider | 'new' | null>(null);
     const used = providers.map((p) => p.kind);
+    const blocked = providers.filter(refused);
     const test = (p: Provider) =>
         start(async () => {
             const r = await testPlatformAIProviderAction(p.id);
@@ -118,14 +142,27 @@ export function AIKeysClient({
                 </div>
                 <Button
                     onClick={() => setEditing('new')}
-                    disabled={used.length >= kinds.length}
+                    disabled={kinds.every((k) => used.includes(k))}
                     data-testid="ai-key-add"
                 >
                     <Plus /> {t('plans.admin.aiKeys.add')}
                 </Button>
             </CardHeader>
-            <CardContent>
-                <div data-testid="ai-keys">
+            <CardContent className="grid gap-4">
+                {blocked.length > 0 && (
+                    <Alert variant="destructive" data-testid="ai-key-refused">
+                        <TriangleAlert />
+                        <AlertTitle>
+                            {t('plans.admin.aiKeys.refusedTitle')}
+                        </AlertTitle>
+                        <AlertDescription>
+                            {t('plans.admin.aiKeys.refusedHint', {
+                                name: blocked.map((p) => p.name).join(', '),
+                            })}
+                        </AlertDescription>
+                    </Alert>
+                )}
+                <div className="min-w-0" data-testid="ai-keys">
                     <ClientDataTable
                         rows={providers}
                         rowId={(p) => p.id}
@@ -204,7 +241,10 @@ export function AIKeysClient({
                                 cell: (p) => (
                                     <Switch
                                         checked={p.enabled}
-                                        disabled={pending}
+                                        disabled={
+                                            pending ||
+                                            (refused(p) && !p.enabled)
+                                        }
                                         aria-label={t(
                                             'plans.admin.aiKeys.enabled',
                                         )}
@@ -224,14 +264,16 @@ export function AIKeysClient({
                                     <ShieldCheck />
                                     {t('plans.admin.aiKeys.test')}
                                 </Button>
-                                <Button
-                                    size="sm"
-                                    variant="outline"
-                                    onClick={() => setEditing(p)}
-                                    aria-label={t('plans.admin.plans.edit')}
-                                >
-                                    <Pencil />
-                                </Button>
+                                {p.kind !== 'deepseek' && (
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => setEditing(p)}
+                                        aria-label={t('plans.admin.plans.edit')}
+                                    >
+                                        <Pencil />
+                                    </Button>
+                                )}
                                 <Button
                                     size="sm"
                                     variant="outline"
@@ -250,12 +292,18 @@ export function AIKeysClient({
                                     icon: ShieldCheck,
                                     run: () => test(p),
                                 },
-                                {
-                                    id: 'edit',
-                                    label: t('plans.admin.plans.edit'),
-                                    icon: Pencil,
-                                    run: () => setEditing(p),
-                                },
+                                ...(p.kind === 'deepseek'
+                                    ? []
+                                    : [
+                                          {
+                                              id: 'edit',
+                                              label: t(
+                                                  'plans.admin.plans.edit',
+                                              ),
+                                              icon: Pencil,
+                                              run: () => setEditing(p),
+                                          },
+                                      ]),
                                 {
                                     id: 'remove',
                                     label: t('plans.admin.aiKeys.remove'),
@@ -304,7 +352,7 @@ function KeyDialog({
                 ? await updatePlatformAIProviderAction(provider.id, {
                       name: name.trim(),
                       ...(key ? { api_key: key } : {}),
-                      ...(kind === 'deepseek' || kind === 'openai'
+                      ...(kind === 'openai'
                           ? { base_url: baseUrl.trim() }
                           : {}),
                   })
@@ -327,6 +375,11 @@ function KeyDialog({
                         <KeyRound className="size-4" />
                         {provider ? provider.name : t('plans.admin.aiKeys.add')}
                     </DialogTitle>
+                    {!provider && (
+                        <DialogDescription>
+                            {t('plans.admin.aiKeys.kindsHint')}
+                        </DialogDescription>
+                    )}
                 </DialogHeader>
                 <form
                     id="ai-key-form"
@@ -387,7 +440,7 @@ function KeyDialog({
                             onChange={(e) => setKey(e.target.value)}
                         />
                     </div>
-                    {(kind === 'deepseek' || kind === 'openai') && (
+                    {kind === 'openai' && (
                         <div className="grid gap-2">
                             <Label htmlFor="ai-key-base">
                                 {t('plans.admin.aiKeys.baseUrl')}
@@ -421,6 +474,15 @@ function KeyDialog({
 const DECIMAL = /^[0-9]{1,9}(\.[0-9]{1,6})?$/;
 const NONE = '__none__';
 
+/** The stored key when it may be chosen; a refused one reads as none. */
+function usableChoice(
+    id: string | null | undefined,
+    providers: Provider[],
+): string {
+    const p = providers.find((x) => x.id === id);
+    return id && !(p && refused(p)) ? id : NONE;
+}
+
 /** Credits per call and the default model of Messora's keys. */
 export function AISettingsCard({
     settings: s,
@@ -435,11 +497,16 @@ export function AISettingsCard({
     const [usd, setUsd] = useState(s.usd_per_credit);
     const [markup, setMarkup] = useState(s.markup);
     const [unpriced, setUnpriced] = useState(s.unpriced_call_credits);
-    const [provider, setProvider] = useState(s.default_provider_id ?? NONE);
-    const [model, setModel] = useState(s.default_model);
+    const [provider, setProvider] = useState(() =>
+        usableChoice(s.default_provider_id, providers),
+    );
+    const [model, setModel] = useState(
+        provider === NONE ? '' : s.default_model,
+    );
     const [pending, start] = useTransition();
     const valid = [usd, markup, unpriced].every((v) => DECIMAL.test(v));
     const models = s.models.filter((m) => m.provider_id === provider);
+    const choices = providers.filter((p) => !refused(p));
     const example =
         valid && Number(usd) > 0
             ? Math.ceil(((0.002 * Number(markup)) / Number(usd)) * 1000) / 1000
@@ -535,7 +602,7 @@ export function AISettingsCard({
                                     <SelectItem value={NONE}>
                                         {t('plans.admin.aiKeys.none')}
                                     </SelectItem>
-                                    {providers.map((p) => (
+                                    {choices.map((p) => (
                                         <SelectItem key={p.id} value={p.id}>
                                             {t(`ai.kinds.${p.kind}`)} · {p.name}
                                         </SelectItem>
@@ -609,10 +676,15 @@ export function AssistantModelCard({
 }) {
     const t = useT();
     const router = useRouter();
-    const [provider, setProvider] = useState(s.assistant.provider_id ?? NONE);
-    const [model, setModel] = useState(s.assistant.model);
+    const [provider, setProvider] = useState(() =>
+        usableChoice(s.assistant.provider_id, providers),
+    );
+    const [model, setModel] = useState(
+        provider === NONE ? '' : s.assistant.model,
+    );
     const [pending, start] = useTransition();
     const models = s.models.filter((m) => m.provider_id === provider);
+    const choices = providers.filter((p) => !refused(p));
     const save = () =>
         start(async () => {
             const r = await updatePlatformAISettingsAction({
@@ -658,7 +730,7 @@ export function AssistantModelCard({
                                     <SelectItem value={NONE}>
                                         {t('assistant.admin.useDefault')}
                                     </SelectItem>
-                                    {providers.map((p) => (
+                                    {choices.map((p) => (
                                         <SelectItem key={p.id} value={p.id}>
                                             {t(`ai.kinds.${p.kind}`)} · {p.name}
                                         </SelectItem>

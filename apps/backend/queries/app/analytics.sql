@@ -192,12 +192,19 @@ SELECT coalesce(max(resumed_at), 'epoch')::timestamptz AS resumed_at FROM campai
 -- AI usage attributed to the campaign (ai_usage.campaign_id: each request
 -- belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
 -- currency. Requests without a price (currency NULL) are counted under
--- USD with no cost, like the AI usage page does.
-SELECT coalesce(currency, 'USD')::text AS currency, coalesce(sum(cost), 0)::text AS cost, count(*)::bigint AS requests,
+-- USD with no cost, like the AI usage page does. Tokens and cost are those
+-- of calls with the company's own keys (own_requests) only; calls with
+-- Messora's keys count under USD with their credits (millicredits), so that
+-- companies cannot work out the model.
+SELECT (CASE WHEN provider_kind <> '' AND key_source IS DISTINCT FROM 'platform' THEN coalesce(currency, 'USD') ELSE 'USD' END)::text AS currency,
+       coalesce(sum(cost) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'), 0)::text AS cost,
+       coalesce(sum(credits) FILTER (WHERE key_source = 'platform'), 0)::bigint AS credits,
+       count(*) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform')::bigint AS own_requests,
+       count(*)::bigint AS requests,
        count(*) FILTER (WHERE status = 'error')::bigint AS failed,
-       coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
-       coalesce(sum(output_tokens), 0)::bigint AS output_tokens,
-       coalesce(sum(cached_tokens), 0)::bigint AS cached_tokens,
+       coalesce(sum(input_tokens) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'), 0)::bigint AS input_tokens,
+       coalesce(sum(output_tokens) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'), 0)::bigint AS output_tokens,
+       coalesce(sum(cached_tokens) FILTER (WHERE provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'), 0)::bigint AS cached_tokens,
        count(DISTINCT conversation_id)::bigint AS conversations
 FROM ai_usage WHERE campaign_id = @campaign_id GROUP BY 1 ORDER BY 1;
 

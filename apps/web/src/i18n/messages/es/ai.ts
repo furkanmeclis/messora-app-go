@@ -75,7 +75,7 @@ const ai: Messages['ai'] = {
     usage: {
         title: 'Uso de IA',
         description:
-            'Solicitudes, tokens y coste de cada llamada de IA, por modelo, proveedor, finalidad y campaña.',
+            'Solicitudes de IA por modelo, proveedor, finalidad y campaña: créditos de IA para Messora AI, tokens y coste con una clave propia.',
         range: 'Periodo',
         ranges: {
             '7': 'Últimos 7 días',
@@ -88,6 +88,8 @@ const ai: Messages['ai'] = {
         tokens: 'Tokens',
         tokensHint: '{input} entrada · {output} salida · {cached} en caché',
         cost: 'Coste',
+        credits: 'Créditos de IA',
+        creditsHint: 'Consumidos por Messora AI',
         failed: 'Solicitudes fallidas',
         latency: 'Latencia media',
         handoffRate: 'Tasa de derivación',
@@ -95,6 +97,8 @@ const ai: Messages['ai'] = {
             '{escalations} derivaciones en {conversations} conversaciones con IA',
         dailyCost: 'Coste diario',
         dailyCostHint: 'USD, por día.',
+        dailyCredits: 'Créditos de IA por día',
+        dailyCreditsHint: 'Messora AI, por día.',
         byModel: 'Por modelo',
         byProvider: 'Por proveedor',
         byCampaign: 'Por campaña',
@@ -110,6 +114,7 @@ const ai: Messages['ai'] = {
             requests: 'Solicitudes',
             tokens: 'Tokens',
             cost: 'Coste (USD)',
+            credits: 'Créditos de IA',
             failed: 'Fallidas',
             latency: 'Latencia media',
         },
@@ -393,6 +398,7 @@ const ai: Messages['ai'] = {
         cost: 'Coste',
         noPrice: 'sin precio para este modelo',
         estimated: 'estimado',
+        credits: '{credits} créditos de IA consumidos',
         latency: '{ms} ms',
         instructions: 'Instrucciones enviadas al modelo',
         useReply: 'Añadir a la conversación',

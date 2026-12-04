@@ -21,7 +21,10 @@ type Querier interface {
 	// (model | provider | purpose | campaign | day | total). Costs are summed
 	// per currency. Calls with Messora's keys are one group, 'messora_ai'
 	// (ai.SystemKey): companies never see their provider or model. Calls
-	// refused before a key was chosen (no provider kind) count there too.
+	// refused before a key was chosen (no provider kind) count there too. For
+	// the same reason tokens and cost are those of the calls with the company's
+	// own keys (own_requests) only; the others are paid with credits
+	// (millicredits).
 	AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error)
 	// The tenant of an API key, for the shared app host (platform role,
 	// migration 00037's read-only policy).
@@ -60,7 +63,10 @@ type Querier interface {
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
 	// belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
 	// currency. Requests without a price (currency NULL) are counted under
-	// USD with no cost, like the AI usage page does.
+	// USD with no cost, like the AI usage page does. Tokens and cost are those
+	// of calls with the company's own keys (own_requests) only; calls with
+	// Messora's keys count under USD with their credits (millicredits), so that
+	// companies cannot work out the model.
 	CampaignAICost(ctx context.Context, campaignID *uuid.UUID) ([]CampaignAICostRow, error)
 	// Account events of the campaign's account in a period: quality and
 	// template changes, restrictions (the spam and quality section).
