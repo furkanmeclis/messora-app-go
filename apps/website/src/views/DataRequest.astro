@@ -10,7 +10,8 @@ import { meta } from '../data/meta';
 import { staticRoutes, legalRoutes } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r } from '../lib/site';
-import { companyText } from '../config/company';
+import { PRIVACY_EMAIL as kvkkMail } from '../config/company';
+import { companyData, C } from '../lib/company';
 // @ts-ignore plain ES module shared with the server
 import { forms } from '../../server/forms-spec.mjs';
 interface Props { lang: Lang }
@@ -20,7 +21,6 @@ const u = t(lang);
 const tr = lang === 'tr';
 const m = meta.dataRequest[lang];
 const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: m.title, path: r(lang, 'dataRequest') }];
-const kvkkMail = companyText('kvkkEposta', lang);
 // The form option for WhatsApp data, as the form below shows it.
 const deleteOption: string = (forms.kvkk.fields[0] as any).options.find((o: any) => o.value === 'whatsapp').label[lang];
 // Meta's data deletion URL points at #data-deletion. The old ids stay as
@@ -42,8 +42,8 @@ const oldDelId = lang === 'tr' ? 'veri-silme' : 'user-data-deletion';
             <p>Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ’e göre başvurunuzu şu yollardan biriyle yapabilirsiniz:</p>
             <ul>
               <li>Bu sayfadaki formla (kimliğinizi doğrulamak için sizinle e-postayla iletişime geçebiliriz);</li>
-              <li>Islak imzalı dilekçeyle şirket adresimize posta ya da elden teslim: <span class="ph-inline" set:html={companyText('adres', lang).startsWith('[') ? `<span class="ph">${companyText('adres', lang)}</span>` : companyText('adres', lang)} />;</li>
-              <li>KEP adresimize: <span set:html={companyText('kep', lang).startsWith('[') ? `<span class="ph">${companyText('kep', lang)}</span>` : companyText('kep', lang)} />;</li>
+              <li>Islak imzalı dilekçeyle şirket adresimize posta ya da elden teslim: <Fragment set:html={C.field(companyData, 'adres', lang)} />;</li>
+              <li>KEP adresimize: <Fragment set:html={C.field(companyData, 'kep', lang)} />;</li>
               <li>Sistemimizde kayıtlı e-posta adresinizden ya da güvenli elektronik imzalı olarak <a href={`mailto:${kvkkMail}`}>{kvkkMail}</a> adresine.</li>
             </ul>
             <p>Başvuruda adınız soyadınız, T.C. kimlik numaranız (yabancılar için uyruk ve pasaport numarası), tebligata esas adresiniz, varsa e-posta ve telefonunuz ile talebinizin konusu bulunmalıdır. Talebin niteliğine göre en geç 30 gün içinde yanıt veririz; işlem ayrıca bir maliyet gerektirirse Kurul’un belirlediği tarife uygulanabilir.</p>
@@ -54,8 +54,8 @@ const oldDelId = lang === 'tr' ? 'veri-silme' : 'user-data-deletion';
             <p>{T.e('Under the Communiqué on the Procedures for Applications to the Data Controller you can apply in one of these ways:')}</p>
             <ul>
               <li>{T.e('With the form on this page (we may contact you by e-mail to verify your identity);')}</li>
-              <li>{T.e('With a signed letter sent by post or delivered to our registered address:')} <span set:html={companyText('adres', lang).startsWith('[') ? `<span class="ph">${companyText('adres', lang)}</span>` : companyText('adres', lang)} />;</li>
-              <li>{T.e('To our KEP (registered e-mail) address:')} <span set:html={companyText('kep', lang).startsWith('[') ? `<span class="ph">${companyText('kep', lang)}</span>` : companyText('kep', lang)} />;</li>
+              <li>{T.e('With a signed letter sent by post or delivered to our registered address:')} <Fragment set:html={C.field(companyData, 'adres', lang)} />;</li>
+              <li>{T.e('To our KEP (registered e-mail) address:')} <Fragment set:html={C.field(companyData, 'kep', lang)} />;</li>
               <li>{T.e('From the e-mail address registered with us, or signed with a secure electronic signature, to')} <a href={`mailto:${kvkkMail}`}>{kvkkMail}</a>.</li>
             </ul>
             <p>{T.e('Your application should include your full name, national ID number (for foreigners: nationality and passport number), postal address, e-mail and phone if available, and what you are asking for. We reply within 30 days at the latest; if handling it involves an extra cost, the fee set by the Board may apply.')}</p>

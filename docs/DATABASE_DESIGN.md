@@ -274,6 +274,7 @@ message_attempts (
 - Konuşma, `(numara, müşteri)` başına **tek satırdır**. Kapatılan konuşma yeni mesajla yeniden açılır, geçmiş bölünmez.
 - `customer_window_expires_at = last_inbound_at + 24h` alanı inbound mesaj işlenirken güncellenir. Inbox, API ve kampanyadaki tüm 24h kontrolleri bu tek alana bakar.
 - **Büyüme:** 100k'lık kampanyalar düzenli çalışırsa `messages` yılda on milyonlarca satıra ulaşır. v1'de partition yok. Bunun sebebi `wamid` global unique kısıtının partition anahtarı içermesi gerekmesi, bu da dedupe garantisini bozar. UUIDv7 + BRIN + kısmi index'ler bu ölçekte yeterli. Arşivleme ve partition stratejisi (`messages` → aylık partition + ayrı `message_wamids` dedupe tablosu) ROADMAP'te "ölçek" maddesi olarak duruyor.
+- **`tenant_activity_daily` (00094):** firma ve gün (Europe/Istanbul) başına gelen, giden ve iletilemeyen mesaj sayısı; PK `(tenant_id, day)`. Yalnızca sayı tutar: kişi ya da metin yok. Platform rolü `messages` tablosunu okuyamadığı için platform yönetiminin genel bakışı ve firma sayfası bu tabloyu okur (`platform_read` politikası). Worker doldurur (`platform:tenant_activity`, 15 dakikada bir, sistem havuzu): dünü ve bugünü yeniden sayar, ara verildiyse son sayılan günden, ilk çalışmada 90 gün geriden başlar. UUIDv7 alt sınırı sayesinde `messages_pkey` aralığı taranır. Geçmiş bir günün sonradan değişen durumu (ör. iki gün önce gönderilip bugün başarısız olan mesaj) sayıya girmez. `messora_app` yazamaz; firma silinirken satırlar da silinir.
 
 ## 7. Otomasyon
 

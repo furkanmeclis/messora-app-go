@@ -599,6 +599,10 @@ const apiTexts: ApiTexts = {
         'Between 2 and %d messages.': 'Tra 2 e {1} messaggi.',
         'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
             'Il budget mensile è un importo in USD maggiore di 0, ad es. 50 o 12.5.',
+        "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
+            'Le chiavi di Messora non possono essere chiavi DeepSeek; solo un’azienda può collegare la propria.',
+        'A DeepSeek key cannot serve Messora AI; choose another key.':
+            'Una chiave DeepSeek non può servire Messora AI; scelga un’altra chiave.',
         'Choose the default model of the provider.':
             'Scelga il modello predefinito del provider.',
         'Choose the provider of the default model.':
@@ -756,7 +760,8 @@ const apiTexts: ApiTexts = {
             'Usi a–z, 0–9 e _ (iniziando con una lettera)',
         'Category keys must be unique':
             'Le chiavi delle categorie devono essere univoche',
-        'Both labels are required': 'Entrambe le etichette sono obbligatorie',
+        'The Turkish and the English label are required':
+            'I nomi in turco e in inglese sono obbligatori',
         'Between 1 and 8760 hours': 'Tra 1 e 8760 ore',
         'The resolution target cannot be shorter than the first response target':
             'L’obiettivo di risoluzione non può essere più breve dell’obiettivo di prima risposta',

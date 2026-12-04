@@ -213,6 +213,7 @@ func RunFakeMeta(ctx context.Context) error {
 	mux.HandleFunc("GET /google-fake/service-account", func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = io.WriteString(w, gf.ServiceAccount())
 	})
+	mux.HandleFunc("POST /google-fake/state", gf.Control)
 	mux.Handle("/", h)
 	srv := &http.Server{Addr: addr, Handler: mux, ReadHeaderTimeout: 5 * time.Second,
 		BaseContext: func(net.Listener) context.Context { return ctx }}

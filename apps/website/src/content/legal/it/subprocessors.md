@@ -2,7 +2,7 @@
 title: "Sub-responsabili del trattamento"
 description: "I sub-responsabili di cui Messora si avvale: fornitori di hosting, e-mail, AI e pagamento, dove si trovano e come vengono comunicati i cambiamenti."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Questa pagina elenca i fornitori di servizi terzi che trattano dati personali nell’ambito della fornitura del Servizio da parte di {{unvan}} (“**{{marka}}**”). L’elenco è pubblicato ai sensi della clausola 8 dell’[Accordo sul trattamento dei dati](/it/legal/dpa).
@@ -20,16 +20,16 @@ La presente versione italiana è fornita per comodità; in caso di discrepanze p
 
 ## 2. Fornitori di intelligenza artificiale
 
-I seguenti fornitori intervengono **solo quando il Cliente attiva le funzionalità di intelligenza artificiale e sceglie il fornitore interessato**, e solo quando tale funzionalità viene utilizzata. Al fornitore sono inviati il contenuto della conversazione necessario per generare una risposta e le istruzioni dell’agente AI del Cliente. Le conversazioni non sono utilizzate per l’addestramento di modelli.
+I seguenti fornitori intervengono **solo quando il Cliente attiva le funzionalità di intelligenza artificiale**, e solo quando tale funzionalità viene utilizzata. Con {{marka}} AI, {{marka}} determina il fornitore tra quelli di questo elenco; DeepSeek non è utilizzato per {{marka}} AI. Al fornitore sono inviati il contenuto della conversazione necessario per generare una risposta e le istruzioni dell’agente AI del Cliente. Le conversazioni non sono utilizzate per l’addestramento di modelli.
 
 | Sub-responsabile | Ubicazione | Servizio | Nota |
 |---|---|---|---|
 | OpenAI, L.L.C. | Stati Uniti d’America | Risposte AI ed estrazione di informazioni | Le richieste sono inviate con `store: false` |
 | Anthropic, PBC | Stati Uniti d’America | Risposte AI ed estrazione di informazioni | In base ai termini commerciali, i dati delle API non sono utilizzati per l’addestramento |
 | Google LLC — Gemini API | Stati Uniti d’America | Risposte AI ed estrazione di informazioni | Va utilizzata una chiave di un progetto con fatturazione attiva (progetto a pagamento) |
-| DeepSeek | Eventualmente la Repubblica Popolare Cinese | Risposte AI ed estrazione di informazioni | Solo se scelto dal Cliente. I suoi server possono trovarsi in Cina; prima di utilizzarlo per risposte contenenti dati personali, valuti i termini del fornitore e le condizioni per i trasferimenti internazionali. |
+| DeepSeek | Eventualmente la Repubblica Popolare Cinese | Risposte AI ed estrazione di informazioni | Solo se il Cliente collega la propria chiave DeepSeek. I suoi server possono trovarsi in Cina; prima di utilizzarlo per risposte contenenti dati personali, valuti i termini del fornitore e le condizioni per i trasferimenti internazionali. |
 
-Con il Piano Enterprise, se il Cliente utilizza la propria chiave del fornitore, il rapporto contrattuale con il fornitore intercorre tra il Cliente e il fornitore e quest’ultimo non è considerato un sub-responsabile di {{marka}}.
+Con il Piano Enterprise, se il Cliente utilizza la propria chiave del fornitore, sceglie il fornitore; il rapporto contrattuale con il fornitore intercorre tra il Cliente e il fornitore e quest’ultimo non è considerato un sub-responsabile di {{marka}}.
 
 ## 3. Pagamento
 

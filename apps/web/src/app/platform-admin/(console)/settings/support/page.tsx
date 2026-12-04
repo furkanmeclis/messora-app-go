@@ -33,7 +33,7 @@ export default async function SupportSettingsPage() {
                 title={t('support.admin.settings.title')}
                 description={t('support.admin.settings.description')}
             />
-            <div className="grid items-start gap-6 xl:grid-cols-2">
+            <div className="grid items-start gap-6 xl:grid-cols-[3fr_2fr]">
                 <SupportSettingsForm settings={settings} />
                 <div className="grid gap-6">
                     <Signature settings={settings} />

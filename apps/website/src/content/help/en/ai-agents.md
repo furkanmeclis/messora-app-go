@@ -94,7 +94,7 @@ You can also use AI in automations (steps such as **AI: auto reply** and **AI: d
 
 AI agents are part of every plan; how many profiles you can create and the **AI credits** included each month depend on your plan ([Pricing](/en/pricing)). AI requests use Messora AI and spend credits; nothing needs setting up and there is no model to choose. On the Enterprise plan you can connect your own AI provider keys and choose the model; those requests spend no credits. While your own key is switched off, Messora AI answers and credits are used.
 
-You see the remaining credits on **Settings → Plan and usage**, and the tokens and cost of every request on **Settings → Usage** (in the AI group). When the credits run out:
+You see the remaining credits on **Settings → Plan and usage**, and what the AI used on **Settings → Usage** (in the AI group): AI credits for Messora AI, tokens and cost for requests with your own key. When the credits run out:
 
 - conversations the AI was answering are handed to your team with the reason **AI credits used up**;
 - AI steps in automations stop;

@@ -2,7 +2,7 @@
 title: "Unterauftragsverarbeiter"
 description: "Die Unterauftragsverarbeiter von Messora: Anbieter für Hosting, E-Mail, KI und Zahlung, ihre Standorte und wie wir Sie über Änderungen der Liste informieren."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Diese Seite führt die Drittanbieter auf, die bei der Erbringung des Dienstes durch {{unvan}} („**{{marka}}**“) personenbezogene Daten verarbeiten. Die Liste wird nach Ziffer 8 des [Auftragsverarbeitungsvertrags](/de/legal/dpa) veröffentlicht.
@@ -20,16 +20,16 @@ Diese deutsche Fassung dient nur der besseren Verständlichkeit; bei Abweichunge
 
 ## 2. Anbieter künstlicher Intelligenz
 
-Die folgenden Anbieter werden **nur dann** tätig, **wenn der Kunde die Funktionen der künstlichen Intelligenz aktiviert und den betreffenden Anbieter auswählt**, und nur, wenn diese Funktion genutzt wird. An den Anbieter werden der zur Erstellung einer Antwort benötigte Unterhaltungsinhalt und die Anweisungen des Kunden für den KI-Agenten gesendet. Unterhaltungen werden nicht zum Training von Modellen verwendet.
+Die folgenden Anbieter werden **nur dann** tätig, **wenn der Kunde die Funktionen der künstlichen Intelligenz aktiviert**, und nur, wenn diese Funktion genutzt wird. Bei {{marka}} AI bestimmt {{marka}} den Anbieter aus dieser Liste; DeepSeek wird nicht für {{marka}} AI verwendet. An den Anbieter werden der zur Erstellung einer Antwort benötigte Unterhaltungsinhalt und die Anweisungen des Kunden für den KI-Agenten gesendet. Unterhaltungen werden nicht zum Training von Modellen verwendet.
 
 | Unterauftragsverarbeiter | Standort | Leistung | Hinweis |
 |---|---|---|---|
 | OpenAI, L.L.C. | Vereinigte Staaten von Amerika | KI-Antworten und Informationsextraktion | Anfragen werden mit `store: false` gesendet |
 | Anthropic, PBC | Vereinigte Staaten von Amerika | KI-Antworten und Informationsextraktion | Nach den kommerziellen Bedingungen werden API-Daten nicht zum Training verwendet |
 | Google LLC — Gemini API | Vereinigte Staaten von Amerika | KI-Antworten und Informationsextraktion | Es muss ein Schlüssel aus einem Projekt mit aktivierter Abrechnung (kostenpflichtiges Projekt) verwendet werden |
-| DeepSeek | Möglicherweise die Volksrepublik China | KI-Antworten und Informationsextraktion | Nur wenn der Kunde ihn auswählt. Die Server können sich in China befinden; prüfen Sie vor der Verwendung für Antworten mit personenbezogenen Daten die Bedingungen des Anbieters und die Voraussetzungen für Übermittlungen ins Ausland. |
+| DeepSeek | Möglicherweise die Volksrepublik China | KI-Antworten und Informationsextraktion | Nur wenn der Kunde seinen eigenen DeepSeek-Schlüssel verbindet. Die Server können sich in China befinden; prüfen Sie vor der Verwendung für Antworten mit personenbezogenen Daten die Bedingungen des Anbieters und die Voraussetzungen für Übermittlungen ins Ausland. |
 
-Verwendet der Kunde im Enterprise-Tarif seinen eigenen Anbieterschlüssel, besteht das Vertragsverhältnis mit dem Anbieter zwischen dem Kunden und dem Anbieter, und der Anbieter gilt nicht als Unterauftragsverarbeiter von {{marka}}.
+Verwendet der Kunde im Enterprise-Tarif seinen eigenen Anbieterschlüssel, wählt der Kunde den Anbieter; das Vertragsverhältnis mit dem Anbieter besteht zwischen dem Kunden und dem Anbieter, und der Anbieter gilt nicht als Unterauftragsverarbeiter von {{marka}}.
 
 ## 3. Zahlung
 

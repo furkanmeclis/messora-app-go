@@ -111,6 +111,10 @@ test('an e-mail to kvkk@ becomes a KVKK ticket and the reply goes out by e-mail'
     await page.getByTestId('inbound-api-key').fill('re_e2e_test_key');
     await page.getByTestId('inbound-save-secrets').click();
     await expect(inbound.getByText('Set', { exact: true })).toBeVisible();
+    await page
+        .getByTestId('signature-language')
+        .getByRole('radio', { name: /Türkçe/ })
+        .click();
     const sig = page.getByTestId('signature-tr-input');
     await sig.click();
     await sig.fill(

@@ -8,6 +8,7 @@ import {
     Coins,
     MessageSquareText,
     Repeat,
+    Sparkles,
     Timer,
     Wallet,
     XCircle,
@@ -36,6 +37,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { SYSTEM_AI_KEY } from '@/lib/ai-model';
+import { formatCredits } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { RANGES, type Range } from './ranges';
@@ -108,10 +110,20 @@ function Kpi({
     );
 }
 
-/** Every day from `from` to today (UTC), with the cost of the day or 0. */
+/** A group's tokens; null when all its requests went to Messora AI. */
+function tokensOf(g: Group): number | null {
+    return g.input_tokens === null
+        ? null
+        : g.input_tokens + (g.output_tokens ?? 0) + (g.cached_tokens ?? 0);
+}
+
+/**
+ * Every day from `from` to today (UTC), with the cost (own keys) and the AI
+ * credits (Messora AI) of the day or 0.
+ */
 function days(from: string, groups: Group[]) {
     const byDay = new Map(groups.map((g) => [g.key, g]));
-    const out: { key: string; cost: number; requests: number }[] = [];
+    const out: { key: string; cost: number; credits: number }[] = [];
     const d = new Date(from);
     d.setUTCHours(0, 0, 0, 0);
     const end = new Date();
@@ -120,12 +132,77 @@ function days(from: string, groups: Group[]) {
         const g = byDay.get(key);
         out.push({
             key,
-            cost: g ? Number(g.cost) : 0,
-            requests: g?.requests ?? 0,
+            cost: Number(g?.cost ?? 0),
+            credits: g?.credits ?? 0,
         });
         d.setUTCDate(d.getUTCDate() + 1);
     }
     return out;
+}
+
+function DailyChart({
+    title,
+    hint,
+    label,
+    data,
+    dataKey,
+    format,
+    testId,
+}: {
+    title: string;
+    hint: string;
+    label: string;
+    data: { label: string; cost: number; credits: number }[];
+    dataKey: 'cost' | 'credits';
+    format: (v: number) => string;
+    testId: string;
+}) {
+    const config: ChartConfig = {
+        [dataKey]: { label, color: 'var(--chart-1)' },
+    };
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{title}</CardTitle>
+                <CardDescription>{hint}</CardDescription>
+            </CardHeader>
+            <CardContent>
+                <ChartContainer
+                    config={config}
+                    className="aspect-auto h-64 w-full"
+                    data-testid={testId}
+                >
+                    <BarChart data={data} margin={{ left: -8, right: 8 }}>
+                        <CartesianGrid vertical={false} />
+                        <XAxis
+                            dataKey="label"
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={24}
+                        />
+                        <YAxis
+                            tickLine={false}
+                            axisLine={false}
+                            width={56}
+                            tickFormatter={format}
+                        />
+                        <ChartTooltip
+                            content={
+                                <ChartTooltipContent
+                                    formatter={(v) => format(Number(v))}
+                                />
+                            }
+                        />
+                        <Bar
+                            dataKey={dataKey}
+                            fill={`var(--color-${dataKey})`}
+                            radius={[4, 4, 0, 0]}
+                        />
+                    </BarChart>
+                </ChartContainer>
+            </CardContent>
+        </Card>
+    );
 }
 
 function GroupTable({
@@ -133,17 +210,61 @@ function GroupTable({
     rows,
     storageKey,
     label,
+    own,
+    system,
     testId,
 }: {
     title: string;
     rows: Group[];
     storageKey: string;
     label: (g: Group) => string;
+    /** The period has requests with the company's own keys. */
+    own: boolean;
+    /** The period has requests of Messora AI. */
+    system: boolean;
     testId: string;
 }) {
     const t = useT();
+    const locale = intlLocale(useLocale());
     const { number: n } = useNumbers();
     const { usd, ms } = useUsageFormat();
+    const ownColumns: ClientColumn<Group>[] = [
+        {
+            id: 'tokens',
+            header: t('ai.usage.columns.tokens'),
+            cell: (g) => {
+                const tokens = tokensOf(g);
+                return (
+                    <span className="tabular-nums">
+                        {tokens === null ? '—' : n(tokens)}
+                    </span>
+                );
+            },
+            sortValue: (g) => tokensOf(g) ?? -1,
+        },
+        {
+            id: 'cost',
+            header: t('ai.usage.columns.cost'),
+            cell: (g) => (
+                <span className="tabular-nums">
+                    {g.cost === null ? '—' : usd(g.cost)}
+                </span>
+            ),
+            sortValue: (g) => Number(g.cost ?? -1),
+        },
+    ];
+    const systemColumns: ClientColumn<Group>[] = [
+        {
+            id: 'credits',
+            header: t('ai.usage.columns.credits'),
+            cell: (g) => (
+                <span className="tabular-nums">
+                    {g.credits > 0 ? formatCredits(g.credits, locale) : '—'}
+                </span>
+            ),
+            sortValue: (g) => g.credits,
+        },
+    ];
     const columns: ClientColumn<Group>[] = [
         {
             id: 'name',
@@ -158,23 +279,8 @@ function GroupTable({
             cell: (g) => <span className="tabular-nums">{n(g.requests)}</span>,
             sortValue: (g) => g.requests,
         },
-        {
-            id: 'tokens',
-            header: t('ai.usage.columns.tokens'),
-            cell: (g) => (
-                <span className="tabular-nums">
-                    {n(g.input_tokens + g.output_tokens + g.cached_tokens)}
-                </span>
-            ),
-            sortValue: (g) =>
-                g.input_tokens + g.output_tokens + g.cached_tokens,
-        },
-        {
-            id: 'cost',
-            header: t('ai.usage.columns.cost'),
-            cell: (g) => <span className="tabular-nums">{usd(g.cost)}</span>,
-            sortValue: (g) => Number(g.cost),
-        },
+        ...(system ? systemColumns : []),
+        ...(own ? ownColumns : []),
         {
             id: 'failed',
             header: t('ai.usage.columns.failed'),
@@ -199,7 +305,7 @@ function GroupTable({
                 columns={columns}
                 rowId={(g) => g.key || '-'}
                 storageKey={storageKey}
-                initialSort="-cost"
+                initialSort={own ? '-cost' : '-credits'}
                 pageSize={10}
                 empty={
                     <p className="py-6 text-center text-sm text-muted-foreground">
@@ -211,7 +317,10 @@ function GroupTable({
     );
 }
 
-/** Settings → AI → Usage: KPIs, the daily cost and the breakdowns. */
+/**
+ * Settings → AI → Usage: KPIs, the days and the breakdowns. Tokens and cost
+ * are those of the company's own keys; Messora AI is counted in AI credits.
+ */
 export function UsageClient({
     range,
     from,
@@ -232,10 +341,18 @@ export function UsageClient({
     const t = useT();
     const { number: n, percent } = useNumbers();
     const { usd, ms } = useUsageFormat();
+    const locale = intlLocale(useLocale());
     const router = useRouter();
     const formatDate = useFormatDate();
     const s = summary.totals;
     const b = summary.budget;
+    // A period without requests shows credits: no cost of own keys yet.
+    const own = s.requests > 0 && s.cost !== null;
+    const system =
+        !own ||
+        s.credits > 0 ||
+        byProvider.some((g) => g.key === SYSTEM_AI_KEY);
+    const credits = (v: number) => formatCredits(v, locale);
     const groupLabel = (g: Group) =>
         g.key === SYSTEM_AI_KEY ? t('ai.system.name') : g.label;
     const daily = days(from, summary.groups).map((d) => ({
@@ -245,9 +362,6 @@ export function UsageClient({
             '',
         ),
     }));
-    const chart: ChartConfig = {
-        cost: { label: t('ai.usage.cost'), color: 'var(--chart-1)' },
-    };
     const rate = summary.handoff_rate;
     const budgetHint = b.limit
         ? t('ai.usage.budgetSpent', {
@@ -297,31 +411,49 @@ export function UsageClient({
                     hint={`${t('ai.usage.replies')}: ${n(s.replies)}`}
                     testId="ai-usage-requests"
                 />
-                <Kpi
-                    icon={MessageSquareText}
-                    label={t('ai.usage.tokens')}
-                    value={n(
-                        s.input_tokens + s.output_tokens + s.cached_tokens,
-                    )}
-                    hint={t('ai.usage.tokensHint', {
-                        input: n(s.input_tokens),
-                        output: n(s.output_tokens),
-                        cached: n(s.cached_tokens),
-                    })}
-                />
-                <Kpi
-                    icon={Coins}
-                    label={t('ai.usage.cost')}
-                    value={usd(s.cost)}
-                    testId="ai-usage-cost"
-                />
-                <Kpi
-                    icon={Wallet}
-                    label={t('ai.usage.budget')}
-                    value={usd(b.spent)}
-                    hint={budgetHint}
-                    tone={b.exceeded ? 'bad' : undefined}
-                />
+                {system && (
+                    <Kpi
+                        icon={Sparkles}
+                        label={t('ai.usage.credits')}
+                        value={credits(s.credits)}
+                        hint={t('ai.usage.creditsHint')}
+                        testId="ai-usage-credits"
+                    />
+                )}
+                {own && (
+                    <>
+                        <Kpi
+                            icon={MessageSquareText}
+                            label={t('ai.usage.tokens')}
+                            value={n(
+                                (s.input_tokens ?? 0) +
+                                    (s.output_tokens ?? 0) +
+                                    (s.cached_tokens ?? 0),
+                            )}
+                            hint={t('ai.usage.tokensHint', {
+                                input: n(s.input_tokens ?? 0),
+                                output: n(s.output_tokens ?? 0),
+                                cached: n(s.cached_tokens ?? 0),
+                            })}
+                            testId="ai-usage-tokens"
+                        />
+                        <Kpi
+                            icon={Coins}
+                            label={t('ai.usage.cost')}
+                            value={usd(s.cost ?? 0)}
+                            testId="ai-usage-cost"
+                        />
+                    </>
+                )}
+                {(own || b.limit) && (
+                    <Kpi
+                        icon={Wallet}
+                        label={t('ai.usage.budget')}
+                        value={usd(b.spent)}
+                        hint={budgetHint}
+                        tone={b.exceeded ? 'bad' : undefined}
+                    />
+                )}
                 <Kpi
                     icon={XCircle}
                     label={t('ai.usage.failed')}
@@ -344,55 +476,40 @@ export function UsageClient({
                 />
             </div>
 
-            <Card>
-                <CardHeader>
-                    <CardTitle>{t('ai.usage.dailyCost')}</CardTitle>
-                    <CardDescription>
-                        {t('ai.usage.dailyCostHint')}
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <ChartContainer
-                        config={chart}
-                        className="aspect-auto h-64 w-full"
-                        data-testid="ai-usage-chart"
-                    >
-                        <BarChart data={daily} margin={{ left: -8, right: 8 }}>
-                            <CartesianGrid vertical={false} />
-                            <XAxis
-                                dataKey="label"
-                                tickLine={false}
-                                axisLine={false}
-                                minTickGap={24}
-                            />
-                            <YAxis
-                                tickLine={false}
-                                axisLine={false}
-                                width={56}
-                                tickFormatter={(v: number) => usd(v)}
-                            />
-                            <ChartTooltip
-                                content={
-                                    <ChartTooltipContent
-                                        formatter={(v) => usd(Number(v))}
-                                    />
-                                }
-                            />
-                            <Bar
-                                dataKey="cost"
-                                fill="var(--color-cost)"
-                                radius={[4, 4, 0, 0]}
-                            />
-                        </BarChart>
-                    </ChartContainer>
-                </CardContent>
-            </Card>
+            <div
+                className={cn('grid gap-6', own && system && 'xl:grid-cols-2')}
+            >
+                {system && (
+                    <DailyChart
+                        title={t('ai.usage.dailyCredits')}
+                        hint={t('ai.usage.dailyCreditsHint')}
+                        label={t('ai.usage.credits')}
+                        data={daily}
+                        dataKey="credits"
+                        format={credits}
+                        testId="ai-usage-credits-chart"
+                    />
+                )}
+                {own && (
+                    <DailyChart
+                        title={t('ai.usage.dailyCost')}
+                        hint={t('ai.usage.dailyCostHint')}
+                        label={t('ai.usage.cost')}
+                        data={daily}
+                        dataKey="cost"
+                        format={usd}
+                        testId="ai-usage-chart"
+                    />
+                )}
+            </div>
 
             <div className="grid gap-6 xl:grid-cols-2">
                 <GroupTable
                     title={t('ai.usage.byModel')}
                     rows={byModel}
                     storageKey="ai-usage-model"
+                    own={own}
+                    system={system}
                     label={groupLabel}
                     testId="ai-usage-by-model"
                 />
@@ -400,6 +517,8 @@ export function UsageClient({
                     title={t('ai.usage.byProvider')}
                     rows={byProvider}
                     storageKey="ai-usage-provider"
+                    own={own}
+                    system={system}
                     label={groupLabel}
                     testId="ai-usage-by-provider"
                 />
@@ -407,6 +526,8 @@ export function UsageClient({
                     title={t('ai.usage.byCampaign')}
                     rows={byCampaign}
                     storageKey="ai-usage-campaign"
+                    own={own}
+                    system={system}
                     label={(g) =>
                         g.key === '' ? t('ai.usage.outsideCampaigns') : g.label
                     }
@@ -416,6 +537,8 @@ export function UsageClient({
                     title={t('ai.usage.byPurpose')}
                     rows={byPurpose}
                     storageKey="ai-usage-purpose"
+                    own={own}
+                    system={system}
                     label={(g) =>
                         g.key in PURPOSES
                             ? t(`ai.usage.purposes.${g.key as Purpose}`)
@@ -424,9 +547,11 @@ export function UsageClient({
                     testId="ai-usage-by-purpose"
                 />
             </div>
-            <p className="text-xs text-muted-foreground">
-                {t('ai.usage.otherCurrency')}
-            </p>
+            {own && (
+                <p className="text-xs text-muted-foreground">
+                    {t('ai.usage.otherCurrency')}
+                </p>
+            )}
         </div>
     );
 }

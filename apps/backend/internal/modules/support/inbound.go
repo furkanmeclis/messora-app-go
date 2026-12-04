@@ -639,15 +639,16 @@ func (s *Service) createFromEmail(ctx context.Context, st api.SupportSettings, i
 	}
 	subject := in.subject
 	if len([]rune(subject)) < 1 {
-		subject = map[string]string{"tr": "(konu yok)", "en": "(no subject)"}[in.locale]
+		subject = map[string]string{"tr": "(konu yok)", "en": "(no subject)", "de": "(kein Betreff)", "fr": "(sans objet)", "it": "(nessun oggetto)",
+			"es": "(sin asunto)"}[in.locale]
 	}
 	desc := in.text
 	if desc == "" {
 		desc = "—"
 	}
 	user, company, locale := s.linkedUser(ctx, in.from)
-	if locale == "tr" || locale == "en" {
-		in.locale = locale
+	if locale != "" {
+		in.locale = templates.SupportLocale(locale)
 	}
 	cctx, _ := json.Marshal(map[string]string{"channel": "email", "from": clip(in.email.From, 300), "to": in.address,
 		"message_id": clip(normID(in.email.MessageID), 300), "language": in.locale})
@@ -766,10 +767,17 @@ func (s *Service) afterEmailTicket(ctx context.Context, st api.SupportSettings, 
 
 // fromName is the display name of the support team's e-mail.
 func fromName(locale string) string {
-	if locale == "en" {
-		return "Messora Support"
+	switch templates.SupportLocale(locale) {
+	case "tr":
+		return "Messora Destek"
+	case "fr":
+		return "Support Messora"
+	case "it":
+		return "Supporto Messora"
+	case "es":
+		return "Soporte de Messora"
 	}
-	return "Messora Destek"
+	return "Messora Support"
 }
 
 // newMessageID is a Message-ID for mail about ticket t on domain.

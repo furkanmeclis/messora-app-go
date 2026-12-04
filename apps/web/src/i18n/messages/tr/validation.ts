@@ -606,6 +606,10 @@ export const validationMessages: Record<string, string> = {
     'Between 2 and %d messages.': '2 ile {1} arasında mesaj.',
     'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
         'Aylık bütçe 0’dan büyük bir USD tutarı olmalı, örneğin 50 ya da 12.5.',
+    "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
+        'Messora’nın kendi anahtarı DeepSeek anahtarı olamaz; DeepSeek anahtarını yalnızca firma kendisi bağlayabilir.',
+    'A DeepSeek key cannot serve Messora AI; choose another key.':
+        'DeepSeek anahtarı Messora AI için kullanılamaz; başka bir anahtar seçin.',
     'Choose the default model of the provider.':
         'Sağlayıcının varsayılan modelini seçin.',
     'Choose the provider of the default model.':
@@ -754,7 +758,8 @@ export const validationMessages: Record<string, string> = {
     'Use a–z, 0–9 and _ (starting with a letter)':
         'a–z, 0–9 ve _ kullanın (harfle başlamalı)',
     'Category keys must be unique': 'Her kategorinin anahtarı farklı olmalı',
-    'Both labels are required': 'Türkçe ve İngilizce adın ikisi de zorunludur',
+    'The Turkish and the English label are required':
+        'Türkçe ve İngilizce ad gereklidir',
     'Between 1 and 8760 hours': '1 ile 8760 saat arasında olmalı',
     'The resolution target cannot be shorter than the first response target':
         'Çözüm hedefi ilk yanıt hedefinden kısa olamaz',

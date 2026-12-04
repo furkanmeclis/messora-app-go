@@ -38,6 +38,9 @@ var platformTasks = map[string]bool{
 	TypeSupportInboxTick: true,
 	// Pending custom domains are re-checked (platform tables only).
 	TypeDomainVerify: true,
+	// The companies' messages per day, counted in one statement on the
+	// system pool (platform module; docs/DATABASE_DESIGN.md §6).
+	TypeTenantActivity: true,
 	// Company data requests (privacy module): the tick reads every
 	// company's requests with the platform role; a run scopes itself to
 	// the request's company (row-level security, or the system pool for
@@ -75,6 +78,10 @@ const (
 	TypePrivacyTick = "privacy:tick"
 	TypePrivacyRun  = "privacy:run"
 )
+
+// TypeTenantActivity counts the companies' messages per day
+// (platform.Service.CountActivity).
+const TypeTenantActivity = "platform:tenant_activity"
 
 // TypeDomainVerify re-checks the DNS of custom domains added in the last
 // week and not verified yet (platform.Service.RecheckPendingDomains).

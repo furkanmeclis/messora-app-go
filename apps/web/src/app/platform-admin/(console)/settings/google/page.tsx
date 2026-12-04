@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { ChartNoAxesCombined } from 'lucide-react';
 import { getT } from '@/i18n/server';
+import { errorMessage } from '@/lib/server/actions';
+import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../../heading';
@@ -19,6 +21,12 @@ export default async function GoogleSettingsPage() {
             '/platform/google/settings',
         ).then((r) => r.data),
     ]);
+    // The reasons in the admin's language, as on the pages themselves.
+    for (const c of config.checks)
+        if (!c.ok && c.code)
+            c.detail = await errorMessage(
+                new ApiError(409, c.code, c.detail ?? '', ''),
+            );
     return (
         <>
             <Heading

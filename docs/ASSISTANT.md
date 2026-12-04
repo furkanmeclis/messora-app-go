@@ -92,10 +92,11 @@ A tool the model names that the member does not have is refused
   company's own keys (`byo_ai_keys`) are not used by the assistant.
 - Every model call is one `ai_usage` row of purpose **`assistant`**
   (`key_source = platform`), charged with the workspace's **AI credits**
-  like every call with Messora's keys, and counted in the monthly **AI
-  budget**; it appears in Settings → AI → Usage ("AI assistant"). The
-  assistant message keeps the turn's tokens, credits and cost; the panel
-  shows the credits under the answer.
+  like every call with Messora's keys; it appears in Settings → AI → Usage
+  ("AI assistant"). The assistant message keeps the turn's tokens, credits
+  and cost; the API returns only the credits (the token fields are `null`,
+  docs/AI.md "What a company reads about Messora AI") and the panel shows
+  them under the answer.
 - The company switch **AI is on** applies (off: `AI_DISABLED`), and so do
   a used-up budget (`AI_BUDGET_EXCEEDED`) and used-up credits
   (`AI_CREDITS_EXHAUSTED`); `GET /assistant/info` reports them as

@@ -2,7 +2,7 @@
 title: "Alt İşleyenler"
 description: "Messora'nın hizmeti sunmak için kullandığı alt işleyenler: barındırma, e-posta, yapay zekâ ve ödeme sağlayıcıları, konumları ve değişiklik bildirimi süreci."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından Hizmet'in sunulması sırasında kişisel verileri işleyen üçüncü taraf hizmet sağlayıcıları listeler. Liste, [Veri İşleme Sözleşmesi](/legal/dpa)'nin 8. maddesi kapsamında yayımlanır.
@@ -18,16 +18,16 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından Hizmet'in sunulması sırasın
 
 ## 2. Yapay zekâ sağlayıcıları
 
-Aşağıdaki sağlayıcılar **yalnızca Müşteri yapay zekâ özelliklerini etkinleştirip ilgili sağlayıcıyı seçtiğinde** ve yalnızca bu özellik kullanıldığında devreye girer. Sağlayıcıya, yanıt üretmek için gereken konuşma içeriği ve Müşterinin AI temsilcisi talimatları gönderilir. Konuşmalar model eğitiminde kullanılmaz.
+Aşağıdaki sağlayıcılar **yalnızca Müşteri yapay zekâ özelliklerini etkinleştirdiğinde** ve yalnızca bu özellik kullanıldığında devreye girer. {{marka}} AI kullanıldığında sağlayıcıyı {{marka}} bu listeden belirler; DeepSeek, {{marka}} AI için kullanılmaz. Sağlayıcıya, yanıt üretmek için gereken konuşma içeriği ve Müşterinin AI temsilcisi talimatları gönderilir. Konuşmalar model eğitiminde kullanılmaz.
 
 | Alt işleyen | Konum | Hizmet | Not |
 |---|---|---|---|
 | OpenAI, L.L.C. | Amerika Birleşik Devletleri | Yapay zekâ yanıtları ve bilgi çıkarma | İstekler `store: false` ile gönderilir |
 | Anthropic, PBC | Amerika Birleşik Devletleri | Yapay zekâ yanıtları ve bilgi çıkarma | Ticari koşullar kapsamında API verileri eğitimde kullanılmaz |
 | Google LLC — Gemini API | Amerika Birleşik Devletleri | Yapay zekâ yanıtları ve bilgi çıkarma | Faturalandırması etkin (ücretli) proje anahtarı kullanılmalıdır |
-| DeepSeek | Çin Halk Cumhuriyeti olabilir | Yapay zekâ yanıtları ve bilgi çıkarma | Yalnızca Müşteri seçerse. Sunucuları Çin'de olabilir; kişisel veri içeren yanıtlarda kullanmadan önce sağlayıcının koşullarını ve yurt dışı aktarım şartlarını değerlendirin. |
+| DeepSeek | Çin Halk Cumhuriyeti olabilir | Yapay zekâ yanıtları ve bilgi çıkarma | Yalnızca Müşteri kendi DeepSeek anahtarını bağlarsa. Sunucuları Çin'de olabilir; kişisel veri içeren yanıtlarda kullanmadan önce sağlayıcının koşullarını ve yurt dışı aktarım şartlarını değerlendirin. |
 
-Kurumsal Planda Müşteri kendi sağlayıcı anahtarını kullanıyorsa, sağlayıcıyla sözleşme ilişkisi Müşteri ile sağlayıcı arasındadır ve sağlayıcı {{marka}}'nın alt işleyeni sayılmaz.
+Kurumsal Planda Müşteri kendi sağlayıcı anahtarını kullanıyorsa, sağlayıcıyı Müşteri seçer; sağlayıcıyla sözleşme ilişkisi Müşteri ile sağlayıcı arasındadır ve sağlayıcı {{marka}}'nın alt işleyeni sayılmaz.
 
 ## 3. Ödeme
 

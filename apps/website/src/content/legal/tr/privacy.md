@@ -2,7 +2,7 @@
 title: "Gizlilik Politikası"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile resmi WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
@@ -53,12 +53,12 @@ Kişisel verilerinizi satmayız. Müşteri verilerini kendi pazarlama faaliyetle
 
 ## 5. Yapay zekâ özellikleri
 
-Hizmet'teki yapay zekâ özellikleri (müşteri sorularını yanıtlayan AI temsilcileri, bilgi toplama, gelen kutusu önerileri) **yalnızca Müşteri etkinleştirdiğinde** çalışır. Müşteri, sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek) kendisi seçer. Bu özellikler kullanıldığında ilgili konuşma içeriği yalnızca seçilen sağlayıcıya gönderilir.
+Hizmet'teki yapay zekâ özellikleri (müşteri sorularını yanıtlayan AI temsilcileri, bilgi toplama, gelen kutusu önerileri) **yalnızca Müşteri etkinleştirdiğinde** çalışır. {{marka}} AI kullanıldığında sağlayıcıyı {{marka}}, yayımlanan [Alt İşleyenler](/legal/subprocessors) listesinden (OpenAI, Anthropic, Google Gemini) belirler. Müşteri kendi sağlayıcı anahtarını bağladığında (Kurumsal Plan) sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek) kendisi seçer ve sağlayıcıyla kendi sözleşmesi geçerlidir. Bu özellikler kullanıldığında ilgili konuşma içeriği yalnızca isteği yanıtlayan sağlayıcıya gönderilir.
 
 - OpenAI'a yapılan istekler `store: false` seçeneğiyle gönderilir; OpenAI, API verilerini varsayılan olarak model eğitiminde kullanmaz.
 - Anthropic ticari koşulları kapsamında API verilerini model eğitiminde kullanmaz.
 - Google, faturalandırması etkin (ücretli) projelerin Gemini API isteklerini modellerini geliştirmek için kullanmaz; bu nedenle ücretli bir projeye ait anahtar kullanılmalıdır.
-- DeepSeek'in sunucuları Çin Halk Cumhuriyeti'nde bulunabilir. Kişisel veri içeren konuşmalarda kullanmadan önce Müşterinin bu sağlayıcının koşullarını ve yurt dışı aktarım şartlarını değerlendirmesi gerekir.
+- DeepSeek yalnızca Müşteri kendi DeepSeek anahtarını bağladığında kullanılır. Sunucuları Çin Halk Cumhuriyeti'nde bulunabilir. Kişisel veri içeren konuşmalarda kullanmadan önce Müşterinin bu sağlayıcının koşullarını ve yurt dışı aktarım şartlarını değerlendirmesi gerekir.
 
 Meta, WhatsApp platformundan elde edilen verilerin model eğitiminde kullanılmasını yasaklar; {{marka}} bu kurala uyar.
 

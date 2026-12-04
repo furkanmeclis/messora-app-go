@@ -108,7 +108,7 @@ func (s *Service) notifyCustomer(ctx context.Context, t db.SupportTicket, agent,
 	if excerptText != "" { // a reply, not a status change
 		locale := "tr"
 		if u, err := s.q.GetUserByID(tenant.System(ctx), creator); err == nil {
-			locale = templates.Locale(u.Locale)
+			locale = u.Locale
 		}
 		if st, err := s.Settings(ctx); err == nil {
 			signature = signatureFor(st, locale)

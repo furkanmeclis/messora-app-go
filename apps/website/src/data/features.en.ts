@@ -209,7 +209,7 @@ export const features: Feature[] = [
       },
       {
         title: "Try before going live, and see the cost",
-        body: "In the test console, run the saved profile through a sample conversation and see the reply, its confidence, the tokens used and the cost; nothing is sent to a customer. Every AI request is recorded in the usage log. When the hourly reply limit or the monthly budget is reached, the agent hands the conversation to the team.",
+        body: "In the test console, run the saved profile through a sample conversation and see the reply, its confidence and the AI credits used (with your own key, the tokens and the cost); nothing is sent to a customer. Every AI request is recorded in the usage log. When the hourly reply limit or the monthly budget is reached, the agent hands the conversation to the team.",
       },
       {
         title: "Your conversations are not used for training",
