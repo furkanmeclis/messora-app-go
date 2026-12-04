@@ -52,20 +52,21 @@ const support: Messages['support'] = {
         thanks: 'Merci pour votre note',
     },
     form: {
-        category: 'Catégorie',
         categoryRequired: 'Choisissez une catégorie.',
-        priority: 'Priorité',
         subject: 'Objet',
         subjectShort: 'Écrivez au moins 3 caractères.',
-        description: 'Description',
         descriptionPlaceholder:
-            'Ce qui s’est passé, ce que vous attendiez et les étapes pour le reproduire.',
+            'Ce que vous avez fait, ce que vous attendiez et ce que vous avez vu.',
         descriptionRequired: 'Décrivez le problème ou la question.',
         context: 'Envoyé avec votre demande',
         contextBody:
             'Pour que l’assistance vous aide plus vite, la demande inclut l’écran, l’app et l’appareil, votre espace de travail et votre nom.',
         failed: 'L’envoi a échoué',
         send: 'Envoyer la demande',
+        categoryAsk: 'De quoi s’agit-il ?',
+        priorityAsk: 'Quel est le degré d’urgence ?',
+        subjectExample: 'Une campagne ne démarre pas',
+        descriptionAsk: 'Que s’est-il passé ?',
     },
     context: {
         screen: 'Écran',

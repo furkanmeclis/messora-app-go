@@ -53,20 +53,21 @@ const support: Messages['support'] = {
         thanks: 'Vielen Dank für Ihre Bewertung',
     },
     form: {
-        category: 'Kategorie',
         categoryRequired: 'Wählen Sie eine Kategorie.',
-        priority: 'Priorität',
         subject: 'Betreff',
         subjectShort: 'Schreiben Sie mindestens 3 Zeichen.',
-        description: 'Beschreibung',
         descriptionPlaceholder:
-            'Was ist passiert, was haben Sie erwartet, und wie lässt es sich nachvollziehen?',
+            'Was Sie getan haben, was Sie erwartet haben und was stattdessen geschah.',
         descriptionRequired: 'Beschreiben Sie das Problem oder die Frage.',
         context: 'Mit Ihrer Anfrage gesendet',
         contextBody:
             'Damit der Support schneller helfen kann, enthält die Anfrage den Bildschirm, App und Gerät, Ihren Workspace und Ihren Namen.',
         failed: 'Das konnte nicht gesendet werden',
         send: 'Anfrage senden',
+        categoryAsk: 'Worum geht es?',
+        priorityAsk: 'Wie dringend ist es?',
+        subjectExample: 'Eine Kampagne startet nicht',
+        descriptionAsk: 'Was ist passiert?',
     },
     context: {
         screen: 'Bildschirm',

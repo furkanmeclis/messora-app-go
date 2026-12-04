@@ -13,8 +13,9 @@ import { View } from 'react-native';
 import { errorMessage } from '@/api/error-message';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
-import { useT } from '@/i18n/i18n';
+import { useI18n, useT } from '@/i18n/i18n';
 import type { Translate } from '@/i18n/translate';
+import { zoneCity } from '@/features/settings/time-zones';
 import {
     Form,
     FormItem,
@@ -22,6 +23,7 @@ import {
     FormSection,
     FormSwitch,
     NativeSheet,
+    SheetIcon,
     SheetRow,
     SheetSection,
     StateView,
@@ -29,6 +31,7 @@ import {
 } from '@/ui/kit';
 
 import { useNotificationPreferences, useSavePreferences } from './api';
+import { notificationLook } from './center';
 import {
     CHANNELS,
     categoryLabel,
@@ -70,6 +73,20 @@ function timeOptions(extra: string[]) {
     } while (v !== '00:00' && out.length < 96);
     for (const e of extra) if (!out.includes(e)) out.push(e);
     return out.sort().map((x) => ({ value: x, label: x }));
+}
+
+/** The icon its notifications have; grey when the event reaches nobody. */
+function EventIcon({
+    kind,
+    category,
+    on,
+}: {
+    kind: string;
+    category: string;
+    on: boolean;
+}) {
+    const { icon, tone } = notificationLook(kind, category);
+    return <SheetIcon icon={icon} tone={on ? tone : 'neutral'} />;
 }
 
 /**
@@ -148,7 +165,7 @@ function Loaded({
     problem: string | null;
     save: (next: Preferences, toast?: boolean) => void;
 }) {
-    const t = useT();
+    const { t, locale } = useI18n();
     const haptics = useHaptics();
     const { colors } = useTheme();
     const [event, setEvent] = useState<string | null>(null);
@@ -199,7 +216,7 @@ function Loaded({
                         !valid
                             ? t('notifications.quietInvalid')
                             : t('notifications.quietHoursHint', {
-                                  timezone: p.timezone,
+                                  timezone: zoneCity(p.timezone, locale),
                               })
                     }
                 >
@@ -305,8 +322,16 @@ function Loaded({
                             <FormItem
                                 key={e.kind}
                                 testID={`prefs-event-${e.kind}`}
+                                strong
                                 title={kindLabel(t, e.kind)}
                                 subtitle={onChannels(e)}
+                                leading={
+                                    <EventIcon
+                                        kind={e.kind}
+                                        category={e.category}
+                                        on={CHANNELS.some((c) => e[c])}
+                                    />
+                                }
                                 chevron
                                 onPress={() => setEvent(e.kind)}
                             />
@@ -318,6 +343,12 @@ function Loaded({
                 visible={Boolean(open)}
                 onClose={() => setEvent(null)}
                 title={open ? kindLabel(t, open.kind) : undefined}
+                subtitle={t('notifications.channelsTitle')}
+                icon={
+                    open
+                        ? notificationLook(open.kind, open.category).icon
+                        : undefined
+                }
                 testID="prefs-event-sheet"
                 error={problem}
             >
@@ -336,6 +367,7 @@ function Loaded({
                                               ? t('notifications.locked')
                                               : undefined
                                       }
+                                      choice="checkbox"
                                       checked={open[c]}
                                       disabled={locked}
                                       trailing={

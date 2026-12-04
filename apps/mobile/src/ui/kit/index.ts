@@ -7,6 +7,7 @@
 export { NativeHost } from './host';
 export {
     Form,
+    FormChoice,
     FormError,
     FormItem,
     FormNotice,

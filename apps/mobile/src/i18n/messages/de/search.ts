@@ -5,9 +5,6 @@ const search: Messages['search'] = {
     label: 'Workspace durchsuchen',
     placeholder: 'Personen, Unterhaltungen, Nachrichten…',
     clear: 'Suche leeren',
-    hintTitle: 'Alles finden',
-    hintBody:
-        'Durchsuchen Sie Kontakte, Unterhaltungen, Nachrichten, Vorlagen, Angebote und mehr.',
     minChars: 'Geben Sie mindestens {count} Zeichen ein.',
     searching: 'Suche läuft…',
     recent: 'Letzte Suchen',
@@ -41,5 +38,7 @@ const search: Messages['search'] = {
         users: 'Team',
         library: 'Medienbibliothek',
     },
+    latest: 'Letzte Unterhaltungen',
+    browse: 'Gehe zu',
 };
 export default search;

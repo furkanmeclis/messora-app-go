@@ -8,7 +8,9 @@ export { useTimeZone } from './use-time-zone';
 export {
     addDays,
     formatIn,
+    deviceTimeZone,
     fromWall,
+    offsetLabel,
     safeTimeZone,
     toWall,
     zoneLabel,

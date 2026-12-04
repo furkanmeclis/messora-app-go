@@ -85,7 +85,7 @@ export function BoxRow({
     } as const;
     if (!onPress)
         return (
-            <View testID={testID} accessible style={style}>
+            <View testID={testID} accessible={!trailing} style={style}>
                 {content}
             </View>
         );

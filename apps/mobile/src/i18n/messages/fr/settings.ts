@@ -1,16 +1,13 @@
 import type { Messages } from '../en';
 const settings: Messages['settings'] = {
     title: 'Paramètres',
-    appearance: 'Apparence',
     theme: 'Thème',
-    themeSystem: 'Système',
+    themeSystem: 'Comme le téléphone',
     themeLight: 'Clair',
     themeDark: 'Sombre',
     language: 'Langue',
     languageSystem: 'Langue de l’appareil',
     haptics: 'Retour haptique',
-    hapticsHint:
-        'De courtes vibrations quand vous touchez l’écran et quand une action réussit.',
     about: 'À propos',
     version: 'Version {version}',
     runtime: 'Runtime {runtime}',
@@ -25,11 +22,9 @@ const settings: Messages['settings'] = {
     emailHint: 'Modifiez votre adresse e-mail dans le panneau web.',
     role: 'Rôle',
     timezone: 'Fuseau horaire',
-    timezoneInvalid:
-        'Ce fuseau horaire est inconnu. Exemple : Europe/Istanbul.',
     timezoneHint:
-        'Pour les heures des notifications et des heures calmes, ex. Europe/Istanbul.',
-    timezoneDevice: 'Utiliser celui de l’appareil : {timezone}',
+        'Les heures prévues, les notifications et les heures calmes suivent cette horloge.',
+    timezoneDevice: 'Utiliser celui du téléphone : {timezone}',
     accountLanguage: 'Langue des e-mails et notifications',
     profileSaved: 'Profil enregistré',
     appLock: 'Verrouillage de l’app',
@@ -38,7 +33,6 @@ const settings: Messages['settings'] = {
         'Demande {method} à l’ouverture de Messora et après une minute en arrière-plan.',
     appLockUnavailable:
         'Configurez une empreinte digitale, Face ID ou un verrouillage d’écran sur cet appareil pour utiliser le verrouillage de l’app.',
-    appLockEnable: 'Activer le verrouillage de l’app',
     security: 'Sécurité',
     securityHint: 'Authentification à deux facteurs, appareils et sessions',
     twoFactor: 'Authentification à deux facteurs',
@@ -108,5 +102,28 @@ const settings: Messages['settings'] = {
         'Les mises à jour sont désactivées dans les builds de développement.',
     updateFailed: 'Impossible de rechercher des mises à jour.',
     licenses: 'Conçu par Messora',
+    app: 'Application',
+    aboutApp: 'Version et mises à jour',
+    privacy: 'Politique de confidentialité',
+    accountLanguageHint:
+        'Les e-mails et notifications vous parviennent dans cette langue. L’application a son propre réglage.',
+    zoneSearch: 'Ville ou pays',
+    zoneSearchExample: 'Paris, Turquie, GMT+3',
+    zoneNone:
+        'Aucun fuseau horaire ne correspond. Essayez la grande ville la plus proche.',
+    zoneSuggested: 'Suggestions',
+    zoneRegions: 'Tous les fuseaux horaires',
+    zoneCurrent: 'Choisi actuellement',
+    zoneDevice: 'Ce téléphone',
+    zones: {
+        Africa: 'Afrique',
+        America: 'Amérique',
+        Asia: 'Asie',
+        Atlantic: 'Atlantique',
+        Australia: 'Australie',
+        Europe: 'Europe',
+        Indian: 'Océan Indien',
+        Pacific: 'Pacifique',
+    },
 };
 export default settings;

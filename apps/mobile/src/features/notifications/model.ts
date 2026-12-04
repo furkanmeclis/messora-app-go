@@ -63,6 +63,24 @@ export function isBillingEvent(e: { kind: string; category: string }) {
     );
 }
 
+/**
+ * A notification's text for a list: an address becomes its host and the
+ * last part of its path, because a long one hides the sentence around it.
+ */
+export function shortLinks(text: string): string {
+    return text.replace(/https?:\/\/[^\s<>"]+/g, (url) => {
+        const end = /[.,;:!?)]+$/.exec(url)?.[0] ?? '';
+        const m = /^https?:\/\/(?:www\.)?([^/?#]+)([^?#]*)/.exec(
+            url.slice(0, url.length - end.length),
+        );
+        if (!m) return url;
+        const host = m[1]!;
+        const path = m[2]!.replace(/\/$/, '');
+        const full = host + path;
+        return (full.length <= 32 ? full : `${host}/…`) + end;
+    });
+}
+
 const CATEGORY_ORDER = [
     'inbox',
     'campaigns',

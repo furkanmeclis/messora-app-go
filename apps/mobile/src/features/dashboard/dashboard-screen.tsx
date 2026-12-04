@@ -6,7 +6,6 @@ import {
     FileText,
     Inbox,
     Info,
-    Lock,
     Megaphone,
     Phone,
     ServerCrash,
@@ -27,6 +26,8 @@ import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import { en } from '@/i18n/messages/en';
 import type { MessageKey } from '@/i18n/translate';
+import { ModuleTiles } from '@/navigation/module-tiles';
+import type { ModuleKey } from '@/navigation/modules';
 import { useModules } from '@/navigation/use-modules';
 import { useRealtimeState } from '@/realtime/realtime';
 import { LineChart, StackedBar } from '@/ui/charts';
@@ -930,86 +931,20 @@ function News({ items }: { items: NewsItem[] }) {
     );
 }
 
-const SHORTCUTS = [
+const SHORTCUTS: ModuleKey[] = [
     'campaigns',
     'templates',
     'automations',
     'assistant',
     'library',
     'channels',
-] as const;
+];
 
 function Shortcuts() {
     const { t } = useI18n();
-    const router = useRouter();
-    const { colors, spacing } = useTheme();
-    const mods = useModules().filter((m) =>
-        (SHORTCUTS as readonly string[]).includes(m.key),
-    );
-    if (mods.length === 0) return null;
     return (
         <GroupBox testID="dashboard-shortcuts" title={t('dashboard.shortcuts')}>
-            <View
-                style={{
-                    flexDirection: 'row',
-                    flexWrap: 'wrap',
-                    gap: spacing.sm,
-                }}
-            >
-                {mods.map((m) => {
-                    const Icon = m.locked ? Lock : m.icon;
-                    return (
-                        <Pressable
-                            key={m.key}
-                            testID={`shortcut-${m.key}`}
-                            role="button"
-                            accessibilityLabel={
-                                m.locked
-                                    ? `${t(m.title)}, ${t('gates.locked')}`
-                                    : t(m.title)
-                            }
-                            onPress={() =>
-                                router.navigate(`/${m.key}` as never)
-                            }
-                            style={({ pressed }) => ({
-                                flexGrow: 1,
-                                flexBasis: 96,
-                                minHeight: 64,
-                                padding: spacing.md,
-                                gap: spacing.xs,
-                                borderRadius: 12,
-                                backgroundColor: colors.primarySoft,
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                opacity: pressed ? 0.8 : 1,
-                            })}
-                        >
-                            <Icon
-                                color={
-                                    m.locked
-                                        ? colors.textMuted
-                                        : colors.onPrimarySoft
-                                }
-                                size={20}
-                            />
-                            <Text
-                                numberOfLines={2}
-                                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                style={[
-                                    systemType.footnote,
-                                    {
-                                        color: colors.onPrimarySoft,
-                                        fontWeight: '600',
-                                        textAlign: 'center',
-                                    },
-                                ]}
-                            >
-                                {t(m.title)}
-                            </Text>
-                        </Pressable>
-                    );
-                })}
-            </View>
+            <ModuleTiles keys={SHORTCUTS} />
         </GroupBox>
     );
 }

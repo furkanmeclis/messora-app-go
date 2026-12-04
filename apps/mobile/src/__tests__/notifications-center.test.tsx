@@ -211,7 +211,7 @@ test('lists notifications by day with the unread count and coalesced ones', asyn
     expect(screen.getByText('Black Friday finished')).toBeTruthy();
     // Day headers stick to the top (FlashList draws a copy).
     expect(screen.getAllByText('Today').length).toBeGreaterThan(0);
-    expect(screen.getByText('1 unread')).toBeTruthy();
+    expect(screen.getByTestId('notifications-read-all')).toBeTruthy();
     expect(screen.getAllByText('+2 more').length).toBeGreaterThan(0);
     const list = calls.find((c) => c.url.startsWith('/api/v1/notifications'));
     expect(list?.auth).toBe('Bearer msa_test');

@@ -5,12 +5,18 @@ import {
     AtSign,
     Bell,
     CheckCheck,
+    CircleCheck,
+    CircleX,
     ExternalLink,
+    FileDown,
+    Hand,
     Inbox,
     LifeBuoy,
     Megaphone,
+    MessageCircle,
     Settings2,
     ShieldAlert,
+    UserCheck,
     Users,
     Workflow,
     type LucideIcon,
@@ -31,9 +37,11 @@ import {
     MAX_FONT_SCALE,
     NativeList,
     Segmented,
+    SheetIcon,
     SwipeCell,
     systemType,
     useToast,
+    type IconTone,
     type MenuItem,
     type SwipeAction,
     tabTitleOptions,
@@ -44,21 +52,43 @@ import {
     groupByDay,
     isBillingLink,
     mergePages,
+    shortLinks,
     type DayGroup,
     type NotificationItem,
 } from './model';
 import { PushPermissionBanner } from './push-banner';
 
-const ICONS: Record<string, LucideIcon> = {
-    inbox: Inbox,
-    campaigns: Megaphone,
-    automations: Workflow,
-    contacts: Users,
-    support: LifeBuoy,
-    security: ShieldAlert,
+type Look = { icon: LucideIcon; tone: IconTone };
+
+/** Each kind of notification looks like what happened. */
+const KINDS: Record<string, Look> = {
+    'conversation.assigned': { icon: UserCheck, tone: 'primary' },
+    'conversation.message': { icon: MessageCircle, tone: 'primary' },
+    'conversation.handoff': { icon: Hand, tone: 'warning' },
+    'note.mention': { icon: AtSign, tone: 'primary' },
+    'campaign.finished': { icon: CircleCheck, tone: 'success' },
+    'campaign.failed': { icon: CircleX, tone: 'danger' },
+    'import.finished': { icon: FileDown, tone: 'success' },
+    'automation.failed': { icon: Workflow, tone: 'danger' },
+    'support.reply': { icon: LifeBuoy, tone: 'primary' },
+    'security.new_login': { icon: ShieldAlert, tone: 'warning' },
 };
 
-const ICON_SIZE = 40;
+/** A kind this version does not know, by its area. */
+const CATEGORIES: Record<string, Look> = {
+    inbox: { icon: Inbox, tone: 'primary' },
+    campaigns: { icon: Megaphone, tone: 'primary' },
+    automations: { icon: Workflow, tone: 'primary' },
+    contacts: { icon: Users, tone: 'primary' },
+    support: { icon: LifeBuoy, tone: 'primary' },
+    security: { icon: ShieldAlert, tone: 'warning' },
+};
+
+export function notificationLook(kind: string, category: string): Look {
+    return (
+        KINDS[kind] ?? CATEGORIES[category] ?? { icon: Bell, tone: 'primary' }
+    );
+}
 
 /** "14:32" today, "28 Nov 14:32" before. */
 export function formatWhen(iso: string, intl: string, now = new Date()) {
@@ -165,17 +195,6 @@ export function NotificationCenter() {
                         },
                     ]}
                 />
-                {unread > 0 ? (
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.footnote,
-                            { color: colors.textMuted },
-                        ]}
-                    >
-                        {t('notifications.unreadCount', { count: unread })}
-                    </Text>
-                ) : null}
             </View>
         </View>
     );
@@ -291,18 +310,18 @@ const NotificationRow = memo(function NotificationRow({
         item.count > 1
             ? t('notifications.coalesced', { count: item.count - 1 })
             : null;
+    const look = notificationLook(item.kind, item.category);
+    const text = item.body ? shortLinks(item.body) : '';
     const label = [
         item.read ? null : t('notifications.unread'),
         item.title,
-        item.body,
+        text,
         coalesced,
         when,
         web ? t('notifications.opensInWeb') : null,
     ]
         .filter(Boolean)
         .join(', ');
-    const Icon =
-        item.kind === 'note.mention' ? AtSign : (ICONS[item.category] ?? Bell);
     const leading: SwipeAction[] = item.read
         ? []
         : [
@@ -325,13 +344,13 @@ const NotificationRow = memo(function NotificationRow({
     ];
     const subtitle = (
         <View style={{ gap: 2 }}>
-            {item.body ? (
+            {text ? (
                 <Text
                     numberOfLines={3}
                     maxFontSizeMultiplier={MAX_FONT_SCALE}
                     style={[systemType.subhead, { color: colors.textMuted }]}
                 >
-                    {item.body}
+                    {text}
                 </Text>
             ) : null}
             {coalesced || web ? (
@@ -354,7 +373,18 @@ const NotificationRow = memo(function NotificationRow({
                         </Text>
                     ) : null}
                     {web ? (
-                        <ExternalLink color={colors.textMuted} size={12} />
+                        <>
+                            <ExternalLink color={colors.textMuted} size={12} />
+                            <Text
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    { color: colors.textMuted },
+                                ]}
+                            >
+                                {t('notifications.opensInWeb')}
+                            </Text>
+                        </>
                     ) : null}
                 </View>
             ) : null}
@@ -373,29 +403,12 @@ const NotificationRow = memo(function NotificationRow({
                     <Cell
                         testID={`notification-${item.id}`}
                         leading={
-                            <View
-                                style={{
-                                    width: ICON_SIZE,
-                                    height: ICON_SIZE,
-                                    borderRadius: ICON_SIZE / 2,
-                                    backgroundColor: item.read
-                                        ? colors.surfaceSunken
-                                        : colors.primarySoft,
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                }}
-                            >
-                                <Icon
-                                    color={
-                                        item.read
-                                            ? colors.textMuted
-                                            : colors.onPrimarySoft
-                                    }
-                                    size={18}
-                                />
-                            </View>
+                            <SheetIcon
+                                icon={look.icon}
+                                tone={item.read ? 'neutral' : look.tone}
+                            />
                         }
-                        title={item.title}
+                        title={shortLinks(item.title)}
                         strong={!item.read}
                         meta={when}
                         metaAccent={!item.read}

@@ -33,9 +33,12 @@ import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n, useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
+import { ModuleTiles } from '@/navigation/module-tiles';
+import type { ModuleKey } from '@/navigation/modules';
 import { OfflineBanner, useOnline } from '@/ui/error-boundary';
 import {
     Avatar,
+    BoxRow,
     CellSeparator,
     ChipBar,
     ContextMenu,
@@ -67,7 +70,13 @@ import {
     type SearchType,
     type Target,
 } from './search-logic';
-import { useDebounced, useRecentSearches, useSearch } from './use-search';
+import {
+    useDebounced,
+    useLatestChats,
+    useRecentSearches,
+    useSearch,
+    type LatestChat,
+} from './use-search';
 
 const ICONS: Record<SearchType, LucideIcon> = {
     contacts: Contact,
@@ -333,9 +342,12 @@ function QuickActions({
 function SectionTitle({
     title,
     right,
+    first,
 }: {
     title: string;
     right?: React.ReactNode;
+    /** The first row of the page starts right under the search field. */
+    first?: boolean;
 }) {
     const { colors, spacing } = useTheme();
     const { locale } = useI18n();
@@ -345,7 +357,7 @@ function SectionTitle({
                 flexDirection: 'row',
                 alignItems: 'center',
                 paddingHorizontal: spacing.lg,
-                paddingTop: spacing.lg,
+                paddingTop: first ? spacing.sm : spacing.lg,
                 paddingBottom: spacing.xs,
                 backgroundColor: colors.background,
             }}
@@ -436,12 +448,28 @@ type Row =
     | { type: 'recent'; key: string; q: string }
     | { type: 'count'; key: string; count: number }
     | { type: 'quick'; key: string; actions: QuickAction[] }
-    | { type: 'hit'; key: string; hit: SearchHit; last: boolean };
+    | { type: 'hit'; key: string; hit: SearchHit; last: boolean }
+    | { type: 'chat'; key: string; chat: LatestChat; last: boolean }
+    | { type: 'tiles'; key: string };
+
+/** Where the search page leads without typing anything. */
+const TILES: ModuleKey[] = [
+    'campaigns',
+    'templates',
+    'automations',
+    'offers',
+    'library',
+    'agents',
+    'analytics',
+    'team',
+    'support',
+];
 
 /**
  * Global search: the native header search bar on the search tab, results
- * grouped by kind with the matches highlighted, quick actions, and recent
- * searches kept on this device per workspace.
+ * grouped by kind with the matches highlighted, and quick actions. Before
+ * anything is typed it offers the recent searches (kept on this device per
+ * workspace), the latest conversations and the other parts of the app.
  */
 export function SearchScreen() {
     const t = useT();
@@ -457,6 +485,7 @@ export function SearchScreen() {
     const active = isSearchable(query);
     const search = useSearch(query);
     const recent = useRecentSearches(ws.id);
+    const chats = useLatestChats();
     const data = active ? search.data : undefined;
     const groups = useMemo(
         () => (data ? orderGroups(data.groups) : []),
@@ -476,15 +505,37 @@ export function SearchScreen() {
     const rows = useMemo<Row[]>(() => {
         const out: Row[] = [];
         if (!normalizeQuery(text)) {
-            if (recent.recent.length === 0) return out;
+            if (recent.recent.length) {
+                out.push({
+                    type: 'title',
+                    key: 'recent',
+                    title: t('search.recent'),
+                    clear: true,
+                });
+                for (const q of recent.recent.slice(0, 5))
+                    out.push({ type: 'recent', key: `r:${q}`, q });
+            }
+            if (chats.length) {
+                out.push({
+                    type: 'title',
+                    key: 'chats',
+                    title: t('search.latest'),
+                });
+                chats.forEach((c, i) =>
+                    out.push({
+                        type: 'chat',
+                        key: `c:${c.id}`,
+                        chat: c,
+                        last: i === chats.length - 1,
+                    }),
+                );
+            }
             out.push({
                 type: 'title',
-                key: 'recent',
-                title: t('search.recent'),
-                clear: true,
+                key: 'browse',
+                title: t('search.browse'),
             });
-            for (const q of recent.recent)
-                out.push({ type: 'recent', key: `r:${q}`, q });
+            out.push({ type: 'tiles', key: 'tiles' });
             return out;
         }
         if (!data) return out;
@@ -516,19 +567,11 @@ export function SearchScreen() {
             );
         }
         return out;
-    }, [text, recent.recent, data, groups, t]);
+    }, [text, recent.recent, chats, data, groups, t]);
 
     let state: React.ReactNode = null;
     if (!normalizeQuery(text)) {
-        if (recent.recent.length === 0)
-            state = (
-                <StateView
-                    kind="empty"
-                    icon={SearchIcon}
-                    title={t('search.hintTitle')}
-                    body={t('search.hintBody')}
-                />
-            );
+        // The start page above is never empty.
     } else if (!isSearchable(text)) {
         state = (
             <StateView
@@ -605,12 +648,13 @@ export function SearchScreen() {
                         <View style={{ minHeight: 360 }}>{state}</View>
                     ) : null
                 }
-                renderItem={({ item: r }) => {
+                renderItem={({ item: r, index }) => {
                     let body: React.ReactNode;
                     if (r.type === 'title')
                         body = (
                             <SectionTitle
                                 title={r.title}
+                                first={index === 0}
                                 right={
                                     r.clear ? (
                                         <Pressable
@@ -645,6 +689,45 @@ export function SearchScreen() {
                                 onPick={() => pick(r.q)}
                                 onRemove={() => recent.forget(r.q)}
                             />
+                        );
+                    else if (r.type === 'chat')
+                        body = (
+                            <>
+                                <BoxRow
+                                    testID={`search-chat-${r.chat.id}`}
+                                    title={r.chat.name}
+                                    titleLines={1}
+                                    note={r.chat.text || undefined}
+                                    noteLines={1}
+                                    leading={
+                                        <Avatar
+                                            name={r.chat.name || '?'}
+                                            size={LEAD}
+                                        />
+                                    }
+                                    onPress={() =>
+                                        router.push(
+                                            `/inbox/${r.chat.id}` as never,
+                                        )
+                                    }
+                                />
+                                {r.last ? null : (
+                                    <CellSeparator
+                                        inset={spacing.lg + LEAD + 12}
+                                    />
+                                )}
+                            </>
+                        );
+                    else if (r.type === 'tiles')
+                        body = (
+                            <View
+                                style={{
+                                    paddingHorizontal: spacing.lg,
+                                    paddingTop: spacing.xs,
+                                }}
+                            >
+                                <ModuleTiles keys={TILES} />
+                            </View>
                         );
                     else if (r.type === 'count')
                         body = (

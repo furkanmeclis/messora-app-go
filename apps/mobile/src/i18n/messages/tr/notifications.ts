@@ -9,7 +9,6 @@ const notifications: Messages['notifications'] = {
     markAllRead: 'Tümünü okundu say',
     markRead: 'Okundu say',
     markedAllRead: 'Tüm bildirimler okundu',
-    unreadCount: '{count} okunmamış|{count} okunmamış',
     unread: 'Okunmamış',
     coalesced: '+{count} tane daha|+{count} tane daha',
     emptyTitle: 'Hepsini gördünüz',
@@ -80,5 +79,6 @@ const notifications: Messages['notifications'] = {
         support_reply: 'Destek talebime yanıt geldiğinde',
         security_new_login: 'Yeni bir cihazdan giriş yapıldığında',
     },
+    channelsTitle: 'Bu bildirim size nereden ulaşsın',
 };
 export default notifications;
