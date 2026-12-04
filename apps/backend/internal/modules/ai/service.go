@@ -282,6 +282,9 @@ func (s *Service) DeleteProvider(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	return s.tx(ctx, func(q *db.Queries) error {
+		if err := q.ClearAIProfileModels(ctx, &id); err != nil {
+			return err
+		}
 		if _, err := q.DeleteAIProvider(ctx, id); err != nil {
 			return err
 		}
@@ -409,30 +412,23 @@ type ModelView struct {
 	KeySource string
 }
 
-// ListModels returns the catalogue with today's prices: the models of the
-// company's own keys (only when its plan includes byo_ai_keys) and those of
-// Messora's keys.
+// ListModels returns the company's catalogue with today's prices: the models
+// of its own keys (none when its plan does not include byo_ai_keys).
+// Messora's models are never listed.
 func (s *Service) ListModels(ctx context.Context) ([]ModelView, error) {
-	var out []ModelView
-	if s.OwnKeysAllowed(ctx) {
-		rows, err := s.q.ListAIModels(ctx)
-		if err != nil {
-			return nil, err
-		}
-		for _, m := range rows {
-			var caps Capabilities
-			_ = json.Unmarshal(m.Capabilities, &caps)
-			out = append(out, ModelView{Model: m, Capabilities: caps, KeySource: KeySourceTenant})
-		}
-		if err := s.attachPrices(ctx, out); err != nil {
-			return nil, err
-		}
+	if !s.OwnKeysAllowed(ctx) {
+		return nil, nil
 	}
-	platform, err := s.PlatformModels(ctx)
+	rows, err := s.q.ListAIModels(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return append(out, platform...), nil
+	out := make([]ModelView, len(rows))
+	for i, m := range rows {
+		out[i] = ModelView{Model: m, KeySource: KeySourceTenant}
+		_ = json.Unmarshal(m.Capabilities, &out[i].Capabilities)
+	}
+	return out, s.attachPrices(ctx, out)
 }
 
 // ------------------------------------------------------------------ prices
@@ -479,6 +475,23 @@ func upsertParams(in PriceInput) db.UpsertAIPriceParams {
 		CachedInput: in.CachedInput, CacheWrite5m: in.CacheWrite5m, CacheWrite1h: in.CacheWrite1h, Output: in.Output,
 		Rules: rulesJSON(in.Rules), EffectiveFrom: date(in.EffectiveFrom), EffectiveTo: dateP(in.EffectiveTo),
 		Source: in.Source, SourceUrl: in.SourceURL, Notes: in.Notes}
+}
+
+// ListOwnPrices returns the price rows a company sees: those of the kinds it
+// has own connections of (none when its plan does not include byo_ai_keys).
+// The rest of the table would tell which models Messora AI may use.
+func (s *Service) ListOwnPrices(ctx context.Context) ([]db.GetAIPriceRow, error) {
+	if !s.OwnKeysAllowed(ctx) {
+		return nil, nil
+	}
+	own, err := s.q.ListAIProviders(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.ListPrices(ctx)
+	return slices.DeleteFunc(rows, func(r db.GetAIPriceRow) bool {
+		return !slices.ContainsFunc(own, func(p db.AiProvider) bool { return p.Kind == r.ProviderKind })
+	}), err
 }
 
 // CreatePrice adds a price row entered by an admin; it counts as confirmed
@@ -654,9 +667,12 @@ func EnsureSeed(ctx context.Context, owner *pgxpool.Pool) error {
 
 // Call is one AI request with what it is for. Zero ids are unset.
 type Call struct {
-	Purpose         string
-	ProviderID      *uuid.UUID // nil = the profile's, else the company default
-	Model           string     // "" = the profile's, else the company default
+	Purpose string
+	// ProviderID is one of the company's own connections (nil = the
+	// profile's, else the company default) and Model one of its models.
+	// Both are ignored when the call goes to the platform's key.
+	ProviderID      *uuid.UUID
+	Model           string
 	ProfileID       *uuid.UUID
 	ConversationID  *uuid.UUID
 	ContactID       *uuid.UUID
@@ -679,6 +695,7 @@ type Result struct {
 	CampaignID *uuid.UUID
 	// KeySource is whose key paid ("tenant", "platform"; "" when no key
 	// was reached); Credits the millicredits charged (platform keys).
+	// PlatformProviderID is only set until the call is recorded.
 	KeySource          string
 	PlatformProviderID *uuid.UUID
 	Credits            int64
@@ -688,7 +705,9 @@ var purposes = []string{PurposeReply, PurposeSuggest, PurposeClassify, PurposeEx
 
 // Generate runs a request through the configured provider and records
 // exactly one ai_usage row, whether it succeeds or not. While AI is off it
-// returns ErrAIDisabled (and records the refused call).
+// returns ErrAIDisabled (and records the refused call). Results and errors
+// of calls with the platform's keys name neither provider nor model
+// (SystemName); the usage row does.
 func (s *Service) Generate(ctx context.Context, c Call) (Result, error) {
 	if !slices.Contains(purposes, c.Purpose) {
 		return Result{}, fmt.Errorf("ai: unknown purpose %q", c.Purpose)
@@ -723,6 +742,13 @@ func (s *Service) Generate(ctx context.Context, c Call) (Result, error) {
 		res.Latency = s.opts.Now().Sub(start)
 	}
 	s.record(ctx, c, model, start, &res, err)
+	if res.KeySource == KeySourcePlatform {
+		if err != nil {
+			s.logSystemError(ctx, c, res, err)
+			err = hideSystemError(err)
+		}
+		res.hideSystem()
+	}
 	return res, err
 }
 

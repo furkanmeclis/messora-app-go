@@ -207,18 +207,12 @@ const plans: Messages['plans'] = {
         saved: 'Configuración de correo electrónico guardada.',
     },
     ai: {
-        platformTitle: 'Claves de IA de Messora',
-        platformHint:
-            'Las claves de Messora funcionan sin configuración; su uso se paga con créditos de IA.',
-        platformEmpty: 'Messora todavía no tiene claves de IA.',
-        ownLocked:
-            'Las claves de IA propias forman parte del plan Enterprise. En su lugar se usan las claves de Messora y los créditos de IA de su plan.',
         storedUnused:
             'Este espacio de trabajo todavía tiene guardadas sus propias claves. Se conservan, pero no se usan en este plan; puede eliminarlas.',
-        enterpriseFallback:
-            'Para un proveedor sin clave propia, se usa la clave de Messora y se contabilizan créditos de IA.',
-        sourcePlatform: 'Messora · créditos',
-        sourceOwn: 'Clave propia',
+        ownLocked:
+            'Las claves de IA propias forman parte del plan Enterprise. Hasta entonces se usan Messora AI y los créditos de IA de su plan.',
+        ownFallback:
+            'Mientras no se haya elegido ninguna clave propia, o si la clave elegida está desactivada, se usa Messora AI y se contabilizan créditos de IA.',
     },
     metaRates: {
         publicJson:
@@ -331,7 +325,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Clave predeterminada',
             defaultModel: 'Modelo predeterminado',
             defaultHint:
-                'Se usa cuando un espacio de trabajo no ha elegido proveedor.',
+                'Messora AI: todo espacio de trabajo que no usa una clave de IA propia funciona con esta clave y este modelo. Sin ellos, su IA no funciona. Los espacios de trabajo nunca ven cuáles son.',
             none: 'Ninguno',
             settingsSaved: 'Configuración de IA guardada.',
             example:

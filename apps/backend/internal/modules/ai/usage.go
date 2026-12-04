@@ -99,7 +99,14 @@ func (s *Service) usageLabels(ctx context.Context, groupBy string, rows []db.AIU
 		labels[r.Key] = r.Key
 	}
 	switch groupBy {
+	case "model":
+		if _, ok := labels[SystemKey]; ok {
+			labels[SystemKey] = SystemName
+		}
 	case "provider":
+		if _, ok := labels[SystemKey]; ok {
+			labels[SystemKey] = SystemName
+		}
 		ps, err := s.q.ListAIProviders(ctx)
 		if err != nil {
 			return nil, err

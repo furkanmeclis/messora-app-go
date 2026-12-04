@@ -131,12 +131,19 @@ func (h *Handler) ListConversationActivity(w http.ResponseWriter, r *http.Reques
 		h.fail(w, r, err)
 		return
 	}
+	items := make([]map[string]any, len(rows))
+	for i, a := range rows {
+		items[i] = map[string]any{}
+		_ = json.Unmarshal(a.Data, &items[i])
+	}
+	if err := h.svc.hideRunErrors(r.Context(), items); err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	out := make([]api.ConversationActivity, len(rows))
 	for i, a := range rows {
-		data := map[string]any{}
-		_ = json.Unmarshal(a.Data, &data)
 		out[i] = api.ConversationActivity{Id: a.ID, Kind: api.ConversationActivityKind(a.Kind), ActorType: api.ConversationActivityActorType(a.ActorType),
-			ActorName: a.ActorName, Data: data, CreatedAt: a.CreatedAt}
+			ActorName: a.ActorName, Data: items[i], CreatedAt: a.CreatedAt}
 	}
 	next := ""
 	if more && len(rows) > 0 {

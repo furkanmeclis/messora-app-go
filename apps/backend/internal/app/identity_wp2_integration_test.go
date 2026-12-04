@@ -761,6 +761,7 @@ func TestSupportAccessIsAuditedAndReadOnly(t *testing.T) {
 
 func TestRateCardAndAIPricesAreManagedByThePlatform(t *testing.T) {
 	h := newHarness(t)
+	h.useAIEmulator()
 	owner, _ := h.setupOwner()
 	admin := h.platformAdmin("ops@messora.test")
 
@@ -789,6 +790,8 @@ func TestRateCardAndAIPricesAreManagedByThePlatform(t *testing.T) {
 	if len(r.list()) != 1 {
 		t.Fatalf("tenant rate card: %s", r.raw)
 	}
+	// AI prices: those of the kinds of the workspace's own connections.
+	h.aiProvider(owner, "openai", "Own", aiKey)
 	r = h.do(call{method: "GET", path: "/api/v1/ai/prices", token: owner})
 	h.expect(r, 200, "")
 	found := false

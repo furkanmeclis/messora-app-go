@@ -37,8 +37,9 @@ type Settings struct {
 	// Enabled is the master switch: while off every AI call fails with
 	// ErrAIDisabled and no AI work runs.
 	Enabled bool `json:"enabled"`
-	// DefaultProviderID and DefaultModel are used when a profile or call
-	// names none.
+	// DefaultProviderID is one of the company's own connections and
+	// DefaultModel one of its models, used when a profile or call names
+	// none. Both unset = Messora AI (the platform's default).
 	DefaultProviderID *uuid.UUID `json:"default_provider_id"`
 	DefaultModel      string     `json:"default_model"`
 	// Disclosure is how the AI introduces itself as an AI.
@@ -88,7 +89,7 @@ func (s Settings) ContextSize() int {
 	return min(s.ContextMessages, MaxContextMessages)
 }
 
-// DefaultSettings returns the initial settings: AI off until an admin connects a provider and turns it on.
+// DefaultSettings returns the initial settings: AI off until an admin turns it on.
 func DefaultSettings() Settings {
 	return Settings{
 		Disclosure: Texts{
@@ -102,8 +103,25 @@ func DefaultSettings() Settings {
 	}
 }
 
-// Settings returns the stored settings (defaults when none).
+// Settings returns the stored settings (defaults when none). A default that
+// is not one of the company's own connections (a key of the platform, chosen
+// before only own connections could be) reads as none.
 func (s *Service) Settings(ctx context.Context) (Settings, error) {
+	st, err := s.storedSettings(ctx)
+	if err != nil {
+		return st, err
+	}
+	own, err := s.ownConnection(ctx, s.q, st.DefaultProviderID)
+	if err != nil {
+		return st, err
+	}
+	if own == nil {
+		st.DefaultProviderID, st.DefaultModel = nil, ""
+	}
+	return st, nil
+}
+
+func (s *Service) storedSettings(ctx context.Context) (Settings, error) {
 	st := DefaultSettings()
 	raw, err := s.q.GetSetting(ctx, settingsKey)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -120,7 +138,7 @@ func (s *Service) Settings(ctx context.Context) (Settings, error) {
 
 // Enabled reports whether AI is switched on for the company.
 func (s *Service) Enabled(ctx context.Context) bool {
-	st, err := s.Settings(ctx)
+	st, err := s.storedSettings(ctx)
 	return err == nil && st.Enabled
 }
 
@@ -155,21 +173,26 @@ func (s *Service) SaveSettings(ctx context.Context, in Settings, actor *uuid.UUI
 	if len(in.DefaultModel) > 200 {
 		return Settings{}, &FieldError{"default_model", "Model id is too long."}
 	}
-	if in.DefaultProviderID != nil {
-		kind, err := s.providerKind(ctx, s.q, *in.DefaultProviderID)
-		if err != nil {
-			return Settings{}, err
-		}
-		if kind == "" {
-			return Settings{}, &FieldError{"default_provider_id", "Unknown provider."}
-		}
-		if kind == KindFake && !s.opts.AllowFake {
-			return Settings{}, &FieldError{"default_provider_id", "The fake provider is not available here."}
-		}
-		if in.DefaultModel == "" {
-			return Settings{}, &FieldError{"default_model", "Choose the default model of the provider."}
-		}
-	} else if in.DefaultModel != "" {
+	stored, err := s.storedSettings(ctx)
+	if err != nil {
+		return Settings{}, err
+	}
+	own, err := s.ownConnection(ctx, s.q, in.DefaultProviderID)
+	if err != nil {
+		return Settings{}, err
+	}
+	switch {
+	case own != nil && Kind(own.Kind) == KindFake && !s.opts.AllowFake:
+		return Settings{}, &FieldError{"default_provider_id", "The fake provider is not available here."}
+	case own != nil && in.DefaultModel == "":
+		return Settings{}, &FieldError{"default_model", "Choose the default model of the provider."}
+	case own == nil && uuidPtrEq(in.DefaultProviderID, stored.DefaultProviderID) && in.DefaultModel == stored.DefaultModel:
+		// Nothing chosen, or an old choice of a platform key sent back
+		// unchanged: Messora AI.
+		in.DefaultProviderID, in.DefaultModel = nil, ""
+	case own == nil && in.DefaultProviderID != nil:
+		return Settings{}, &FieldError{"default_provider_id", "Unknown provider."}
+	case own == nil && in.DefaultModel != "":
 		return Settings{}, &FieldError{"default_provider_id", "Choose the provider of the default model."}
 	}
 	old, err := s.Settings(ctx)
@@ -223,24 +246,4 @@ func uuidPtrEq(a, b *uuid.UUID) bool {
 		return a == b
 	}
 	return *a == *b
-}
-
-// providerKind returns the kind of a company connection or of one of
-// Messora's keys with id ("" when neither exists).
-func (s *Service) providerKind(ctx context.Context, q *db.Queries, id uuid.UUID) (Kind, error) {
-	p, err := q.GetAIProvider(ctx, id)
-	if err == nil {
-		return Kind(p.Kind), nil
-	}
-	if !errors.Is(err, pgx.ErrNoRows) {
-		return "", err
-	}
-	pp, err := q.GetPlatformAIProvider(ctx, id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	if err != nil {
-		return "", err
-	}
-	return Kind(pp.Kind), nil
 }
