@@ -14,6 +14,7 @@ import workspace from './workspace';
 import gates from './gates';
 import dashboard from './dashboard';
 import campaigns from './campaigns';
+import params from './params';
 import templates from './templates';
 import automations from './automations';
 import offers from './offers';
@@ -43,6 +44,7 @@ export const fr: Messages = {
     gates,
     dashboard,
     campaigns,
+    params,
     templates,
     automations,
     offers,

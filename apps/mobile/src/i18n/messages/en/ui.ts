@@ -33,5 +33,6 @@ const ui = {
         empty: 'Nothing written yet.',
         open: 'Open the editor',
     },
+    step: 'Step {index} of {count}',
 };
 export default ui;

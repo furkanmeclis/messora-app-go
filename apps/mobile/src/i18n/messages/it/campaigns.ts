@@ -84,7 +84,8 @@ const campaigns: Messages['campaigns'] = {
     },
     confirm: {
         startTitle: 'Avviare la campagna?',
-        startBody: 'I messaggi partono subito verso {count} destinatari.',
+        startBody:
+            '{count} destinatari ricevono subito il messaggio. Può mettere in pausa o annullare durante l’invio, ma i messaggi inviati non possono essere richiamati.',
         cancelTitle: 'Annullare la campagna?',
         cancelBody:
             'I destinatari non ancora raggiunti vengono esclusi. L’operazione è irreversibile.',
@@ -116,7 +117,6 @@ const campaigns: Messages['campaigns'] = {
     showAnalytics: 'Analisi',
     wizard: {
         title: 'Nuova campagna',
-        step: 'Passaggio {index} di {count}',
         next: 'Avanti',
         startShort: 'Avvia',
         scheduleShort: 'Programma',
@@ -126,7 +126,8 @@ const campaigns: Messages['campaigns'] = {
             basics: 'Informazioni di base',
             audience: 'Pubblico',
             template: 'Modello',
-            schedule: 'Verifica e invia',
+            variables: 'Variabili',
+            review: 'Verifica e invio',
         },
         name: 'Nome della campagna',
         namePlaceholder: 'Saldi invernali',
@@ -134,54 +135,96 @@ const campaigns: Messages['campaigns'] = {
         noNumbers:
             'Nessun numero di telefono collegato. Ne colleghi uno nel pannello web.',
         audienceKind: 'Chi la riceve',
-        pickTag: 'Tag',
-        pickGroup: 'Gruppo',
-        pickSegment: 'Segmento',
-        noOptions: 'Non c’è ancora nulla da scegliere qui.',
-        members: '{count} contatto|{count} contatti',
-        template: 'Modello approvato',
-        noTemplates: 'Questo numero non ha modelli approvati.',
-        values: 'Variabili',
-        valuesHint:
-            'I valori possono usare {{name}}, {{first_name}}, {{phone}}, {{email}}, {{var1}}–{{var5}} o {{attr:key}}.',
-        header: 'Testo dell’intestazione {name}',
-        body: 'Corpo {name}',
-        button: 'Link del pulsante “{text}”',
-        mediaHeader: 'File dell’intestazione',
-        mediaHeaderHint:
-            'Questo modello mostra un file in alto: lo scelga dalla libreria.',
-        pickMedia: 'Scegli dalla libreria',
         preview: 'Anteprima',
         when: 'Quando',
         inAnHour: 'Entro un’ora',
         tomorrowMorning: 'Domani alle 09:00',
-        preflight: 'Chi la riceve',
-        eligible: 'La riceveranno',
-        blocked: 'Bloccati',
-        warned: 'Consenso sconosciuto',
+        eligible: 'Lo riceveranno',
         estimate: 'Durata stimata',
         finishAt: 'Termina verso {when}',
         checking: 'Verifica del pubblico…',
         saveDraft: 'Salva come bozza',
-        schedule: 'Crea e programma',
-        created: 'Campagna creata',
+        schedule: 'Programma campagna',
         missing: {
             name: 'Dia un nome alla campagna.',
             number: 'Scelga il numero di invio.',
             audience: 'Scelga chi la riceve.',
             template: 'Scelga un modello.',
-            header: 'Scelga il file dell’intestazione.',
-            values: 'Compili tutte le variabili.',
+            values: 'Scelga un campo o scriva un testo.',
             schedule: 'Scelga un orario futuro.',
+            classes: 'Scelga almeno un motivo.',
+            notApproved:
+                'Meta non ha approvato questo modello. Ne scelga un altro.',
+            file: 'Scelga il file.',
+            location: 'Indichi latitudine e longitudine.',
+            expiration: 'L’offerta deve terminare dopo l’avvio della campagna.',
         },
         reason: {
             opted_out: 'Disiscritto',
-            meta_marketing_stopped: 'Messaggi di marketing interrotti',
-            undeliverable: 'Non recapitabile',
-            opt_out_requested: 'Ha chiesto la disiscrizione',
-            consent_unknown: 'Consenso sconosciuto',
-            replied_after_opt_out: 'Ha risposto dopo la disiscrizione',
+            meta_marketing_stopped: 'Marketing interrotto in WhatsApp',
+            undeliverable: 'Numero non recapitabile',
+            opt_out_requested: 'Ha chiesto di interrompere',
+            consent_unknown: 'Nessun consenso registrato',
+            replied_after_opt_out: 'Ha scritto di nuovo dopo la disiscrizione',
         },
+        kinds: {
+            segment: 'Un segmento',
+            group: 'Un gruppo',
+            tag: 'Un tag',
+            all: 'Tutti i contatti',
+            previous: 'Non raggiunti in precedenza',
+        },
+        stepHints: {
+            basics: 'Dia un nome alla campagna e scelga il numero da cui viene inviata.',
+            audience:
+                'Chi riceve la campagna. I contatti disiscritti vengono sempre saltati.',
+            template:
+                'Scelga cosa inviare. Meta deve prima approvare un modello.',
+            variables:
+                'Scelga cosa inserire in ogni variabile. L’anteprima mostra un contatto reale del Suo pubblico.',
+            review: 'Controlli tutto, poi salvi come bozza, avvii ora o programmi.',
+        },
+        kindHints: {
+            segment:
+                'Contatti che rispettano regole salvate, sempre aggiornati',
+            group: 'Un elenco di contatti creato da Lei',
+            tag: 'Tutti quelli con un determinato tag',
+            all: 'Tutti quelli che non si sono disiscritti',
+            previous:
+                'Riprovi con chi non è stato raggiunto da una campagna terminata',
+        },
+        none: {
+            segment: 'Ancora nessun segmento.',
+            group: 'Ancora nessun gruppo.',
+            tag: 'Ancora nessun tag.',
+        },
+        noMatch: 'Nessun risultato.',
+        showAll: 'Mostra tutti ({count})',
+        aboutContacts: 'Circa {count} contatti',
+        skipsNote:
+            'Duplicati e contatti senza consenso vengono saltati all’avvio.',
+        nameHint: 'Lo vede solo il Suo team.',
+        continueTo: 'Continua: {step}',
+        previewFor: 'Anteprima per {name}',
+        previewNext: 'Mostra un altro contatto',
+        previewLoading: 'Ricerca di un contatto del Suo pubblico…',
+        previewNobody:
+            'Nessun contatto di questo pubblico da mostrare: i campi restano vuoti.',
+        forecast: 'Prima dell’invio',
+        ofTotal: 'su {total} contatti del pubblico',
+        nobody: 'Nessuno in questo pubblico può riceverlo.',
+        blockedTitle: '{count} contatti vengono esclusi',
+        warnedTitle: '{count} di loro non hanno un consenso registrato',
+        sendNow: 'Invia ora',
+        sendNowHint: 'Inizia appena conferma',
+        sendLaterHint: 'Si avvia da sola all’ora scelta',
+        summary: 'Le Sue scelte',
+        cannotStart:
+            'Può salvare la bozza; la invierà qualcuno autorizzato ad avviare campagne.',
+        notSaved: 'La campagna non è stata salvata',
+        draftSaved: 'Bozza salvata',
+        scheduled: 'Campagna programmata',
+        startCampaign: 'Avvia campagna',
     },
     analytics: {
         title: 'Analisi',
@@ -237,6 +280,55 @@ const campaigns: Messages['campaigns'] = {
             err_131049: '131049 limite dell’ecosistema',
             err_131050: '131050 marketing interrotto',
         },
+    },
+    unreached: {
+        temporary: 'Errore temporaneo',
+        rejected_by_meta: 'Rifiutato da Meta',
+        ecosystem_limit: 'Limite di marketing per utente di Meta',
+        undeliverable: 'Numero non recapitabile',
+        permanent: 'Errore permanente',
+        never_sent: 'Mai inviato / annullato',
+        user_stopped_marketing: 'Marketing interrotto in WhatsApp',
+        blocked_by_consent: 'Bloccato dal consenso',
+    },
+    unreachedHint: {
+        temporary:
+            'Meta ha continuato a restituire errori temporanei; riprovare più tardi spesso funziona.',
+        rejected_by_meta:
+            'Meta ha rifiutato il messaggio (es. problema del modello o del numero in quel momento).',
+        ecosystem_limit:
+            'Meta ha trattenuto il messaggio di marketing per questo cliente (131049). Attenda almeno un giorno.',
+        undeliverable:
+            'Meta non è riuscita a recapitare al numero (131026). Di solito è inutile riprovare.',
+        permanent:
+            'Problema di account, payload o variabile mancante da parte nostra; lo risolva prima di riprovare.',
+        never_sent:
+            'La campagna è stata annullata o fermata prima che questi venissero inviati.',
+        user_stopped_marketing:
+            'Il cliente ha interrotto il Suo marketing in WhatsApp: non può essere raggiunto.',
+        blocked_by_consent:
+            'Le regole di consenso bloccano questi clienti: non possono essere raggiunti.',
+    },
+    previous: {
+        classes: 'Chi raggiungere di nuovo',
+        none: 'Ancora nessuna campagna terminata.',
+        hardBlocks:
+            'I contatti che hanno interrotto il Suo marketing in WhatsApp o non hanno dato il consenso non vengono mai inclusi.',
+    },
+    forecast: {
+        cost: 'Costo Meta stimato',
+        noCapacity: 'Nessuna capacità sul numero al momento.',
+        failed: 'Impossibile calcolare la previsione.',
+        loading: 'Calcolo della previsione…',
+        windows:
+            'Il limite di messaggi del portafoglio consente oggi altri {remaining} nuovi clienti: l’invio richiede {windows} finestre di 24 ore.',
+        rates: 'Prestazioni attese',
+        free: '{count} gratuiti',
+        notInRateCard: '{count} senza prezzo noto (non inclusi)',
+        costHint:
+            'Una stima in base ai Paesi dei destinatari, alla categoria del modello e al listino di Meta.',
+        basedOn:
+            'In base a {count} Sua campagna completata.|In base a {count} Sue campagne completate.',
     },
 };
 export default campaigns;

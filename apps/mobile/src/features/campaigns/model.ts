@@ -1,10 +1,12 @@
 import type { Translate } from '@/i18n/translate';
 import type { Schemas } from '@/api/client';
 import {
-    templateParams,
-    type TemplateValues,
-} from '@/features/inbox/template-params';
-import { slotsOf } from '@/features/inbox/templates';
+    issuesOf,
+    paramsFromValues,
+    shapeOf,
+    type ParamValues,
+    type TemplateShape,
+} from '@/features/templates/params';
 import type { StatusTone } from './pills';
 
 /**
@@ -179,24 +181,70 @@ export function count(v: number | null | undefined, intl: string) {
     return new Intl.NumberFormat(intl).format(v);
 }
 
+/** "USD 12.40" as the person's language writes it. */
+export function money(
+    amount: string | number,
+    currency: string,
+    intl: string,
+): string {
+    const v = Number(amount);
+    if (!Number.isFinite(v)) return '–';
+    // Meta's prices are fractions of a cent: small sums keep them.
+    const digits = v !== 0 && Math.abs(v) < 1 ? 4 : 2;
+    try {
+        return new Intl.NumberFormat(intl, {
+            style: 'currency',
+            currency,
+            minimumFractionDigits: 2,
+            maximumFractionDigits: digits,
+        }).format(v);
+    } catch {
+        return `${v.toFixed(digits)} ${currency}`;
+    }
+}
+
 // ── The wizard ───────────────────────────────────────────────────────────
 
-export type AudienceKind = 'all' | 'tag' | 'group' | 'segment';
+/** Who receives it, in the panel's order. */
+export const AUDIENCE_KINDS = [
+    'segment',
+    'group',
+    'tag',
+    'all',
+    'previous',
+] as const;
+export type AudienceKind = (typeof AUDIENCE_KINDS)[number];
+
+type PreviousAudience = NonNullable<Audience['previous_campaign']>;
+export type UnreachedClass = PreviousAudience['classes'][number];
+
+/** Why an earlier campaign did not reach someone, as it can be chosen. */
+export const UNREACHED_CLASSES: readonly UnreachedClass[] = [
+    'temporary',
+    'ecosystem_limit',
+    'never_sent',
+    'rejected_by_meta',
+    'undeliverable',
+    'permanent',
+];
+
+/** The reasons where a second try makes sense (chosen at the start). */
+export const RETRY_CLASSES: readonly UnreachedClass[] = [
+    'temporary',
+    'ecosystem_limit',
+    'never_sent',
+];
 
 export type WizardState = {
     name: string;
     phoneNumberId?: string;
-    audienceKind: AudienceKind;
-    /** The tag, group or segment id. */
+    audienceKind?: AudienceKind;
+    /** The segment, group or tag, or the earlier campaign. */
     audienceId?: string;
+    /** With an earlier campaign: whom of it. */
+    classes: readonly UnreachedClass[];
     template?: Schemas['Template'];
-    values: TemplateValues;
-    /** A media header from the library. */
-    headerAsset?: {
-        id: string;
-        kind: 'image' | 'video' | 'document';
-        name: string;
-    };
+    values: ParamValues;
     /** Start now, or at this time. */
     scheduledAt?: Date;
 };
@@ -204,28 +252,52 @@ export type WizardState = {
 export function audienceOf(s: WizardState): Audience | undefined {
     if (s.audienceKind === 'all') return { all: true };
     if (!s.audienceId) return undefined;
-    if (s.audienceKind === 'tag') return { tag_id: s.audienceId };
-    if (s.audienceKind === 'group') return { group_id: s.audienceId };
-    return { segment_id: s.audienceId };
-}
-
-/** The template's media header kind, or undefined for text / none. */
-export function headerMediaKind(
-    t: Schemas['Template'] | undefined,
-): 'image' | 'video' | 'document' | undefined {
-    if (!t || !slotsOf(t).mediaHeader) return undefined;
-    const comps = Array.isArray(t.components) ? t.components : [];
-    for (const c of comps as { type?: string; format?: string }[]) {
-        if (String(c?.type).toUpperCase() !== 'HEADER') continue;
-        const f = String(c.format ?? '').toUpperCase();
-        if (f === 'IMAGE') return 'image';
-        if (f === 'VIDEO') return 'video';
-        if (f === 'DOCUMENT') return 'document';
+    switch (s.audienceKind) {
+        case 'tag':
+            return { tag_id: s.audienceId };
+        case 'group':
+            return { group_id: s.audienceId };
+        case 'segment':
+            return { segment_id: s.audienceId };
+        case 'previous':
+            return s.classes.length
+                ? {
+                      previous_campaign: {
+                          campaign_id: s.audienceId,
+                          classes: [...s.classes],
+                      },
+                  }
+                : undefined;
+        default:
+            return undefined;
     }
-    return undefined;
 }
 
-export type WizardStep = 'basics' | 'audience' | 'template' | 'schedule';
+export type WizardStep =
+    'basics' | 'audience' | 'template' | 'variables' | 'review';
+
+/** Whether a template asks for anything when it is sent. */
+export function needsValues(shape: TemplateShape): boolean {
+    return Boolean(
+        shape.headerVars.length ||
+        shape.bodyVars.length ||
+        shape.urlButtons.length ||
+        shape.copyCode.length ||
+        shape.otp.length ||
+        shape.lto ||
+        shape.cards.length ||
+        !['none', 'text'].includes(shape.header),
+    );
+}
+
+/** The steps; a template without variables has no step for them. */
+export function wizardSteps(
+    template: Schemas['Template'] | undefined,
+): WizardStep[] {
+    return template && !needsValues(shapeOf(template))
+        ? ['basics', 'audience', 'template', 'review']
+        : ['basics', 'audience', 'template', 'variables', 'review'];
+}
 
 export type WizardProblem = {
     /** What is missing (a key of `campaigns.wizard.missing`). */
@@ -233,17 +305,24 @@ export type WizardProblem = {
         | 'name'
         | 'number'
         | 'audience'
+        | 'classes'
         | 'template'
-        | 'header'
+        | 'notApproved'
+        | 'file'
+        | 'location'
         | 'values'
+        | 'expiration'
         | 'schedule';
-    /** The field: the reason, or one variable ("body.1"). */
+    /** The field: the reason, or one value as `templateSlots` names it. */
     field: string;
     step: WizardStep;
 };
 
 /** Everything the person still has to fill in, in the wizard's order. */
-export function wizardProblems(s: WizardState): WizardProblem[] {
+export function wizardProblems(
+    s: WizardState,
+    now = Date.now(),
+): WizardProblem[] {
     const out: WizardProblem[] = [];
     const add = (
         step: WizardStep,
@@ -252,24 +331,36 @@ export function wizardProblems(s: WizardState): WizardProblem[] {
     ) => out.push({ step, reason, field });
     if (!s.name.trim()) add('basics', 'name');
     if (!s.phoneNumberId) add('basics', 'number');
-    if (!audienceOf(s)) add('audience', 'audience');
+    if (!audienceOf(s))
+        add(
+            'audience',
+            s.audienceKind === 'previous' && s.audienceId
+                ? 'classes'
+                : 'audience',
+            'audience',
+        );
     if (!s.template) add('template', 'template');
     else {
-        if (headerMediaKind(s.template) && !s.headerAsset)
-            add('template', 'header');
-        const slots = slotsOf(s.template);
-        for (const k of slots.header)
-            if (!s.values.header[k]?.trim())
-                add('template', 'values', `header.${k}`);
-        for (const k of slots.body)
-            if (!s.values.body[k]?.trim())
-                add('template', 'values', `body.${k}`);
-        for (const i of slots.urlButtons)
-            if (!s.values.buttons[i]?.trim())
-                add('template', 'values', `button.${i}`);
+        if (s.template.status.toUpperCase() !== 'APPROVED')
+            add('template', 'notApproved', 'template');
+        const shape = shapeOf(s.template);
+        for (const x of issuesOf(s.values, shape)) {
+            if (x.kind === 'media') add('variables', 'file', 'media');
+            else if (x.kind === 'cardMedia')
+                add('variables', 'file', `card:${x.card}:media`);
+            else if (x.kind === 'location') add('variables', 'location');
+            else if (x.kind === 'value') add('variables', 'values', x.slot);
+        }
+        const starts = s.scheduledAt?.getTime() ?? now;
+        if (
+            shape.lto &&
+            s.values.expirationMs &&
+            s.values.expirationMs <= starts
+        )
+            add('variables', 'expiration');
     }
-    if (s.scheduledAt && s.scheduledAt.getTime() < Date.now() - 60_000)
-        add('schedule', 'schedule');
+    if (s.scheduledAt && s.scheduledAt.getTime() < now - 60_000)
+        add('review', 'schedule');
     return out;
 }
 
@@ -277,17 +368,7 @@ export function wizardProblems(s: WizardState): WizardProblem[] {
 export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
     const audience = audienceOf(s);
     if (!audience || !s.template) throw new Error('incomplete wizard');
-    const params: Schemas['CampaignParams'] = {
-        ...(templateParams(s.template, s.values) ?? {}),
-    };
-    if (s.headerAsset)
-        params.header_media = {
-            type: s.headerAsset.kind,
-            asset_id: s.headerAsset.id,
-            ...(s.headerAsset.kind === 'document'
-                ? { filename: s.headerAsset.name.slice(0, 240) }
-                : {}),
-        };
+    const params = paramsFromValues(s.values, shapeOf(s.template));
     return {
         name: s.name.trim().slice(0, 120),
         phone_number_id: s.phoneNumberId,
@@ -296,13 +377,6 @@ export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
         template_language: s.template.language,
         ...(Object.keys(params).length ? { template_params: params } : {}),
     };
-}
-
-/** POST /campaigns/{id}/start. */
-export function startBody(s: Pick<WizardState, 'scheduledAt'>): {
-    scheduled_at?: string;
-} {
-    return s.scheduledAt ? { scheduled_at: s.scheduledAt.toISOString() } : {};
 }
 
 /** POST /campaigns/preflight (null until audience and template are set). */

@@ -318,7 +318,8 @@ export type CardValues = {
     /** By button position: URL suffix, or a quick reply's payload. */
     buttons: Record<number, string>;
     media?: HeaderMediaValue;
-    mediaPreview?: string;
+    /** Client-only: the chosen file's name. */
+    mediaName?: string;
 };
 
 export type LocationValue = {
@@ -335,8 +336,8 @@ export type ParamValues = {
     buttons: Record<number, string>;
     fallback: Record<string, string>;
     media?: CampaignParams['header_media'];
-    /** Client-only: what to show for the media (object URL of an upload). */
-    mediaPreview?: string;
+    /** Client-only: the chosen file's name. */
+    mediaName?: string;
     location?: LocationValue;
     /** Copy code button. */
     coupon: string;

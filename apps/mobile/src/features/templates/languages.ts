@@ -2,8 +2,8 @@ import { fold } from '@/i18n/text';
 
 /**
  * Meta's template languages, each by its own name: a code such as `pt_BR`
- * says little, and Hermes has no Intl.DisplayNames. The first ones are the
- * app's languages.
+ * says little, and the app's engine cannot name languages. The first ones
+ * are the app's languages.
  */
 export const TEMPLATE_LANGUAGE_NAMES: Record<string, string> = {
     tr: 'Türkçe',

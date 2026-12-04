@@ -35,5 +35,6 @@ const ui: Messages['ui'] = {
         empty: 'Henüz bir şey yazılmadı.',
         open: 'Düzenleyiciyi aç',
     },
+    step: 'Adım {index} / {count}',
 };
 export default ui;

@@ -349,3 +349,129 @@ export function useCreateCampaign() {
         },
     });
 }
+
+/** Contacts of an audience to preview a message with. */
+const SAMPLE = 10;
+
+/**
+ * Real contacts of an audience (a campaign's preview shows their values)
+ * and, for "everyone", how many there are. Customers an earlier campaign
+ * did not reach come from its recipients.
+ */
+export function useAudienceSample(
+    audience: Schemas['CampaignAudience'] | undefined,
+    enabled = true,
+) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: wsKey(
+            ws.id,
+            'campaigns',
+            'audience-sample',
+            JSON.stringify(audience ?? null),
+        ),
+        enabled: enabled && Boolean(audience),
+        staleTime: 5 * 60_000,
+        meta: { persist: false },
+        queryFn: async () => {
+            const a = audience!;
+            if (a.previous_campaign) {
+                const rows = (
+                    await unwrap(
+                        api.POST('/campaigns/{campaignId}/recipients/search', {
+                            params: {
+                                path: {
+                                    campaignId: a.previous_campaign.campaign_id,
+                                },
+                            },
+                            body: {
+                                filter: {
+                                    status: a.previous_campaign.classes,
+                                },
+                                offset: 0,
+                                limit: 3,
+                            },
+                        }),
+                    )
+                ).data;
+                const ids = rows
+                    .map((r) => r.contact_id)
+                    .filter((x): x is string => Boolean(x));
+                const contacts = await Promise.all(
+                    ids.map(
+                        async (contactId) =>
+                            (
+                                await unwrap(
+                                    api.GET('/contacts/{contactId}', {
+                                        params: { path: { contactId } },
+                                    }),
+                                )
+                            ).data,
+                    ),
+                );
+                return { contacts, total: undefined };
+            }
+            const res = await unwrap(
+                api.GET('/contacts', {
+                    params: {
+                        query: {
+                            tag_id: a.tag_id,
+                            group_id: a.group_id,
+                            segment_id: a.segment_id,
+                            opted_out: false,
+                            limit: SAMPLE,
+                            page: 1,
+                        },
+                    },
+                }),
+            );
+            return { contacts: res.data, total: res.meta.total };
+        },
+    });
+}
+
+/** A segment with its number of contacts (the list does not count). */
+export function useSegment(id: string | undefined) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: wsKey(ws.id, 'segments', id ?? '-'),
+        enabled: Boolean(id),
+        staleTime: 60_000,
+        queryFn: async () =>
+            (
+                await unwrap(
+                    api.GET('/segments/{segmentId}', {
+                        params: { path: { segmentId: id! } },
+                    }),
+                )
+            ).data,
+    });
+}
+
+/** Ended campaigns, newest first: their unreached customers can be reused. */
+export function useEndedCampaigns(enabled = true) {
+    const { api, ws } = useApi();
+    return useQuery({
+        queryKey: wsKey(ws.id, 'campaigns', 'ended'),
+        enabled,
+        staleTime: 60_000,
+        queryFn: async () => {
+            const pages = await Promise.all(
+                (['completed', 'cancelled', 'failed'] as const).map((status) =>
+                    unwrap(
+                        api.GET('/campaigns', {
+                            params: { query: { status, limit: 50 } },
+                        }),
+                    ),
+                ),
+            );
+            return pages
+                .flatMap((p) => p.data)
+                .sort((a, b) =>
+                    (b.finished_at ?? b.created_at).localeCompare(
+                        a.finished_at ?? a.created_at,
+                    ),
+                );
+        },
+    });
+}

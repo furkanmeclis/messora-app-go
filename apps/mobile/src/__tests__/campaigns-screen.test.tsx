@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -125,6 +126,31 @@ const analytics = {
     hourly: [],
     quick_replies: [],
     ai_cost: [],
+};
+
+const forecast = {
+    total: 3,
+    eligible: 3,
+    warned: 0,
+    blocked: 0,
+    blocked_reasons: [],
+    category: 'marketing',
+    capacity: {},
+    cost: {
+        currency: 'USD',
+        amount: '0.15',
+        priced: 3,
+        free: 0,
+        not_in_rate_card: 0,
+        by_country: [],
+    },
+    duration_seconds: 40,
+    finish_at: '2030-01-01T10:00:00Z',
+    start_at: '2030-01-01T09:59:20Z',
+    generated_at: '2030-01-01T09:59:20Z',
+    limit: { limit: 0, remaining: 0, windows: 1 },
+    rates: { status: 'insufficient_history' },
+    expected: {},
 };
 
 const json = (body: unknown, status = 200) =>
@@ -255,6 +281,20 @@ function mockApi() {
                     ],
                     meta,
                 });
+            case '/contacts':
+                return json({
+                    data: [
+                        {
+                            id: 'k1',
+                            name: 'Ayşe Yılmaz',
+                            phone: '+905321234567',
+                            attributes: {},
+                        },
+                    ],
+                    meta: { ...meta, total: 3 },
+                });
+            case '/campaigns/forecast':
+                return json({ data: forecast, meta });
             case '/campaigns/preflight':
                 return json({
                     data: {
@@ -339,6 +379,8 @@ beforeEach(async () => {
         'campaigns.start',
         'campaigns.pause',
         'campaigns.delete',
+        'contacts.read',
+        'templates.read',
     ];
     await writeSession(WS, {
         origin: 'https://app.messora.tech',
@@ -458,9 +500,10 @@ test('a step opens the next one only when it is complete', async () => {
     expect(await screen.findByTestId('wizard-name-error')).toBeTruthy();
     expect(screen.queryByTestId('wizard-back')).toBeNull();
     // Typing takes the message away and Next works.
-    await fireEvent(screen.getByTestId('wizard-name'), 'textChange', {
-        nativeEvent: { value: 'Winter sale' },
-    });
+    await fireEvent.changeText(
+        screen.getByTestId('wizard-name'),
+        'Winter sale',
+    );
     expect(screen.queryByTestId('wizard-name-error')).toBeNull();
     await fireEvent.press(screen.getByTestId('wizard-next'));
     expect(await screen.findByTestId('wizard-back')).toBeTruthy();
@@ -478,30 +521,61 @@ test('viewers see no controls', async () => {
     expect(screen.queryByTestId('campaign-pause')).toBeNull();
 });
 
-test('the wizard creates and starts a campaign', async () => {
+/** A press inside a sheet: its host takes no touches in tests. */
+const tapInSheet = async (testID: string) => {
+    const node = await screen.findByTestId(testID);
+    await act(async () => {
+        node.props.onClick?.({ nativeEvent: {} });
+    });
+};
+
+test('the wizard asks for the variables and starts after confirmation', async () => {
     mockWidth = 390;
     const onDone = jest.fn();
+    const alert = jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_t, _m, buttons) => buttons?.[1]?.onPress?.());
     await render(wrap(<CampaignWizard onDone={onDone} />));
-    await fireEvent(await screen.findByTestId('wizard-name'), 'textChange', {
-        nativeEvent: { value: 'Winter sale' },
-    });
+    await fireEvent.changeText(
+        await screen.findByTestId('wizard-name'),
+        'Winter sale',
+    );
     expect(await screen.findByTestId('wizard-number-pn1')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('wizard-next'));
-    await fireEvent(
-        await screen.findByTestId('wizard-audience-vip'),
-        'buttonPress',
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+
+    // Who receives it: the kind as a card, then the tag in it.
+    await fireEvent.press(await screen.findByTestId('wizard-kind-tag'));
+    await fireEvent.press(await screen.findByTestId('wizard-audience-vip'));
+    expect(await screen.findByText('About 3 contacts')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+
+    await fireEvent.press(await screen.findByTestId('template-pick-tpl1'));
+    expect(await screen.findByTestId('template-preview')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+
+    // The variable in its sentence; nothing goes on without a value.
+    expect(await screen.findByTestId('sentence-body:1')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+    expect(await screen.findByTestId('slot-body:1-error')).toBeTruthy();
+    // A field picked by its name, with what a real contact has in it.
+    await fireEvent.press(screen.getByTestId('slot-body:1-pick'));
+    await tapInSheet('field-first_name');
+    await waitFor(() =>
+        expect(screen.getByTestId('sentence-body:1')).toHaveTextContent(
+            /Hi\s+Ayşe/,
+        ),
     );
-    await fireEvent.press(screen.getByTestId('wizard-next'));
-    await fireEvent(
-        await screen.findByTestId('wizard-template-winter_sale'),
-        'buttonPress',
+    await fireEvent.changeText(
+        screen.getByTestId('slot-body:1-fallback'),
+        'there',
     );
-    await fireEvent(await screen.findByTestId('wizard-body-1'), 'textChange', {
-        nativeEvent: { value: '{{first_name}}' },
-    });
-    await fireEvent.press(screen.getByTestId('wizard-next'));
+    await fireEvent.press(screen.getByTestId('wizard-continue'));
+
+    // The last look: who gets it and what Meta charges.
     expect(await screen.findByTestId('preflight-eligible')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('wizard-submit'));
+    expect(await screen.findByText('US$0.15')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-send'));
+    expect(alert).toHaveBeenCalled();
     await waitFor(() => expect(onDone).toHaveBeenCalled());
     const create = calls.find(
         (c) => c.method === 'POST' && c.url.pathname === '/api/v1/campaigns',
@@ -512,7 +586,10 @@ test('the wizard creates and starts a campaign', async () => {
         audience: { tag_id: 'vip' },
         template_name: 'winter_sale',
         template_language: 'tr',
-        template_params: { body: ['{{first_name}}'] },
+        template_params: {
+            body: ['{{first_name}}'],
+            fallback: { first_name: 'there' },
+        },
     });
     expect(
         calls.some((c) => c.url.pathname === '/api/v1/campaigns/c9/start'),

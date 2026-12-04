@@ -342,9 +342,10 @@ test('the picker shows a template before it is taken, approved ones only', async
     await tapInSheet('template-status-REJECTED');
     await tapInSheet('template-pick-t2');
     expect(await screen.findByTestId('template-not-approved')).toBeTruthy();
-    expect(screen.getAllByText(/The format is not valid/).length).toBe(2);
+    expect(screen.getByText(/The format is not valid/)).toBeTruthy();
     expect(screen.queryByTestId('template-use')).toBeNull();
 
+    await tapInSheet('sheet-back');
     await tapInSheet('template-status-APPROVED');
     await tapInSheet('template-pick-t1');
     await tapInSheet('template-use');

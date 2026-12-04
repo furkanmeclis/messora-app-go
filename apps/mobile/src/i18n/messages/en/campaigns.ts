@@ -82,7 +82,8 @@ const campaigns = {
     },
     confirm: {
         startTitle: 'Start the campaign?',
-        startBody: 'Messages go out to {count} recipients right away.',
+        startBody:
+            '{count} recipients get the message right away. You can pause or cancel while it runs, but sent messages cannot be taken back.',
         cancelTitle: 'Cancel the campaign?',
         cancelBody:
             'Recipients that have not been sent to yet are dropped. This cannot be undone.',
@@ -114,7 +115,6 @@ const campaigns = {
     showAnalytics: 'Analytics',
     wizard: {
         title: 'New campaign',
-        step: 'Step {index} of {count}',
         next: 'Next',
         startShort: 'Start',
         scheduleShort: 'Schedule',
@@ -124,7 +124,8 @@ const campaigns = {
             basics: 'Basics',
             audience: 'Audience',
             template: 'Template',
-            schedule: 'Review and send',
+            variables: 'Variables',
+            review: 'Review and send',
         },
         name: 'Campaign name',
         namePlaceholder: 'Winter sale',
@@ -132,54 +133,94 @@ const campaigns = {
         noNumbers:
             'No phone number is connected. Connect one in the web panel.',
         audienceKind: 'Who receives it',
-        pickTag: 'Tag',
-        pickGroup: 'Group',
-        pickSegment: 'Segment',
-        noOptions: 'There is nothing to choose here yet.',
-        members: '{count} contact|{count} contacts',
-        template: 'Approved template',
-        noTemplates: 'This number has no approved template.',
-        values: 'Variables',
-        valuesHint:
-            'Values can use {{name}}, {{first_name}}, {{phone}}, {{email}}, {{var1}}–{{var5}} or {{attr:key}}.',
-        header: 'Header text {name}',
-        body: 'Body {name}',
-        button: 'Link of the button “{text}”',
-        mediaHeader: 'Header file',
-        mediaHeaderHint:
-            'This template shows a file at the top: choose it from the library.',
-        pickMedia: 'Choose from the library',
         preview: 'Preview',
         when: 'When',
         inAnHour: 'Within an hour',
         tomorrowMorning: 'Tomorrow 09:00',
-        preflight: 'Who receives it',
         eligible: 'Will receive',
-        blocked: 'Blocked',
-        warned: 'Unknown consent',
         estimate: 'Estimated duration',
         finishAt: 'Finishes around {when}',
         checking: 'Checking the audience…',
         saveDraft: 'Save as draft',
-        schedule: 'Create and schedule',
-        created: 'Campaign created',
+        schedule: 'Schedule campaign',
         missing: {
             name: 'Give the campaign a name.',
             number: 'Choose the sending number.',
             audience: 'Choose who receives it.',
             template: 'Choose a template.',
-            header: 'Choose the header file.',
-            values: 'Fill in every variable.',
+            values: 'Choose a field or type a text.',
             schedule: 'Choose a time in the future.',
+            classes: 'Choose at least one reason.',
+            notApproved:
+                'Meta has not approved this template. Choose another one.',
+            file: 'Choose the file.',
+            location: 'Enter the latitude and longitude.',
+            expiration: 'The offer has to end after the campaign starts.',
         },
         reason: {
             opted_out: 'Opted out',
-            meta_marketing_stopped: 'Stopped marketing messages',
-            undeliverable: 'Undeliverable',
-            opt_out_requested: 'Asked to opt out',
-            consent_unknown: 'Consent unknown',
-            replied_after_opt_out: 'Replied after opting out',
+            meta_marketing_stopped: 'Stopped marketing in WhatsApp',
+            undeliverable: 'Undeliverable number',
+            opt_out_requested: 'Asked to stop',
+            consent_unknown: 'No recorded consent',
+            replied_after_opt_out: 'Wrote again after opting out',
         },
+        kinds: {
+            segment: 'A segment',
+            group: 'A group',
+            tag: 'A tag',
+            all: 'All contacts',
+            previous: 'Not reached before',
+        },
+        stepHints: {
+            basics: 'Name the campaign and choose the number it is sent from.',
+            audience:
+                'Who receives the campaign. Opted-out contacts are always skipped.',
+            template:
+                'Choose what you send. Meta has to approve a template first.',
+            variables:
+                'Choose what stands in each variable. The preview shows a real contact of your audience.',
+            review: 'Check everything, then save as draft, start now or schedule.',
+        },
+        kindHints: {
+            segment: 'Contacts that match saved rules, always up to date',
+            group: 'A list of contacts you put together',
+            tag: 'Everyone who has a certain tag',
+            all: 'Everyone who has not opted out',
+            previous: 'Try again with the people an ended campaign missed',
+        },
+        none: {
+            segment: 'No segments yet.',
+            group: 'No groups yet.',
+            tag: 'No tags yet.',
+        },
+        noMatch: 'Nothing matches the search.',
+        showAll: 'Show all ({count})',
+        aboutContacts: 'About {count} contacts',
+        skipsNote:
+            'Duplicates and contacts without consent are skipped when the campaign starts.',
+        nameHint: 'Only your team sees it.',
+        continueTo: 'Continue: {step}',
+        previewFor: 'Preview for {name}',
+        previewNext: 'Show another contact',
+        previewLoading: 'Finding a contact of your audience…',
+        previewNobody:
+            'There is no contact of this audience to show, so fields stay empty.',
+        forecast: 'Before you send',
+        ofTotal: 'of {total} contacts in the audience',
+        nobody: 'Nobody in this audience can receive it.',
+        blockedTitle: '{count} contacts are left out',
+        warnedTitle: '{count} of them have no recorded consent',
+        sendNow: 'Send now',
+        sendNowHint: 'Starts as soon as you confirm',
+        sendLaterHint: 'Starts by itself at the time you choose',
+        summary: 'Your choices',
+        cannotStart:
+            'You can save the draft; someone allowed to start campaigns sends it.',
+        notSaved: 'The campaign was not saved',
+        draftSaved: 'Draft saved',
+        scheduled: 'Campaign scheduled',
+        startCampaign: 'Start campaign',
     },
     analytics: {
         title: 'Analytics',
@@ -235,6 +276,55 @@ const campaigns = {
             err_131049: '131049 ecosystem limit',
             err_131050: '131050 stopped marketing',
         },
+    },
+    unreached: {
+        temporary: 'Temporary error',
+        rejected_by_meta: 'Rejected by Meta',
+        ecosystem_limit: 'Meta’s per-user marketing limit',
+        undeliverable: 'Undeliverable number',
+        permanent: 'Permanent error',
+        never_sent: 'Never sent / cancelled',
+        user_stopped_marketing: 'Stopped marketing in WhatsApp',
+        blocked_by_consent: 'Blocked by consent',
+    },
+    unreachedHint: {
+        temporary:
+            'Meta kept returning temporary errors; trying again later often works.',
+        rejected_by_meta:
+            'Meta refused the message (e.g. template or number problem at that time).',
+        ecosystem_limit:
+            'Meta held the marketing message back for this customer (131049). Wait at least a day.',
+        undeliverable:
+            'Meta could not deliver to the number (131026). Usually pointless to try again.',
+        permanent:
+            'Account, payload or missing variable problem on our side; fix it before retrying.',
+        never_sent:
+            'The campaign was cancelled or stopped before these were sent.',
+        user_stopped_marketing:
+            'The customer stopped marketing from you in WhatsApp — cannot be targeted.',
+        blocked_by_consent:
+            'Consent rules block these customers — cannot be targeted.',
+    },
+    previous: {
+        classes: 'Who to target again',
+        none: 'No finished campaigns yet.',
+        hardBlocks:
+            'Contacts who stopped your marketing in WhatsApp or did not consent are never included.',
+    },
+    forecast: {
+        cost: 'Estimated Meta cost',
+        noCapacity: 'No capacity on the number right now.',
+        failed: 'The forecast could not be calculated.',
+        loading: 'Calculating the forecast…',
+        windows:
+            'The portfolio’s messaging limit allows {remaining} more new customers today: sending needs {windows} 24-hour windows.',
+        rates: 'Expected performance',
+        free: '{count} free of charge',
+        notInRateCard: '{count} without a known price (not included)',
+        costHint:
+            'An estimate from the recipients’ countries, the template’s category and Meta’s price list.',
+        basedOn:
+            'Based on {count} completed campaign of yours.|Based on {count} completed campaigns of yours.',
     },
 };
 export default campaigns;

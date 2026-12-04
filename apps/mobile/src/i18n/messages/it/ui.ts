@@ -35,5 +35,6 @@ const ui: Messages['ui'] = {
         empty: 'Non è ancora stato scritto nulla.',
         open: 'Apri l’editor',
     },
+    step: 'Passaggio {index} di {count}',
 };
 export default ui;

@@ -58,6 +58,7 @@ export { ErrorNotice, Notice, NoticeAction, type NoticeTone } from './notice';
 export { Pill, type PillTone } from './badges';
 export { IconTap } from './icon-tap';
 export { GroupBox } from './group';
+export { ChoiceCard, RadioMark } from './choice-card';
 export {
     NativeList,
     READABLE_WIDTH,

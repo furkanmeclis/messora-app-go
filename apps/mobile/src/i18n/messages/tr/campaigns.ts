@@ -85,7 +85,8 @@ const campaigns: Messages['campaigns'] = {
     },
     confirm: {
         startTitle: 'Kampanya başlatılsın mı?',
-        startBody: 'Mesajlar hemen {count} alıcıya gönderilmeye başlar.',
+        startBody:
+            '{count} alıcı mesajı hemen alacak. Gönderim sürerken duraklatabilir veya iptal edebilirsiniz, ancak gönderilmiş mesajlar geri alınamaz.',
         cancelTitle: 'Kampanya iptal edilsin mi?',
         cancelBody:
             'Henüz gönderilmemiş alıcılar düşer. Bu işlem geri alınamaz.',
@@ -117,7 +118,6 @@ const campaigns: Messages['campaigns'] = {
     showAnalytics: 'Analitik',
     wizard: {
         title: 'Yeni kampanya',
-        step: 'Adım {index} / {count}',
         next: 'İleri',
         startShort: 'Başlat',
         scheduleShort: 'Planla',
@@ -127,7 +127,8 @@ const campaigns: Messages['campaigns'] = {
             basics: 'Temel bilgiler',
             audience: 'Hedef kitle',
             template: 'Şablon',
-            schedule: 'Kontrol ve gönderim',
+            variables: 'Değişkenler',
+            review: 'Kontrol ve gönderim',
         },
         name: 'Kampanya adı',
         namePlaceholder: 'Kış indirimi',
@@ -135,54 +136,94 @@ const campaigns: Messages['campaigns'] = {
         noNumbers:
             'Bağlı telefon numarası yok. Web panelinden bir numara bağlayın.',
         audienceKind: 'Kimlere gidecek',
-        pickTag: 'Etiket',
-        pickGroup: 'Grup',
-        pickSegment: 'Segment',
-        noOptions: 'Burada henüz seçilecek bir şey yok.',
-        members: '{count} kişi|{count} kişi',
-        template: 'Onaylı şablon',
-        noTemplates: 'Bu numaranın onaylı şablonu yok.',
-        values: 'Değişkenler',
-        valuesHint:
-            'Değerlerde {{name}}, {{first_name}}, {{phone}}, {{email}}, {{var1}}–{{var5}} ya da {{attr:anahtar}} kullanılabilir.',
-        header: 'Başlık metni {name}',
-        body: 'Gövde {name}',
-        button: '“{text}” düğmesinin bağlantısı',
-        mediaHeader: 'Başlık dosyası',
-        mediaHeaderHint:
-            'Bu şablonun üstünde bir dosya gösterilir: kütüphaneden seçin.',
-        pickMedia: 'Kütüphaneden seç',
         preview: 'Önizleme',
         when: 'Ne zaman',
         inAnHour: 'Bir saat içinde',
         tomorrowMorning: 'Yarın 09:00',
-        preflight: 'Kimlere gidecek',
-        eligible: 'Alacak',
-        blocked: 'Engellendi',
-        warned: 'İzni bilinmiyor',
+        eligible: 'Gönderilecek',
         estimate: 'Tahmini süre',
         finishAt: 'Yaklaşık {when} biter',
         checking: 'Hedef kitle kontrol ediliyor…',
         saveDraft: 'Taslak olarak kaydet',
-        schedule: 'Oluştur ve zamanla',
-        created: 'Kampanya oluşturuldu',
+        schedule: 'Kampanyayı zamanla',
         missing: {
             name: 'Kampanyaya bir ad verin.',
             number: 'Gönderen numarayı seçin.',
             audience: 'Kimlere gideceğini seçin.',
             template: 'Bir şablon seçin.',
-            header: 'Başlık dosyasını seçin.',
-            values: 'Tüm değişkenleri doldurun.',
+            values: 'Bir alan seçin veya metin yazın.',
             schedule: 'Gelecekte bir zaman seçin.',
+            classes: 'En az bir sebep seçin.',
+            notApproved: 'Bu şablonu Meta onaylamadı. Başka bir şablon seçin.',
+            file: 'Dosyayı seçin.',
+            location: 'Enlem ve boylamı girin.',
+            expiration: 'Teklif, kampanya başladıktan sonra bitmeli.',
         },
         reason: {
-            opted_out: 'İzni geri çekti',
-            meta_marketing_stopped: 'Pazarlama mesajlarını durdurdu',
-            undeliverable: 'Teslim edilemez',
-            opt_out_requested: 'Ayrılmak istedi',
-            consent_unknown: 'İzin bilinmiyor',
-            replied_after_opt_out: 'Ayrıldıktan sonra yanıtladı',
+            opted_out: 'Abonelikten çıktı',
+            meta_marketing_stopped: 'WhatsApp’ta pazarlamayı durdurdu',
+            undeliverable: 'Numaraya ulaşılamıyor',
+            opt_out_requested: 'Mesajları durdurmak istedi',
+            consent_unknown: 'Kayıtlı izni yok',
+            replied_after_opt_out: 'Çıktıktan sonra yeniden yazdı',
         },
+        kinds: {
+            segment: 'Bir segment',
+            group: 'Bir grup',
+            tag: 'Bir etiket',
+            all: 'Tüm kişiler',
+            previous: 'Daha önce ulaşılamayanlar',
+        },
+        stepHints: {
+            basics: 'Kampanyaya bir ad verin ve gönderileceği numarayı seçin.',
+            audience:
+                'Kampanyayı kimlerin alacağı. İzni olmayan kişiler her zaman atlanır.',
+            template:
+                'Ne göndereceğinizi seçin. Şablonu önce Meta’nın onaylaması gerekir.',
+            variables:
+                'Her değişkenin yerine ne geleceğini seçin. Önizleme, hedef kitlenizden gerçek bir kişiyi gösterir.',
+            review: 'Her şeyi kontrol edin; ardından taslak olarak kaydedin, hemen başlatın ya da zamanlayın.',
+        },
+        kindHints: {
+            segment: 'Kayıtlı kurallara uyan kişiler, her zaman güncel',
+            group: 'Sizin oluşturduğunuz bir kişi listesi',
+            tag: 'Belirli bir etiketi olan herkes',
+            all: 'Abonelikten çıkmamış herkes',
+            previous:
+                'Biten bir kampanyanın ulaşamadığı kişileri yeniden deneyin',
+        },
+        none: {
+            segment: 'Henüz segment yok.',
+            group: 'Henüz grup yok.',
+            tag: 'Henüz etiket yok.',
+        },
+        noMatch: 'Aramayla eşleşen yok.',
+        showAll: 'Tümünü göster ({count})',
+        aboutContacts: 'Yaklaşık {count} kişi',
+        skipsNote:
+            'Kampanya başladığında yinelenen ve izni olmayan kişiler atlanır.',
+        nameHint: 'Bu adı yalnızca ekibiniz görür.',
+        continueTo: 'Devam: {step}',
+        previewFor: '{name} için önizleme',
+        previewNext: 'Başka bir kişiyle göster',
+        previewLoading: 'Hedef kitlenizden bir kişi bulunuyor…',
+        previewNobody:
+            'Bu hedef kitleden gösterilecek kişi yok; alanlar boş kalır.',
+        forecast: 'Göndermeden önce',
+        ofTotal: 'hedef kitledeki {total} kişiden',
+        nobody: 'Bu hedef kitlede mesajı alabilecek kimse yok.',
+        blockedTitle: '{count} kişi gönderim dışında kalacak',
+        warnedTitle: 'Bunların {count} kişisinin kayıtlı izni yok',
+        sendNow: 'Hemen gönder',
+        sendNowHint: 'Onayladığınız anda başlar',
+        sendLaterHint: 'Seçtiğiniz zamanda kendiliğinden başlar',
+        summary: 'Seçimleriniz',
+        cannotStart:
+            'Taslağı kaydedebilirsiniz; kampanya başlatma yetkisi olan biri gönderir.',
+        notSaved: 'Kampanya kaydedilmedi',
+        draftSaved: 'Taslak kaydedildi',
+        scheduled: 'Kampanya zamanlandı',
+        startCampaign: 'Kampanyayı başlat',
     },
     analytics: {
         title: 'Analitik',
@@ -238,6 +279,53 @@ const campaigns: Messages['campaigns'] = {
             err_131049: '131049 ekosistem sınırı',
             err_131050: '131050 pazarlamayı durdurdu',
         },
+    },
+    unreached: {
+        temporary: 'Geçici hata',
+        rejected_by_meta: 'Meta reddetti',
+        ecosystem_limit: 'Meta’nın kullanıcı başı pazarlama limiti',
+        undeliverable: 'Ulaşılamayan numara',
+        permanent: 'Kalıcı hata',
+        never_sent: 'Hiç gönderilmedi / iptal',
+        user_stopped_marketing: 'WhatsApp’ta pazarlamayı durdurdu',
+        blocked_by_consent: 'İzin engeli',
+    },
+    unreachedHint: {
+        temporary:
+            'Meta geçici hata vermeye devam etti; daha sonra tekrar denemek çoğu zaman işe yarar.',
+        rejected_by_meta:
+            'Meta mesajı reddetti (ör. o an şablon veya numara sorunu).',
+        ecosystem_limit:
+            'Meta bu müşteriye pazarlama mesajını bekletti (131049). En az bir gün bekleyin.',
+        undeliverable:
+            'Meta numaraya teslim edemedi (131026). Tekrar denemek genelde anlamsızdır.',
+        permanent:
+            'Hesap, içerik veya eksik değişken sorunu; tekrar denemeden önce düzeltin.',
+        never_sent: 'Kampanya bunlara gönderilmeden iptal edildi veya durdu.',
+        user_stopped_marketing:
+            'Müşteri WhatsApp’ta sizden pazarlamayı durdurdu — hedeflenemez.',
+        blocked_by_consent:
+            'İzin kuralları bu müşterileri engelliyor — hedeflenemez.',
+    },
+    previous: {
+        classes: 'Kimler tekrar hedeflensin',
+        none: 'Henüz biten kampanya yok.',
+        hardBlocks:
+            'WhatsApp’ta pazarlamayı durduran veya izni olmayan kişiler asla dahil edilmez.',
+    },
+    forecast: {
+        cost: 'Tahmini Meta maliyeti',
+        noCapacity: 'Numarada şu an kapasite yok.',
+        failed: 'Tahmin hesaplanamadı.',
+        loading: 'Tahmin hesaplanıyor…',
+        windows:
+            'Portföy mesajlaşma limiti bugün {remaining} yeni müşteriye izin veriyor: gönderim {windows} adet 24 saatlik pencere gerektirir.',
+        rates: 'Beklenen performans',
+        free: '{count} alıcı ücretsiz',
+        notInRateCard: '{count} alıcının fiyatı bilinmiyor (dahil değil)',
+        costHint:
+            'Alıcıların ülkesi, şablonun kategorisi ve Meta’nın fiyat listesine göre bir tahmindir.',
+        basedOn: 'Tamamlanmış {count} kampanyanıza dayanır.',
     },
 };
 export default campaigns;
