@@ -232,7 +232,11 @@ function mockApi() {
                     );
                 return json({
                     data: [
-                        campaign('c1', 'Winter sale', 'running'),
+                        campaign('c1', 'Winter sale', 'running', {
+                            started_at: new Date(
+                                Date.now() - 3600_000,
+                            ).toISOString(),
+                        }),
                         campaign('c2', 'Draft one', 'draft'),
                     ],
                     meta,
@@ -610,15 +614,38 @@ test('the wizard asks for the variables and starts after confirmation', async ()
     ).toBe(true);
 });
 
-test('analytics shows the first sent campaign', async () => {
+test('analytics sums the period and opens one campaign', async () => {
     mockWidth = 390;
     await render(wrap(<AnalyticsScreen />));
-    expect(await screen.findByTestId('analytics-kpi-delivered')).toBeTruthy();
-    expect(screen.getByTestId('analytics-funnel')).toBeTruthy();
-    expect(screen.getByTestId('analytics-reach')).toBeTruthy();
+    const kpi = await screen.findByTestId('analytics-kpi-delivered');
+    expect(kpi.props.accessibilityLabel).toBe('Delivered: 75%, 30 of 40');
+    // Only what started: the draft is not part of it.
+    expect(screen.queryByTestId('analytics-row-c2')).toBeNull();
+
+    // The chart says its highest column, and steps through the others.
+    const chart = screen.getByTestId('analytics-sent');
+    expect(chart.props.accessibilityValue.text).toMatch(/: 40$/);
+    await fireEvent(chart, 'accessibilityAction', {
+        nativeEvent: { actionName: 'decrement' },
+    });
     expect(
-        calls.some((c) => c.url.pathname === '/api/v1/campaigns/c1/analytics'),
-    ).toBe(true);
-    // Nothing to compare with yet: no section for it.
-    expect(screen.queryByText('Forecast vs actual')).toBeNull();
+        screen.getByTestId('analytics-sent').props.accessibilityValue.text,
+    ).toMatch(/: 0$/);
+
+    await fireEvent.press(screen.getByTestId('analytics-row-c1'));
+    expect(await screen.findByTestId('analytics-unreached')).toBeTruthy();
+    expect(
+        screen.getByTestId('analytics-kpi-read').props.accessibilityLabel,
+    ).toBe('Read: 50%, 40 of 80');
+    // Nothing to show for these: no section, no row of dashes.
+    expect(screen.queryByTestId('analytics-forecast')).toBeNull();
+    expect(screen.queryByTestId('analytics-hourly')).toBeNull();
+    expect(screen.queryByText('Cost')).toBeNull();
+});
+
+test('analytics of a campaign that was not sent says so', async () => {
+    mockWidth = 390;
+    await render(wrap(<AnalyticsScreen initialId="c2" />));
+    expect(await screen.findByTestId('analytics-not-sent')).toBeTruthy();
+    expect(screen.queryByTestId('analytics-headline')).toBeNull();
 });

@@ -1,14 +1,14 @@
 import type { Schemas } from '@/api/client';
-import type { Point, Segment, Tone } from '@/ui/charts';
+import type { Campaign } from '@/features/campaigns/model';
+import { formatIn, toWall, type Wall } from '@/ui/date';
+import type { Point } from '@/ui/charts';
 
 /**
- * Pure helpers for the campaign analysis center (the panel's analysis
- * tab): the funnel, the reach classes, the hourly series and the forecast
- * comparison, ready for the chart kit.
+ * Pure helpers for the analytics: the campaigns of a period, what was sent
+ * when, and one campaign's numbers, ready for the screen.
  */
 
 export type Analytics = Schemas['CampaignAnalytics'];
-export type Metric = Analytics['metrics'][number];
 export type BreakdownDimension = 'tag' | 'group' | 'segment' | 'contact_type';
 
 export const DIMENSIONS: readonly BreakdownDimension[] = [
@@ -18,6 +18,10 @@ export const DIMENSIONS: readonly BreakdownDimension[] = [
     'contact_type',
 ];
 
+/** Days the overview can look back. */
+export const PERIODS = ['7', '30', '90'] as const;
+export type Period = (typeof PERIODS)[number];
+
 /** The metric's value by key (0 when absent). */
 export function metricValue(
     a: Pick<Analytics, 'metrics'>,
@@ -26,129 +30,156 @@ export function metricValue(
     return a.metrics.find((m) => m.key === key)?.value ?? 0;
 }
 
-/** Disjoint funnel stages: read ⊂ delivered ⊂ sent, plus failed and pending. */
-export function funnelSegments(
-    a: Pick<Analytics, 'metrics'>,
-    label: (key: string) => string,
-): Segment[] {
-    const sent = metricValue(a, 'sent');
-    const delivered = Math.min(metricValue(a, 'delivered'), sent);
-    const read = Math.min(metricValue(a, 'read'), delivered);
-    const out: Segment[] = [
-        { label: label('read'), value: read, tone: 'success' },
-        { label: label('delivered'), value: delivered - read, tone: 'primary' },
-        { label: label('sent'), value: sent - delivered, tone: 'ai' },
-        {
-            label: label('failed'),
-            value: metricValue(a, 'failed'),
-            tone: 'danger',
-        },
-        {
-            label: label('pending'),
-            value: metricValue(a, 'pending'),
-            tone: 'textMuted',
-        },
-    ];
-    return out.filter((s) => s.value > 0);
+const DAY = 86_400_000;
+
+/** Days since 1970 of a calendar day, to count days without clock changes. */
+const dayNumber = (w: Wall) => Date.UTC(w.year, w.month - 1, w.day) / DAY;
+
+/** The campaigns that started in the last `days` calendar days. */
+export function startedWithin<T extends Pick<Campaign, 'started_at'>>(
+    campaigns: readonly T[],
+    days: number,
+    zone: string,
+    now = new Date(),
+): T[] {
+    const today = dayNumber(toWall(now, zone));
+    return campaigns.filter(
+        (c) =>
+            c.started_at &&
+            today - dayNumber(toWall(new Date(c.started_at), zone)) < days,
+    );
 }
 
-export function reactionSegments(
-    a: Pick<Analytics, 'metrics'>,
-    label: (key: string) => string,
-): Segment[] {
-    const rows: [string, Tone][] = [
-        ['positive', 'success'],
-        ['neutral', 'primary'],
-        ['negative', 'warning'],
-        ['opted_out', 'danger'],
-    ];
-    return rows
-        .map(([k, tone]) => ({
-            label: label(k),
-            value: metricValue(a, k),
-            tone,
-        }))
-        .filter((s) => s.value > 0);
-}
-
-const CLASS_TONE: Record<string, Tone> = {
-    reached: 'success',
-    temporary: 'warning',
-    ecosystem_limit: 'warning',
-    rejected_by_meta: 'danger',
-    undeliverable: 'danger',
-    permanent: 'danger',
-    user_stopped_marketing: 'danger',
-    blocked_by_consent: 'textMuted',
-    never_sent: 'textMuted',
-};
-
-/** Who was reached and why not, biggest first. */
-export function reachSegments(
-    classes: Record<string, number>,
-    label: (key: string) => string,
-): Segment[] {
-    return Object.entries(classes)
-        .filter(([, v]) => v > 0)
-        .sort((x, y) => y[1] - x[1])
-        .map(([k, v]) => ({
-            label: label(k),
-            value: v,
-            tone: CLASS_TONE[k] ?? 'textMuted',
-        }));
-}
-
-/** The hourly series for a line chart, labelled with local hours. */
-export function hourlySeries(
-    hourly: Analytics['hourly'],
+/**
+ * Messages sent by the day their campaign started; by week when there are
+ * too many days for a phone's width.
+ */
+export function sentByStart(
+    campaigns: readonly (Pick<Campaign, 'started_at'> & { sent: number })[],
+    days: number,
+    zone: string,
     intl: string,
-): Record<'sent' | 'delivered' | 'read' | 'replied', Point[]> {
-    const fmt = new Intl.DateTimeFormat(intl, {
-        hour: '2-digit',
-        minute: '2-digit',
+    now = new Date(),
+): Point[] {
+    const size = days > 31 ? 7 : 1;
+    const bins = Math.ceil(days / size);
+    const today = dayNumber(toWall(now, zone));
+    const values = new Array<number>(bins).fill(0);
+    for (const c of campaigns) {
+        if (!c.started_at) continue;
+        const ago = today - dayNumber(toWall(new Date(c.started_at), zone));
+        const i = bins - 1 - Math.floor(ago / size);
+        if (i >= 0 && i < bins) values[i]! += c.sent;
+    }
+    const day = (n: number) =>
+        formatIn(new Date(n * DAY), 'UTC', intl, {
+            day: 'numeric',
+            month: 'short',
+        });
+    return values.map((value, i) => {
+        const last = today - (bins - 1 - i) * size;
+        return {
+            value,
+            label:
+                size === 1
+                    ? day(last)
+                    : `${day(last - size + 1)} – ${day(last)}`,
+        };
     });
-    const sorted = [...hourly].sort((a, b) => a.hour.localeCompare(b.hour));
-    const pick = (k: 'sent' | 'delivered' | 'read' | 'replied') =>
-        sorted.map((h) => ({
-            label: fmt.format(new Date(h.hour)),
-            value: h[k],
-        }));
-    return {
-        sent: pick('sent'),
-        delivered: pick('delivered'),
-        read: pick('read'),
-        replied: pick('replied'),
-    };
 }
+
+export const HOURLY = ['sent', 'delivered', 'read', 'replied'] as const;
+export type HourlyMetric = (typeof HOURLY)[number];
+
+/**
+ * One measure of a campaign over time: hour by hour with the quiet hours in
+ * between, or day by day when it went on for more than two days.
+ */
+export function overTime(
+    hourly: Analytics['hourly'],
+    key: HourlyMetric,
+    zone: string,
+    intl: string,
+): Point[] {
+    if (!hourly.length) return [];
+    const HOUR = 3_600_000;
+    const hours = new Map<number, number>();
+    for (const h of hourly) {
+        const at = Math.floor(new Date(h.hour).getTime() / HOUR);
+        hours.set(at, (hours.get(at) ?? 0) + h[key]);
+    }
+    const from = Math.min(...hours.keys());
+    const to = Math.max(...hours.keys());
+    if (to - from < 48)
+        return Array.from({ length: to - from + 1 }, (_, i) => ({
+            value: hours.get(from + i) ?? 0,
+            label: formatIn(new Date((from + i) * HOUR), zone, intl, {
+                day: 'numeric',
+                month: 'short',
+                hour: '2-digit',
+                minute: '2-digit',
+            }),
+        }));
+    const days = new Map<number, number>();
+    for (const [h, v] of hours) {
+        const d = dayNumber(toWall(new Date(h * HOUR), zone));
+        days.set(d, (days.get(d) ?? 0) + v);
+    }
+    const first = Math.min(...days.keys());
+    const last = Math.max(...days.keys());
+    return Array.from({ length: last - first + 1 }, (_, i) => ({
+        value: days.get(first + i) ?? 0,
+        label: formatIn(new Date((first + i) * DAY), 'UTC', intl, {
+            day: 'numeric',
+            month: 'short',
+        }),
+    }));
+}
+
+/** The counts a forecast and the result can be compared by. */
+export const FORECAST_METRICS = [
+    'eligible',
+    'sent',
+    'delivered',
+    'read',
+    'replied',
+    'opted_out',
+] as const;
+export type ForecastMetric = (typeof FORECAST_METRICS)[number];
 
 export type ForecastRow = {
-    metric: string;
-    forecast: number | null;
-    actual: number | null;
+    metric: ForecastMetric;
+    forecast: number;
+    actual: number;
     deltaPct: number | null;
 };
 
-/** The comparison rows that have both sides, in the API's order. */
+/** The comparable rows: people, with both sides known. */
 export function forecastRows(
     metrics: Schemas['ForecastComparison'][],
 ): ForecastRow[] {
-    return metrics
-        .filter((m) => m.forecast !== null || m.actual !== null)
-        .map((m) => ({
-            metric: m.metric,
-            forecast: m.forecast,
-            actual: m.actual,
-            deltaPct: m.delta_pct,
-        }));
+    return FORECAST_METRICS.flatMap((metric) => {
+        const m = metrics.find((x) => x.metric === metric);
+        return m && m.forecast !== null && m.actual !== null
+            ? [
+                  {
+                      metric,
+                      forecast: m.forecast,
+                      actual: m.actual,
+                      deltaPct: m.delta_pct,
+                  },
+              ]
+            : [];
+    });
 }
 
-/** Bars of a breakdown, by recipients, as (label, share read). */
+/** A breakdown's groups, the biggest first. */
 export function breakdownBars(buckets: Schemas['CampaignBreakdownBucket'][]): {
     key: string;
     label: string;
     recipients: number;
-    readRatio: number;
-    replyRatio: number;
+    readRatio: number | null;
+    replyRatio: number | null;
 }[] {
     return [...buckets]
         .sort((a, b) => b.recipients - a.recipients)
@@ -156,7 +187,7 @@ export function breakdownBars(buckets: Schemas['CampaignBreakdownBucket'][]): {
             key: b.key,
             label: b.label || b.key,
             recipients: b.recipients,
-            readRatio: b.delivered > 0 ? b.read / b.delivered : 0,
-            replyRatio: b.delivered > 0 ? b.replied / b.delivered : 0,
+            readRatio: b.delivered > 0 ? b.read / b.delivered : null,
+            replyRatio: b.delivered > 0 ? b.replied / b.delivered : null,
         }));
 }
