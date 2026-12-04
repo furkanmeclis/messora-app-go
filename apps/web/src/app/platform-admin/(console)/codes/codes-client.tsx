@@ -732,7 +732,9 @@ export function CodesClient({
             );
             if (c.min_amount)
                 out.push(
-                    t('codes.admin.rules.min', { amount: money(c.min_amount) }),
+                    t('codes.admin.rules.min', {
+                        amount: money(c.min_amount, 'USD'),
+                    }),
                 );
         }
         if (c.first_purchase_only)
@@ -796,7 +798,9 @@ export function CodesClient({
             id: 'discount',
             header: t('codes.admin.columns.discount'),
             cell: (c) =>
-                Number(c.discount_total) > 0 ? money(c.discount_total) : '—',
+                Number(c.discount_total) > 0
+                    ? money(c.discount_total, 'USD')
+                    : '—',
             sortValue: (c) => Number(c.discount_total),
         },
         {
@@ -919,7 +923,9 @@ export function CodesClient({
             id: 'discount',
             header: t('codes.admin.columns.discount'),
             cell: (r) =>
-                Number(r.discount_total) > 0 ? money(r.discount_total) : '—',
+                Number(r.discount_total) > 0
+                    ? money(r.discount_total, 'USD')
+                    : '—',
             sortValue: (r) => Number(r.discount_total),
         },
         {
@@ -938,7 +944,7 @@ export function CodesClient({
                 />
                 <Stat
                     label={t('codes.admin.stats.discount')}
-                    value={money(stats.discount_total)}
+                    value={money(stats.discount_total, 'USD')}
                 />
                 <Stat
                     label={t('codes.admin.stats.live')}
@@ -950,7 +956,7 @@ export function CodesClient({
                 />
                 <Stat
                     label={t('codes.admin.stats.balance')}
-                    value={money(stats.balance_total)}
+                    value={money(stats.balance_total, 'USD')}
                 />
                 <Stat
                     label={t('codes.admin.stats.trials')}

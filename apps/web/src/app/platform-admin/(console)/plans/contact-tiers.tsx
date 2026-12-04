@@ -4,7 +4,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useT } from '@/i18n/client';
-import { fromKurus, toKurus } from '@/lib/billing';
+import { fromMinor, toMinor } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 
 /*
@@ -25,8 +25,8 @@ export function tierDrafts(
     tiers: Schemas['ContactTier'][] | undefined,
 ): TierDraft[] {
     return (tiers ?? []).map((t) => {
-        const m = toKurus(t.monthly_price) ?? 0;
-        const y = toKurus(t.yearly_price) ?? 0;
+        const m = toMinor(t.monthly_price) ?? 0;
+        const y = toMinor(t.yearly_price) ?? 0;
         return {
             key: t.key,
             max_contacts: String(t.max_contacts),
@@ -37,8 +37,8 @@ export function tierDrafts(
 }
 
 function amount(v: string): string {
-    const k = toKurus(v.trim() || '0');
-    return fromKurus(k ?? 0);
+    const k = toMinor(v.trim() || '0');
+    return fromMinor(k ?? 0);
 }
 
 /** The API's input of the editor's rows. */

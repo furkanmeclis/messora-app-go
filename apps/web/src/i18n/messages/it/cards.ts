@@ -10,7 +10,7 @@ const cards: Messages['cards'] = {
         title: 'Paga con carta',
         description:
             'Il pagamento avviene sulla pagina sicura di PayTR, che include 3-D Secure. Messora non vede mai il numero della Sua carta.',
-        amount: 'Importo (IVA inclusa)',
+        amount: 'Importo (imposta inclusa)',
         store: 'Salva la mia carta per i rinnovi automatici',
         storeHint:
             'Viene conservato solo il token della carta di PayTR. Può eliminare la carta in qualsiasi momento.',
@@ -146,7 +146,7 @@ const cards: Messages['cards'] = {
             refundTitle: 'Rimborso tramite PayTR',
             refundBody:
                 'Il denaro torna sulla carta. Ciò che il pagamento ha fornito (periodo, crediti, saldo) non viene annullato: lo corregga nella fatturazione dell’azienda.',
-            refundAmount: 'Importo (TL)',
+            refundAmount: 'Importo ({currency})',
             refundReason: 'Motivo',
             refunded_ok: 'Rimborso inviato a PayTR.',
             inquiry: 'Chiedi a PayTR',
@@ -158,8 +158,8 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Tasso di cambio',
             description:
-                'Il tasso USD → TL usato per gli addebiti sul saldo messaggi. Con il tasso giornaliero attivo, il bollettino TCMB (today.xml) viene scaricato ogni ora e si applica il tasso di un nuovo bollettino.',
-            current: 'Tasso in vigore',
+                'Il cambio USD → TRY della banca centrale, a titolo di riferimento. Vendite, addebiti su carta e tariffe dei messaggi sono in dollari e non ne dipendono. Con il tasso giornaliero attivo, il bollettino TCMB (today.xml) viene scaricato ogni ora.',
+            current: 'Tasso attuale',
             updated: 'Aggiornato il {date}',
             lastBulletin: 'Ultimo bollettino TCMB: {date}',
             fetchError:
@@ -172,7 +172,7 @@ const cards: Messages['cards'] = {
             fetched: 'Bollettino TCMB recuperato.',
             manual: 'Imposta il tasso manualmente',
             manualHint:
-                'Si applica subito. Con il tasso giornaliero attivo, il prossimo bollettino lo sostituisce.',
+                'Registrato subito. Con il tasso giornaliero attivo, il prossimo bollettino lo sostituisce.',
             apply: 'Applica',
             applied: 'Tasso applicato.',
             settingsSaved: 'Impostazioni del tasso di cambio salvate.',
@@ -187,11 +187,11 @@ const cards: Messages['cards'] = {
         tiers: {
             title: 'Fasce di contatti',
             description:
-                'Fasce in cui viene venduto questo piano. Il prezzo di una fascia si aggiunge a quello del piano (IVA esclusa); il suo limite superiore è il limite di contatti dell’azienda. Lasci l’elenco vuoto per non usare fasce.',
+                'Fasce in cui viene venduto questo piano. Il prezzo di una fascia si aggiunge a quello del piano; il suo limite superiore è il limite di contatti dell’azienda. Lasci l’elenco vuoto per non usare fasce.',
             key: 'Chiave',
             max: 'Fino a (contatti; 0 = nessun limite)',
-            monthly: 'Mensile (TL)',
-            yearly: 'Annuale (TL, vuoto = 10 mesi)',
+            monthly: 'Mensile (USD)',
+            yearly: 'Annuale (USD, vuoto = 10 mesi)',
             add: 'Aggiungi fascia',
             remove: 'Rimuovi',
             save: 'Salva fasce',

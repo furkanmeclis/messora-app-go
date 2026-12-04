@@ -3,13 +3,14 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus, Trash2 } from 'lucide-react';
-import { useFormatDateTime } from '@/components/display-preferences';
+import { CurrencySelect } from '@/components/billing';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { useT } from '@/i18n/client';
-import { fromKurus, toKurus } from '@/lib/billing';
+import { fromMinor, toMinor } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 import { saveBillingSettingsAction } from '../../../billing-actions';
 
@@ -17,8 +18,8 @@ type Seller = Schemas['BillingSeller'];
 type Pricing = Schemas['BillingPricing'];
 
 const money = (v: string) => {
-    const k = toKurus(v);
-    return k === null ? v : fromKurus(k);
+    const m = toMinor(v);
+    return m === null ? v : fromMinor(m);
 };
 
 function Field({
@@ -84,7 +85,6 @@ export function BillingSettingsForm({
     settings: Schemas['PlatformBillingSettings'];
 }) {
     const t = useT();
-    const fmt = useFormatDateTime();
     const router = useRouter();
     const [pending, start] = useTransition();
     const [seller, setSeller] = useState<Seller>(settings.seller);
@@ -214,10 +214,13 @@ export function BillingSettingsForm({
                     <h3 className="text-sm font-medium">
                         {t('billing.admin.settings.banks')}
                     </h3>
+                    <p className="text-xs text-muted-foreground">
+                        {t('billing.admin.settings.banksHint')}
+                    </p>
                     {banks.map((b, i) => (
                         <div
                             key={i}
-                            className="grid items-end gap-2 sm:grid-cols-[1fr_1fr_2fr_auto]"
+                            className="grid items-end gap-2 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_2fr_7rem_auto]"
                             data-testid="bank-account"
                         >
                             <Field
@@ -241,6 +244,18 @@ export function BillingSettingsForm({
                                 onChange={(v) => setBank(i, 'iban', v)}
                                 className="font-mono"
                             />
+                            <div className="grid gap-1.5">
+                                <Label htmlFor={`b-currency-${i}`}>
+                                    {t('billing.admin.settings.bankCurrency')}
+                                </Label>
+                                <CurrencySelect
+                                    id={`b-currency-${i}`}
+                                    value={b.currency ?? 'TRY'}
+                                    onValueChange={(v) =>
+                                        setBank(i, 'currency', v)
+                                    }
+                                />
+                            </div>
                             <Button
                                 variant="ghost"
                                 size="icon"
@@ -274,7 +289,7 @@ export function BillingSettingsForm({
                                                 account_holder:
                                                     seller.company_name,
                                                 iban: '',
-                                                currency: 'TRY',
+                                                currency: 'USD',
                                             },
                                         ],
                                     })
@@ -293,30 +308,24 @@ export function BillingSettingsForm({
                 pending={pending}
                 testId="pricing-settings"
             >
-                <div className="grid items-start gap-3 sm:grid-cols-3">
-                    <Field
-                        id="p-vat"
-                        label={t('billing.admin.settings.vat')}
-                        value={pricing.vat_rate_percent}
-                        onChange={p('vat_rate_percent')}
-                        inputMode="decimal"
+                <label className="flex items-start gap-3 rounded-xl border p-3">
+                    <Switch
+                        checked={pricing.prices_include_tax}
+                        data-testid="prices-include-tax"
+                        onCheckedChange={(v) =>
+                            setPricing({ ...pricing, prices_include_tax: v })
+                        }
                     />
-                    <div className="grid gap-1">
-                        <Field
-                            id="p-fx"
-                            label={t('billing.admin.settings.fx')}
-                            value={pricing.fx_usd_try}
-                            onChange={p('fx_usd_try')}
-                            inputMode="decimal"
-                        />
-                        {pricing.fx_updated_at && (
-                            <span className="text-xs text-muted-foreground">
-                                {t('billing.admin.settings.fxUpdated', {
-                                    date: fmt(pricing.fx_updated_at),
-                                })}
-                            </span>
-                        )}
-                    </div>
+                    <span className="grid gap-0.5 text-sm">
+                        <span className="font-medium">
+                            {t('billing.admin.settings.includeTax')}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                            {t('billing.admin.settings.includeTaxHint')}
+                        </span>
+                    </span>
+                </label>
+                <div className="grid items-start gap-3 sm:grid-cols-3">
                     <Field
                         id="p-mk"
                         label={t('billing.admin.settings.marketingMarkup')}
@@ -439,7 +448,7 @@ export function BillingSettingsForm({
                                             {
                                                 key: `c${packs.length + 1}`,
                                                 credits: 1000,
-                                                price: '590.00',
+                                                price: '14.00',
                                             },
                                         ],
                                     })

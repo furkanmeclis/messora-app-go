@@ -15,7 +15,7 @@ type Key = Parameters<Awaited<ReturnType<typeof getT>>>[0];
 
 async function call<T>(
     path: string,
-    method: 'POST' | 'PUT' | 'PATCH',
+    method: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
     body: unknown,
     okKey?: Key,
 ): Promise<ActionResult<T>> {
@@ -107,5 +107,30 @@ export async function billingActionAction(
         'POST',
         body,
         'billing.admin.tenant.applied',
+    );
+}
+
+export async function saveTaxRateAction(
+    id: string | null,
+    body: Schemas['TaxRateInput'],
+): Promise<ActionResult<Schemas['TaxRate']>> {
+    return call(
+        id
+            ? `/platform/billing/tax-rates/${encodeURIComponent(id)}`
+            : '/platform/billing/tax-rates',
+        id ? 'PUT' : 'POST',
+        body,
+        'billing.admin.taxes.saved',
+    );
+}
+
+export async function deleteTaxRateAction(
+    id: string,
+): Promise<ActionResult<null>> {
+    return call(
+        `/platform/billing/tax-rates/${encodeURIComponent(id)}`,
+        'DELETE',
+        undefined,
+        'billing.admin.taxes.deleted',
     );
 }

@@ -20,7 +20,7 @@ export function useRewardSummary() {
                 });
             case 'message_balance':
                 return t('referrals.summary.message_balance', {
-                    amount: money(r.balance),
+                    amount: money(r.balance, 'USD'),
                 });
             case 'trial_days':
                 return t('referrals.summary.trial_days', {

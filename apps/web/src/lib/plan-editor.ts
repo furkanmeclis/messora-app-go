@@ -16,7 +16,6 @@ export type PlanDraft = {
     sort_order: number;
     limits: PlanLimitsDraft;
     features: PlanFeaturesDraft;
-    currency: string;
     price_monthly: string;
     price_yearly: string;
     custom_pricing: boolean;
@@ -33,7 +32,6 @@ export type PlanLike = {
     sort_order: number;
     limits: Record<string, number>;
     features: Record<string, boolean>;
-    currency: string;
     price_monthly: string | null;
     price_yearly: string | null;
     custom_pricing: boolean;
@@ -62,7 +60,6 @@ export function draftOf(
         sort_order: p?.sort_order ?? 50,
         limits,
         features,
-        currency: p?.currency ?? 'TRY',
         price_monthly: p?.price_monthly ?? '',
         price_yearly: p?.price_yearly ?? '',
         custom_pricing: p?.custom_pricing ?? false,
@@ -94,8 +91,6 @@ export function validate(d: PlanDraft, isNew: boolean): PlanErrors {
         const v = d[f].trim().replace(',', '.');
         if (v && !PRICE.test(v)) e[f] = 'price';
     }
-    if (!/^[A-Z]{3}$/.test(d.currency.trim().toUpperCase()))
-        e.currency = 'currency';
     for (const [k, v] of Object.entries(d.limits))
         if (!Number.isFinite(v) || v < 0 || !Number.isInteger(v))
             e[`limits.${k}`] = 'limit';
@@ -139,8 +134,6 @@ export function patchOf(
         'public',
     ] as const)
         if (base[f] !== d[f]) out[f] = d[f];
-    if (base.currency.trim().toUpperCase() !== d.currency.trim().toUpperCase())
-        out.currency = d.currency.trim().toUpperCase();
     for (const f of ['price_monthly', 'price_yearly'] as const)
         if (priceValue(base[f]) !== priceValue(d[f])) out[f] = priceValue(d[f]);
     const limits: Record<string, number> = {};
@@ -165,7 +158,6 @@ export function createBody(d: PlanDraft) {
         sort_order: d.sort_order,
         limits: d.limits,
         features: d.features,
-        currency: d.currency.trim().toUpperCase(),
         price_monthly: priceValue(d.price_monthly),
         price_yearly: priceValue(d.price_yearly),
         custom_pricing: d.custom_pricing,

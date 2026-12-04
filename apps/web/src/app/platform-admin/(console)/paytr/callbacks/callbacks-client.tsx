@@ -113,7 +113,7 @@ export function CallbacksTable({ rows }: { rows: Row[] }) {
         {
             id: 'amount',
             header: t('cards.admin.callbacks.amount'),
-            cell: (r) => (r.total ? money(r.total) : '—'),
+            cell: (r) => (r.total ? money(r.total, r.currency) : '—'),
             sortValue: (r) => Number(r.total ?? 0),
         },
         {

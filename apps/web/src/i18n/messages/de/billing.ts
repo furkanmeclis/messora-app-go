@@ -5,7 +5,7 @@ const billing: Messages['billing'] = {
     tab: 'Abrechnung',
     title: 'Abrechnung',
     description:
-        'Ihr Abonnement, Guthaben, Proforma-Rechnungen und Rechnungen. Die Zahlung erfolgt per Banküberweisung.',
+        'Ihr Abonnement, Guthaben, Proforma-Rechnungen und Rechnungen. Die Preise sind in US-Dollar.',
     status: {
         trial: 'Testphase',
         active: 'Aktiv',
@@ -28,7 +28,9 @@ const billing: Messages['billing'] = {
         pendingCanceled: 'Die geplante Änderung wurde verworfen.',
         accountCredit: 'Kontoguthaben',
         code: 'Zahlungscode',
-        price: '{price} + MwSt. pro {per}',
+        price: '{price} + {tax} pro {per}',
+        priceIncluded: '{price} pro {per}, inkl. {tax}',
+        accountCreditTry: 'Guthaben aus Zahlungen in türkischer Lira',
     },
     alert: {
         readOnlyTitle: 'Der Workspace ist schreibgeschützt',
@@ -56,7 +58,7 @@ const billing: Messages['billing'] = {
         messageNotUsed:
             'Ihre WhatsApp-Nummer nutzt Ihre eigene Meta-App: Meta stellt Ihnen die Nachrichtengebühren direkt in Rechnung, daher ist kein Nachrichten-Guthaben nötig.',
         messageRates:
-            'Marketing: Meta × {markup} · andere Kategorien: Meta + ${usd} pro Nachricht · Kurs {fx} TL/USD. Kostenlose Servicenachrichten kosten nichts.',
+            'Marketing: Meta × {markup} · andere Kategorien: Meta + ${usd} pro Nachricht. Kostenlose Servicenachrichten kosten nichts.',
         low: 'Niedrig',
         exhausted:
             'Aufgebraucht: Vorlagennachrichten und Kampagnen sind pausiert.',
@@ -64,10 +66,10 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Tarife',
         description:
-            'Preise ohne MwSt.; die Proforma-Rechnung zeigt sie inklusive MwSt. Ein höherer Tarif gilt, sobald seine anteilige Proforma-Rechnung bezahlt ist, ein niedrigerer Tarif oder ein anderer Zyklus ab der nächsten Verlängerung.',
+            'Die Preise sind in US-Dollar. Die Steuer richtet sich nach dem Land in Ihren Rechnungsdaten und wird auf der Proforma-Rechnung gesondert ausgewiesen. Ein höherer Tarif gilt, sobald seine anteilige Proforma-Rechnung bezahlt ist, ein niedrigerer Tarif oder ein anderer Zyklus ab der nächsten Verlängerung.',
         yearlyHint: 'Jährlich: 12 Monate zum Preis von 10',
-        net: '{price} + MwSt.',
-        gross: '{price} inkl. MwSt.',
+        net: '{price} + {tax}',
+        gross: '{price} inkl. {tax}',
         select: 'Auswählen',
         current: 'Ihr Tarif',
         custom: 'Preis auf Angebot',
@@ -76,6 +78,7 @@ const billing: Messages['billing'] = {
             'Proforma-Rechnung {number} ist bereit: Zahlen Sie {total} mit der unten stehenden Referenz.',
         scheduled:
             'Gespeichert: Die Änderung gilt ab der nächsten Verlängerung.',
+        included: 'inkl. {tax}',
     },
     buy: {
         title: 'KI-Credits und Nachrichten-Guthaben',
@@ -84,11 +87,12 @@ const billing: Messages['billing'] = {
         buy: 'Kaufen',
         topup: 'Nachrichten-Guthaben aufladen',
         topupHint:
-            'Für die Nachrichtengebühren von Meta (Tech-Provider-Nummern). Mindestens {min} + MwSt.',
-        custom: 'Anderer Betrag (TL, ohne MwSt.)',
+            'Für die Nachrichtengebühren von Meta (Tech-Provider-Nummern). Mindestens {min}.',
+        custom: 'Anderer Betrag (USD)',
         topupButton: 'Proforma-Rechnung erstellen',
         created: 'Proforma-Rechnung {number} erstellt.',
         minimum: 'Die Mindestaufladung beträgt {min}.',
+        added: '{amount} werden dem Guthaben hinzugefügt',
     },
     proforma: {
         open: 'Offene Proforma-Rechnungen',
@@ -97,8 +101,8 @@ const billing: Messages['billing'] = {
         due: 'Fällig am {date}',
         net: 'Zwischensumme',
         beforeDiscount: 'Preis vor Rabatt',
-        vat: 'MwSt. {rate} %',
-        total: 'Gesamt inkl. MwSt.',
+        vat: '{tax} {rate} %',
+        total: 'Gesamt inkl. Steuer',
         paid: 'Bezahlt',
         remaining: 'Noch zu zahlen',
         reference: 'Zahlungsreferenz',
@@ -146,6 +150,10 @@ const billing: Messages['billing'] = {
             'Proforma-Rechnungen, Erinnerungen und Belege gehen an diese Adresse und an die Inhaber.',
         phone: 'Telefon',
         saved: 'Rechnungsdaten gespeichert.',
+        country: 'Land',
+        countryHint: 'Bestimmt, welche Steuer gilt.',
+        taxNumber:
+            'Steuernummer bzw. USt-IdNr. (falls vorhanden, mit Länderkürzel)',
     },
     docs: {
         proformas: 'Proforma-Rechnungen',
@@ -203,7 +211,7 @@ const billing: Messages['billing'] = {
             description:
                 'Eingehende Banküberweisungen: Erfassen Sie sie, prüfen Sie die vorgeschlagene Zuordnung und bestätigen Sie.',
             record: 'Überweisung erfassen',
-            amount: 'Betrag (TL)',
+            amount: 'Betrag',
             receivedOn: 'Datum',
             sender: 'Absender',
             senderIban: 'IBAN des Absenders',
@@ -247,6 +255,8 @@ const billing: Messages['billing'] = {
             ignoreReason: 'Warum ist dies keine Kundenzahlung?',
             ignored: 'Überweisung ignoriert.',
             matchedTo: '{tenant} zugeordnet',
+            currency: 'Währung',
+            statementCurrency: 'Währung des Kontoauszugs',
         },
         subs: {
             title: 'Abonnements',
@@ -282,11 +292,16 @@ const billing: Messages['billing'] = {
             uploaded: 'PDF angehängt.',
             all: 'Alle',
             empty: 'Keine Rechnungen.',
+            tryRate: 'Kurs für den Lira-Gegenwert (optional)',
+            tryRateOn: 'Kursdatum',
+            tryRateHint:
+                'Tragen Sie Kurs und Datum ein, wenn Ihre Buchhaltung den Lira-Gegenwert festhalten möchte; der Betrag wird mit der Rechnung gespeichert.',
+            tryTotal: 'Erfasster Lira-Gegenwert: {total}',
         },
         settings: {
             title: 'Abrechnungseinstellungen',
             description:
-                'Wer verkauft und Rechnungen stellt, die Bankkonten auf Proforma-Rechnungen und die Preise.',
+                'Steuern, wer verkauft und Rechnungen stellt, die Bankkonten auf Proforma-Rechnungen und die Preise.',
             seller: 'Verkäufer',
             companyName: 'Firmenname',
             taxOffice: 'Finanzamt',
@@ -303,25 +318,28 @@ const billing: Messages['billing'] = {
             iban: 'IBAN',
             addBank: 'Konto hinzufügen',
             remove: 'Entfernen',
-            pricing: 'Preise',
-            vat: 'MwSt. (%)',
-            fx: 'USD → TL-Kurs',
-            fxUpdated: 'Aktualisiert {date}',
+            pricing: 'Preise (USD)',
             marketingMarkup: 'Marketing-Aufschlag (× Meta)',
             otherMarkup: 'Andere Kategorien (+ USD pro Nachricht)',
             packs: 'KI-Credit-Pakete',
             packKey: 'Schlüssel',
             packCredits: 'Credits',
-            packPrice: 'Preis (TL, ohne MwSt.)',
+            packPrice: 'Preis (USD)',
             addPack: 'Paket hinzufügen',
-            topups: 'Aufladebeträge (TL, kommagetrennt)',
-            minTopup: 'Mindestaufladung (TL)',
-            lowThreshold: 'Warnung bei niedrigem Guthaben (TL)',
+            topups: 'Aufladebeträge (USD, kommagetrennt)',
+            minTopup: 'Mindestaufladung (USD)',
+            lowThreshold: 'Warnung bei niedrigem Guthaben (USD)',
             leadDays: 'Verlängerungs-Proforma (Tage vor Ende)',
             dueDays: 'Zahlungsfrist (Tage)',
             graceDays: 'Kulanzfrist (Tage)',
             validity: 'Gültigkeit gekaufter KI-Credits (Monate)',
             saved: 'Abrechnungseinstellungen gespeichert.',
+            bankCurrency: 'Währung',
+            banksHint:
+                'Eine Proforma-Rechnung führt nur Konten in ihrer eigenen Währung auf. Neue Verkäufe erfolgen in Dollar: Fügen Sie mindestens ein USD-Konto hinzu, um Überweisungen zu erhalten; TRY-Konten gelten für ältere Proforma-Rechnungen in Lira.',
+            includeTax: 'Preise enthalten die Steuer',
+            includeTaxHint:
+                'Ein: Der Listenpreis ist der Zahlbetrag, die Steuer wird herausgerechnet. Aus: Die Steuer kommt zum Preis hinzu. Gilt für Tarife, Kontaktstufen, Credit-Pakete und Aufladungen; bereits ausgestellte Dokumente ändern sich nicht.',
         },
         tenant: {
             title: 'Abrechnung',
@@ -335,8 +353,8 @@ const billing: Messages['billing'] = {
             applied: 'Erledigt.',
             days: 'Tage',
             months: 'Monate',
-            price: 'Preis pro Zyklus (TL, ohne MwSt.; leer = Listenpreis)',
-            amount: 'Betrag (TL; negativ zum Abziehen)',
+            price: 'Preis pro Zyklus (USD; leer = Listenpreis)',
+            amount: 'Betrag (USD; negativ zum Abziehen)',
             actions: {
                 extend_days: 'Zeitraum verlängern',
                 comp_months: 'Gratismonate gewähren',
@@ -345,6 +363,7 @@ const billing: Messages['billing'] = {
                 set_custom_price: 'Unternehmenspreis festlegen',
                 adjust_message_balance: 'Nachrichten-Guthaben anpassen',
                 adjust_account_credit: 'Kontoguthaben anpassen',
+                convert_account_credit: 'Lira-Guthaben in Dollar umrechnen',
             },
             source: {
                 transfer: 'Überweisung',
@@ -357,7 +376,37 @@ const billing: Messages['billing'] = {
                 applied: 'Verrechnet',
                 adjustment: 'Korrektur',
                 card: 'Kartenzahlung',
+                conversion: 'Umrechnung in Dollar',
             },
+            rate: 'Kurs (Lira pro Dollar)',
+            convertHint:
+                'Das gesamte Lira-Guthaben des Unternehmens wird zu diesem Kurs in Dollar umgerechnet. Beide Beträge und der Kurs werden in den Kontobewegungen festgehalten; dies lässt sich nicht rückgängig machen.',
+        },
+        taxes: {
+            title: 'Steuern',
+            description:
+                'Die Sätze nach dem Land in den Rechnungsdaten des Käufers. Ein Land ohne eigenen Satz erhält den Satz „Alle anderen Länder“, falls vorhanden, sonst den Standardsatz. Klären Sie mit Ihrer Steuerberatung, wo welche Steuer zu berechnen ist.',
+            others: 'Alle anderen Länder',
+            country: 'Land',
+            name: 'Name auf Dokumenten',
+            rate: 'Satz',
+            validity: 'Gültigkeit',
+            always: 'Unbefristet',
+            from: 'Erster Tag (optional)',
+            to: 'Letzter Tag (optional)',
+            default: 'Standard',
+            defaultHint:
+                'Gilt, solange das Land des Käufers noch nicht bekannt ist (etwa auf der Website), und wo kein anderer Satz greift.',
+            inactive: 'Derzeit nicht gültig',
+            add: 'Satz hinzufügen',
+            edit: 'Satz bearbeiten',
+            delete: 'Satz löschen',
+            frozen: 'Eine Änderung gilt für neue Dokumente; bereits ausgestellte Proforma-Rechnungen und Rechnungen behalten ihre Steuer. Ändert sich ein Satz zu einem bestimmten Tag, beenden Sie den alten und legen Sie den neuen an.',
+            deleteConfirm: 'Satz {name} für {country} löschen?',
+            deleteHint:
+                'Bereits ausgestellte Dokumente ändern sich nicht. Für dieses Land gilt künftig der Satz der anderen Länder oder der Standardsatz.',
+            saved: 'Steuersatz gespeichert.',
+            deleted: 'Steuersatz gelöscht.',
         },
     },
 };

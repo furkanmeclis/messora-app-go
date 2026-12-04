@@ -200,7 +200,8 @@ const admin = {
                 'Shown to companies and on the pricing page in their language.',
             visibility: 'Availability',
             pricing: 'List prices',
-            pricingHint: 'VAT excluded. Empty: not shown.',
+            pricingHint:
+                'In US dollars. Billing settings decide whether tax is included. Empty: not shown and not sold.',
         },
         limitGroups: {
             workspace: 'Workspace',
@@ -239,7 +240,6 @@ const admin = {
             required: 'Required.',
             tooLong: 'Too long.',
             price: 'A price like 1990 or 1990.50.',
-            currency: 'A three-letter currency code, e.g. TRY.',
             limit: 'A whole number, 0 or more.',
         },
         tiers: {

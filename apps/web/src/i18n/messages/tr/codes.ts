@@ -72,7 +72,7 @@ const codes: Messages['codes'] = {
         nav: 'Kodlar',
         title: 'İndirim ve bonus kodları',
         description:
-            'Plan dönemlerinde indirim (KDV’den önce; proforma ve faturada ayrı satır) ve kredi, bakiye, deneme süresi ya da özellik ekleyen bonus kodlar. Kodlar büyük/küçük harf ayırmaz.',
+            'Plan dönemlerinde indirim (fiyattan düşülür; proforma ve faturada ayrı satır) ve kredi, bakiye, deneme süresi ya da özellik ekleyen bonus kodlar. Kodlar büyük/küçük harf ayırmaz.',
         tabs: {
             codes: 'Kodlar',
             batches: 'Toplu kodlar',
@@ -128,7 +128,7 @@ const codes: Messages['codes'] = {
             codeHint: 'Harf, rakam, - ve _ (3–40). Büyük harfle saklanır.',
             kind: 'Tür',
             percent: 'Yüzde',
-            amount: 'Tutar (TL, KDV hariç)',
+            amount: 'Tutar (USD)',
             credits: 'AI kredisi',
             days: 'Gün',
             feature: 'Özellik',
@@ -145,7 +145,7 @@ const codes: Messages['codes'] = {
             maxHint: 'Boş: sınırsız.',
             perCompany: 'Firma başına',
             firstPurchase: 'Yalnızca ilk satın alma',
-            minAmount: 'En düşük tutar (TL, KDV hariç)',
+            minAmount: 'En düşük plan fiyatı (USD)',
             note: 'Not',
             active: 'Kod açık',
             batchName: 'Toplu kod adı',
