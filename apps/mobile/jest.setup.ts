@@ -1,6 +1,9 @@
 import '@testing-library/react-native/matchers';
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 
+// The first render of a whole screen can take over 5 s on a busy CI runner.
+jest.setTimeout(20_000);
+
 jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
 
 // Gesture handler's own test doubles (GestureDetector, gestures).
