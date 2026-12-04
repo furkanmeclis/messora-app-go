@@ -2,7 +2,7 @@
 title: "Nutzungsbedingungen"
 description: "Nutzungsbedingungen des WhatsApp-Business-API-Dienstes Messora: Konto, Testphase, Entgelte, Meta-Richtlinien, Daten, Haftungsbeschränkung und Kündigung."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Diese Nutzungsbedingungen und dieser Dienstleistungsvertrag (der „**Vertrag**“) regeln die Rechte und Pflichten im Zusammenhang mit der Nutzung des Softwaredienstes {{marka}}. Der Vertrag kommt zustande, wenn Sie ihm bei der Erstellung eines Kontos zustimmen, einen kostenpflichtigen Tarif erwerben oder beginnen, den Dienst zu nutzen. Nehmen Sie den Vertrag im Namen eines Unternehmens oder einer Organisation an, so erklären Sie, dass Sie befugt sind, dieses Unternehmen zu verpflichten.
@@ -129,7 +129,7 @@ Der Dienst darf nicht für folgende Zwecke genutzt werden:
 
 ## 10. Funktionen der künstlichen Intelligenz
 
-10.1. Die Funktionen der künstlichen Intelligenz laufen nur, wenn der Kunde sie aktiviert. Der Kunde bestimmt den zu verwendenden Anbieter sowie die Anweisungen, Wissensquellen und Übergaberegeln des KI-Agenten.
+10.1. Die Funktionen der künstlichen Intelligenz laufen nur, wenn der Kunde sie aktiviert. Der Kunde bestimmt die Anweisungen, Wissensquellen und Übergaberegeln des KI-Agenten. Bei {{marka}} AI bestimmt {{marka}} den Anbieter aus der veröffentlichten Liste der [Unterauftragsverarbeiter](/de/legal/subprocessors). Verbindet der Kunde seinen eigenen Anbieterschlüssel (Enterprise-Tarif), wählt er den Anbieter selbst und hat einen eigenen Vertrag mit ihm.
 
 10.2. Ergebnisse der künstlichen Intelligenz werden auf Wahrscheinlichkeitsbasis erzeugt; sie können **unrichtig, unvollständig, veraltet oder im Zusammenhang unangemessen** sein. Der Kunde ist verantwortlich für die Antworten, die der KI-Agent seinen Kunden gibt, für Entscheidungen, die auf der Grundlage dieser Antworten getroffen werden, und für die Verwendung der von der KI erhobenen Daten. Bei Themen wie Preisen, Vertragsbedingungen, Gesundheit, Recht oder Finanzen sollte der Kunde KI-Antworten durch eigene Prozesse überprüfen.
 
@@ -185,7 +185,7 @@ Der Vertrag wird für den vom Kunden gewählten monatlichen oder jährlichen Zei
 
 16.1. Soweit im Vertrag nicht ausdrücklich etwas anderes bestimmt ist, wird der Dienst ohne Zusage der Eignung für einen bestimmten Zweck oder eines bestimmten wirtschaftlichen Ergebnisses erbracht. {{marka}} garantiert nicht, dass über den Dienst durchgeführte Kampagnen eine bestimmte Verkaufs-, Konversions- oder Antwortquote erreichen; im Dienst angezeigte Prognosen beruhen auf Daten aus der Vergangenheit und sind nicht verbindlich.
 
-16.2. {{marka}} ist nicht verantwortlich für Entscheidungen und Maßnahmen von Meta (Einschränkungen von Konten, Nummern oder Vorlagen, Genehmigungsverfahren, Gebührenänderungen), für Handlungen des Kunden oder der Nutzer, die gegen den Vertrag oder die Rechtsvorschriften verstoßen, für die Dienste des vom Kunden gewählten Anbieters künstlicher Intelligenz oder für Probleme in den eigenen Systemen des Kunden (Webhook-Adressen, Integrationen).
+16.2. {{marka}} ist nicht verantwortlich für Entscheidungen und Maßnahmen von Meta (Einschränkungen von Konten, Nummern oder Vorlagen, Genehmigungsverfahren, Gebührenänderungen), für Handlungen des Kunden oder der Nutzer, die gegen den Vertrag oder die Rechtsvorschriften verstoßen, für die Dienste des vom Kunden mit eigenem Schlüssel angebundenen Anbieters künstlicher Intelligenz oder für Probleme in den eigenen Systemen des Kunden (Webhook-Adressen, Integrationen).
 
 16.3. Soweit gesetzlich zulässig, ist die Haftung der Parteien für mittelbare Schäden, entgangenen Gewinn, Rufschädigung und Datenverlust ausgeschlossen.
 

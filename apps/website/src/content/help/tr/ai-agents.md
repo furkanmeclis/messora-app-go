@@ -94,7 +94,7 @@ AI'ı otomasyonlarda da kullanabilirsiniz (**AI: otomatik cevap**, **AI: niyet t
 
 AI ajanları bütün planlarda vardır; oluşturabileceğiniz profil sayısı ve her ay dahil olan **AI kredisi** planınıza bağlıdır ([Fiyatlandırma](/pricing)). AI istekleri Messora AI ile yapılır ve kredi harcar; kurulum ya da model seçimi gerekmez. Kurumsal planda kendi AI sağlayıcı anahtarlarınızı bağlayıp modeli seçebilirsiniz; bu istekler kredi harcamaz. Kendi anahtarınız kapalıyken Messora AI yanıt verir ve kredi harcanır.
 
-Kalan krediyi **Ayarlar → Plan ve kullanım** sayfasında, isteklerin token ve maliyet dökümünü **Ayarlar → Kullanım** (Yapay zekâ grubu) sayfasında görürsünüz. Kredi bittiğinde:
+Kalan krediyi **Ayarlar → Plan ve kullanım** sayfasında, yapay zekâ kullanımını **Ayarlar → Kullanım** (Yapay zekâ grubu) sayfasında görürsünüz: Messora AI için AI kredisi, kendi anahtarınızla yapılan istekler için token ve maliyet. Kredi bittiğinde:
 
 - AI'ın yanıt verdiği görüşmeler **AI kredisi bitti** nedeniyle ekibinize devredilir;
 - otomasyonların AI adımları durur;

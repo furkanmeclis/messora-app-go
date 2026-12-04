@@ -320,6 +320,11 @@ const plans: Messages['plans'] = {
             saved: 'Clé enregistrée.',
             empty: 'Aucune clé pour le moment.',
             lastCheck: 'Dernière vérification {date}',
+            kindsHint:
+                'DeepSeek n’est pas proposé ici : seule une entreprise peut connecter sa propre clé DeepSeek.',
+            refusedTitle: 'Les clés DeepSeek ne peuvent pas servir Messora AI',
+            refusedHint:
+                '{name} : selon la liste publiée des sous-traitants ultérieurs, les données des entreprises ne parviennent à DeepSeek qu’avec leur propre clé. Cette clé n’est jamais utilisée. Supprimez-la et choisissez une autre clé par défaut si c’était elle.',
             creditsTitle: 'Crédits IA et modèle par défaut',
             creditsHint:
                 'Crédits facturés par appel = coût selon la table de prix de la plateforme (USD) × majoration ÷ USD par crédit, arrondi au 0,001 crédit supérieur. Un modèle sans prix coûte le montant forfaitaire par appel réussi.',

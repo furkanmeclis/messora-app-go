@@ -36,6 +36,14 @@ permissions are `ai.read` (owners, admins, managers) and `ai.manage`
   only for a call, never returned by the API (only `key_last4`), never
   written to logs or the audit log, and scrubbed from provider error
   messages before they are stored or shown.
+- **DeepSeek is never one of Messora's keys** (`platformRefused`): the
+  published sub-processor list says it is used only with a company's own key.
+  The platform admin API refuses a DeepSeek key, an OpenAI-compatible endpoint
+  on `deepseek.com`, and such a key as the default or the assistant's key. One
+  stored before this rule is never called: as the default it leaves Messora
+  AI unavailable (`AI_NOT_CONFIGURED`) until another key is chosen. It can
+  only be renamed, switched off or removed, and the admin panel warns about
+  it. The company's own DeepSeek key is not affected.
 - A custom `base_url` is accepted only for DeepSeek and OpenAI-compatible
   endpoints and must be `https`. All provider calls use Messora's SSRF-safe
   HTTP client: private and loopback addresses are refused.
@@ -208,6 +216,12 @@ model prices; the database and the platform admin panel keep them:
   `key_source = platform`; the operator's log has the provider's error;
 - the usage summary has one group `messora_ai` (`ai.SystemKey`) by model and
   by provider;
+- **tokens and USD cost** are those of calls with the company's own keys only,
+  because they would tell the model: the usage summary, a campaign's
+  `ai_cost` and `total_cost`, the test console and the assistant's messages
+  answer `credits` for Messora AI. Tokens and cost are `null` where every
+  call was one of Messora AI (the fields stay for older clients);
+  `ai_usage` and the platform admin panel keep the complete figures;
 - records of older versions are neutralised when they are read: errors and
   models in automation runs, the conversation timeline, the operations page
   and notifications (`HideRunErrors`, `HideStepModels`, `TrimStoredError`),
@@ -297,7 +311,8 @@ the rules Messora enforces (`ai.Instructions`), and the answer follows
 
 The **test console** (`POST /api/v1/ai/profiles/{id}/test`) runs a sample
 conversation through the saved profile exactly like a live turn and shows
-the structured reply, tokens, cost and the full instructions. Nothing is
+the structured reply, tokens and cost (AI credits with Messora AI) and the
+full instructions. Nothing is
 sent to a customer; the request is recorded with purpose `test`.
 
 ## Sohbet devri (conversation intelligence and AI handoff)
@@ -545,8 +560,9 @@ and never changes an attributed row. A call may also name its campaign
 
 The campaign's AI figures are in its **analysis center**
 (`GET /campaigns/{id}/analytics`, `ai_cost`: requests, failures,
-input/output/cached tokens, conversations and cost per currency, and
-`total_cost` = Meta estimate + AI when they share a currency; see
+conversations, input/output/cached tokens and cost of the own keys per
+currency, the AI credits of Messora AI, and `total_cost` = Meta estimate +
+the own keys' cost when they share a currency; see
 docs/CAMPAIGN_ANALYTICS.md). They sum the same `ai_usage` rows as the
 `campaign` group of the usage summary below, so the two always agree and
 a request is never counted twice.
@@ -557,11 +573,13 @@ a request is never counted twice.
 (session, `ai.read`) returns, for `[from, to)` (at most 400 days):
 requests, generated replies (successful `reply` and `suggest` requests),
 input/output/cached/cache-write tokens, USD cost (rows priced in another
-currency are left out), failed requests, average latency of successful
+currency are left out; tokens and cost of the own keys only), AI credits of
+Messora AI, failed requests, average latency of successful
 requests, the conversations the AI answered, escalations (handoffs from
 the AI) and the **handoff rate** (escalations ÷ AI conversations), in
 total and per group, plus the month's spend against the budget. Settings
-→ AI → **Kullanım** shows KPI cards, the daily cost chart and tables by
+→ AI → **Kullanım** shows KPI cards, the daily credits and cost charts (each only
+when the period has such calls) and tables by
 model, provider, campaign and purpose (calls with Messora's key are one
 "Messora AI" row) for a preset period (7/30/90 days,
 this month).

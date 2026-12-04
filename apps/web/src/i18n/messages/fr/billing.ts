@@ -308,6 +308,15 @@ const billing: Messages['billing'] = {
             taxOffice: 'Centre des impôts (vergi dairesi)',
             taxNumber: 'Numéro fiscal',
             mersis: 'Numéro MERSİS',
+            onWebsite: 'Sur le site web',
+            registeredCity: 'Ville du siège social',
+            registryOffice: 'Bureau du registre du commerce',
+            registryNumber: 'Numéro du registre du commerce',
+            kep: 'Adresse KEP (e-mail recommandé)',
+            controllerContact:
+                'Personne de contact du responsable de traitement',
+            websiteHint:
+                'Les champs marqués « Sur le site web » sont publics : messora.tech les affiche dans les textes juridiques, le pied de page et la page de contact quelques minutes après l’enregistrement. Les textes juridiques signalent les champs vides entre crochets ; ailleurs, ils sont omis. Un numéro fiscal à 11 chiffres (numéro d’identité turc) n’est jamais publié. Les comptes bancaires, l’e-mail, le site web et la note ne figurent que sur les factures proforma.',
             address: 'Adresse',
             email: 'E-mail',
             phone: 'Téléphone',

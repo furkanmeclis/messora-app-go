@@ -604,6 +604,10 @@ export const validationMessages: Record<string, string> = {
     'Between 2 and %d messages.': '2 ile {1} arasında mesaj.',
     'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
         'Aylık bütçe 0’dan büyük bir USD tutarı olmalı, örneğin 50 ya da 12.5.',
+    "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
+        'Messora’nın kendi anahtarı DeepSeek anahtarı olamaz; DeepSeek anahtarını yalnızca firma kendisi bağlayabilir.',
+    'A DeepSeek key cannot serve Messora AI; choose another key.':
+        'DeepSeek anahtarı Messora AI için kullanılamaz; başka bir anahtar seçin.',
     'Choose the default model of the provider.':
         'Sağlayıcının varsayılan modelini seçin.',
     'Choose the provider of the default model.':

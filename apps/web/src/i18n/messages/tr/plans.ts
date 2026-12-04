@@ -310,6 +310,11 @@ const plans: Messages['plans'] = {
             saved: 'Anahtar kaydedildi.',
             empty: 'Henüz anahtar yok.',
             lastCheck: 'Son kontrol {date}',
+            kindsHint:
+                'DeepSeek burada sunulmaz: DeepSeek anahtarını yalnızca firma, kendi anahtarı olarak bağlayabilir.',
+            refusedTitle: 'DeepSeek anahtarları Messora AI’da kullanılamaz',
+            refusedHint:
+                '{name}: yayımlanan alt işleyen listesine göre firmaların verileri DeepSeek’e yalnızca kendi anahtarlarıyla gider. Bu anahtar hiç kullanılmaz. Anahtarı kaldırın; varsayılan anahtar buysa başka bir anahtar seçin.',
             creditsTitle: 'AI kredisi ve varsayılan model',
             creditsHint:
                 'İstek başı düşülen kredi = platform fiyat tablosundaki maliyet (USD) × kâr çarpanı ÷ kredi başı USD, 0,001 krediye yukarı yuvarlanır. Fiyatı olmayan model başarılı istek başına sabit kredi harcar.',

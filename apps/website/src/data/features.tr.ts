@@ -209,7 +209,7 @@ export const features: Feature[] = [
       },
       {
         title: "Yayına almadan deneyin, maliyeti görün",
-        body: "Test konsolunda kayıtlı profili örnek bir konuşmayla çalıştırın; cevabı, güven değerini, harcanan token'ı ve maliyeti görürsünüz, müşteriye hiçbir şey gitmez. Her yapay zeka isteği kullanım kaydına yazılır. Saatlik cevap sınırı ve aylık bütçe dolduğunda ajan konuşmayı ekibe bırakır.",
+        body: "Test konsolunda kayıtlı profili örnek bir konuşmayla çalıştırın; cevabı, güven değerini ve harcanan AI kredisini (kendi anahtarınızla token ve maliyeti) görürsünüz, müşteriye hiçbir şey gitmez. Her yapay zeka isteği kullanım kaydına yazılır. Saatlik cevap sınırı ve aylık bütçe dolduğunda ajan konuşmayı ekibe bırakır.",
       },
       {
         title: "Konuşmalarınız model eğitimine gitmez",

@@ -2,7 +2,7 @@
 title: "Data Processing Agreement"
 description: "How Messora processes customer data as a data processor: instructions, security measures, sub-processors and breach notification, under KVKK and the GDPR."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 This Data Processing Agreement (the "**DPA**") forms an integral part of the {{marka}} [Terms of Service and Service Agreement](/en/legal/terms) (the "**Main Agreement**") and enters into force upon acceptance of the Main Agreement. The DPA governs the parties' obligations under Article 12/2 of Law No. 6698 on the Protection of Personal Data ("**KVKK**") and, to the extent applicable, Article 28 of the General Data Protection Regulation (EU) 2016/679 ("**GDPR**").
@@ -56,7 +56,7 @@ If the Customer is subject to the obligation to register with VERBİS (Data Cont
 
 ### 6.1. Instructions
 
-{{marka}} processes Customer Personal Data only on the Customer's documented instructions. The Main Agreement, the DPA, the settings and actions the Customer performs in the panel (for example, launching a campaign, setting up an automation, selecting an AI provider, deleting and exporting data) and calls made through the API are deemed the Customer's instructions. If {{marka}} considers that an instruction infringes the legislation, it informs the Customer without delay. Where it is legally required to carry out processing, it notifies the Customer of that requirement before processing, unless the law prohibits this.
+{{marka}} processes Customer Personal Data only on the Customer's documented instructions. The Main Agreement, the DPA, the settings and actions the Customer performs in the panel (for example, launching a campaign, setting up an automation, enabling artificial intelligence features, connecting its own AI provider key, deleting and exporting data) and calls made through the API are deemed the Customer's instructions. If {{marka}} considers that an instruction infringes the legislation, it informs the Customer without delay. Where it is legally required to carry out processing, it notifies the Customer of that requirement before processing, unless the law prohibits this.
 
 ### 6.2. Confidentiality
 
@@ -124,7 +124,7 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 8.4. {{marka}} enters into written agreements with sub-processors containing data protection obligations no less protective than those in this DPA and is liable to the Customer for the acts of its sub-processors.
 
-8.5. **Artificial intelligence providers** (OpenAI, Anthropic, Google Gemini, DeepSeek) are engaged as sub-processors only when the Customer enables artificial intelligence features and selects the relevant provider, and only for that use. Where the Customer uses its own provider key (Enterprise Plan), the contractual relationship with the relevant provider is between the Customer and the provider, and the provider is not deemed a sub-processor of {{marka}}.
+8.5. **Artificial intelligence providers** (OpenAI, Anthropic, Google Gemini) are engaged as sub-processors only when the Customer enables artificial intelligence features and uses {{marka}} AI, and only for that use; {{marka}} picks the provider that {{marka}} AI uses from the published list of [Sub-processors](/en/legal/subprocessors). Where the Customer uses its own provider key (Enterprise Plan), the contractual relationship with the relevant provider is between the Customer and the provider, and the provider is not deemed a sub-processor of {{marka}}. DeepSeek is used only if the Customer connects its own DeepSeek key.
 
 ## 9. Position of Meta
 
@@ -140,7 +140,7 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 10.3. For transfers subject to the GDPR, the standard contractual clauses (SCCs) adopted by European Commission Decision 2021/914 or the relevant adequacy decisions are relied upon.
 
-10.4. The selection of providers such as DeepSeek, whose servers may be in countries without an adequacy decision and where the achievement of an adequate level of protection through standard contracts must be separately assessed, is left to the Customer's assessment and responsibility. The Customer should assess the transfer conditions before using such providers for conversations containing personal data.
+10.4. DeepSeek is not used for {{marka}} AI; it is used only if the Customer connects its own DeepSeek key. Connecting, with its own key, providers such as DeepSeek whose servers may be in countries without an adequacy decision and where the achievement of an adequate level of protection through standard contracts must be separately assessed, is left to the Customer's assessment and responsibility. The Customer should assess the transfer conditions before using such providers for conversations containing personal data.
 
 ## 11. Support with data subject requests
 

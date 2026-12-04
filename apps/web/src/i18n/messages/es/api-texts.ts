@@ -601,6 +601,10 @@ const apiTexts: ApiTexts = {
         'Between 2 and %d messages.': 'Entre 2 y {1} mensajes.',
         'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
             'El presupuesto mensual es un importe en USD superior a 0, p. ej., 50 o 12.5.',
+        "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
+            'Las claves de Messora no pueden ser claves de DeepSeek; solo una empresa puede conectar la suya.',
+        'A DeepSeek key cannot serve Messora AI; choose another key.':
+            'Una clave de DeepSeek no puede servir a Messora AI; elija otra clave.',
         'Choose the default model of the provider.':
             'Elija el modelo predeterminado del proveedor.',
         'Choose the provider of the default model.':

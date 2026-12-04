@@ -281,6 +281,22 @@ func TestPlansAndEntitlements(t *testing.T) {
 		}
 	})
 
+	t.Run("the company details are public without the bank data", func(t *testing.T) {
+		h.setupSeller()
+		for _, host := range []string{h.host, adminHost, "unknown.example"} {
+			r := h.do(call{host: host, method: "GET", path: PublicCompanyPath, noBFF: true, headers: map[string]string{"X-Forwarded-For": "198.51.100.40"}})
+			if r.status != 200 || r.data()["company_name"] != "Messora Teknoloji A.Ş." || r.data()["kep_address"] != nil ||
+				r.header.Get("Access-Control-Allow-Origin") != "*" || r.header.Get("ETag") == "" {
+				t.Fatalf("%s: %d %v %s", host, r.status, r.header, r.raw)
+			}
+			for _, private := range []string{"TR33", "Örnek Bank", "iban", "bank", "fatura@", "invoice"} {
+				if strings.Contains(string(r.raw), private) {
+					t.Errorf("%s: leaks %q", host, private)
+				}
+			}
+		}
+	})
+
 	t.Run("the plan catalogue is public", func(t *testing.T) {
 		get := func(host, ip string, hdr map[string]string) resp {
 			t.Helper()

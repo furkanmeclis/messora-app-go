@@ -2,7 +2,7 @@
 title: "Veri İşleme Sözleşmesi"
 description: "Messora'nın müşteri verilerini veri işleyen olarak hangi talimat ve güvenlik önlemleriyle işlediğini düzenleyen, KVKK ve GDPR'yi gözeten veri işleme sözleşmesi."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 Bu Veri İşleme Sözleşmesi ("**VİS**"), {{marka}} [Kullanım Koşulları ve Hizmet Sözleşmesi](/legal/terms)'nin ("**Ana Sözleşme**") ayrılmaz bir parçasıdır ve Ana Sözleşme'nin kabul edilmesiyle birlikte yürürlüğe girer. VİS, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("**KVKK**") md. 12/2 ve, uygulandığı ölçüde, (AB) 2016/679 sayılı Genel Veri Koruma Tüzüğü ("**GDPR**") md. 28 kapsamında tarafların yükümlülüklerini düzenler.
@@ -54,7 +54,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 ### 6.1. Talimatlar
 
-{{marka}}, Müşteri Kişisel Verilerini yalnızca Müşterinin belgelenmiş talimatları doğrultusunda işler. Ana Sözleşme, VİS, Müşterinin panelde yaptığı ayarlar ve işlemler (örneğin kampanya başlatma, otomasyon kurma, yapay zekâ sağlayıcısı seçme, veri silme ve dışa aktarma) ile API üzerinden yapılan çağrılar Müşterinin talimatı sayılır. {{marka}}, bir talimatın mevzuata aykırı olduğu kanaatine varırsa Müşteriyi gecikmeksizin bilgilendirir. Kanunen işleme yapmakla yükümlü olduğu hâllerde, kanun yasaklamadıkça bu yükümlülüğü işleme öncesinde Müşteriye bildirir.
+{{marka}}, Müşteri Kişisel Verilerini yalnızca Müşterinin belgelenmiş talimatları doğrultusunda işler. Ana Sözleşme, VİS, Müşterinin panelde yaptığı ayarlar ve işlemler (örneğin kampanya başlatma, otomasyon kurma, yapay zekâ özelliklerini etkinleştirme, kendi yapay zekâ sağlayıcı anahtarını bağlama, veri silme ve dışa aktarma) ile API üzerinden yapılan çağrılar Müşterinin talimatı sayılır. {{marka}}, bir talimatın mevzuata aykırı olduğu kanaatine varırsa Müşteriyi gecikmeksizin bilgilendirir. Kanunen işleme yapmakla yükümlü olduğu hâllerde, kanun yasaklamadıkça bu yükümlülüğü işleme öncesinde Müşteriye bildirir.
 
 ### 6.2. Gizlilik
 
@@ -122,7 +122,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 8.4. {{marka}}, alt işleyenlerle bu VİS'tekilerden daha az koruyucu olmayan veri koruma yükümlülükleri içeren yazılı sözleşmeler yapar ve alt işleyenlerin eylemlerinden Müşteriye karşı sorumludur.
 
-8.5. **Yapay zekâ sağlayıcıları** (OpenAI, Anthropic, Google Gemini, DeepSeek) yalnızca Müşteri yapay zekâ özelliklerini etkinleştirip ilgili sağlayıcıyı seçtiğinde ve yalnızca o kullanım için alt işleyen olarak devreye girer. Müşterinin kendi sağlayıcı anahtarını kullandığı hâllerde (Kurumsal Plan), ilgili sağlayıcı ile sözleşme ilişkisi Müşteri ile sağlayıcı arasındadır ve sağlayıcı {{marka}}'nın alt işleyeni sayılmaz.
+8.5. **Yapay zekâ sağlayıcıları** (OpenAI, Anthropic, Google Gemini) yalnızca Müşteri yapay zekâ özelliklerini etkinleştirip {{marka}} AI'yı kullandığında ve yalnızca o kullanım için alt işleyen olarak devreye girer; {{marka}} AI'nın kullandığı sağlayıcıyı {{marka}}, yayımlanan [Alt İşleyenler](/legal/subprocessors) listesinden belirler. Müşterinin kendi sağlayıcı anahtarını kullandığı hâllerde (Kurumsal Plan), ilgili sağlayıcı ile sözleşme ilişkisi Müşteri ile sağlayıcı arasındadır ve sağlayıcı {{marka}}'nın alt işleyeni sayılmaz. DeepSeek yalnızca Müşteri kendi DeepSeek anahtarını bağladığında kullanılır.
 
 ## 9. Meta'nın konumu
 
@@ -138,7 +138,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 10.3. GDPR'nin uygulandığı aktarımlarda Avrupa Komisyonu'nun 2021/914 sayılı kararıyla kabul edilen standart sözleşme hükümleri (SCC) veya ilgili yeterlilik kararları esas alınır.
 
-10.4. DeepSeek gibi sunucuları yeterlilik kararı bulunmayan ve standart sözleşme ile koruma düzeyinin sağlanmasının ayrıca değerlendirilmesi gereken ülkelerde olabilecek sağlayıcıların seçilmesi, Müşterinin değerlendirmesine ve sorumluluğuna bırakılmıştır. Müşteri, kişisel veri içeren konuşmalarda bu sağlayıcıları kullanmadan önce aktarım şartlarını değerlendirmelidir.
+10.4. DeepSeek, {{marka}} AI için kullanılmaz; yalnızca Müşteri kendi DeepSeek anahtarını bağladığında kullanılır. DeepSeek gibi sunucuları yeterlilik kararı bulunmayan ve standart sözleşme ile koruma düzeyinin sağlanmasının ayrıca değerlendirilmesi gereken ülkelerde olabilecek sağlayıcıların kendi anahtarıyla bağlanması, Müşterinin değerlendirmesine ve sorumluluğuna bırakılmıştır. Müşteri, kişisel veri içeren konuşmalarda bu sağlayıcıları kullanmadan önce aktarım şartlarını değerlendirmelidir.
 
 ## 11. İlgili kişi başvurularına destek
 

@@ -87,6 +87,9 @@ const analytics: Messages['analytics'] = {
         aiHint: 'Der Kampagne zugeordnete KI-Anfragen (Antworten darauf innerhalb des Zuordnungszeitraums).',
         aiUsage:
             '{requests} KI-Anfragen · {tokens} Tokens · {conversations} Unterhaltungen',
+        aiUsageCredits:
+            '{requests} KI-Anfragen · {conversations} Unterhaltungen',
+        credits: '{credits} KI-Credits',
         total: 'Betriebskosten (Meta + KI)',
         estimate: 'Schätzung pro Nachricht',
         estimateHint:

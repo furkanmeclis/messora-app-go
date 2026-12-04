@@ -2,7 +2,7 @@
 title: "Accord de traitement des données"
 description: "Comment Messora traite les données des clients en tant que sous-traitant : instructions, sécurité, sous-traitants ultérieurs et violations, selon KVKK et RGPD."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 Le présent Accord de traitement des données (le « **DPA** ») fait partie intégrante des [Conditions d’utilisation et contrat de service](/fr/legal/terms) de {{marka}} (le « **Contrat principal** ») et entre en vigueur avec l’acceptation du Contrat principal. Le DPA régit les obligations des parties au titre de l’article 12/2 de la loi n° 6698 relative à la protection des données à caractère personnel (« **KVKK** ») et, dans la mesure où il est applicable, de l’article 28 du règlement général sur la protection des données (UE) 2016/679 (« **RGPD** »).
@@ -56,7 +56,7 @@ Si le Client est soumis à l’obligation d’inscription au VERBİS (système d
 
 ### 6.1. Instructions
 
-{{marka}} ne traite les Données personnelles du Client que sur instruction documentée du Client. Le Contrat principal, le DPA, les réglages et opérations que le Client effectue dans le panneau (par exemple lancer une campagne, configurer une automatisation, choisir un fournisseur d’IA, supprimer et exporter des données) et les appels effectués par l’API valent instructions du Client. Si {{marka}} estime qu’une instruction enfreint la législation, elle en informe le Client sans délai. Lorsqu’elle est légalement tenue d’effectuer un traitement, elle informe le Client de cette obligation avant le traitement, sauf si la loi l’interdit.
+{{marka}} ne traite les Données personnelles du Client que sur instruction documentée du Client. Le Contrat principal, le DPA, les réglages et opérations que le Client effectue dans le panneau (par exemple lancer une campagne, configurer une automatisation, activer les fonctionnalités d’intelligence artificielle, connecter sa propre clé de fournisseur d’IA, supprimer et exporter des données) et les appels effectués par l’API valent instructions du Client. Si {{marka}} estime qu’une instruction enfreint la législation, elle en informe le Client sans délai. Lorsqu’elle est légalement tenue d’effectuer un traitement, elle informe le Client de cette obligation avant le traitement, sauf si la loi l’interdit.
 
 ### 6.2. Confidentialité
 
@@ -124,7 +124,7 @@ Compte tenu de l’art. 12 de la KVKK et du guide sur la sécurité des données
 
 8.4. {{marka}} conclut avec les sous-traitants ultérieurs des contrats écrits contenant des obligations de protection des données qui ne sont pas moins protectrices que celles du présent DPA et répond envers le Client des actes de ses sous-traitants ultérieurs.
 
-8.5. **Les fournisseurs d’intelligence artificielle** (OpenAI, Anthropic, Google Gemini, DeepSeek) n’interviennent en tant que sous-traitants ultérieurs que lorsque le Client active les fonctionnalités d’intelligence artificielle et choisit le fournisseur concerné, et uniquement pour cette utilisation. Lorsque le Client utilise sa propre clé de fournisseur (Offre Enterprise), la relation contractuelle avec le fournisseur concerné s’établit entre le Client et le fournisseur, et celui-ci n’est pas considéré comme un sous-traitant ultérieur de {{marka}}.
+8.5. **Les fournisseurs d’intelligence artificielle** (OpenAI, Anthropic, Google Gemini) n’interviennent en tant que sous-traitants ultérieurs que lorsque le Client active les fonctionnalités d’intelligence artificielle et utilise {{marka}} AI, et uniquement pour cette utilisation ; {{marka}} détermine le fournisseur utilisé par {{marka}} AI parmi ceux de la liste publiée des [Sous-traitants ultérieurs](/fr/legal/subprocessors). Lorsque le Client utilise sa propre clé de fournisseur (Offre Enterprise), la relation contractuelle avec le fournisseur concerné s’établit entre le Client et le fournisseur, et celui-ci n’est pas considéré comme un sous-traitant ultérieur de {{marka}}. DeepSeek n’est utilisé que si le Client connecte sa propre clé DeepSeek.
 
 ## 9. Position de Meta
 
@@ -140,7 +140,7 @@ Compte tenu de l’art. 12 de la KVKK et du guide sur la sécurité des données
 
 10.3. Pour les transferts soumis au RGPD, les clauses contractuelles types (CCT) adoptées par la décision 2021/914 de la Commission européenne ou les décisions d’adéquation pertinentes servent de fondement.
 
-10.4. Le choix de fournisseurs tels que DeepSeek, dont les serveurs peuvent se trouver dans des pays ne bénéficiant pas d’une décision d’adéquation et pour lesquels l’obtention d’un niveau de protection adéquat au moyen de contrats types doit être évaluée séparément, est laissé à l’appréciation et à la responsabilité du Client. Le Client doit évaluer les conditions de transfert avant d’utiliser de tels fournisseurs pour des conversations contenant des données à caractère personnel.
+10.4. DeepSeek n’est pas utilisé pour {{marka}} AI ; il n’est utilisé que si le Client connecte sa propre clé DeepSeek. Le fait de connecter avec sa propre clé des fournisseurs tels que DeepSeek, dont les serveurs peuvent se trouver dans des pays ne bénéficiant pas d’une décision d’adéquation et pour lesquels l’obtention d’un niveau de protection adéquat au moyen de contrats types doit être évaluée séparément, est laissé à l’appréciation et à la responsabilité du Client. Le Client doit évaluer les conditions de transfert avant d’utiliser de tels fournisseurs pour des conversations contenant des données à caractère personnel.
 
 ## 11. Assistance pour les demandes des personnes concernées
 

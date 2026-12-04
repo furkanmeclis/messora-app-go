@@ -14,7 +14,7 @@ redirect target is not a page, or a path contains a Turkish route word.
 
 ```
 src/
-  config/company.ts      company / legal entity details (placeholders)
+  config/company.ts      tokens of the legal texts (company details come from the API)
   data/                  routes, page meta, plan fallback, features, solutions, ad landing pages
   lib/plans.ts           build-time plan data (API → fallback), see "Plans and prices"
   content/
@@ -40,7 +40,8 @@ server/redirects.mjs     retired path → new path (301)
 server/tags.mjs        measurement settings from the environment and the CSP that goes with them
 server/forms-spec.mjs    form fields (used by the page markup and the server validation)
 server/plans-core.mjs    plan data shape check, formatting and HTML blocks (build + server)
-server/plans-live.mjs    live plans cache and page re-rendering
+server/live-pages.mjs    live plans and company details, page re-rendering
+server/company-core.mjs  company details: shape check and HTML
 server/mail.mjs          notification and confirmation e-mails
 ```
 
@@ -157,7 +158,7 @@ Plans, prices and limits come from the app: `GET https://app.messora.tech/api/v1
   `SoftwareApplication`/`Product`/`Offer` JSON-LD and the price phrases in copy (meta
   description, "starts at …", yearly discount, FAQ tax example, ad landing pages) are all
   rendered by `plans-core.mjs`, so prices are in the HTML.
-- **Server:** `server/plans-live.mjs` fetches the API in the background (5 minutes,
+- **Server:** `server/live-pages.mjs` fetches the API in the background (5 minutes,
   stale-while-revalidate, `If-None-Match`; one-minute retry after an error). When the live
   data differs from the snapshot, it re-renders those blocks in the affected pages
   (marked with `data-ps` / `data-plans-ld`) and caches the result with gzip/brotli. Requests
@@ -170,18 +171,35 @@ Plans, prices and limits come from the app: `GET https://app.messora.tech/api/v1
 - **Local:** `PLANS_API_URL=file:src/data/plans-fallback.json npm run build` builds from the
   fixture; `PLANS_API_URL=off npm start` disables live fetching.
 
-## Company details (placeholders)
+## Company details
 
-All company fields live in `src/config/company.ts`. A field set to `null`
-renders as a highlighted placeholder (e.g. "[Şirket unvanı]") in the legal
-texts (tokens like `{{unvan}}`) and on the KVKK page; the footer and the contact
-page leave it out. Fill in:
+The legal entity's details are entered in the platform admin (Settings → Billing, the fields
+marked "On the website") and read from the public API, `GET /api/v1/company`
+(docs/BILLING.md). Nothing is kept in this repository and no rebuild is needed.
 
-`unvan`, `mersis`, `ticaretSicil`, `vergiDairesi`, `vergiNo`, `adres`, `sehir`,
-`kep`, `telefon`, `temsilci`. The site publishes no general e-mail address:
-people write through the contact form, and the `{{eposta}}` token renders its
-address. `kvkkEposta` (kvkk@messora.tech) is the address for data protection
-requests; the support inbox records them (docs/SUPPORT.md).
+- **Build:** `src/lib/company.ts` fetches the API (6 s timeout). Without a usable answer every
+  field is unset. What the build used is in `dist/company-snapshot.json`.
+- **Server:** `server/live-pages.mjs` asks the API every two minutes (5 s timeout,
+  `If-None-Match`; one-minute retry after an error). When the details differ from the snapshot
+  it renders the affected pages again, together with the live plans, with their own ETag and
+  gzip/brotli copies. If the API is down or the answer is unexpected, the last good copy stays.
+  A field that is emptied in the admin disappears from the site.
+- **Places** (`server/company-core.mjs`, every value escaped): the tokens of the legal texts
+  and the data request page (`data-co`), the footer line (`data-co-line`), the company card
+  (`data-co-card`) and the Organization node of the structured data (`data-co-ld`).
+- **Unset fields** show as a highlighted placeholder (e.g. "[Şirket unvanı]") in the legal texts
+  and on the data request page; the other places leave them out.
+- **Tokens:** `unvan`, `mersis`, `ticaretSicil` (office / number), `vergiDairesi`, `vergiNo`,
+  `adres`, `sehir`, `kep`, `telefon`, `temsilci`. The values go in after Markdown is rendered, so
+  a `|` or `*` in a value cannot change a text. `src/config/company.ts` has the site's own tokens.
+- **Versions:** entering details does not change a legal text's version, date or the sitemap's
+  `lastmod`; only an edit of the text does.
+- **Local:** `COMPANY_API_URL=file:<path> npm run build` builds from a JSON file with the API's
+  shape; `COMPANY_API_URL=off` builds with placeholders and turns live details off on the server.
+
+The site publishes no general e-mail address: people write through the contact form, and the
+`{{eposta}}` token renders its address. `{{kvkkEposta}}` (kvkk@messora.tech) is the address for
+data protection requests; the support inbox records them (docs/SUPPORT.md).
 
 The legal texts must be reviewed by a lawyer before they are relied on.
 
@@ -214,6 +232,7 @@ contact or data request form.
 | `ADS_SIGNUP_LABEL` | Conversion label for `sign_up_click` (links to app.messora.tech/signup) |
 | `GTAG_CONSENT_MODE` | `basic` (default: tag loads only after consent) or `advanced` |
 | `PLANS_API_URL` | Plans API (build and server). Default `https://app.messora.tech/api/v1/plans`; `file:<path>` at build; `off` on the server |
+| `COMPANY_API_URL` | Company details API (build and server). Default `https://app.messora.tech/api/v1/company`; `file:<path>` at build; `off` disables it |
 | `PARTNER_API_URL` | Where the provider programme form is forwarded. Default `https://app.messora.tech/api/v1/partner-applications`; `off` refuses the form |
 
 Consent Mode v2 defaults everything to `denied`; the cookie banner appears only

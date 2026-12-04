@@ -165,11 +165,21 @@ func FormatIBAN(iban string) string {
 	return strings.Join(parts, " ")
 }
 
+var kepShape = regexp.MustCompile(`^[^\s@<>"]+@[^\s@<>"]+\.[A-Za-z]{2,}$`)
+
 // ValidateSeller checks and normalizes the seller identity.
 func ValidateSeller(in api.BillingSeller) (api.BillingSeller, error) {
 	in.CompanyName, in.TaxOffice, in.TaxNumber = strings.TrimSpace(in.CompanyName), strings.TrimSpace(in.TaxOffice), strings.TrimSpace(in.TaxNumber)
 	in.Address, in.Email, in.Phone, in.Website = strings.TrimSpace(in.Address), strings.TrimSpace(in.Email), strings.TrimSpace(in.Phone), strings.TrimSpace(in.Website)
 	in.InvoiceNote = strings.TrimSpace(in.InvoiceNote)
+	for _, f := range []*string{in.MersisNo, in.TradeRegistryOffice, in.TradeRegistryNumber, in.RegisteredCity, in.KepAddress, in.DataControllerContact} {
+		if f != nil {
+			*f = strings.TrimSpace(*f)
+		}
+	}
+	if k := in.KepAddress; k != nil && *k != "" && !kepShape.MatchString(*k) {
+		return in, fieldErr("seller.kep_address", "Enter the KEP address like an e-mail address.")
+	}
 	if in.BankAccounts == nil {
 		in.BankAccounts = []api.BankAccount{}
 	}
