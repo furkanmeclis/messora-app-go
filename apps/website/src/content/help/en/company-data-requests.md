@@ -1,6 +1,6 @@
 ---
 title: "Exporting, anonymizing or deleting your company's data"
-seoTitle: "Company data requests: export, anonymization and deletion | Messora"
+seoTitle: "Company data: export and deletion | Messora"
 description: "How a workspace owner exports all of the company's data as an encrypted ZIP file, or asks for it to be anonymized or deleted, and what happens at each step."
 category: "account"
 order: 4

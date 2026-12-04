@@ -4,7 +4,7 @@ seoTitle: "Data deletion and KVKK requests | Messora"
 description: "Deleting a contact's data in Messora, making a KVKK request, WhatsApp data deletion requests, data at the end of the contract and where data is hosted."
 category: "account"
 order: 3
-updated: 2026-11-30
+updated: 2026-12-04
 howto:
   name: "How to delete a contact's data permanently in the Messora panel"
   steps:
@@ -18,7 +18,7 @@ faq:
   - q: "Can I restore a deleted contact?"
     a: "No. Deleting a contact removes the contact record, its notes, conversations and message history for good; it cannot be undone."
   - q: "Where is our data hosted?"
-    a: "Messora is hosted in the Amazon Web Services Frankfurt region (Germany, eu-central-1). The list of sub-processors is on the Sub-processors page."
+    a: "Messora is hosted on Amazon Web Services in Europe, inside the European Union. The list of sub-processors is on the Sub-processors page."
 ---
 
 There are two kinds of personal data requests: your customers asking you to delete their data, and you or someone else applying to Messora directly. This article covers both, what you can do in the panel and the formal ways to apply.
@@ -78,4 +78,4 @@ Under our Privacy Policy, when the contract ends customer data can be exported f
 
 ## Where data is hosted
 
-Messora is hosted in the Amazon Web Services Frankfurt region (Germany, eu-central-1). The sub-processors the service uses, and their countries, are listed on the [Sub-processors](/en/legal/subprocessors) page. For details on infrastructure security, see the [Security](/en/security) page.
+Messora is hosted on Amazon Web Services in Europe, inside the European Union. The sub-processors the service uses, and their countries, are listed on the [Sub-processors](/en/legal/subprocessors) page. For details on infrastructure security, see the [Security](/en/security) page.
