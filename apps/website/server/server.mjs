@@ -5,6 +5,7 @@
 //      FORMS_FROM ("Messora <no-reply@messora.tech>"), CANONICAL_HOST (messora.tech),
 //      GTAG_ID, GTM_ID, ADS_ID, ADS_LEAD_LABEL, ADS_SIGNUP_LABEL, GTAG_CONSENT_MODE (basic|advanced),
 //      PLANS_API_URL (default https://app.messora.tech/api/v1/plans; "off" disables live plans),
+//      COMPANY_API_URL (default https://app.messora.tech/api/v1/company; "off" keeps the build's details),
 //      PARTNER_API_URL (default https://app.messora.tech/api/v1/partner-applications; "off" disables)
 import { createServer } from 'node:http';
 import { stat } from 'node:fs/promises';
@@ -14,7 +15,7 @@ import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { forms } from './forms-spec.mjs';
 import { internalMail, confirmationMail } from './mail.mjs';
-import { createPlans } from './plans-live.mjs';
+import { createLivePages } from './live-pages.mjs';
 import { redirectFor } from './redirects.mjs';
 import { tagConfig, csp } from './tags.mjs';
 import { payload as providerPayload, forward as forwardProvider } from './provider.mjs';
@@ -27,8 +28,8 @@ const HOST = process.env.CANONICAL_HOST || 'messora.tech';
 const FROM = process.env.FORMS_FROM || 'Messora <no-reply@messora.tech>';
 
 const log = (o) => process.stdout.write(JSON.stringify({ t: new Date().toISOString(), ...o }) + '\n');
-const plans = createPlans({ dist: DIST, log });
-plans.init();
+const live = createLivePages({ dist: DIST, log });
+live.init();
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -73,9 +74,9 @@ function cacheControl(pathname, ext) {
 
 async function serveFile(req, res, f, status = 200, pathname = '') {
   const ext = extname(f.full);
-  if (ext === '.html' && status === 200) {
-    const dyn = await plans.page(f.full);
-    if (dyn) return serveBuffer(req, res, dyn, pathname);
+  if (ext === '.html') {
+    const dyn = await live.page(f.full);
+    if (dyn) return serveBuffer(req, res, dyn, status, pathname);
   }
   const etag = `W/"${f.s.size.toString(36)}-${Math.floor(f.s.mtimeMs).toString(36)}"`;
   const headers = { ...SEC, 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': status === 200 ? cacheControl(pathname, ext) : 'no-store', ETag: etag, Vary: 'Accept-Encoding' };
@@ -91,16 +92,16 @@ async function serveFile(req, res, f, status = 200, pathname = '') {
   createReadStream(file).pipe(res);
 }
 
-// Pages whose plan blocks were re-rendered from the live plans API.
-function serveBuffer(req, res, d, pathname) {
-  const headers = { ...SEC, 'Content-Type': TYPES['.html'], 'Cache-Control': cacheControl(pathname, '.html'), ETag: d.etag, Vary: 'Accept-Encoding' };
-  if (req.headers['if-none-match'] === d.etag) { res.writeHead(304, headers); return res.end(); }
+// Pages that were rendered again with live plans or company details.
+function serveBuffer(req, res, d, status, pathname) {
+  const headers = { ...SEC, 'Content-Type': TYPES['.html'], 'Cache-Control': status === 200 ? cacheControl(pathname, '.html') : 'no-store', ETag: d.etag, Vary: 'Accept-Encoding' };
+  if (status === 200 && req.headers['if-none-match'] === d.etag) { res.writeHead(304, headers); return res.end(); }
   const ae = String(req.headers['accept-encoding'] || '');
   let body = d.body;
   if (ae.includes('br')) { body = d.br; headers['Content-Encoding'] = 'br'; }
   else if (ae.includes('gzip')) { body = d.gz; headers['Content-Encoding'] = 'gzip'; }
   headers['Content-Length'] = body.length;
-  res.writeHead(200, headers);
+  res.writeHead(status, headers);
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 

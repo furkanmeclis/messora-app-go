@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import {
     addDays,
     change,
+    countingSince,
     dayIn,
     duration,
     pixelErrors,
@@ -115,4 +116,26 @@ test('pixelRequest sends only what the template uses', () => {
         pixelRequest('2', { ...form, template: 'ga4', pixelId: 'G-ABC1234' }),
         { workspace_id: '2', template: 'ga4', pixel_id: 'G-ABC1234' },
     );
+});
+
+test('a property that counts since lately starts its chart there', () => {
+    const days = (n: number, from: number) =>
+        Array.from({ length: n }, (_, i) => ({
+            date: addDays('2026-11-07', i),
+            visitors: i >= from ? 3 : 0,
+            page_views: i >= from ? 9 : 0,
+        }));
+    const none = { visitors: 0, page_views: 0 };
+    const late = countingSince(days(28, 26), none);
+    assert.equal(late.since, '2026-12-03');
+    assert.equal(late.counted, 2);
+    assert.equal(late.shown.length, 7);
+    assert.equal(countingSince(days(28, 10), none).shown.length, 18);
+    // Counted before the range, from its first day, or not at all.
+    assert.equal(
+        countingSince(days(28, 26), { visitors: 1, page_views: 1 }).since,
+        null,
+    );
+    assert.equal(countingSince(days(28, 0), none).since, null);
+    assert.equal(countingSince(days(28, 28), none).since, null);
 });

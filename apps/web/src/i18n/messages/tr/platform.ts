@@ -57,14 +57,6 @@ const platform: Messages['platform'] = {
     },
     overview: {
         title: 'Genel bakış',
-        description: 'Platformun özeti.',
-        tenants: 'Firmalar',
-        active: 'Etkin',
-        suspended: 'Askıda',
-        trial: 'Deneme sürümünde',
-        users: 'Hesaplar',
-        signups: 'Son 7 günde yeni',
-        support: 'Açık destek oturumu',
     },
     tenants: {
         title: 'Firmalar',
@@ -130,8 +122,6 @@ const platform: Messages['platform'] = {
         reason: 'Neden',
         suspended: 'Askıda: {reason}',
         unsuspended: 'Askı kaldırıldı.',
-        owners: 'Sahipler',
-        noOwners: 'Henüz sahip yok.',
         inviteOwner: 'Sahip davet et',
         inviteTitle: 'Bir sahip davet edin',
         invited: 'Davet oluşturuldu.',

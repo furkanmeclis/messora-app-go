@@ -61,7 +61,7 @@ cannot pay must still reach support.
 | `/tickets` | Support inbox: DataTable of every company's tickets with filters (status with counts, category, priority, company, assignee: anyone / me / unassigned / an admin, search by subject, number or company) and both SLA timers |
 | `/tickets/<id>` | Thread with internal notes (dashed amber, a lock), the composer (reply or internal note, canned responses in the customer's language, files, the status after sending — default *waiting for the customer*), status / priority / category / assignee, SLA, rating, the context, *Open company* (`/tenants/<id>`), one-click **support access**, **merge** into another ticket of the same company |
 | `/feedback` | Feedback board: ratings (average), text, screenshots, company, tags, status (new / reviewed / ticket); *Turn into ticket* |
-| `/settings/support` | Categories (key, TR/EN labels, active), SLA targets per priority, automatic closing, attachment limits, notification recipients, canned responses |
+| `/settings/support` | Categories (key, name in six languages, active), the signature in six languages, SLA targets per priority, automatic closing, attachment limits, notification recipients, canned responses |
 
 **Statuses.** `open` (waiting for support), `pending` (waiting for the
 customer), `resolved`, `closed`. A support reply sets `pending` unless the
@@ -106,10 +106,10 @@ the platform audit log, re-read within 15 seconds):
 | `attachments` | 10 MB per file (at most 25 MB), 5 files per message, PNG, JPEG, WebP, GIF, PDF, text, CSV, JSON, ZIP (`image/*` allowed; SVG and HTML never) |
 | `notify` | `new_tickets`: `all` (or `high`, `none`); `recipients`: empty = every active platform admin |
 | `inbound` | `enabled`, `addresses` (`merhaba` → general, `kvkk` → kvkk / high), `default_category` general, `rate_limit_per_hour` 10, `max_total_bytes` 25 MB, `drop_failed_auth`, `acknowledge` |
-| `signature` | `tr`, `en` (Markdown, ≤ 4000 characters) |
+| `signature` | `tr`, `en`, optional `de`, `fr`, `it`, `es` (Markdown, ≤ 4000 characters) |
 
 Canned responses are a platform table (`support_canned_responses`: title,
-Markdown text, language tr / en / any).
+Markdown text, one of the six languages or any).
 
 ## Notifications
 
@@ -188,8 +188,8 @@ the platform role sees it, never a workspace, even when the sender is a
 Messora user — then it links to the person (`linked_user_id`) and their
 most recently used workspace (`linked_tenant_id`, *Open company* and
 support access use it). The requester's address, name and language
-(Content-Language, else the text, else Turkish; a user's own language
-wins) and the address it came to are kept. The e-mail itself is the
+(one of the panel's six: Content-Language, else the letters and common words
+of the text, else Turkish; a user's own language wins) and the address it came to are kept. The e-mail itself is the
 thread's first event (`email_received`) with its Message-ID, the
 authentication results, the refused files and the **sanitized HTML**.
 
@@ -226,11 +226,16 @@ once per ticket when a category with `alert_before_hours` (KVKK) nears its
 resolution target, closes e-mail tickets after `auto_close_days` and
 removes unsent uploads of e-mail tickets.
 
-**Signature.** `signature.tr` / `signature.en` (Markdown from the editor:
-name, title, links, a logo by https URL) is appended to every
-`support_reply` and `support_email_reply` in the recipient's language
-(Turkish when the English one is empty). Preview:
-`POST /platform/support/signature-preview`.
+**Languages.** The mails to a customer (`support_ticket_received`,
+`support_reply`, `support_email_received`, `support_email_reply`) exist in
+the panel's six languages; the reader gets theirs, and English for any other.
+Texts the admin writes follow one rule: the reader's language, else English,
+else Turkish. That goes for the **signature** (`signature.<language>`,
+Markdown from the editor: name, title, links, a logo by https URL; appended to
+every `support_reply` and `support_email_reply`) and for the category names
+(`label_<language>`; Turkish and English are required, the categories Messora
+comes with are translated until an admin renames them). Preview of a reply
+with the signature: `POST /platform/support/signature-preview`.
 
 ## Security and isolation
 

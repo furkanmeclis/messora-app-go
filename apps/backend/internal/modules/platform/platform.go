@@ -128,16 +128,6 @@ var errTenantNotFound = apperr.NotFound("Company not found")
 
 // ── Overview ───────────────────────────────────────────────────────────────
 
-// Overview returns the platform counters.
-func (s *Service) Overview(ctx context.Context) (api.PlatformOverview, error) {
-	c, err := s.q.PlatformCounts(pctx(ctx))
-	if err != nil {
-		return api.PlatformOverview{}, err
-	}
-	return api.PlatformOverview{Tenants: c.Tenants, ActiveTenants: c.ActiveTenants, SuspendedTenants: c.SuspendedTenants,
-		TrialTenants: c.TrialTenants, Users: c.Users, Signups7d: c.Signups7d, ActiveSupportSessions: c.ActiveSupportSessions}, nil
-}
-
 // ── Tenants ────────────────────────────────────────────────────────────────
 
 func strPtr(v string) *string {

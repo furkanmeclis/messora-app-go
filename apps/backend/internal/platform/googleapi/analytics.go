@@ -68,6 +68,8 @@ type Report struct {
 	} `json:"rows"`
 	Metadata struct {
 		TimeZone string `json:"timeZone"`
+		// SubjectToThresholding: rows about too few people are left out.
+		SubjectToThresholding bool `json:"subjectToThresholding"`
 	} `json:"metadata"`
 }
 
