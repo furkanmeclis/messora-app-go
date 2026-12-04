@@ -15,7 +15,7 @@ The 14-day trial period is free and no card details are required. You can close 
 
 ## 2. Monthly plans
 
-- You can cancel your monthly plan at any time by opening a support request in the panel or by notifying {{eposta}}. If you turned on automatic card renewal, you can turn it off yourself under **Settings → Billing** in the panel; once it is off, no further charge is made.
+- You can cancel your monthly plan at any time by opening a support request in the panel or through the [Contact](/en/contact) form. If you turned on automatic card renewal, you can turn it off yourself under **Settings → Billing** in the panel; once it is off, no further charge is made.
 - Cancellation takes effect at the **end** of the paid monthly period; you continue to use the Service until the end of the period.
 - No partial (pro rata) refund is made for the current month.
 
@@ -62,8 +62,7 @@ If the account is suspended or the contract is terminated because of use contrar
 ## 9. How to request a cancellation or refund
 
 - **Through the panel:** By opening a request in the **Support** section of the panel. You can turn off automatic renewal yourself under **Settings → Billing**; ending the subscription is a cancellation request that our support team processes.
-- **By e-mail:** To {{eposta}}, stating your company name in the panel (or, on Enterprise, your own address such as `firma.messora.tech`), your legal name or name, your order reference and your request.
-- **Using the contact form:** Through the form on the [Contact](/en/contact) page.
+- **Using the contact form:** Through the form on the [Contact](/en/contact) page, stating your company name in the panel (or, on Enterprise, your own address such as `firma.messora.tech`), your legal name or name, your order reference and your request.
 - **By KEP (registered electronic mail):** To {{kep}}.
 
 When your request is received, you are sent a confirmation, and your request is concluded within 15 days at the latest.

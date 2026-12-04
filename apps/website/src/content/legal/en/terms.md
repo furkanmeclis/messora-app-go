@@ -39,11 +39,11 @@ This English version is provided for convenience; the Turkish version prevails i
 
 ## 4. Account and trial period
 
-4.1. Accurate, current and complete information must be provided to create an account. If its information changes, the Customer keeps it up to date through the panel or by notifying {{eposta}}.
+4.1. Accurate, current and complete information must be provided to create an account. If its information changes, the Customer keeps it up to date through the panel or by notifying {{marka}} through the [Contact](/en/contact) form.
 
 4.2. New accounts are offered a **14-day free trial**. No card details are required for the trial. If no paid Plan is selected at the end of the trial period, the account is closed to data entry and message sending. If the Customer does not move to a paid Plan, the data in the trial account are deleted 30 days after the end of the trial period. {{marka}} may restrict or close trial accounts where misuse is suspected; opening more than one trial account for the same person or business may not be accepted.
 
-4.3. The Customer is responsible for the confidentiality of User accounts, passwords, two-factor authentication tools, API keys and Meta access credentials. The roles and permissions given to Users are the Customer's decision. If unauthorised use of the account is suspected, the Customer notifies {{eposta}} without delay.
+4.3. The Customer is responsible for the confidentiality of User accounts, passwords, two-factor authentication tools, API keys and Meta access credentials. The roles and permissions given to Users are the Customer's decision. If unauthorised use of the account is suspected, the Customer notifies {{marka}} without delay through the [Contact](/en/contact) form.
 
 4.4. The Customer accesses the Service through persons who are at least 18 years old and have legal capacity, and for commercial or professional purposes.
 
@@ -169,13 +169,13 @@ The Agreement is concluded for the monthly or yearly period selected by the Cust
 
 ## 15. Termination and return of data
 
-15.1. The Customer may end its subscription at any time by opening a support request in the panel or by notifying {{eposta}}; it can turn off automatic card renewal itself in the billing settings of the panel. Termination takes effect at the end of the paid period; the Customer continues to use the Service until the end of the period. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
+15.1. The Customer may end its subscription at any time by opening a support request in the panel or through the [Contact](/en/contact) form; it can turn off automatic card renewal itself in the billing settings of the panel. Termination takes effect at the end of the paid period; the Customer continues to use the Service until the end of the period. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
 
 15.2. If one of the parties materially breaches the Agreement and does not remedy the breach within 15 days of written notice, the other party may terminate the Agreement with immediate effect. In the case of serious or repeated policy breaches, in particular unsolicited bulk sending or use for fraudulent purposes, {{marka}} may terminate without granting a period.
 
 15.3. If {{marka}} decides to discontinue the Service entirely, it gives at least 90 days' notice and refunds the fee for the paid but unused period.
 
-15.4. **Data export:** For **30 days** after the Agreement ends for any reason, the Customer may export contacts and reports using the export tools offered by the Service (CSV, XLSX, PDF) or request export support from {{eposta}}. {{marka}} provides the access needed for export during this period; no messages can be sent and no new data can be entered during this period.
+15.4. **Data export:** For **30 days** after the Agreement ends for any reason, the Customer may export contacts and reports using the export tools offered by the Service (CSV, XLSX, PDF) or request export support through the [Contact](/en/contact) form. {{marka}} provides the access needed for export during this period; no messages can be sent and no new data can be entered during this period.
 
 15.5. **Deletion:** After the 30-day period expires, Customer Data are deleted from live systems. Because encrypted backups are renewed on a cycle of at most **35 days**, deleted data are also permanently removed from backups at the end of that period. Invoice and contract records that {{marka}} is required by law to retain are outside this scope.
 

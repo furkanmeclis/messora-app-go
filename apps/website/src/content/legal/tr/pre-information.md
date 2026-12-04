@@ -62,7 +62,7 @@ Sipariş sırasında Alıcının beyan ettiği ad soyad veya unvan, T.C. kimlik 
 
 ## 8. Şikâyet ve uyuşmazlık çözümü
 
-- Şikâyetler {{eposta}}, {{telefon}}, {{kep}} veya {{adres}} üzerinden iletilebilir.
+- Şikâyetler [İletişim](/contact) formu, {{telefon}}, {{kep}} veya {{adres}} üzerinden iletilebilir.
 - Tüketici sıfatına sahip Alıcı, Ticaret Bakanlığı'nca ilan edilen parasal sınırlar dahilinde Tüketici Hakem Heyeti'ne, bu sınırları aşan uyuşmazlıklarda Tüketici Mahkemesi'ne başvurabilir.
 - Alıcının tacir olması hâlinde Kanun uygulanmaz; [Kullanım Koşulları](/legal/terms) geçerlidir ve {{sehir}} mahkemeleri ve icra daireleri yetkilidir.
 

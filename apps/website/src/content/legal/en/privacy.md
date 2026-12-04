@@ -68,8 +68,8 @@ Meta prohibits the use of data obtained from the WhatsApp platform for model tra
 
 The main technical and organisational measures we take are:
 
-- The Service is hosted in the Frankfurt (Germany, eu-central-1) region of Amazon Web Services.
-- Data separation between Customers is ensured by PostgreSQL row-level security; every record is tagged with the company to which it belongs.
+- The Service is hosted on Amazon Web Services in the European Union (AWS Europe).
+- The data of different Customers are kept separate from each other; every record belongs to one company.
 - Passwords are stored one-way hashed with Argon2id; the password itself is not stored.
 - Two-factor authentication (TOTP and single-use recovery codes) is supported.
 - Role-based authorisation (Owner, Admin, Manager, Agent) is applied.

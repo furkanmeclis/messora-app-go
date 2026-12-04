@@ -72,16 +72,16 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 **Hosting and infrastructure**
 
-- The Service is hosted in the Amazon Web Services Frankfurt (Germany, eu-central-1) region.
-- The database, cache and real-time communication components are not directly exposed to the internet; external access is only through a reverse proxy over HTTPS.
-- Application containers run as an unprivileged user, with a read-only file system and with unnecessary privileges removed.
+- The Service is hosted on Amazon Web Services in the European Union (AWS Europe).
+- The components that store and process data are not directly exposed to the internet; external access is only over HTTPS.
+- The application runs without administrator privileges and with unnecessary privileges removed.
 - Data are backed up in encrypted form every night; backups are renewed on a cycle of at most 35 days.
 
 **Data separation and access control**
 
-- Data separation between Customers is ensured by PostgreSQL row-level security; every record is tagged with the company to which it belongs.
+- The data of different Customers are kept separate from each other; every record belongs to one company.
 - Role-based authorisation (Owner, Admin, Manager, Agent) and per-module permissions are applied; depending on the setting, the Agent role sees only conversations assigned to it.
-- Every identifier (contact, group, template, number) is verified for authorisation at the service layer.
+- Every identifier (contact, group, template, number) is verified for authorisation.
 
 **Authentication**
 
@@ -134,7 +134,7 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 ## 10. International transfers
 
-10.1. Customer Personal Data are processed in the AWS Frankfurt region where the Service is hosted and in the countries of the sub-processors listed on the [Sub-processors](/en/legal/subprocessors) page.
+10.1. Customer Personal Data are processed in the European Union (AWS Europe), where the Service is hosted, and in the countries of the sub-processors listed on the [Sub-processors](/en/legal/subprocessors) page.
 
 10.2. Transfers from Türkiye abroad are made under KVKK Art. 9, as amended by Law No. 7499, and the Regulation on the Procedures and Principles for the Transfer of Personal Data Abroad (Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelik). For transfers to countries without an adequacy decision, the **standard contracts** announced by the Personal Data Protection Board are used: the controller-to-processor transfer module between the Customer and {{marka}}, and the processor-to-processor transfer module between {{marka}} and its sub-processors. The standard contracts are notified by the relevant party to the Personal Data Protection Authority (Kişisel Verileri Koruma Kurumu) within five business days of signature. The parties cooperate with each other in signing and notifying these contracts.
 
@@ -168,7 +168,7 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 ## 14. Return and deletion of data
 
-14.1. For **30 days** after the Main Agreement ends for any reason, the Customer may export Customer Personal Data using the export tools offered by the Service (CSV, XLSX, PDF) or request support from {{eposta}}.
+14.1. For **30 days** after the Main Agreement ends for any reason, the Customer may export Customer Personal Data using the export tools offered by the Service (CSV, XLSX, PDF) or request support through the [Contact](/en/contact) form.
 
 14.2. After this period expires, Customer Personal Data are deleted from live systems. Because encrypted backups are renewed on a cycle of at most **35 days**, the data are also permanently deleted from backups at the end of that period. While they remain in backups, the data are kept solely for disaster recovery purposes and are not processed for any other purpose.
 

@@ -49,7 +49,6 @@ Hizmet, abonelik döneminiz boyunca kesintisiz sunulmaya çalışılır. Planlı
 
 ## 6. Destek kanalları
 
-- **E-posta:** {{eposta}}
 - **Telefon:** {{telefon}}
 - **İletişim formu:** [İletişim](/contact)
 - **Panel içi yardım:** Panelde yer alan rehberler ve kurulum adımları

@@ -70,16 +70,16 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 **Barındırma ve altyapı**
 
-- Hizmet, Amazon Web Services Frankfurt (Almanya, eu-central-1) bölgesinde barındırılır.
-- Veritabanı, önbellek ve gerçek zamanlı iletişim bileşenleri internete doğrudan açık değildir; dışarıya yalnızca ters vekil sunucu (reverse proxy) üzerinden HTTPS ile erişilir.
-- Uygulama kapsayıcıları yetkisiz kullanıcıyla, salt okunur dosya sistemiyle ve gereksiz yetkiler kaldırılarak çalıştırılır.
+- Hizmet, Amazon Web Services üzerinde, Avrupa Birliği'nde (AWS Avrupa) barındırılır.
+- Verileri saklayan ve işleyen bileşenler internete doğrudan açık değildir; dışarıdan yalnızca HTTPS ile erişilir.
+- Uygulama, yönetici yetkisi olmadan ve gereksiz yetkiler kaldırılarak çalıştırılır.
 - Veriler her gece şifreli olarak yedeklenir; yedekler en fazla 35 günlük döngüyle yenilenir.
 
 **Veri ayrımı ve erişim kontrolü**
 
-- Müşteriler arasındaki veri ayrımı PostgreSQL satır düzeyinde güvenlik (row-level security) ile sağlanır; her kayıt ait olduğu şirketle etiketlenir.
+- Farklı Müşterilerin verileri birbirinden ayrı tutulur; her kayıt tek bir şirkete aittir.
 - Rol tabanlı yetkilendirme (Sahip, Yönetici, Müdür, Temsilci) ve modül bazında izinler uygulanır; Temsilci rolü ayara göre yalnızca kendisine atanmış konuşmaları görür.
-- Her kimlik bilgisi (kişi, grup, şablon, numara) servis katmanında yetki açısından doğrulanır.
+- Her kimlik bilgisi (kişi, grup, şablon, numara) yetki açısından doğrulanır.
 
 **Kimlik doğrulama**
 
@@ -132,7 +132,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 ## 10. Yurt dışına aktarım
 
-10.1. Müşteri Kişisel Verileri, Hizmet'in barındırıldığı AWS Frankfurt bölgesinde ve [Alt İşleyenler](/legal/subprocessors) sayfasında belirtilen alt işleyenlerin ülkelerinde işlenir.
+10.1. Müşteri Kişisel Verileri, Hizmet'in barındırıldığı Avrupa Birliği'nde (AWS Avrupa) ve [Alt İşleyenler](/legal/subprocessors) sayfasında belirtilen alt işleyenlerin ülkelerinde işlenir.
 
 10.2. Türkiye'den yurt dışına aktarımlar, 7499 sayılı Kanun ile değiştirilen KVKK md. 9 ve Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelik uyarınca yapılır. Yeterlilik kararı bulunmayan ülkelere aktarımlarda, Kişisel Verileri Koruma Kurulu'nun ilan ettiği **standart sözleşmeler** kullanılır: Müşteri ile {{marka}} arasında veri sorumlusundan veri işleyene aktarım modülü, {{marka}} ile alt işleyenler arasında veri işleyenden veri işleyene aktarım modülü. Standart sözleşmeler, imzadan itibaren beş iş günü içinde ilgili tarafça Kişisel Verileri Koruma Kurumu'na bildirilir. Taraflar, bu sözleşmelerin imzalanması ve bildirimi için birbirleriyle iş birliği yapar.
 
@@ -166,7 +166,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 ## 14. Verilerin iadesi ve silinmesi
 
-14.1. Ana Sözleşme'nin herhangi bir sebeple sona ermesinden itibaren **30 gün** boyunca Müşteri, Hizmet'in sunduğu dışa aktarma araçlarıyla (CSV, XLSX, PDF) Müşteri Kişisel Verilerini dışa aktarabilir veya {{eposta}} adresinden destek talep edebilir.
+14.1. Ana Sözleşme'nin herhangi bir sebeple sona ermesinden itibaren **30 gün** boyunca Müşteri, Hizmet'in sunduğu dışa aktarma araçlarıyla (CSV, XLSX, PDF) Müşteri Kişisel Verilerini dışa aktarabilir veya [İletişim](/contact) formu üzerinden destek talep edebilir.
 
 14.2. Bu sürenin bitiminden sonra Müşteri Kişisel Verileri canlı sistemlerden silinir. Şifreli yedekler en fazla **35 günlük** döngüyle yenilendiğinden, veriler bu süre sonunda yedeklerden de kalıcı olarak silinmiş olur. Yedeklerde kaldığı süre boyunca veriler yalnızca felaket kurtarma amacıyla tutulur ve başka bir amaçla işlenmez.
 

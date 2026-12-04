@@ -87,7 +87,7 @@ The detailed terms of the Service are set out in the [Terms of Service](/en/lega
 
 ## 7. Ending the subscription
 
-The Buyer may end its subscription at any time by opening a support request in the panel or by notifying {{eposta}}; it can turn off automatic card renewal itself in the billing settings of the panel. Termination takes effect at the end of the paid period. For Buyers who are consumers, Article 51 of the Law and the mandatory provisions of the relevant legislation on subscription contracts are reserved. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
+The Buyer may end its subscription at any time by opening a support request in the panel or through the [Contact](/en/contact) form; it can turn off automatic card renewal itself in the billing settings of the panel. Termination takes effect at the end of the paid period. For Buyers who are consumers, Article 51 of the Law and the mandatory provisions of the relevant legislation on subscription contracts are reserved. Refund conditions are set out in the [Cancellation, Refund and Withdrawal Terms](/en/legal/cancellation-refund).
 
 ## 8. Obligations of the parties
 
@@ -97,7 +97,7 @@ The Buyer may end its subscription at any time by opening a support request in t
 
 ## 9. Complaints and objections
 
-9.1. The Buyer may send complaints and requests regarding the Service to {{eposta}}, to the telephone number {{telefon}}, to the KEP address {{kep}} or to {{adres}}. Complaints are answered within 15 days at the latest.
+9.1. The Buyer may send complaints and requests regarding the Service through the [Contact](/en/contact) form, to the telephone number {{telefon}}, to the KEP address {{kep}} or to {{adres}}. Complaints are answered within 15 days at the latest.
 
 9.2. In the event of a dispute, a Buyer who is a consumer may apply, within the monetary limits announced annually by the Ministry of Trade, to the **Consumer Arbitration Committee (Tüketici Hakem Heyeti)** at its place of residence or where the consumer transaction was carried out, and, for disputes exceeding those limits, to the **Consumer Court (Tüketici Mahkemesi)**. Applications may also be made through the consumer application system offered by the Ministry of Trade via e-Devlet (e-Government) ([ticaret.gov.tr](https://www.ticaret.gov.tr)).
 

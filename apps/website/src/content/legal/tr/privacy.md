@@ -66,8 +66,8 @@ Meta, WhatsApp platformundan elde edilen verilerin model eğitiminde kullanılma
 
 Aldığımız başlıca teknik ve idari tedbirler şunlardır:
 
-- Hizmet, Amazon Web Services'in Frankfurt (Almanya, eu-central-1) bölgesinde barındırılır.
-- Müşteriler arasındaki veri ayrımı PostgreSQL satır düzeyinde güvenlik (row-level security) ile sağlanır; her kayıt ait olduğu şirketle etiketlenir.
+- Hizmet, Amazon Web Services üzerinde, Avrupa Birliği'nde (AWS Avrupa) barındırılır.
+- Farklı Müşterilerin verileri birbirinden ayrı tutulur; her kayıt tek bir şirkete aittir.
 - Parolalar Argon2id ile tek yönlü özetlenerek saklanır; parolanın kendisi saklanmaz.
 - İki adımlı doğrulama (TOTP ve tek kullanımlık kurtarma kodları) desteklenir.
 - Rol tabanlı yetkilendirme (Sahip, Yönetici, Müdür, Temsilci) uygulanır.

@@ -135,7 +135,7 @@ The servers of some service providers that make up the infrastructure of the Ser
 
 | Recipient | Country | Data transferred and purpose | Safeguard |
 |---|---|---|---|
-| Amazon Web Services EMEA SARL | Germany (AWS eu-central-1, Frankfurt) | Hosting of the Service, database, file storage and encrypted backups; all categories of data processed within the Service | Standard contract (KVKK Art. 9/4-c) |
+| Amazon Web Services EMEA SARL | European Union (AWS Europe) | Hosting of the Service, data and file storage, encrypted backups; all categories of data processed within the Service | Standard contract (KVKK Art. 9/4-c) |
 | Resend, Inc. | United States of America | Sending transactional e-mails (verification, password reset, notifications, form replies): name, e-mail address, e-mail content | Standard contract (KVKK Art. 9/4-c) |
 | BunnyWay d.o.o. (bunny.net) | Slovenia; files are delivered from servers close to the visitor | Delivering the product film and its image on the home page: IP address, browser information | Appropriate safeguards provided for in KVKK Art. 9 |
 | Google LLC (Google Analytics, Google Ads, Google Tag Manager) | United States of America | Usage and conversion measurement only for website visitors who consent to cookies: online identifiers, usage data | Processing based on explicit consent; standard contract for the transfer (KVKK Art. 9/4-c) |

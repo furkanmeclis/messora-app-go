@@ -64,7 +64,7 @@ The name or legal name, Turkish national identity number or tax office and numbe
 
 ## 8. Complaints and dispute resolution
 
-- Complaints can be sent via {{eposta}}, {{telefon}}, {{kep}} or {{adres}}.
+- Complaints can be sent via the [Contact](/en/contact) form, {{telefon}}, {{kep}} or {{adres}}.
 - A Buyer who is a consumer may apply, within the monetary limits announced by the Ministry of Trade, to the Consumer Arbitration Committee (Tüketici Hakem Heyeti), and, for disputes exceeding those limits, to the Consumer Court (Tüketici Mahkemesi).
 - If the Buyer is a merchant, the Law does not apply; the [Terms of Service](/en/legal/terms) apply and the courts and enforcement offices of {{sehir}} have jurisdiction.
 

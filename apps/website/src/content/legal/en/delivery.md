@@ -51,7 +51,6 @@ We aim to provide the Service without interruption throughout your subscription 
 
 ## 6. Support channels
 
-- **E-mail:** {{eposta}}
 - **Telephone:** {{telefon}}
 - **Contact form:** [Contact](/en/contact)
 - **In-panel help:** The guides and setup steps in the panel
