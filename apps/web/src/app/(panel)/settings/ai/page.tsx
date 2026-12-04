@@ -13,25 +13,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AISettingsPage() {
     const me = await requirePermission('ai.read');
-    const [settings, providers, models, platform] = await Promise.all([
+    const [settings, providers, models] = await Promise.all([
         api<Schemas['AISettings']>('/ai/settings'),
         api<Schemas['AIProvider'][]>('/ai/providers'),
         api<Schemas['AIModel'][]>('/ai/models'),
-        api<Schemas['AIPlatformProvider'][]>('/ai/platform-providers')
-            .then((r) => r.data)
-            .catch(() => [] as Schemas['AIPlatformProvider'][]),
     ]);
     // Own keys are not used on plans without byo_ai_keys.
-    const own = hasFeature(me, 'byo_ai_keys') ? providers.data : [];
+    const byo = hasFeature(me, 'byo_ai_keys');
     return (
         <div className="max-w-4xl">
             <AISettingsForm
                 settings={settings.data}
-                providers={own}
-                platform={platform}
+                providers={byo ? providers.data : []}
                 models={models.data}
                 readOnly={!can(me, 'ai.manage')}
-                byo={hasFeature(me, 'byo_ai_keys')}
+                byo={byo}
             />
         </div>
     );

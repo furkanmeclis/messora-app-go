@@ -59,10 +59,15 @@ func (h *harness) aiProvider(token, kind, name, key string) map[string]any {
 	return r.data()
 }
 
+// enableAI turns AI on with an own connection ("" = Messora AI).
 func (h *harness) enableAI(token, providerID, model string) {
 	h.t.Helper()
+	var provider any
+	if providerID != "" {
+		provider = providerID
+	}
 	r := h.do(call{method: "PUT", path: "/api/v1/ai/settings", token: token, body: map[string]any{
-		"enabled": true, "default_provider_id": providerID, "default_model": model,
+		"enabled": true, "default_provider_id": provider, "default_model": model,
 		"disclosure":          map[string]any{"tr": "Yapay zekâ asistanı yanıtlıyor.", "en": "An AI assistant is answering."},
 		"data_sharing_notice": map[string]any{"tr": "", "en": ""}}})
 	h.expect(r, 200, "")
@@ -338,7 +343,23 @@ func TestAIPricesConfirmImportAndSeedOnce(t *testing.T) {
 	if err := ai.EnsureSeed(ctx, h.owner); err != nil {
 		t.Fatal(err)
 	}
+	// A company sees the prices of the kinds it has own connections of.
 	r := h.do(call{method: "GET", path: "/api/v1/ai/prices", token: owner})
+	h.expect(r, 200, "")
+	if len(r.list()) != 0 {
+		t.Fatalf("prices without an own connection: %s", r.raw)
+	}
+	h.aiProvider(owner, "deepseek", "DS", aiKey)
+	r = h.do(call{method: "GET", path: "/api/v1/ai/prices", token: owner})
+	for _, p := range r.list() {
+		if p.(map[string]any)["provider_kind"] != "deepseek" {
+			t.Fatalf("a price of another provider: %v", p)
+		}
+	}
+	if len(r.list()) == 0 {
+		t.Fatal("no prices of the own connection's kind")
+	}
+	r = h.adminDo(call{method: "GET", path: "/ai-prices"})
 	h.expect(r, 200, "")
 	if len(r.list()) != 7 {
 		t.Fatalf("seed: %s", r.raw)

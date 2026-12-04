@@ -11,6 +11,7 @@ import (
 	"go.foxforensics.eu/go-zip/zip"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -97,7 +98,7 @@ func TestSettingsValidation(t *testing.T) {
 
 func TestSanitizeAndCells(t *testing.T) {
 	m, err := decodeRow([]byte(`{"id": "1", "tenant_id": "t", "password_hash": "x", "access_token_enc": "y", "name": "=cmd()",
-		"value": {"smtp": {"password": "p", "host": "h"}, "list": [{"secret": 1, "ok": 2}]}, "n": 12345678901234567890}`))
+		"value": {"smtp": {"password": "p", "host": "h"}, "list": [{"secret": 1, "ok": 2}]}, "n": 12345678901234567890}`), entity{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -185,5 +186,38 @@ func TestEntitiesAndRetention(t *testing.T) {
 		if slices.Contains(retained, p) {
 			t.Errorf("%s is both kept and personal", p)
 		}
+	}
+}
+
+// Keys and models of the platform that older versions stored do not leave
+// with an export.
+func TestExportHidesPlatformAI(t *testing.T) {
+	own := &audit.OwnAI{}
+	rows := map[string]string{
+		"ai_profiles":     `{"id": "1", "platform_provider_id": "p-secret", "provider_id": null, "model": "secret-model"}`,
+		"settings":        `{"key": "ai", "value": {"enabled": true, "default_provider_id": "p-secret", "default_model": "secret-model"}}`,
+		"audit_log":       `{"action": "ai.settings.update", "changes": {"default_provider_id": [null, "p-secret"], "default_model": ["", "secret-model"]}}`,
+		"automation_runs": `{"id": "1", "error": "AI request failed: ai openai: auth (401): secret-model"}`,
+	}
+	for _, e := range entities {
+		raw, ok := rows[e.name]
+		if !ok {
+			continue
+		}
+		m, err := decodeRow([]byte(raw), e, own)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if b, _ := json.Marshal(m); strings.Contains(string(b), "secret") || strings.Contains(string(b), "openai") {
+			t.Errorf("%s: %s", e.name, b)
+		}
+		delete(rows, e.name)
+	}
+	if len(rows) != 0 {
+		t.Fatalf("not exported: %v", rows)
+	}
+	m, _ := decodeRow([]byte(`{"provider_id": "own", "model": "own-model"}`), tableEntity("ai_profiles", "").hiding(hideProfileModel), own)
+	if m["model"] != "own-model" {
+		t.Fatalf("own model removed: %v", m)
 	}
 }

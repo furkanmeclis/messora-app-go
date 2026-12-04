@@ -26,9 +26,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
 import { estimateTokens, parseIntents } from '@/lib/ai';
+import { ownModelLabel, usableProviders } from '@/lib/ai-model';
 import type { Schemas } from '@/lib/types';
 import { Row, Section } from '../settings/section';
 import { ProviderModelPicker } from '../settings/ai/model-picker';
+import { SystemAINotice } from '../settings/ai/system-ai';
 import { deleteProfileAction, saveProfileAction } from './actions';
 import type { EditorData } from './editor-data';
 import { TestConsole } from './test-console';
@@ -114,6 +116,11 @@ export function ProfileEditor({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [saving, start] = useTransition();
     const readOnly = !canManage;
+    const usable = usableProviders(data.providers, data.byo);
+    const companyModel = ownModelLabel(usable, {
+        provider_id: data.settings.default_provider_id,
+        model: data.settings.default_model,
+    });
     const saved = useMemo(() => fromProfile(profile), [profile]);
     const dirty =
         JSON.stringify({
@@ -282,27 +289,41 @@ export function ProfileEditor({
                         <Row
                             label={t('ai.profiles.model')}
                             hint={
-                                v.provider_id
+                                usable.length === 0 || v.provider_id
                                     ? undefined
                                     : t('ai.settings.defaultModelHint')
                             }
                         >
-                            <ProviderModelPicker
-                                idPrefix="ai-profile"
-                                providers={data.providers}
-                                models={data.models}
-                                providerId={v.provider_id}
-                                model={v.model ?? ''}
-                                noneLabel={t('ai.profiles.companyDefault')}
-                                disabled={readOnly}
-                                onChange={(p, m) =>
-                                    setV({
-                                        ...v,
-                                        provider_id: p,
-                                        model: m ? m : null,
-                                    })
-                                }
-                            />
+                            {usable.length > 0 ? (
+                                <ProviderModelPicker
+                                    idPrefix="ai-profile"
+                                    providers={data.providers}
+                                    models={data.models}
+                                    providerId={v.provider_id}
+                                    model={v.model ?? ''}
+                                    noneLabel={
+                                        companyModel
+                                            ? `${t('ai.profiles.companyDefault')} (${companyModel})`
+                                            : t('ai.system.default')
+                                    }
+                                    disabled={readOnly}
+                                    onChange={(p, m) =>
+                                        setV({
+                                            ...v,
+                                            provider_id: p,
+                                            model: m ? m : null,
+                                        })
+                                    }
+                                />
+                            ) : (
+                                <SystemAINotice
+                                    available={
+                                        data.settings.system_ai_available
+                                    }
+                                    byo={data.byo}
+                                    canManage={canManage}
+                                />
+                            )}
                             {err('provider_id') ?? err('model')}
                         </Row>
                         <div className="grid gap-4 sm:grid-cols-2">

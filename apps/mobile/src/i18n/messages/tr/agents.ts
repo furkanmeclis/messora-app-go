@@ -12,6 +12,7 @@ const agents: Messages['agents'] = {
     active: 'Etkin',
     activeHint: 'Duraklatılan ajanlar yanıt vermez ve öneri yazmaz.',
     companyDefault: 'Firma varsayılanı',
+    systemAI: 'Messora AI',
     noNumber: 'Numara yok',
     number: 'WhatsApp numarası',
     model: 'Model',

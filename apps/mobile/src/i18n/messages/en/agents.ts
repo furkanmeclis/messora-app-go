@@ -10,6 +10,7 @@ const agents = {
     active: 'Active',
     activeHint: 'Paused agents do not answer or suggest replies.',
     companyDefault: 'Company default',
+    systemAI: 'Messora AI',
     noNumber: 'No number',
     number: 'WhatsApp number',
     model: 'Model',

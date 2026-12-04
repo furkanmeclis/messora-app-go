@@ -20,6 +20,16 @@ const ai: Messages['ai'] = {
         fake: 'Factice (tests)',
     },
     unknown: 'inconnu',
+    /** Messora's own AI: no provider or model name is ever shown. */
+    system: {
+        name: 'Messora AI',
+        default: 'Messora AI (par défaut)',
+        hint: 'Messora AI répond sans aucune configuration et se paie en crédits IA.',
+        unavailable: 'Messora AI n’est pas disponible pour le moment.',
+        ownHint:
+            'Avec votre propre clé IA, vous choisissez le fournisseur et le modèle, et aucun crédit IA n’est utilisé.',
+        addKey: 'Ajouter une clé IA',
+    },
     settings: {
         title: 'Paramètres IA de l’entreprise',
         description:
@@ -27,16 +37,11 @@ const ai: Messages['ai'] = {
         enabled: 'L’IA est activée',
         enabledHint:
             'Activez-la après avoir connecté un fournisseur et choisi le modèle par défaut.',
-        enabledHintPlatform:
-            'Activez-la après avoir choisi le modèle par défaut. Les clés IA de Messora sont utilisées et payées en crédits IA.',
-        enabledHintPlatformByo:
-            'Activez-la après avoir choisi le modèle par défaut : les clés IA de Messora (payées en crédits IA) ou votre propre fournisseur.',
-        typeModel: 'Saisir l’identifiant du modèle',
-        defaultProvider: 'Fournisseur par défaut',
+        enabledHintSystem:
+            'Fonctionne sans configuration : Messora AI est utilisée et payée en crédits IA.',
         defaultModel: 'Modèle par défaut',
         defaultModelHint:
             'Utilisé lorsqu’un profil IA ne choisit pas son propre modèle.',
-        none: 'Aucun',
         chooseProvider: 'Choisir un fournisseur',
         chooseModel: 'Choisir un modèle',
         noModels:
@@ -188,6 +193,8 @@ const ai: Messages['ai'] = {
         title: 'Catalogue des modèles',
         description:
             'Tels que la liste de chaque fournisseur les présente. « inconnu » signifie que le fournisseur ne le précise pas ; Messora ne devine jamais.',
+        ownOnly:
+            'Les modèles de vos propres clés IA et leurs prix s’affichent ici.',
         empty: 'Aucun modèle pour le moment',
         emptyHint:
             'Connectez un fournisseur et actualisez sa liste de modèles.',

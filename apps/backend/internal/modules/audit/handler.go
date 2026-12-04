@@ -1,7 +1,6 @@
 package audit
 
 import (
-	"encoding/json"
 	"log/slog"
 	"net/http"
 
@@ -51,13 +50,13 @@ func (h *Handler) ListAuditLogs(w http.ResponseWriter, r *http.Request, params a
 		rows = rows[:limit]
 		next = rows[len(rows)-1].ID.String()
 	}
+	changes, err := decodeChanges(r.Context(), h.q, rows)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	out := make([]api.AuditLog, 0, len(rows))
-	for _, a := range rows {
-		var changes map[string]any
-		_ = json.Unmarshal(a.Changes, &changes)
-		if changes == nil {
-			changes = map[string]any{}
-		}
+	for i, a := range rows {
 		var actorName *string
 		if a.ActorName != "" {
 			n := a.ActorName
@@ -75,7 +74,7 @@ func (h *Handler) ListAuditLogs(w http.ResponseWriter, r *http.Request, params a
 		}
 		out = append(out, api.AuditLog{
 			Id: a.ID, OccurredAt: a.OccurredAt, Action: a.Action, EntityType: a.EntityType, EntityId: a.EntityID,
-			Ip: ip, RequestId: a.RequestID, Changes: changes, Actor: actor,
+			Ip: ip, RequestId: a.RequestID, Changes: changes[i], Actor: actor,
 		})
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
