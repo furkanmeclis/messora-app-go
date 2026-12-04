@@ -1,8 +1,8 @@
 ---
 title: "Notice d’information (KVKK)"
 description: "Traitement des données par Messora selon la loi turque n° 6698 (KVKK) : finalités, fondements juridiques, destinataires, durées de conservation et vos droits."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 La présente Notice d’information a été établie en application de l’article 10 de la loi n° 6698 relative à la protection des données à caractère personnel (Kişisel Verilerin Korunması Kanunu, « **KVKK** » ou la « **Loi** ») et du communiqué relatif aux procédures et principes à respecter dans l’exécution de l’obligation d’information (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ), afin d’informer les personnes physiques dont les données à caractère personnel sont traitées dans le cadre du site web ({{web}}) et du service logiciel (le « **Service** ») proposés sous la marque {{marka}}.

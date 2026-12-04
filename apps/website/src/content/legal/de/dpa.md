@@ -1,8 +1,8 @@
 ---
 title: "Auftragsverarbeitungsvertrag"
 description: "Wie Messora Kundendaten als Auftragsverarbeiter verarbeitet: Weisungen, Sicherheitsmaßnahmen, Unterauftragsverarbeiter und Meldungen nach KVKK und DSGVO."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Dieser Auftragsverarbeitungsvertrag (der „**AVV**“) ist Bestandteil der [Nutzungsbedingungen und des Dienstleistungsvertrags](/de/legal/terms) von {{marka}} (der „**Hauptvertrag**“) und tritt mit der Annahme des Hauptvertrags in Kraft. Der AVV regelt die Pflichten der Parteien nach Artikel 12/2 des türkischen Gesetzes Nr. 6698 zum Schutz personenbezogener Daten („**KVKK**“) und, soweit anwendbar, nach Artikel 28 der Datenschutz-Grundverordnung (EU) 2016/679 („**DSGVO**“).

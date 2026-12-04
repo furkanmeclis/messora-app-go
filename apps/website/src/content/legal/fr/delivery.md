@@ -1,8 +1,8 @@
 ---
 title: "Fourniture et exécution du service"
 description: "Activation du service Messora : compte d’essai, délais selon le virement ou la carte, adresse du compte, processus dépendant de Meta et canaux d’assistance."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 {{marka}} est un service logiciel (SaaS) fourni sur internet par {{unvan}}. Cette page explique comment et quand le service que vous achetez est mis à votre disposition.

@@ -1,8 +1,8 @@
 ---
 title: "Cookie-Richtlinie"
 description: "Informationen zu den notwendigen, Analyse- und Marketing-Cookies der Messora-Website, zu ihrer Speicherdauer und zur Änderung Ihrer Cookie-Einstellungen."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Diese Cookie-Richtlinie informiert Sie über die Cookies und ähnlichen Technologien, die auf der von {{unvan}} („**{{marka}}**“) betriebenen Website {{web}} verwendet werden. Sie wurde unter Berücksichtigung des türkischen Gesetzes Nr. 6698 zum Schutz personenbezogener Daten (KVKK) und des im Jahr 2022 von der türkischen Datenschutzbehörde (Kişisel Verileri Koruma Kurumu) veröffentlichten Leitfadens zu Cookie-Anwendungen (Çerez Uygulamaları Hakkında Rehber) erstellt. Ausführliche Informationen zu den über Cookies verarbeiteten personenbezogenen Daten enthalten die [Datenschutzhinweise (KVKK)](/de/legal/kvkk-notice).
@@ -59,7 +59,7 @@ Der Produktfilm auf der Startseite und sein Titelbild werden von den Servern von
 
 ## 5. So ändern Sie Ihre Einstellungen
 
-Im Cookie-Hinweis, der bei Ihrem ersten Besuch der Website erscheint, können Sie alle Cookies akzeptieren, nicht notwendige Cookies ablehnen oder Kategorien einzeln auswählen. Die Option „Ablehnen“ ist ebenso leicht zugänglich wie die Option „Akzeptieren“; eine Ablehnung hindert Sie nicht an der Nutzung der Website.
+Im Cookie-Hinweis, der bei Ihrem ersten Besuch der Website erscheint, können Sie alle Cookies akzeptieren, nicht notwendige Cookies ablehnen oder Kategorien einzeln auswählen. Die Option „Nur notwendige“ ist ebenso leicht zugänglich wie die Option „Alle akzeptieren“; eine Ablehnung hindert Sie nicht an der Nutzung der Website.
 
 Sie können Ihre Einstellungen jederzeit ändern: Die Schaltfläche „Cookie-Einstellungen“ auf dieser Seite und am unteren Rand der Website (Fußzeile) öffnet das Einstellungscenter. Dort können Sie eine erteilte Einwilligung widerrufen oder in eine neue Kategorie einwilligen. Der Widerruf Ihrer Einwilligung berührt nicht die Rechtmäßigkeit der bis zum Widerruf erfolgten Verarbeitung.
 

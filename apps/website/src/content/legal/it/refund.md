@@ -1,8 +1,8 @@
 ---
 title: "Condizioni di annullamento, rimborso e recesso"
 description: "Rimborsi per la prova gratuita di Messora, annullamento dei piani mensili e annuali, recesso, crediti aggiuntivi, tariffe Meta e come farne richiesta."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Questa pagina illustra le condizioni di annullamento, rimborso e recesso del servizio software {{marka}} fornito da {{unvan}} (“**{{marka}}**”). Le presenti condizioni costituiscono parte integrante dei [Termini di servizio](/it/legal/terms) e del [Contratto di vendita a distanza](/it/legal/distance-sales-agreement). Per gli acquirenti che sono consumatori sono in ogni caso fatte salve le disposizioni imperative della Legge n. 6502 sulla tutela dei consumatori (Tüketicinin Korunması Hakkında Kanun) e dei relativi regolamenti.

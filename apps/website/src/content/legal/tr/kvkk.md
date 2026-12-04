@@ -1,8 +1,8 @@
 ---
 title: "KVKK Aydınlatma Metni"
 description: "Messora'nın 6698 sayılı KVKK kapsamında kişisel verileri hangi amaçla, hangi hukuki sebeple işlediğini, kime aktardığını ve haklarınızı açıklayan metin."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Bu Aydınlatma Metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("**KVKK**" veya "**Kanun**") 10. maddesi ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, {{marka}} markasıyla sunulan web sitesi ({{web}}) ve yazılım hizmeti ("**Hizmet**") kapsamında kişisel verileri işlenen gerçek kişileri bilgilendirmek amacıyla hazırlanmıştır.

@@ -1,15 +1,15 @@
 ---
 title: "Sous-traitants ultérieurs"
 description: "Sous-traitants ultérieurs de Messora : hébergement, e-mail, IA et paiement, avec leur localisation et la procédure de notification des changements de la liste."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Cette page répertorie les prestataires de services tiers qui traitent des données à caractère personnel lorsque {{unvan}} (« **{{marka}}** ») fournit le Service. La liste est publiée au titre de l’article 8 de l’[Accord de traitement des données](/fr/legal/dpa).
 
 La présente version française est fournie pour des raisons de commodité ; en cas de divergence, la version turque prévaut.
 
-**Dernière mise à jour :** 3 décembre 2026
+**Dernière mise à jour :** 4 décembre 2026
 
 ## 1. Infrastructure du Service
 

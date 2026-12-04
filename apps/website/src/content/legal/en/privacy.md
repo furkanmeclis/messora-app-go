@@ -1,8 +1,8 @@
 ---
 title: "Privacy Policy"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").

@@ -1,8 +1,8 @@
 ---
 title: "Bereitstellung und Erbringung des Dienstes"
 description: "So wird Messora aktiviert: Testkonto, Aktivierungszeiten bei Überweisung und Kartenzahlung, Kontoadresse, von Meta abhängige Vorgänge und Supportkanäle."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 {{marka}} ist ein von {{unvan}} über das Internet erbrachter Softwaredienst (SaaS). Diese Seite erläutert, wie und wann Ihnen der erworbene Dienst zur Verfügung gestellt wird.

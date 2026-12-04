@@ -1,8 +1,8 @@
 ---
 title: "Fernabsatzvertrag"
 description: "Vertrag über den Online-Kauf von Messora-Abonnements nach dem türkischen Verbraucherschutzgesetz Nr. 6502 und der Verordnung über Fernabsatzverträge."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Dieser Fernabsatzvertrag (der „**Vertrag**“) wurde nach dem türkischen Verbraucherschutzgesetz Nr. 6502 (Tüketicinin Korunması Hakkında Kanun, das „**Gesetz**“) und der Verordnung über Fernabsatzverträge (Mesafeli Sözleşmeler Yönetmeliği, die „**Verordnung**“) zwischen dem Verkäufer und dem Käufer, deren Angaben unten stehen, elektronisch über {{web}} und app.messora.tech geschlossen. Der Vertrag wird dem Käufer während der Bestellung angezeigt, kommt mit der Zustimmung des Käufers zustande, und ein Exemplar wird an die E-Mail-Adresse des Käufers gesendet.

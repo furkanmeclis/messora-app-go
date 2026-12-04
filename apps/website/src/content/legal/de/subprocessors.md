@@ -1,15 +1,15 @@
 ---
 title: "Unterauftragsverarbeiter"
 description: "Die Unterauftragsverarbeiter von Messora: Anbieter für Hosting, E-Mail, KI und Zahlung, ihre Standorte und wie wir Sie über Änderungen der Liste informieren."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Diese Seite führt die Drittanbieter auf, die bei der Erbringung des Dienstes durch {{unvan}} („**{{marka}}**“) personenbezogene Daten verarbeiten. Die Liste wird nach Ziffer 8 des [Auftragsverarbeitungsvertrags](/de/legal/dpa) veröffentlicht.
 
 Diese deutsche Fassung dient nur der besseren Verständlichkeit; bei Abweichungen ist die türkische Fassung maßgeblich.
 
-**Letzte Aktualisierung:** 3. Dezember 2026
+**Letzte Aktualisierung:** 4. Dezember 2026
 
 ## 1. Infrastruktur des Dienstes
 

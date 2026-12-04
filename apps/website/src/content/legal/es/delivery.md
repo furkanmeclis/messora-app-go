@@ -1,8 +1,8 @@
 ---
 title: "Entrega y ejecución del servicio"
 description: "Cómo se activa el servicio Messora: cuenta de prueba, plazos de activación por transferencia o tarjeta, dirección de la cuenta, procesos de Meta y soporte."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 {{marka}} es un servicio de software (SaaS) prestado por internet por {{unvan}}. Esta página explica cómo y cuándo se pone a su disposición el servicio que compra.

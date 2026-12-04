@@ -1,8 +1,8 @@
 ---
 title: "Accordo sul trattamento dei dati"
 description: "Come Messora tratta i dati dei clienti in qualità di responsabile: istruzioni, misure di sicurezza, sub-responsabili e violazioni, secondo KVKK e GDPR."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Il presente Accordo sul trattamento dei dati (il “**DPA**”) costituisce parte integrante dei [Termini di servizio e Contratto di servizio](/it/legal/terms) di {{marka}} (il “**Contratto principale**”) ed entra in vigore con l’accettazione del Contratto principale. Il DPA disciplina gli obblighi delle parti ai sensi dell’articolo 12/2 della Legge n. 6698 sulla protezione dei dati personali (“**KVKK**”) e, nella misura in cui è applicabile, dell’articolo 28 del Regolamento generale sulla protezione dei dati (UE) 2016/679 (“**GDPR**”).

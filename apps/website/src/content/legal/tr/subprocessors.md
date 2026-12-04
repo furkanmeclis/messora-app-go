@@ -1,13 +1,13 @@
 ---
 title: "Alt İşleyenler"
 description: "Messora'nın hizmeti sunmak için kullandığı alt işleyenler: barındırma, e-posta, yapay zekâ ve ödeme sağlayıcıları, konumları ve değişiklik bildirimi süreci."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından Hizmet'in sunulması sırasında kişisel verileri işleyen üçüncü taraf hizmet sağlayıcıları listeler. Liste, [Veri İşleme Sözleşmesi](/legal/dpa)'nin 8. maddesi kapsamında yayımlanır.
 
-**Son güncelleme:** 3 Aralık 2026
+**Son güncelleme:** 4 Aralık 2026
 
 ## 1. Hizmet altyapısı
 

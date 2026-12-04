@@ -1,8 +1,8 @@
 ---
 title: "Termini di servizio"
 description: "Condizioni d’uso del servizio software Messora per la WhatsApp Business API: account, prova gratuita, prezzi, regole Meta, dati, responsabilità e cessazione."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 I presenti Termini di servizio e Contratto di servizio (il “**Contratto**”) disciplinano i diritti e gli obblighi relativi all’utilizzo del servizio software {{marka}}. Il Contratto si conclude quando lo accetta durante la creazione di un account, acquista un piano a pagamento o inizia a utilizzare il Servizio. Se accetta il Contratto per conto di una società o di un’organizzazione, dichiara di essere autorizzato a vincolare tale società.

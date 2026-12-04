@@ -1,8 +1,8 @@
 ---
 title: "Nutzungsbedingungen"
 description: "Nutzungsbedingungen des WhatsApp-Business-API-Dienstes Messora: Konto, Testphase, Entgelte, Meta-Richtlinien, Daten, Haftungsbeschränkung und Kündigung."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Diese Nutzungsbedingungen und dieser Dienstleistungsvertrag (der „**Vertrag**“) regeln die Rechte und Pflichten im Zusammenhang mit der Nutzung des Softwaredienstes {{marka}}. Der Vertrag kommt zustande, wenn Sie ihm bei der Erstellung eines Kontos zustimmen, einen kostenpflichtigen Tarif erwerben oder beginnen, den Dienst zu nutzen. Nehmen Sie den Vertrag im Namen eines Unternehmens oder einer Organisation an, so erklären Sie, dass Sie befugt sind, dieses Unternehmen zu verpflichten.

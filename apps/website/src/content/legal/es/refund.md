@@ -1,8 +1,8 @@
 ---
 title: "Condiciones de cancelación, reembolso y desistimiento"
 description: "Reembolsos en Messora: prueba gratuita, cancelación de planes mensuales y anuales, derecho de desistimiento, créditos extra, tarifas de Meta y solicitudes."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Esta página explica las condiciones de cancelación, reembolso y desistimiento del servicio de software {{marka}} prestado por {{unvan}} («**{{marka}}**»). Estas condiciones forman parte integrante de las [Condiciones del servicio](/es/legal/terms) y del [Contrato de venta a distancia](/es/legal/distance-sales-agreement). Para los compradores que sean consumidores quedan a salvo en todo caso las disposiciones imperativas de la Ley n.º 6502 de Protección de los Consumidores (Tüketicinin Korunması Hakkında Kanun) y de los reglamentos relacionados.

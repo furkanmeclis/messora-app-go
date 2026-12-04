@@ -1,8 +1,8 @@
 ---
 title: "Distance Sales Agreement"
 description: "Sales agreement for buying Messora subscription plans online, prepared under Turkish Consumer Protection Law No. 6502 and the Distance Contracts Regulation."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 This Distance Sales Agreement (the "**Agreement**") has been concluded electronically through {{web}} and app.messora.tech between the Seller and the Buyer, whose details are set out below, pursuant to Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun, the "**Law**") and the Distance Contracts Regulation (Mesafeli Sözleşmeler Yönetmeliği, the "**Regulation**"). The Agreement is presented to the Buyer during ordering, is concluded upon the Buyer's approval, and a copy is sent to the Buyer's e-mail address.

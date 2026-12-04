@@ -1,8 +1,8 @@
 ---
 title: "Contratto di vendita a distanza"
 description: "Contratto per l’acquisto online dei piani Messora, redatto ai sensi della legge turca n. 6502 sui consumatori e del Regolamento sui contratti a distanza."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Il presente Contratto di vendita a distanza (il “**Contratto**”) è stato concluso per via elettronica tramite {{web}} e app.messora.tech tra il Venditore e l’Acquirente, i cui dati sono riportati di seguito, ai sensi della Legge n. 6502 sulla tutela dei consumatori (Tüketicinin Korunması Hakkında Kanun, la “**Legge**”) e del Regolamento sui contratti a distanza (Mesafeli Sözleşmeler Yönetmeliği, il “**Regolamento**”). Il Contratto è presentato all’Acquirente durante l’ordine, si conclude con l’approvazione dell’Acquirente e una copia è inviata all’indirizzo e-mail dell’Acquirente.

@@ -1,8 +1,8 @@
 ---
 title: "Accord de traitement des données"
 description: "Comment Messora traite les données des clients en tant que sous-traitant : instructions, sécurité, sous-traitants ultérieurs et violations, selon KVKK et RGPD."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Le présent Accord de traitement des données (le « **DPA** ») fait partie intégrante des [Conditions d’utilisation et contrat de service](/fr/legal/terms) de {{marka}} (le « **Contrat principal** ») et entre en vigueur avec l’acceptation du Contrat principal. Le DPA régit les obligations des parties au titre de l’article 12/2 de la loi n° 6698 relative à la protection des données à caractère personnel (« **KVKK** ») et, dans la mesure où il est applicable, de l’article 28 du règlement général sur la protection des données (UE) 2016/679 (« **RGPD** »).

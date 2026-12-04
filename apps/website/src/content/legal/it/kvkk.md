@@ -1,8 +1,8 @@
 ---
 title: "Informativa sulla privacy (KVKK)"
 description: "Come Messora tratta i dati personali ai sensi della legge turca n. 6698 (KVKK): finalità, basi giuridiche, destinatari, conservazione e i suoi diritti."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 La presente Informativa sulla privacy è stata redatta ai sensi dell’articolo 10 della Legge n. 6698 sulla protezione dei dati personali (Kişisel Verilerin Korunması Kanunu, “**KVKK**” o la “**Legge**”) e del Comunicato sulle procedure e i principi da osservare nell’adempimento dell’obbligo di informazione (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ), al fine di informare le persone fisiche i cui dati personali sono trattati in relazione al sito web ({{web}}) e al servizio software (il “**Servizio**”) offerti con il marchio {{marka}}.

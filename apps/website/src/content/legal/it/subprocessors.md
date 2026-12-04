@@ -1,15 +1,15 @@
 ---
 title: "Sub-responsabili del trattamento"
 description: "I sub-responsabili di cui Messora si avvale: fornitori di hosting, e-mail, AI e pagamento, dove si trovano e come vengono comunicati i cambiamenti."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Questa pagina elenca i fornitori di servizi terzi che trattano dati personali nell’ambito della fornitura del Servizio da parte di {{unvan}} (“**{{marka}}**”). L’elenco è pubblicato ai sensi della clausola 8 dell’[Accordo sul trattamento dei dati](/it/legal/dpa).
 
 La presente versione italiana è fornita per comodità; in caso di discrepanze prevale la versione turca.
 
-**Ultimo aggiornamento:** 3 dicembre 2026
+**Ultimo aggiornamento:** 4 dicembre 2026
 
 ## 1. Infrastruttura del Servizio
 

@@ -1,8 +1,8 @@
 ---
 title: "Veri İşleme Sözleşmesi"
 description: "Messora'nın müşteri verilerini veri işleyen olarak hangi talimat ve güvenlik önlemleriyle işlediğini düzenleyen, KVKK ve GDPR'yi gözeten veri işleme sözleşmesi."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Bu Veri İşleme Sözleşmesi ("**VİS**"), {{marka}} [Kullanım Koşulları ve Hizmet Sözleşmesi](/legal/terms)'nin ("**Ana Sözleşme**") ayrılmaz bir parçasıdır ve Ana Sözleşme'nin kabul edilmesiyle birlikte yürürlüğe girer. VİS, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("**KVKK**") md. 12/2 ve, uygulandığı ölçüde, (AB) 2016/679 sayılı Genel Veri Koruma Tüzüğü ("**GDPR**") md. 28 kapsamında tarafların yükümlülüklerini düzenler.

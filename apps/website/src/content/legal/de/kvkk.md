@@ -1,8 +1,8 @@
 ---
 title: "Datenschutzhinweise (KVKK)"
 description: "Wie Messora personenbezogene Daten nach dem türkischen Gesetz Nr. 6698 (KVKK) verarbeitet: Zwecke, Rechtsgrundlagen, Empfänger, Fristen und Ihre Rechte."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Diese Datenschutzhinweise wurden nach Artikel 10 des türkischen Gesetzes Nr. 6698 zum Schutz personenbezogener Daten (Kişisel Verilerin Korunması Kanunu, „**KVKK**“ oder das „**Gesetz**“) und der Bekanntmachung über die bei der Erfüllung der Informationspflicht einzuhaltenden Verfahren und Grundsätze (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ) erstellt, um die natürlichen Personen zu informieren, deren personenbezogene Daten im Zusammenhang mit der unter der Marke {{marka}} angebotenen Website ({{web}}) und dem Softwaredienst (der „**Dienst**“) verarbeitet werden.

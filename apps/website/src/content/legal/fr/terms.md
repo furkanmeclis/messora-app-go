@@ -1,8 +1,8 @@
 ---
 title: "Conditions d’utilisation"
 description: "Conditions d’utilisation du service logiciel Messora pour l’API WhatsApp Business : compte, essai, tarifs, règles de Meta, données, responsabilité, résiliation."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Les présentes Conditions d’utilisation et contrat de service (le « **Contrat** ») définissent les droits et obligations relatifs à l’utilisation du service logiciel {{marka}}. Le Contrat est conclu lorsque vous l’acceptez en créant un compte, lorsque vous achetez une offre payante ou lorsque vous commencez à utiliser le Service. Si vous acceptez le Contrat au nom d’une société ou d’une organisation, vous déclarez être habilité à engager cette société.

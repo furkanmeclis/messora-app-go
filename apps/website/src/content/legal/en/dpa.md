@@ -1,8 +1,8 @@
 ---
 title: "Data Processing Agreement"
 description: "How Messora processes customer data as a data processor: instructions, security measures, sub-processors and breach notification, under KVKK and the GDPR."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 This Data Processing Agreement (the "**DPA**") forms an integral part of the {{marka}} [Terms of Service and Service Agreement](/en/legal/terms) (the "**Main Agreement**") and enters into force upon acceptance of the Main Agreement. The DPA governs the parties' obligations under Article 12/2 of Law No. 6698 on the Protection of Personal Data ("**KVKK**") and, to the extent applicable, Article 28 of the General Data Protection Regulation (EU) 2016/679 ("**GDPR**").

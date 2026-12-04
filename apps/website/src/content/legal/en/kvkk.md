@@ -1,8 +1,8 @@
 ---
 title: "Privacy Notice (KVKK)"
 description: "How Messora processes personal data under Turkish Law No. 6698 (KVKK): purposes, legal grounds, recipients, retention periods and your rights as a data subject."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 This Privacy Notice has been prepared pursuant to Article 10 of Law No. 6698 on the Protection of Personal Data (Kişisel Verilerin Korunması Kanunu, "**KVKK**" or the "**Law**") and the Communiqué on the Procedures and Principles to Be Followed in Fulfilling the Obligation to Inform (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ), in order to inform the natural persons whose personal data are processed in connection with the website ({{web}}) and software service (the "**Service**") offered under the {{marka}} brand.

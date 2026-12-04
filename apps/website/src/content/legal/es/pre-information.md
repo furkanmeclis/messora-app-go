@@ -1,8 +1,8 @@
 ---
 title: "Formulario de información precontractual"
 description: "Vendedor, servicio, precio y desistimiento: lo que se le informa antes de comprar un plan de Messora, según el art. 5 del Reglamento de Contratos a Distancia."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Este Formulario de información precontractual se ha elaborado, conforme a la Ley n.º 6502 de Protección de los Consumidores (Tüketicinin Korunması Hakkında Kanun) y al artículo 5 del Reglamento de Contratos a Distancia (Mesafeli Sözleşmeler Yönetmeliği), para informar al Comprador antes de que quede vinculado por el [Contrato de venta a distancia](/es/legal/distance-sales-agreement). Durante el pedido, este formulario se muestra junto con los datos del pedido del Comprador y el Comprador lo confirma por medios electrónicos.

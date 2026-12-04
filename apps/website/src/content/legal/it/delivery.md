@@ -1,8 +1,8 @@
 ---
 title: "Fornitura ed esecuzione del servizio"
 description: "Come viene attivato il servizio Messora: account di prova, tempi di attivazione con bonifico e carta, indirizzo dell’account, processi Meta e assistenza."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 {{marka}} è un servizio software (SaaS) fornito via internet da {{unvan}}. Questa pagina spiega come e quando il servizio acquistato viene messo a sua disposizione.

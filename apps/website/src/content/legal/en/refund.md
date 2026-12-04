@@ -1,8 +1,8 @@
 ---
 title: "Cancellation, Refund and Withdrawal Terms"
 description: "Refund terms for the Messora free trial, monthly and yearly plan cancellation, the right of withdrawal, add-on credits and Meta fees, and how to request one."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 This page explains the cancellation, refund and withdrawal terms of the {{marka}} software service provided by {{unvan}} ("**{{marka}}**"). These terms form an integral part of the [Terms of Service](/en/legal/terms) and the [Distance Sales Agreement](/en/legal/distance-sales-agreement). For buyers who are consumers, the mandatory provisions of Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun) and the related regulations are reserved in all cases.

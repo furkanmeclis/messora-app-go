@@ -1,8 +1,8 @@
 ---
 title: "Politique de confidentialité"
 description: "Protection des données à caractère personnel sur le site et dans le service Messora : nos rôles, les données collectées, les mesures de sécurité et vos droits."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 La présente Politique de confidentialité explique dans les grandes lignes comment les données à caractère personnel sont traitées et protégées lorsque vous utilisez le site web {{web}} exploité par {{unvan}} (« **{{marka}}** », « **nous** ») et le service logiciel {{marka}} fondé sur l’API officielle WhatsApp Business Cloud (le « **Service** »).

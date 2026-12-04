@@ -1,8 +1,8 @@
 ---
 title: "Contrat de vente à distance"
 description: "Contrat pour l’achat en ligne des abonnements Messora, établi selon la loi turque n° 6502 sur les consommateurs et le règlement sur les contrats à distance."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Le présent Contrat de vente à distance (le « **Contrat** ») est conclu par voie électronique sur {{web}} et app.messora.tech entre le Vendeur et l’Acheteur, dont les coordonnées figurent ci-dessous, en application de la loi n° 6502 relative à la protection des consommateurs (Tüketicinin Korunması Hakkında Kanun, la « **Loi** ») et du règlement sur les contrats à distance (Mesafeli Sözleşmeler Yönetmeliği, le « **Règlement** »). Le Contrat est présenté à l’Acheteur lors de la commande, est conclu par l’approbation de l’Acheteur, et un exemplaire est envoyé à l’adresse e-mail de l’Acheteur.

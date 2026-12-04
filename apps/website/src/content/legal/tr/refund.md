@@ -1,8 +1,8 @@
 ---
 title: "İptal, İade ve Cayma Koşulları"
 description: "Messora deneme süresi, aylık ve yıllık plan iptali, cayma hakkı, ek krediler ve Meta ücretleri için iade koşulları ile iade talebinin nasıl yapılacağı."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hizmetinin iptal, iade ve cayma koşullarını açıklar. Bu koşullar [Kullanım Koşulları](/legal/terms) ve [Mesafeli Satış Sözleşmesi](/legal/distance-sales-agreement)'nin ayrılmaz parçasıdır. Tüketici sıfatına sahip alıcılar bakımından 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve ilgili yönetmeliklerin emredici hükümleri her durumda saklıdır.

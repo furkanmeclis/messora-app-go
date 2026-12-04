@@ -1,8 +1,8 @@
 ---
 title: "Conditions d’annulation, de remboursement et de rétractation"
 description: "Remboursement chez Messora : essai gratuit, annulation des offres mensuelles et annuelles, rétractation, crédits, frais Meta et façon de faire une demande."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Cette page explique les conditions d’annulation, de remboursement et de rétractation du service logiciel {{marka}} fourni par {{unvan}} (« **{{marka}}** »). Ces conditions font partie intégrante des [Conditions d’utilisation](/fr/legal/terms) et du [Contrat de vente à distance](/fr/legal/distance-sales-agreement). Pour les acheteurs ayant la qualité de consommateur, les dispositions impératives de la loi n° 6502 relative à la protection des consommateurs (Tüketicinin Korunması Hakkında Kanun) et des règlements correspondants demeurent réservées dans tous les cas.

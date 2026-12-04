@@ -1,8 +1,8 @@
 ---
 title: "Gizlilik Politikası"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile resmi WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.

@@ -1,15 +1,15 @@
 ---
 title: "Subencargados del tratamiento"
 description: "Subencargados que Messora utiliza para prestar el servicio: alojamiento, correo, IA y pagos, dónde se encuentran y cómo se notifican los cambios en la lista."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Esta página enumera los proveedores de servicios terceros que tratan datos personales mientras {{unvan}} («**{{marka}}**») presta el Servicio. La lista se publica conforme a la cláusula 8 del [Contrato de encargo del tratamiento](/es/legal/dpa).
 
 Esta versión en español se ofrece para su comodidad; en caso de discrepancia prevalece la versión turca.
 
-**Última actualización:** 3 de diciembre de 2026
+**Última actualización:** 4 de diciembre de 2026
 
 ## 1. Infraestructura del Servicio
 

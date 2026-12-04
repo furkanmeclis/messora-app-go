@@ -1,8 +1,8 @@
 ---
 title: "Condiciones del servicio"
 description: "Condiciones de uso del software Messora para la WhatsApp Business API: cuenta, prueba, precios, políticas de Meta, datos, responsabilidad y resolución."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Estas Condiciones del servicio y Contrato de servicios (el «**Contrato**») establecen los derechos y obligaciones relativos al uso del servicio de software {{marka}}. El Contrato se perfecciona cuando usted lo acepta al crear una cuenta, compra un plan de pago o empieza a utilizar el Servicio. Si acepta el Contrato en nombre de una empresa u organización, declara que está facultado para obligarla.

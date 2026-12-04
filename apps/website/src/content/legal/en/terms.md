@@ -1,8 +1,8 @@
 ---
 title: "Terms of Service"
 description: "Terms of use for the Messora WhatsApp Business API software service: account, free trial, fees, Meta policies, data, limitation of liability and termination."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 These Terms of Service and Service Agreement (the "**Agreement**") set out the rights and obligations relating to the use of the {{marka}} software service. The Agreement is concluded when you accept it while creating an account, purchase a paid plan or start using the Service. If you accept the Agreement on behalf of a company or organisation, you represent that you are authorised to bind that company.

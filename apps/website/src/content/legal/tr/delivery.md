@@ -1,8 +1,8 @@
 ---
 title: "Teslimat ve Hizmetin İfası"
 description: "Messora hizmetinin nasıl etkinleştirildiği: deneme hesabı, havale ve kartlı ödemelerde aktivasyon süresi, hesap adresi, Meta süreçleri ve destek kanalları."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 {{marka}}, {{unvan}} tarafından internet üzerinden sunulan bir yazılım hizmetidir (SaaS). Bu sayfa, satın aldığınız hizmetin size nasıl ve ne zaman sunulduğunu açıklar.

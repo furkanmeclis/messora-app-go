@@ -1,8 +1,8 @@
 ---
 title: "Kullanım Koşulları ve Hizmet Sözleşmesi"
 description: "Messora WhatsApp Business API yazılım hizmetinin kullanım koşulları: hesap, deneme süresi, ücretler, Meta politikaları, veri, sorumluluk ve fesih hükümleri."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Bu Kullanım Koşulları ve Hizmet Sözleşmesi ("**Sözleşme**"), {{marka}} yazılım hizmetinin kullanımına ilişkin hak ve yükümlülükleri düzenler. Hesap oluştururken Sözleşme'yi onaylamanız, ücretli bir plan satın almanız veya Hizmet'i kullanmaya başlamanızla Sözleşme kurulmuş olur. Sözleşme'yi bir şirket veya kurum adına kabul ediyorsanız, o şirketi bağlamaya yetkili olduğunuzu beyan edersiniz.

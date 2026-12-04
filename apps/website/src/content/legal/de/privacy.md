@@ -1,8 +1,8 @@
 ---
 title: "Datenschutzerklärung"
 description: "So schützen wir personenbezogene Daten auf der Messora-Website und im WhatsApp-Business-API-Dienst: unsere Rollen, erhobene Daten, Sicherheit und Ihre Rechte."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Diese Datenschutzerklärung erläutert in allgemeiner Form, wie personenbezogene Daten verarbeitet und geschützt werden, wenn Sie die von {{unvan}} („**{{marka}}**“, „**wir**“) betriebene Website {{web}} und den auf der offiziellen WhatsApp Business Cloud API aufbauenden Softwaredienst {{marka}} (der „**Dienst**“) nutzen.

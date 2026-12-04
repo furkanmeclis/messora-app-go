@@ -1,8 +1,8 @@
 ---
 title: "Mesafeli Satış Sözleşmesi"
 description: "Messora abonelik planlarının internet üzerinden satın alınmasına ilişkin, 6502 sayılı Kanun ve Mesafeli Sözleşmeler Yönetmeliği'ne uygun satış sözleşmesi."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Bu Mesafeli Satış Sözleşmesi ("**Sözleşme**"), 6502 sayılı Tüketicinin Korunması Hakkında Kanun ("**Kanun**") ve Mesafeli Sözleşmeler Yönetmeliği ("**Yönetmelik**") uyarınca, aşağıda bilgileri yer alan Satıcı ile Alıcı arasında, {{web}} ve app.messora.tech üzerinden elektronik ortamda kurulmuştur. Sözleşme, sipariş sırasında Alıcıya sunulur, Alıcının onayıyla kurulur ve bir örneği Alıcının e-posta adresine gönderilir.

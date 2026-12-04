@@ -1,8 +1,8 @@
 ---
 title: "Kündigungs-, Erstattungs- und Widerrufsbedingungen"
 description: "Erstattung bei Messora: kostenlose Testphase, Kündigung von Monats- und Jahrestarifen, Widerrufsrecht, Zusatz-Credits, Meta-Gebühren und Antragstellung."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Diese Seite erläutert die Kündigungs-, Erstattungs- und Widerrufsbedingungen des von {{unvan}} („**{{marka}}**“) erbrachten Softwaredienstes {{marka}}. Diese Bedingungen sind Bestandteil der [Nutzungsbedingungen](/de/legal/terms) und des [Fernabsatzvertrags](/de/legal/distance-sales-agreement). Für Käufer, die Verbraucher sind, bleiben die zwingenden Bestimmungen des türkischen Verbraucherschutzgesetzes Nr. 6502 (Tüketicinin Korunması Hakkında Kanun) und der zugehörigen Verordnungen in jedem Fall unberührt.

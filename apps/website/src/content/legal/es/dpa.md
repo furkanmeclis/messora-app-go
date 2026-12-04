@@ -1,8 +1,8 @@
 ---
 title: "Contrato de encargo del tratamiento"
 description: "Cómo trata Messora los datos de clientes como encargado del tratamiento: instrucciones, seguridad, subencargados y aviso de violaciones, según KVKK y RGPD."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Este Contrato de encargo del tratamiento (el «**Contrato de encargo**») forma parte integrante de las [Condiciones del servicio y Contrato de servicios](/es/legal/terms) de {{marka}} (el «**Contrato principal**») y entra en vigor con la aceptación del Contrato principal. El Contrato de encargo regula las obligaciones de las partes conforme al artículo 12/2 de la Ley n.º 6698 de Protección de Datos Personales («**KVKK**») y, en la medida en que resulte aplicable, al artículo 28 del Reglamento General de Protección de Datos (UE) 2016/679 («**RGPD**»).

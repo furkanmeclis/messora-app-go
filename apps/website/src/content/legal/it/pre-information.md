@@ -1,8 +1,8 @@
 ---
 title: "Modulo informativo precontrattuale"
 description: "Informazioni su venditore, servizio, prezzo e recesso prima dell’acquisto di un piano Messora, ai sensi dell’art. 5 del Regolamento sui contratti a distanza."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Il presente Modulo informativo precontrattuale è stato redatto, ai sensi della Legge n. 6502 sulla tutela dei consumatori (Tüketicinin Korunması Hakkında Kanun) e dell’articolo 5 del Regolamento sui contratti a distanza (Mesafeli Sözleşmeler Yönetmeliği), per informare l’Acquirente prima che sia vincolato dal [Contratto di vendita a distanza](/it/legal/distance-sales-agreement). Durante l’ordine, il presente modulo è mostrato insieme ai dati dell’ordine dell’Acquirente ed è confermato per via elettronica dall’Acquirente.

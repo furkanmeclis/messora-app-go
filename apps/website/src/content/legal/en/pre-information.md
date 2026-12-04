@@ -1,8 +1,8 @@
 ---
 title: "Pre-contract Information Form"
 description: "Seller, service, price and withdrawal information given before you buy a Messora subscription plan, under Article 5 of the Distance Contracts Regulation."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 This Pre-contract Information Form has been prepared, pursuant to Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun) and Article 5 of the Distance Contracts Regulation (Mesafeli Sözleşmeler Yönetmeliği), to inform the Buyer before the Buyer is bound by the [Distance Sales Agreement](/en/legal/distance-sales-agreement). During ordering, this form is shown together with the Buyer's order details and is confirmed electronically by the Buyer.

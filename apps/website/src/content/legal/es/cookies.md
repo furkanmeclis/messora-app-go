@@ -1,8 +1,8 @@
 ---
 title: "Política de cookies"
 description: "Información sobre las cookies necesarias, analíticas y de marketing del sitio web de Messora, cuánto duran y cómo puede cambiar sus preferencias de cookies."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Esta Política de cookies se ha elaborado para informarle sobre las cookies y tecnologías similares utilizadas en el sitio web {{web}}, gestionado por {{unvan}} («**{{marka}}**»), teniendo en cuenta la Ley n.º 6698 de Protección de Datos Personales (KVKK) y la Guía sobre el uso de cookies (Çerez Uygulamaları Hakkında Rehber) publicada por la Autoridad de Protección de Datos Personales (Kişisel Verileri Koruma Kurumu) en 2022. La información detallada sobre los datos personales tratados mediante cookies figura en el [Aviso de privacidad (KVKK)](/es/legal/kvkk-notice).
@@ -59,7 +59,7 @@ El vídeo del producto de la página de inicio y su imagen de portada se cargan 
 
 ## 5. Cómo cambiar sus preferencias
 
-En el aviso de cookies que se abre en su primera visita al sitio puede aceptar todas las cookies, rechazar las no necesarias o seleccionar las categorías una a una. La opción «Rechazar» es tan accesible como la opción «Aceptar»; rechazar no le impide utilizar el sitio.
+En el aviso de cookies que se abre en su primera visita al sitio puede aceptar todas las cookies, rechazar las no necesarias o seleccionar las categorías una a una. La opción «Solo las necesarias» es tan accesible como la opción «Aceptar todas»; rechazar no le impide utilizar el sitio.
 
 Puede cambiar sus preferencias en cualquier momento: el botón «Preferencias de cookies» de esta página y del pie del sitio abre el centro de preferencias. Allí puede retirar el consentimiento que dio o aceptar una nueva categoría. La retirada de su consentimiento no afecta a la licitud del tratamiento realizado hasta la fecha de la retirada.
 

@@ -1,8 +1,8 @@
 ---
 title: "Cookie policy"
 description: "Informazioni sui cookie necessari, analitici e di marketing usati sul sito web di Messora, sulla loro durata e su come modificare le preferenze cookie."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 La presente Cookie policy è stata redatta per informarla sui cookie e sulle tecnologie simili utilizzati sul sito web {{web}}, gestito da {{unvan}} (“**{{marka}}**”), tenendo conto della Legge n. 6698 sulla protezione dei dati personali (KVKK) e delle Linee guida sull’utilizzo dei cookie (Çerez Uygulamaları Hakkında Rehber) pubblicate nel 2022 dall’Autorità per la protezione dei dati personali (Kişisel Verileri Koruma Kurumu). Informazioni dettagliate sui dati personali trattati tramite i cookie sono contenute nell’[Informativa sulla privacy (KVKK)](/it/legal/kvkk-notice).
@@ -59,7 +59,7 @@ Il video di presentazione nella home page e la relativa immagine di copertina so
 
 ## 5. Come modificare le preferenze
 
-Nell’avviso sui cookie che si apre alla prima visita del sito può accettare tutti i cookie, rifiutare quelli non necessari o selezionare le singole categorie. L’opzione “Rifiuta” è accessibile con la stessa facilità dell’opzione “Accetta”; il rifiuto non le impedisce di utilizzare il sito.
+Nell’avviso sui cookie che si apre alla prima visita del sito può accettare tutti i cookie, rifiutare quelli non necessari o selezionare le singole categorie. L’opzione “Solo necessari” è accessibile con la stessa facilità dell’opzione “Accetta tutti”; il rifiuto non le impedisce di utilizzare il sito.
 
 Può modificare le preferenze in qualsiasi momento: il pulsante “Preferenze cookie” in questa pagina e in fondo al sito (footer) apre il centro preferenze. Lì può revocare il consenso dato o acconsentire a una nuova categoria. La revoca del consenso non pregiudica la liceità del trattamento effettuato fino alla data della revoca.
 

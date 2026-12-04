@@ -1,8 +1,8 @@
 ---
 title: "Politique relative aux cookies"
 description: "Les cookies nécessaires, de mesure d’audience et de marketing utilisés sur le site Messora, leur durée et la façon de modifier vos préférences de cookies."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 La présente Politique relative aux cookies a été établie pour vous informer sur les cookies et technologies similaires utilisés sur le site web {{web}} exploité par {{unvan}} (« **{{marka}}** »), en tenant compte de la loi n° 6698 relative à la protection des données à caractère personnel (KVKK) et du guide sur les pratiques en matière de cookies (Çerez Uygulamaları Hakkında Rehber) publié en 2022 par l’Autorité de protection des données à caractère personnel (Kişisel Verileri Koruma Kurumu). Des informations détaillées sur les données à caractère personnel traitées au moyen de cookies figurent dans la [Notice d’information (KVKK)](/fr/legal/kvkk-notice).
@@ -59,7 +59,7 @@ Le film de présentation de la page d’accueil et son image de couverture sont 
 
 ## 5. Comment modifier vos préférences
 
-Dans l’avis relatif aux cookies qui s’affiche lors de votre première visite, vous pouvez accepter tous les cookies, refuser ceux qui ne sont pas nécessaires ou choisir les catégories une à une. L’option « Refuser » est aussi facilement accessible que l’option « Accepter » ; un refus ne vous empêche pas d’utiliser le site.
+Dans l’avis relatif aux cookies qui s’affiche lors de votre première visite, vous pouvez accepter tous les cookies, refuser ceux qui ne sont pas nécessaires ou choisir les catégories une à une. L’option « Uniquement les nécessaires » est aussi facilement accessible que l’option « Tout accepter » ; un refus ne vous empêche pas d’utiliser le site.
 
 Vous pouvez modifier vos préférences à tout moment : le bouton « Préférences de cookies », sur cette page et en bas du site (pied de page), ouvre le centre de préférences. Vous pouvez y retirer le consentement donné ou consentir à une nouvelle catégorie. Le retrait de votre consentement n’affecte pas la licéité du traitement effectué jusqu’à la date du retrait.
 

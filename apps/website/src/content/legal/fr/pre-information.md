@@ -1,8 +1,8 @@
 ---
 title: "Formulaire d’information précontractuelle"
 description: "Informations sur le vendeur, le service, le prix et la rétractation avant l’achat d’un abonnement Messora (art. 5 du règlement turc des contrats à distance)."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Le présent Formulaire d’information précontractuelle a été établi en application de la loi n° 6502 relative à la protection des consommateurs (Tüketicinin Korunması Hakkında Kanun) et de l’article 5 du règlement sur les contrats à distance (Mesafeli Sözleşmeler Yönetmeliği), afin d’informer l’Acheteur avant qu’il ne soit lié par le [Contrat de vente à distance](/fr/legal/distance-sales-agreement). Lors de la commande, ce formulaire est affiché avec les informations de commande de l’Acheteur et confirmé par celui-ci par voie électronique.

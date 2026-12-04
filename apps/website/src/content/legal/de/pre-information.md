@@ -1,8 +1,8 @@
 ---
 title: "Vorvertragliches Informationsformular"
 description: "Angaben zu Verkäufer, Dienst, Preis und Widerruf vor dem Kauf eines Messora-Abonnements nach Artikel 5 der türkischen Verordnung über Fernabsatzverträge."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Dieses vorvertragliche Informationsformular wurde nach dem türkischen Verbraucherschutzgesetz Nr. 6502 (Tüketicinin Korunması Hakkında Kanun) und Artikel 5 der Verordnung über Fernabsatzverträge (Mesafeli Sözleşmeler Yönetmeliği) erstellt, um den Käufer zu informieren, bevor er durch den [Fernabsatzvertrag](/de/legal/distance-sales-agreement) gebunden ist. Während der Bestellung wird dieses Formular zusammen mit den Bestelldaten des Käufers angezeigt und vom Käufer elektronisch bestätigt.
