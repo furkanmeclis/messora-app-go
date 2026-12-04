@@ -2,7 +2,7 @@
 title: "Terms of Service"
 description: "Terms of use for the Messora WhatsApp Business API software service: account, free trial, fees, Meta policies, data, limitation of liability and termination."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 These Terms of Service and Service Agreement (the "**Agreement**") set out the rights and obligations relating to the use of the {{marka}} software service. The Agreement is concluded when you accept it while creating an account, purchase a paid plan or start using the Service. If you accept the Agreement on behalf of a company or organisation, you represent that you are authorised to bind that company.
@@ -129,7 +129,7 @@ The Service may not be used for the following purposes:
 
 ## 10. Artificial intelligence features
 
-10.1. Artificial intelligence features run only when the Customer enables them. The Customer determines the provider to be used and the AI agent's instructions, knowledge sources and handoff rules.
+10.1. Artificial intelligence features run only when the Customer enables them. The Customer determines the AI agent's instructions, knowledge sources and handoff rules. With {{marka}} AI, {{marka}} picks the provider from the published list of [Sub-processors](/en/legal/subprocessors). When the Customer connects its own provider key (Enterprise Plan), it selects the provider itself and has its own contract with that provider.
 
 10.2. Artificial intelligence outputs are generated probabilistically; they may contain **inaccurate, incomplete, outdated or contextually inappropriate** results. The Customer is responsible for the replies that the AI agent gives to its customers, for decisions taken on the basis of those replies and for the use of data collected by the AI. The Customer should review AI replies through its own processes on matters such as prices, contract terms, health, law or finance.
 
@@ -185,7 +185,7 @@ The Agreement is concluded for the monthly or yearly period selected by the Cust
 
 16.1. Except as expressly stated in the Agreement, the Service is provided without any commitment of fitness for a particular purpose or of a particular commercial result. {{marka}} does not guarantee that campaigns carried out through the Service will achieve a particular sales, conversion or response rate; forecasts shown in the Service are based on past data and are not definitive.
 
-16.2. {{marka}} is not responsible for Meta's decisions and actions (account, number or template restrictions, approval processes, fee changes), for acts of the Customer or Users contrary to the Agreement or the legislation, for the services of the artificial intelligence provider selected by the Customer, or for problems in the Customer's own systems (webhook addresses, integrations).
+16.2. {{marka}} is not responsible for Meta's decisions and actions (account, number or template restrictions, approval processes, fee changes), for acts of the Customer or Users contrary to the Agreement or the legislation, for the services of the artificial intelligence provider that the Customer connects with its own key, or for problems in the Customer's own systems (webhook addresses, integrations).
 
 16.3. To the extent permitted by law, the parties' liability for indirect damages, loss of profit, loss of reputation and loss of data is excluded.
 

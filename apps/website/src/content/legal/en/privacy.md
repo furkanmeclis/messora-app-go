@@ -2,7 +2,7 @@
 title: "Privacy Policy"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").
@@ -55,12 +55,12 @@ We do not sell your personal data. We do not use customer data for our own marke
 
 ## 5. Artificial intelligence features
 
-The artificial intelligence features in the Service (AI agents that answer customer questions, information collection, inbox suggestions) run **only when the Customer enables them**. The Customer selects the provider (OpenAI, Anthropic, Google Gemini or DeepSeek) itself. When these features are used, the relevant conversation content is sent only to the selected provider.
+The artificial intelligence features in the Service (AI agents that answer customer questions, information collection, inbox suggestions) run **only when the Customer enables them**. With {{marka}} AI, {{marka}} picks the provider from the published list of [Sub-processors](/en/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). When the Customer connects its own provider key (Enterprise Plan), it selects the provider (OpenAI, Anthropic, Google Gemini or DeepSeek) itself and has its own contract with that provider. When these features are used, the relevant conversation content is sent only to the provider that answers the request.
 
 - Requests to OpenAI are sent with the `store: false` option; by default, OpenAI does not use API data for model training.
 - Under its commercial terms, Anthropic does not use API data for model training.
 - Google does not use Gemini API requests from projects with billing enabled (paid projects) to improve its models; a key belonging to a paid project must therefore be used.
-- DeepSeek's servers may be located in the People's Republic of China. Before using this provider for conversations containing personal data, the Customer must assess the provider's terms and the conditions for international transfers.
+- DeepSeek is used only if the Customer connects its own DeepSeek key. Its servers may be located in the People's Republic of China. Before using this provider for conversations containing personal data, the Customer must assess the provider's terms and the conditions for international transfers.
 
 Meta prohibits the use of data obtained from the WhatsApp platform for model training; {{marka}} complies with this rule.
 

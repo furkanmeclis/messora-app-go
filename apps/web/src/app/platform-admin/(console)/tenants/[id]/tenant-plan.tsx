@@ -61,7 +61,7 @@ export function TenantPlan({
     const t = useT();
     const planName = usePlanName();
     return (
-        <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <Card data-testid="tenant-plan">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">

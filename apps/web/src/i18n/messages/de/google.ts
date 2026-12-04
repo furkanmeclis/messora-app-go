@@ -52,6 +52,14 @@ const google: Messages['google'] = {
         duration: 'Durchschnittliche Sitzung',
         perDay: '{metric} pro Tag',
         zone: 'Tage in der Zeitzone {zone}.',
+        today: 'Die heutigen Zahlen sind unvollständig; Google ergänzt sie im Laufe des Tages.',
+        thresholded:
+            'Google blendet Zeilen über sehr wenige Personen aus; die Listen können daher kürzer sein als die Summen.',
+        since: {
+            title: 'Analytics zählt seit dem {date}',
+            description:
+                'Die Verbindung funktioniert. Bisherige Tage mit Daten: {count}. Der Vergleich mit dem vorigen Zeitraum erscheint, sobald genügend Tage vergangen sind.',
+        },
         sources: 'Quellen',
         source: 'Quelle / Medium',
         campaigns: 'Kampagnen',
@@ -65,9 +73,10 @@ const google: Messages['google'] = {
         count: 'Anzahl',
         keyEvent: 'Schlüsselereignis',
         empty: {
-            title: 'Keine Besuche in diesem Zeitraum erfasst',
+            title: 'Die Verbindung funktioniert, aber für diesen Zeitraum gibt es keine Daten',
             description:
-                'Die Verbindung funktioniert, aber Analytics hat noch keine Daten. Besucher werden gezählt, sobald die Website das Tag lädt und sie Analyse-Cookies akzeptieren; die ersten Zahlen erscheinen hier nach einigen Stunden, die der letzten 30 Minuten sofort.',
+                'Besuche werden gezählt, sobald die Website das Tag lädt und der Besucher Analyse-Cookies akzeptiert. Google übernimmt sie nach einigen Stunden in die Berichte, bei einer neuen Property nach ein bis zwei Tagen; die letzten 30 Minuten erscheinen oben sofort.',
+            live: 'Gerade sind Besucher auf der Website. Google übernimmt sie nach einigen Stunden in die Berichte, bei einer neuen Property nach ein bis zwei Tagen.',
         },
         live: {
             title: 'Gerade jetzt',
@@ -346,7 +355,11 @@ const google: Messages['google'] = {
         testFailed: 'Nicht verbunden',
         unsaved:
             'Speichern Sie zuerst; der Test verwendet die gespeicherten Werte.',
-        ready: 'Eingerichtet',
+        ready: 'Eingerichtet, nicht getestet',
+        verified: 'Verbindung funktioniert',
+        broken: 'Verbindungsfehler',
+        checkedAt: 'Letzte Antwort: {time}',
+        answered: 'Google hat geantwortet.',
         notReady: 'Unvollständig',
     },
 };

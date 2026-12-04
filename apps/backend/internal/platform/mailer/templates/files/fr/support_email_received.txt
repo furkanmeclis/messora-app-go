@@ -1,0 +1,11 @@
+{{define "subject"}}Nous avons reçu votre demande: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}Votre e-mail a été enregistré comme demande {{.D.TicketNumber}}.{{end}}
+{{define "title"}}Nous avons reçu votre demande{{end}}
+{{define "reason"}}Vous recevez cet e-mail parce que vous avez écrit à {{.D.Address}}.{{end}}
+{{define "content"}}Votre e-mail à {{.D.Address}} est parvenu à notre équipe de support et a été enregistré comme demande {{.D.TicketNumber}}.
+{{template "rows" (rows "Numéro de demande" .D.TicketNumber "Objet" .D.Subject "Catégorie" .D.Category)}}
+{{if .D.ResolutionDays}}Délai de réponse : Nous traitons votre demande au plus tard sous {{.D.ResolutionDays}} jours.
+{{else if .D.ResponseHours}}Nous visons une réponse sous {{.D.ResponseHours}} heures.
+{{end}}
+Pour envoyer des précisions, répondez à cet e-mail ; conservez le numéro {{.D.TicketNumber}} dans l’objet.
+{{end}}

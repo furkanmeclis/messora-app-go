@@ -40,10 +40,12 @@ type CostCategory struct {
 	Messages, Unpriced             int64
 }
 
-// AICost is the AI usage and cost of a campaign in one currency.
+// AICost is the AI usage and cost of a campaign in one currency. Tokens and
+// cost are those of calls with the company's own keys; Credits (millicredits)
+// are those of calls with Messora's keys.
 type AICost struct {
-	Currency, Cost                                                           string
-	Requests, Failed, InputTokens, OutputTokens, CachedTokens, Conversations int64
+	Currency, Cost                                                                                 string
+	Requests, OwnRequests, Failed, InputTokens, OutputTokens, CachedTokens, Conversations, Credits int64
 }
 
 // CostDay is Meta's reconciled cost of one day and category of the
@@ -151,15 +153,19 @@ func (s *Service) Analysis(ctx context.Context, id uuid.UUID) (Analysis, error) 
 	out.AICost = []AICost{}
 	meta, _ := metacost.ParseMicros(out.CostEstimate)
 	total := meta
+	var priced []db.CampaignAICostRow
 	for _, x := range ai {
-		out.AICost = append(out.AICost, AICost{Currency: x.Currency, Cost: x.Cost, Requests: x.Requests, Failed: x.Failed,
-			InputTokens: x.InputTokens, OutputTokens: x.OutputTokens, CachedTokens: x.CachedTokens, Conversations: x.Conversations})
+		out.AICost = append(out.AICost, AICost{Currency: x.Currency, Cost: x.Cost, Requests: x.Requests, OwnRequests: x.OwnRequests, Failed: x.Failed,
+			InputTokens: x.InputTokens, OutputTokens: x.OutputTokens, CachedTokens: x.CachedTokens, Conversations: x.Conversations, Credits: x.Credits})
+		if x.OwnRequests > 0 {
+			priced = append(priced, x)
+		}
 	}
 	switch {
-	case len(ai) == 0:
+	case len(priced) == 0: // no AI, or Messora AI only (paid with credits)
 		out.TotalCost = total.String()
-	case len(ai) == 1 && (ai[0].Currency == out.Currency || out.Currency == ""):
-		v, _ := metacost.ParseMicros(ai[0].Cost)
+	case len(priced) == 1 && (priced[0].Currency == out.Currency || out.Currency == ""):
+		v, _ := metacost.ParseMicros(priced[0].Cost)
 		out.TotalCost = (total + v).String()
 	}
 	out.QuickReplies = []string{}

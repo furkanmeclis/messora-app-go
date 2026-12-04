@@ -1,0 +1,11 @@
+{{define "subject"}}Wir haben Ihre Supportanfrage erhalten: {{.D.TicketNumber}}{{end}}
+{{define "preheader"}}Ihre Anfrage „{{.D.Subject}}“ ist bei unserem Supportteam eingegangen.{{end}}
+{{define "title"}}Wir haben Ihre Supportanfrage erhalten{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Sie{{with .C.TenantName}} im Arbeitsbereich {{.}}{{end}} bei Messora eine Supportanfrage gestellt haben.{{end}}
+{{define "content"}}Ihre Anfrage ist bei unserem Supportteam eingegangen. {{if .D.ResponseHours}}Wir möchten innerhalb von {{.D.ResponseHours}} Stunden antworten.{{else}}Wir antworten so bald wie möglich.{{end}}
+{{template "rows" (rows "Anfragenummer" .D.TicketNumber "Betreff" .D.Subject "Kategorie" .D.Category "Priorität" (index (dict "low" "Niedrig" "normal" "Normal" "high" "Hoch") .D.Priority))}}
+Im Panel sehen Sie die Antworten und den Status der Anfrage und können weitere Angaben oder Screenshots senden:
+{{.D.TicketURL}}
+
+Wir benachrichtigen Sie per E-Mail, sobald wir antworten.
+{{end}}

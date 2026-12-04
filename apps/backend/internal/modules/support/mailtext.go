@@ -349,29 +349,62 @@ func spamVerdict(headers map[string]string) bool {
 }
 
 var (
-	reTurkish = regexp.MustCompile(`[çğıöşüÇĞİÖŞÜ]`)
-	reEnglish = regexp.MustCompile(`(?i)\b(the|please|hello|hi|thanks|thank you|dear|regards|request|my|and)\b`)
-	reTRWords = regexp.MustCompile(`(?i)\b(merhaba|teşekkür|rica|lütfen|selam|saygılar|ve|bir|için)\b`)
+	// Letters no other language here has.
+	reTurkish = regexp.MustCompile(`[ğışĞİŞ]`)
+	// Common words of each language, whole words only. Words two of the
+	// languages share are left out, so a single one says something.
+	localeWords = []struct {
+		locale string
+		words  map[string]bool
+	}{
+		{"tr", words("merhaba teşekkür teşekkürler rica lütfen selam selamlar saygılar saygılarımla ve bir için bu ile ediyorum istiyorum nasıl değil var yok olarak kadar sayın günler")},
+		{"en", words("the please hello hi thanks thank you dear regards request my and is are for with have would could can this your our not how")},
+		{"de", words("hallo guten tag danke vielen bitte grüße grüßen freundlichen und ich sie wir der das ist nicht für mit eine einen mein meine ihr ihre können möchte wie sehr geehrte geehrter")},
+		{"fr", words("bonjour bonsoir merci cordialement salutations je vous nous et le les des est pas pour avec mon ma votre vos une sur dans comment pouvez voudrais souhaite madame monsieur")},
+		{"it", words("buongiorno buonasera salve ciao grazie cordiali saluti sono vorrei gli di che è non per mio mia vostro nostra una sul nel come potete gentile della mi")},
+		{"es", words("hola buenos buenas días gracias saludos cordiales estimado estimada quisiera quiero usted ustedes y el los las del que es por para con mi su una cómo pueden puedo tengo")},
+	}
+	reWord = regexp.MustCompile(`\pL+`)
 )
 
-// detectLocale is the requester's language: Content-Language, else the
-// text (Turkish letters or words), else English words, else Turkish.
+func words(s string) map[string]bool {
+	out := map[string]bool{}
+	for _, w := range strings.Fields(s) {
+		out[w] = true
+	}
+	return out
+}
+
+// detectLocale is the requester's language, one of the panel's six:
+// Content-Language, else the language whose letters or common words the text
+// has most of (two at least, unless it is Turkish), else Turkish.
 func detectLocale(headers map[string]string, text string) string {
-	if cl := strings.ToLower(strings.TrimSpace(headers["content-language"])); cl != "" {
-		if strings.HasPrefix(cl, "tr") {
-			return "tr"
-		}
-		if strings.HasPrefix(cl, "en") {
-			return "en"
+	if cl := strings.ToLower(strings.TrimSpace(headers["content-language"])); len(cl) >= 2 {
+		for _, l := range localeWords {
+			if strings.HasPrefix(cl, l.locale) {
+				return l.locale
+			}
 		}
 	}
-	if reTurkish.MatchString(text) || reTRWords.MatchString(text) {
+	if reTurkish.MatchString(text) {
 		return "tr"
 	}
-	if len(reEnglish.FindAllString(text, 3)) >= 2 {
-		return "en"
+	found := map[string]int{}
+	for _, w := range reWord.FindAllString(clip(text, 4000), -1) {
+		w = strings.ToLower(w)
+		for _, l := range localeWords {
+			if l.words[w] {
+				found[l.locale]++
+			}
+		}
 	}
-	return "tr"
+	best, most := "tr", max(found["tr"], 1)
+	for _, l := range localeWords {
+		if found[l.locale] > most {
+			best, most = l.locale, found[l.locale]
+		}
+	}
+	return best
 }
 
 // parseAddress splits "Name <a@b>" (RFC 2047 names decoded).

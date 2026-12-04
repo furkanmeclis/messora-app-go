@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type Querier interface {
@@ -21,7 +22,10 @@ type Querier interface {
 	// (model | provider | purpose | campaign | day | total). Costs are summed
 	// per currency. Calls with Messora's keys are one group, 'messora_ai'
 	// (ai.SystemKey): companies never see their provider or model. Calls
-	// refused before a key was chosen (no provider kind) count there too.
+	// refused before a key was chosen (no provider kind) count there too. For
+	// the same reason tokens and cost are those of the calls with the company's
+	// own keys (own_requests) only; the others are paid with credits
+	// (millicredits).
 	AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error)
 	// The tenant of an API key, for the shared app host (platform role,
 	// migration 00037's read-only policy).
@@ -37,6 +41,12 @@ type Querier interface {
 	// Campaigns that are sending (or about to) through the account's numbers.
 	ActiveCampaignsOfAccount(ctx context.Context, accountID uuid.UUID) ([]ActiveCampaignsOfAccountRow, error)
 	ActiveCreditTotals(ctx context.Context, now time.Time) (ActiveCreditTotalsRow, error)
+	// The platform admin panel's overview and a company's insight
+	// (internal/modules/platform: overview.go, insight.go). Days are calendar
+	// days in Europe/Istanbul. A time that may be missing comes as 'epoch' (sqlc
+	// cannot tell that a subquery's value is null).
+	// ── Activity per day (worker, system role) ──────────────────────────────────
+	ActivityLastDay(ctx context.Context) (pgtype.Date, error)
 	AddCardRefund(ctx context.Context, arg AddCardRefundParams) (CardPayment, error)
 	AddContactTag(ctx context.Context, arg AddContactTagParams) error
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
@@ -60,7 +70,10 @@ type Querier interface {
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
 	// belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
 	// currency. Requests without a price (currency NULL) are counted under
-	// USD with no cost, like the AI usage page does.
+	// USD with no cost, like the AI usage page does. Tokens and cost are those
+	// of calls with the company's own keys (own_requests) only; calls with
+	// Messora's keys count under USD with their credits (millicredits), so that
+	// companies cannot work out the model.
 	CampaignAICost(ctx context.Context, campaignID *uuid.UUID) ([]CampaignAICostRow, error)
 	// Account events of the campaign's account in a period: quality and
 	// template changes, restrictions (the spam and quality section).
@@ -150,6 +163,9 @@ type Querier interface {
 	CloseSupersededMetaRates(ctx context.Context) error
 	// Money received by transfer across companies in [from, to) (platform).
 	CollectedBetween(ctx context.Context, arg CollectedBetweenParams) (int64, error)
+	// Companies that sent or received a message in the period and in the one
+	// before it.
+	CompaniesWithMessages(ctx context.Context, arg CompaniesWithMessagesParams) (CompaniesWithMessagesRow, error)
 	CompleteDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	CompleteIdempotencyKey(ctx context.Context, arg CompleteIdempotencyKeyParams) error
 	// Done: the business token now lives in the account. The PIN (the
@@ -815,6 +831,13 @@ type Querier interface {
 	// ── Accounts ────────────────────────────────────────────────────────────────
 	InsertWhatsAppAccount(ctx context.Context, arg InsertWhatsAppAccountParams) (WhatsappAccount, error)
 	InsertWhatsAppAccountEvent(ctx context.Context, arg InsertWhatsAppAccountEventParams) error
+	// ── One company (its own scope: row-level security) ─────────────────────────
+	InsightAccounts(ctx context.Context) ([]InsightAccountsRow, error)
+	InsightCounts(ctx context.Context) (InsightCountsRow, error)
+	// Why messages of the last days were not delivered: Meta's codes, no texts.
+	InsightFailures(ctx context.Context, fromID uuid.UUID) ([]InsightFailuresRow, error)
+	InsightNumbers(ctx context.Context) ([]InsightNumbersRow, error)
+	InsightWebhooks(ctx context.Context) ([]InsightWebhooksRow, error)
 	InvalidatePasswordResets(ctx context.Context, userID uuid.UUID) error
 	// The company's own AI connections, deleted ones included.
 	KnownAIConnections(ctx context.Context) ([]uuid.UUID, error)
@@ -1203,6 +1226,7 @@ type Querier interface {
 	MediaOwnerNames(ctx context.Context, ids []uuid.UUID) ([]MediaOwnerNamesRow, error)
 	MergeAutomationRunVars(ctx context.Context, arg MergeAutomationRunVarsParams) error
 	MergeSupportTicket(ctx context.Context, arg MergeSupportTicketParams) (SupportTicket, error)
+	MessagesByDay(ctx context.Context, since pgtype.Date) ([]MessagesByDayRow, error)
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.
 	MetaRateCandidates(ctx context.Context, arg MetaRateCandidatesParams) ([]MetaRateCandidatesRow, error)
@@ -1259,6 +1283,11 @@ type Querier interface {
 	OpsWaitingReply(ctx context.Context, arg OpsWaitingReplyParams) ([]OpsWaitingReplyRow, error)
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
+	// ── Overview (platform role) ────────────────────────────────────────────────
+	// What waits for the platform's team, each with a list in the panel.
+	OverviewAttention(ctx context.Context) (OverviewAttentionRow, error)
+	// The latest events across companies. Each branch reads its newest rows.
+	OverviewRecent(ctx context.Context, lim int32) ([]OverviewRecentRow, error)
 	// Which of the automation runs made AI calls with the company's own keys
 	// only (@since: the start of the oldest run).
 	OwnKeyAIRuns(ctx context.Context, arg OwnKeyAIRunsParams) ([]uuid.UUID, error)
@@ -1383,6 +1412,10 @@ type Querier interface {
 	// failures it belongs to.
 	RecordWebhookFailure(ctx context.Context, id uuid.UUID) (RecordWebhookFailureRow, error)
 	RecordWebhookSuccess(ctx context.Context, id uuid.UUID) error
+	// Counts every company's messages since a day again. Message ids are UUIDv7,
+	// so from_id (the first possible id of the day before) keeps it on the
+	// primary key instead of the whole table.
+	RecountActivity(ctx context.Context, arg RecountActivityParams) (int64, error)
 	ReferralRewardCounts(ctx context.Context, since time.Time) ([]ReferralRewardCountsRow, error)
 	ReferralStatusCounts(ctx context.Context, since time.Time) ([]ReferralStatusCountsRow, error)
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
@@ -1409,6 +1442,8 @@ type Querier interface {
 	ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanChangeRequestParams) (PlanChangeRequest, error)
 	// A failed attempt of the current step: wait, then run the same step again.
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error
+	// Money received, by card and by transfer; an account credit is none.
+	RevenueByDay(ctx context.Context, since pgtype.Date) ([]RevenueByDayRow, error)
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeInvitation(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
@@ -1548,6 +1583,7 @@ type Querier interface {
 	// Settles a send once: the update locks the row, and a second settlement
 	// (a retried webhook) finds it settled and changes nothing.
 	SettlePartnerMessage(ctx context.Context, arg SettlePartnerMessageParams) (PartnerMessage, error)
+	SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error)
 	// Deleted tenants keep their slug: an address is never handed to someone else.
 	SlugInUse(ctx context.Context, arg SlugInUseParams) (bool, error)
 	// The campaign's last n attempts (recipients whose message reached Meta)
@@ -1579,7 +1615,14 @@ type Querier interface {
 	TakeGoogleInspection(ctx context.Context, arg TakeGoogleInspectionParams) (int64, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
+	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
+	TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error)
+	TenantLastMessageDay(ctx context.Context, tenantID uuid.UUID) (pgtype.Date, error)
+	TenantMCPConnections(ctx context.Context, tenantID uuid.UUID) (TenantMCPConnectionsRow, error)
 	TenantOwners(ctx context.Context, tenantID uuid.UUID) ([]TenantOwnersRow, error)
+	// ── One company (platform role) ─────────────────────────────────────────────
+	// The company's members with their last sign of life in it.
+	TenantPeople(ctx context.Context, tenantID uuid.UUID) ([]TenantPeopleRow, error)
 	TenantSubdomain(ctx context.Context, tenantID uuid.UUID) (TenantDomain, error)
 	// Whether a template message of the thread showed the library file as its
 	// header or a carousel card's (messages.template_snapshot).

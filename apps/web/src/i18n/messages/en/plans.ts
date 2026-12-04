@@ -312,6 +312,11 @@ const plans = {
             saved: 'Key saved.',
             empty: 'No keys yet.',
             lastCheck: 'Last check {date}',
+            kindsHint:
+                'DeepSeek is not offered here: only a company can connect a DeepSeek key of its own.',
+            refusedTitle: 'DeepSeek keys do not serve Messora AI',
+            refusedHint:
+                '{name}: companies’ data reaches DeepSeek only with a key of their own, as the published list of sub-processors says. This key is never used. Remove it, and choose another default key if it was the default.',
             creditsTitle: 'AI credits and default model',
             creditsHint:
                 'Credits charged per call = cost at the platform price table (USD) × markup ÷ USD per credit, rounded up to 0.001 credit. A model without a price costs the flat amount per successful call.',

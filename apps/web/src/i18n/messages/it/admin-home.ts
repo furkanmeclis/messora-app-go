@@ -1,0 +1,92 @@
+import type { Messages } from '../en';
+
+/** The first page of the platform admin panel. */
+const adminHome: Messages['adminHome'] = {
+    description: 'Che cosa c’è da fare oggi e come va l’attività.',
+    attention: {
+        title: 'Da gestire',
+        empty: 'Nulla in sospeso',
+        emptyHint: 'Pagamenti, ticket, errori e richieste compaiono qui.',
+        level: {
+            critical: 'Urgente',
+            warning: 'Importante',
+            info: 'In coda',
+        },
+        kind: {
+            failed_cards: 'Pagamenti con carta non riusciti',
+            overdue_tickets: 'Ticket oltre la scadenza',
+            errors: 'Errori aperti',
+            failed_data_requests: 'Richieste sui dati non riuscite',
+            read_only: 'Aziende in sola lettura (non pagato)',
+            past_due: 'Aziende con pagamento in ritardo',
+            overdue_proformas: 'Proforma scadute',
+            data_requests: 'Richieste sui dati da approvare',
+            unmatched_transfers: 'Bonifici non abbinati',
+            failed_onboardings: 'Collegamenti di numeri non riusciti',
+            open_tickets: 'Ticket di assistenza aperti',
+            plan_requests: 'Richieste di cambio piano',
+            provider_applications: 'Candidature dei fornitori',
+            pending_invoices: 'Fatture da emettere',
+            trials_ending: 'Prove in scadenza entro 7 giorni',
+            feedback: 'Feedback non letti',
+        },
+        nextDue: 'Prima scadenza: {time}',
+        lastSeen: 'Ultima volta: {time}',
+    },
+    business: {
+        title: 'Ultimi {count} giorni',
+        revenue: 'Incassi',
+        signups: 'Nuove aziende',
+        messages: 'Messaggi',
+        companies: 'Aziende con messaggi',
+        perDay: {
+            revenue: 'Incassi al giorno',
+            signups: 'Nuove aziende al giorno',
+            messages: 'Messaggi al giorno',
+        },
+        inbound: 'Ricevuti',
+        outbound: 'Inviati',
+        failed: 'Non consegnati',
+        failedNote: 'Non consegnati: {count}',
+        of: 'Aziende in totale: {count}',
+        empty: {
+            revenue: 'Nessun incasso in questo periodo',
+            signups: 'Nessuna nuova azienda in questo periodo',
+            messages: 'Nessun messaggio in questo periodo',
+        },
+        emptyHint: 'Il grafico compare con il primo dato.',
+        counted: 'I messaggi vengono contati ogni 15 minuti.',
+    },
+    companies: {
+        title: 'Aziende',
+        total: 'In totale',
+        mrr: 'Ricavi ricorrenti mensili',
+        suspended: 'Sospese',
+        users: 'Account',
+        sessions: 'Sessioni di assistenza aperte',
+    },
+    system: {
+        title: 'Sistema',
+        ok: 'Tutto funziona',
+        problem: 'Problema: {names}',
+        unknown: 'Impossibile leggere lo stato del sistema',
+        failedJobs: 'Attività non riuscite: {count}',
+        version: 'Versione {version}',
+    },
+    recent: {
+        title: 'Ultimi eventi',
+        empty: 'Ancora nessun evento',
+        kind: {
+            company_created: 'Nuova azienda',
+            payment: 'Pagamento ricevuto',
+            card_failed: 'Pagamento con carta non riuscito',
+            ticket: 'Ticket di assistenza',
+            plan_request: 'Richiesta di cambio piano',
+            data_request: 'Richiesta sui dati',
+            provider_application: 'Candidatura di fornitore',
+            number_connected: 'Numero collegato',
+        },
+    },
+};
+
+export default adminHome;

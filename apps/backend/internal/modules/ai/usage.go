@@ -137,15 +137,25 @@ func (s *Service) usageLabels(ctx context.Context, groupBy string, rows []db.AIU
 	return labels, nil
 }
 
+// totalsToAPI leaves tokens and cost null when every call was one of Messora
+// AI: a company reads its credits only.
 func totalsToAPI(r db.AIUsageSummaryRow) api.AIUsageTotals {
+	out := api.AIUsageTotals{Requests: r.Requests, Replies: r.Replies, Failed: r.Failed,
+		Credits: CreditsToAPI(r.Credits), AvgLatencyMs: float32(r.AvgLatencyMs)}
+	if r.Requests > 0 && r.OwnRequests == 0 {
+		return out
+	}
 	cost := trimZeros(r.Cost)
 	if cost == "" {
 		cost = "0"
 	}
-	return api.AIUsageTotals{Requests: r.Requests, Replies: r.Replies, Failed: r.Failed, InputTokens: r.InputTokens,
-		OutputTokens: r.OutputTokens, CachedTokens: r.CachedTokens, CacheWriteTokens: r.CacheWriteTokens, Cost: cost,
-		AvgLatencyMs: float32(r.AvgLatencyMs)}
+	out.InputTokens, out.OutputTokens, out.CachedTokens = &r.InputTokens, &r.OutputTokens, &r.CachedTokens
+	out.CacheWriteTokens, out.Cost = &r.CacheWriteTokens, &cost
+	return out
 }
+
+// CreditsToAPI converts millicredits to AI credits.
+func CreditsToAPI(m int64) float64 { return float64(m) / 1000 }
 
 // GetAIUsageSummary implements api.ServerInterface.
 func (h *Handler) GetAIUsageSummary(w http.ResponseWriter, r *http.Request, p api.GetAIUsageSummaryParams) {
@@ -179,7 +189,7 @@ func (h *Handler) GetAIUsageSummary(w http.ResponseWriter, r *http.Request, p ap
 		t := totalsToAPI(g.Row)
 		out.Groups = append(out.Groups, api.AIUsageGroup{Key: g.Key, Label: g.Label, Requests: t.Requests, Replies: t.Replies,
 			Failed: t.Failed, InputTokens: t.InputTokens, OutputTokens: t.OutputTokens, CachedTokens: t.CachedTokens,
-			CacheWriteTokens: t.CacheWriteTokens, Cost: t.Cost, AvgLatencyMs: t.AvgLatencyMs})
+			CacheWriteTokens: t.CacheWriteTokens, Cost: t.Cost, Credits: t.Credits, AvgLatencyMs: t.AvgLatencyMs})
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

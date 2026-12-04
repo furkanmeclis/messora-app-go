@@ -2,7 +2,7 @@
 title: "Datenschutzerklärung"
 description: "So schützen wir personenbezogene Daten auf der Messora-Website und im WhatsApp-Business-API-Dienst: unsere Rollen, erhobene Daten, Sicherheit und Ihre Rechte."
 updated: 2026-12-04
-version: "1.2"
+version: "1.3"
 ---
 
 Diese Datenschutzerklärung erläutert in allgemeiner Form, wie personenbezogene Daten verarbeitet und geschützt werden, wenn Sie die von {{unvan}} („**{{marka}}**“, „**wir**“) betriebene Website {{web}} und den auf der offiziellen WhatsApp Business Cloud API aufbauenden Softwaredienst {{marka}} (der „**Dienst**“) nutzen.
@@ -55,12 +55,12 @@ Wir verkaufen Ihre personenbezogenen Daten nicht. Wir verwenden Kundendaten nich
 
 ## 5. Funktionen der künstlichen Intelligenz
 
-Die Funktionen der künstlichen Intelligenz im Dienst (KI-Agenten, die Kundenfragen beantworten, Informationserfassung, Vorschläge im Posteingang) laufen **nur, wenn der Kunde sie aktiviert**. Der Kunde wählt den Anbieter (OpenAI, Anthropic, Google Gemini oder DeepSeek) selbst. Werden diese Funktionen genutzt, wird der betreffende Unterhaltungsinhalt nur an den gewählten Anbieter gesendet.
+Die Funktionen der künstlichen Intelligenz im Dienst (KI-Agenten, die Kundenfragen beantworten, Informationserfassung, Vorschläge im Posteingang) laufen **nur, wenn der Kunde sie aktiviert**. Bei {{marka}} AI bestimmt {{marka}} den Anbieter aus der veröffentlichten Liste der [Unterauftragsverarbeiter](/de/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). Verbindet der Kunde seinen eigenen Anbieterschlüssel (Enterprise-Tarif), wählt er den Anbieter (OpenAI, Anthropic, Google Gemini oder DeepSeek) selbst und hat einen eigenen Vertrag mit ihm. Werden diese Funktionen genutzt, wird der betreffende Unterhaltungsinhalt nur an den Anbieter gesendet, der die Anfrage beantwortet.
 
 - Anfragen an OpenAI werden mit der Option `store: false` gesendet; OpenAI verwendet API-Daten standardmäßig nicht zum Training von Modellen.
 - Nach seinen kommerziellen Bedingungen verwendet Anthropic API-Daten nicht zum Training von Modellen.
 - Google verwendet Gemini-API-Anfragen aus Projekten mit aktivierter Abrechnung (kostenpflichtige Projekte) nicht zur Verbesserung seiner Modelle; es muss daher ein Schlüssel eines kostenpflichtigen Projekts verwendet werden.
-- Die Server von DeepSeek können sich in der Volksrepublik China befinden. Bevor der Kunde diesen Anbieter für Unterhaltungen mit personenbezogenen Daten verwendet, muss er die Bedingungen des Anbieters und die Voraussetzungen für Übermittlungen ins Ausland prüfen.
+- DeepSeek wird nur verwendet, wenn der Kunde seinen eigenen DeepSeek-Schlüssel verbindet. Die Server können sich in der Volksrepublik China befinden. Bevor der Kunde diesen Anbieter für Unterhaltungen mit personenbezogenen Daten verwendet, muss er die Bedingungen des Anbieters und die Voraussetzungen für Übermittlungen ins Ausland prüfen.
 
 Meta verbietet die Verwendung von Daten, die aus der WhatsApp-Plattform stammen, zum Training von Modellen; {{marka}} hält diese Regel ein.
 

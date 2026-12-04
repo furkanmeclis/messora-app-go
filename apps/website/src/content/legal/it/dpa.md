@@ -2,7 +2,7 @@
 title: "Accordo sul trattamento dei dati"
 description: "Come Messora tratta i dati dei clienti in qualità di responsabile: istruzioni, misure di sicurezza, sub-responsabili e violazioni, secondo KVKK e GDPR."
 updated: 2026-12-04
-version: "1.1"
+version: "1.2"
 ---
 
 Il presente Accordo sul trattamento dei dati (il “**DPA**”) costituisce parte integrante dei [Termini di servizio e Contratto di servizio](/it/legal/terms) di {{marka}} (il “**Contratto principale**”) ed entra in vigore con l’accettazione del Contratto principale. Il DPA disciplina gli obblighi delle parti ai sensi dell’articolo 12/2 della Legge n. 6698 sulla protezione dei dati personali (“**KVKK**”) e, nella misura in cui è applicabile, dell’articolo 28 del Regolamento generale sulla protezione dei dati (UE) 2016/679 (“**GDPR**”).
@@ -56,7 +56,7 @@ Se il Cliente è soggetto all’obbligo di registrazione al VERBİS (sistema inf
 
 ### 6.1. Istruzioni
 
-{{marka}} tratta i Dati personali del Cliente solo su istruzione documentata del Cliente. Il Contratto principale, il DPA, le impostazioni e le azioni che il Cliente esegue nel pannello (ad esempio avviare una campagna, configurare un’automazione, scegliere un fornitore di AI, cancellare ed esportare dati) e le chiamate effettuate tramite API sono considerati istruzioni del Cliente. Se {{marka}} ritiene che un’istruzione violi la normativa, ne informa il Cliente senza ritardo. Se è tenuta per legge a effettuare un trattamento, comunica tale obbligo al Cliente prima del trattamento, salvo che la legge lo vieti.
+{{marka}} tratta i Dati personali del Cliente solo su istruzione documentata del Cliente. Il Contratto principale, il DPA, le impostazioni e le azioni che il Cliente esegue nel pannello (ad esempio avviare una campagna, configurare un’automazione, attivare le funzionalità di intelligenza artificiale, collegare la propria chiave di un fornitore di AI, cancellare ed esportare dati) e le chiamate effettuate tramite API sono considerati istruzioni del Cliente. Se {{marka}} ritiene che un’istruzione violi la normativa, ne informa il Cliente senza ritardo. Se è tenuta per legge a effettuare un trattamento, comunica tale obbligo al Cliente prima del trattamento, salvo che la legge lo vieti.
 
 ### 6.2. Riservatezza
 
@@ -124,7 +124,7 @@ Tenendo conto dell’art. 12 della KVKK e della Guida alla sicurezza dei dati pe
 
 8.4. {{marka}} stipula con i sub-responsabili accordi scritti contenenti obblighi di protezione dei dati non meno protettivi di quelli del presente DPA e risponde nei confronti del Cliente degli atti dei propri sub-responsabili.
 
-8.5. I **fornitori di intelligenza artificiale** (OpenAI, Anthropic, Google Gemini, DeepSeek) intervengono come sub-responsabili solo quando il Cliente attiva le funzionalità di intelligenza artificiale e sceglie il fornitore interessato, e solo per tale utilizzo. Se il Cliente utilizza la propria chiave del fornitore (Piano Enterprise), il rapporto contrattuale con il fornitore interessato intercorre tra il Cliente e il fornitore e quest’ultimo non è considerato un sub-responsabile di {{marka}}.
+8.5. I **fornitori di intelligenza artificiale** (OpenAI, Anthropic, Google Gemini) intervengono come sub-responsabili solo quando il Cliente attiva le funzionalità di intelligenza artificiale e utilizza {{marka}} AI, e solo per tale utilizzo; {{marka}} determina il fornitore utilizzato da {{marka}} AI tra quelli dell’elenco pubblicato dei [Sub-responsabili](/it/legal/subprocessors). Se il Cliente utilizza la propria chiave del fornitore (Piano Enterprise), il rapporto contrattuale con il fornitore interessato intercorre tra il Cliente e il fornitore e quest’ultimo non è considerato un sub-responsabile di {{marka}}. DeepSeek è utilizzato solo se il Cliente collega la propria chiave DeepSeek.
 
 ## 9. Posizione di Meta
 
@@ -140,7 +140,7 @@ Tenendo conto dell’art. 12 della KVKK e della Guida alla sicurezza dei dati pe
 
 10.3. Per i trasferimenti soggetti al GDPR ci si basa sulle clausole contrattuali tipo (SCC) adottate con la decisione 2021/914 della Commissione europea o sulle pertinenti decisioni di adeguatezza.
 
-10.4. La scelta di fornitori come DeepSeek, i cui server possono trovarsi in paesi privi di una decisione di adeguatezza e per i quali va valutato separatamente il raggiungimento di un livello di protezione adeguato mediante contratti standard, è rimessa alla valutazione e alla responsabilità del Cliente. Il Cliente dovrebbe valutare le condizioni di trasferimento prima di utilizzare tali fornitori per conversazioni contenenti dati personali.
+10.4. DeepSeek non è utilizzato per {{marka}} AI; è utilizzato solo se il Cliente collega la propria chiave DeepSeek. La decisione di collegare con la propria chiave fornitori come DeepSeek, i cui server possono trovarsi in paesi privi di una decisione di adeguatezza e per i quali va valutato separatamente il raggiungimento di un livello di protezione adeguato mediante contratti standard, è rimessa alla valutazione e alla responsabilità del Cliente. Il Cliente dovrebbe valutare le condizioni di trasferimento prima di utilizzare tali fornitori per conversazioni contenenti dati personali.
 
 ## 11. Supporto per le richieste degli interessati
 

@@ -72,7 +72,7 @@ const ai = {
     usage: {
         title: 'AI usage',
         description:
-            'Requests, tokens and cost of every AI call, by model, provider, purpose and campaign.',
+            'AI requests by model, provider, purpose and campaign: AI credits for Messora AI, tokens and cost with a key of your own.',
         range: 'Period',
         ranges: {
             '7': 'Last 7 days',
@@ -85,6 +85,8 @@ const ai = {
         tokens: 'Tokens',
         tokensHint: '{input} in · {output} out · {cached} cached',
         cost: 'Cost',
+        credits: 'AI credits',
+        creditsHint: 'Paid for Messora AI',
         failed: 'Failed requests',
         latency: 'Average latency',
         handoffRate: 'Handoff rate',
@@ -92,6 +94,8 @@ const ai = {
             '{escalations} handoffs in {conversations} AI conversations',
         dailyCost: 'Daily cost',
         dailyCostHint: 'USD, per day.',
+        dailyCredits: 'Daily AI credits',
+        dailyCreditsHint: 'Messora AI, per day.',
         byModel: 'By model',
         byProvider: 'By provider',
         byCampaign: 'By campaign',
@@ -107,6 +111,7 @@ const ai = {
             requests: 'Requests',
             tokens: 'Tokens',
             cost: 'Cost (USD)',
+            credits: 'AI credits',
             failed: 'Failed',
             latency: 'Avg. latency',
         },
@@ -386,6 +391,7 @@ const ai = {
         cost: 'Cost',
         noPrice: 'no price for this model',
         estimated: 'estimated',
+        credits: 'Paid with {credits} AI credits',
         latency: '{ms} ms',
         instructions: 'Instructions sent to the model',
         useReply: 'Add to the conversation',

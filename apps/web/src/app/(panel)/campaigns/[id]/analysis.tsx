@@ -57,9 +57,11 @@ import {
     TooltipContent,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useNumbers, useT } from '@/i18n/client';
+import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { intlLocale } from '@/i18n/config';
 import type { Numbers } from '@/i18n/numbers';
 import type { MessageKey, Translate } from '@/i18n/translate';
+import { formatCredits } from '@/lib/plan';
 import type { Campaign } from '@/lib/types';
 import {
     createExportAction,
@@ -501,7 +503,28 @@ export function ReactionMapEditor({
 
 function Cost({ a }: { a: CampaignAnalytics }) {
     const t = useT();
+    const locale = intlLocale(useLocale());
     const { amount: money, number: n } = useNumbers();
+    const sum = (f: (x: CampaignAnalytics['ai_cost'][number]) => number) =>
+        a.ai_cost.reduce((s, x) => s + f(x), 0);
+    // Cost and tokens belong to the company's own keys; Messora AI is paid
+    // with AI credits and hides both.
+    const own = a.ai_cost.filter((x) => x.cost !== null);
+    const credits = sum((x) => x.credits);
+    const aiCost = [
+        ...own.map((x) => money(x.cost, x.currency)),
+        ...(credits > 0 || (a.ai_cost.length > 0 && own.length === 0)
+            ? [
+                  t('analytics.cost.credits', {
+                      credits: formatCredits(credits, locale),
+                  }),
+              ]
+            : []),
+    ];
+    const usage = {
+        requests: n(sum((x) => x.requests)),
+        conversations: n(sum((x) => x.conversations)),
+    };
     return (
         <div className="space-y-6">
             <div className="space-y-1 rounded-lg border p-4">
@@ -532,40 +555,27 @@ function Cost({ a }: { a: CampaignAnalytics }) {
                         className="text-lg font-semibold tabular-nums"
                         data-testid="cost-ai"
                     >
-                        {a.ai_cost.length === 0
+                        {aiCost.length === 0
                             ? money('0', a.currency)
-                            : a.ai_cost
-                                  .map((x) => money(x.cost, x.currency))
-                                  .join(' + ')}
+                            : aiCost.join(' + ')}
                     </p>
                     {a.ai_cost.length > 0 && (
                         <p
                             className="text-xs text-muted-foreground tabular-nums"
                             data-testid="cost-ai-usage"
                         >
-                            {t('analytics.cost.aiUsage', {
-                                requests: n(
-                                    a.ai_cost.reduce(
-                                        (s, x) => s + x.requests,
-                                        0,
-                                    ),
-                                ),
-                                tokens: n(
-                                    a.ai_cost.reduce(
-                                        (s, x) =>
-                                            s +
-                                            x.input_tokens +
-                                            x.output_tokens,
-                                        0,
-                                    ),
-                                ),
-                                conversations: n(
-                                    a.ai_cost.reduce(
-                                        (s, x) => s + x.conversations,
-                                        0,
-                                    ),
-                                ),
-                            })}
+                            {own.length > 0
+                                ? t('analytics.cost.aiUsage', {
+                                      ...usage,
+                                      tokens: n(
+                                          sum(
+                                              (x) =>
+                                                  (x.input_tokens ?? 0) +
+                                                  (x.output_tokens ?? 0),
+                                          ),
+                                      ),
+                                  })
+                                : t('analytics.cost.aiUsageCredits', usage)}
                         </p>
                     )}
                     <p className="text-xs text-muted-foreground">

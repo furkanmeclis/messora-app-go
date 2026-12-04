@@ -75,7 +75,7 @@ const ai: Messages['ai'] = {
     usage: {
         title: 'KI-Nutzung',
         description:
-            'Anfragen, Tokens und Kosten jedes KI-Aufrufs, nach Modell, Anbieter, Zweck und Kampagne.',
+            'KI-Anfragen nach Modell, Anbieter, Zweck und Kampagne: KI-Credits für Messora AI, Tokens und Kosten mit eigenem Schlüssel.',
         range: 'Zeitraum',
         ranges: {
             '7': 'Letzte 7 Tage',
@@ -88,6 +88,8 @@ const ai: Messages['ai'] = {
         tokens: 'Tokens',
         tokensHint: '{input} Eingabe · {output} Ausgabe · {cached} gecacht',
         cost: 'Kosten',
+        credits: 'KI-Credits',
+        creditsHint: 'Für Messora AI verbraucht',
         failed: 'Fehlgeschlagene Anfragen',
         latency: 'Durchschnittliche Latenz',
         handoffRate: 'Übergabequote',
@@ -95,6 +97,8 @@ const ai: Messages['ai'] = {
             '{escalations} Übergaben in {conversations} KI-Unterhaltungen',
         dailyCost: 'Tägliche Kosten',
         dailyCostHint: 'USD, pro Tag.',
+        dailyCredits: 'Tägliche KI-Credits',
+        dailyCreditsHint: 'Messora AI, pro Tag.',
         byModel: 'Nach Modell',
         byProvider: 'Nach Anbieter',
         byCampaign: 'Nach Kampagne',
@@ -110,6 +114,7 @@ const ai: Messages['ai'] = {
             requests: 'Anfragen',
             tokens: 'Tokens',
             cost: 'Kosten (USD)',
+            credits: 'KI-Credits',
             failed: 'Fehlgeschlagen',
             latency: 'Ø Latenz',
         },
@@ -397,6 +402,7 @@ const ai: Messages['ai'] = {
         cost: 'Kosten',
         noPrice: 'kein Preis für dieses Modell',
         estimated: 'geschätzt',
+        credits: '{credits} KI-Credits verbraucht',
         latency: '{ms} ms',
         instructions: 'An das Modell gesendete Anweisungen',
         useReply: 'Zur Unterhaltung hinzufügen',

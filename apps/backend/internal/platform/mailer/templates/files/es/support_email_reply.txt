@@ -1,0 +1,11 @@
+{{define "subject"}}Re: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}{{with .D.Agent}}{{.}} (Soporte de Messora){{else}}El soporte de Messora{{end}} ha respondido a su solicitud.{{end}}
+{{define "title"}}Respuesta a su solicitud{{end}}
+{{define "reason"}}Recibe este correo porque escribió a {{.D.Address}}.{{end}}
+{{define "content"}}{{mdtext .D.Body}}
+{{template "rows" (rows "Número de solicitud" .D.TicketNumber "Asunto" .D.Subject "Archivos adjuntos" (join .D.Attachments))}}
+Para contestar, responda a este correo; conserve el número {{.D.TicketNumber}} en el asunto.
+{{with .D.Signature}}
+--
+{{mdtext .}}
+{{end}}{{end}}

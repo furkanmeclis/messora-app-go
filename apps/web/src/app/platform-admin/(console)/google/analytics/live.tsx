@@ -18,6 +18,8 @@ export function Live({ initial }: { initial: GoogleResult<Realtime> }) {
     const t = useT();
     const [data, setData] = useState(initial.ok ? initial.data : null);
     const [failed, setFailed] = useState(!initial.ok);
+    // Why, when Google or the connection said so.
+    const [reason, setReason] = useState(initial.ok ? '' : initial.message);
 
     useEffect(() => {
         const read = async () => {
@@ -26,6 +28,7 @@ export function Live({ initial }: { initial: GoogleResult<Realtime> }) {
                 const r = await fetch('/bff/google/realtime');
                 const v = (await r.json()) as GoogleResult<Realtime>;
                 setFailed(!v.ok);
+                setReason(v.ok ? '' : (v.message ?? ''));
                 if (v.ok) setData(v.data);
             } catch {
                 setFailed(true);
@@ -103,8 +106,11 @@ export function Live({ initial }: { initial: GoogleResult<Realtime> }) {
                     )}
                 </div>
                 {failed && !data ? (
-                    <p className="text-sm text-muted-foreground">
-                        {t('google.analytics.live.failed')}
+                    <p
+                        className="text-sm text-muted-foreground"
+                        data-testid="google-live-failed"
+                    >
+                        {t('google.analytics.live.failed')} {reason}
                     </p>
                 ) : data && data.visitors === 0 && !data.events.length ? (
                     <p className="text-sm text-muted-foreground">

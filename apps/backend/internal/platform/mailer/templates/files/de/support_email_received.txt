@@ -1,0 +1,11 @@
+{{define "subject"}}Wir haben Ihre Anfrage erhalten: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}Ihre E-Mail wurde als Anfrage {{.D.TicketNumber}} erfasst.{{end}}
+{{define "title"}}Wir haben Ihre Anfrage erhalten{{end}}
+{{define "reason"}}Sie erhalten diese E-Mail, weil Sie an {{.D.Address}} geschrieben haben.{{end}}
+{{define "content"}}Ihre E-Mail an {{.D.Address}} ist bei unserem Supportteam eingegangen. Sie wird geführt unter der Nummer {{.D.TicketNumber}}.
+{{template "rows" (rows "Anfragenummer" .D.TicketNumber "Betreff" .D.Subject "Kategorie" .D.Category)}}
+{{if .D.ResolutionDays}}Antwortfrist: Wir schließen Ihre Anfrage spätestens innerhalb von {{.D.ResolutionDays}} Tagen ab.
+{{else if .D.ResponseHours}}Wir möchten innerhalb von {{.D.ResponseHours}} Stunden antworten.
+{{end}}
+Um weitere Angaben zu senden, antworten Sie auf diese E-Mail und lassen Sie die Nummer {{.D.TicketNumber}} in der Betreffzeile stehen.
+{{end}}
