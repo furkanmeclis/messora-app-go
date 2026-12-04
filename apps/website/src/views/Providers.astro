@@ -3,7 +3,7 @@
 // companies send WhatsApp notifications to their own customers through
 // Messora. Accounts are opened only by application; the form goes to the
 // Messora API (server/provider.mjs).
-import { translator } from '../i18n/tx';
+import { translator, colon } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -66,7 +66,7 @@ const steps = [
     <div class="wrap">
       <div class="sec-head"><p class="eyebrow">{T('Başlamak', 'Getting started')}</p><h2>{T('Hesaplar yalnızca başvuruyla açılır', 'Accounts are opened by application only')}</h2></div>
       <ol class="steps">{steps.map((s) => <li class="rv"><h3>{s.h}</h3><p>{s.p}</p></li>)}</ol>
-      <div class="tl-note rv" style="margin-top:40px"><Icon name="info" /><div><strong>{T('Ücret', 'Pricing')}:</strong> {T('Sağlayıcılar Messora’ya aylık sabit bir paket ücreti öder; Meta’nın mesaj ücretleri ayrıdır ve doğrudan Meta’ya ödenir. Koşulları başvurunuz onaylanırken birlikte netleştiriyoruz.', 'Providers pay Messora a fixed monthly plan fee; Meta’s message fees are separate and paid directly to Meta. We settle the terms with you when your application is approved.')}</div></div>
+      <div class="tl-note rv" style="margin-top:40px"><Icon name="info" /><div><strong>{T('Ücret', 'Pricing')}{colon(lang)}</strong> {T('Sağlayıcılar Messora’ya aylık sabit bir paket ücreti öder; Meta’nın mesaj ücretleri ayrıdır ve doğrudan Meta’ya ödenir. Koşulları başvurunuz onaylanırken birlikte netleştiriyoruz.', 'Providers pay Messora a fixed monthly plan fee; Meta’s message fees are separate and paid directly to Meta. We settle the terms with you when your application is approved.')}</div></div>
     </div>
   </section>
   <section class="sec" id="apply">

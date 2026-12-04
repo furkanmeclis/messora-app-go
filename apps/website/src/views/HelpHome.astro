@@ -6,8 +6,8 @@ import '../styles/help.css';
 import Icon from '../components/Icon.astro';
 import HelpSearch from '../components/HelpSearch.astro';
 import type { Lang } from '../data/types';
-import { helpBase, helpCategories, helpText, supportTicketUrl } from '../data/help';
-import { staticRoutes, core } from '../data/routes';
+import { helpBase, helpCategories, helpText } from '../data/help';
+import { appUrls, staticRoutes, core } from '../data/routes';
 import { meta } from '../data/meta';
 import { t } from '../i18n/ui';
 import { r, abs } from '../lib/site';
@@ -74,7 +74,7 @@ const ld = [
         <p>{h.stillLead}</p>
       </div>
       <div class="actions">
-        <a class="btn" href={supportTicketUrl}>{h.ticket}<Icon name="arrow-right" /></a>
+        <a class="btn" href={appUrls(lang).ticket}>{h.ticket}<Icon name="arrow-right" /></a>
         <a class="btn btn-ghost" href={r(lang, 'contact')}>{h.contact}</a>
       </div>
     </div>

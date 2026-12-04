@@ -6,7 +6,7 @@ import { appUrls } from '../data/routes';
 import { t } from '../i18n/ui';
 import { features, solutions, fPath, sPath, r } from '../lib/site';
 import { legalRoutes } from '../data/routes';
-import { companyText } from '../config/company';
+import { companyText, isPlaceholder, type CompanyKey } from '../config/company';
 import { translator } from '../i18n/tx';
 import LangMenu, { type LangLink } from './LangMenu.astro';
 interface Props { lang: Lang; minimal?: boolean; langLinks: LangLink[] }
@@ -27,7 +27,9 @@ const legalLinks: [string, string][] = [
   ['subprocessors', T('Alt İşleyenler', 'Sub-processors')],
 ];
 const year = new Date().getFullYear();
-const co = (k: Parameters<typeof companyText>[0]) => companyText(k, lang);
+// Company details that are set in config/company.ts (the rest is left out until it is filled in).
+const co = ([['unvan', ''], ['mersis', `${T('MERSİS', 'MERSIS')}: `], ['vergiDairesi', ''], ['vergiNo', ''], ['adres', ''], ['telefon', '']] as [CompanyKey, string][])
+  .filter(([k]) => !isPlaceholder(k)).map(([k, label]) => label + companyText(k, lang));
 ---
 <footer class="ftr">
   <div class="wrap">
@@ -38,7 +40,7 @@ const co = (k: Parameters<typeof companyText>[0]) => companyText(k, lang);
           <p class="tag">{u.footer.tagline}</p>
           <p class="about">{u.footer.about}</p>
           <div class="ftr-cta">
-            <a class="btn btn-sm" href={appUrls.signup} data-signup>{u.trial}<Icon name="arrow-right" /></a>
+            <a class="btn btn-sm" href={appUrls(lang).signup} data-signup>{u.trial}<Icon name="arrow-right" /></a>
             <a class="btn btn-sm btn-ghost" href={r(lang, 'demo')}>{u.demo}</a>
           </div>
         </div>
@@ -89,8 +91,8 @@ const co = (k: Parameters<typeof companyText>[0]) => companyText(k, lang);
       </ul>
     )}
     <div class="ftr-co">
-      <span>{co('unvan')} · {T('MERSİS', 'MERSIS')}: {co('mersis')} · {co('vergiDairesi')} / {co('vergiNo')}</span>
-      <span>{co('adres')} · {co('telefon')} · <a href={`mailto:${co('eposta')}`}>{co('eposta')}</a></span>
+      {co.length > 0 && <span>{co.join(' · ')}</span>}
+      <span><a href={r(lang, 'contact')}>{T('Bize iletişim formundan yazın', 'Write to us through the contact form')}</a></span>
       <span>{u.footer.payments}</span>
     </div>
     <div class="ftr-bot">

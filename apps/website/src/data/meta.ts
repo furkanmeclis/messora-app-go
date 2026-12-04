@@ -9,15 +9,15 @@ export interface PageMeta { title: string; description: string; og?: string; eye
 type Written = Record<StaticKey, Record<'tr' | 'en', PageMeta>>;
 const written: Written = {
   home: {
-    tr: { title: 'Messora — Resmi WhatsApp Business API platformu', og: 'WhatsApp’ta satış, destek ve kampanya tek panelde', eyebrow: 'Resmi WhatsApp Business API',
+    tr: { title: 'Messora — WhatsApp Business API: gelen kutusu, kampanya, AI', og: 'WhatsApp’ta satış, destek ve kampanya tek panelde', eyebrow: 'Resmi WhatsApp Business API',
       description: 'Ekip gelen kutusu, izinli WhatsApp kampanyaları, yapay zekâ ajanları ve otomasyonlar. Meta ücretini göndermeden görün. 14 gün ücretsiz deneyin.' },
-    en: { title: 'Messora — Official WhatsApp Business API platform', og: 'Sales, support and campaigns on WhatsApp, in one place', eyebrow: 'Official WhatsApp Business API',
+    en: { title: 'Messora — WhatsApp Business API: inbox, campaigns, AI', og: 'Sales, support and campaigns on WhatsApp, in one place', eyebrow: 'Official WhatsApp Business API',
       description: 'Team inbox, consent-aware WhatsApp campaigns, AI agents and automations. See the Meta fee before you send. Try it free for 14 days.' },
   },
   features: {
-    tr: { title: 'Özellikler: WhatsApp gelen kutusu, kampanya, AI ve otomasyon', og: 'Messora’nın tüm özellikleri', eyebrow: 'Özellikler',
+    tr: { title: 'Özellikler: WhatsApp gelen kutusu, kampanya ve AI', og: 'Messora’nın tüm özellikleri', eyebrow: 'Özellikler',
       description: 'Messora’nın özellikleri: ekip gelen kutusu, WhatsApp toplu mesaj kampanyaları, AI ajanları, otomasyon tuvali, şablon oluşturucu, analitik, API ve webhook.' },
-    en: { title: 'Features: WhatsApp inbox, campaigns, AI and automation', og: 'Everything Messora does', eyebrow: 'Features',
+    en: { title: 'Features: WhatsApp inbox, campaigns and AI', og: 'Everything Messora does', eyebrow: 'Features',
       description: 'Messora features: team inbox, WhatsApp broadcast campaigns, AI agents, an automation canvas, template builder, analytics, a public API and webhooks.' },
   },
   solutions: {
@@ -34,9 +34,9 @@ const written: Written = {
   },
   security: {
     tr: { title: 'Güvenlik ve veri: KVKK, AB’de barındırma, şifreleme', og: 'Verileriniz AB’de, ayrık ve şifreli', eyebrow: 'Güvenlik',
-      description: 'Messora’da her firmanın verisi satır bazlı güvenlikle ayrılır, sırlar şifrelenir, yedekler her gece şifreli alınır. Barındırma: AWS Frankfurt (AB).' },
-    en: { title: 'Security and data: KVKK, GDPR, EU hosting, encryption', og: 'Your data in the EU, isolated and encrypted', eyebrow: 'Security',
-      description: 'In Messora each company’s data is isolated with row-level security, secrets are encrypted and backups are taken nightly, encrypted. Hosted on AWS Frankfurt.' },
+      description: 'Messora verinizi nasıl korur: firma bazında ayrım, şifreli sırlar, her gece şifreli yedek, roller ve denetim kaydı. Barındırma: AWS Avrupa, AB içinde.' },
+    en: { title: 'Security: GDPR, EU hosting and encryption', og: 'Your data in the EU, isolated and encrypted', eyebrow: 'Security',
+      description: 'How Messora protects your data: each company’s data kept apart, encrypted secrets, nightly encrypted backups, roles and an audit log, hosted on AWS in Europe.' },
   },
   guide: {
     tr: { title: 'WhatsApp Business API nedir? Kapsamlı rehber', og: 'WhatsApp Business API nedir?', eyebrow: 'Rehber',
@@ -51,27 +51,27 @@ const written: Written = {
       description: 'Guides on applying for the WhatsApp Business API, Meta pricing in 2026 and choosing between the WhatsApp Business app and the API.' },
   },
   about: {
-    tr: { title: 'Hakkımızda', og: 'Messora’yı neden yapıyoruz', eyebrow: 'Hakkımızda',
-      description: 'Messora, Türkiye’deki işletmelerin WhatsApp’taki satış, destek ve kampanyalarını tek panelde toplamak için geliştirilen resmi WhatsApp Business API platformudur.' },
-    en: { title: 'About us', og: 'Why we build Messora', eyebrow: 'About',
-      description: 'Messora is an official WhatsApp Business API platform built to bring sales, support and campaigns on WhatsApp into one place for businesses in Türkiye.' },
+    tr: { title: 'Hakkımızda: Messora’yı neden yapıyoruz', og: 'Messora’yı neden yapıyoruz', eyebrow: 'Hakkımızda',
+      description: 'Messora’yı neden yapıyoruz: Türkiye’deki işletmelerin WhatsApp’taki satış, destek ve kampanyaları tek panelde, Meta’nın resmi Business API’si üzerinde.' },
+    en: { title: 'About us: why we build Messora', og: 'Why we build Messora', eyebrow: 'About',
+      description: 'Why we build Messora: one panel for sales, support and campaigns on WhatsApp, built on Meta’s official Business API, with your data hosted in the EU.' },
   },
   contact: {
-    tr: { title: 'İletişim', og: 'Bize yazın', eyebrow: 'İletişim',
+    tr: { title: 'İletişim: satış, destek ve iş ortaklığı', og: 'Bize yazın', eyebrow: 'İletişim',
       description: 'Messora ekibine ulaşın: satış, destek, fatura ve iş ortaklığı soruları için iletişim formu ve şirket bilgileri. İş günlerinde yanıt veriyoruz.' },
-    en: { title: 'Contact', og: 'Get in touch', eyebrow: 'Contact',
+    en: { title: 'Contact: sales, support and partnerships', og: 'Get in touch', eyebrow: 'Contact',
       description: 'Contact the Messora team: a form for sales, support, billing and partnership questions, plus our company details. We reply on business days.' },
   },
   demo: {
-    tr: { title: 'Demo isteyin', og: 'Messora’yı kendi senaryonuzla görün', eyebrow: 'Demo',
+    tr: { title: '30 dakikalık WhatsApp demosu isteyin', og: 'Messora’yı kendi senaryonuzla görün', eyebrow: 'Demo',
       description: 'Messora’yı kendi iş akışınız üzerinden görün: gelen kutusu, kampanya maliyeti, AI ajanı ve otomasyonlar. 30 dakikalık görüşme için formu doldurun.' },
-    en: { title: 'Request a demo', og: 'See Messora with your own scenario', eyebrow: 'Demo',
+    en: { title: 'Request a 30-minute WhatsApp demo', og: 'See Messora with your own scenario', eyebrow: 'Demo',
       description: 'See Messora on your own workflow: the inbox, campaign cost preview, AI agents and automations. Fill in the form for a 30-minute call.' },
   },
   faq: {
-    tr: { title: 'Sık sorulan sorular', og: 'Sık sorulan sorular', eyebrow: 'SSS',
+    tr: { title: 'SSS: WhatsApp Business API, ücretler, kurulum', og: 'Sık sorulan sorular', eyebrow: 'SSS',
       description: 'WhatsApp Business API, Meta ücretleri, deneme süresi, ödeme, veri güvenliği ve kurulum hakkında Messora’ya en sık sorulan sorular ve kısa yanıtları.' },
-    en: { title: 'Frequently asked questions', og: 'Frequently asked questions', eyebrow: 'FAQ',
+    en: { title: 'FAQ: WhatsApp Business API, fees and setup', og: 'Frequently asked questions', eyebrow: 'FAQ',
       description: 'Short answers to the questions we hear most about the WhatsApp Business API, Meta fees, the trial, payment, data security and getting set up.' },
   },
   partners: {

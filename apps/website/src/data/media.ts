@@ -1,9 +1,13 @@
 // Where the site's large media live. Videos come from a CDN (Bunny for now,
 // CloudFront later): change MEDIA_BASE and the server's CSP origin together
 // (server/server.mjs, MEDIA_ORIGIN).
+import type { Lang } from './types';
+
 export const MEDIA_BASE = 'https://messora-media.b-cdn.net';
 
-export const promo = (lang: 'tr' | 'en') => {
+/** The film exists in Turkish and English; the other languages show the English one. */
+export const promo = (page: Lang) => {
+  const lang = page === 'tr' ? 'tr' : 'en';
   const f = (name: string) => `${MEDIA_BASE}/${name}`;
   return {
     loopPoster: f(`loop-${lang}-poster.webp`),

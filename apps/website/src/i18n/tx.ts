@@ -67,3 +67,6 @@ export function translator(lang: Lang): Translator {
   T.e = (en: string, ...args) => pick(en, en, ...args);
   return T;
 }
+
+/** A colon after a label: French sets a non-breaking space before it. */
+export const colon = (lang: Lang) => (lang === 'fr' ? '\u00a0:' : ':');
