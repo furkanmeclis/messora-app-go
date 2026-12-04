@@ -20,10 +20,10 @@ const nav: Messages['nav'] = {
     audit: 'Journal d’audit',
     analytics: 'Statistiques',
     team: 'Équipe',
-    developer: 'Développeur',
     support: 'Aide et assistance',
     settings: 'Paramètres',
     more: 'Plus',
     tabHint: 'Onglet {index} sur {count}',
+    aiApps: 'Applications IA',
 };
 export default nav;

@@ -17,7 +17,6 @@ import {
     Tag,
     UserRound,
     Users,
-    Webhook,
     WifiOff,
     Workflow,
     X,
@@ -78,7 +77,7 @@ import {
     type LatestChat,
 } from './use-search';
 
-const ICONS: Record<SearchType, LucideIcon> = {
+const ICONS: Partial<Record<SearchType, LucideIcon>> = {
     contacts: Contact,
     conversations: MessagesSquare,
     messages: MessageCircle,
@@ -87,7 +86,6 @@ const ICONS: Record<SearchType, LucideIcon> = {
     automations: Workflow,
     offers: Tag,
     ai_profiles: Bot,
-    webhooks: Webhook,
     users: Users,
     library: Images,
 };

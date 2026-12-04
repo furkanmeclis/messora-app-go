@@ -119,9 +119,9 @@ describe('module access', () => {
         expect(access('campaigns', me([])).visible).toBe(false);
         expect(access('campaigns', me(['campaigns.read'])).visible).toBe(true);
         expect(access('audit', me(['campaigns.read'])).visible).toBe(false);
-        // Team and developer are open to every member.
+        // Team and AI apps are open to every member.
         expect(access('team', me([])).visible).toBe(true);
-        expect(access('developer', me([])).visible).toBe(true);
+        expect(access('ai-apps', me([])).visible).toBe(true);
     });
 
     test('the plan locks a module without hiding it', () => {

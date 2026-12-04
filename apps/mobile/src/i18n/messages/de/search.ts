@@ -34,7 +34,6 @@ const search: Messages['search'] = {
         automations: 'Automatisierungen',
         offers: 'Angebote',
         ai_profiles: 'KI-Agenten',
-        webhooks: 'Webhooks',
         users: 'Team',
         library: 'Medienbibliothek',
     },

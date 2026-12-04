@@ -22,7 +22,7 @@ import support from './support';
 import assistant from './assistant';
 import agents from './agents';
 import team from './team';
-import developer from './developer';
+import aiApps from './aiApps';
 import channels from './channels';
 import audit from './audit';
 import ui from './ui';
@@ -51,7 +51,7 @@ export const it: Messages = {
     assistant,
     agents,
     team,
-    developer,
+    aiApps,
     channels,
     audit,
     ui,

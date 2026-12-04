@@ -6,20 +6,6 @@ const gates: Messages['gates'] = {
     explain: 'Planı çalışma alanının sahibi web panelinden değiştirebilir.',
     existing:
         'Planınız artık bu modülü içermiyor. Daha önce kurduklarınız görünür kalır: inceleyip silebilirsiniz, ama değiştiremez ya da yenisini ekleyemezsiniz.',
-    public_api: {
-        title: 'API erişimi',
-        body: 'Mağazanızı, CRM’inizi ya da kendi yazılımınızı REST API ile Messora’ya bağlayın.',
-        b1: 'Sistemlerinizden mesaj ve şablon gönderin, kişileri yönetin',
-        b2: 'Yetki kapsamlı API anahtarları ve aylık kota',
-        b3: 'Çalışma alanınızın adresine özel etkileşimli API dokümanı',
-    },
-    webhooks: {
-        title: "Webhook'lar",
-        body: 'Bir şey olduğu anda Messora sistemlerinize haber verir: adresinize imzalı HTTPS istekleri.',
-        b1: 'Mesaj, konuşma, kampanya ve kişi olayları',
-        b2: 'İmzalı istekler, otomatik yeniden deneme ve gönderim kaydı',
-        b3: 'Her olay için test gönderimi ve örnek veri',
-    },
     ai_agents: {
         title: 'Yapay zekâ ajanları',
         body: 'Yapay zekâ ajanları müşterilerinize kendi bilgilerinizle 7/24 cevap verir, gerektiğinde ekibinize devreder.',

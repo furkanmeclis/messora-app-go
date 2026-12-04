@@ -1447,7 +1447,6 @@ paths:
   /api-keys:
     get:
       operationId: listApiKeys
-      x-mobile: true
       tags: [api-keys]
       summary: API keys (secrets are never returned again)
       security: [{ session: [api_keys.manage] }]
@@ -1460,7 +1459,6 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createApiKey
-      x-mobile: true
       x-messora-feature: public_api
       tags: [api-keys]
       summary: Create an API key; the secret is shown once
@@ -1484,7 +1482,6 @@ paths:
   /api-keys/{apiKeyId}:
     delete:
       operationId: revokeApiKey
-      x-mobile: true
       tags: [api-keys]
       summary: Revoke an API key immediately
       security: [{ session: [api_keys.manage] }]
@@ -5345,7 +5342,6 @@ paths:
   /webhook-event-types:
     get:
       operationId: listWebhookEventTypes
-      x-mobile: true
       tags: [webhooks]
       summary: Event types an endpoint can subscribe to
       description: >-
@@ -5366,7 +5362,6 @@ paths:
   /webhook-endpoints:
     get:
       operationId: listWebhookEndpoints
-      x-mobile: true
       tags: [webhooks]
       summary: Registered endpoints, newest first
       description: >-
@@ -5385,7 +5380,6 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: createWebhookEndpoint
-      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Register an endpoint; the signing secret is returned once
@@ -5417,7 +5411,6 @@ paths:
   /webhook-endpoints/{endpointId}:
     get:
       operationId: getWebhookEndpoint
-      x-mobile: true
       tags: [webhooks]
       summary: One endpoint
       description: >-
@@ -5439,7 +5432,6 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     patch:
       operationId: updateWebhookEndpoint
-      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Change the URL, description, events or active flag
@@ -5468,7 +5460,6 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteWebhookEndpoint
-      x-mobile: true
       tags: [webhooks]
       summary: Delete an endpoint and its delivery log
       description: >-
@@ -5488,7 +5479,6 @@ paths:
   /webhook-endpoints/{endpointId}/rotate-secret:
     post:
       operationId: rotateWebhookSecret
-      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Replace the signing secret; the new one is returned once
@@ -5523,7 +5513,6 @@ paths:
   /webhook-endpoints/{endpointId}/test:
     post:
       operationId: sendWebhookTest
-      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Queue a `webhook.test` event for this endpoint only
@@ -5548,7 +5537,6 @@ paths:
   /webhook-endpoints/{endpointId}/deliveries:
     get:
       operationId: listWebhookDeliveries
-      x-mobile: true
       tags: [webhooks]
       summary: Delivery log of an endpoint, newest first
       description: >-
@@ -5576,7 +5564,6 @@ paths:
   /webhook-deliveries/{deliveryId}/redeliver:
     post:
       operationId: redeliverWebhook
-      x-mobile: true
       x-messora-feature: webhooks
       tags: [webhooks]
       summary: Send a delivery again with a fresh retry budget

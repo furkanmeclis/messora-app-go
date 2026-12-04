@@ -31,7 +31,6 @@ const search = {
         automations: 'Automations',
         offers: 'Offers',
         ai_profiles: 'AI agents',
-        webhooks: 'Webhooks',
         users: 'Team',
         library: 'Media library',
     },

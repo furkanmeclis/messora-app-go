@@ -33,7 +33,6 @@ const search: Messages['search'] = {
         automations: 'Automazioni',
         offers: 'Offerte',
         ai_profiles: 'Agenti IA',
-        webhooks: 'Webhook',
         users: 'Team',
         library: 'Libreria multimediale',
     },

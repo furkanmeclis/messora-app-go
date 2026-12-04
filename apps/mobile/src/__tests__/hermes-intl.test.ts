@@ -50,12 +50,8 @@ test('plurals work without Intl.PluralRules', () => {
     delete intl.PluralRules;
     try {
         const en = createTranslator(dictionaries.en, 'en');
-        expect(en('developer.apiKeys.scopesCount', { count: 1 })).toBe(
-            '1 scope',
-        );
-        expect(en('developer.apiKeys.scopesCount', { count: 3 })).toBe(
-            '3 scopes',
-        );
+        expect(en('automations.runCount', { count: 1 })).toBe('1 run');
+        expect(en('automations.runCount', { count: 3 })).toBe('3 runs');
     } finally {
         intl.PluralRules = saved;
     }
