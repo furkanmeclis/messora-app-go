@@ -6,7 +6,7 @@ import { appUrls } from '../data/routes';
 import { t } from '../i18n/ui';
 import { features, solutions, fPath, sPath, r } from '../lib/site';
 import { legalRoutes } from '../data/routes';
-import { companyText, isPlaceholder, type CompanyKey } from '../config/company';
+import { companyData, C } from '../lib/company';
 import { translator } from '../i18n/tx';
 import LangMenu, { type LangLink } from './LangMenu.astro';
 interface Props { lang: Lang; minimal?: boolean; langLinks: LangLink[] }
@@ -27,9 +27,6 @@ const legalLinks: [string, string][] = [
   ['subprocessors', T('Alt İşleyenler', 'Sub-processors')],
 ];
 const year = new Date().getFullYear();
-// Company details that are set in config/company.ts (the rest is left out until it is filled in).
-const co = ([['unvan', ''], ['mersis', `${T('MERSİS', 'MERSIS')}: `], ['vergiDairesi', ''], ['vergiNo', ''], ['adres', ''], ['telefon', '']] as [CompanyKey, string][])
-  .filter(([k]) => !isPlaceholder(k)).map(([k, label]) => label + companyText(k, lang));
 ---
 <footer class="ftr">
   <div class="wrap">
@@ -91,7 +88,7 @@ const co = ([['unvan', ''], ['mersis', `${T('MERSİS', 'MERSIS')}: `], ['vergiDa
       </ul>
     )}
     <div class="ftr-co">
-      {co.length > 0 && <span>{co.join(' · ')}</span>}
+      <Fragment set:html={C.footerLine(companyData, lang)} />
       <span><a href={r(lang, 'contact')}>{T('Bize iletişim formundan yazın', 'Write to us through the contact form')}</a></span>
       <span>{u.footer.payments}</span>
     </div>

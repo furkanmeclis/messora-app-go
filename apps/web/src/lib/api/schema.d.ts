@@ -4062,6 +4062,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/company': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company details of Messora
+         * @description The company behind Messora as the platform admin entered it, for the website's legal texts, footer and contact page. Only the fields below are ever served: no e-mail address, bank account or invoice text. A field that is not set is `null`, and so is a tax number of 11 digits (a sole trader's personal identity number). No authentication is needed and any host answers (`Access-Control-Allow-Origin: *`).
+         *
+         *     Responses may be cached for one minute; send `If-None-Match` with the last `ETag` to get `304 Not Modified`.
+         */
+        get: operations['getPublicCompany'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/status': {
         parameters: {
             query?: never;
@@ -18347,6 +18369,40 @@ export interface components {
         };
         /**
          * @example {
+         *       "data": {
+         *         "company_name": "Örnek Teknoloji A.Ş.",
+         *         "mersis_no": "0000000000000000",
+         *         "trade_registry_office": "İstanbul Ticaret Sicili Müdürlüğü",
+         *         "trade_registry_number": "000000-0",
+         *         "tax_office": "Beşiktaş",
+         *         "tax_number": "0000000000",
+         *         "address": "Örnek Mah. Örnek Sok. No: 1",
+         *         "registered_city": "İstanbul",
+         *         "kep_address": null,
+         *         "phone": null,
+         *         "data_controller_contact": null
+         *       }
+         *     }
+         */
+        PublicCompanyResponse: {
+            data: components['schemas']['PublicCompany'];
+        };
+        /** @description The part of the seller setting the website shows (null = not set). */
+        PublicCompany: {
+            company_name: string | null;
+            mersis_no: string | null;
+            trade_registry_office: string | null;
+            trade_registry_number: string | null;
+            tax_office: string | null;
+            tax_number: string | null;
+            address: string | null;
+            registered_city: string | null;
+            kep_address: string | null;
+            phone: string | null;
+            data_controller_contact: string | null;
+        };
+        /**
+         * @example {
          *       "data": [
          *         {
          *           "key": "starter",
@@ -19277,6 +19333,15 @@ export interface components {
             phone: string;
             website: string;
             mersis_no?: string;
+            /** @description Trade registry office, e.g. İstanbul Ticaret Sicili Müdürlüğü. */
+            trade_registry_office?: string;
+            trade_registry_number?: string;
+            /** @description City of the registered seat (its courts have jurisdiction in the legal texts). */
+            registered_city?: string;
+            /** @description Registered electronic mail (KEP) address. */
+            kep_address?: string;
+            /** @description The data controller's contact person. */
+            data_controller_contact?: string;
             /** @description Shown on proformas, e.g. how the e-Fatura/e-Arşiv invoice is sent. */
             invoice_note: string;
             bank_accounts: components['schemas']['BankAccount'][];
@@ -29505,6 +29570,49 @@ export interface operations {
                 };
             };
             default: components['responses']['Error'];
+        };
+    };
+    getPublicCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The company details */
+            200: {
+                headers: {
+                    /** @description Identifies this version of the details. */
+                    ETag?: string;
+                    /** @description `public, max-age=60` */
+                    'Cache-Control'?: string;
+                    /** @description `*`: any website may read it. */
+                    'Access-Control-Allow-Origin'?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PublicCompanyResponse'];
+                };
+            };
+            /** @description Not modified since the `ETag`. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests from this client address (60 per minute). Wait `Retry-After` seconds. */
+            429: {
+                headers: {
+                    'Retry-After': components['headers']['Retry-After'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorEnvelope'];
+                };
+            };
         };
     };
     getPublicStatus: {
