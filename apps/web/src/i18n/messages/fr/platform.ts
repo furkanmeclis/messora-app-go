@@ -57,14 +57,6 @@ const platform: Messages['platform'] = {
     },
     overview: {
         title: 'Vue d’ensemble',
-        description: 'La plateforme en un coup d’œil.',
-        tenants: 'Entreprises',
-        active: 'Actives',
-        suspended: 'Suspendues',
-        trial: 'En essai',
-        users: 'Comptes',
-        signups: 'Nouveaux sur 7 jours',
-        support: 'Sessions d’assistance ouvertes',
     },
     tenants: {
         title: 'Entreprises',
@@ -131,8 +123,6 @@ const platform: Messages['platform'] = {
         reason: 'Motif',
         suspended: 'Suspendue : {reason}',
         unsuspended: 'Suspension levée.',
-        owners: 'Propriétaires',
-        noOwners: 'Aucun propriétaire pour le moment.',
         inviteOwner: 'Inviter un propriétaire',
         inviteTitle: 'Inviter un propriétaire',
         invited: 'Invitation créée.',

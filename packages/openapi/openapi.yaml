@@ -6831,7 +6831,7 @@ paths:
     get:
       operationId: getPlatformOverview
       tags: [platform]
-      summary: Platform counters
+      summary: What needs attention, how the business moves and what happened last
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -6925,6 +6925,22 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformTenantDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/tenants/{tenantId}/insight:
+    parameters: [{ $ref: "#/components/parameters/TenantId" }]
+    get:
+      operationId: getPlatformTenantInsight
+      tags: [platform]
+      summary: A company's activity, numbers, people and integrations
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Insight
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformTenantInsightResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/tenants/{tenantId}/suspend:
@@ -20264,7 +20280,7 @@ components:
 
     PlatformOverview:
       type: object
-      required: [tenants, active_tenants, suspended_tenants, trial_tenants, users, signups_7d, active_support_sessions]
+      required: [tenants, active_tenants, suspended_tenants, trial_tenants, users, signups_7d, active_support_sessions, days, attention, metrics, series, recent]
       properties:
         tenants: { type: integer, format: int64 }
         active_tenants: { type: integer, format: int64 }
@@ -20273,6 +20289,182 @@ components:
         users: { type: integer, format: int64 }
         signups_7d: { type: integer, format: int64 }
         active_support_sessions: { type: integer, format: int64 }
+        days: { type: integer, description: "Length of the period the metrics and the series cover, today included." }
+        attention:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformAttention" }
+          description: What waits for the platform's team, the most urgent first; only what there is.
+        metrics: { $ref: "#/components/schemas/PlatformOverviewMetrics" }
+        series:
+          type: array
+          items: { $ref: "#/components/schemas/PlatformOverviewDay" }
+          description: One entry per day (Europe/Istanbul), the oldest first.
+        recent: { type: array, items: { $ref: "#/components/schemas/PlatformRecentEvent" }, description: "The latest events, the newest first." }
+    PlatformAttention:
+      type: object
+      required: [kind, level, count]
+      properties:
+        kind:
+          type: string
+          enum: [failed_cards, overdue_tickets, errors, read_only, past_due, overdue_proformas, failed_data_requests, data_requests, unmatched_transfers, failed_onboardings, open_tickets, plan_requests, provider_applications, pending_invoices, trials_ending, feedback]
+        level: { type: string, enum: [critical, warning, info] }
+        count: { type: integer, format: int64 }
+        amount: { type: string, description: "The money it is about, in TRY (payments)." }
+        at: { type: string, format: date-time, description: "When the first one is due (trials, data requests) or the last one was seen (errors)." }
+    PlatformMetric:
+      type: object
+      required: [value, previous]
+      properties:
+        value: { type: integer, format: int64 }
+        previous: { type: integer, format: int64, description: The same number of days before. }
+    PlatformOverviewMetrics:
+      type: object
+      required: [signups, revenue, previous_revenue, messages, failed_messages, companies_with_messages]
+      properties:
+        signups: { $ref: "#/components/schemas/PlatformMetric" }
+        revenue: { type: string, description: "Money received by card and transfer, in TRY." }
+        previous_revenue: { type: string }
+        messages: { $ref: "#/components/schemas/PlatformMetric" }
+        failed_messages: { $ref: "#/components/schemas/PlatformMetric" }
+        companies_with_messages: { $ref: "#/components/schemas/PlatformMetric" }
+    PlatformOverviewDay:
+      type: object
+      required: [date, signups, revenue, inbound, outbound, failed]
+      properties:
+        date: { type: string, format: date }
+        signups: { type: integer, format: int64 }
+        revenue: { type: string }
+        inbound: { type: integer, format: int64 }
+        outbound: { type: integer, format: int64 }
+        failed: { type: integer, format: int64 }
+    PlatformRecentEvent:
+      type: object
+      required: [kind, at, title, ref_id]
+      properties:
+        kind: { type: string, enum: [company_created, payment, card_failed, ticket, plan_request, data_request, provider_application, number_connected] }
+        at: { type: string, format: date-time }
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        title: { type: string, description: "The ticket's subject, the plan asked for, the applicant, the payment's source…; may be empty." }
+        amount: { type: string, description: In TRY (payments). }
+        ref_id: { type: string, format: uuid, description: "The record (ticket, request, proforma, company)." }
+    PlatformActivityDay:
+      type: object
+      required: [date, inbound, outbound, failed]
+      properties:
+        date: { type: string, format: date }
+        inbound: { type: integer, format: int64 }
+        outbound: { type: integer, format: int64 }
+        failed: { type: integer, format: int64, description: Of the outbound ones. }
+    PlatformTenantPerson:
+      type: object
+      required: [id, name, email, role_key, role_name, status, two_factor, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+        role_key: { type: string }
+        role_name: { type: string }
+        status: { type: string, enum: [active, disabled] }
+        two_factor: { type: boolean }
+        last_login_at: { type: string, format: date-time, description: In any company. }
+        last_seen_at: { type: string, format: date-time, description: "In this company, support sessions left out." }
+        created_at: { type: string, format: date-time }
+    PlatformTenantNumber:
+      type: object
+      required: [id, number, verified_name, quality, messaging_limit, meta_status, default, notification_only]
+      properties:
+        id: { type: string, format: uuid }
+        number: { type: string }
+        verified_name: { type: string }
+        quality: { type: string, description: "Meta's rating: GREEN, YELLOW, RED or UNKNOWN." }
+        messaging_limit: { type: string, description: "Meta's tier, e.g. TIER_1K." }
+        meta_status: { type: string, description: "e.g. CONNECTED, RESTRICTED." }
+        default: { type: boolean }
+        notification_only: { type: boolean }
+        checked_at: { type: string, format: date-time }
+    PlatformTenantAccount:
+      type: object
+      required: [id, name, waba_id, status, connection_method, numbers]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        waba_id: { type: string }
+        status: { type: string, enum: [active, error, disabled] }
+        connection_method: { type: string, enum: [own_app, tech_provider] }
+        last_error: { type: string }
+        token_warning: { type: string }
+        token_expires_at: { type: string, format: date-time }
+        last_synced_at: { type: string, format: date-time }
+        numbers: { type: array, items: { $ref: "#/components/schemas/PlatformTenantNumber" } }
+    PlatformTenantWebhook:
+      type: object
+      required: [id, host, active]
+      properties:
+        id: { type: string, format: uuid }
+        host: { type: string, description: "Only the address's host; the rest may carry a secret." }
+        active: { type: boolean }
+        disabled_reason: { type: string }
+        failing_since: { type: string, format: date-time }
+        last_success_at: { type: string, format: date-time }
+        last_failure_at: { type: string, format: date-time }
+    PlatformTenantInsight:
+      type: object
+      required: [days, messages, failed_messages, series, failures, accounts, people, counts, webhooks, api_keys, mcp_connections, own_ai_keys]
+      description: How a company uses Messora, in counts and states. Never a message's text or one of its customers.
+      properties:
+        days: { type: integer, description: "Length of the period, today included." }
+        messages: { $ref: "#/components/schemas/PlatformMetric" }
+        failed_messages: { $ref: "#/components/schemas/PlatformMetric" }
+        last_message_on: { type: string, format: date, description: Missing when it never sent or received one (of those still counted). }
+        series: { type: array, items: { $ref: "#/components/schemas/PlatformActivityDay" } }
+        failures:
+          type: array
+          description: The most frequent reasons of failed messages in the last 7 days.
+          items:
+            type: object
+            required: [code, title, messages]
+            properties:
+              code: { type: string }
+              title: { type: string }
+              messages: { type: integer, format: int64 }
+        accounts: { type: array, items: { $ref: "#/components/schemas/PlatformTenantAccount" } }
+        people: { type: array, items: { $ref: "#/components/schemas/PlatformTenantPerson" } }
+        counts:
+          type: object
+          required: [open_conversations, campaigns, running_campaigns, automations, ai_requests, ai_failures]
+          properties:
+            open_conversations: { type: integer, format: int64 }
+            campaigns: { type: integer, format: int64, description: Created in the last 30 days. }
+            running_campaigns: { type: integer, format: int64 }
+            automations: { type: integer, format: int64, description: Active ones. }
+            ai_requests: { type: integer, format: int64, description: In the last 30 days. }
+            ai_failures: { type: integer, format: int64 }
+        webhooks: { type: array, items: { $ref: "#/components/schemas/PlatformTenantWebhook" } }
+        api_keys:
+          type: object
+          required: [active]
+          properties:
+            active: { type: integer, format: int64 }
+            last_used_at: { type: string, format: date-time }
+        mcp_connections:
+          type: object
+          required: [active]
+          properties:
+            active: { type: integer, format: int64 }
+            last_used_at: { type: string, format: date-time }
+        own_ai_keys: { type: integer, format: int64 }
+        acquisition:
+          type: object
+          required: [source, medium, campaign]
+          description: Where the company came from (first touch); missing when unknown.
+          properties:
+            source: { type: string }
+            medium: { type: string }
+            campaign: { type: string }
+    PlatformTenantInsightResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformTenantInsight" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     PlatformTenant:
       type: object

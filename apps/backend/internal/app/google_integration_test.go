@@ -219,7 +219,6 @@ func TestGoogleReports(t *testing.T) {
 		t.Fatalf("empty search: %s", r.raw)
 	}
 
-
 	// A property that counts since yesterday: the default range reaches
 	// today, so its two days are in it.
 	today := time.Now().In(time.FixedZone("TRT", 3*3600))
