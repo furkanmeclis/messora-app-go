@@ -90,6 +90,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **AI models are chosen only with an own key.** A company without an own
+  AI key (or with a plan that has none) uses Messora AI: the platform's
+  default provider and model, paid with AI credits. Platform keys and models
+  can no longer be chosen in the AI settings or a profile, and older choices
+  are ignored. Nothing a company reads names the platform's provider or
+  model any more (docs/AI.md). `GET /ai/platform-providers` is gone;
+  `AISettings.system_ai_available`, `AIProfile.system_ai` and
+  `AITestResult.key_source` are new. An own key that is switched off now
+  falls back to the platform's default model, not to a platform key of the
+  same provider. **Before this version runs, set the default AI key and model
+  in the platform admin panel**; without them companies without an own key
+  get `AI_NOT_CONFIGURED`.
 - **Website measurement.** Google Ads and GA4 each run only with the consent
   of their own category, events before consent are dropped, and withdrawing
   consent deletes the Google cookies. The Content-Security-Policy allows Google

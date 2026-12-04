@@ -11,7 +11,7 @@ import (
 )
 
 // The platform's AI keys: the admin panel's operations (/platform/ai-*,
-// admin host, platform sessions) and the workspaces' read-only list.
+// admin host, platform sessions).
 
 func platformProviderToAPI(p db.PlatformAiProvider, models int64) api.PlatformAIProvider {
 	return api.PlatformAIProvider{Id: p.ID, Kind: api.AIProviderKind(p.Kind), Name: p.Name, KeyLast4: p.KeyLast4, BaseUrl: p.BaseUrl,
@@ -33,24 +33,6 @@ func (h *Handler) respondPlatformProvider(w http.ResponseWriter, r *http.Request
 		return
 	}
 	httpx.JSON(w, r, status, platformProviderToAPI(p, counts[p.ID]))
-}
-
-// ListAIPlatformProviders implements api.ServerInterface.
-func (h *Handler) ListAIPlatformProviders(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.svc.ListPlatformProviders(r.Context())
-	if err != nil {
-		h.fail(w, r, err)
-		return
-	}
-	out := make([]api.AIPlatformProvider, 0, len(rows))
-	for _, p := range rows {
-		if Kind(p.Kind) == KindFake && !h.svc.FakeAllowed() {
-			continue
-		}
-		out = append(out, api.AIPlatformProvider{Id: p.ID, Kind: api.AIProviderKind(p.Kind), Name: p.Name, Enabled: p.Enabled,
-			Status: api.AIPlatformProviderStatus(p.Status)})
-	}
-	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 // ListPlatformAIProviders implements api.ServerInterface.
@@ -122,7 +104,7 @@ func (h *Handler) TestPlatformAIProvider(w http.ResponseWriter, r *http.Request,
 	h.respondPlatformProvider(w, r, http.StatusOK, p)
 }
 
-// ModelToAPI renders a catalogue entry (the platform panel's model list).
+// ModelToAPI renders a catalogue entry.
 func ModelToAPI(v ModelView) api.AIModel {
 	m := v.Model
 	out := api.AIModel{ProviderId: m.ProviderID, ProviderName: m.ProviderName, ProviderKind: api.AIProviderKind(m.ProviderKind),

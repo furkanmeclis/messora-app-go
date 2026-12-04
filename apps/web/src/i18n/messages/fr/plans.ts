@@ -207,18 +207,12 @@ const plans: Messages['plans'] = {
         saved: 'Paramètres e-mail enregistrés.',
     },
     ai: {
-        platformTitle: 'Clés IA de Messora',
-        platformHint:
-            'Les clés de Messora fonctionnent sans configuration ; leur utilisation est payée avec des crédits IA.',
-        platformEmpty: 'Messora n’a pas encore de clés IA.',
-        ownLocked:
-            'Les clés IA propres sont incluses dans le forfait Enterprise. Les clés de Messora et les crédits IA de votre forfait sont utilisés à la place.',
         storedUnused:
             'Cet espace de travail a encore ses propres clés enregistrées. Elles sont conservées mais non utilisées sur ce forfait ; vous pouvez les supprimer.',
-        enterpriseFallback:
-            'Pour un fournisseur sans clé propre, la clé de Messora est utilisée et des crédits IA sont décomptés.',
-        sourcePlatform: 'Messora · crédits',
-        sourceOwn: 'Clé propre',
+        ownLocked:
+            'Les clés IA propres sont incluses dans le forfait Enterprise. D’ici là, Messora AI et les crédits IA de votre forfait sont utilisés.',
+        ownFallback:
+            'Tant qu’aucune de vos clés n’est choisie, ou si la clé choisie est désactivée, Messora AI est utilisée et des crédits IA sont décomptés.',
     },
     metaRates: {
         publicJson:
@@ -335,7 +329,7 @@ const plans: Messages['plans'] = {
             defaultProvider: 'Clé par défaut',
             defaultModel: 'Modèle par défaut',
             defaultHint:
-                'Utilisé lorsqu’un espace de travail n’a pas choisi de fournisseur.',
+                'Messora AI : tout espace de travail qui n’utilise pas sa propre clé IA fonctionne avec cette clé et ce modèle. Sans eux, son IA ne fonctionne pas. Les espaces de travail ne voient jamais lesquels sont utilisés.',
             none: 'Aucun',
             settingsSaved: 'Paramètres IA enregistrés.',
             example: 'Exemple : un appel coûtant 0,002 $ = {credits} crédits.',

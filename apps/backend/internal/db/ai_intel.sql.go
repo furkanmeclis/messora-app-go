@@ -31,8 +31,10 @@ func (q *Queries) AICostSince(ctx context.Context, since time.Time) (string, err
 const aIUsageSummary = `-- name: AIUsageSummary :many
 
 SELECT (CASE $1::text
-            WHEN 'model' THEN u.provider_kind || '/' || u.model
-            WHEN 'provider' THEN coalesce(u.provider_id::text, u.provider_kind)
+            WHEN 'model' THEN CASE WHEN u.key_source = 'platform' OR u.provider_kind = '' THEN 'messora_ai'
+                                   ELSE u.provider_kind || '/' || u.model END
+            WHEN 'provider' THEN CASE WHEN u.key_source = 'platform' OR u.provider_kind = '' THEN 'messora_ai'
+                                      ELSE coalesce(u.provider_id::text, u.provider_kind) END
             WHEN 'purpose' THEN u.purpose
             WHEN 'campaign' THEN coalesce(u.campaign_id::text, '')
             WHEN 'day' THEN to_char(u.created_at AT TIME ZONE $2::text, 'YYYY-MM-DD')
@@ -79,7 +81,9 @@ type AIUsageSummaryRow struct {
 // ── Usage metrics ───────────────────────────────────────────────────────────
 // Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
 // (model | provider | purpose | campaign | day | total). Costs are summed
-// per currency.
+// per currency. Calls with Messora's keys are one group, 'messora_ai'
+// (ai.SystemKey): companies never see their provider or model. Calls
+// refused before a key was chosen (no provider kind) count there too.
 func (q *Queries) AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error) {
 	rows, err := q.db.Query(ctx, aIUsageSummary,
 		arg.GroupBy,
@@ -423,6 +427,65 @@ func (q *Queries) ListUnattributedAIUsage(ctx context.Context, arg ListUnattribu
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ownKeyAIRuns = `-- name: OwnKeyAIRuns :many
+SELECT automation_run_id::uuid AS run_id FROM ai_usage
+WHERE automation_run_id = ANY($1::uuid[]) AND created_at >= $2
+GROUP BY automation_run_id
+HAVING bool_and(provider_kind <> '' AND key_source IS DISTINCT FROM 'platform')
+`
+
+type OwnKeyAIRunsParams struct {
+	RunIds []uuid.UUID
+	Since  time.Time
+}
+
+// Which of the automation runs made AI calls with the company's own keys
+// only (@since: the start of the oldest run).
+func (q *Queries) OwnKeyAIRuns(ctx context.Context, arg OwnKeyAIRunsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, ownKeyAIRuns, arg.RunIds, arg.Since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var run_id uuid.UUID
+		if err := rows.Scan(&run_id); err != nil {
+			return nil, err
+		}
+		items = append(items, run_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ownKeyAIUsage = `-- name: OwnKeyAIUsage :many
+SELECT id FROM ai_usage WHERE id = ANY($1::uuid[]) AND provider_kind <> '' AND key_source IS DISTINCT FROM 'platform'
+`
+
+// Which of the usage rows were calls with the company's own keys.
+func (q *Queries) OwnKeyAIUsage(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, ownKeyAIUsage, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

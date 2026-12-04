@@ -13,12 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function AIProvidersPage() {
     const me = await requirePermission('ai.read');
-    const [providers, settings, platform] = await Promise.all([
+    const [providers, settings] = await Promise.all([
         api<Schemas['AIProvider'][]>('/ai/providers'),
         api<Schemas['AISettings']>('/ai/settings'),
-        api<Schemas['AIPlatformProvider'][]>('/ai/platform-providers')
-            .then((r) => r.data)
-            .catch(() => [] as Schemas['AIPlatformProvider'][]),
     ]);
     return (
         <ProvidersClient
@@ -26,7 +23,7 @@ export default async function AIProvidersPage() {
             fakeAvailable={settings.data.fake_provider_available}
             canManage={can(me, 'ai.manage')}
             byo={hasFeature(me, 'byo_ai_keys')}
-            platform={platform}
+            systemAvailable={settings.data.system_ai_available}
         />
     );
 }

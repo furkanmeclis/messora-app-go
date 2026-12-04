@@ -210,8 +210,14 @@ func (s *Service) AutomationSection(ctx context.Context) (Automations, error) {
 	if out.Running, err = s.q.OpsActiveRuns(ctx, listLimit); err != nil {
 		return out, err
 	}
-	out.Failed, err = s.q.OpsFailedRuns(ctx, db.OpsFailedRunsParams{Since: s.now().Add(-24 * time.Hour), Lim: listLimit})
-	return out, err
+	if out.Failed, err = s.q.OpsFailedRuns(ctx, db.OpsFailedRunsParams{Since: s.now().Add(-24 * time.Hour), Lim: listLimit}); err != nil {
+		return out, err
+	}
+	errs := make([]ai.RunError, len(out.Failed))
+	for i := range out.Failed {
+		errs[i] = ai.RunError{RunID: out.Failed[i].ID, Text: &out.Failed[i].Error}
+	}
+	return out, ai.HideRunErrors(ctx, s.q, errs)
 }
 
 // Alerts is the alert section.

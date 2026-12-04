@@ -604,8 +604,7 @@ const apiTexts: ApiTexts = {
         "Choose the assistant's model.": 'Scelga il modello dell’assistente.',
         "Choose the provider of the assistant's model.":
             'Scelga il provider del modello dell’assistente.',
-        'Choose the provider of the model, or set a default provider first.':
-            'Scelga il provider del modello oppure imposti prima un provider predefinito.',
+        'Choose the provider of the model.': 'Scelga il fornitore del modello.',
         'This number already has an AI profile.':
             'Questo numero ha già un profilo IA.',
         'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':

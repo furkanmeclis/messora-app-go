@@ -195,9 +195,6 @@ SELECT * FROM platform_ai_providers ORDER BY kind;
 -- name: GetPlatformAIProvider :one
 SELECT * FROM platform_ai_providers WHERE id = @id;
 
--- name: GetPlatformAIProviderByKind :one
-SELECT * FROM platform_ai_providers WHERE kind = @kind;
-
 -- name: InsertPlatformAIProvider :one
 INSERT INTO platform_ai_providers (id, kind, name, api_key_enc, key_last4, base_url, enabled)
 VALUES (@id, @kind, @name, @api_key_enc, @key_last4, sqlc.narg(base_url), @enabled)

@@ -30,3 +30,13 @@ WHERE (sqlc.narg(before_id)::uuid IS NULL OR a.id < sqlc.narg(before_id)::uuid)
   AND (sqlc.narg(entity_id)::uuid IS NULL OR a.entity_id = sqlc.narg(entity_id)::uuid)
 ORDER BY a.id DESC
 LIMIT @page_size;
+
+-- name: KnownAIConnections :many
+-- The company's own AI connections, deleted ones included.
+SELECT id FROM ai_providers
+UNION
+SELECT entity_id::uuid FROM audit_logs WHERE entity_type = 'ai_provider' AND entity_id IS NOT NULL;
+
+-- name: KnownAIModels :many
+-- The model ids of the company's own AI connections.
+SELECT DISTINCT model_id FROM ai_models;

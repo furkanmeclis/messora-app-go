@@ -376,31 +376,6 @@ func (q *Queries) GetPlatformAIProvider(ctx context.Context, id uuid.UUID) (Plat
 	return i, err
 }
 
-const getPlatformAIProviderByKind = `-- name: GetPlatformAIProviderByKind :one
-SELECT id, kind, name, api_key_enc, key_last4, base_url, status, status_detail, checked_at, models_synced_at, enabled, created_at, updated_at FROM platform_ai_providers WHERE kind = $1
-`
-
-func (q *Queries) GetPlatformAIProviderByKind(ctx context.Context, kind string) (PlatformAiProvider, error) {
-	row := q.db.QueryRow(ctx, getPlatformAIProviderByKind, kind)
-	var i PlatformAiProvider
-	err := row.Scan(
-		&i.ID,
-		&i.Kind,
-		&i.Name,
-		&i.ApiKeyEnc,
-		&i.KeyLast4,
-		&i.BaseUrl,
-		&i.Status,
-		&i.StatusDetail,
-		&i.CheckedAt,
-		&i.ModelsSyncedAt,
-		&i.Enabled,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const getSubscriptionContactTier = `-- name: GetSubscriptionContactTier :one
 SELECT contact_tier FROM subscriptions WHERE tenant_id = app_tenant_id()
 `
