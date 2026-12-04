@@ -2,16 +2,23 @@ import { RNHostView } from '@expo/ui';
 import { useRouter } from 'expo-router';
 import {
     BellOff,
+    CalendarDays,
+    Megaphone,
     MessageCircle,
+    MessageSquareText,
     Pencil,
+    Phone,
     StickyNote,
     Tag as TagIcon,
+    Truck,
     UserRound,
     UserX,
+    type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 
+import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
 import { useCan, useTags } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
@@ -23,15 +30,12 @@ import {
     FormItem,
     FormSection,
     MAX_FONT_SCALE,
-    NativeSheet,
-    TextField,
     StateView,
     systemType,
     useToast,
 } from '@/ui/kit';
 
 import {
-    useAddNote,
     useContact,
     useContactHistory,
     useContactNotes,
@@ -39,6 +43,7 @@ import {
     useDeleteNote,
     useUpdateContact,
 } from './api';
+import { ContactFormSheet } from './contact-form';
 import {
     displayName,
     formatPhone,
@@ -46,8 +51,9 @@ import {
     VAR_KEYS,
     type Contact,
 } from './helpers';
+import { AddNoteSheet, NoteSheet } from './note-sheets';
 import { useFormatDate } from './parts';
-import { TagSheet } from './tag-picker';
+import { TagChip, TagSheet } from './tag-picker';
 
 /**
  * Everything about one contact as a native grouped list: who they are,
@@ -94,15 +100,18 @@ function Loaded({
     const canInbox = can('conversations.read') || can('conversations.read_all');
     const history = useContactHistory(c, canInbox);
     const notes = useContactNotes(c.id);
-    const addNote = useAddNote(c.id);
     const deleteNote = useDeleteNote(c.id);
     const update = useUpdateContact(c.id);
     const remove = useDeleteContact(c.id);
     const tags = useTags();
-    const [tagSheet, setTagSheet] = useState(false);
-    const [tagDraft, setTagDraft] = useState<string[]>([]);
+    // `n` counts the openings: each starts from the contact as it is.
+    const [tagSheet, setTagSheet] = useState({ open: false, n: 0 });
+    const [form, setForm] = useState({ open: false, n: 0 });
     const [noteSheet, setNoteSheet] = useState(false);
-    const [note, setNote] = useState('');
+    const [note, setNote] = useState<{
+        open: boolean;
+        note: Schemas['Note'] | null;
+    }>({ open: false, note: null });
     const name = displayName(c);
     const icon = (I: typeof Pencil, color = colors.primary) => (
         <I color={color} size={20} />
@@ -144,42 +153,16 @@ function Loaded({
             ],
         );
 
-    const saveTags = () =>
+    const saveTags = (names: string[]) =>
         update.mutate(
-            { tags: tagDraft },
+            { tags: names },
             {
                 onSuccess: () => {
-                    setTagSheet(false);
+                    setTagSheet((v) => ({ ...v, open: false }));
                     toast.show(t('contacts.saved'), 'success');
                 },
             },
         );
-
-    const submitNote = () => {
-        const body = note.trim();
-        if (!body) return;
-        addNote.mutate(body, {
-            onSuccess: () => {
-                setNote('');
-                setNoteSheet(false);
-                toast.show(t('contacts.noteAdded'), 'success');
-            },
-        });
-    };
-
-    const confirmDeleteNote = (noteId: string) =>
-        Alert.alert(t('contacts.deleteNoteConfirm'), undefined, [
-            { text: t('common.cancel'), style: 'cancel' },
-            {
-                text: t('common.delete'),
-                style: 'destructive',
-                onPress: () =>
-                    deleteNote.mutate(noteId, {
-                        onError: (err) =>
-                            toast.show(errorMessage(t, err), 'error'),
-                    }),
-            },
-        ]);
 
     const attributes = Object.entries(c.attributes ?? {}).sort(([a], [b]) =>
         a.localeCompare(b),
@@ -240,6 +223,54 @@ function Loaded({
                                     {c.email}
                                 </Text>
                             ) : null}
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    alignSelf: 'stretch',
+                                    gap: spacing.sm,
+                                    marginTop: spacing.md,
+                                }}
+                            >
+                                {canInbox ? (
+                                    <HeadAction
+                                        testID="contact-message"
+                                        icon={MessageCircle}
+                                        label={t('contacts.messageShort')}
+                                        hint={t('contacts.messageHint')}
+                                        onPress={message}
+                                    />
+                                ) : null}
+                                <HeadAction
+                                    testID="contact-call"
+                                    icon={Phone}
+                                    label={t('contacts.call')}
+                                    onPress={() =>
+                                        void Linking.openURL(`tel:${c.phone}`)
+                                    }
+                                />
+                                {canUpdate ? (
+                                    <HeadAction
+                                        testID="contact-note-add"
+                                        icon={StickyNote}
+                                        label={t('contacts.note')}
+                                        hint={t('contacts.addNote')}
+                                        onPress={() => setNoteSheet(true)}
+                                    />
+                                ) : null}
+                                {canUpdate ? (
+                                    <HeadAction
+                                        testID="contact-edit"
+                                        icon={Pencil}
+                                        label={t('common.edit')}
+                                        onPress={() =>
+                                            setForm((v) => ({
+                                                open: true,
+                                                n: v.n + 1,
+                                            }))
+                                        }
+                                    />
+                                ) : null}
+                            </View>
                         </View>
                     </RNHostView>
                 </FormSection>
@@ -255,50 +286,40 @@ function Loaded({
                     </FormSection>
                 ) : null}
 
-                {canInbox || canUpdate ? (
-                    <FormSection>
-                        {canInbox ? (
-                            <FormItem
-                                testID="contact-message"
-                                title={t('contacts.message')}
-                                tone="accent"
-                                leading={icon(MessageCircle)}
-                                onPress={message}
-                            />
-                        ) : null}
-                        {canUpdate ? (
-                            <FormItem
-                                testID="contact-edit"
-                                title={t('common.edit')}
-                                tone="accent"
-                                leading={icon(Pencil)}
-                                onPress={() =>
-                                    router.push({
-                                        pathname: '/contacts/edit',
-                                        params: { id: c.id },
-                                    } as never)
-                                }
-                            />
-                        ) : null}
-                    </FormSection>
-                ) : null}
-
                 <FormSection title={t('contacts.tags')}>
                     {c.tags.length ? (
-                        <FormItem
-                            title={c.tags.map((tag) => tag.name).join(', ')}
-                            leading={icon(TagIcon, colors.textMuted)}
-                        />
+                        <RNHostView matchContents={{ vertical: true }}>
+                            <View
+                                style={{
+                                    flexDirection: 'row',
+                                    flexWrap: 'wrap',
+                                    gap: spacing.sm,
+                                    paddingVertical: spacing.sm,
+                                }}
+                            >
+                                {c.tags.map((tag) => (
+                                    <TagChip
+                                        key={tag.id}
+                                        name={tag.name}
+                                        color={tag.color}
+                                    />
+                                ))}
+                            </View>
+                        </RNHostView>
                     ) : null}
                     {canUpdate ? (
                         <FormItem
                             testID="contact-edit-tags"
-                            title={t('contacts.editTags')}
+                            title={
+                                c.tags.length
+                                    ? t('contacts.editTags')
+                                    : t('contacts.chooseTags')
+                            }
                             tone="accent"
-                            onPress={() => {
-                                setTagDraft(c.tags.map((tag) => tag.id));
-                                setTagSheet(true);
-                            }}
+                            leading={icon(TagIcon)}
+                            onPress={() =>
+                                setTagSheet((v) => ({ open: true, n: v.n + 1 }))
+                            }
                         />
                     ) : null}
                 </FormSection>
@@ -306,10 +327,12 @@ function Loaded({
                 <FormSection title={t('contacts.consent')}>
                     <FormItem
                         title={t('contacts.marketing')}
+                        leading={icon(Megaphone, colors.textMuted)}
                         trailing={consentLabel(c.consent.marketing.status)}
                     />
                     <FormItem
                         title={t('contacts.service')}
+                        leading={icon(Truck, colors.textMuted)}
                         trailing={consentLabel(c.consent.service.status)}
                     />
                 </FormSection>
@@ -336,6 +359,10 @@ function Loaded({
                                 <FormItem
                                     key={conv.id}
                                     testID={`contact-conversation-${conv.id}`}
+                                    leading={icon(
+                                        MessageSquareText,
+                                        colors.textMuted,
+                                    )}
                                     title={
                                         conv.last_message?.body ||
                                         conv.phone_number.verified_name
@@ -357,14 +384,7 @@ function Loaded({
                     </FormSection>
                 ) : null}
 
-                <FormSection
-                    title={t('contacts.notes')}
-                    footer={
-                        canUpdate && noteList.length > 0
-                            ? t('contacts.noteDeleteHint')
-                            : undefined
-                    }
-                >
+                <FormSection title={t('contacts.notes')}>
                     {notes.isPending ? (
                         <FormItem title={t('common.loading')} />
                     ) : (
@@ -377,23 +397,11 @@ function Loaded({
                                     name: n.author_name,
                                     time: formatDate(n.created_at, true),
                                 })}
-                                onPress={
-                                    canUpdate
-                                        ? () => confirmDeleteNote(n.id)
-                                        : undefined
-                                }
+                                leading={icon(StickyNote, colors.textMuted)}
+                                onPress={() => setNote({ open: true, note: n })}
                             />
                         ))
                     )}
-                    {canUpdate ? (
-                        <FormItem
-                            testID="contact-note-add"
-                            title={t('contacts.addNote')}
-                            tone="accent"
-                            leading={icon(StickyNote)}
-                            onPress={() => setNoteSheet(true)}
-                        />
-                    ) : null}
                 </FormSection>
 
                 <FormSection
@@ -412,11 +420,13 @@ function Loaded({
                     />
                     <FormItem
                         title={t('contacts.addedLabel')}
+                        leading={icon(CalendarDays, colors.textMuted)}
                         trailing={formatDate(c.created_at)}
                     />
                     {c.last_inbound_at ? (
                         <FormItem
                             title={t('contacts.lastMessageLabel')}
+                            leading={icon(MessageCircle, colors.textMuted)}
                             trailing={formatDate(c.last_inbound_at, true)}
                         />
                     ) : null}
@@ -436,48 +446,109 @@ function Loaded({
             </Form>
 
             <TagSheet
-                visible={tagSheet}
+                key={`tags-${tagSheet.n}`}
+                visible={tagSheet.open}
                 onClose={() => {
                     update.reset();
-                    setTagSheet(false);
+                    setTagSheet((v) => ({ ...v, open: false }));
                 }}
-                tags={tags.data ?? []}
-                value={tagDraft}
-                onChange={setTagDraft}
+                subtitle={name}
+                tags={tags.data}
+                initial={c.tags.map((tag) => tag.name)}
                 onSave={saveTags}
                 saving={update.isPending}
                 error={update.isError ? errorMessage(t, update.error) : null}
             />
-
-            <NativeSheet
+            <ContactFormSheet
+                key={`form-${form.n}`}
+                visible={form.open}
+                contact={c}
+                onClose={() => setForm((v) => ({ ...v, open: false }))}
+                onSaved={() => {
+                    setForm((v) => ({ ...v, open: false }));
+                    toast.show(t('contacts.saved'), 'success');
+                }}
+            />
+            <AddNoteSheet
+                contactId={c.id}
+                name={name}
                 visible={noteSheet}
-                onClose={() => {
-                    addNote.reset();
+                onClose={() => setNoteSheet(false)}
+                onSaved={() => {
                     setNoteSheet(false);
+                    toast.show(t('contacts.noteAdded'), 'success');
                 }}
-                title={t('contacts.addNote')}
-                testID="note-sheet"
-                error={addNote.isError ? errorMessage(t, addNote.error) : null}
-                action={{
-                    testID: 'contact-note-save',
-                    label: t('common.save'),
-                    disabled: !note.trim(),
-                    loading: addNote.isPending,
-                    onPress: submitNote,
-                }}
-            >
-                <TextField
-                    testID="contact-note-input"
-                    label={t('contacts.note')}
-                    placeholder={t('contacts.notePlaceholder')}
-                    value={note}
-                    onChangeText={setNote}
-                    autoFocus
-                    multiline
-                    maxLength={5000}
-                />
-            </NativeSheet>
+            />
+            <NoteSheet
+                key={note.note?.id}
+                note={note.note}
+                visible={note.open}
+                onClose={() => setNote((v) => ({ ...v, open: false }))}
+                onDelete={
+                    canUpdate
+                        ? (noteId) => {
+                              setNote((v) => ({ ...v, open: false }));
+                              deleteNote.mutate(noteId, {
+                                  onError: (err) =>
+                                      toast.show(errorMessage(t, err), 'error'),
+                              });
+                          }
+                        : undefined
+                }
+            />
         </View>
+    );
+}
+
+/** One of the round actions under the contact's name. */
+function HeadAction({
+    icon: Icon,
+    label,
+    hint,
+    onPress,
+    testID,
+}: {
+    icon: LucideIcon;
+    label: string;
+    hint?: string;
+    onPress: () => void;
+    testID?: string;
+}) {
+    const { colors, radius } = useTheme();
+    return (
+        <Pressable
+            testID={testID}
+            role="button"
+            accessibilityLabel={label}
+            accessibilityHint={hint}
+            onPress={onPress}
+            style={({ pressed }) => ({
+                flex: 1,
+                minHeight: 60,
+                gap: 4,
+                paddingVertical: 10,
+                paddingHorizontal: 4,
+                borderRadius: radius.xl,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: colors.primarySoft,
+                opacity: pressed ? 0.6 : 1,
+            })}
+        >
+            <Icon color={colors.onPrimarySoft} size={20} />
+            <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+                maxFontSizeMultiplier={1.3}
+                style={[
+                    systemType.caption,
+                    { color: colors.onPrimarySoft, fontWeight: '600' },
+                ]}
+            >
+                {label}
+            </Text>
+        </Pressable>
     );
 }
 

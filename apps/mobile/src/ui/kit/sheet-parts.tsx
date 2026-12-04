@@ -1,4 +1,11 @@
-import { Check, ChevronRight, type LucideIcon } from 'lucide-react-native';
+import {
+    Check,
+    ChevronRight,
+    Circle,
+    CircleCheck,
+    CircleDot,
+    type LucideIcon,
+} from 'lucide-react-native';
 import { Fragment, type ReactNode } from 'react';
 import {
     ActivityIndicator,
@@ -12,6 +19,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from '@/design/theme';
+import type { Palette } from '@/design/tokens';
 
 import { rowKey, rowsOf } from './sections';
 import { MAX_FONT_SCALE, systemType } from './type';
@@ -172,15 +180,30 @@ export function SheetInfo({
     );
 }
 
-/** The tinted round icon of a sheet's rows. */
+export type IconTone =
+    'primary' | 'success' | 'warning' | 'danger' | 'neutral' | 'ai';
+
+const ICON_TONES: Record<IconTone, { bg: keyof Palette; fg: keyof Palette }> = {
+    primary: { bg: 'primarySoft', fg: 'onPrimarySoft' },
+    success: { bg: 'successSoft', fg: 'onSuccessSoft' },
+    warning: { bg: 'warningSoft', fg: 'onWarningSoft' },
+    danger: { bg: 'dangerSoft', fg: 'danger' },
+    neutral: { bg: 'surfaceSunken', fg: 'textMuted' },
+    ai: { bg: 'ai', fg: 'onAi' },
+};
+
+/** The tinted round icon of a sheet's rows, and of a `BoxRow`. */
 export function SheetIcon({
     icon: Icon,
     destructive,
+    tone = destructive ? 'danger' : 'primary',
 }: {
     icon: LucideIcon;
     destructive?: boolean;
+    tone?: IconTone;
 }) {
     const { colors } = useTheme();
+    const c = ICON_TONES[tone];
     return (
         <View
             style={{
@@ -189,15 +212,10 @@ export function SheetIcon({
                 borderRadius: 17,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: destructive
-                    ? colors.dangerSoft
-                    : colors.primarySoft,
+                backgroundColor: colors[c.bg],
             }}
         >
-            <Icon
-                color={destructive ? colors.danger : colors.onPrimarySoft}
-                size={18}
-            />
+            <Icon color={colors[c.fg]} size={18} />
         </View>
     );
 }
@@ -213,6 +231,7 @@ export function SheetRow({
     leading,
     trailing,
     checked,
+    choice,
     chevron,
     destructive,
     disabled,
@@ -228,6 +247,11 @@ export function SheetRow({
     trailing?: ReactNode;
     /** A choice row: shows a check mark when true. */
     checked?: boolean;
+    /**
+     * Draws a control that is visible in both states in place of the check
+     * mark: `checkbox` where several rows can be on, `radio` for one.
+     */
+    choice?: 'checkbox' | 'radio';
     chevron?: boolean;
     destructive?: boolean;
     disabled?: boolean;
@@ -240,14 +264,16 @@ export function SheetRow({
     return (
         <Pressable
             testID={testID}
-            role="button"
+            role={choice ?? 'button'}
             accessibilityLabel={
                 accessibilityLabel ??
                 (subtitle ? `${title}, ${subtitle}` : title)
             }
             accessibilityState={{
                 disabled: Boolean(disabled),
-                selected: checked,
+                ...(choice
+                    ? { checked: Boolean(checked) }
+                    : { selected: checked }),
             }}
             disabled={disabled || !onPress}
             onPress={onPress}
@@ -296,13 +322,32 @@ export function SheetRow({
                 ) : null}
             </View>
             {trailing}
-            {checked ? (
+            {choice ? (
+                <ChoiceMark kind={choice} on={Boolean(checked)} />
+            ) : checked ? (
                 <Check color={colors.primary} size={20} strokeWidth={2.5} />
             ) : null}
             {chevron ? (
                 <ChevronRight color={colors.textMuted} size={18} />
             ) : null}
         </Pressable>
+    );
+}
+
+/** The control of a choice row: a filled circle when on, an outline when off. */
+export function ChoiceMark({
+    kind,
+    on,
+}: {
+    kind: 'checkbox' | 'radio';
+    on: boolean;
+}) {
+    const { colors } = useTheme();
+    if (!on) return <Circle color={colors.fieldBorder} size={24} />;
+    return kind === 'radio' ? (
+        <CircleDot color={colors.primary} size={24} strokeWidth={2.5} />
+    ) : (
+        <CircleCheck color={colors.onPrimary} fill={colors.primary} size={24} />
     );
 }
 

@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { unwrap } from '@/api/client';
 import { qk } from '@/api/keys';
-import { useApi } from '@/api/use-api';
+import { wsKey } from '@/api/query';
+import { useApi, useCan } from '@/api/use-api';
 
 import {
     addRecent,
@@ -98,4 +99,33 @@ export function useRecentSearches(wsId: string) {
         ),
         clear: useCallback(() => save(() => []), [save]),
     };
+}
+
+export type LatestChat = { id: string; name: string; text: string };
+
+/**
+ * The newest open conversations, for the page before a search. Read once a
+ * minute at most; without access to the inbox there are none.
+ */
+export function useLatestChats(): LatestChat[] {
+    const { api, ws } = useApi();
+    const can = useCan();
+    const q = useQuery({
+        queryKey: wsKey(ws.id, 'search', 'latest'),
+        enabled: can('conversations.read'),
+        staleTime: 60_000,
+        queryFn: async () =>
+            (
+                await unwrap(
+                    api.GET('/conversations', {
+                        params: { query: { status: 'open', limit: 5 } },
+                    }),
+                )
+            ).data,
+    });
+    return (q.data ?? []).map((c) => ({
+        id: c.id,
+        name: c.contact.name || c.contact.profile_name || c.contact.phone || '',
+        text: c.last_message?.body ?? '',
+    }));
 }

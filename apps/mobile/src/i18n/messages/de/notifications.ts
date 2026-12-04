@@ -9,7 +9,6 @@ const notifications: Messages['notifications'] = {
     markAllRead: 'Alle als gelesen markieren',
     markRead: 'Als gelesen markieren',
     markedAllRead: 'Alle Benachrichtigungen sind gelesen',
-    unreadCount: '{count} ungelesen|{count} ungelesen',
     unread: 'Ungelesen',
     coalesced: '+{count} weitere|+{count} weitere',
     emptyTitle: 'Sie sind auf dem neuesten Stand',
@@ -81,5 +80,6 @@ const notifications: Messages['notifications'] = {
         support_reply: 'Der Support hat auf meine Anfrage geantwortet',
         security_new_login: 'Anmeldung von einem neuen Gerät',
     },
+    channelsTitle: 'Wo Sie das erreicht',
 };
 export default notifications;

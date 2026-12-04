@@ -117,6 +117,35 @@ const overview = {
     activity: { hours: [] },
 };
 
+const alerts = {
+    failed_jobs: 0,
+    accounts: [
+        {
+            account_id: 'a1',
+            name: 'Shop',
+            status: 'active',
+            last_error: null,
+            token_warning:
+                'This token expires on 2027-01-27. A System User token (Business Settings → System users → Generate token) never expires; replace it before then.',
+            token_expires_at: '2027-01-27T00:00:00Z',
+        },
+    ],
+    numbers: [],
+    events: [1, 2, 3].map((i) => ({
+        id: `e${i}`,
+        account_id: 'a1',
+        account_name: 'Shop',
+        phone_number_id: null,
+        display_phone_number: null,
+        kind: 'template_change',
+        occurred_at: `2026-11-2${i}T10:00:00Z`,
+        template: i === 3 ? 'winter' : 'welcome',
+        status: i === 3 ? 'REJECTED' : 'APPROVED',
+        quality: 'UNKNOWN',
+    })),
+};
+
+let withAlerts = false;
 let calls: Request[] = [];
 let permissions = ['campaigns.read', 'campaigns.pause', 'conversations.read'];
 
@@ -143,7 +172,10 @@ function mockApi() {
                     meta,
                 });
             case '/api/v1/ops/overview':
-                return json({ data: overview, meta });
+                return json({
+                    data: withAlerts ? { ...overview, alerts } : overview,
+                    meta,
+                });
             case '/api/v1/campaigns/camp1/pause':
                 return json({ data: { id: 'camp1' }, meta });
             default:
@@ -199,6 +231,7 @@ function wrap(children: ReactNode) {
 }
 
 beforeEach(async () => {
+    withAlerts = false;
     mockPush.mockClear();
     permissions = ['campaigns.read', 'campaigns.pause', 'conversations.read'];
     await writeSession(WS, {
@@ -223,7 +256,7 @@ test('shows KPIs, live campaign progress and the waiting customers', async () =>
         ),
     ).toBeTruthy();
     expect(screen.getByText('Ayşe Yılmaz')).toBeTruthy();
-    // The live state sits in the native header.
+    // The live state is a line of text, not a header button.
     expect(screen.getByTestId('dashboard-live')).toBeTruthy();
     // No billing or credits anywhere.
     expect(screen.queryByText(/billing|invoice|credit/i)).toBeNull();
@@ -237,10 +270,7 @@ test('shows KPIs, live campaign progress and the waiting customers', async () =>
 test('pauses a sending campaign and reminds about 2FA', async () => {
     await render(wrap(<DashboardScreen />));
     expect(await screen.findByTestId('dashboard-protect')).toBeTruthy();
-    await fireEvent(
-        screen.getByTestId('dashboard-protect-open'),
-        'buttonPress',
-    );
+    await fireEvent.press(screen.getByTestId('dashboard-protect'));
     expect(mockPush).toHaveBeenCalledWith('/settings/security');
 
     await fireEvent(
@@ -263,4 +293,27 @@ test('hides the pause button without the permission', async () => {
     await render(wrap(<DashboardScreen />));
     expect(await screen.findByText('Winter sale')).toBeTruthy();
     expect(screen.queryByTestId('ops-pause-camp1')).toBeNull();
+});
+
+test('says what Meta reported in sentences, and apart from it the good news', async () => {
+    withAlerts = true;
+    permissions = [...permissions, 'channels.read', 'templates.read'];
+    await render(wrap(<DashboardScreen />));
+    expect(
+        await screen.findByText('The access token expires on 27 January 2027'),
+    ).toBeTruthy();
+    expect(screen.getByText('Template rejected: winter')).toBeTruthy();
+    // The same news twice is one row with a count, outside the to-do list.
+    expect(screen.getAllByText('Template approved: welcome')).toHaveLength(1);
+    expect(screen.getByText(/2 times/)).toBeTruthy();
+    expect(screen.queryByText(/template_change/)).toBeNull();
+
+    await fireEvent.press(screen.getByText('Template rejected: winter'));
+    expect(mockPush).toHaveBeenCalledWith('/templates');
+});
+
+test('a calm day says so instead of listing zeros', async () => {
+    await render(wrap(<DashboardScreen />));
+    expect(await screen.findByTestId('dashboard-calm')).toBeTruthy();
+    expect(screen.queryByTestId('dashboard-activity')).toBeNull();
 });

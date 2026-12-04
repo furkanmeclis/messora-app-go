@@ -30,7 +30,6 @@ const channels: Messages['channels'] = {
         synced: 'Sincronizzati {numbers} numeri e {templates} modelli.',
         enable: 'Attiva',
         disable: 'Disattiva',
-        lastError: 'Ultimo errore',
         lastErrorHint:
             'Gli invii falliscono subito finché la verifica della connessione non riesce o il token non viene sostituito.',
         viewTemplates: 'Vedi modelli',
@@ -89,7 +88,8 @@ const channels: Messages['channels'] = {
         checkOk: 'La connessione funziona.',
         checkFailed: 'Meta ha rifiutato il token; controlli l’account.',
         replace: 'Sostituisci token',
-        problemTitle: 'Meta ha rifiutato questo account',
+        code: 'Codice {code}',
+        metaSays: 'Messaggio di Meta: {text}',
         problemHint:
             'Non è possibile inviare nulla finché il token non viene sostituito. I messaggi già in coda falliscono con questo motivo.',
     },

@@ -1,7 +1,6 @@
 import type { Messages } from '../en';
 const contacts: Messages['contacts'] = {
     title: 'Contacts',
-    searchLabel: 'Rechercher des contacts',
     searchPlaceholder: 'Nom, téléphone ou e-mail',
     allTags: 'Tous',
     tagsFilter: 'Filtrer par étiquette',
@@ -33,7 +32,6 @@ const contacts: Messages['contacts'] = {
     fieldKeyInvalid:
         'Utilisez uniquement des lettres, des chiffres et des tirets bas.',
     variable: 'Variable {n}',
-    message: 'Message',
     messageHint: 'Ouvre la conversation avec ce contact',
     history: 'Conversations',
     conversationOpen: 'Ouverte',
@@ -67,8 +65,6 @@ const contacts: Messages['contacts'] = {
     },
     addedLabel: 'Ajouté',
     lastMessageLabel: 'Dernier message',
-    created: 'Ajouté le {date}',
-    lastInbound: 'Dernier message le {date}',
     delete: 'Supprimer le contact',
     deleteConfirm: 'Supprimer {name} ?',
     deleteBody:
@@ -81,8 +77,6 @@ const contacts: Messages['contacts'] = {
         'Votre rôle permet de consulter les contacts, mais pas de les modifier.',
     limitTitle: 'Limite de contacts atteinte',
     call: 'Appeler',
-    noteDeleteHint: 'Touchez une note pour la supprimer.',
-    select: 'Sélectionner',
     selectRow: 'Sélectionner',
     selectAll: 'Tout sélectionner',
     deselectAll: 'Tout désélectionner',
@@ -105,15 +99,10 @@ const contacts: Messages['contacts'] = {
         'Étiquette retirée de {count} contact|Étiquette retirée de {count} contacts',
     bulkTooMany:
         'Trop de lignes ont été décochées pour une seule action. Affinez la recherche ou le filtre d’étiquette.',
-    pickTag: 'Choisir une étiquette',
     shareNotLoaded:
         'Seuls les contacts chargés à l’écran sont partagés ({count}).',
     checked: 'Sélectionné',
     notChecked: 'Non sélectionné',
-    bulkPickedTags:
-        '{count} étiquette sélectionnée|{count} étiquettes sélectionnées',
-    bulkNewTag: 'Nouvelle étiquette',
-    bulkNewTagHint: 'Créée et ajoutée aux contacts sélectionnés.',
     bulkTagsApply: 'Ajouter',
     bulkTagsRemove: 'Retirer',
     bulkNothing:
@@ -124,12 +113,48 @@ const contacts: Messages['contacts'] = {
         'Étiquettes ({tags}) retirées du contact sélectionné|Étiquettes ({tags}) retirées de {count} contacts',
     bulkTagsPartial:
         'Seules {done} étiquettes sur {total} ont été appliquées. {reason}',
-    more: 'Plus d’actions',
     exportCsv: 'Exporter en CSV',
     exportCsvCount:
         'Exporter {count} contact en CSV|Exporter {count} contacts en CSV',
     exporting: 'Préparation du fichier…',
     exportFailed: 'Le fichier n’a pas pu être préparé. Réessayez.',
     shareUnavailable: 'Cet appareil ne peut pas partager de fichiers.',
+    tagSearchOrNew: 'Rechercher ou nommer une nouvelle étiquette',
+    tagSearch: 'Rechercher une étiquette',
+    tagExample: 'VIP',
+    createTag: 'Créer « {name} »',
+    removeTag: 'Retirer l’étiquette {name}',
+    tagNotFound: 'Aucune étiquette ne correspond.',
+    tagNoneYet:
+        'Il n’y a pas encore d’étiquette. Saisissez un nom ci-dessus pour créer la première.',
+    chooseTags: 'Choisir des étiquettes',
+    group: 'Groupe',
+    noGroups: 'Pas encore de groupe',
+    noGroupsBody: 'Les groupes se créent dans le panneau web.',
+    bulkAddGroup: 'Ajouter à un groupe',
+    bulkRemoveGroup: 'Retirer d’un groupe',
+    bulkGroupAdded:
+        '{count} contact ajouté à {group}|{count} contacts ajoutés à {group}',
+    bulkGroupRemoved:
+        '{count} contact retiré de {group}|{count} contacts retirés de {group}',
+    moreFields: 'Autres champs',
+    moreFieldsBody: 'Champs personnalisés et variables des modèles',
+    variables: 'Variables',
+    noteMissing: 'Écrivez d’abord la note.',
+    noteAbout: 'À propos de {name}',
+    noteTeamOnly:
+        'Seule votre équipe voit cette note. Elle n’est jamais envoyée au client.',
+    noteWrittenBy: 'Rédigée par',
+    noteWrittenAt: 'Rédigée le',
+    messageShort: 'Message',
+    barTags: 'Étiquettes',
+    barGroup: 'Groupe',
+    allSelectedTitle: 'Tous sélectionnés',
+    allSelectedCount:
+        '{count} contact sélectionné|{count} contacts sélectionnés',
+    allSelectedBody:
+        'Tous les contacts de votre espace de travail, y compris ceux plus bas qui ne sont pas encore chargés. Touchez une ligne pour exclure quelqu’un.',
+    allSelectedFilter:
+        'Toutes les personnes correspondant à la recherche et à l’étiquette, même pas encore chargées. Touchez une ligne pour exclure quelqu’un.',
 };
 export default contacts;

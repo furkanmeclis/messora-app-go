@@ -2,8 +2,6 @@ import type { Messages } from '../en';
 
 const automations: Messages['automations'] = {
     title: 'Otomasyonlar',
-    readOnlyNote:
-        'Otomasyonları buradan açıp kapatabilir ve çalışmalarını izleyebilirsiniz. Akış oluşturma ve düzenleme web panelinde yapılır.',
     planReadOnly: 'Çalışma alanı şu an salt okunur: otomasyonlar açılamaz.',
     on: 'Açık',
     off: 'Kapalı',
@@ -15,20 +13,16 @@ const automations: Messages['automations'] = {
     runCount: '{count} çalışma|{count} çalışma',
     lastRun: 'Son çalışma {when}',
     neverRun: 'Henüz çalışmadı',
-    fromPreset: 'Kütüphaneden',
     emptyTitle: 'Henüz otomasyon yok',
     emptyBody:
         'Kütüphaneden bir tane kurun ya da web panelinde oluşturun. Otomasyonlar sizin yerinize cevap verir, etiketler ve devreder.',
     selectTitle: 'Akışını ve çalışmalarını görmek için bir otomasyon seçin.',
     tabs: {
         flow: 'Akış',
-        steps: 'Adımlar',
         runs: 'Çalışmalar',
-        failures: 'Hatalar',
     },
     when: 'Ne zaman',
     then: 'Sonra',
-    stepsCount: '{count} adım|{count} adım',
     canvas: {
         label: '{name} akışı',
         zoomIn: 'Yakınlaştır',
@@ -139,6 +133,8 @@ const automations: Messages['automations'] = {
             retries_exhausted: 'Adım son tekrarda da başarısız oldu.',
             step_failed: 'Bir adım başarısız oldu.',
         },
+        all: 'Tümü',
+        failedOnly: 'Yalnızca başarısız',
     },
     presets: {
         title: 'Otomasyon kütüphanesi',
@@ -151,5 +147,42 @@ const automations: Messages['automations'] = {
         needsSetup: 'Web panelinde kurulum gerekir',
         empty: 'Kütüphane boş.',
     },
+    conditionFields: {
+        message_body: 'Mesaj metni',
+        message_type: 'Mesaj türü',
+        contact_name: 'Kişi adı',
+        contact_email: 'Kişi e-postası',
+        contact_phone: 'Kişi telefonu',
+        var: 'Kişi var{n}',
+        contact_tag: 'Kişi etiketleri',
+        contact_opted_out: 'Kişi abonelikten çıktı',
+        conversation_window_open: '24 saatlik pencere açık',
+        event_tag: 'Eklenen etiket (tetikleyici)',
+        event_status: 'Mesaj durumu (tetikleyici)',
+        event_subscription: 'Abonelik talebi (tetikleyici)',
+        event_reaction: 'Tepki (tetikleyici)',
+        event_reason: 'Devir nedeni (tetikleyici)',
+        runVar: '{name} çalışma değişkeni',
+    },
+    operators: {
+        contains: 'içerir',
+        not_contains: 'içermez',
+        equals: 'eşittir',
+        not_equals: 'eşit değildir',
+        starts_with: 'ile başlar',
+        is_set: 'dolu',
+        is_not_set: 'boş',
+        is_true: 'doğru',
+        is_false: 'yanlış',
+        has_tag: 'etiketine sahip',
+        not_has_tag: 'etiketine sahip değil',
+    },
+    view: {
+        steps: 'Adım adım göster',
+        diagram: 'Şema olarak göster',
+    },
+    works: 'Bu gerçekleştiğinde kendiliğinden çalışır.',
+    stopped: 'Siz açana kadar hiçbir şey yapmaz.',
+    editOnWeb: 'Akışlar web panelinde kurulur ve değiştirilir.',
 };
 export default automations;

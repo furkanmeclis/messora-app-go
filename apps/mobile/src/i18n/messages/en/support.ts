@@ -51,20 +51,21 @@ const support = {
         thanks: 'Thank you for your rating',
     },
     form: {
-        category: 'Category',
         categoryRequired: 'Choose a category.',
-        priority: 'Priority',
         subject: 'Subject',
         subjectShort: 'Write at least 3 characters.',
-        description: 'Description',
         descriptionPlaceholder:
-            'What happened, what did you expect, and the steps to see it.',
+            'What you did, what you expected and what you saw instead.',
         descriptionRequired: 'Describe the problem or question.',
         context: 'Sent with your ticket',
         contextBody:
             'So support can help faster, the ticket includes the screen, the app and device, your workspace and your name.',
         failed: 'This could not be sent',
         send: 'Send ticket',
+        categoryAsk: 'What is it about?',
+        priorityAsk: 'How urgent is it?',
+        subjectExample: 'A campaign does not start',
+        descriptionAsk: 'What happened?',
     },
     context: {
         screen: 'Screen',

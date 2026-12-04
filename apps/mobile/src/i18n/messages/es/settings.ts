@@ -2,15 +2,13 @@ import type { Messages } from '../en';
 
 const settings: Messages['settings'] = {
     title: 'Configuración',
-    appearance: 'Apariencia',
     theme: 'Tema',
-    themeSystem: 'Sistema',
+    themeSystem: 'Como el teléfono',
     themeLight: 'Claro',
     themeDark: 'Oscuro',
     language: 'Idioma',
     languageSystem: 'Idioma del dispositivo',
     haptics: 'Respuesta háptica',
-    hapticsHint: 'Vibraciones breves al tocar y cuando algo sale bien.',
     about: 'Acerca de',
     version: 'Versión {version}',
     runtime: 'Runtime {runtime}',
@@ -25,10 +23,9 @@ const settings: Messages['settings'] = {
     emailHint: 'Cambie su correo electrónico en el panel web.',
     role: 'Rol',
     timezone: 'Zona horaria',
-    timezoneInvalid: 'Esta zona horaria no existe. Ejemplo: Europe/Istanbul.',
     timezoneHint:
-        'Para las horas de las notificaciones y las horas de silencio, p. ej., Europe/Madrid.',
-    timezoneDevice: 'Usar la de este dispositivo: {timezone}',
+        'Las horas previstas, los avisos y las horas de silencio siguen este reloj.',
+    timezoneDevice: 'Usar la del teléfono: {timezone}',
     accountLanguage: 'Idioma de correos y notificaciones',
     profileSaved: 'Perfil guardado',
     appLock: 'Bloqueo de la app',
@@ -37,7 +34,6 @@ const settings: Messages['settings'] = {
         'Pide {method} al abrir Messora y tras un minuto en segundo plano.',
     appLockUnavailable:
         'Configure una huella digital, Face ID o un bloqueo de pantalla en este dispositivo para usar el bloqueo de la app.',
-    appLockEnable: 'Activar el bloqueo de la app',
     security: 'Seguridad',
     securityHint: 'Autenticación en dos pasos, dispositivos y sesiones',
     twoFactor: 'Autenticación en dos pasos',
@@ -106,5 +102,28 @@ const settings: Messages['settings'] = {
         'Las actualizaciones están desactivadas en las versiones de desarrollo.',
     updateFailed: 'No se han podido buscar actualizaciones.',
     licenses: 'Creado por Messora',
+    app: 'Aplicación',
+    aboutApp: 'Versión y actualizaciones',
+    privacy: 'Política de privacidad',
+    accountLanguageHint:
+        'Los correos y avisos le llegan en este idioma. La aplicación tiene su propio ajuste.',
+    zoneSearch: 'Ciudad o país',
+    zoneSearchExample: 'Madrid, Turquía, GMT+3',
+    zoneNone:
+        'Ninguna zona horaria coincide. Pruebe con la gran ciudad más cercana.',
+    zoneSuggested: 'Sugerencias',
+    zoneRegions: 'Todas las zonas horarias',
+    zoneCurrent: 'Elegida ahora',
+    zoneDevice: 'Este teléfono',
+    zones: {
+        Africa: 'África',
+        America: 'América',
+        Asia: 'Asia',
+        Atlantic: 'Atlántico',
+        Australia: 'Australia',
+        Europe: 'Europa',
+        Indian: 'Océano Índico',
+        Pacific: 'Pacífico',
+    },
 };
 export default settings;

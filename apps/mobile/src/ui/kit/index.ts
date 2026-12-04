@@ -7,6 +7,7 @@
 export { NativeHost } from './host';
 export {
     Form,
+    FormChoice,
     FormError,
     FormItem,
     FormNotice,
@@ -44,12 +45,19 @@ export { FormTextField } from './fields';
 export { ChipBar, FilterChip, MenuChip } from './chips';
 export { NativeSheet, type SheetAction, type SheetSize } from './sheet';
 export {
+    FloatingBar,
+    FLOATING_BAR_SPACE,
+    type BarAction,
+} from './floating-bar';
+export {
+    ChoiceMark,
     SheetButton,
     SheetIcon,
     SheetInfo,
     SheetRow,
     SheetSection,
     SheetText,
+    type IconTone,
 } from './sheet-parts';
 export { FieldError, FieldFrame, fieldBox, TextField } from './text-field';
 export { useFormErrors, type FieldHandle } from './form-errors';
@@ -59,6 +67,7 @@ export { Pill, type PillTone } from './badges';
 export { IconTap } from './icon-tap';
 export { GroupBox } from './group';
 export { ChoiceCard, RadioMark } from './choice-card';
+export { BoxRow, BoxRows } from './box-row';
 export {
     NativeList,
     READABLE_WIDTH,

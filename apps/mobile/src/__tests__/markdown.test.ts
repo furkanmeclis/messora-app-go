@@ -121,6 +121,35 @@ describe('parser', () => {
         expect(blocks[5]).toEqual({ type: 'code', text: 'code **not bold**' });
     });
 
+    test('what models write: code in bold, names, nesting and tables', () => {
+        expect(parseInline('**`order_update`** ok')[0]).toEqual({
+            type: 'bold',
+            children: [{ type: 'code', text: 'order_update' }],
+        });
+        expect(parseInline('order_update_tr and 2 * 3 * 4')).toEqual([
+            { type: 'text', text: 'order_update_tr and 2 * 3 * 4' },
+        ]);
+        const blocks = parseMarkdown(
+            '1. one\n   - inner\n2. two\n1. three\n---\n| a | b |\n|---|:-:|\n| **1** | 2 |\nend',
+        );
+        expect(blocks.map((b) => b.type)).toEqual([
+            'list',
+            'list',
+            'list',
+            'rule',
+            'table',
+            'paragraph',
+        ]);
+        expect(blocks[1]).toMatchObject({ marks: [{ depth: 1 }] });
+        expect(blocks[2]).toMatchObject({
+            marks: [{ number: 2 }, { number: 3 }],
+        });
+        expect((blocks[4] as { rows: unknown[][] }).rows[1]).toEqual([
+            [{ type: 'bold', children: [{ type: 'text', text: '1' }] }],
+            [{ type: 'text', text: '2' }],
+        ]);
+    });
+
     test('plain text for previews', () => {
         expect(plainText('**Hi** _there_\n\n- a\n- b')).toBe('Hi there a, b');
     });

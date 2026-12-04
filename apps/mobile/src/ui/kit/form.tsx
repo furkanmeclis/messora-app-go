@@ -7,7 +7,11 @@ import {
     Text as NativeText,
     type PickerItemValue,
 } from '@expo/ui';
-import { listRowBackground, listRowInsets } from '@expo/ui/swift-ui/modifiers';
+import {
+    accessibilityAddTraits,
+    listRowBackground,
+    listRowInsets,
+} from '@expo/ui/swift-ui/modifiers';
 import { ChevronRight } from 'lucide-react-native';
 import { NavigationContext } from 'expo-router/react-navigation';
 import { useContext, useEffect, type ReactNode } from 'react';
@@ -23,6 +27,7 @@ import {
 import { NativeHost } from './host';
 import { Notice, type NoticeTone } from './notice';
 import { rowsOf } from './sections';
+import { ChoiceMark } from './sheet-parts';
 import { FieldError } from './text-field';
 
 /**
@@ -72,20 +77,20 @@ export const GROUPED_BACKGROUND = {
  * grey. Screens set only their title themselves (the stack layouts set the
  * colours), so this is applied once, and again when the theme changes.
  */
-function useGroupedHeader() {
+export function useGroupedHeader(on = true) {
     // The context, not useNavigation: a Form outside a navigator (tests,
     // previews) simply keeps the default bar.
     const navigation = useContext(NavigationContext);
     const { scheme } = useTheme();
     useEffect(() => {
-        if (Platform.OS !== 'ios' || !navigation) return;
+        if (!on || Platform.OS !== 'ios' || !navigation) return;
         const bg = GROUPED_BACKGROUND[scheme];
         navigation.setOptions({
             headerStyle: { backgroundColor: bg },
             headerLargeStyle: { backgroundColor: bg },
             contentStyle: { backgroundColor: bg },
         });
-    }, [navigation, scheme]);
+    }, [on, navigation, scheme]);
 }
 
 /**
@@ -141,6 +146,8 @@ export function FormItem({
     trailing,
     chevron,
     tone = 'default',
+    strong,
+    selected,
     onPress,
     testID,
 }: {
@@ -151,6 +158,10 @@ export function FormItem({
     trailing?: ReactNode;
     chevron?: boolean;
     tone?: FormItemTone;
+    /** A semibold title, where the row also says something below it. */
+    strong?: boolean;
+    /** One of several choices (`FormChoice`): draws and reads as a radio. */
+    selected?: boolean;
     onPress?: () => void;
     testID?: string;
 }) {
@@ -169,12 +180,16 @@ export function FormItem({
                 leading={leading}
                 trailing={trailing}
                 color={color}
+                strong={strong}
+                selected={selected}
                 onPress={onPress}
                 testID={testID}
             />
         );
     const trailingNode =
-        typeof trailing === 'string' ? (
+        selected !== undefined ? (
+            <ChoiceMark kind="radio" on={selected} />
+        ) : typeof trailing === 'string' ? (
             <NativeText textStyle={{ color: colors.textMuted }}>
                 {trailing}
             </NativeText>
@@ -185,6 +200,7 @@ export function FormItem({
         <ListItem
             testID={testID}
             onPress={onPress}
+            modifiers={selected ? SELECTED : undefined}
             leading={leading}
             supportingText={subtitle}
             trailing={
@@ -195,10 +211,52 @@ export function FormItem({
                 )
             }
         >
-            <NativeText textStyle={color ? { color } : undefined}>
+            <NativeText
+                textStyle={
+                    color || strong
+                        ? {
+                              ...(color ? { color } : null),
+                              ...(strong ? { fontWeight: '600' } : null),
+                          }
+                        : undefined
+                }
+            >
                 {title}
             </NativeText>
         </ListItem>
+    );
+}
+
+const SELECTED = [accessibilityAddTraits(['isSelected'])];
+
+/**
+ * One of a few choices shown at once, each a row with a radio button: put
+ * them all in one section whose title names the choice.
+ */
+export function FormChoice({
+    title,
+    subtitle,
+    leading,
+    selected,
+    onPress,
+    testID,
+}: {
+    title: string;
+    subtitle?: string;
+    leading?: ReactNode;
+    selected: boolean;
+    onPress: () => void;
+    testID?: string;
+}) {
+    return (
+        <FormItem
+            testID={testID}
+            title={title}
+            subtitle={subtitle}
+            leading={leading}
+            selected={selected}
+            onPress={onPress}
+        />
     );
 }
 

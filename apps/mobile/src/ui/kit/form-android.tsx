@@ -19,6 +19,7 @@ import {
 import {
     background,
     clickable,
+    selectable,
     clip,
     fillMaxSize,
     fillMaxWidth,
@@ -48,6 +49,7 @@ import {
 } from './android-logic';
 import { NativeHost } from './host';
 import { rowKey, rowsOf } from './sections';
+import { ChoiceMark } from './sheet-parts';
 
 const ROW_PADDING = { start: 16, top: 12, end: 16, bottom: 12 };
 
@@ -211,6 +213,8 @@ export function AndroidFormItem({
     leading,
     trailing,
     color,
+    strong,
+    selected,
     onPress,
     testID,
 }: {
@@ -219,6 +223,8 @@ export function AndroidFormItem({
     leading?: ReactNode;
     trailing?: ReactNode;
     color?: string;
+    strong?: boolean;
+    selected?: boolean;
     onPress?: () => void;
     testID?: string;
 }) {
@@ -236,7 +242,9 @@ export function AndroidFormItem({
         ...(subtitle ? subtitle.split('\n') : []),
     ];
     const trailingNode =
-        value && place?.at === 'trailing' ? (
+        selected !== undefined ? (
+            <ChoiceMark kind="radio" on={selected} />
+        ) : value && place?.at === 'trailing' ? (
             <Text
                 color={colors.textMuted}
                 style={{ typography: 'bodyMedium', textAlign: 'end' }}
@@ -257,14 +265,23 @@ export function AndroidFormItem({
             }}
             modifiers={[
                 fillMaxWidth(),
-                ...(onPress ? [clickable(onPress)] : []),
+                ...(onPress
+                    ? [
+                          selected === undefined
+                              ? clickable(onPress)
+                              : selectable(selected, onPress, 'radioButton'),
+                      ]
+                    : []),
                 ...(testID ? [testIDModifier(testID)] : []),
             ]}
         >
             <ListItem.HeadlineContent>
                 <Text
                     color={color ?? colors.text}
-                    style={{ typography: 'bodyLarge' }}
+                    style={{
+                        typography: 'bodyLarge',
+                        fontWeight: strong ? '600' : undefined,
+                    }}
                     // Beside a value the title keeps two lines at most; on
                     // its own row it wraps like any text.
                     maxLines={trailingNode != null ? 2 : undefined}

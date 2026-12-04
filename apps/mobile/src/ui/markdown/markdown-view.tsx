@@ -3,6 +3,7 @@ import { createContext, Fragment, useContext, useMemo } from 'react';
 import {
     Linking,
     Platform,
+    ScrollView,
     Text as RNText,
     View,
     type TextProps,
@@ -63,6 +64,15 @@ function Inlines({ nodes }: { nodes: Inline[] }) {
                                 <Inlines nodes={n.children} />
                             </RNText>
                         );
+                    case 'strike':
+                        return (
+                            <RNText
+                                key={i}
+                                style={{ textDecorationLine: 'line-through' }}
+                            >
+                                <Inlines nodes={n.children} />
+                            </RNText>
+                        );
                     case 'code':
                         return (
                             <RNText
@@ -102,6 +112,71 @@ function Inlines({ nodes }: { nodes: Inline[] }) {
     );
 }
 
+const length = (nodes: Inline[]): number =>
+    nodes.reduce(
+        (n, x) => n + ('children' in x ? length(x.children) : x.text.length),
+        0,
+    );
+
+/** A table scrolled sideways, each column as wide as its words need. */
+function Table({ rows }: { rows: Inline[][][] }) {
+    const { colors, spacing, radius } = useTheme();
+    const widths = rows[0]!.map((_, c) =>
+        Math.min(
+            220,
+            Math.max(64, ...rows.map((r) => length(r[c] ?? []) * 8 + 24)),
+        ),
+    );
+    return (
+        <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: radius.md,
+                alignSelf: 'flex-start',
+                maxWidth: '100%',
+            }}
+        >
+            <View>
+                {rows.map((row, r) => (
+                    <View
+                        key={r}
+                        accessible
+                        style={{
+                            flexDirection: 'row',
+                            borderTopWidth: r ? 1 : 0,
+                            borderTopColor: colors.border,
+                            backgroundColor: r
+                                ? colors.surface
+                                : colors.surfaceSunken,
+                        }}
+                    >
+                        {widths.map((width, c) => (
+                            <RNText
+                                key={c}
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    {
+                                        width,
+                                        padding: spacing.sm,
+                                        color: colors.text,
+                                        fontWeight: r ? '400' : '600',
+                                    },
+                                ]}
+                            >
+                                <Inlines nodes={row[c] ?? []} />
+                            </RNText>
+                        ))}
+                    </View>
+                ))}
+            </View>
+        </ScrollView>
+    );
+}
+
 /**
  * Renders Markdown in the system type scale.
  * `inverse` is for text on the brand colour (your own bubbles).
@@ -131,7 +206,16 @@ export function MarkdownView({
                     switch (b.type) {
                         case 'heading':
                             return (
-                                <Text key={i} role="heading" strong>
+                                <Text
+                                    key={i}
+                                    role="heading"
+                                    strong
+                                    style={
+                                        b.level === 1
+                                            ? { fontSize: 20, lineHeight: 26 }
+                                            : undefined
+                                    }
+                                >
                                     <Inlines nodes={b.inlines} />
                                 </Text>
                             );
@@ -155,10 +239,17 @@ export function MarkdownView({
                                             style={{
                                                 flexDirection: 'row',
                                                 gap: spacing.xs,
+                                                marginLeft:
+                                                    b.marks[j]!.depth *
+                                                    spacing.lg,
                                             }}
                                         >
                                             <Text muted>
-                                                {b.ordered ? `${j + 1}.` : '•'}
+                                                {b.ordered
+                                                    ? `${b.marks[j]!.number}.`
+                                                    : b.marks[j]!.depth
+                                                      ? '◦'
+                                                      : '•'}
                                             </Text>
                                             <Text
                                                 style={{ flex: 1 }}
@@ -212,6 +303,18 @@ export function MarkdownView({
                                     </RNText>
                                 </View>
                             );
+                        case 'rule':
+                            return (
+                                <View
+                                    key={i}
+                                    style={{
+                                        height: 1,
+                                        backgroundColor: colors.border,
+                                    }}
+                                />
+                            );
+                        case 'table':
+                            return <Table key={i} rows={b.rows} />;
                     }
                 })}
             </View>

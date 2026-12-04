@@ -8,6 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mobile: contacts, overview, search, settings and more redone.** Contacts
+  are added and edited in sheets, "select all" covers the whole list and the
+  actions float above it; the overview says in words what needs attention;
+  search opens with the latest conversations; settings have a time zone picker
+  and languages with flags and link the privacy policy; automations read as
+  steps; the AI assistant's tools, arguments and answers read in the user's
+  language; AI apps (MCP) have a screen that explains connecting step by step.
+- **Meta's problems explained in six languages**, in the panel and the app,
+  from one set of texts (`packages/meta-texts`). An unknown one shows Meta's
+  code and own words.
+
 - **Google in the admin panel.** Platform admins see the public website's
   Google accounts under "Google" (docs/GOOGLE.md): Analytics (visitors,
   sources, campaigns, pages, key events and who is there now), Search
@@ -65,6 +76,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Contact tags sent by id became tags named like an id.** The app sends
+  names now, and the API resolves the id of an existing tag.
 - **Audit logs say what happened.** The panel and the platform admin show
   each action in the user's language, with its code below it; search in the
   panel finds both.
@@ -90,6 +103,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Mobile: API keys and webhooks are only in the web panel.** Their
+  operations left the mobile API subset, so older app versions answer "not
+  available in the app" on those screens.
 - **Messora AI is counted in AI credits.** Companies no longer read the
   tokens and the USD cost of calls with Messora's keys, from which the model
   could be worked out: the AI usage page, the campaign analysis and its

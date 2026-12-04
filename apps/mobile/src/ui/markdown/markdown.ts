@@ -1,8 +1,10 @@
 /**
- * The app's Markdown toolkit (support messages, AI instructions): the toolbar's
+ * The app's Markdown toolkit (support messages, AI instructions,
+ * the assistant's answers): the toolbar's
  * transforms (pure: text + selection in, text + selection out) and a parser
  * for the subset the app renders (headings, paragraphs, lists, quotes,
- * fenced code, bold, italic, inline code and links).
+ * tables, rules, fenced code, bold, italic, strikethrough, inline code and
+ * links).
  */
 
 export type Selection = { start: number; end: number };
@@ -191,15 +193,25 @@ export type Inline =
     | { type: 'text'; text: string }
     | { type: 'bold'; children: Inline[] }
     | { type: 'italic'; children: Inline[] }
+    | { type: 'strike'; children: Inline[] }
     | { type: 'code'; text: string }
     | { type: 'link'; href: string; children: Inline[] };
 
 export type Block =
     | { type: 'heading'; level: 1 | 2 | 3; inlines: Inline[] }
     | { type: 'paragraph'; inlines: Inline[] }
-    | { type: 'list'; ordered: boolean; items: Inline[][] }
+    | {
+          type: 'list';
+          ordered: boolean;
+          items: Inline[][];
+          /** Per item: how far it is set in, and its number when ordered. */
+          marks: { depth: number; number: number }[];
+      }
     | { type: 'quote'; inlines: Inline[] }
-    | { type: 'code'; text: string };
+    | { type: 'code'; text: string }
+    /** The first row is the header. */
+    | { type: 'table'; rows: Inline[][][] }
+    | { type: 'rule' };
 
 /** Only web and mail links are opened. */
 export function safeHref(href: string): string | null {
@@ -207,8 +219,19 @@ export function safeHref(href: string): string | null {
     return /^(https?:\/\/|mailto:)/i.test(h) ? h : null;
 }
 
+// Underscores inside a word are part of it (order_update_tr), and a lone
+// asterisk between spaces is one (2 * 3).
 const INLINE =
-    /(`[^`\n]+`)|(\*\*[^*\n]+?\*\*|__[^_\n]+?__)|(\*[^*\n]+?\*|_[^_\n]+?_)|(\[[^\]\n]*\]\([^)\s]+\))/;
+    /(`[^`\n]+`)|(\*\*(?=\S)[^\n]+?\*\*|(?<!\w)__[^_\n]+?__(?!\w))|(\*(?=[^\s*])[^*\n]+?\*|(?<!\w)_[^_\n]+?_(?!\w))|(\[[^\]\n]*\]\([^)\s]+\))|(~~[^~\n]+?~~)/;
+
+const TABLE_RULE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
+
+const tableCells = (line: string): Inline[][] =>
+    line
+        .trim()
+        .replace(/^\||\|$/g, '')
+        .split('|')
+        .map((c) => parseInline(c.trim()));
 
 export function parseInline(src: string): Inline[] {
     const out: Inline[] = [];
@@ -229,6 +252,11 @@ export function parseInline(src: string): Inline[] {
             out.push({
                 type: 'italic',
                 children: parseInline(tok.slice(1, -1)),
+            });
+        else if (m[5])
+            out.push({
+                type: 'strike',
+                children: parseInline(tok.slice(2, -2)),
             });
         else {
             const close = tok.indexOf('](');
@@ -267,35 +295,67 @@ export function parseMarkdown(src: string): Block[] {
     };
     for (let i = 0; i < lines.length; i++) {
         const line = lines[i]!;
-        if (/^```/.test(line)) {
+        if (/^\s*```/.test(line)) {
             flush();
             const body: string[] = [];
             i++;
-            while (i < lines.length && !/^```/.test(lines[i]!))
+            while (i < lines.length && !/^\s*```/.test(lines[i]!))
                 body.push(lines[i++]!);
             blocks.push({ type: 'code', text: body.join('\n') });
             continue;
         }
-        const h = /^(#{1,3})\s+(.*)$/.exec(line);
+        const h = /^(#{1,6})\s+(.*)$/.exec(line);
         if (h) {
             flush();
             blocks.push({
                 type: 'heading',
-                level: h[1]!.length as 1 | 2 | 3,
+                level: Math.min(h[1]!.length, 3) as 1 | 2 | 3,
                 inlines: parseInline(h[2]!.trim()),
             });
             continue;
         }
-        const bullet = /^\s*[-*+]\s+(.*)$/.exec(line);
-        const num = /^\s*\d+[.)]\s+(.*)$/.exec(line);
-        if (bullet || num) {
+        if (line.includes('|') && TABLE_RULE.test(lines[i + 1] ?? '')) {
             flush();
-            const ordered = Boolean(num);
-            const item = parseInline((bullet ?? num)![1]!);
+            const rows = [tableCells(line)];
+            i += 2;
+            while (i < lines.length && lines[i]!.includes('|'))
+                rows.push(tableCells(lines[i++]!));
+            i--;
+            blocks.push({ type: 'table', rows });
+            continue;
+        }
+        if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
+            flush();
+            blocks.push({ type: 'rule' });
+            continue;
+        }
+        const li = /^(\s*)(?:[-*+•]|(\d+)[.)])\s+(.*)$/.exec(line);
+        if (li) {
+            flush();
+            const ordered = li[2] !== undefined;
+            const item = parseInline(li[3]!);
+            const mark = {
+                depth: Math.min(
+                    3,
+                    Math.floor(li[1]!.replace(/\t/g, '    ').length / 2),
+                ),
+                number: Number(li[2] ?? 0),
+            };
             const last = blocks[blocks.length - 1];
-            if (last?.type === 'list' && last.ordered === ordered)
+            if (last?.type === 'list' && last.ordered === ordered) {
+                // "1. 1. 1." counts up, as Markdown does.
+                const before = last.marks[last.marks.length - 1]!;
+                if (ordered && before.depth === mark.depth)
+                    mark.number = Math.max(mark.number, before.number + 1);
                 last.items.push(item);
-            else blocks.push({ type: 'list', ordered, items: [item] });
+                last.marks.push(mark);
+            } else
+                blocks.push({
+                    type: 'list',
+                    ordered,
+                    items: [item],
+                    marks: [mark],
+                });
             continue;
         }
         const q = /^>\s?(.*)$/.exec(line);
@@ -328,7 +388,11 @@ export function plainText(src: string): string {
                 ? b.text
                 : b.type === 'list'
                   ? b.items.map(text).join(', ')
-                  : text(b.inlines),
+                  : b.type === 'table'
+                    ? b.rows.map((r) => r.map(text).join(', ')).join('; ')
+                    : b.type === 'rule'
+                      ? ''
+                      : text(b.inlines),
         )
         .join(' ')
         .replace(/\s+/g, ' ')

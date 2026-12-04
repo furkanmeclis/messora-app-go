@@ -53,20 +53,20 @@ const support: Messages['support'] = {
         thanks: 'Gracias por su valoración',
     },
     form: {
-        category: 'Categoría',
         categoryRequired: 'Elija una categoría.',
-        priority: 'Prioridad',
         subject: 'Asunto',
         subjectShort: 'Escriba al menos 3 caracteres.',
-        description: 'Descripción',
-        descriptionPlaceholder:
-            'Qué ocurrió, qué esperaba y los pasos para reproducirlo.',
+        descriptionPlaceholder: 'Qué hizo, qué esperaba y qué vio en su lugar.',
         descriptionRequired: 'Describa el problema o la pregunta.',
         context: 'Se envía con su solicitud',
         contextBody:
             'Para que el soporte pueda ayudarle antes, la solicitud incluye la pantalla, la app y el dispositivo, su espacio de trabajo y su nombre.',
         failed: 'No se ha podido enviar',
         send: 'Enviar solicitud',
+        categoryAsk: '¿De qué se trata?',
+        priorityAsk: '¿Qué urgencia tiene?',
+        subjectExample: 'Una campaña no empieza',
+        descriptionAsk: '¿Qué ha pasado?',
     },
     context: {
         screen: 'Pantalla',

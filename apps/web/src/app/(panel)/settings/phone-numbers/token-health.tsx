@@ -1,6 +1,6 @@
 'use client';
 
-import { storedError } from '@/i18n/stored-errors';
+import { metaProblem } from '@/i18n/meta-texts.gen';
 import { useState, useTransition } from 'react';
 import {
     ChevronDown,
@@ -56,7 +56,6 @@ export function TokenHealth({
     manage: boolean;
 }) {
     const t = useT();
-    const uiLocale = useLocale();
     const date = useFormatDate();
     const dateTime = useFormatDateTime();
     const { guard } = useReauth();
@@ -122,9 +121,7 @@ export function TokenHealth({
                 )}
             </div>
             {a.token.warning && health !== 'permanent' && (
-                <p className="text-xs text-muted-foreground">
-                    {storedError(uiLocale, a.token.warning)}
-                </p>
+                <MetaProblem raw={a.token.warning} />
             )}
         </div>
     );
@@ -192,6 +189,50 @@ export function SystemUserGuide({
     );
 }
 
+/**
+ * A problem or warning Meta reported, explained in the panel's language,
+ * with the code and Meta's own words where they help.
+ */
+export function MetaProblem({
+    raw,
+    hint,
+    action,
+}: {
+    raw: string;
+    hint?: string;
+    action?: React.ReactNode;
+}) {
+    const t = useT();
+    const p = metaProblem(useLocale(), raw);
+    const danger = p.tone === 'danger';
+    return (
+        <Alert
+            variant={danger ? 'destructive' : 'default'}
+            className={cn(
+                !danger &&
+                    'border-amber-500/40 bg-amber-500/10 *:[svg]:text-amber-600 dark:*:[svg]:text-amber-400',
+            )}
+            data-testid={`meta-problem-${p.kind}`}
+        >
+            {danger ? <ShieldAlert /> : <Clock />}
+            <AlertTitle>{p.title}</AlertTitle>
+            <AlertDescription className="space-y-2">
+                <p>{p.body}</p>
+                {hint && <p>{hint}</p>}
+                {(p.code || p.detail) && (
+                    <p className="text-xs">
+                        {p.code && t('channels.token.code', { code: p.code })}
+                        {p.code && p.detail && ' · '}
+                        {p.detail &&
+                            t('channels.token.metaSays', { text: p.detail })}
+                    </p>
+                )}
+                {action}
+            </AlertDescription>
+        </Alert>
+    );
+}
+
 /** Shown when Meta refused the account's credentials. */
 export function AccountProblem({
     account: a,
@@ -201,17 +242,12 @@ export function AccountProblem({
     action?: React.ReactNode;
 }) {
     const t = useT();
-    const uiLocale = useLocale();
     if (a.status !== 'error' || !a.last_error) return null;
     return (
-        <Alert variant="destructive">
-            <ShieldAlert />
-            <AlertTitle>{t('channels.token.problemTitle')}</AlertTitle>
-            <AlertDescription className="space-y-2">
-                <p>{storedError(uiLocale, a.last_error)}</p>
-                <p>{t('channels.token.problemHint')}</p>
-                {action}
-            </AlertDescription>
-        </Alert>
+        <MetaProblem
+            raw={a.last_error}
+            hint={t('channels.token.problemHint')}
+            action={action}
+        />
     );
 }

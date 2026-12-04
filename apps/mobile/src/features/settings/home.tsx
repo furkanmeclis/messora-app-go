@@ -1,14 +1,21 @@
 import { useRouter } from 'expo-router';
+import * as WebBrowser from 'expo-web-browser';
 import {
     Bell,
     Building2,
+    ExternalLink,
+    FileLock2,
     Info,
     LogOut,
+    Moon,
     MonitorSmartphone,
     ShieldCheck,
+    Smartphone,
+    Sun,
+    type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Platform } from 'react-native';
+import { ActivityIndicator, Alert, Platform, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan, useMe } from '@/api/use-api';
@@ -20,7 +27,8 @@ import {
 import { useAuthActions } from '@/auth/use-auth';
 import { useTheme } from '@/design/theme';
 import { localeNames, locales } from '@/i18n/config';
-import { useT } from '@/i18n/i18n';
+import { useI18n } from '@/i18n/i18n';
+import type { MessageKey } from '@/i18n/translate';
 import {
     usePreferences,
     type LocalePreference,
@@ -29,15 +37,26 @@ import {
 import {
     Avatar,
     Form,
+    FormChoice,
     FormItem,
-    FormPicker,
     FormSection,
     FormSwitch,
     useToast,
 } from '@/ui/kit';
 import { useActiveWorkspace } from '@/workspace/workspaces';
 
-import { SettingsPage } from './common';
+import { privacyPolicyUrl, SettingsPage } from './common';
+import { Flag, LanguageSheet } from './language-sheet';
+
+const THEMES: {
+    value: ThemePreference;
+    label: MessageKey;
+    icon: LucideIcon;
+}[] = [
+    { value: 'system', label: 'settings.themeSystem', icon: Smartphone },
+    { value: 'light', label: 'settings.themeLight', icon: Sun },
+    { value: 'dark', label: 'settings.themeDark', icon: Moon },
+];
 
 /**
  * Settings: the account, the app (appearance, language, lock), security,
@@ -45,7 +64,7 @@ import { SettingsPage } from './common';
  * native grouped form. There is no billing here, by design.
  */
 export function SettingsHome() {
-    const t = useT();
+    const { t, locale } = useI18n();
     const router = useRouter();
     const toast = useToast();
     const ws = useActiveWorkspace();
@@ -55,14 +74,11 @@ export function SettingsHome() {
     const { preferences, setPreference } = usePreferences();
     const support = useBiometricSupport();
     const { signOut, signOutEverywhere } = useAuthActions();
+    const [picking, setPicking] = useState(false);
     const [leaving, setLeaving] = useState<'device' | 'all' | null>(null);
 
     const user = me.data?.user ?? ws.user;
     const method = biometricName(t, support?.kind ?? 'other');
-    const languages: { value: LocalePreference; label: string }[] = [
-        { value: 'system', label: t('settings.languageSystem') },
-        ...locales.map((l) => ({ value: l, label: localeNames[l] })),
-    ];
 
     const toggleLock = (on: boolean) => {
         if (!on) return setPreference('biometricLock', false);
@@ -102,7 +118,12 @@ export function SettingsHome() {
             ],
         );
 
-    const icon = (I: typeof Bell) => <I color={colors.primary} size={20} />;
+    const icon = (I: LucideIcon) => (
+        // As wide as a flag, so every title starts at the same place.
+        <View style={{ width: 32, alignItems: 'center' }}>
+            <I color={colors.primary} size={20} />
+        </View>
+    );
     const busy = (kind: 'device' | 'all', color: string) =>
         leaving === kind ? <ActivityIndicator color={color} /> : undefined;
     return (
@@ -132,35 +153,44 @@ export function SettingsHome() {
                 </FormSection>
 
                 <FormSection title={t('settings.theme')}>
-                    <FormPicker<ThemePreference>
-                        testID="settings-theme"
-                        label={t('settings.theme')}
-                        value={preferences.theme}
-                        onChange={(v) => setPreference('theme', v)}
-                        options={[
-                            {
-                                value: 'system',
-                                label: t('settings.themeSystem'),
-                            },
-                            { value: 'light', label: t('settings.themeLight') },
-                            { value: 'dark', label: t('settings.themeDark') },
-                        ]}
-                    />
+                    {THEMES.map((x) => (
+                        <FormChoice
+                            key={x.value}
+                            testID={`settings-theme-${x.value}`}
+                            title={t(x.label)}
+                            leading={icon(x.icon)}
+                            selected={preferences.theme === x.value}
+                            onPress={() => setPreference('theme', x.value)}
+                        />
+                    ))}
                 </FormSection>
 
                 <FormSection title={t('settings.language')}>
-                    <FormPicker<LocalePreference>
+                    <FormItem
                         testID="settings-locale"
-                        label={t('settings.language')}
-                        value={preferences.locale}
-                        onChange={(v) => setPreference('locale', v)}
-                        options={languages}
+                        title={
+                            preferences.locale === 'system'
+                                ? t('settings.languageSystem')
+                                : localeNames[preferences.locale]
+                        }
+                        subtitle={
+                            preferences.locale === 'system'
+                                ? localeNames[locale]
+                                : undefined
+                        }
+                        leading={<Flag code={locale} />}
+                        chevron
+                        onPress={() => setPicking(true)}
                     />
                 </FormSection>
 
                 <FormSection
-                    title={t('settings.appearance')}
-                    footer={t('settings.hapticsHint')}
+                    title={t('settings.app')}
+                    footer={
+                        support?.available
+                            ? t('settings.appLockHint', { method })
+                            : t('settings.appLockUnavailable')
+                    }
                 >
                     <FormSwitch
                         testID="settings-haptics"
@@ -168,26 +198,20 @@ export function SettingsHome() {
                         value={preferences.haptics}
                         onValueChange={(v) => setPreference('haptics', v)}
                     />
-                </FormSection>
-
-                <FormSection
-                    title={t('settings.appLock')}
-                    footer={
-                        support?.available
-                            ? t('settings.appLockHint', { method })
-                            : t('settings.appLockUnavailable')
-                    }
-                >
-                    {support?.available ? (
-                        <FormSwitch
-                            testID="settings-app-lock"
-                            label={t('settings.appLockTitle', { method })}
-                            value={preferences.biometricLock}
-                            onValueChange={toggleLock}
-                        />
-                    ) : (
-                        <FormItem title={t('settings.appLockEnable')} />
-                    )}
+                    <FormSwitch
+                        testID="settings-app-lock"
+                        label={
+                            support?.available
+                                ? t('settings.appLockTitle', { method })
+                                : t('settings.appLock')
+                        }
+                        value={
+                            Boolean(support?.available) &&
+                            preferences.biometricLock
+                        }
+                        disabled={!support?.available}
+                        onValueChange={toggleLock}
+                    />
                 </FormSection>
 
                 <FormSection title={t('settings.account')}>
@@ -232,13 +256,29 @@ export function SettingsHome() {
                             }
                         />
                     ) : null}
+                </FormSection>
+
+                <FormSection title={t('settings.about')}>
                     <FormItem
                         testID="settings-about"
-                        title={t('settings.about')}
+                        title={t('settings.aboutApp')}
                         subtitle={t('settings.aboutHint')}
                         leading={icon(Info)}
                         chevron
                         onPress={() => router.push('/settings/about' as never)}
+                    />
+                    <FormItem
+                        testID="settings-privacy"
+                        title={t('settings.privacy')}
+                        leading={icon(FileLock2)}
+                        trailing={
+                            <ExternalLink color={colors.textMuted} size={16} />
+                        }
+                        onPress={() =>
+                            void WebBrowser.openBrowserAsync(
+                                privacyPolicyUrl(locale),
+                            )
+                        }
                     />
                 </FormSection>
 
@@ -258,11 +298,24 @@ export function SettingsHome() {
                         testID="settings-sign-out-all"
                         title={t('auth.signOutAll')}
                         tone="destructive"
+                        leading={
+                            <View style={{ width: 32, alignItems: 'center' }}>
+                                <LogOut color={colors.danger} size={20} />
+                            </View>
+                        }
                         trailing={busy('all', colors.danger)}
                         onPress={leaving ? undefined : () => leave(true)}
                     />
                 </FormSection>
             </Form>
+            <LanguageSheet<LocalePreference>
+                visible={picking}
+                title={t('settings.language')}
+                value={preferences.locale}
+                options={['system', ...locales]}
+                onClose={() => setPicking(false)}
+                onPick={(v) => setPreference('locale', v)}
+            />
         </SettingsPage>
     );
 }
