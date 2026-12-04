@@ -13,6 +13,7 @@ import { ThemeProvider } from '@/design/theme';
 import { profileInput, type AIProfile } from '@/features/agents/api';
 import {
     actionLabels,
+    modelLabel,
     AgentDetail,
     AgentsScreen,
 } from '@/features/agents/agents-screen';
@@ -103,6 +104,7 @@ const profile: AIProfile = {
     system_prompt: 'You are friendly.',
     provider_id: null,
     model: null,
+    system_ai: true,
     auto_reply: true,
     handoff: {
         on_request: true,
@@ -247,6 +249,15 @@ beforeEach(async () => {
     mockApi();
 });
 afterEach(() => jest.restoreAllMocks());
+
+test('the model line names Messora AI without a key of the company', () => {
+    const label = (model: string | null, system_ai: boolean) =>
+        modelLabel({ model, system_ai }, (k) => k);
+    expect(label(null, true)).toBe('agents.systemAI');
+    expect(label('stored-model', true)).toBe('agents.systemAI');
+    expect(label(null, false)).toBe('agents.companyDefault');
+    expect(label('own-model', false)).toBe('own-model');
+});
 
 test('the PUT body repeats the whole profile with the change', () => {
     const body = profileInput(profile, { system_prompt: 'New' });

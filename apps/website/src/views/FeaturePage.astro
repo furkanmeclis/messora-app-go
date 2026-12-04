@@ -1,5 +1,5 @@
 ---
-import { translator } from '../i18n/tx';
+import { translator, colon } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -23,7 +23,7 @@ const crumbs = [{ name: u.nav.features, path: r(lang, 'features') }, { name: f.n
 <Base lang={lang} title={f.seoTitle} description={f.seoDescription} path={path} alt={featurePaths[k]} crumbs={crumbs} jsonLd={[faqLd(f.faq)]}>
   <PageHero lang={lang} eyebrow={f.eyebrow} title={f.h1} lead={f.lead} crumbs={crumbs} split ai={k === 'ai'}>
     <div class="actions">
-      <a class="btn btn-lg" href={appUrls.signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
+      <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
       <a class="btn btn-ghost btn-lg" href={r(lang, 'demo')}>{u.demo}</a>
     </div>
     <ul class="hero-points">{f.highlights.map((h) => <li><Icon name="check-circle" />{h}</li>)}</ul>
@@ -49,12 +49,12 @@ const crumbs = [{ name: u.nav.features, path: r(lang, 'features') }, { name: f.n
     <div class="wrap">
       <div class="sec-head"><p class="eyebrow">{T('Nasıl çalışır', 'How it works')}</p><h2>{T('Adım adım', 'Step by step')}</h2></div>
       <ol class="steps">{f.steps.map((s) => <li class="rv"><h3>{s.title}</h3><p>{s.body}</p></li>)}</ol>
-      <div class="tl-note rv" style="margin-top:40px"><Icon name="info" /><div><strong>{T('Paketler', 'Plans')}:</strong> {f.plans} <a href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}</a></div></div>
+      <div class="tl-note rv" style="margin-top:40px"><Icon name="info" /><div><strong>{T('Paketler', 'Plans')}{colon(lang)}</strong> {f.plans} <a href={r(lang, 'pricing')}>{T('Paketleri karşılaştırın', 'Compare plans')}</a></div></div>
     </div>
   </section>
 
   <section class="sec">
-    <div class="wrap narrow">
+    <div class="wrap faq-wrap">
       <div class="sec-head"><h2>{u.nav.faq}</h2></div>
       <FaqList items={f.faq} />
     </div>

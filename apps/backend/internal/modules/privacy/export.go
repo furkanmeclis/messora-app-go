@@ -19,6 +19,8 @@ import (
 	"go.foxforensics.eu/go-zip/zip"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -48,7 +50,44 @@ func NewPassword() (string, error) {
 type entity struct {
 	name  string
 	query string
+	// hide removes what a company may not see from a row (nil: nothing).
+	hide func(own *audit.OwnAI, row map[string]any)
 }
+
+// The platform's AI keys and models in records of earlier versions, when a
+// company could choose them, are left out (docs/AI.md "Messora AI").
+
+func hideProfileModel(_ *audit.OwnAI, row map[string]any) {
+	delete(row, "platform_provider_id")
+	if row["provider_id"] == nil {
+		row["model"] = nil
+	}
+}
+
+func hideSettingsModel(own *audit.OwnAI, row map[string]any) {
+	v, _ := row["value"].(map[string]any)
+	if row["key"] != "ai" || v == nil {
+		return
+	}
+	if id, _ := v["default_provider_id"].(string); id == "" || !own.Own(id) {
+		v["default_provider_id"], v["default_model"] = nil, ""
+	}
+}
+
+func hideAuditModel(own *audit.OwnAI, row map[string]any) {
+	action, _ := row["action"].(string)
+	if changes, ok := row["changes"].(map[string]any); ok {
+		own.Hide(action, changes)
+	}
+}
+
+func hideRunError(_ *audit.OwnAI, row map[string]any) {
+	if e, ok := row["error"].(string); ok {
+		row["error"] = ai.TrimStoredError(e)
+	}
+}
+
+func (e entity) hiding(f func(*audit.OwnAI, map[string]any)) entity { e.hide = f; return e }
 
 // tableEntity exports every row of table the company sees (row-level
 // security keeps it to the company's rows).
@@ -80,22 +119,22 @@ var entities = []entity{
 	tableEntity("templates", "message_templates"),
 	tableEntity("template_drafts", "template_drafts"),
 	tableEntity("automations", "automations"),
-	tableEntity("automation_runs", "automation_runs"),
+	tableEntity("automation_runs", "automation_runs").hiding(hideRunError),
 	tableEntity("offers", "offers"),
 	tableEntity("whatsapp_accounts", "whatsapp_accounts"),
 	tableEntity("phone_numbers", "phone_numbers"),
 	tableEntity("webhook_endpoints", "webhook_endpoints"),
-	tableEntity("ai_profiles", "ai_profiles"),
+	tableEntity("ai_profiles", "ai_profiles").hiding(hideProfileModel),
 	tableEntity("support_tickets", "support_tickets"),
 	tableEntity("support_messages", "support_messages"),
-	tableEntity("audit_log", "audit_logs"),
+	tableEntity("audit_log", "audit_logs").hiding(hideAuditModel),
 	tableEntity("subscriptions", "subscriptions"),
 	tableEntity("billing_profile", "billing_profiles"),
 	tableEntity("proformas", "proformas"),
 	tableEntity("invoices", "invoices"),
 	tableEntity("payments", "billing_payments"),
 	tableEntity("message_wallet_entries", "message_wallet_entries"),
-	tableEntity("settings", "settings"),
+	tableEntity("settings", "settings").hiding(hideSettingsModel),
 	{name: "members", query: `SELECT jsonb_build_object('id', u.id, 'email', u.email, 'name', u.name, 'role', r.key,
 		'membership_status', m.status, 'locale', u.locale, 'timezone', u.timezone, 'two_factor', u.totp_confirmed_at IS NOT NULL,
 		'last_login_at', u.last_login_at, 'joined_at', m.created_at)
@@ -164,7 +203,7 @@ func cell(v any) string {
 	return s
 }
 
-func decodeRow(raw []byte) (map[string]any, error) {
+func decodeRow(raw []byte, e entity, own *audit.OwnAI) (map[string]any, error) {
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
 	var m map[string]any
@@ -172,6 +211,9 @@ func decodeRow(raw []byte) (map[string]any, error) {
 		return nil, err
 	}
 	sanitize(m)
+	if e.hide != nil {
+		e.hide(own, m)
+	}
 	return m, nil
 }
 
@@ -186,7 +228,7 @@ func (w *zipWriter) create(name string) (io.Writer, error) {
 }
 
 // writeEntity writes e as JSON (an array) and CSV and returns its rows.
-func writeEntity(ctx context.Context, tx pgx.Tx, w *zipWriter, e entity) (int, error) {
+func writeEntity(ctx context.Context, tx pgx.Tx, w *zipWriter, e entity, own *audit.OwnAI) (int, error) {
 	jw, err := w.create("data/" + e.name + ".json")
 	if err != nil {
 		return 0, err
@@ -206,7 +248,7 @@ func writeEntity(ctx context.Context, tx pgx.Tx, w *zipWriter, e entity) (int, e
 			rows.Close()
 			return 0, err
 		}
-		m, err := decodeRow(raw)
+		m, err := decodeRow(raw, e, own)
 		if err != nil {
 			rows.Close()
 			return 0, err
@@ -251,7 +293,7 @@ func writeEntity(ctx context.Context, tx pgx.Tx, w *zipWriter, e entity) (int, e
 		if err := rows.Scan(&raw); err != nil {
 			return 0, err
 		}
-		m, err := decodeRow(raw)
+		m, err := decodeRow(raw, e, own)
 		if err != nil {
 			return 0, err
 		}
@@ -361,8 +403,13 @@ func (s *Service) buildExport(ctx context.Context, r db.DataRequest, password st
 	if err != nil {
 		return "", 0, err
 	}
+	own, err := audit.LoadOwnAI(ctx, db.New(tx))
+	if err != nil {
+		_ = tx.Rollback(ctx)
+		return "", 0, err
+	}
 	for _, e := range entities {
-		n, err := writeEntity(ctx, tx, w, e)
+		n, err := writeEntity(ctx, tx, w, e, own)
 		if err != nil {
 			_ = tx.Rollback(ctx)
 			return "", 0, err

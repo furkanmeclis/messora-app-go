@@ -13,6 +13,7 @@ const agents: Messages['agents'] = {
     activeHint:
         'Pausierte Agenten antworten nicht und schlagen keine Antworten vor.',
     companyDefault: 'Unternehmensstandard',
+    systemAI: 'Messora AI',
     noNumber: 'Keine Nummer',
     number: 'WhatsApp-Nummer',
     model: 'Modell',

@@ -20,10 +20,13 @@ const assistStepTimeout = 2 * time.Minute
 
 // AssistantReady reports why the assistant cannot answer now (nil: it
 // can): AI switched off, not in the plan, the monthly budget or the
-// credits used up, or no key/model chosen. The model is the one it would use.
+// credits used up, or no key/model chosen. The model is always SystemName: the
+// platform's model is not shown.
 func (s *Service) AssistantReady(ctx context.Context) (model string, err error) {
-	rt, err := s.assistRoute(ctx)
-	return rt.model, err
+	if _, err := s.assistRoute(ctx); err != nil {
+		return "", err
+	}
+	return SystemName, nil
 }
 
 // assistRoute resolves the assistant's key and model and checks the
@@ -56,10 +59,7 @@ func (s *Service) assistRoute(ctx context.Context) (route, error) {
 	if pid == nil {
 		pid, model = def.DefaultProviderID, def.DefaultModel
 	}
-	if pid == nil {
-		return route{}, &Error{Kind: KindNotConfigured, Message: "no AI model is chosen for the assistant"}
-	}
-	return s.platformRoute(ctx, "", pid, model, "")
+	return s.platformRoute(ctx, pid, model)
 }
 
 // Assist runs one model call of the assistant, handing the answer's text
@@ -103,5 +103,10 @@ func (s *Service) Assist(ctx context.Context, req Request, onText func(string)) 
 	// Recorded even when the member cancelled: the provider may have
 	// billed the tokens it produced.
 	s.record(context.WithoutCancel(ctx), c, model, start, &res, err)
+	if err != nil {
+		s.logSystemError(ctx, c, res, err)
+		err = hideSystemError(err)
+	}
+	res.hideSystem()
 	return res, err
 }

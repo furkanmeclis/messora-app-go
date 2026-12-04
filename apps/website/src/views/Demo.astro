@@ -16,9 +16,8 @@ const u = t(lang);
 const tr = lang === 'tr';
 const m = meta.demo[lang];
 const crumbs = [{ name: u.demo, path: r(lang, 'demo') }];
-const agenda = tr
-  ? ['Kendi senaryonuz: hangi mesajlar geliyor, kim yanıtlıyor', 'Gelen kutusu, atama ve AI devri canlı', 'İlk kampanyanızın kitlesi ve tahmini Meta ücreti', 'Meta hesabı, numara ve şablon onayı için yol haritası']
-  : ['Your scenario: which messages come in and who answers', 'The inbox, assignment and AI hand-over, live', 'Your first campaign’s audience and estimated Meta fee', 'A roadmap for the Meta account, number and template approval'];
+const agenda = T(['Kendi senaryonuz: hangi mesajlar geliyor, kim yanıtlıyor', 'Gelen kutusu, atama ve AI devri canlı', 'İlk kampanyanızın kitlesi ve tahmini Meta ücreti', 'Meta hesabı, numara ve şablon onayı için yol haritası'],
+  ['Your scenario: which messages come in and who answers', 'The inbox, assignment and AI hand-over, live', 'Your first campaign’s audience and estimated Meta fee', 'A roadmap for the Meta account, number and template approval']) as string[];
 ---
 <Base lang={lang} title={m.title} description={m.description} path={r(lang, 'demo')} alt={staticRoutes.demo} crumbs={crumbs}>
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}

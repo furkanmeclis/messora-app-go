@@ -326,9 +326,15 @@ function TestResult({
             )}
             <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
                 <p>
-                    {result.provider_name} ·{' '}
-                    <span className="font-mono">{result.model}</span> ·{' '}
-                    {t('ai.test.latency', { ms: result.latency_ms })}
+                    {result.key_source === 'platform' ? (
+                        t('ai.system.name')
+                    ) : (
+                        <>
+                            {result.provider_name} ·{' '}
+                            <span className="font-mono">{result.model}</span>
+                        </>
+                    )}{' '}
+                    · {t('ai.test.latency', { ms: result.latency_ms })}
                 </p>
                 <p>
                     {t('ai.test.usage', {

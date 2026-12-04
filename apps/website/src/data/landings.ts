@@ -6,7 +6,7 @@ const common = {
     { q: 'Meta’nın mesaj ücretleri pakete dahil mi?', a: 'Hayır. Meta, iletilen şablon mesajlar için kategori ve ülkeye göre ayrıca ücret alır. Messora bu ücreti göndermeden önce gösterir.' },
     { q: 'Ne kadar sürede başlarım?', a: 'Messora hesabınız hemen açılır. Meta’nın işletme doğrulaması ve şablon onayı Meta’ya bağlıdır ve birkaç gün sürebilir; sihirbaz her adımı gösterir.' },
     { q: 'Taahhüt var mı?', a: 'Aylık paketlerde yok; istediğiniz zaman iptal edersiniz. Yıllık ödemede 12 ay 10 ay fiyatına.' },
-    { q: 'Verilerimiz nerede?', a: 'AWS Frankfurt’ta, Avrupa Birliği’nde. Her firmanın verisi ayrıdır, sırlar şifrelenir, her gece şifreli yedek alınır.' },
+    { q: 'Verilerimiz nerede?', a: 'AWS Avrupa’da, Avrupa Birliği içinde. Her firmanın verisi ayrıdır, sırlar şifrelenir, her gece şifreli yedek alınır.' },
   ],
 };
 
@@ -19,7 +19,7 @@ export const landings: Record<string, LandingData> = {
     eyebrow: 'Resmi WhatsApp Business API',
     h1: 'WhatsApp Business API’ye resmi yoldan, bugün başlayın.',
     lead: 'Messora, Meta’nın resmi Cloud API’si üzerinde çalışır. Ekibiniz tek gelen kutusunda yanıtlar, izinli kampanyalar gönderir, AI sık soruları karşılar.',
-    points: ['QR kod değil, Meta’nın resmi API’si', 'Kurulum sihirbazı: Meta bağlantısı adım adım', 'Veriler AB’de (AWS Frankfurt)'],
+    points: ['QR kod değil, Meta’nın resmi API’si', 'Kurulum sihirbazı: Meta bağlantısı adım adım', 'Veriler AB’de (AWS Avrupa)'],
     mock: 'inbox',
     why: [
       { h: 'Numaranız güvende', p: 'Gayriresmî araçlar numaranın kapanmasına yol açabilir. Resmi API’de gönderimler Meta onaylı şablonlarla ve kalite kurallarıyla yapılır.' },

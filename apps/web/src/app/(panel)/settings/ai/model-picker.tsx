@@ -14,8 +14,9 @@ import type { Schemas } from '@/lib/types';
 const NONE = '__none__';
 
 /**
- * Picks a provider and one of its catalogue models. Without synced models
- * the model id can be typed.
+ * Picks one of the company's own connections and one of its catalogue
+ * models, or the default (no model field). Without synced models the model
+ * id can be typed.
  */
 export function ProviderModelPicker({
     providers,
@@ -26,17 +27,14 @@ export function ProviderModelPicker({
     disabled,
     noneLabel,
     idPrefix,
-    platform = [],
 }: {
     providers: Schemas['AIProvider'][];
-    /** Messora's keys (paid with AI credits); listed after the own keys. */
-    platform?: Schemas['AIPlatformProvider'][];
     models: Schemas['AIModel'][];
     providerId: string | null;
     model: string;
     onChange: (providerId: string | null, model: string) => void;
     disabled?: boolean;
-    /** Label of the "no provider" choice (e.g. company default). */
+    /** Label of the "no own connection" choice (Messora AI, the default). */
     noneLabel: string;
     idPrefix: string;
 }) {
@@ -67,24 +65,11 @@ export function ProviderModelPicker({
                             disabled={!p.enabled}
                         >
                             {p.name} · {t(`ai.kinds.${p.kind}`)}
-                            {platform.length > 0 &&
-                                ` (${t('plans.ai.sourceOwn')})`}
-                        </SelectItem>
-                    ))}
-                    {platform.map((p) => (
-                        <SelectItem
-                            key={p.id}
-                            value={p.id}
-                            disabled={!p.enabled}
-                            data-source="platform"
-                        >
-                            {t(`ai.kinds.${p.kind}`)} · {p.name} (
-                            {t('plans.ai.sourcePlatform')})
                         </SelectItem>
                     ))}
                 </SelectContent>
             </Select>
-            {providerId && own.length > 0 ? (
+            {!providerId ? null : own.length > 0 ? (
                 <Select
                     value={model || undefined}
                     onValueChange={(v) => onChange(providerId, v)}
@@ -115,14 +100,8 @@ export function ProviderModelPicker({
                     aria-label={t('ai.profiles.model')}
                     value={model}
                     onChange={(e) => onChange(providerId, e.target.value)}
-                    placeholder={
-                        providerId
-                            ? platform.some((p) => p.id === providerId)
-                                ? t('ai.settings.typeModel')
-                                : t('ai.settings.noModels')
-                            : t('ai.settings.chooseProvider')
-                    }
-                    disabled={disabled || !providerId}
+                    placeholder={t('ai.settings.noModels')}
+                    disabled={disabled}
                     className="font-mono text-sm"
                 />
             )}

@@ -69,6 +69,18 @@ export function actionLabels(
     return out;
 }
 
+/**
+ * What answers for a profile: Messora AI, the profile's own model, or the
+ * company default (an own connection of the company).
+ */
+export function modelLabel(
+    p: Pick<AIProfile, 'model' | 'system_ai'>,
+    t: (k: MessageKey) => string,
+): string {
+    if (p.system_ai) return t('agents.systemAI');
+    return p.model ?? t('agents.companyDefault');
+}
+
 function AgentList({
     selectedId,
     onSelect,
@@ -95,7 +107,7 @@ function AgentList({
             renderItem={({ item }) => {
                 const subtitle = [
                     item.phone_display || t('agents.noNumber'),
-                    item.model ?? t('agents.companyDefault'),
+                    modelLabel(item, t),
                 ].join(' · ');
                 const status = t(`agents.status.${item.status}`);
                 return (
@@ -263,7 +275,7 @@ function Detail({ p, native }: { p: AIProfile; native: boolean }) {
                     />
                     <FormItem
                         title={t('agents.model')}
-                        trailing={p.model ?? t('agents.companyDefault')}
+                        trailing={modelLabel(p, t)}
                     />
                 </FormSection>
                 <FormSection

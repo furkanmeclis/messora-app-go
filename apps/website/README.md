@@ -78,6 +78,25 @@ cookies deletes the cookie. Every link to `https://app.messora.tech/signup` carr
 touch as `utm_*`, click IDs, `lp`, `ref`, `at` and the first touch as `ft_*`; the app stores
 both on the new workspace (admin panel → Edinim). KVKK reasoning: docs/PHASE-18.md §5.
 
+## Links into the panel
+
+Use `appUrls(lang)` (`src/data/routes.ts`; `panelUrl()` in `server/i18n.mjs` for the server's
+HTML) for every link to the login, the sign-up and the support page. They add `?lang=<code>`,
+so the panel opens in the language the visitor was reading. The attribution script keeps the
+parameter and adds its own.
+
+## Names and numbers in the illustrations
+
+The people, cities, masked phone numbers and amounts in the drawn screens come from
+`src/data/personas.ts`, one set per language. Everything there is invented: keep e-mail
+addresses on `example.com` and phone numbers masked.
+
+## "Works with" strip
+
+`src/data/brands.ts` lists the products Messora connects to, with the source of every logo.
+Add a brand only when the code supports it, never an infrastructure vendor or a customer, and
+follow its brand rules on colour and clear space.
+
 ## Add a blog post
 
 1. Create `src/content/blog/tr/<slug>.md` (the file name becomes `/blog/<slug>`; use an
@@ -153,12 +172,15 @@ Plans, prices and limits come from the app: `GET https://app.messora.tech/api/v1
 ## Company details (placeholders)
 
 All company fields live in `src/config/company.ts`. A field set to `null`
-renders as a highlighted placeholder (e.g. "[Şirket unvanı]") everywhere: legal
-texts (tokens like `{{unvan}}`), footer, contact and KVKK pages. Fill in:
+renders as a highlighted placeholder (e.g. "[Şirket unvanı]") in the legal
+texts (tokens like `{{unvan}}`) and on the KVKK page; the footer and the contact
+page leave it out. Fill in:
 
 `unvan`, `mersis`, `ticaretSicil`, `vergiDairesi`, `vergiNo`, `adres`, `sehir`,
-`kep`, `telefon`, `temsilci`. `eposta` (merhaba@messora.tech) and `kvkkEposta`
-(kvkk@messora.tech) are set but **need an inbound mailbox** before launch.
+`kep`, `telefon`, `temsilci`. The site publishes no general e-mail address:
+people write through the contact form, and the `{{eposta}}` token renders its
+address. `kvkkEposta` (kvkk@messora.tech) is the address for data protection
+requests; the support inbox records them (docs/SUPPORT.md).
 
 The legal texts must be reviewed by a lawyer before they are relied on.
 

@@ -183,7 +183,7 @@ export const features: Feature[] = [
     blocks: [
       {
         title: "Üç çalışma biçimi",
-        body: "Her WhatsApp numarasının bir AI profili olur: talimatlar, model seçimi ve devir kuralları. Ajanı ihtiyacınıza göre çalıştırın.",
+        body: "Her WhatsApp numarasının bir AI profili olur: talimatlar, bilgi toplama ve devir kuralları. Ajanı ihtiyacınıza göre çalıştırın.",
         points: [
           "Otomatik cevap: ajan müşteriye doğrudan yazar",
           "Onaylı cevap: ajan yazar, temsilci onaylayınca gider",
@@ -213,11 +213,11 @@ export const features: Feature[] = [
       },
       {
         title: "Konuşmalarınız model eğitimine gitmez",
-        body: "Konuşmalar yalnızca seçtiğiniz sağlayıcıya gönderilir. OpenAI isteklerinde yanıtın saklanmaması istenir (store: false); Anthropic ve Google ücretli API projelerinde verileri model eğitiminde kullanmaz. İlk yapay zeka mesajının başında müşteriye bir yapay zekayla konuştuğunu söyleyen açıklama metni yer alır.",
+        body: "Konuşmalar yalnızca yanıtı üreten AI sağlayıcısına gönderilir. OpenAI isteklerinde yanıtın saklanmaması istenir (store: false); Anthropic ve Google ücretli API projelerinde verileri model eğitiminde kullanmaz. İlk yapay zeka mesajının başında müşteriye bir yapay zekayla konuştuğunu söyleyen açıklama metni yer alır.",
       },
     ],
     steps: [
-      { title: "Yapay zekayı açın", body: "Ayarlar'dan yapay zekayı açın ve varsayılan sağlayıcıyla modeli seçin." },
+      { title: "Yapay zekayı açın", body: "Ayarlar'dan yapay zekayı açın. Messora AI kurulum gerektirmeden çalışır." },
       { title: "Profili yazın", body: "Numaranız için işletmenizi, kurallarınızı ve devir koşullarını anlatan talimatları girin." },
       { title: "Test konsolunda deneyin", body: "Örnek sorularla profili sınayın, cevapları ve maliyeti görün." },
       { title: "Yayına alın", body: "Öneri moduyla başlayın, sonuçlardan emin olunca otomatik cevaba geçin." },
@@ -226,7 +226,7 @@ export const features: Feature[] = [
     faq: [
       {
         q: "Hangi yapay zeka modellerini kullanabilirim?",
-        a: "OpenAI, Anthropic (Claude) ve Google Gemini modelleri desteklenir; DeepSeek de bağlanabilir. Varsayılan modeli şirket genelinde seçer, istediğiniz numaranın profilinde başka bir modelle değiştirebilirsiniz.",
+        a: "Messora AI hazır gelir, model seçmeniz gerekmez ve AI kredisiyle ödenir. Kurumsal'da kendi OpenAI, Anthropic (Claude), Google Gemini ya da DeepSeek anahtarınızı bağlayabilir, modeli şirket genelinde ve her numaranın profilinde kendiniz seçebilirsiniz.",
       },
       {
         q: "Yapay zeka müşteriye yanlış bir şey söylerse?",
@@ -238,7 +238,7 @@ export const features: Feature[] = [
       },
       {
         q: "Konuşmalarımız yapay zeka modellerini eğitmek için kullanılır mı?",
-        a: "Hayır. Meta, WhatsApp verisiyle model eğitimini yasaklar. Konuşmalar yalnızca seçtiğiniz sağlayıcıya gider; OpenAI isteklerinde store: false kullanılır, Anthropic ve Google ücretli API verisini eğitimde kullanmaz.",
+        a: "Hayır. Meta, WhatsApp verisiyle model eğitimini yasaklar. Konuşmalar yalnızca yanıtı üreten AI sağlayıcısına gider; OpenAI isteklerinde store: false kullanılır, Anthropic ve Google ücretli API verisini eğitimde kullanmaz.",
       },
       {
         q: "AI kredisi nasıl harcanır?",
@@ -472,7 +472,7 @@ export const features: Feature[] = [
       },
       {
         q: "Rakamlar ne sıklıkla güncellenir?",
-        a: "Canlı. Teslim, okunma ve yanıtlar geldikçe ekran sayfa yenilemeden güncellenir. Sayaçlar ayrıca birkaç dakikada bir satırların kendisinden yeniden hesaplanıp kontrol edilir.",
+        a: "Canlı. Teslim, okunma ve yanıtlar geldikçe ekran sayfa yenilemeden güncellenir. Toplamlar ayrıca birkaç dakikada bir yeniden sayılarak kontrol edilir.",
       },
       {
         q: "Raporu yöneticime nasıl gönderirim?",
@@ -509,7 +509,7 @@ export const features: Feature[] = [
       },
       {
         title: "Webhook olayları",
-        body: "İstediğiniz olayları seçin, Messora her biri için HTTPS adresinize imzalı bir POST isteği gönderir. Olay, değişiklikle aynı veritabanı işleminde kaydedilir: geri alınan bir değişiklik için olay gitmez, gerçekleşen her değişiklik olayını üretir.",
+        body: "İstediğiniz olayları seçin, Messora her biri için HTTPS adresinize imzalı bir POST isteği gönderir. Olay yalnızca gerçekten gerçekleşen bir değişiklik için gider ve böyle her değişiklik kendi olayını üretir.",
         points: [
           "message.received, message.status",
           "conversation.assigned, conversation.closed, conversation.reopened",
