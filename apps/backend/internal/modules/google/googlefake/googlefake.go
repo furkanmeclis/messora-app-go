@@ -39,6 +39,9 @@ type obj = map[string]any
 type Fake struct {
 	// NoData makes Analytics and Search Console answer empty reports.
 	NoData bool
+	// Since is the first day Analytics has data for (YYYY-MM-DD); "" is
+	// always. A property that started counting lately is small.
+	Since string
 
 	key *rsa.PrivateKey
 
@@ -91,6 +94,21 @@ func (f *Fake) Fail(part string, status int, reason, message string) {
 	}
 	b, _ := json.Marshal(obj{"error": obj{"code": status, "message": message, "errors": []obj{{"reason": reason}}}})
 	f.fails[part] = failure{status, string(b)}
+}
+
+// Control sets the state over HTTP (the E2E stack): since=YYYY-MM-DD,
+// nodata=true, and fail=<part>&status=<n>&message=<text>.
+func (f *Fake) Control(w http.ResponseWriter, r *http.Request) {
+	v := r.URL.Query()
+	f.mu.Lock()
+	f.Since, f.NoData = v.Get("since"), v.Get("nodata") == "true"
+	f.fails = map[string]failure{}
+	f.mu.Unlock()
+	if part := v.Get("fail"); part != "" {
+		status, _ := strconv.Atoi(v.Get("status"))
+		f.Fail(part, status, "", v.Get("message"))
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // Calls counts the calls whose "METHOD path" contains part.
@@ -257,6 +275,9 @@ func (f *Fake) report(q obj) obj {
 		dim, _ = d[0].(obj)["name"].(string)
 	}
 	metrics := len(q["metrics"].([]any))
+	if rg, ok := q["dateRanges"].([]any); ok && f.Since != "" {
+		return f.young(res, dim, metrics, rg[0].(obj))
+	}
 	switch dim {
 	case "":
 		res["rows"] = rows(metrics, []string{"412", "305", "538", "1490", "0.61", "94.5", "23"}[:metrics])
@@ -285,6 +306,32 @@ func (f *Fake) report(q obj) obj {
 		res["rows"] = rows(metrics, []string{"Messora | WhatsApp Business API", "4"}, []string{"Pricing | Messora", "2"})
 	case "country":
 		res["rows"] = rows(metrics, []string{"Türkiye", "5"}, []string{"Germany", "1"})
+	}
+	return res
+}
+
+// young is a report of a property that counts since f.Since.
+func (f *Fake) young(res obj, dim string, metrics int, rg obj) obj {
+	from, to := max(rg["startDate"].(string), f.Since), rg["endDate"].(string)
+	if to < from {
+		return res
+	}
+	res["metadata"].(obj)["subjectToThresholding"] = true
+	switch dim {
+	case "":
+		res["rows"] = rows(metrics, []string{"5", "4", "7", "41", "0.43", "71.2", "0"}[:metrics])
+	case "date":
+		list := [][]string{}
+		for i, d := range days(from, to) {
+			list = append(list, []string{d.Format("20060102"), strconv.Itoa(4 - 2*(i%2)), strconv.Itoa(5 - 3*(i%2)), strconv.Itoa(31 - 21*(i%2)), "0"})
+		}
+		res["rows"] = rows(metrics, list...)
+	case "sessionSourceMedium":
+		res["rows"] = rows(metrics, []string{"(direct) / (none)", "5", "7", "0"})
+	case "pagePath":
+		res["rows"] = rows(metrics, []string{"/", "24", "5", "0"}, []string{"/pricing", "17", "3", "0"})
+	case "eventName":
+		res["rows"] = rows(metrics, []string{"page_view", "41", "5", "0"})
 	}
 	return res
 }

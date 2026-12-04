@@ -47,6 +47,30 @@ export function change(now: number, before: number): number | null {
     return before > 0 ? (now - before) / before : null;
 }
 
+/** The fewest days a chart of a property that counts since lately shows. */
+const MIN_DAYS = 7;
+
+/**
+ * Where counting began, when it began inside the report's range: the period
+ * before is empty and so are the range's first days. `shown` are the days
+ * worth a chart (from the first one with data, at least a week).
+ */
+export function countingSince<
+    D extends { date: string; visitors: number; page_views: number },
+>(
+    days: D[],
+    before: { visitors: number; page_views: number },
+): { since: string | null; counted: number; shown: D[] } {
+    const first = days.findIndex((d) => d.visitors > 0 || d.page_views > 0);
+    if (first <= 0 || before.visitors > 0 || before.page_views > 0)
+        return { since: null, counted: days.length, shown: days };
+    return {
+        since: days[first]!.date,
+        counted: days.length - first,
+        shown: days.slice(Math.max(0, Math.min(first, days.length - MIN_DAYS))),
+    };
+}
+
 /** 94.5 → "1:34". */
 export function duration(seconds: number): string {
     const s = Math.round(seconds);

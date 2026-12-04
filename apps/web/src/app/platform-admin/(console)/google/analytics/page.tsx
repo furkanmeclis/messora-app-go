@@ -42,6 +42,7 @@ export default async function GoogleAnalyticsPage({
                         data={report.data}
                         last={dayIn('Europe/Istanbul', new Date())}
                         live={<Live initial={live} />}
+                        visitorsNow={live.ok ? live.data.visitors : 0}
                     />
                 </div>
             ) : (

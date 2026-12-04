@@ -54,14 +54,6 @@ const platform = {
     },
     overview: {
         title: 'Overview',
-        description: 'The platform at a glance.',
-        tenants: 'Companies',
-        active: 'Active',
-        suspended: 'Suspended',
-        trial: 'On trial',
-        users: 'Accounts',
-        signups: 'New in 7 days',
-        support: 'Open support sessions',
     },
     tenants: {
         title: 'Companies',
@@ -127,8 +119,6 @@ const platform = {
         reason: 'Reason',
         suspended: 'Suspended: {reason}',
         unsuspended: 'Suspension lifted.',
-        owners: 'Owners',
-        noOwners: 'No owner yet.',
         inviteOwner: 'Invite owner',
         inviteTitle: 'Invite an owner',
         invited: 'Invitation created.',

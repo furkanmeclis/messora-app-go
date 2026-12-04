@@ -5,6 +5,7 @@
  */
 
 import type { MessageKey, Translate } from '@/i18n/translate';
+import type { Schemas } from './types';
 import { intlLocale, isLocale } from '../i18n/config.ts';
 
 export type SupportStatus = 'open' | 'pending' | 'resolved' | 'closed';
@@ -165,3 +166,41 @@ export {
     type ListItem,
     type MarkdownOptions,
 } from './markdown.ts';
+
+/** The languages of the support team's mail to a customer. */
+export const SUPPORT_LOCALES = ['tr', 'en', 'de', 'fr', 'it', 'es'] as const;
+export type SupportLocale = (typeof SUPPORT_LOCALES)[number];
+
+/**
+ * The language a reader of `asked` gets a text in, as the server chooses it:
+ * the asked one, else English, else Turkish; null when none is written.
+ */
+export function languageFor(
+    texts: Partial<Record<SupportLocale, string>>,
+    asked: SupportLocale,
+): SupportLocale | null {
+    return ([asked, 'en', 'tr'] as const).find((l) => texts[l]?.trim()) ?? null;
+}
+
+/** A ticket category's name in the reader's language. */
+export function categoryName(
+    c: Schemas['SupportCategory'],
+    locale: SupportLocale,
+): string {
+    const texts = categoryLabels(c);
+    const l = languageFor(texts, locale);
+    return (l && texts[l]) || c.key;
+}
+
+export function categoryLabels(
+    c: Schemas['SupportCategory'],
+): Partial<Record<SupportLocale, string>> {
+    return {
+        tr: c.label_tr,
+        en: c.label_en,
+        de: c.label_de,
+        fr: c.label_fr,
+        it: c.label_it,
+        es: c.label_es,
+    };
+}

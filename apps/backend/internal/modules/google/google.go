@@ -69,7 +69,8 @@ type Service struct {
 	now  func() time.Time
 
 	mu        sync.Mutex
-	client    *googleapi.Client // of clientKey
+	client    *googleapi.Client                   // of clientKey
+	checks    map[api.PlatformGoogleService]check // last stored by this process
 	clientKey [32]byte
 	cache     map[string]entry
 	// dropped counts forget calls: an answer asked for before one is not
@@ -87,7 +88,7 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 		o.Fetch = fetcher(safehttp.New(safehttp.Options{Timeout: 20 * time.Second, MaxResponseBytes: maxSitemapBytes, MaxRedirects: 3,
 			UserAgent: "Messora-Sitemap/1.0"}))
 	}
-	return &Service{pool: pool, q: db.New(pool), o: o, now: time.Now, cache: map[string]entry{}}
+	return &Service{pool: pool, q: db.New(pool), o: o, now: time.Now, cache: map[string]entry{}, checks: map[api.PlatformGoogleService]check{}}
 }
 
 // SetEnv replaces the environment's connection and the sitemap reader
@@ -259,7 +260,7 @@ func settingsView(c connection) api.PlatformGoogleSettings {
 	} else if c.hasAccount() {
 		out.ServiceAccount.ClientEmail, out.ServiceAccount.ProjectId = ptr(c.account.ClientEmail), opt(c.account.ProjectID)
 	}
-	for _, svc := range []api.PlatformGoogleService{api.Analytics, api.SearchConsole, api.TagManager} {
+	for _, svc := range services {
 		if c.configured(svc) {
 			out.Configured = append(out.Configured, svc)
 		}
@@ -273,7 +274,9 @@ func (s *Service) Settings(ctx context.Context) (api.PlatformGoogleSettings, err
 	if err != nil {
 		return api.PlatformGoogleSettings{}, err
 	}
-	return settingsView(c), nil
+	out := settingsView(c)
+	out.Checks, err = s.storedChecks(ctx, c)
+	return out, err
 }
 
 var (
@@ -305,7 +308,6 @@ func normalizeSite(v string) (string, error) {
 // UpdateSettings changes the panel's values; "" removes one.
 func (s *Service) UpdateSettings(ctx context.Context, req api.UpdatePlatformGoogleSettingsRequest) (api.PlatformGoogleSettings, error) {
 	pctx := tenant.Platform(ctx)
-	var out api.PlatformGoogleSettings
 	err := s.tx(pctx, func(q *db.Queries) error {
 		st, err := s.loadStored(pctx, q)
 		if err != nil {
@@ -392,13 +394,13 @@ func (s *Service) UpdateSettings(ctx context.Context, req api.UpdatePlatformGoog
 				return err
 			}
 		}
-		out = settingsView(s.resolve(st))
 		return nil
 	})
-	if err == nil {
-		s.forget("")
+	if err != nil {
+		return api.PlatformGoogleSettings{}, err
 	}
-	return out, err
+	s.forget("")
+	return s.Settings(ctx)
 }
 
 // Test makes one read against a service with the settings in effect.
@@ -435,13 +437,117 @@ func (s *Service) Test(ctx context.Context, svc api.PlatformGoogleService) (api.
 	}
 	if err == nil {
 		out.Ok = true
-		return out, nil
+	} else {
+		e, ok := apperr.As(err)
+		if !ok {
+			return out, err
+		}
+		out.Code, out.Detail = ptr(e.Code), e.Message
 	}
-	e, ok := apperr.As(err)
-	if !ok {
-		return out, err
+	if c.configured(svc) {
+		s.remember(ctx, svc, c, check{OK: out.Ok, Code: deref(out.Code), Detail: out.Detail})
 	}
-	out.Code, out.Detail = ptr(e.Code), e.Message
+	return out, nil
+}
+
+// ── Checks ─────────────────────────────────────────────────────────────────
+
+// check is how a service answered last: a test, or a page's read. It is
+// about the settings it was made with, so a change makes it void.
+type check struct {
+	OK       bool      `json:"ok"`
+	At       time.Time `json:"at"`
+	Code     string    `json:"code,omitempty"`
+	Detail   string    `json:"detail,omitempty"`
+	Settings string    `json:"settings"`
+}
+
+// checkEvery is how often an unchanged outcome of the pages' reads is
+// written again.
+const checkEvery = 15 * time.Minute
+
+var services = []api.PlatformGoogleService{api.Analytics, api.SearchConsole, api.TagManager}
+
+func checkKey(svc api.PlatformGoogleService) string { return "google_check_" + string(svc) }
+
+// settingsHash identifies the settings a service is read with.
+func (c connection) settingsHash(svc api.PlatformGoogleService) string {
+	id := []string{hex.EncodeToString(c.accountKey[:])}
+	switch svc {
+	case api.Analytics:
+		id = append(id, c.property.v)
+	case api.SearchConsole:
+		id = append(id, c.site.v)
+	case api.TagManager:
+		id = append(id, c.gtmAccount.v, c.gtmContainer.v)
+	}
+	return hashOf(id)
+}
+
+// remember stores a check. Losing one is no reason to fail the read.
+func (s *Service) remember(ctx context.Context, svc api.PlatformGoogleService, c connection, k check) {
+	k.At, k.Settings = s.now().UTC(), c.settingsHash(svc)
+	raw, err := json.Marshal(k)
+	if err == nil {
+		pctx := tenant.Platform(context.WithoutCancel(ctx))
+		err = s.q.UpsertPlatformSetting(pctx, db.UpsertPlatformSettingParams{Key: checkKey(svc), Value: raw})
+	}
+	if err != nil {
+		s.o.Logger.WarnContext(ctx, "google: the check was not stored", "service", svc, "err", err)
+		return
+	}
+	s.mu.Lock()
+	s.checks[svc] = k
+	s.mu.Unlock()
+}
+
+// checked notes the outcome of a page's read and returns its error. What a
+// test found (a property's name) stays while nothing changed.
+func (s *Service) checked(ctx context.Context, svc api.PlatformGoogleService, c connection, err error) error {
+	k := check{OK: err == nil}
+	if e, ok := apperr.As(err); ok {
+		k.Code, k.Detail = e.Code, e.Message
+	} else if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	last, known := s.checks[svc]
+	s.mu.Unlock()
+	if !known { // another process, or the one before this, may have stored one
+		if raw, rerr := s.q.GetPlatformSetting(tenant.Platform(ctx), checkKey(svc)); rerr == nil {
+			_ = json.Unmarshal(raw, &last)
+		}
+	}
+	if last.Settings == c.settingsHash(svc) && last.OK == k.OK && last.Code == k.Code {
+		if s.now().Sub(last.At) < checkEvery {
+			return err
+		}
+		k.Detail = last.Detail
+	}
+	s.remember(ctx, svc, c, k)
+	return err
+}
+
+// storedChecks are the checks made with the settings in effect.
+func (s *Service) storedChecks(ctx context.Context, c connection) ([]api.PlatformGoogleCheck, error) {
+	out := []api.PlatformGoogleCheck{}
+	for _, svc := range services {
+		if !c.configured(svc) {
+			continue
+		}
+		raw, err := s.q.GetPlatformSetting(tenant.Platform(ctx), checkKey(svc))
+		if errors.Is(err, pgx.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		var k check
+		if json.Unmarshal(raw, &k) != nil || k.Settings != c.settingsHash(svc) {
+			continue
+		}
+		out = append(out, api.PlatformGoogleCheck{Service: svc, Ok: k.OK, CheckedAt: k.At, Code: opt(k.Code), Detail: opt(k.Detail)})
+	}
 	return out, nil
 }
 
@@ -568,6 +674,16 @@ func cached[T any](ctx context.Context, s *Service, key string, ttl time.Duratio
 		return zero, err
 	}
 	return v.(T), nil
+}
+
+// expire shortens how long an answer is kept.
+func (s *Service) expire(key string, ttl time.Duration) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if e, ok := s.cache[key]; ok {
+		e.expires = e.at.Add(ttl)
+		s.cache[key] = e
+	}
 }
 
 // forget drops the cached answers whose key starts with prefix.

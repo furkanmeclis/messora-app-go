@@ -1,6 +1,7 @@
 package support
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"io"
@@ -13,6 +14,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -55,11 +57,8 @@ func requester(t db.SupportTicket) *api.SupportRequester {
 	if t.RequesterEmail == nil {
 		return nil
 	}
-	loc := api.SupportRequesterLocale(deref(t.RequesterLocale))
-	if loc != api.SupportRequesterLocaleEn {
-		loc = api.SupportRequesterLocaleTr
-	}
-	return &api.SupportRequester{Email: *t.RequesterEmail, Name: deref(t.RequesterName), Locale: loc, UserId: t.LinkedUserID}
+	loc := templates.SupportLocale(cmp.Or(deref(t.RequesterLocale), "tr"))
+	return &api.SupportRequester{Email: *t.RequesterEmail, Name: deref(t.RequesterName), Locale: api.SupportLocale(loc), UserId: t.LinkedUserID}
 }
 
 // PlatformList is the support inbox.

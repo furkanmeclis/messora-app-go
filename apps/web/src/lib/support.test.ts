@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     allowedType,
+    categoryName,
+    languageFor,
     browserOS,
     formatBytes,
     parseInline,
@@ -123,4 +125,16 @@ test('block markdown', () => {
     assert.equal(ol?.t === 'ol' && ol.items.length, 2);
     const pre = b[4];
     assert.equal(pre?.t === 'pre' && pre.v, 'kod satırı');
+});
+
+test('texts follow the reader’s language, then English, then Turkish', () => {
+    assert.equal(languageFor({ tr: 'T', en: 'E', de: 'D' }, 'de'), 'de');
+    assert.equal(languageFor({ tr: 'T', en: 'E', de: ' ' }, 'de'), 'en');
+    assert.equal(languageFor({ tr: 'T', en: '' }, 'fr'), 'tr');
+    assert.equal(languageFor({ en: 'E' }, 'tr'), 'en');
+    assert.equal(languageFor({}, 'tr'), null);
+    const bug = { key: 'bug', label_tr: 'Hata', label_en: 'Bug', active: true };
+    assert.equal(categoryName(bug, 'es'), 'Bug');
+    assert.equal(categoryName({ ...bug, label_es: 'Error' }, 'es'), 'Error');
+    assert.equal(categoryName(bug, 'tr'), 'Hata');
 });

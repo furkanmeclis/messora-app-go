@@ -23,6 +23,8 @@ import {
     STATUSES,
     statusVariant,
     adminStatus,
+    categoryName,
+    type SupportLocale,
 } from '@/lib/support';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -41,12 +43,12 @@ const SOURCES = ['panel', 'feedback', 'email'] as const;
 
 export function categoryLabelOf(
     categories: Schemas['SupportCategory'][],
-    locale: string,
+    locale: SupportLocale,
 ) {
     return (key: string) => {
         const c = categories.find((x) => x.key === key);
         if (!c) return key;
-        return locale === 'tr' ? c.label_tr : c.label_en;
+        return categoryName(c, locale);
     };
 }
 
