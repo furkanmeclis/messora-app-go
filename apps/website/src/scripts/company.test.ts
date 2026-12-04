@@ -3,8 +3,11 @@
 // rendered with them and with live plans (server/live-pages.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer, request } from 'node:http';
+import { fileURLToPath } from 'node:url';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
@@ -17,6 +20,7 @@ import * as C from '../../server/company-core.mjs';
 import * as P from '../../server/plans-core.mjs';
 // @ts-ignore
 import { createLivePages } from '../../server/live-pages.mjs';
+import { tokenHtml } from '../config/company.ts';
 import fallback from '../data/plans-fallback.json' with { type: 'json' };
 
 const unset = {
@@ -142,4 +146,77 @@ test('the server follows both APIs and keeps the last good copy', async (t) => {
   company = { data: unset }; await sync();
   assert.equal(await at('terms.html'), null);
   assert.ok(readFileSync(join(dist, 'terms.html'), 'utf8').includes('class="ph"'));
+});
+
+test('the running server: values, ETag, compressed copies and the 404 page', async (t) => {
+  const dist = mkdtempSync(join(tmpdir(), 'site-'));
+  t.after(() => rmSync(dist, { recursive: true, force: true }));
+  const plans = P.normalize(fallback);
+  writeFileSync(join(dist, 'plans-snapshot.json'), JSON.stringify(P.toApiShape(plans)));
+  writeFileSync(join(dist, 'company-snapshot.json'), JSON.stringify(C.emptyCompany()));
+  const cards = (list: any) => P.slot('cards:tr', P.pricingCards(list, 'tr', '/contact'));
+  writeFileSync(join(dist, 'pricing.html'), page(C.emptyCompany(), 'tr', cards(plans)));
+  writeFileSync(join(dist, '404.html'), page(C.emptyCompany(), 'tr'));
+
+  const evil = { ...full, company_name: '<script>alert(1)</script>' };
+  const dearer = plans.map((p: any) => ({ ...p, monthly: p.monthly && p.monthly + 111 }));
+  const api = createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(req.url === '/company' ? { data: evil } : P.toApiShape(dearer)));
+  }).listen(0, '127.0.0.1');
+  t.after(() => api.close());
+  await once(api, 'listening');
+  const apiBase = `http://127.0.0.1:${(api.address() as any).port}`;
+  const probe = createServer().listen(0, '127.0.0.1');
+  await once(probe, 'listening');
+  const port = (probe.address() as any).port;
+  await new Promise((r) => probe.close(r));
+
+  const site = spawn(process.execPath, [fileURLToPath(new URL('../../server/server.mjs', import.meta.url))], {
+    env: { ...process.env, PORT: String(port), DIST_DIR: dist, PLANS_API_URL: `${apiBase}/plans`, COMPANY_API_URL: `${apiBase}/company`, RESEND_API_KEY: '' },
+    stdio: ['ignore', 'pipe', 'inherit'],
+  });
+  t.after(() => site.kill('SIGKILL'));
+  let out = '';
+  site.stdout.on('data', (d) => { out += d; });
+  for (let i = 0; i < 300 && !['"listen"', 'plans_updated', 'company_updated'].every((e) => out.includes(e)); i++) await sleep(50);
+
+  // node:http, so that the compressed bytes arrive as they were sent.
+  const ask = (path: string, headers: Record<string, string> = {}) => new Promise<{ status: number; headers: any; body: Buffer }>((ok, no) => {
+    request({ host: 'localhost', port, path, headers }, (r) => {
+      const parts: Buffer[] = [];
+      r.on('data', (d) => parts.push(d));
+      r.on('end', () => ok({ status: r.statusCode!, headers: r.headers, body: Buffer.concat(parts) }));
+    }).on('error', no).end();
+  });
+  const plain = await ask('/pricing');
+  assert.equal(plain.status, 200);
+  assert.equal(plain.body.toString(), page(get(evil), 'tr', cards(dearer)), out);
+  assert.ok(!plain.body.includes('<script>alert'));
+  const gz = await ask('/pricing', { 'accept-encoding': 'gzip' });
+  const br = await ask('/pricing', { 'accept-encoding': 'gzip, br' });
+  assert.deepEqual([gz.headers['content-encoding'], br.headers['content-encoding']], ['gzip', 'br']);
+  assert.ok(gunzipSync(gz.body).equals(plain.body) && brotliDecompressSync(br.body).equals(plain.body));
+  assert.equal((await ask('/pricing', { 'if-none-match': plain.headers.etag })).status, 304);
+  assert.equal((await ask('/pricing', { 'if-none-match': 'W/"old"' })).status, 200);
+
+  const missing = await ask('/no-such-page');
+  assert.equal(missing.status, 404);
+  assert.equal(missing.headers['cache-control'], 'no-store');
+  assert.equal(missing.body.toString(), page(get(evil), 'tr'));
+  assert.equal((await ask('/no-such-page', { 'if-none-match': missing.headers.etag })).status, 404);
+});
+
+test('every token of the legal texts is known, and a value is never read as Markdown', () => {
+  const dir = new URL('../content/legal/', import.meta.url);
+  for (const lang of LANGS) for (const f of readdirSync(new URL(`${lang}/`, dir))) {
+    for (const [, key] of readFileSync(new URL(`${lang}/${f}`, dir), 'utf8').matchAll(/\{\{\s*(\w+)\s*\}\}/g)) {
+      // {{name}} and the like are examples of message variables.
+      if (['email', 'message', 'name', 'phone'].includes(key)) continue;
+      assert.ok(tokenHtml(key, lang), `${lang}/${f}: {{${key}}}`);
+    }
+  }
+  // The loader puts placeholders in; fillCompany finds them after rendering.
+  const c = get({ ...full, address: 'a | **b**' });
+  assert.equal(C.fillCompany(`<td>${tokenHtml('adres', 'tr')}</td>`, c), '<td><span data-co="adres:tr">a | **b**</span></td>');
 });
