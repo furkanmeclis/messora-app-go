@@ -154,7 +154,7 @@ func TestAssistant(t *testing.T) {
 		if info.data()["available"] != false || info.data()["reason"] != "ai_disabled" {
 			t.Fatalf("info before AI is on: %s", info.raw)
 		}
-		h.enableAI(owner, platformID, "fake-small")
+		h.enableAI(owner, "", "")
 		info = h.do(call{method: "GET", path: "/api/v1/assistant/info", token: owner})
 		if info.data()["reason"] != "not_configured" {
 			t.Fatalf("info without an assistant model: %s", info.raw)
@@ -166,7 +166,7 @@ func TestAssistant(t *testing.T) {
 		}
 		h.expect(h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{"assistant": map[string]any{"provider_id": nil, "model": "x"}}}), 422, "")
 		info = h.do(call{method: "GET", path: "/api/v1/assistant/info", token: owner})
-		if info.data()["available"] != true || info.data()["model"] != "fake-small" {
+		if info.data()["available"] != true || info.data()["model"] != ai.SystemName {
 			t.Fatalf("info: %s", info.raw)
 		}
 	})

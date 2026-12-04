@@ -313,6 +313,27 @@ test('a segment shows its live count and is saved', async () => {
     await expect(page.getByText('3 contacts match right now.')).toBeVisible();
 });
 
+test('choosing a colour keeps the tag dialog open until it is saved', async () => {
+    await page.goto('/contacts/tags');
+    await page
+        .getByRole('button', { name: 'Edit tag vip', exact: true })
+        .click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('radio', { name: 'Green' }).click();
+    await expect(dialog.getByRole('radio', { name: 'Green' })).toBeChecked();
+    // A click on the dialog is not a click on the table row behind it.
+    await dialog.getByText('Colour', { exact: true }).click();
+    await expect(page).toHaveURL(/\/contacts\/tags$/);
+    await dialog.getByRole('button', { name: 'Save tag' }).click();
+    await expect(dialog).toBeHidden();
+    await page
+        .getByRole('button', { name: 'Edit tag vip', exact: true })
+        .click();
+    await expect(dialog.getByRole('radio', { name: 'Green' })).toBeChecked();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+});
+
 test('the filtered list exports as CSV', async () => {
     await page.goto(`/contacts?q=${encodeURIComponent(PREFIX)}`);
     await page.getByRole('button', { name: 'Export' }).click();

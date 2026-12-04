@@ -85,11 +85,16 @@ func actorID(r *http.Request) *uuid.UUID {
 
 // ---------------------------------------------------------------- settings
 
-func (h *Handler) settingsToAPI(s Settings) api.AISettings {
-	return api.AISettings{Enabled: s.Enabled, DefaultProviderId: s.DefaultProviderID, DefaultModel: s.DefaultModel,
+func (h *Handler) respondSettings(w http.ResponseWriter, r *http.Request, s Settings) {
+	system, err := h.svc.SystemAvailable(r.Context())
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, api.AISettings{SystemAiAvailable: system, Enabled: s.Enabled, DefaultProviderId: s.DefaultProviderID, DefaultModel: s.DefaultModel,
 		Disclosure: api.AITexts{Tr: s.Disclosure.TR, En: s.Disclosure.EN}, DataSharingNotice: api.AITexts{Tr: s.DataSharingNotice.TR, En: s.DataSharingNotice.EN},
 		FakeProviderAvailable: h.svc.FakeAllowed(), MaxRepliesPerHour: s.RepliesPerHour(), ContextMessages: s.ContextSize(),
-		ClassifyCampaignReplies: s.ClassifyCampaignReplies, MonthlyBudget: nonEmpty(s.MonthlyBudget)}
+		ClassifyCampaignReplies: s.ClassifyCampaignReplies, MonthlyBudget: nonEmpty(s.MonthlyBudget)})
 }
 
 // GetAISettings implements api.ServerInterface.
@@ -99,7 +104,7 @@ func (h *Handler) GetAISettings(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, h.settingsToAPI(s))
+	h.respondSettings(w, r, s)
 }
 
 // UpdateAISettings implements api.ServerInterface.
@@ -136,7 +141,7 @@ func (h *Handler) UpdateAISettings(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, h.settingsToAPI(s))
+	h.respondSettings(w, r, s)
 }
 
 // --------------------------------------------------------------- providers
@@ -231,15 +236,7 @@ func (h *Handler) ListAIModels(w http.ResponseWriter, r *http.Request) {
 	}
 	out := make([]api.AIModel, len(rows))
 	for i, v := range rows {
-		m := v.Model
-		out[i] = api.AIModel{ProviderId: m.ProviderID, ProviderName: m.ProviderName, ProviderKind: api.AIProviderKind(m.ProviderKind),
-			ModelId: m.ModelID, DisplayName: m.DisplayName, ContextWindow: m.ContextWindow, MaxOutput: m.MaxOutput, Lifecycle: m.Lifecycle,
-			SyncedAt: m.SyncedAt, KeySource: api.AIModelKeySource(v.KeySource), Capabilities: api.AICapabilities{Tools: v.Capabilities.Tools,
-				StructuredOutput: v.Capabilities.StructuredOutput, Vision: v.Capabilities.Vision, Thinking: v.Capabilities.Thinking}}
-		if v.Price != nil {
-			p := priceToAPI(*v.Price)
-			out[i].Price = &p
-		}
+		out[i] = ModelToAPI(v)
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
@@ -324,7 +321,17 @@ func rulesFromAPI(r *api.AIPriceRules) Rules {
 
 // ListAIPrices implements api.ServerInterface.
 func (h *Handler) ListAIPrices(w http.ResponseWriter, r *http.Request) {
+	rows, err := h.svc.ListOwnPrices(r.Context())
+	h.respondPrices(w, r, rows, err)
+}
+
+// ListAllPrices serves the whole price table (the platform admin panel).
+func (h *Handler) ListAllPrices(w http.ResponseWriter, r *http.Request) {
 	rows, err := h.svc.ListPrices(r.Context())
+	h.respondPrices(w, r, rows, err)
+}
+
+func (h *Handler) respondPrices(w http.ResponseWriter, r *http.Request, rows []db.GetAIPriceRow, err error) {
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -506,7 +513,7 @@ func profileToAPI(p Profile) api.AIProfile {
 		low = &v
 	}
 	return api.AIProfile{Id: p.ID, Name: p.Name, PhoneNumberId: p.PhoneNumberID, PhoneDisplay: p.PhoneDisplay, SystemPrompt: p.SystemPrompt,
-		ProviderId: p.ProviderID, Model: p.Model, AutoReply: p.AutoReply,
+		ProviderId: p.ProviderID, Model: p.Model, SystemAi: p.SystemAI, AutoReply: p.AutoReply,
 		Handoff: api.AIHandoff{OnRequest: true, OnLowConfidence: low, OnNoAnswer: p.Handoff.OnNoAnswer,
 			OnCriticalIntents: p.Handoff.OnCriticalIntents, OnUnauthorizedAction: p.Handoff.OnUnauthorizedAction,
 			OnHumanTakeover: ptr(api.AIHandoffOnHumanTakeover(takeoverOf(p.Handoff)))},
@@ -649,6 +656,7 @@ func (h *Handler) TestAIProfile(w http.ResponseWriter, r *http.Request, id api.P
 	}
 	u := res.Usage
 	out := api.AITestResult{Text: res.Text, Model: res.Model, ProviderId: res.ProviderID, ProviderName: res.ProviderName,
+		KeySource: api.AITestResultKeySource(res.KeySource),
 		Usage: api.AIUsageTokens{InputTokens: u.InputTokens, CachedInputTokens: u.CachedInputTokens, CacheWriteTokens: u.CacheWriteTokens,
 			CacheWrite1hTokens: u.CacheWrite1hTokens, OutputTokens: u.OutputTokens, ReasoningTokens: u.ReasoningTokens},
 		Cost: res.Cost, Estimated: res.Estimated, LatencyMs: res.Latency.Milliseconds(), Instructions: res.Instructions}

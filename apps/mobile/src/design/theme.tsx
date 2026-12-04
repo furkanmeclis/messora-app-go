@@ -1,5 +1,11 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { useColorScheme } from 'react-native';
+import {
+    createContext,
+    useContext,
+    useLayoutEffect,
+    useMemo,
+    type ReactNode,
+} from 'react';
+import { Appearance, useColorScheme } from 'react-native';
 
 import { usePreferences } from '@/preferences/preferences';
 
@@ -52,6 +58,13 @@ export function ThemeProvider({
 }) {
     const system = useColorScheme();
     const { preferences } = usePreferences();
+    // The system draws sheets, menus, the tab bar, the keyboard and pickers:
+    // they follow the choice too, not the phone's own setting.
+    useLayoutEffect(() => {
+        Appearance.setColorScheme(
+            preferences.theme === 'system' ? 'auto' : preferences.theme,
+        );
+    }, [preferences.theme]);
     const scheme: ColorScheme =
         preferences.theme === 'system'
             ? system === 'dark'

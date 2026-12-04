@@ -1,4 +1,5 @@
 import { isNetworkNoise } from '../client-error';
+import { isSessionEnd } from '../session-end';
 import { serverConfig } from './config';
 
 /** The report of a failed server render, or null when it is not a bug. */
@@ -7,7 +8,7 @@ export function serverErrorReport(
     path: string,
     route: string,
 ): { kind: string; message: string; stack: string; path: string } | null {
-    if (isNetworkNoise(err)) return null;
+    if (isNetworkNoise(err) || isSessionEnd(err)) return null;
     const e = err instanceof Error ? err : new Error(String(err));
     // The browser went away while the page was streaming.
     if (e.name === 'ResponseAborted') return null;

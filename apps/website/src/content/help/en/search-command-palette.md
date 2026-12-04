@@ -49,7 +49,7 @@ Your text is searched in these groups:
 | **Pages** and **Settings** | The panel's pages and settings pages |
 | **Quick actions** | The actions below |
 
-You can search a phone number the way you write it: `905551234567`, `5551234567` and `05551234567` find the same contact.
+You can search a phone number the way you write it: `905001234567`, `5001234567` and `05001234567` find the same contact.
 
 > **Note:** Message search covers the last 6 months by default. Campaign sends do not appear in message results.
 

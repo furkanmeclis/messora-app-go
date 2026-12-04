@@ -19,7 +19,9 @@ type Querier interface {
 	// ── Usage metrics ───────────────────────────────────────────────────────────
 	// Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
 	// (model | provider | purpose | campaign | day | total). Costs are summed
-	// per currency.
+	// per currency. Calls with Messora's keys are one group, 'messora_ai'
+	// (ai.SystemKey): companies never see their provider or model. Calls
+	// refused before a key was chosen (no provider kind) count there too.
 	AIUsageSummary(ctx context.Context, arg AIUsageSummaryParams) ([]AIUsageSummaryRow, error)
 	// The tenant of an API key, for the shared app host (platform role,
 	// migration 00037's read-only policy).
@@ -119,6 +121,9 @@ type Querier interface {
 	ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRecipientsParams) ([]ClaimPendingRecipientsRow, error)
 	// Takes a due delivery, or one whose previous worker vanished mid-request.
 	ClaimWebhookDelivery(ctx context.Context, arg ClaimWebhookDeliveryParams) (WebhookDelivery, error)
+	// The model override of the profiles that use a connection which is about
+	// to be deleted (it belongs to that connection).
+	ClearAIProfileModels(ctx context.Context, providerID *uuid.UUID) error
 	ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Campaign, error)
 	// A newer attempt took over (or the proforma no longer needs one).
 	ClearCardRetry(ctx context.Context, proformaID uuid.UUID) error
@@ -514,7 +519,6 @@ type Querier interface {
 	GetPlan(ctx context.Context, key string) (Plan, error)
 	GetPlanChangeRequest(ctx context.Context, id uuid.UUID) (PlanChangeRequest, error)
 	GetPlatformAIProvider(ctx context.Context, id uuid.UUID) (PlatformAiProvider, error)
-	GetPlatformAIProviderByKind(ctx context.Context, kind string) (PlatformAiProvider, error)
 	// An active platform admin (ticket assignment).
 	GetPlatformAdmin(ctx context.Context, id uuid.UUID) (GetPlatformAdminRow, error)
 	GetPlatformCardPayment(ctx context.Context, id uuid.UUID) (CardPayment, error)
@@ -815,6 +819,10 @@ type Querier interface {
 	InsertWhatsAppAccount(ctx context.Context, arg InsertWhatsAppAccountParams) (WhatsappAccount, error)
 	InsertWhatsAppAccountEvent(ctx context.Context, arg InsertWhatsAppAccountEventParams) error
 	InvalidatePasswordResets(ctx context.Context, userID uuid.UUID) error
+	// The company's own AI connections, deleted ones included.
+	KnownAIConnections(ctx context.Context) ([]uuid.UUID, error)
+	// The model ids of the company's own AI connections.
+	KnownAIModels(ctx context.Context) ([]string, error)
 	// Which of phones count in the period already (existing, or created
 	// before and deleted since).
 	KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesParams) ([]string, error)
@@ -1257,6 +1265,11 @@ type Querier interface {
 	OpsWaitingReply(ctx context.Context, arg OpsWaitingReplyParams) ([]OpsWaitingReplyRow, error)
 	// Waiting runs whose resume task may have been lost.
 	OverdueWaitingRuns(ctx context.Context) ([]uuid.UUID, error)
+	// Which of the automation runs made AI calls with the company's own keys
+	// only (@since: the start of the oldest run).
+	OwnKeyAIRuns(ctx context.Context, arg OwnKeyAIRunsParams) ([]uuid.UUID, error)
+	// Which of the usage rows were calls with the company's own keys.
+	OwnKeyAIUsage(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	// Each customer's latest send (whenever it was).
 	PartnerLastSends(ctx context.Context, ids []uuid.UUID) ([]PartnerLastSendsRow, error)
 	// Whether a recipient opted out of every customer or of this one.

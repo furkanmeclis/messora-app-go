@@ -31,7 +31,7 @@ const ld = { '@type': 'ContactPage', name: m.title, url: `https://messora.tech${
           <h2 class="h3">{T('Hızlı yollar', 'Shortcuts')}</h2>
           <ul class="checks" style="margin-top:12px">
             <li><Icon name="arrow-right" /><a href={r(lang, 'demo')}>{T('Ürünü görmek istiyorum: demo isteyin', 'I want to see the product: request a demo')}</a></li>
-            <li><Icon name="arrow-right" /><a href={appUrls.signup} data-signup>{T('Hemen denemek istiyorum: 14 gün ücretsiz', 'I want to try it now: 14 days free')}</a></li>
+            <li><Icon name="arrow-right" /><a href={appUrls(lang).signup} data-signup>{T('Hemen denemek istiyorum: 14 gün ücretsiz', 'I want to try it now: 14 days free')}</a></li>
             <li><Icon name="arrow-right" /><a href={r(lang, 'dataRequest')}>{T('Kişisel verilerimle ilgili başvuru', 'A request about my personal data')}</a></li>
             <li><Icon name="arrow-right" /><a href={r(lang, 'partners')}>{T('İş ortaklığı başvurusu', 'Partner application')}</a></li>
           </ul>

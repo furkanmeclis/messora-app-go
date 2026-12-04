@@ -79,7 +79,7 @@ The body is required and has up to 1024 characters. Variables come in two format
 
 **Add variable** adds the next variable to the body. Under **Example values** enter a realistic example for every variable; Meta reviews the template with them. The preview shows the examples in place of the variables.
 
-Example: for `Hello {{1}}, your order {{2}} has shipped.` the examples could be `Ayşe` and `12345`.
+Example: for `Hello {{1}}, your order {{2}} has shipped.` the examples could be `Emma` and `12345`.
 
 You can use WhatsApp formatting: `*bold*`, `_italic_`, `~strikethrough~`.
 

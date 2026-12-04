@@ -28,7 +28,7 @@ const path = kind === 'status' ? r(lang, 'status') : (lang === 'tr' ? '/404' : `
     ) : (
       <div class="actions">
         {STATUS_URL ? <a class="btn btn-lg" href={STATUS_URL}>{T('Durum sayfasına git', 'Open the status page')}</a> : null}
-        <a class="btn btn-ghost btn-lg" href={appUrls.login}>{u.login}</a>
+        <a class="btn btn-ghost btn-lg" href={appUrls(lang).login}>{u.login}</a>
         <a class="btn btn-ghost btn-lg" href={r(lang, 'contact')}>{u.footer.contact}</a>
       </div>
     )}

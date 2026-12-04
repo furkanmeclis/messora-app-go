@@ -31,7 +31,7 @@ AI ajanları, WhatsApp numaralarınıza gelen mesajları sizin talimatlarınızl
 
 Yapay zekâ çalışma alanında varsayılan olarak kapalıdır. **Ayarlar → Yapay zekâ ayarları** sayfasında **Yapay zekâ açık** anahtarını açın. Kapalıyken hiçbir yerde AI işi çalışmaz: yanıt, öneri ya da otomasyon adımı yok. Aynı sayfada şunları da ayarlayabilirsiniz:
 
-- **Varsayılan model**: kendi modelini seçmeyen profiller bunu kullanır.
+- **Varsayılan model**: Messora AI kurulum gerektirmeden yanıt verir ve AI kredisiyle ödenir. Kendi AI anahtarınızı bağladıysanız (Kurumsal plan) sağlayıcısını ve modelini burada seçersiniz; kendi modelini seçmeyen profiller bunu kullanır.
 - **Yapay zekâ bilgilendirmesi**: AI'ın müşteriye bir yapay zekâ asistanıyla konuştuğunu nasıl söyleyeceği (Türkçe ve İngilizce).
 - **Veri paylaşımı bilgilendirmesi**: mesajların AI sağlayıcısına iletildiğini ve eğitimde kullanılmadığını açıklayan metin.
 - **Konuşma ve saat başına AI yanıtı**: hız ve maliyet koruması; aşılınca konuşma bir temsilciye geçer.
@@ -92,7 +92,7 @@ AI'ı otomasyonlarda da kullanabilirsiniz (**AI: otomatik cevap**, **AI: niyet t
 
 ## AI kredisi ve plan
 
-AI ajanları bütün planlarda vardır; oluşturabileceğiniz profil sayısı ve her ay dahil olan **AI kredisi** planınıza bağlıdır ([Fiyatlandırma](/pricing)). AI istekleri Messora'nın anahtarlarıyla yapılır ve kredi harcar; kurulum gerekmez. Kurumsal planda kendi AI sağlayıcı anahtarlarınızı bağlayabilirsiniz; bu istekler kredi harcamaz.
+AI ajanları bütün planlarda vardır; oluşturabileceğiniz profil sayısı ve her ay dahil olan **AI kredisi** planınıza bağlıdır ([Fiyatlandırma](/pricing)). AI istekleri Messora AI ile yapılır ve kredi harcar; kurulum ya da model seçimi gerekmez. Kurumsal planda kendi AI sağlayıcı anahtarlarınızı bağlayıp modeli seçebilirsiniz; bu istekler kredi harcamaz. Kendi anahtarınız kapalıyken Messora AI yanıt verir ve kredi harcanır.
 
 Kalan krediyi **Ayarlar → Plan ve kullanım** sayfasında, isteklerin token ve maliyet dökümünü **Ayarlar → Kullanım** (Yapay zekâ grubu) sayfasında görürsünüz. Kredi bittiğinde:
 

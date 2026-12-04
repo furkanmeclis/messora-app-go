@@ -67,6 +67,3 @@ export const helpText = {
     shotZoom: 'Click to enlarge', closeZoom: 'Close',
   },
 } as const;
-
-/** Opening a support ticket in the panel (apps/web/src/app/(panel)/support/new). */
-export const supportTicketUrl = 'https://app.messora.tech/support/new';

@@ -6,7 +6,7 @@
 // legal and blog paths are derived from their data in src/lib/pages.ts.
 import type { Lang, CoreLang } from './types';
 // @ts-ignore plain ES module shared with the server
-import { EXTRA } from '../../server/i18n.mjs';
+import { EXTRA, panelUrl } from '../../server/i18n.mjs';
 
 type Paths = Record<Lang, string>;
 /** The Turkish and English path plus the /de, /fr, /it, /es paths derived from the English one. */
@@ -86,7 +86,10 @@ export const landingPaths = [
   '/lp/whatsapp-crm',
 ] as const;
 
-export const appUrls = {
-  signup: 'https://app.messora.tech/signup',
-  login: 'https://app.messora.tech/login',
-};
+/** Links into the panel; each carries the page's language (?lang=), which the panel opens in. */
+export const appUrls = (lang: Lang) => ({
+  signup: panelUrl('/signup', lang) as string,
+  login: panelUrl('/login', lang) as string,
+  /** Opening a support ticket (apps/web/src/app/(panel)/support/new). */
+  ticket: panelUrl('/support/new', lang) as string,
+});

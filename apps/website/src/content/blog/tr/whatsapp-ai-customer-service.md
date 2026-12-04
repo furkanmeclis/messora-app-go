@@ -3,7 +3,7 @@ title: "WhatsApp'ta yapay zeka ile müşteri hizmetleri: nereden başlamalı?"
 seoTitle: "WhatsApp yapay zeka ile müşteri hizmetleri"
 description: "WhatsApp yapay zeka ile müşteri hizmetleri: hangi işler devredilir, insana devir, sınırlar, veri gizliliği, 2026 servis ücretleri ve küçük başlama planı."
 date: 2026-11-24
-updated: 2026-11-28
+updated: 2026-12-04
 translationKey: "ai-support"
 tags: ["WhatsApp yapay zeka", "WhatsApp chatbot", "Müşteri hizmetleri"]
 faq:
@@ -201,4 +201,4 @@ Devir nedenlerini haftalık okuyun ve bilgi metnini güncelleyin. Devir oranın�
 
 Messora'da [yapay zeka ajanları](/features/ai-agents) her WhatsApp numarası için bir **yapay zeka profili** ile çalışır. Profilde talimatları, kullanılacak sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek), otomatik cevap ya da yalnızca öneri modunu, devir kurallarını, toplanacak bilgileri ve yapay zekanın yapabileceği işlemleri belirlersiniz. Müşteri insan istediğinde devir her zaman açıktır ve kapatılamaz; temsilci, konuşmanın özetini ve toplanan bilgileri görerek devralır. "Sen bakarken AI cevapladı; emin olmadığında sana devretti."
 
-Yapay zeka kullanımı aylık **AI kredisi** olarak sayılır; her planda belirli miktarda kredi bulunur. Kullanım ekranında devir oranını, maliyeti ve cevaplanan konuşmaları görürsünüz. Planları [fiyatlar sayfasında](/pricing) karşılaştırabilir, [ekip gelen kutusu](/features/team-inbox) ile birlikte nasıl çalıştığını görmek için [demo talep edebilirsiniz](/demo).
+Kullanım ekranında devir oranını, maliyeti ve cevaplanan konuşmaları görürsünüz; böylece yapay zekanın işe yarayıp yaramadığını tahminle değil, rakamla değerlendirirsiniz. [Ekip gelen kutusu](/features/team-inbox) ile birlikte nasıl çalıştığını görmek için [demo talep edebilirsiniz](/demo).

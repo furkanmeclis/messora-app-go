@@ -1,7 +1,7 @@
 ---
 title: "Davet programı"
 seoTitle: "Davet programı: firma davet edin, ödül kazanın | Messora"
-description: "Çalışma alanınızın davet bağlantısını paylaşın. Davet edilen firmalar ek deneme süresi ya da ilk alımda indirim kazanır; onlar ödeme yaptığında siz AI kredisi veya ücretsiz ay kazanırsınız."
+description: "Çalışma alanınızın davet bağlantısını paylaşın. Davet ettiğiniz firmalar ek deneme süresi ya da indirim, siz AI kredisi ya da ücretsiz ay kazanırsınız."
 category: "account"
 order: 5
 updated: 2026-11-30

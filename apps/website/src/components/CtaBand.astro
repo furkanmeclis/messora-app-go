@@ -18,7 +18,7 @@ const u = t(lang);
       <h2>{title ?? (T('İlk konuşmanızı bugün başlatın.', 'Start your first conversation today.'))}</h2>
       <p>{text ?? u.noCard}</p>
       <div class="actions">
-        <a class="btn btn-lg btn-light" href={appUrls.signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
+        <a class="btn btn-lg btn-light" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
         <a class="btn btn-ghost btn-lg" href={r(lang, 'demo')}>{u.demo}</a>
       </div>
     </div>

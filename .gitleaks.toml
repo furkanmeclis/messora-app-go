@@ -55,6 +55,9 @@ regexes = [
   # Custom-domain TXT verification prefix: the random part is generated at
   # run time, the literal is just the record's label.
   '''messora-verify=''',
+  # Invented order number in the website's Italian sample screen (in history
+  # under a field name that ended in "Key").
+  '''ordine-48213''',
   # Internal service address of the API (host:port), not a credential.
   '''9100/internal/(tls/allow|edge/traefik)''',
 ]

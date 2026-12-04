@@ -9,6 +9,8 @@ import {
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
 import { isTurnstilePage, TURNSTILE_ORIGIN } from '@/lib/turnstile';
 import { allowsRemoteImages } from '@/lib/remote-images';
+import { LOCALE_COOKIE } from '@/i18n/config';
+import { linkLocale } from '@/lib/link-locale';
 import { legacySettingsRedirect } from '@/lib/settings-nav';
 import {
     isBillingPage,
@@ -123,6 +125,29 @@ export async function proxy(req: NextRequest) {
                 },
             });
         }
+    }
+    // A link from the website names the language it was read in: the
+    // sign-in screens (and a new account) continue in it.
+    const asked =
+        admin || (req.method !== 'GET' && req.method !== 'HEAD')
+            ? null
+            : linkLocale(req.nextUrl.searchParams);
+    if (asked) {
+        const url = req.nextUrl.clone();
+        url.search = asked.search;
+        const res = NextResponse.redirect(url);
+        res.headers.set('Cache-Control', 'no-store');
+        if (asked.locale) {
+            res.cookies.set(LOCALE_COOKIE, asked.locale, {
+                sameSite: 'lax',
+                path: '/',
+                secure: req.headers
+                    .get('x-forwarded-proto')
+                    ?.startsWith('https'),
+                maxAge: 60 * 60 * 24 * 365,
+            });
+        }
+        return res;
     }
     // Pages that moved under /settings keep their old
     // addresses as permanent redirects. Only workspace hosts: the admin

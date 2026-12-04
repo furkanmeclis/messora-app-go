@@ -11,6 +11,7 @@ const agents: Messages['agents'] = {
     active: 'Activo',
     activeHint: 'Los agentes en pausa no responden ni sugieren respuestas.',
     companyDefault: 'Predeterminado de la empresa',
+    systemAI: 'Messora AI',
     noNumber: 'Sin número',
     number: 'Número de WhatsApp',
     model: 'Modelo',

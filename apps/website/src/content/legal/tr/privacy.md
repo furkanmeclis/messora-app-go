@@ -1,8 +1,8 @@
 ---
 title: "Gizlilik Politikası"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
-updated: 2026-12-03
-version: "1.1"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile resmi WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
@@ -66,8 +66,8 @@ Meta, WhatsApp platformundan elde edilen verilerin model eğitiminde kullanılma
 
 Aldığımız başlıca teknik ve idari tedbirler şunlardır:
 
-- Hizmet, Amazon Web Services'in Frankfurt (Almanya, eu-central-1) bölgesinde barındırılır.
-- Müşteriler arasındaki veri ayrımı PostgreSQL satır düzeyinde güvenlik (row-level security) ile sağlanır; her kayıt ait olduğu şirketle etiketlenir.
+- Hizmet, Amazon Web Services üzerinde, Avrupa Birliği'nde (AWS Avrupa) barındırılır.
+- Farklı Müşterilerin verileri birbirinden ayrı tutulur; her kayıt tek bir şirkete aittir.
 - Parolalar Argon2id ile tek yönlü özetlenerek saklanır; parolanın kendisi saklanmaz.
 - İki adımlı doğrulama (TOTP ve tek kullanımlık kurtarma kodları) desteklenir.
 - Rol tabanlı yetkilendirme (Sahip, Yönetici, Müdür, Temsilci) uygulanır.

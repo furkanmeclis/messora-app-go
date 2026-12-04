@@ -2,6 +2,9 @@ export const locales = ['en', 'tr', 'de', 'fr', 'it', 'es'] as const;
 export type Locale = (typeof locales)[number];
 export const defaultLocale: Locale = 'en';
 
+/** Language picked before anyone is signed in (sign-in screens, website). */
+export const LOCALE_COOKIE = 'messora_locale';
+
 export function isLocale(v: unknown): v is Locale {
     return typeof v === 'string' && (locales as readonly string[]).includes(v);
 }

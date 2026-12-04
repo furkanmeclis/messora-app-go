@@ -1,14 +1,14 @@
 ---
 import { translator } from '../i18n/tx';
-// Full company information block (legal pages, contact). Values come from
-// src/config/company.ts; unset fields render as visible placeholders.
+// Company information block of the contact page. Values come from
+// src/config/company.ts; fields that are not set yet are left out.
 import type { Lang } from '../data/types';
 import { companyText, isPlaceholder, type CompanyKey } from '../config/company';
+import { r } from '../lib/site';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const T = translator(lang);
-const tr = lang === 'tr';
-const rows: [CompanyKey, string][] = [
+const rows = ([
   ['unvan', T('Unvan', 'Legal name')],
   ['marka', T('Marka', 'Brand')],
   ['adres', T('Adres', 'Address')],
@@ -18,17 +18,17 @@ const rows: [CompanyKey, string][] = [
   ['vergiNo', T('Vergi no', 'Tax number')],
   ['kep', 'KEP'],
   ['telefon', T('Telefon', 'Phone')],
-  ['eposta', T('E-posta', 'E-mail')],
-  ['kvkkEposta', T('KVKK', 'Privacy')],
+  ['web', T('Web sitesi', 'Website')],
+  ['kvkkEposta', T('KVKK başvuruları', 'Privacy requests')],
   ['temsilci', T('Veri sorumlusu irtibat kişisi', 'Data controller contact')],
-];
+] as [CompanyKey, string][]).filter(([k]) => !isPlaceholder(k));
 ---
 <div class="card co">
   <h2 class="h3">{T('Şirket bilgileri', 'Company details')}</h2>
   <dl>
     {rows.map(([k, label]) => {
       const v = companyText(k, lang);
-      return (<div><dt>{label}</dt><dd>{isPlaceholder(k) ? <span class="ph">{v}</span> : (k === 'eposta' || k === 'kvkkEposta') ? <a href={`mailto:${v}`}>{v}</a> : v}</dd></div>);
+      return (<div><dt>{label}</dt><dd>{k === 'kvkkEposta' ? <a href={`mailto:${v}`}>{v}</a> : k === 'web' ? <a href={r(lang, 'home')}>{v.replace('https://', '')}</a> : v}</dd></div>);
     })}
   </dl>
 </div>

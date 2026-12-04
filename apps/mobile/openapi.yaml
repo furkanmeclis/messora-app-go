@@ -689,7 +689,7 @@ components:
           type: string
         key_source:
           description: 'tenant: the company''s own key (no credits); platform: Messora''s
-            key (paid with AI credits).'
+            key (the platform admin panel only).'
           enum:
             - tenant
             - platform
@@ -757,44 +757,6 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AIModelSync'
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    AIPlatformProvider:
-      properties:
-        enabled:
-          type: boolean
-        id:
-          format: uuid
-          type: string
-        kind:
-          $ref: '#/components/schemas/AIProviderKind'
-        name:
-          type: string
-        status:
-          enum:
-            - unknown
-            - ok
-            - invalid
-            - no_balance
-            - error
-          type: string
-      required:
-        - id
-        - kind
-        - name
-        - enabled
-        - status
-      type: object
-    AIPlatformProviderListResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/AIPlatformProvider'
-          type: array
         meta:
           $ref: '#/components/schemas/Meta'
       required:
@@ -979,7 +941,7 @@ components:
           format: uuid
           type: string
         model:
-          description: null = the company default.
+          description: The own connection's model; null = the company default.
           type:
             - string
             - "null"
@@ -993,7 +955,7 @@ components:
             - string
             - "null"
         provider_id:
-          description: null = the company default.
+          description: One of the company's own connections; null = the company default.
           format: uuid
           type:
             - string
@@ -1003,6 +965,10 @@ components:
             - active
             - paused
           type: string
+        system_ai:
+          description: 'Messora AI answers now (paid with AI credits): neither the
+            profile nor the company default has a usable connection of the company.'
+          type: boolean
         system_prompt:
           type: string
         updated_at:
@@ -1023,6 +989,7 @@ components:
         - system_prompt
         - provider_id
         - model
+        - system_ai
         - auto_reply
         - handoff
         - data_collection
@@ -1051,6 +1018,7 @@ components:
         handoff:
           $ref: '#/components/schemas/AIHandoff'
         model:
+          description: A model of the own connection; not accepted without one.
           maxLength: 200
           type:
             - string
@@ -1065,6 +1033,7 @@ components:
             - string
             - "null"
         provider_id:
+          description: One of the company's own connections; null = the company default.
           format: uuid
           type:
             - string
@@ -1252,8 +1221,10 @@ components:
         data_sharing_notice:
           $ref: '#/components/schemas/AITexts'
         default_model:
+          description: The model of the own connection; empty with Messora AI.
           type: string
         default_provider_id:
+          description: One of the company's own connections; null = Messora AI.
           format: uuid
           type:
             - string
@@ -1277,6 +1248,10 @@ components:
           type:
             - string
             - "null"
+        system_ai_available:
+          description: Whether Messora AI (Messora's key, paid with AI credits) can
+            be used.
+          type: boolean
       required:
         - enabled
         - default_provider_id
@@ -1288,6 +1263,7 @@ components:
         - context_messages
         - monthly_budget
         - classify_campaign_replies
+        - system_ai_available
       type: object
     AISettingsResponse:
       properties:
@@ -1336,17 +1312,27 @@ components:
           description: The full instructions sent to the model (company prompt plus
             platform rules).
           type: string
+        key_source:
+          description: 'tenant: the company''s own key; platform: Messora AI, paid
+            with AI credits.'
+          enum:
+            - tenant
+            - platform
+          type: string
         latency_ms:
           format: int64
           type: integer
         model:
+          description: '`Messora AI` for calls paid with AI credits.'
           type: string
         provider_id:
+          description: The company's own connection; null with Messora AI.
           format: uuid
           type:
             - string
             - "null"
         provider_name:
+          description: '`Messora AI` for calls paid with AI credits.'
           type: string
         reply:
           oneOf:
@@ -1363,6 +1349,7 @@ components:
         - model
         - provider_id
         - provider_name
+        - key_source
         - usage
         - cost
         - currency
@@ -1398,8 +1385,9 @@ components:
         - $ref: '#/components/schemas/AIUsageTotals'
         - properties:
             key:
-              description: The model (kind/model), provider id, purpose, campaign
-                id (empty = outside campaigns) or day (YYYY-MM-DD).
+              description: The model (kind/model), provider id, `messora_ai` (calls
+                paid with AI credits, for the model and provider groups), purpose,
+                campaign id (empty = outside campaigns) or day (YYYY-MM-DD).
               type: string
             label:
               type: string
@@ -1693,7 +1681,8 @@ components:
             - max_message_length
           type: object
         model:
-          description: The model the assistant answers with.
+          description: '`Messora AI` while the assistant can answer, else null: the
+            model itself is not shown.'
           type:
             - string
             - "null"
@@ -14016,9 +14005,12 @@ components:
         data_sharing_notice:
           $ref: '#/components/schemas/AITexts'
         default_model:
+          description: Required with an own connection, empty without one.
           maxLength: 200
           type: string
         default_provider_id:
+          description: One of the company's own connections (/ai/providers); null
+            = Messora AI.
           format: uuid
           type:
             - string
@@ -14877,9 +14869,11 @@ openapi: 3.1.0
 paths:
   /ai/models:
     get:
-      description: Limits and capabilities as each provider's list endpoint reports
-        them; `null` means the provider does not say (unknown). `price` is the price
-        row valid today, or null when none matches.
+      description: 'Empty without own connections, or when the plan does not include
+        own AI keys: Messora AI''s model is never listed. Limits and capabilities
+        as each provider''s list endpoint reports them; `null` means the provider
+        does not say (unknown). `price` is the price row valid today, or null when
+        none matches.'
       operationId: listAIModels
       responses:
         "200":
@@ -14893,29 +14887,7 @@ paths:
       security:
         - session:
             - ai.read
-      summary: Model catalogue with today's prices
-      tags:
-        - ai
-      x-mobile: true
-  /ai/platform-providers:
-    get:
-      description: 'The providers Messora holds keys for. Calls with them are paid
-        with the workspace''s AI credits; their models are in /ai/models with `key_source:
-        platform`. Keys are never shown.'
-      operationId: listAIPlatformProviders
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AIPlatformProviderListResponse'
-          description: Platform providers
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - ai.read
-      summary: Messora's AI keys a workspace can use
+      summary: Models of the company's own AI connections with today's prices
       tags:
         - ai
       x-mobile: true
@@ -14923,8 +14895,9 @@ paths:
     get:
       description: No provider publishes prices through an API. Rows come from the
         shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin;
-        `confirmed` rows were checked. The table is shared by every company and managed
-        in the platform admin panel.
+        `confirmed` rows were checked. The table is managed by Messora; a company
+        sees the rows of the providers it has its own connections to (none without
+        own AI keys).
       operationId: listAIPrices
       responses:
         "200":
@@ -15222,8 +15195,10 @@ paths:
   /ai/settings:
     get:
       description: The master switch (while `enabled` is false every AI request fails
-        with AI_DISABLED), the default provider and model, and the texts the AI uses
-        to disclose itself and to explain data sharing.
+        with AI_DISABLED), the default of the company's own AI connections, and the
+        texts the AI uses to disclose itself and to explain data sharing. Without
+        a usable own connection every call uses Messora AI (`system_ai_available`),
+        paid with AI credits; its model is chosen by Messora and never shown.
       operationId: getAISettings
       responses:
         "200":
@@ -15242,6 +15217,9 @@ paths:
         - ai
       x-mobile: true
     put:
+      description: '`default_provider_id` is one of the company''s own connections
+        (/ai/providers) with its `default_model`; null with an empty model is Messora
+        AI.'
       operationId: updateAISettings
       requestBody:
         content:
@@ -15267,12 +15245,14 @@ paths:
       x-mobile: true
   /ai/usage/summary:
     get:
-      description: Requests, generated replies, tokens, cost (USD), failed requests,
+      description: 'Requests, generated replies, tokens, cost (USD), failed requests,
         average latency and the handoff rate (AI escalations divided by conversations
         the AI answered) between `from` (inclusive) and `to` (exclusive), in total
         and grouped by `group_by`. Rows of the `campaign` group without a campaign
-        are AI work outside campaigns ("kampanya dışı"). Also returns the month's
-        spend against the monthly AI budget.
+        are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits
+        (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`,
+        label `Messora AI`. Also returns the month''s spend against the monthly AI
+        budget.'
       operationId: getAIUsageSummary
       parameters:
         - in: query

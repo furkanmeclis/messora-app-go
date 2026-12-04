@@ -629,7 +629,7 @@ func TestAutomationRunsAreAnnouncedInTheConversation(t *testing.T) {
 	// The profile may start the order automation; the model asks for it.
 	pr := h.do(call{method: "GET", path: "/api/v1/ai/profiles/" + env.profileID, token: env.owner}).data()
 	pr["allowed_actions"] = []string{"automation:" + manual}
-	for _, k := range []string{"id", "phone_display", "warnings", "created_at", "updated_at"} {
+	for _, k := range []string{"id", "phone_display", "system_ai", "warnings", "created_at", "updated_at"} {
 		delete(pr, k)
 	}
 	h.expect(h.do(call{method: "PUT", path: "/api/v1/ai/profiles/" + env.profileID, token: env.owner, body: pr}), 200, "")

@@ -2,7 +2,7 @@
 title: "What is the WhatsApp Business API?"
 seoTitle: "What is the WhatsApp Business API? Full guide"
 description: "What the WhatsApp Business API is, who it is for, what you can do with it and what it costs: Cloud API, requirements, messaging rules and common questions."
-updated: 2026-11-28
+updated: 2026-12-04
 faq:
   - q: "Is the WhatsApp Business API free?"
     a: "No. Meta charges for delivered messages by category and recipient country. Each number gets 1,000 free service messages a month. The platform you use has its own subscription on top."
@@ -13,7 +13,7 @@ faq:
   - q: "Can I keep my current WhatsApp number?"
     a: "Yes, but the account on the WhatsApp app has to be deleted; a number can't be on the app and the API at the same time. Meta's coexistence option allows both for some setups; check its current conditions."
   - q: "Is bulk messaging on the WhatsApp Business API legal?"
-    a: "You can message people who opted in, using approved templates and giving them an easy way to opt out. In Turkey, Law No. 6563, the commercial electronic messages regulation, the İYS registry and KVKK also apply. Review your processes with a legal adviser."
+    a: "You can message people who opted in, using approved templates and giving them an easy way to opt out. The data protection and advertising rules of the recipient’s country apply too: in the EU, the GDPR and the national marketing rules. Review your processes with a legal adviser."
 ---
 
 The WhatsApp Business API is Meta's official interface for using WhatsApp through software instead of a phone app. It lets several agents talk to customers from one number, send campaigns and notifications with approved templates, connect WhatsApp to CRM and e-commerce systems, and run chatbots and AI agents.
@@ -77,7 +77,7 @@ It's about how you use WhatsApp more than company size. Consider the API if:
 
 **Templates.** Pre-approved message formats in three categories: marketing, utility and authentication. Meta says review can take up to 24 hours.
 
-**Opt-in.** Meta requires that people shared their number with you and agreed to receive messages from your business. In Turkey, commercial messaging law and the İYS registry apply too.
+**Opt-in.** Meta requires that people shared their number with you and agreed to receive messages from your business. The rules of the recipient’s country apply on top: in the EU, for example, the GDPR and the national marketing rules.
 
 **Messaging limits.** A new portfolio can message 250 unique people outside the window per rolling 24 hours. Verification or high-quality sending raises this to 2,000, and then usage and quality take it to 10,000, 100,000 and unlimited. The limit applies per business portfolio, not per number.
 
@@ -85,16 +85,16 @@ It's about how you use WhatsApp more than company size. Consider the API if:
 
 ## Costs at a glance
 
-**1. Meta's message fees.** Since 1 July 2025 Meta charges each delivered message by category and recipient country. Approximate rates for Turkish recipients since 1 April 2026:
+**1. Meta's message fees.** Since 1 July 2025 Meta charges each delivered message by category and recipient country. What that means for each category:
 
-| Category | Per message (USD) |
+| Category | What Meta charges |
 |---|---|
-| Marketing | ≈ 0.0109 |
-| Utility | ≈ 0.0009 |
-| Authentication | ≈ 0.0009 |
+| Marketing | Every delivered message; usually the highest rate |
+| Utility | Every delivered message, since 1 October 2026 also inside an open 24-hour window; usually much cheaper than marketing |
+| Authentication | Every delivered message; usually much cheaper than marketing |
 | Service (replies) | 1,000 free per number per month; charged above that since 1 October 2026 |
 
-Meta changes rates only on 1 January, 1 April, 1 July and 1 October, and TRY is not a billing currency. Check [Meta's pricing page](https://developers.facebook.com/docs/whatsapp/pricing) for current figures, and see our [WhatsApp pricing guide](/en/blog/whatsapp-pricing-2026-guide) for worked examples.
+Meta changes rates only on 1 January, 1 April, 1 July and 1 October. Check [Meta's pricing page](https://developers.facebook.com/docs/whatsapp/pricing) for the rates of your country, and see our [WhatsApp pricing guide](/en/blog/whatsapp-pricing-2026-guide) for worked examples.
 
 **2. Platform fees.** The subscription for the software you use the API through: inbox, campaigns, automations and AI.
 
@@ -119,7 +119,7 @@ Step-by-step instructions: [How to apply for the WhatsApp Business API](/en/blog
 
 ## Where Messora fits
 
-Messora is a platform on the official WhatsApp Business Cloud API, built for small and mid-sized businesses in Turkey. On top of Meta's infrastructure it adds:
+Messora is a platform on the official WhatsApp Business Cloud API, built for small and mid-sized businesses. On top of Meta's infrastructure it adds:
 
 - [Team inbox](/en/features/team-inbox): assignment, ownership, internal notes, 24-hour window tracking
 - [Campaigns](/en/features/campaigns): segments and lists, consent and opt-out management, Meta cost and a forecast before sending
@@ -129,6 +129,6 @@ Messora is a platform on the official WhatsApp Business Cloud API, built for sma
 - [Analytics and reports](/en/features/analytics-and-reports): campaign results, forecast vs actual, exports
 - [API and webhooks](/en/features/api-and-webhooks): scoped API keys and signed webhooks
 
-You connect your own Meta app (App ID and System User token) today, with guided steps; one-click Embedded Signup is coming soon. Meta's fees are separate from the plan price and shown before you send. Data is hosted in AWS Frankfurt (EU); see [security](/en/security) for details.
+You connect your own Meta app (App ID and System User token) today, with guided steps; one-click Embedded Signup is coming soon. Meta's fees are separate from the plan price and shown before you send. Data is hosted on AWS in Europe, inside the EU; see [security](/en/security) for details.
 
 Compare plans on the [pricing page](/en/pricing), start a 14-day trial without a card, or [book a demo](/en/demo).

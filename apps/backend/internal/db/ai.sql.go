@@ -24,6 +24,17 @@ func (q *Queries) AutomationExists(ctx context.Context, id uuid.UUID) (bool, err
 	return exists, err
 }
 
+const clearAIProfileModels = `-- name: ClearAIProfileModels :exec
+UPDATE ai_profiles SET model = NULL, updated_at = now() WHERE provider_id = $1
+`
+
+// The model override of the profiles that use a connection which is about
+// to be deleted (it belongs to that connection).
+func (q *Queries) ClearAIProfileModels(ctx context.Context, providerID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearAIProfileModels, providerID)
+	return err
+}
+
 const deleteAIPrice = `-- name: DeleteAIPrice :execrows
 DELETE FROM ai_model_prices WHERE id = $1
 `

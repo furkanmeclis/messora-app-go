@@ -46,7 +46,7 @@ import { Switch } from '@/components/ui/switch';
 import { UpgradeHint } from '@/components/plan-hint';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
-import { PlatformProviders } from './platform-providers';
+import { SystemAINotice } from '../system-ai';
 import {
     checkProviderAction,
     createProviderAction,
@@ -71,16 +71,16 @@ export function ProvidersClient({
     providers,
     fakeAvailable,
     canManage: mayManage,
-    byo = true,
-    platform = [],
+    byo,
+    systemAvailable,
 }: {
     providers: Provider[];
     fakeAvailable: boolean;
     canManage: boolean;
     /** The plan includes the company's own AI keys (Enterprise). */
-    byo?: boolean;
-    /** Messora's keys the workspace can use (paid with AI credits). */
-    platform?: Schemas['AIPlatformProvider'][];
+    byo: boolean;
+    /** Messora AI can answer (paid with AI credits). */
+    systemAvailable: boolean;
 }) {
     // Own keys are managed only with byo_ai_keys; stored keys of a plan
     // without it stay listed so they can be deleted.
@@ -141,10 +141,15 @@ export function ProvidersClient({
     const ownSection = byo || providers.length > 0;
     return (
         <div className="space-y-6">
-            <PlatformProviders providers={platform} />
+            <SystemAINotice
+                available={systemAvailable}
+                byo={byo}
+                canManage={mayManage}
+                link={false}
+            />
             {byo ? (
                 <p className="text-sm text-muted-foreground">
-                    {t('plans.ai.enterpriseFallback')}
+                    {t('plans.ai.ownFallback')}
                 </p>
             ) : (
                 <UpgradeHint testId="byo-locked">

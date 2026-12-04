@@ -19,7 +19,7 @@ src/
   lib/plans.ts           build-time plan data (API → fallback), see "Plans and prices"
   content/
     blog/{tr,en}/*.md    articles (file name = URL slug)
-    legal/{tr,en}/*.md   legal documents
+    legal/{tr,en,de,fr,it,es}/*.md   legal documents (see "Legal texts")
     pages/{tr,en}/*.md   long-form pages (WhatsApp Business API guide)
     help/{tr,en}/*.md    help center articles (see "Help center")
   assets/help/{tr,en}/   help center screenshots (make help-screenshots)
@@ -50,7 +50,7 @@ server/mail.mjs          notification and confirmation e-mails
 npm ci
 npm run dev           # http://localhost:4321 (forms need the server, see below)
 npm run build         # dist/ + postbuild (fails on broken links/anchors, see Link check)
-npm test              # unit tests (attribution, consent, CSP, help search, provider form)
+npm test              # unit tests (attribution, consent, CSP, help search, provider form, legal texts)
 PORT=4321 RESEND_API_KEY=… FORMS_TO=… npm start
 ```
 
@@ -77,6 +77,25 @@ the landing path, the referring site's host name and times. Ad click IDs (`gclid
 cookies deletes the cookie. Every link to `https://app.messora.tech/signup` carries the last
 touch as `utm_*`, click IDs, `lp`, `ref`, `at` and the first touch as `ft_*`; the app stores
 both on the new workspace (admin panel → Edinim). KVKK reasoning: docs/PHASE-18.md §5.
+
+## Links into the panel
+
+Use `appUrls(lang)` (`src/data/routes.ts`; `panelUrl()` in `server/i18n.mjs` for the server's
+HTML) for every link to the login, the sign-up and the support page. They add `?lang=<code>`,
+so the panel opens in the language the visitor was reading. The attribution script keeps the
+parameter and adds its own.
+
+## Names and numbers in the illustrations
+
+The people, cities, masked phone numbers and amounts in the drawn screens come from
+`src/data/personas.ts`, one set per language. Everything there is invented: keep e-mail
+addresses on `example.com` and phone numbers masked.
+
+## "Works with" strip
+
+`src/data/brands.ts` lists the products Messora connects to, with the source of every logo.
+Add a brand only when the code supports it, never an infrastructure vendor or a customer, and
+follow its brand rules on colour and clear space.
 
 ## Add a blog post
 
@@ -153,14 +172,32 @@ Plans, prices and limits come from the app: `GET https://app.messora.tech/api/v1
 ## Company details (placeholders)
 
 All company fields live in `src/config/company.ts`. A field set to `null`
-renders as a highlighted placeholder (e.g. "[Şirket unvanı]") everywhere: legal
-texts (tokens like `{{unvan}}`), footer, contact and KVKK pages. Fill in:
+renders as a highlighted placeholder (e.g. "[Şirket unvanı]") in the legal
+texts (tokens like `{{unvan}}`) and on the KVKK page; the footer and the contact
+page leave it out. Fill in:
 
 `unvan`, `mersis`, `ticaretSicil`, `vergiDairesi`, `vergiNo`, `adres`, `sehir`,
-`kep`, `telefon`, `temsilci`. `eposta` (merhaba@messora.tech) and `kvkkEposta`
-(kvkk@messora.tech) are set but **need an inbound mailbox** before launch.
+`kep`, `telefon`, `temsilci`. The site publishes no general e-mail address:
+people write through the contact form, and the `{{eposta}}` token renders its
+address. `kvkkEposta` (kvkk@messora.tech) is the address for data protection
+requests; the support inbox records them (docs/SUPPORT.md).
 
 The legal texts must be reviewed by a lawyer before they are relied on.
+
+## Legal texts
+
+`src/content/legal/<lang>/<key>.md`, one file per document and language; the paths are in
+`src/data/routes.ts` (`legalRoutes`). The Turkish text prevails; the English one is its
+translation, and German, French, Italian and Spanish are translated from the English text
+and checked against the Turkish one. Change all six together, with the same `updated` and
+`version`: `src/scripts/legal.test.ts` compares headings, clause numbers, tables, company
+tokens, numbers and links of the languages. Texts about Turkish law (KVKK, distance sales)
+stay about Turkish law in every language.
+
+Hosting is described as "AWS Europe" / "in the European Union", never by region, and
+database internals are not named. `{{eposta}}` appears only where the law or a formal notice
+needs an address (seller details, withdrawal, notices); everything else points to the
+contact or data request form.
 
 ## Environment
 

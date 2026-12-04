@@ -13,7 +13,7 @@ import es from './i18n/es.mjs';
 
 /** Every language, in the order the language menu lists them. */
 export const LANGS = ['tr', 'en', 'de', 'fr', 'it', 'es'];
-/** Languages written by hand; blog, help and legal texts exist only in these. */
+/** Languages written by hand; blog and help articles exist only in these. */
 export const CORE = ['tr', 'en'];
 /** Languages translated from English through the phrase books. */
 export const EXTRA = ['de', 'fr', 'it', 'es'];
@@ -32,6 +32,9 @@ export const LANG_INFO = {
 
 /** Path prefix of a language: '' for Turkish, '/en', '/de' … */
 export const prefix = (lang) => (lang === 'tr' ? '' : `/${lang}`);
+
+/** A page of the panel (/signup, /login …) that opens in the language of the site's page. */
+export const panelUrl = (path, lang) => `https://app.messora.tech${path}?lang=${isLang(lang) ? lang : 'en'}`;
 
 /** The language of a site path (/de/pricing → de, /pricing → tr). */
 export function langOfPath(path) {
