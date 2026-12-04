@@ -25,6 +25,8 @@ const settings: Messages['settings'] = {
     emailHint: 'Modifiez votre adresse e-mail dans le panneau web.',
     role: 'Rôle',
     timezone: 'Fuseau horaire',
+    timezoneInvalid:
+        'Ce fuseau horaire est inconnu. Exemple : Europe/Istanbul.',
     timezoneHint:
         'Pour les heures des notifications et des heures calmes, ex. Europe/Istanbul.',
     timezoneDevice: 'Utiliser celui de l’appareil : {timezone}',

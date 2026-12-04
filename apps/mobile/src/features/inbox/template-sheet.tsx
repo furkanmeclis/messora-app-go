@@ -1,22 +1,26 @@
-import { ChevronLeft, ChevronRight, Images, Search } from 'lucide-react-native';
+import { ChevronRight, Images, Search, Send } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import {
-    ActivityIndicator,
-    FlatList,
-    Platform,
-    Pressable,
-    ScrollView,
-    Text,
-    TextInput,
-    View,
-} from 'react-native';
+import { FlatList, Pressable, ScrollView, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { useTheme } from '@/design/theme';
 import { LibraryPicker } from '@/features/library/picker';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
-import { NativeSheet, StateView, systemType } from '@/ui/kit';
+import {
+    FieldFrame,
+    FilterChip,
+    NativeSheet,
+    Notice,
+    SheetButton,
+    SheetRow,
+    SheetSection,
+    SheetText,
+    StateView,
+    systemType,
+    TextField,
+    useFormErrors,
+} from '@/ui/kit';
 import type { Workspace } from '@/workspace/workspaces';
 
 import { useTemplates } from './api';
@@ -64,134 +68,6 @@ export function filterTemplates(
     );
 }
 
-function PillButton({
-    label,
-    onPress,
-    disabled,
-    loading,
-    tone = 'filled',
-    icon,
-    testID,
-    hint,
-}: {
-    label: string;
-    onPress: () => void;
-    disabled?: boolean;
-    loading?: boolean;
-    tone?: 'filled' | 'tinted';
-    icon?: React.ReactNode;
-    testID?: string;
-    hint?: string;
-}) {
-    const { colors } = useTheme();
-    const off = disabled || loading;
-    return (
-        <Pressable
-            testID={testID}
-            role="button"
-            accessibilityLabel={label}
-            accessibilityHint={hint}
-            accessibilityState={{ disabled: off, busy: loading }}
-            disabled={off}
-            onPress={onPress}
-            style={({ pressed }) => ({
-                minHeight: 50,
-                borderRadius: Platform.OS === 'ios' ? 14 : 25,
-                paddingHorizontal: 18,
-                flexDirection: 'row',
-                gap: 8,
-                alignItems: 'center',
-                justifyContent: 'center',
-                opacity: off ? 0.45 : pressed ? 0.8 : 1,
-                backgroundColor:
-                    tone === 'filled' ? colors.primary : colors.primarySoft,
-            })}
-        >
-            {loading ? (
-                <ActivityIndicator
-                    color={
-                        tone === 'filled' ? colors.onPrimary : colors.primary
-                    }
-                />
-            ) : (
-                icon
-            )}
-            <Text
-                numberOfLines={1}
-                style={[
-                    systemType.headline,
-                    {
-                        color:
-                            tone === 'filled'
-                                ? colors.onPrimary
-                                : colors.onPrimarySoft,
-                    },
-                ]}
-            >
-                {label}
-            </Text>
-        </Pressable>
-    );
-}
-
-/** A labelled text field with Meta's validation message. */
-function Field({
-    label,
-    value,
-    onChange,
-    error,
-    testID,
-    url,
-}: {
-    label: string;
-    value: string;
-    onChange: (v: string) => void;
-    error?: string;
-    testID?: string;
-    url?: boolean;
-}) {
-    const { colors } = useTheme();
-    return (
-        <View style={{ gap: 4 }}>
-            <Text style={[systemType.footnote, { color: colors.textMuted }]}>
-                {label}
-            </Text>
-            <TextInput
-                testID={testID}
-                value={value}
-                onChangeText={onChange}
-                accessibilityLabel={label}
-                accessibilityHint={error}
-                autoCapitalize={url ? 'none' : 'sentences'}
-                autoCorrect={!url}
-                keyboardType={url ? 'url' : 'default'}
-                placeholderTextColor={colors.textMuted}
-                selectionColor={colors.primary}
-                style={[
-                    systemType.body,
-                    {
-                        color: colors.text,
-                        backgroundColor: colors.surfaceSunken,
-                        borderRadius: 10,
-                        paddingHorizontal: 12,
-                        paddingVertical: Platform.OS === 'ios' ? 11 : 8,
-                        borderWidth: error ? 1 : 0,
-                        borderColor: colors.danger,
-                    },
-                ]}
-            />
-            {error ? (
-                <Text
-                    accessibilityLiveRegion="polite"
-                    style={[systemType.caption, { color: colors.danger }]}
-                >
-                    {error}
-                </Text>
-            ) : null}
-        </View>
-    );
-}
-
 /**
  * The template sender, WhatsApp Business style: a native sheet with the
  * approved templates of the conversation's account (search and category),
@@ -223,8 +99,7 @@ export function TemplateSheet({
     const [q, setQ] = useState('');
     const [category, setCategory] = useState<string | null>(null);
     const [values, setValues] = useState<TemplateValues>(emptyValues);
-    const [touched, setTouched] = useState<Record<string, boolean>>({});
-    const [tried, setTried] = useState(false);
+    const form = useFormErrors<string>();
     const [picking, setPicking] = useState(false);
     const chosenId = pickedId ?? initialTemplateId ?? null;
     const template = templates.data?.find((x) => x.id === chosenId) ?? null;
@@ -235,8 +110,7 @@ export function TemplateSheet({
     const list = filterTemplates(templates.data ?? [], q, category);
     const reset = () => {
         setValues(emptyValues());
-        setTouched({});
-        setTried(false);
+        form.clear();
     };
     const close = () => {
         setPickedId(null);
@@ -249,12 +123,7 @@ export function TemplateSheet({
     const unsupportedHeader = Boolean(
         slots?.mediaHeader && !slots.headerMediaKind,
     );
-    const showError = (key: string) =>
-        (tried || touched[key]) && errors[key]
-            ? t(`inbox.picker.errors.${errors[key]}` as MessageKey)
-            : undefined;
     const setField = (group: 'header' | 'body', name: string, text: string) => {
-        setTouched((x) => ({ ...x, [`${group}.${name}`]: true }));
         setValues((v) => ({ ...v, [group]: { ...v[group], [name]: text } }));
     };
     const categoryLabel = (c: string | undefined) =>
@@ -264,8 +133,15 @@ export function TemplateSheet({
 
     const send = () => {
         if (!template) return;
-        setTried(true);
-        if (Object.keys(errors).length || unsupportedHeader) return;
+        const ok = form.check(
+            Object.fromEntries(
+                Object.entries(errors).map(([key, code]) => [
+                    key,
+                    t(`inbox.picker.errors.${code}` as MessageKey),
+                ]),
+            ),
+        );
+        if (!ok || unsupportedHeader) return;
         const v = values;
         onSend({
             name: template.name,
@@ -279,76 +155,32 @@ export function TemplateSheet({
 
     const chooser = (
         <View style={{ flex: 1 }}>
-            <View style={{ paddingHorizontal: 16, gap: 10, paddingBottom: 8 }}>
-                <View
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 8,
-                        paddingHorizontal: 10,
-                        borderRadius: 10,
-                        backgroundColor: colors.surfaceSunken,
-                        minHeight: 38,
-                    }}
-                >
-                    <Search color={colors.textMuted} size={16} />
-                    <TextInput
-                        testID="template-search"
-                        value={q}
-                        onChangeText={setQ}
-                        placeholder={t('inbox.picker.search')}
-                        placeholderTextColor={colors.textMuted}
-                        accessibilityLabel={t('inbox.picker.search')}
-                        autoCapitalize="none"
-                        autoCorrect={false}
-                        returnKeyType="search"
-                        style={[
-                            systemType.body,
-                            { flex: 1, color: colors.text, paddingVertical: 6 },
-                        ]}
-                    />
-                </View>
+            <View style={{ paddingHorizontal: 16, gap: 12, paddingBottom: 12 }}>
+                <TextField
+                    testID="template-search"
+                    label={t('common.search')}
+                    icon={Search}
+                    value={q}
+                    onChangeText={setQ}
+                    placeholder={t('inbox.picker.search')}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    returnKeyType="search"
+                />
                 <ScrollView
                     horizontal
                     showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={{ gap: 8 }}
+                    style={{ marginHorizontal: -16 }}
+                    contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}
                 >
-                    {[null, ...CATEGORIES].map((c) => {
-                        const on = category === c;
-                        return (
-                            <Pressable
-                                key={c ?? 'all'}
-                                role="button"
-                                accessibilityState={{ selected: on }}
-                                onPress={() => setCategory(c)}
-                                style={{
-                                    paddingHorizontal: 12,
-                                    height: 30,
-                                    borderRadius: 15,
-                                    justifyContent: 'center',
-                                    backgroundColor: on
-                                        ? colors.primarySoft
-                                        : colors.surfaceSunken,
-                                }}
-                            >
-                                <Text
-                                    style={[
-                                        systemType.footnote,
-                                        {
-                                            color: on
-                                                ? colors.onPrimarySoft
-                                                : colors.textMuted,
-                                            fontWeight: on ? '600' : '500',
-                                        },
-                                    ]}
-                                >
-                                    {c
-                                        ? categoryLabel(c)
-                                        : t('inbox.picker.all')}
-                                </Text>
-                            </Pressable>
-                        );
-                    })}
+                    {[null, ...CATEGORIES].map((c) => (
+                        <FilterChip
+                            key={c ?? 'all'}
+                            label={c ? categoryLabel(c) : t('inbox.picker.all')}
+                            selected={category === c}
+                            onPress={() => setCategory(c)}
+                        />
+                    ))}
                 </ScrollView>
             </View>
             {templates.isPending ? (
@@ -380,7 +212,7 @@ export function TemplateSheet({
                                     paddingVertical: 10,
                                     backgroundColor: pressed
                                         ? colors.surfaceSunken
-                                        : 'transparent',
+                                        : colors.sheetCard,
                                     borderBottomWidth: 0.5,
                                     borderBottomColor: colors.border,
                                 })}
@@ -428,49 +260,10 @@ export function TemplateSheet({
 
     const composer =
         template && slots ? (
-            <ScrollView
-                keyboardShouldPersistTaps="handled"
-                automaticallyAdjustKeyboardInsets
-                contentContainerStyle={{ paddingBottom: 32, gap: 14 }}
-            >
-                <Pressable
-                    role="button"
-                    accessibilityLabel={t('inbox.picker.change')}
-                    onPress={() => setPickedId(null)}
-                    style={{
-                        flexDirection: 'row',
-                        alignItems: 'center',
-                        gap: 4,
-                        paddingHorizontal: 12,
-                    }}
-                >
-                    <ChevronLeft color={colors.primary} size={20} />
-                    <Text
-                        style={[systemType.subhead, { color: colors.primary }]}
-                    >
-                        {t('inbox.picker.change')}
-                    </Text>
-                </Pressable>
-                <View style={{ paddingHorizontal: 16, gap: 4 }}>
-                    <Text
-                        style={[systemType.title, { color: colors.text }]}
-                        numberOfLines={2}
-                    >
-                        {template.name}
-                    </Text>
-                    <Text
-                        style={[
-                            systemType.footnote,
-                            { color: colors.textMuted },
-                        ]}
-                    >
-                        {categoryLabel(template.category)} · {template.language}
-                    </Text>
-                </View>
+            <>
                 <View
                     accessibilityLabel={t('inbox.picker.previewTitle')}
                     style={{
-                        marginHorizontal: 16,
                         borderRadius: 14,
                         overflow: 'hidden',
                         padding: 14,
@@ -512,124 +305,84 @@ export function TemplateSheet({
                         />
                     </View>
                 </View>
-                <Text
-                    style={[
-                        systemType.footnote,
-                        { color: colors.textMuted, paddingHorizontal: 16 },
-                    ]}
-                >
+                <SheetText kind="note">
                     {t('inbox.picker.categoryNote', {
                         category: categoryLabel(template.category),
                     })}
-                </Text>
-                <View style={{ paddingHorizontal: 16, gap: 12 }}>
-                    {unsupportedHeader ? (
-                        <Text
-                            style={[
-                                systemType.subhead,
-                                { color: colors.warning },
-                            ]}
-                        >
-                            {t('inbox.template.mediaHeader')}
-                        </Text>
-                    ) : null}
-                    {slots.headerMediaKind ? (
-                        <View style={{ gap: 4 }}>
-                            <Text
-                                style={[
-                                    systemType.footnote,
-                                    { color: colors.textMuted },
-                                ]}
-                            >
-                                {t('inbox.template.headerFile')}
-                            </Text>
-                            <PillButton
+                </SheetText>
+                {unsupportedHeader ? (
+                    <Notice
+                        tone="warning"
+                        title={t('inbox.template.mediaHeader')}
+                    />
+                ) : null}
+                {slots.headerMediaKind ? (
+                    <FieldFrame
+                        label={t('inbox.template.headerFile')}
+                        hint={t('inbox.template.pickHeaderHint')}
+                        errorTestID="template-header-media-error"
+                        {...form.field('header.media')}
+                    >
+                        <SheetSection>
+                            <SheetRow
                                 testID="template-header-media"
-                                tone="tinted"
-                                icon={
-                                    <Images color={colors.primary} size={18} />
-                                }
-                                label={
+                                icon={Images}
+                                title={
                                     values.headerMedia?.name ??
                                     t('inbox.template.pickHeaderFile')
                                 }
-                                hint={t('inbox.template.pickHeaderHint')}
+                                chevron
                                 onPress={() => setPicking(true)}
                             />
-                            {tried && errors['header.media'] ? (
-                                <Text
-                                    style={[
-                                        systemType.caption,
-                                        { color: colors.danger },
-                                    ]}
-                                >
-                                    {t('inbox.picker.errors.required')}
-                                </Text>
-                            ) : null}
-                        </View>
-                    ) : null}
-                    {slots.header.length ||
-                    slots.body.length ||
-                    slots.urlButtons.length ? (
-                        <Text
-                            style={[
-                                systemType.headline,
-                                { color: colors.text },
-                            ]}
-                        >
-                            {t('inbox.picker.fill')}
-                        </Text>
-                    ) : null}
-                    {slots.header.map((k) => (
-                        <Field
-                            key={`h${k}`}
-                            testID={`template-header-${k}`}
-                            label={t('inbox.template.header', { name: k })}
-                            value={values.header[k] ?? ''}
-                            onChange={(x) => setField('header', k, x)}
-                            error={showError(`header.${k}`)}
-                        />
-                    ))}
-                    {slots.body.map((k) => (
-                        <Field
-                            key={`b${k}`}
-                            testID={`template-var-${k}`}
-                            label={t('inbox.template.variable', { name: k })}
-                            value={values.body[k] ?? ''}
-                            onChange={(x) => setField('body', k, x)}
-                            error={showError(`body.${k}`)}
-                        />
-                    ))}
-                    {slots.urlButtons.map((i) => (
-                        <Field
-                            key={`u${i}`}
-                            testID={`template-button-${i}`}
-                            url
-                            label={t('inbox.template.button', { index: i + 1 })}
-                            value={values.buttons[i] ?? ''}
-                            onChange={(x) => {
-                                setTouched((v) => ({
-                                    ...v,
-                                    [`button.${i}`]: true,
-                                }));
-                                setValues((v) => ({
-                                    ...v,
-                                    buttons: { ...v.buttons, [i]: x },
-                                }));
-                            }}
-                            error={showError(`button.${i}`)}
-                        />
-                    ))}
-                    <PillButton
-                        testID="template-send"
-                        label={t('inbox.template.send')}
-                        disabled={
-                            unsupportedHeader || Object.keys(errors).length > 0
-                        }
-                        onPress={send}
+                        </SheetSection>
+                    </FieldFrame>
+                ) : null}
+                {slots.header.length ||
+                slots.body.length ||
+                slots.urlButtons.length ? (
+                    <SheetText kind="heading">
+                        {t('inbox.picker.fill')}
+                    </SheetText>
+                ) : null}
+                {slots.header.map((k) => (
+                    <TextField
+                        key={`h${k}`}
+                        testID={`template-header-${k}`}
+                        label={t('inbox.template.header', { name: k })}
+                        value={values.header[k] ?? ''}
+                        onChangeText={(x) => setField('header', k, x)}
+                        {...form.field(`header.${k}`)}
                     />
-                </View>
-            </ScrollView>
+                ))}
+                {slots.body.map((k) => (
+                    <TextField
+                        key={`b${k}`}
+                        testID={`template-var-${k}`}
+                        label={t('inbox.template.variable', { name: k })}
+                        value={values.body[k] ?? ''}
+                        onChangeText={(x) => setField('body', k, x)}
+                        {...form.field(`body.${k}`)}
+                    />
+                ))}
+                {slots.urlButtons.map((i) => (
+                    <TextField
+                        key={`u${i}`}
+                        testID={`template-button-${i}`}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        keyboardType="url"
+                        label={t('inbox.template.button', { index: i + 1 })}
+                        value={values.buttons[i] ?? ''}
+                        onChangeText={(x) =>
+                            setValues((v) => ({
+                                ...v,
+                                buttons: { ...v.buttons, [i]: x },
+                            }))
+                        }
+                        {...form.field(`button.${i}`)}
+                    />
+                ))}
+            </>
         ) : null;
 
     return (
@@ -637,8 +390,27 @@ export function TemplateSheet({
             visible={visible}
             onClose={close}
             size="full"
-            title={t('inbox.picker.title')}
+            onBack={template ? () => setPickedId('') : undefined}
+            title={template ? template.name : t('inbox.picker.title')}
+            subtitle={
+                template
+                    ? `${categoryLabel(template.category)} · ${template.language}`
+                    : undefined
+            }
             testID="template-sheet"
+            scroll={Boolean(template)}
+            padded={Boolean(template)}
+            footer={
+                template ? (
+                    <SheetButton
+                        testID="template-send"
+                        icon={Send}
+                        label={t('inbox.template.send')}
+                        disabled={unsupportedHeader}
+                        onPress={send}
+                    />
+                ) : undefined
+            }
         >
             {template ? composer : chooser}
             {slots?.headerMediaKind ? (
@@ -650,6 +422,7 @@ export function TemplateSheet({
                     onPick={(asset) => {
                         const type = slots.headerMediaKind!;
                         if (asset.kind !== type) return;
+                        form.clear('header.media');
                         setValues((v) => ({
                             ...v,
                             headerMedia: {

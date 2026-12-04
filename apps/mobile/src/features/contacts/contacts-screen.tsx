@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { Ellipsis, UserPlus } from 'lucide-react-native';
 import { useEffect, useMemo, useReducer, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, View } from 'react-native';
+import { ActivityIndicator, Alert, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { ApiError, isNetworkError } from '@/api/errors';
@@ -16,6 +16,7 @@ import {
     HeaderButton,
     HeaderTextButton,
     searchBarOptions,
+    tabTitleOptions,
     useToast,
     type MenuItem,
 } from '@/ui/kit';
@@ -321,7 +322,8 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
                   count > 0
                       ? t('contacts.selectedCount', { count })
                       : t('contacts.selectTitle'),
-              headerLargeTitle: false,
+              headerTitle: undefined,
+              unstable_headerLeftItems: undefined,
               headerLeft: () => (
                   <HeaderTextButton
                       testID="contacts-select-all"
@@ -373,8 +375,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
               ),
           }
         : {
-              title: t('contacts.title'),
-              headerLargeTitle: Platform.OS === 'ios',
+              ...tabTitleOptions(t('contacts.title')),
               headerLeft: undefined,
               headerRight: () => (
                   <View

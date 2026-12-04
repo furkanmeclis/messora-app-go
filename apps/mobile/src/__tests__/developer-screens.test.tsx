@@ -55,10 +55,12 @@ jest.mock('@expo/ui', () => {
         BottomSheet: ({
             isPresented,
             children,
+            testID,
         }: {
             isPresented: boolean;
             children: ReactNode;
-        }) => (isPresented ? <View>{children}</View> : null),
+            testID?: string;
+        }) => (isPresented ? <View testID={testID}>{children}</View> : null),
     };
 });
 jest.mock('expo-clipboard', () => ({ setStringAsync: jest.fn() }));
@@ -293,7 +295,7 @@ test('creating a key shows its secret once', async () => {
     await fireEvent.changeText(screen.getByTestId('api-key-name'), 'Shop');
     await fireEvent.press(screen.getByTestId('api-key-submit'));
     // No scope chosen yet.
-    expect(screen.getByTestId('api-key-error')).toBeTruthy();
+    expect(screen.getByTestId('api-key-scopes-error')).toBeTruthy();
     await fireEvent.press(screen.getByTestId('scope-contacts.read'));
     await fireEvent.press(screen.getByTestId('api-key-submit'));
     expect(await screen.findByTestId('secret-sheet')).toBeTruthy();

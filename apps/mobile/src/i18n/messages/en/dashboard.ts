@@ -45,7 +45,6 @@ const dashboard = {
     },
     campaigns: {
         title: 'Campaigns',
-        empty: 'No campaign is sending, paused or scheduled.',
         all: 'All campaigns',
         progress: '{percent}% · {done} of {total}',
         rate: '{rate}/s',
@@ -77,11 +76,8 @@ const dashboard = {
     },
     conversations: {
         awaitingHuman: 'Waiting for a person',
-        awaitingEmpty: 'No escalation is waiting.',
         unassigned: 'Unassigned, waiting',
-        unassignedEmpty: 'Every waiting customer has someone.',
         waitingReply: 'Waiting for a reply',
-        waitingEmpty: 'No customer is waiting for a reply.',
         waiting: 'waiting {time}',
         nobody: 'Nobody',
         all: 'Open the inbox',
@@ -94,9 +90,7 @@ const dashboard = {
     },
     automations: {
         running: 'Automations running',
-        runningEmpty: 'No automation is running.',
         failed: 'Failed automations, last 24 hours',
-        failedEmpty: 'No automation failed in the last 24 hours.',
         steps: '{count} step done|{count} steps done',
         codes: {
             ai_disabled: 'AI is off',

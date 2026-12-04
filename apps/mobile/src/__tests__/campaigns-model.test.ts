@@ -11,10 +11,10 @@ import {
     preflightBody,
     progressOf,
     startBody,
-    wizardProblem,
+    wizardProblems,
     type WizardState,
 } from '@/features/campaigns/model';
-import { parseLocal, presets } from '@/features/campaigns/schedule';
+import { presets } from '@/features/campaigns/schedule';
 
 const template = (
     components: Record<string, unknown>[],
@@ -121,7 +121,7 @@ test('ETA reads like a person would say it', () => {
 
 test('the wizard builds the create, start and preflight bodies', () => {
     const s = base();
-    expect(wizardProblem(s)).toBeNull();
+    expect(wizardProblems(s)).toEqual([]);
     expect(createBody(s)).toEqual({
         name: 'Winter sale',
         phone_number_id: 'pn1',
@@ -161,40 +161,43 @@ test('a media header needs a library file and is sent by asset id', () => {
     ]);
     expect(headerMediaKind(tpl)).toBe('document');
     const s = base({ template: tpl, values: emptyValues() });
-    expect(wizardProblem(s)).toBe('header');
+    expect(wizardProblems(s)).toEqual([
+        { step: 'template', reason: 'header', field: 'header' },
+    ]);
     const done = {
         ...s,
         headerAsset: { id: 'a1', kind: 'document' as const, name: 'cat.pdf' },
     };
-    expect(wizardProblem(done)).toBeNull();
+    expect(wizardProblems(done)).toEqual([]);
     expect(createBody(done).template_params).toEqual({
         header_media: { type: 'document', asset_id: 'a1', filename: 'cat.pdf' },
     });
 });
 
-test('the first missing piece is reported', () => {
-    expect(wizardProblem(base({ name: ' ' }))).toBe('name');
-    expect(wizardProblem(base({ phoneNumberId: undefined }))).toBe('number');
-    expect(wizardProblem(base({ audienceId: undefined }))).toBe('audience');
-    expect(wizardProblem(base({ template: undefined }))).toBe('template');
-    expect(wizardProblem(base({ values: emptyValues() }))).toBe('values');
-    expect(
-        wizardProblem(base({ scheduledAt: new Date(Date.now() - 3600_000) })),
-    ).toBe('schedule');
+test('every missing piece is reported in the order of the steps', () => {
+    const fields = (patch: Partial<WizardState>) =>
+        wizardProblems(base(patch)).map((p) => `${p.step}:${p.field}`);
+    expect(fields({ name: ' ' })).toEqual(['basics:name']);
+    expect(fields({ phoneNumberId: undefined })).toEqual(['basics:number']);
+    expect(fields({ audienceId: undefined })).toEqual(['audience:audience']);
+    expect(fields({ name: '', template: undefined })).toEqual([
+        'basics:name',
+        'template:template',
+    ]);
+    expect(fields({ values: emptyValues() })).toContain('template:body.1');
+    expect(fields({ scheduledAt: new Date(Date.now() - 3600_000) })).toEqual([
+        'schedule:schedule',
+    ]);
 });
 
-test('local dates and times parse strictly', () => {
-    const d = parseLocal('2030-02-03', '9:05');
-    expect(d?.getFullYear()).toBe(2030);
-    expect(d?.getMonth()).toBe(1);
-    expect(d?.getHours()).toBe(9);
-    expect(d?.getMinutes()).toBe(5);
-    expect(parseLocal('2030-02-30', '10:00')).toBeNull();
-    expect(parseLocal('2030-2-3', '10:00')).toBeNull();
-    expect(parseLocal('2030-02-03', '24:00')).toBeNull();
-    const [hour, morning] = presets(new Date(2030, 0, 1, 10, 7));
-    expect(hour!.at.getHours()).toBe(11);
-    expect(hour!.at.getMinutes()).toBe(15);
-    expect(morning!.at.getDate()).toBe(2);
-    expect(morning!.at.getHours()).toBe(9);
+test("the quick choices follow the person's time zone", () => {
+    // 10:07 in Istanbul, 02:07 in New York.
+    const now = new Date('2030-01-01T07:07:00Z');
+    const at = (zone: string) =>
+        presets(zone, now).map((p) => p.at.toISOString());
+    expect(at('Europe/Istanbul')).toEqual([
+        '2030-01-01T08:15:00.000Z',
+        '2030-01-02T06:00:00.000Z',
+    ]);
+    expect(at('America/New_York')[1]).toBe('2030-01-02T14:00:00.000Z');
 });

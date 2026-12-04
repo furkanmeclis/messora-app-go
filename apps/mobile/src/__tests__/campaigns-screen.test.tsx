@@ -448,26 +448,27 @@ test('the header menu on phones runs the same controls', async () => {
     );
 });
 
-test('the wizard steps back and shows what is missing', async () => {
+test('a step opens the next one only when it is complete', async () => {
     mockWidth = 390;
     await render(wrap(<CampaignWizard onDone={jest.fn()} />));
     expect(await screen.findByTestId('wizard-number-pn1')).toBeTruthy();
-    expect(screen.queryByTestId('wizard-back')).toBeNull();
+    expect(screen.queryByTestId('wizard-name-error')).toBeNull();
     await fireEvent.press(screen.getByTestId('wizard-next'));
-    expect(await screen.findByTestId('wizard-back')).toBeTruthy();
-    await fireEvent.press(screen.getByTestId('wizard-next'));
-    await fireEvent.press(screen.getByTestId('wizard-next'));
-    expect(await screen.findByTestId('wizard-problem')).toBeTruthy();
-    // Sending without a name goes back to the first step and says why.
-    await fireEvent.press(screen.getByTestId('wizard-submit'));
+    // Still on the first step, with the reason at the field.
     expect(await screen.findByTestId('wizard-name-error')).toBeTruthy();
     expect(screen.queryByTestId('wizard-back')).toBeNull();
-    expect(
-        calls.some(
-            (c) =>
-                c.method === 'POST' && c.url.pathname === '/api/v1/campaigns',
-        ),
-    ).toBe(false);
+    // Typing takes the message away and Next works.
+    await fireEvent(screen.getByTestId('wizard-name'), 'textChange', {
+        nativeEvent: { value: 'Winter sale' },
+    });
+    expect(screen.queryByTestId('wizard-name-error')).toBeNull();
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(await screen.findByTestId('wizard-back')).toBeTruthy();
+    // Nothing chosen: the section says so.
+    await fireEvent.press(screen.getByTestId('wizard-next'));
+    expect(await screen.findByTestId('wizard-audience-error')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('wizard-back'));
+    expect(await screen.findByTestId('wizard-name')).toBeTruthy();
 });
 
 test('viewers see no controls', async () => {
@@ -524,8 +525,9 @@ test('analytics shows the first sent campaign', async () => {
     expect(await screen.findByTestId('analytics-kpi-delivered')).toBeTruthy();
     expect(screen.getByTestId('analytics-funnel')).toBeTruthy();
     expect(screen.getByTestId('analytics-reach')).toBeTruthy();
-    expect(await screen.findByTestId('analytics-no-forecast')).toBeTruthy();
     expect(
         calls.some((c) => c.url.pathname === '/api/v1/campaigns/c1/analytics'),
     ).toBe(true);
+    // Nothing to compare with yet: no section for it.
+    expect(screen.queryByText('Forecast vs actual')).toBeNull();
 });

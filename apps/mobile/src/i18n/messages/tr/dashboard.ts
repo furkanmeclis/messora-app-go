@@ -47,7 +47,6 @@ const dashboard: Messages['dashboard'] = {
     },
     campaigns: {
         title: 'Kampanyalar',
-        empty: 'Gönderen, duraklatılmış ya da zamanlanmış kampanya yok.',
         all: 'Tüm kampanyalar',
         progress: '%{percent} · {total} kişiden {done}',
         rate: '{rate}/sn',
@@ -79,11 +78,8 @@ const dashboard: Messages['dashboard'] = {
     },
     conversations: {
         awaitingHuman: 'Temsilci bekleyen',
-        awaitingEmpty: 'Bekleyen devir yok.',
         unassigned: 'Atanmamış, bekleyen',
-        unassignedEmpty: 'Bekleyen her müşterinin bir sorumlusu var.',
         waitingReply: 'Cevap bekleyen',
-        waitingEmpty: 'Cevap bekleyen müşteri yok.',
         waiting: '{time} bekliyor',
         nobody: 'Kimse',
         all: 'Gelen kutusunu aç',
@@ -96,9 +92,7 @@ const dashboard: Messages['dashboard'] = {
     },
     automations: {
         running: 'Çalışan otomasyonlar',
-        runningEmpty: 'Çalışan otomasyon yok.',
         failed: 'Başarısız otomasyonlar, son 24 saat',
-        failedEmpty: 'Son 24 saatte başarısız otomasyon yok.',
         steps: '{count} adım tamamlandı|{count} adım tamamlandı',
         codes: {
             ai_disabled: 'AI kapalı',

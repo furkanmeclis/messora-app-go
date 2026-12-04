@@ -1,14 +1,7 @@
 import { RNHostView } from '@expo/ui';
 import { randomUUID } from 'expo-crypto';
 import { Stack } from 'expo-router';
-import {
-    Braces,
-    Images,
-    Plus,
-    Save,
-    TriangleAlert,
-    X,
-} from 'lucide-react-native';
+import { Braces, Images, Plus, Save, X } from 'lucide-react-native';
 import { useMemo, useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
@@ -16,7 +9,6 @@ import { errorMessage } from '@/api/error-message';
 import { useApi, useMe } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
-import { Notice } from '@/features/campaigns/pills';
 import { planReadOnly } from '@/features/gates/gates';
 import { libraryAssetUrl, useAuthHeaders } from '@/features/inbox/media';
 import { definitionView } from '@/features/inbox/template-view';
@@ -26,7 +18,9 @@ import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
     Form,
+    FormError,
     FormItem,
+    FormNotice,
     FormPicker,
     FormSection,
     FormTextField,
@@ -35,6 +29,7 @@ import {
     HeaderTextButton,
     ScrollBody,
     StateView,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
@@ -160,7 +155,7 @@ function BuilderForm({
     const sample = useSampleFromLibrary();
     const [draftId, setDraftId] = useState(initialDraftId);
     const [d, setD] = useState<Draft>(initial);
-    const [showErrors, setShowErrors] = useState(false);
+    const form = useFormErrors<string>();
     const [picking, setPicking] = useState(false);
     const [idem, setIdem] = useState(() => randomUUID());
     // The body field keeps its own text; "Add variable" remounts it.
@@ -169,7 +164,6 @@ function BuilderForm({
     const [rawName, setRawName] = useState(initial.name);
     const readOnly = planReadOnly(me.data);
 
-    const errors = useMemo(() => validateDraft(t, d), [d, t]);
     const preview = useMemo(() => previewTemplate(d), [d]);
 
     const set = (patch: Partial<Draft>) => {
@@ -177,7 +171,6 @@ function BuilderForm({
         // A changed request is a new submission.
         setIdem(randomUUID());
     };
-    const err = (k: string) => (showErrors ? errors[k] : undefined);
     const named = d.format === 'NAMED';
     const headerVars = d.headerKind === 'TEXT' ? variablesOf(d.header) : [];
     const bodyVars = variablesOf(d.body);
@@ -213,11 +206,7 @@ function BuilderForm({
     );
 
     const submit = () => {
-        setShowErrors(true);
-        if (Object.keys(errors).length > 0) {
-            toast.show(t('templates.builder.problems'), 'error');
-            return;
-        }
+        if (!form.check(validateDraft(t, d))) return;
         create.mutate(
             { body: createRequest(d), idempotencyKey: idem },
             {
@@ -227,7 +216,6 @@ function BuilderForm({
                     if (draftId) deleteDraft.mutate(draftId);
                     onDone(tpl.id);
                 },
-                onError: (e) => toast.show(errorMessage(t, e), 'error'),
             },
         );
     };
@@ -261,54 +249,70 @@ function BuilderForm({
         />
     );
     const host = (node: ReactNode) => (
-        <RNHostView matchContents>
+        <RNHostView matchContents={{ vertical: true }}>
             <View style={{ gap: 8, paddingVertical: 4 }}>{node}</View>
         </RNHostView>
     );
-    const problems = showErrors ? [...new Set(Object.values(errors))] : [];
-    const notices =
-        readOnly || unsupported || accounts.length === 0 || problems.length
-            ? host(
-                  <>
-                      {problems.length ? (
-                          <Notice
-                              testID="builder-problems"
-                              tone="danger"
-                              icon={TriangleAlert}
-                              title={t('templates.builder.problems')}
-                              body={problems.join('\n')}
-                          />
-                      ) : null}
-                      {readOnly ? (
-                          <Notice
-                              tone="warning"
-                              title={t('templates.builder.readOnly')}
-                          />
-                      ) : null}
-                      {unsupported ? (
-                          <Notice
-                              tone="warning"
-                              title={t('templates.drafts.unsupported')}
-                          />
-                      ) : null}
-                      {accounts.length === 0 ? (
-                          <Notice
-                              tone="warning"
-                              title={t('templates.builder.noAccounts')}
-                          />
-                      ) : null}
-                  </>,
-              )
-            : null;
+    // Fields that are gone by now (a removed button) have no problem left.
+    const open = form.count ? validateDraft(t, d) : {};
+    const problems = [
+        ...new Set(
+            Object.entries(form.errors)
+                .filter(([k]) => open[k])
+                .map(([, text]) => text),
+        ),
+    ];
+    const notices = (
+        <>
+            {problems.length ? (
+                <FormNotice
+                    testID="builder-problems"
+                    tone="danger"
+                    title={t('templates.builder.problems')}
+                    body={problems.join('\n')}
+                />
+            ) : create.isError ? (
+                <FormNotice
+                    testID="builder-failed"
+                    tone="danger"
+                    title={errorMessage(t, create.error)}
+                />
+            ) : null}
+            {readOnly ? (
+                <FormNotice
+                    tone="warning"
+                    title={t('templates.builder.readOnly')}
+                />
+            ) : null}
+            {unsupported ? (
+                <FormNotice
+                    tone="warning"
+                    title={t('templates.drafts.unsupported')}
+                />
+            ) : null}
+            {accounts.length === 0 ? (
+                <FormNotice
+                    tone="warning"
+                    title={t('templates.builder.noAccounts')}
+                />
+            ) : null}
+        </>
+    );
     const normalized = normalizeName(rawName);
 
-    const form = (
+    const body = (
         <Form>
-            <FormSection footer={t('templates.builder.scope')}>
-                {notices}
-            </FormSection>
+            {notices}
 
-            <FormSection title={t('templates.builder.basics')}>
+            <FormSection
+                title={t('templates.builder.basics')}
+                footer={t('templates.builder.scope')}
+            >
+                {form.errors.account_id ? (
+                    <FormError testID="builder-account-error">
+                        {form.errors.account_id}
+                    </FormError>
+                ) : null}
                 {accounts.length > 1 ? (
                     <FormPicker<string>
                         testID="builder-account"
@@ -328,7 +332,8 @@ function BuilderForm({
                                 label: a.name,
                             })),
                         ]}
-                        onChange={(id) =>
+                        onChange={(id) => {
+                            form.clear('account_id');
                             set({
                                 account_id: id,
                                 // Example handles are per account.
@@ -338,8 +343,8 @@ function BuilderForm({
                                     id === d.account_id
                                         ? d.headerAsset
                                         : undefined,
-                            })
-                        }
+                            });
+                        }}
                     />
                 ) : null}
                 <FormTextField
@@ -348,7 +353,7 @@ function BuilderForm({
                     value={d.name}
                     autoCapitalize="none"
                     autoCorrect={false}
-                    error={err('name') ?? err('account_id')}
+                    {...form.field('name')}
                     hint={
                         normalized && normalized !== rawName
                             ? t('templates.builder.savedAs', {
@@ -365,7 +370,7 @@ function BuilderForm({
                     testID="builder-language"
                     label={t('templates.builder.language')}
                     hint={t('templates.builder.languageHint')}
-                    error={err('language')}
+                    {...form.field('language')}
                     value={d.language}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -423,24 +428,30 @@ function BuilderForm({
                             `templates.builder.headerKinds.${k}` as MessageKey,
                         ),
                     }))}
-                    onChange={(k) =>
+                    onChange={(k) => {
+                        form.clear('header');
                         set({
                             headerKind: k,
                             ...(k !== d.headerKind
                                 ? { headerHandle: '', headerAsset: undefined }
                                 : {}),
-                        })
-                    }
+                        });
+                    }}
                 />
                 {d.headerKind === 'TEXT' ? (
                     <FormTextField
                         testID="builder-header-text"
                         label={t('templates.builder.headerText')}
-                        error={err('header')}
+                        {...form.field('header')}
                         value={d.header}
                         maxLength={60}
                         onChangeText={(v) => set({ header: v })}
                     />
+                ) : null}
+                {mediaKind && form.errors.header ? (
+                    <FormError testID="builder-header-error">
+                        {form.errors.header}
+                    </FormError>
                 ) : null}
                 {mediaKind ? (
                     <FormItem
@@ -452,7 +463,7 @@ function BuilderForm({
                                   ? t('templates.builder.changeFile')
                                   : t('templates.builder.pickFile')
                         }
-                        subtitle={err('header') ?? d.headerAsset?.name}
+                        subtitle={d.headerAsset?.name}
                         leading={icon(Images)}
                         chevron
                         onPress={
@@ -483,7 +494,7 @@ function BuilderForm({
                     key={`body-${bodyKey}`}
                     testID="builder-body"
                     label={t('templates.builder.body')}
-                    error={err('body')}
+                    {...form.field('body')}
                     value={d.body}
                     multiline
                     lines={5}
@@ -517,7 +528,7 @@ function BuilderForm({
                                 'templates.builder.example',
                                 { name: `{{${v}}}` },
                             )}`}
-                            error={err(`example-h:${v}`)}
+                            {...form.field(`example-h:${v}`)}
                             value={d.examples[`h:${v}`] ?? ''}
                             onChangeText={(x) => setExample(`h:${v}`, x)}
                         />
@@ -529,7 +540,7 @@ function BuilderForm({
                             label={t('templates.builder.example', {
                                 name: `{{${v}}}`,
                             })}
-                            error={err(`example-b:${v}`)}
+                            {...form.field(`example-b:${v}`)}
                             value={d.examples[`b:${v}`] ?? ''}
                             onChangeText={(x) => setExample(`b:${v}`, x)}
                         />
@@ -550,7 +561,7 @@ function BuilderForm({
                 <FormTextField
                     testID="builder-footer"
                     label={t('templates.builder.footer')}
-                    error={err('footer')}
+                    {...form.field('footer')}
                     value={d.footer}
                     maxLength={60}
                     onChangeText={(v) => set({ footer: v })}
@@ -568,7 +579,7 @@ function BuilderForm({
                         <FormTextField
                             testID={`builder-button-text-${i}`}
                             label={t('templates.builder.buttonText')}
-                            error={err(`button-${i}-text`)}
+                            {...form.field(`button-${i}-text`)}
                             value={b.text}
                             maxLength={25}
                             onChangeText={(v) => setButton(i, { text: v })}
@@ -579,7 +590,7 @@ function BuilderForm({
                             testID={`builder-button-url-${i}`}
                             label={t('templates.builder.url')}
                             hint={t('templates.builder.urlHint')}
-                            error={err(`button-${i}-value`)}
+                            {...form.field(`button-${i}-value`)}
                             value={b.value}
                             autoCapitalize="none"
                             autoCorrect={false}
@@ -591,7 +602,7 @@ function BuilderForm({
                         <FormTextField
                             testID={`builder-button-example-${i}`}
                             label={t('templates.builder.urlExample')}
-                            error={err(`button-${i}-example`)}
+                            {...form.field(`button-${i}-example`)}
                             value={b.example}
                             autoCapitalize="none"
                             keyboardType="url"
@@ -602,7 +613,7 @@ function BuilderForm({
                         <FormTextField
                             testID={`builder-button-phone-${i}`}
                             label={t('templates.builder.phone')}
-                            error={err(`button-${i}-value`)}
+                            {...form.field(`button-${i}-value`)}
                             value={b.value}
                             keyboardType="phone-pad"
                             onChangeText={(v) => setButton(i, { value: v })}
@@ -612,7 +623,7 @@ function BuilderForm({
                         <FormTextField
                             testID={`builder-button-code-${i}`}
                             label={t('templates.builder.code')}
-                            error={err(`button-${i}-value`)}
+                            {...form.field(`button-${i}-value`)}
                             value={b.value}
                             maxLength={20}
                             autoCapitalize="characters"
@@ -626,11 +637,13 @@ function BuilderForm({
                         })}
                         leading={icon(X, colors.danger)}
                         tone="destructive"
-                        onPress={() =>
+                        onPress={() => {
+                            // The numbers of the buttons after it change.
+                            form.clear();
                             set({
                                 buttons: d.buttons.filter((_, j) => j !== i),
-                            })
-                        }
+                            });
+                        }}
                     />
                 </FormSection>
             ))}
@@ -641,8 +654,12 @@ function BuilderForm({
                         ? undefined
                         : t('templates.builder.buttons')
                 }
-                footer={err('buttons')}
             >
+                {form.errors.buttons ? (
+                    <FormError testID="builder-buttons-error">
+                        {form.errors.buttons}
+                    </FormError>
+                ) : null}
                 {BUTTON_TYPES.filter((type) => canAddButton(d, type)).map(
                     (type) => (
                         <FormItem
@@ -704,7 +721,7 @@ function BuilderForm({
             />
             {split ? (
                 <View style={{ flex: 1, flexDirection: 'row' }}>
-                    <View style={{ flex: 3 }}>{form}</View>
+                    <View style={{ flex: 3 }}>{body}</View>
                     <View style={{ flex: 2 }}>
                         <ScrollBody>
                             <GroupBox
@@ -717,7 +734,7 @@ function BuilderForm({
                     </View>
                 </View>
             ) : (
-                form
+                body
             )}
             {mediaKind ? (
                 <LibraryPicker
@@ -729,14 +746,16 @@ function BuilderForm({
                         sample.mutate(
                             { accountId: d.account_id, assetId: asset.id },
                             {
-                                onSuccess: (s) =>
+                                onSuccess: (s) => {
+                                    form.clear('header');
                                     set({
                                         headerHandle: s.handle,
                                         headerAsset: {
                                             id: asset.id,
                                             name: asset.name,
                                         },
-                                    }),
+                                    });
+                                },
                                 onError: (e) =>
                                     toast.show(errorMessage(t, e), 'error'),
                             },

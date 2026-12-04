@@ -290,8 +290,11 @@ test('the profile validates inline and saves from the header', async () => {
     // Nothing changed yet: Save is off.
     expect(screen.getByTestId('profile-save')).toBeDisabled();
     await fireEvent(name, 'textChange', { nativeEvent: { value: ' ' } });
-    expect(screen.getByTestId('profile-name-error')).toBeTruthy();
-    expect(screen.getByTestId('profile-save')).toBeDisabled();
+    expect(screen.queryByTestId('profile-name-error')).toBeNull();
+    // Saving an empty name says so at the field and sends nothing.
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    expect(await screen.findByTestId('profile-name-error')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
     await fireEvent(name, 'textChange', {
         nativeEvent: { value: 'Ayşe Y.' },
     });

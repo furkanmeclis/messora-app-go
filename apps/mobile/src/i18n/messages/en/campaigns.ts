@@ -95,7 +95,6 @@ const campaigns = {
     readOnly:
         'The workspace is read-only for now: campaigns cannot be started or resumed.',
     failedTitle: 'Not reached',
-    failedEmpty: 'Every recipient was reached so far.',
     failedReason: {
         temporary: 'Temporary errors',
         rejected_by_meta: 'Rejected by Meta',
@@ -146,16 +145,10 @@ const campaigns = {
         mediaHeaderHint:
             'This template shows a file at the top: choose it from the library.',
         pickMedia: 'Choose from the library',
-        changeMedia: 'Change',
         preview: 'Preview',
         when: 'When',
-        now: 'Now',
-        later: 'Later',
-        date: 'Date (YYYY-MM-DD)',
-        time: 'Time (HH:MM)',
         inAnHour: 'Within an hour',
         tomorrowMorning: 'Tomorrow 09:00',
-        badDate: 'Enter a date and time in the future.',
         preflight: 'Who receives it',
         eligible: 'Will receive',
         blocked: 'Blocked',
@@ -164,7 +157,6 @@ const campaigns = {
         finishAt: 'Finishes around {when}',
         checking: 'Checking the audience…',
         saveDraft: 'Save as draft',
-        startNow: 'Create and start',
         schedule: 'Create and schedule',
         created: 'Campaign created',
         missing: {
@@ -212,7 +204,6 @@ const campaigns = {
         forecast: 'Forecast vs actual',
         forecastMetric: 'Metric',
         forecastValue: 'Forecast {forecast} · actual {actual}',
-        noForecast: 'No forecast was made for this campaign.',
         provisional: 'Still running: the numbers are provisional.',
         quality: 'Quality',
         numberQuality: 'Number quality: {value}',

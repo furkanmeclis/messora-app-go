@@ -46,7 +46,6 @@ const dashboard: Messages['dashboard'] = {
     },
     campaigns: {
         title: 'Campagnes',
-        empty: 'Aucune campagne en cours d’envoi, en pause ou programmée.',
         all: 'Toutes les campagnes',
         progress: '{percent} % · {done} sur {total}',
         rate: '{rate}/s',
@@ -78,11 +77,8 @@ const dashboard: Messages['dashboard'] = {
     },
     conversations: {
         awaitingHuman: 'En attente d’une personne',
-        awaitingEmpty: 'Aucune escalade en attente.',
         unassigned: 'Non attribuées, en attente',
-        unassignedEmpty: 'Chaque client en attente a un interlocuteur.',
         waitingReply: 'En attente de réponse',
-        waitingEmpty: 'Aucun client n’attend de réponse.',
         waiting: 'en attente depuis {time}',
         nobody: 'Personne',
         all: 'Ouvrir la boîte de réception',
@@ -95,9 +91,7 @@ const dashboard: Messages['dashboard'] = {
     },
     automations: {
         running: 'Automatisations en cours',
-        runningEmpty: 'Aucune automatisation en cours.',
         failed: 'Automatisations en échec, dernières 24 heures',
-        failedEmpty: 'Aucune automatisation en échec ces dernières 24 heures.',
         steps: '{count} étape terminée|{count} étapes terminées',
         codes: {
             ai_disabled: 'L’IA est désactivée',

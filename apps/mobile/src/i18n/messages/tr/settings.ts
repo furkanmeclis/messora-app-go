@@ -26,6 +26,7 @@ const settings: Messages['settings'] = {
     emailHint: 'E-posta adresinizi web panelinden değiştirin.',
     role: 'Rol',
     timezone: 'Saat dilimi',
+    timezoneInvalid: 'Bu saat dilimi bilinmiyor. Örnek: Europe/Istanbul.',
     timezoneHint:
         'Bildirimlerdeki saatler ve sessiz saatler için; örneğin Europe/Istanbul.',
     timezoneDevice: 'Bu cihazınkini kullan: {timezone}',

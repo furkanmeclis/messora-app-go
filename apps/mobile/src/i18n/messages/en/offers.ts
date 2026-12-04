@@ -37,12 +37,6 @@ const offers = {
         'Campaigns linked to the offer take its end, coupon and image; they stop when it ends.',
     fallbackNote:
         "Only limited-time offer templates show WhatsApp's countdown. With a normal marketing template, the offer's image fills an empty image header.",
-    stepper: {
-        minusDay: '1 day earlier',
-        plusDay: '1 day later',
-        minusHour: '1 hour earlier',
-        plusHour: '1 hour later',
-    },
     problems: {
         title: 'Give the offer a title.',
         ends: 'The end must be after the start.',

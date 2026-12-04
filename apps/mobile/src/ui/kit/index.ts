@@ -7,7 +7,9 @@
 export { NativeHost } from './host';
 export {
     Form,
+    FormError,
     FormItem,
+    FormNotice,
     FormPicker,
     FormSection,
     FormSwitch,
@@ -21,13 +23,7 @@ export {
     type MenuIcon,
     type MenuItem,
 } from './menu';
-export {
-    NativeButton,
-    NativeSheet,
-    Segmented,
-    type NativeButtonVariant,
-    type SheetSize,
-} from './controls';
+export { NativeButton, Segmented, type NativeButtonVariant } from './controls';
 export {
     CELL_INSET,
     Cell,
@@ -41,12 +37,26 @@ export {
     HeaderButton,
     HeaderTextButton,
     searchBarOptions,
+    tabTitleOptions,
     useStackOptions,
 } from './stack';
 export { FormTextField } from './fields';
 export { ChipBar, FilterChip, MenuChip } from './chips';
-export { SheetButton, SheetField, SheetRow } from './sheet-parts';
-export { Notice, Pill, type NoticeTone, type PillTone } from './badges';
+export { NativeSheet, type SheetAction, type SheetSize } from './sheet';
+export {
+    SheetButton,
+    SheetIcon,
+    SheetInfo,
+    SheetRow,
+    SheetSection,
+    SheetText,
+} from './sheet-parts';
+export { FieldError, FieldFrame, fieldBox, TextField } from './text-field';
+export { useFormErrors, type FieldHandle } from './form-errors';
+export { useReveal } from './reveal';
+export { ErrorNotice, Notice, NoticeAction, type NoticeTone } from './notice';
+export { Pill, type PillTone } from './badges';
+export { IconTap } from './icon-tap';
 export { GroupBox } from './group';
 export {
     NativeList,

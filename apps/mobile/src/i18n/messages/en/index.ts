@@ -25,6 +25,7 @@ import team from './team';
 import developer from './developer';
 import channels from './channels';
 import audit from './audit';
+import ui from './ui';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -57,6 +58,7 @@ export const en = {
     developer,
     channels,
     audit,
+    ui,
 };
 
 export type Messages = DeepString<typeof en>;

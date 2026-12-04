@@ -10,14 +10,17 @@ import { useApi, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { isLocale, localeNames, locales, type Locale } from '@/i18n/config';
 import { useT } from '@/i18n/i18n';
+import { safeTimeZone } from '@/ui/date';
 import {
     Form,
     FormItem,
+    FormNotice,
     FormPicker,
     FormSection,
     FormTextField,
     HeaderTextButton,
     StateView,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
@@ -92,6 +95,7 @@ function ProfileForm({
     const [tzKey, setTzKey] = useState(0);
     const device = deviceTimezone();
     const changes = profileChanges(user, { name, locale, timezone });
+    const errors = useFormErrors<'name' | 'timezone'>();
     const save = useMutation({
         mutationFn: async () =>
             (await unwrap(api.PATCH('/me', { body: changes }))).data,
@@ -100,10 +104,17 @@ function ProfileForm({
             toast.show(t('settings.profileSaved'), 'success');
             onDone();
         },
-        onError: (err) => toast.show(errorMessage(t, err), 'error'),
+        onError: (err) => errors.fromApi(err, ['name', 'timezone']),
     });
-    const nameError = name.trim() ? null : t('settings.nameInvalid');
-    const canSave = !nameError && Object.keys(changes).length > 0;
+    const submit = () => {
+        const ok = errors.check({
+            name: !name.trim() && t('settings.nameInvalid'),
+            timezone:
+                timezone.trim() !== safeTimeZone(timezone.trim()) &&
+                t('settings.timezoneInvalid'),
+        });
+        if (ok) save.mutate();
+    };
 
     return (
         <SettingsPage
@@ -114,13 +125,20 @@ function ProfileForm({
                     testID="profile-save"
                     label={t('common.save')}
                     prominent
-                    disabled={!canSave}
+                    disabled={Object.keys(changes).length === 0}
                     loading={save.isPending}
-                    onPress={() => save.mutate()}
+                    onPress={submit}
                 />
             )}
         >
             <Form>
+                {save.isError ? (
+                    <FormNotice
+                        testID="profile-error"
+                        tone="danger"
+                        title={errorMessage(t, save.error)}
+                    />
+                ) : null}
                 <FormSection>
                     <FormTextField
                         testID="profile-name"
@@ -128,8 +146,8 @@ function ProfileForm({
                         value={name}
                         onChangeText={setName}
                         autoComplete="name"
-                        error={nameError}
                         maxLength={100}
+                        {...errors.field('name')}
                     />
                 </FormSection>
                 <FormSection title={t('settings.accountLanguage')}>
@@ -154,6 +172,7 @@ function ProfileForm({
                         onChangeText={setTimezone}
                         autoCapitalize="none"
                         autoCorrect={false}
+                        {...errors.field('timezone')}
                     />
                     {device && device !== timezone ? (
                         <FormItem
@@ -164,6 +183,7 @@ function ProfileForm({
                             tone="accent"
                             leading={<Clock color={colors.primary} size={18} />}
                             onPress={() => {
+                                errors.clear('timezone');
                                 setTimezone(device);
                                 setTzKey((k) => k + 1);
                             }}

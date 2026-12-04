@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -410,6 +411,7 @@ test('the builder saves a draft', async () => {
 
 test('the inbox sender asks for the header file of a media template', async () => {
     mockWidth = 390;
+    const onSend = jest.fn();
     await render(
         wrap(
             <TemplateSheet
@@ -417,12 +419,22 @@ test('the inbox sender asks for the header file of a media template', async () =
                 onClose={jest.fn()}
                 accountId={ACC}
                 ws={workspace}
-                onSend={jest.fn()}
+                onSend={onSend}
                 initialTemplateId="t3"
             />,
         ),
     );
     expect(await screen.findByTestId('template-header-media')).toBeTruthy();
     expect(screen.getByText('Choose the header file')).toBeTruthy();
-    expect(screen.getByTestId('template-send')).toBeDisabled();
+    expect(screen.queryByTestId('template-header-media-error')).toBeNull();
+    // Sending without it says what is missing, at the field.
+    await act(async () => {
+        screen
+            .getByTestId('template-send')
+            .props.onClick?.({ nativeEvent: {} });
+    });
+    expect(
+        await screen.findByTestId('template-header-media-error'),
+    ).toBeTruthy();
+    expect(onSend).not.toHaveBeenCalled();
 });

@@ -1,23 +1,23 @@
-import { RNHostView } from '@expo/ui';
 import { Stack } from 'expo-router';
 import { ImagePlus, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
 
-import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { LibraryPicker } from '@/features/library/picker';
 import { useT } from '@/i18n/i18n';
+import { FormDateTimeField } from '@/ui/date';
 import {
     Form,
     FormItem,
+    FormNotice,
     FormPicker,
     FormSection,
     FormSwitch,
     FormTextField,
     HeaderTextButton,
     StateView,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
@@ -29,7 +29,18 @@ import {
     type Offer,
     type OfferForm,
 } from './form';
-import { DateStepper, OfferImage } from './parts';
+import { OfferImage } from './parts';
+
+const OFFER_FIELDS = [
+    'title',
+    'discount_text',
+    'coupon_code',
+    'starts_at',
+    'ends_at',
+    'image_url',
+    'cta_url',
+] as const;
+type OfferField = (typeof OFFER_FIELDS)[number];
 
 /**
  * Create (no id) or edit an offer as a native form; loads the offer first
@@ -92,24 +103,21 @@ function OfferFormBody({
     const toast = useToast();
     const { colors } = useTheme();
     const [f, setF] = useState<OfferForm>(initial);
-    const [tried, setTried] = useState(false);
     const [picker, setPicker] = useState(false);
     const templates = useOfferTemplates();
     const save = useSaveOffer(id);
     const set = <K extends keyof OfferForm>(k: K, v: OfferForm[K]) =>
         setF((p) => ({ ...p, [k]: v }));
-    const problems = formProblems(f);
-    const fieldError = (field: string) => {
-        const e = save.error;
-        if (e instanceof ApiError)
-            return e.details.find((d) => d.field === field)?.message;
-        return undefined;
-    };
+    const errors = useFormErrors<OfferField>();
     const known = (templates.data ?? []).some((x) => x.id === f.template_id);
 
     const submit = () => {
-        setTried(true);
-        if (problems.length) return;
+        const problems = formProblems(f);
+        const ok = errors.check({
+            title: problems.includes('title') && t('offers.problems.title'),
+            ends_at: problems.includes('ends') && t('offers.problems.ends'),
+        });
+        if (!ok) return;
         save.mutate(f, {
             onSuccess: (o) => {
                 toast.show(
@@ -118,7 +126,7 @@ function OfferFormBody({
                 );
                 onDone(o);
             },
-            onError: (err) => toast.show(errorMessage(t, err), 'error'),
+            onError: (err) => errors.fromApi(err, OFFER_FIELDS),
         });
     };
 
@@ -148,6 +156,13 @@ function OfferFormBody({
                 }}
             />
             <Form testID="offer-form">
+                {save.isError ? (
+                    <FormNotice
+                        testID="offer-error"
+                        tone="danger"
+                        title={errorMessage(t, save.error)}
+                    />
+                ) : null}
                 <FormSection footer={t('offers.dialogHint')}>
                     <FormTextField
                         testID="offer-title"
@@ -155,11 +170,7 @@ function OfferFormBody({
                         value={f.title}
                         onChangeText={(v) => set('title', v)}
                         maxLength={120}
-                        error={
-                            (tried && problems.includes('title')
-                                ? t('offers.problems.title')
-                                : undefined) ?? fieldError('title')
-                        }
+                        {...errors.field('title')}
                     />
                     <FormTextField
                         testID="offer-discount"
@@ -168,7 +179,7 @@ function OfferFormBody({
                         value={f.discount_text}
                         onChangeText={(v) => set('discount_text', v)}
                         maxLength={60}
-                        error={fieldError('discount_text')}
+                        {...errors.field('discount_text')}
                     />
                     <FormTextField
                         testID="offer-coupon"
@@ -179,31 +190,25 @@ function OfferFormBody({
                         autoCapitalize="characters"
                         autoCorrect={false}
                         maxLength={20}
-                        error={fieldError('coupon_code')}
+                        {...errors.field('coupon_code')}
                     />
                 </FormSection>
                 <FormSection>
-                    <RNHostView matchContents={{ vertical: true }}>
-                        <View style={{ gap: 8 }}>
-                            <DateStepper
-                                testID="offer-starts"
-                                label={t('offers.fields.starts')}
-                                value={f.starts_at}
-                                onChange={(v) => set('starts_at', v)}
-                            />
-                            <DateStepper
-                                testID="offer-ends"
-                                label={t('offers.fields.ends')}
-                                value={f.ends_at}
-                                onChange={(v) => set('ends_at', v)}
-                                error={
-                                    tried && problems.includes('ends')
-                                        ? t('offers.problems.ends')
-                                        : fieldError('ends_at')
-                                }
-                            />
-                        </View>
-                    </RNHostView>
+                    <FormDateTimeField
+                        testID="offer-starts"
+                        label={t('offers.fields.starts')}
+                        value={f.starts_at}
+                        onChange={(v) => v && set('starts_at', v)}
+                        {...errors.field('starts_at')}
+                    />
+                    <FormDateTimeField
+                        testID="offer-ends"
+                        label={t('offers.fields.ends')}
+                        value={f.ends_at}
+                        onChange={(v) => v && set('ends_at', v)}
+                        min={new Date(f.starts_at)}
+                        {...errors.field('ends_at')}
+                    />
                 </FormSection>
                 <FormSection>
                     <FormTextField
@@ -256,7 +261,7 @@ function OfferFormBody({
                             autoCapitalize="none"
                             autoCorrect={false}
                             keyboardType="url"
-                            error={fieldError('image_url')}
+                            {...errors.field('image_url')}
                         />
                     )}
                 </FormSection>
@@ -269,7 +274,7 @@ function OfferFormBody({
                         autoCorrect={false}
                         keyboardType="url"
                         placeholder="https://"
-                        error={fieldError('cta_url')}
+                        {...errors.field('cta_url')}
                     />
                 </FormSection>
                 <FormSection

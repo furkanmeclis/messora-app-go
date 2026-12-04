@@ -1,18 +1,18 @@
-import { Pencil, Trash2, Zap } from 'lucide-react-native';
+import { Pencil, Plus, Slash, Trash2, Zap } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
 import {
-    MAX_FONT_SCALE,
     NativeSheet,
     SheetButton,
-    SheetField,
     SheetRow,
+    SheetSection,
+    SheetText,
     StateView,
-    systemType,
-    useToast,
+    TextField,
+    useFormErrors,
 } from '@/ui/kit';
 
 import {
@@ -63,20 +63,30 @@ export function QuickRepliesSheet({
     onPick: (text: string) => void;
 }) {
     const { t } = useI18n();
-    const toast = useToast();
-    const { colors, spacing } = useTheme();
+    const errors = useFormErrors<'shortcut' | 'text'>();
     const quick = useQuickReplies(ws);
     const [editing, setEditing] = useState<Partial<QuickReply> | null>(null);
 
     const save = async () => {
-        if (!editing?.shortcut?.trim() || !editing.text?.trim()) return;
+        if (!editing) return;
+        const { shortcut, text } = editing;
+        const ok = errors.check({
+            shortcut: !shortcut?.trim() && t('inbox.quick.shortcutMissing'),
+            text: !text?.trim() && t('inbox.quick.textMissing'),
+        });
+        if (!ok || !shortcut || !text) return;
         await quick.upsert({
             id: editing.id,
-            shortcut: editing.shortcut,
-            text: editing.text.trim(),
+            shortcut,
+            text: text.trim(),
         });
-        toast.show(t('inbox.quick.saved'), 'success');
+        AccessibilityInfo.announceForAccessibility(t('inbox.quick.saved'));
         setEditing(null);
+    };
+
+    const leave = () => {
+        setEditing(null);
+        errors.clear();
     };
 
     return (
@@ -85,9 +95,10 @@ export function QuickRepliesSheet({
             visible={visible}
             size="half"
             onClose={() => {
-                setEditing(null);
+                leave();
                 onClose();
             }}
+            onBack={editing ? leave : undefined}
             title={
                 editing
                     ? editing.id
@@ -95,72 +106,70 @@ export function QuickRepliesSheet({
                         : t('inbox.quick.add')
                     : t('inbox.quick.title')
             }
+            action={
+                editing
+                    ? {
+                          testID: 'quick-save',
+                          label: t('common.save'),
+                          onPress: () => void save(),
+                      }
+                    : undefined
+            }
+            footer={
+                editing ? undefined : (
+                    <SheetButton
+                        testID="quick-add"
+                        icon={Plus}
+                        label={t('inbox.quick.add')}
+                        onPress={() => setEditing({ shortcut: '', text: '' })}
+                    />
+                )
+            }
         >
-            <ScrollView
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{
-                    gap: spacing.md,
-                    paddingBottom: spacing.xl,
-                }}
-            >
-                {editing ? (
-                    <View
-                        style={{
-                            gap: spacing.md,
-                            paddingHorizontal: spacing.lg,
-                        }}
-                    >
-                        <SheetField
-                            testID="quick-shortcut"
-                            label={t('inbox.quick.shortcut')}
-                            hint={t('inbox.quick.shortcutHint')}
-                            value={editing.shortcut ?? ''}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            onChangeText={(s) =>
-                                setEditing((e) => ({
-                                    ...e,
-                                    shortcut: normalizeShortcut(s),
-                                }))
-                            }
+            {editing ? (
+                <>
+                    <TextField
+                        testID="quick-shortcut"
+                        label={t('inbox.quick.shortcut')}
+                        hint={t('inbox.quick.shortcutHint')}
+                        icon={Slash}
+                        value={editing.shortcut ?? ''}
+                        autoCapitalize="none"
+                        autoCorrect={false}
+                        onChangeText={(s) =>
+                            setEditing((e) => ({
+                                ...e,
+                                shortcut: normalizeShortcut(s),
+                            }))
+                        }
+                        {...errors.field('shortcut')}
+                    />
+                    <TextField
+                        testID="quick-text"
+                        label={t('inbox.quick.text')}
+                        value={editing.text ?? ''}
+                        multiline
+                        onChangeText={(text) =>
+                            setEditing((e) => ({ ...e, text }))
+                        }
+                        {...errors.field('text')}
+                    />
+                </>
+            ) : (
+                <>
+                    {quick.list.length === 0 ? (
+                        <StateView
+                            kind="empty"
+                            icon={Zap}
+                            title={t('inbox.quick.empty')}
+                            body={t('inbox.quick.emptyBody')}
                         />
-                        <SheetField
-                            testID="quick-text"
-                            label={t('inbox.quick.text')}
-                            value={editing.text ?? ''}
-                            multiline
-                            onChangeText={(text) =>
-                                setEditing((e) => ({ ...e, text }))
-                            }
-                        />
-                        <SheetButton
-                            testID="quick-save"
-                            label={t('common.save')}
-                            disabled={
-                                !editing.shortcut?.trim() ||
-                                !editing.text?.trim()
-                            }
-                            onPress={() => void save()}
-                        />
-                        <SheetButton
-                            plain
-                            label={t('common.cancel')}
-                            onPress={() => setEditing(null)}
-                        />
-                    </View>
-                ) : (
-                    <>
-                        {quick.list.length === 0 ? (
-                            <StateView
-                                kind="empty"
-                                icon={Zap}
-                                title={t('inbox.quick.empty')}
-                                body={t('inbox.quick.emptyBody')}
-                            />
-                        ) : (
-                            quick.list.map((r) => (
+                    ) : (
+                        <SheetSection>
+                            {quick.list.map((r) => (
                                 <SheetRow
                                     key={r.id}
+                                    icon={Zap}
                                     title={`/${r.shortcut}`}
                                     subtitle={r.text}
                                     onPress={() => {
@@ -181,11 +190,10 @@ export function QuickRepliesSheet({
                                                     void quick
                                                         .remove(r.id)
                                                         .then(() =>
-                                                            toast.show(
+                                                            AccessibilityInfo.announceForAccessibility(
                                                                 t(
                                                                     'inbox.quick.deleted',
                                                                 ),
-                                                                'success',
                                                             ),
                                                         )
                                                 }
@@ -193,32 +201,12 @@ export function QuickRepliesSheet({
                                         </View>
                                     }
                                 />
-                            ))
-                        )}
-                        <SheetButton
-                            testID="quick-add"
-                            label={t('inbox.quick.add')}
-                            style={{ marginHorizontal: spacing.lg }}
-                            onPress={() =>
-                                setEditing({ shortcut: '', text: '' })
-                            }
-                        />
-                        <Text
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.footnote,
-                                {
-                                    color: colors.textMuted,
-                                    textAlign: 'center',
-                                    paddingHorizontal: spacing.lg,
-                                },
-                            ]}
-                        >
-                            {t('inbox.quick.local')}
-                        </Text>
-                    </>
-                )}
-            </ScrollView>
+                            ))}
+                        </SheetSection>
+                    )}
+                    <SheetText kind="note">{t('inbox.quick.local')}</SheetText>
+                </>
+            )}
         </NativeSheet>
     );
 }

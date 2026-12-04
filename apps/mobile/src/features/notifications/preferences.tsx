@@ -1,7 +1,14 @@
 import { Stack } from 'expo-router';
-import { Lock } from 'lucide-react-native';
+import {
+    Bell,
+    Lock,
+    Mail,
+    MonitorSmartphone,
+    Smartphone,
+    type LucideIcon,
+} from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useHaptics } from '@/design/haptics';
@@ -16,6 +23,7 @@ import {
     FormSwitch,
     NativeSheet,
     SheetRow,
+    SheetSection,
     StateView,
     useToast,
 } from '@/ui/kit';
@@ -34,6 +42,13 @@ import {
     type Preferences,
 } from './model';
 import { PushPermissionSection } from './push-banner';
+
+const CHANNEL_ICON: Record<(typeof CHANNELS)[number], LucideIcon> = {
+    in_app: Bell,
+    mobile_push: Smartphone,
+    push: MonitorSmartphone,
+    email: Mail,
+};
 
 type Digest = Preferences['email_digest'];
 
@@ -67,12 +82,13 @@ export function NotificationPreferencesScreen() {
     const t = useT();
     const toast = useToast();
     const prefs = useNotificationPreferences();
+    const [problem, setProblem] = useState<string | null>(null);
     const save = useSavePreferences({
-        onFailed: (err) =>
-            toast.show(
-                `${t('notifications.saveFailed')} ${errorMessage(t, err)}`,
-                'error',
-            ),
+        onFailed: (err) => {
+            const text = `${t('notifications.saveFailed')} ${errorMessage(t, err)}`;
+            setProblem(text);
+            toast.show(text, 'error');
+        },
     });
     const title = (
         <Stack.Screen options={{ title: t('notifications.prefsTitle') }} />
@@ -102,7 +118,9 @@ export function NotificationPreferencesScreen() {
             <Loaded
                 p={prefs.data}
                 saving={save.isPending}
-                save={(next, done) =>
+                problem={problem}
+                save={(next, done) => {
+                    setProblem(null);
                     save.mutate(next, {
                         onSuccess: done
                             ? () =>
@@ -111,8 +129,8 @@ export function NotificationPreferencesScreen() {
                                       'success',
                                   )
                             : undefined,
-                    })
-                }
+                    });
+                }}
             />
         </>
     );
@@ -121,15 +139,18 @@ export function NotificationPreferencesScreen() {
 function Loaded({
     p,
     saving,
+    problem,
     save,
 }: {
     p: Preferences;
     saving: boolean;
+    /** Why the last change was not saved (shown in the open sheet). */
+    problem: string | null;
     save: (next: Preferences, toast?: boolean) => void;
 }) {
     const t = useT();
     const haptics = useHaptics();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
     const [event, setEvent] = useState<string | null>(null);
     // Quiet hours are edited as a draft and saved together.
     const [quiet, setQuiet] = useState(p.quiet_hours);
@@ -298,10 +319,9 @@ function Loaded({
                 onClose={() => setEvent(null)}
                 title={open ? kindLabel(t, open.kind) : undefined}
                 testID="prefs-event-sheet"
+                error={problem}
             >
-                <ScrollView
-                    contentContainerStyle={{ paddingBottom: spacing.lg }}
-                >
+                <SheetSection>
                     {open
                         ? CHANNELS.map((c) => {
                               const locked = isLocked(open, c);
@@ -309,6 +329,7 @@ function Loaded({
                                   <SheetRow
                                       key={c}
                                       testID={`prefs-${open.kind}-${c}`}
+                                      icon={CHANNEL_ICON[c]}
                                       title={channelLabel(t, c)}
                                       subtitle={
                                           locked
@@ -333,7 +354,7 @@ function Loaded({
                               );
                           })
                         : null}
-                </ScrollView>
+                </SheetSection>
             </NativeSheet>
         </View>
     );

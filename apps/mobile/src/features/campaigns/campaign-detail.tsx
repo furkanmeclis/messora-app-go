@@ -23,6 +23,7 @@ import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { useRealtimeState } from '@/realtime/realtime';
 import { Kpi, KpiGrid, StackedBar } from '@/ui/charts';
+import { useTimeZone } from '@/ui/date';
 import {
     ActionMenu,
     Form,
@@ -116,6 +117,7 @@ function Loaded({
 }) {
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
+    const tz = useTimeZone();
     const router = useRouter();
     const rt = useRealtimeState();
     const controls = useCampaignControls(c, onDeleted);
@@ -200,10 +202,7 @@ function Loaded({
                                 {c.status === 'scheduled' && c.scheduled_at ? (
                                     <Muted>
                                         {t('campaigns.scheduledFor', {
-                                            when: formatWhen(
-                                                c.scheduled_at,
-                                                intl,
-                                            ),
+                                            when: `${tz.format(c.scheduled_at)} · ${tz.label(c.scheduled_at)}`,
                                         })}
                                     </Muted>
                                 ) : null}
@@ -508,11 +507,6 @@ function FailedRecipients({ id }: { id: string }) {
                     title={errorMessage(t, q.error)}
                     tone="destructive"
                     onPress={() => void q.refetch()}
-                />
-            ) : rows.length === 0 ? (
-                <FormItem
-                    testID="failed-empty"
-                    title={t('campaigns.failedEmpty')}
                 />
             ) : (
                 rows.map((r) => {

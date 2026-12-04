@@ -227,22 +227,50 @@ export function headerMediaKind(
 
 export type WizardStep = 'basics' | 'audience' | 'template' | 'schedule';
 
-/** The first thing the person still has to choose (null when complete). */
-export function wizardProblem(s: WizardState): string | null {
-    if (!s.name.trim()) return 'name';
-    if (!s.phoneNumberId) return 'number';
-    if (!audienceOf(s)) return 'audience';
-    if (!s.template) return 'template';
-    if (headerMediaKind(s.template) && !s.headerAsset) return 'header';
-    const slots = slotsOf(s.template);
-    for (const k of slots.header)
-        if (!s.values.header[k]?.trim()) return 'values';
-    for (const k of slots.body) if (!s.values.body[k]?.trim()) return 'values';
-    for (const i of slots.urlButtons)
-        if (!s.values.buttons[i]?.trim()) return 'values';
+export type WizardProblem = {
+    /** What is missing (a key of `campaigns.wizard.missing`). */
+    reason:
+        | 'name'
+        | 'number'
+        | 'audience'
+        | 'template'
+        | 'header'
+        | 'values'
+        | 'schedule';
+    /** The field: the reason, or one variable ("body.1"). */
+    field: string;
+    step: WizardStep;
+};
+
+/** Everything the person still has to fill in, in the wizard's order. */
+export function wizardProblems(s: WizardState): WizardProblem[] {
+    const out: WizardProblem[] = [];
+    const add = (
+        step: WizardStep,
+        reason: WizardProblem['reason'],
+        field: string = reason,
+    ) => out.push({ step, reason, field });
+    if (!s.name.trim()) add('basics', 'name');
+    if (!s.phoneNumberId) add('basics', 'number');
+    if (!audienceOf(s)) add('audience', 'audience');
+    if (!s.template) add('template', 'template');
+    else {
+        if (headerMediaKind(s.template) && !s.headerAsset)
+            add('template', 'header');
+        const slots = slotsOf(s.template);
+        for (const k of slots.header)
+            if (!s.values.header[k]?.trim())
+                add('template', 'values', `header.${k}`);
+        for (const k of slots.body)
+            if (!s.values.body[k]?.trim())
+                add('template', 'values', `body.${k}`);
+        for (const i of slots.urlButtons)
+            if (!s.values.buttons[i]?.trim())
+                add('template', 'values', `button.${i}`);
+    }
     if (s.scheduledAt && s.scheduledAt.getTime() < Date.now() - 60_000)
-        return 'schedule';
-    return null;
+        add('schedule', 'schedule');
+    return out;
 }
 
 /** POST /campaigns. */

@@ -40,12 +40,6 @@ const offers: Messages['offers'] = {
         'Las campañas vinculadas a la oferta toman su fin, cupón e imagen; se detienen cuando termina.',
     fallbackNote:
         'Solo las plantillas de oferta por tiempo limitado muestran la cuenta atrás de WhatsApp. Con una plantilla de marketing normal, la imagen de la oferta rellena un encabezado de imagen vacío.',
-    stepper: {
-        minusDay: '1 día antes',
-        plusDay: '1 día después',
-        minusHour: '1 hora antes',
-        plusHour: '1 hora después',
-    },
     problems: {
         title: 'Dé un título a la oferta.',
         ends: 'El fin debe ser posterior al inicio.',

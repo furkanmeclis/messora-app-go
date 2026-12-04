@@ -1,13 +1,18 @@
 import { Stack, useRouter } from 'expo-router';
 import { MessagesSquare, SquarePen } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useLayout } from '@/design/layout';
 import { useDebounced } from '@/features/contacts/parts';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
-import { HeaderButton, StateView, searchBarOptions } from '@/ui/kit';
+import {
+    HeaderButton,
+    StateView,
+    searchBarOptions,
+    tabTitleOptions,
+} from '@/ui/kit';
 
 import { ConversationList } from './conversation-list';
 import { ConversationView } from './conversation-view';
@@ -52,8 +57,7 @@ export function InboxScreen({ initialId }: { initialId?: string }) {
         <View testID="inbox-screen" style={{ flex: 1 }}>
             <Stack.Screen
                 options={{
-                    title: t('inbox.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    ...tabTitleOptions(t('inbox.title')),
                     headerSearchBarOptions: searchBarOptions({
                         placeholder: t('inbox.filters.searchPlaceholder'),
                         onChange: setQ,

@@ -21,7 +21,6 @@ import {
     FormItem,
     FormSection,
     FormSwitch,
-    FormTextField,
     HeaderTextButton,
     MAX_FONT_SCALE,
     NativeList,
@@ -29,6 +28,7 @@ import {
     systemType,
     useToast,
 } from '@/ui/kit';
+import { FormMarkdownField, MarkdownView } from '@/ui/markdown';
 
 import {
     useAIProfile,
@@ -277,34 +277,30 @@ function Detail({ p, native }: { p: AIProfile; native: boolean }) {
                     }
                 >
                     {editing ? (
-                        <FormTextField
+                        <FormMarkdownField
                             testID="agent-instructions-input"
                             label={t('agents.instructions')}
                             hint={t('agents.instructionsHint')}
                             value={draft}
-                            onChangeText={setDraft}
-                            multiline
-                            lines={8}
+                            onChange={setDraft}
                             maxLength={100000}
                         />
                     ) : (
                         <RNHostView matchContents={{ vertical: true }}>
                             <View style={{ paddingVertical: 4 }}>
-                                <Text
-                                    selectable
-                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                    style={[
-                                        systemType.body,
-                                        {
-                                            color: p.system_prompt
-                                                ? colors.text
-                                                : colors.textMuted,
-                                        },
-                                    ]}
-                                >
-                                    {p.system_prompt ||
-                                        t('agents.instructionsEmpty')}
-                                </Text>
+                                {p.system_prompt ? (
+                                    <MarkdownView source={p.system_prompt} />
+                                ) : (
+                                    <Text
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        style={[
+                                            systemType.body,
+                                            { color: colors.textMuted },
+                                        ]}
+                                    >
+                                        {t('agents.instructionsEmpty')}
+                                    </Text>
+                                )}
                             </View>
                         </RNHostView>
                     )}

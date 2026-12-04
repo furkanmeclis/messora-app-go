@@ -10,14 +10,16 @@ import { planHas } from '@/features/gates/gates';
 import { LockedFeature } from '@/features/gates/locked';
 import { useT } from '@/i18n/i18n';
 import {
+    FieldFrame,
     Form,
     FormItem,
     FormSection,
     NativeSheet,
-    SheetButton,
-    SheetField,
+    TextField,
     SheetRow,
+    SheetSection,
     StateView,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
@@ -34,10 +36,8 @@ import {
     CopyItem,
     ExistingLockedItem,
     LinkButton,
-    Note,
     SecretSheet,
     SheetHeading,
-    SheetScroll,
     useWhen,
 } from './parts';
 
@@ -215,7 +215,6 @@ function CreateKeySheet({
     onCreated: (secret: string) => void;
 }) {
     const t = useT();
-    const toast = useToast();
     const me = useMe();
     const can = useCan();
     const catalogue = usePermissionCatalogue(visible && can('users.manage'));
@@ -227,37 +226,38 @@ function CreateKeySheet({
     const [name, setName] = useState('');
     const [days, setDays] = useState('');
     const [scopes, setScopes] = useState<string[]>([]);
-    const [error, setError] = useState<string | null>(null);
+    const errors = useFormErrors<'name' | 'scopes' | 'expires'>();
     const create = useCreateApiKey();
-    const toggle = (k: string) =>
+    const toggle = (k: string) => {
+        errors.clear('scopes');
         setScopes((s) =>
             s.includes(k) ? s.filter((x) => x !== k) : [...s, k],
         );
+    };
     const reset = () => {
         setName('');
         setDays('');
         setScopes([]);
-        setError(null);
+        errors.clear();
     };
     const submit = () => {
         const r = createKeyBody({ name, scopes, expiresDays: days });
         if (!r.ok) {
-            setError(
-                r.error === 'name'
-                    ? t('developer.apiKeys.errorName')
-                    : r.error === 'scopes'
-                      ? t('developer.apiKeys.errorScopes')
-                      : t('developer.apiKeys.errorExpires'),
-            );
+            errors.check({
+                name: r.error === 'name' && t('developer.apiKeys.errorName'),
+                expires:
+                    r.error === 'expires' &&
+                    t('developer.apiKeys.errorExpires'),
+                scopes:
+                    r.error === 'scopes' && t('developer.apiKeys.errorScopes'),
+            });
             return;
         }
-        setError(null);
         create.mutate(r.body, {
             onSuccess: (data) => {
                 reset();
                 onCreated(data.secret);
             },
-            onError: (e) => toast.show(errorMessage(t, e), 'error'),
         });
     };
     return (
@@ -266,46 +266,57 @@ function CreateKeySheet({
             onClose={onClose}
             size="full"
             title={t('developer.apiKeys.createTitle')}
+            testID="api-key-form"
+            error={create.isError ? errorMessage(t, create.error) : null}
+            action={{
+                testID: 'api-key-submit',
+                label: t('common.add'),
+                loading: create.isPending,
+                onPress: submit,
+            }}
         >
-            <SheetScroll testID="api-key-form">
-                <SheetField
+            <>
+                <TextField
                     label={t('developer.apiKeys.name')}
                     placeholder={t('developer.apiKeys.namePlaceholder')}
                     value={name}
                     onChangeText={setName}
                     maxLength={100}
-                    error={
-                        error === t('developer.apiKeys.errorName')
-                            ? error
-                            : null
-                    }
                     testID="api-key-name"
+                    {...errors.field('name')}
                 />
-                <SheetField
+                <TextField
                     label={t('developer.apiKeys.expires')}
                     hint={t('developer.apiKeys.expiresHint')}
                     value={days}
                     onChangeText={setDays}
                     keyboardType="number-pad"
                     testID="api-key-expires"
+                    {...errors.field('expires')}
                 />
-                <SheetHeading
-                    right={
-                        <LinkButton
-                            label={t('developer.apiKeys.selectAll')}
-                            onPress={() =>
-                                setScopes(
-                                    scopes.length === all.length ? [] : all,
-                                )
-                            }
-                        />
-                    }
+                <FieldFrame
+                    errorTestID="api-key-scopes-error"
+                    {...errors.field('scopes')}
                 >
-                    {`${t('developer.apiKeys.scopes')} · ${t(
-                        'developer.apiKeys.scopesCount',
-                        { count: scopes.length },
-                    )}`}
-                </SheetHeading>
+                    <SheetHeading
+                        right={
+                            <LinkButton
+                                label={t('developer.apiKeys.selectAll')}
+                                onPress={() => {
+                                    errors.clear('scopes');
+                                    setScopes(
+                                        scopes.length === all.length ? [] : all,
+                                    );
+                                }}
+                            />
+                        }
+                    >
+                        {`${t('developer.apiKeys.scopes')} · ${t(
+                            'developer.apiKeys.scopesCount',
+                            { count: scopes.length },
+                        )}`}
+                    </SheetHeading>
+                </FieldFrame>
                 {groups.map((g) => (
                     <SheetScopeGroup
                         key={g.module}
@@ -321,18 +332,7 @@ function CreateKeySheet({
                         onToggle={toggle}
                     />
                 ))}
-                {error ? (
-                    <Note tone="danger" testID="api-key-error">
-                        {error}
-                    </Note>
-                ) : null}
-                <SheetButton
-                    label={t('developer.apiKeys.create')}
-                    loading={create.isPending}
-                    onPress={submit}
-                    testID="api-key-submit"
-                />
-            </SheetScroll>
+            </>
         </NativeSheet>
     );
 }
@@ -352,20 +352,17 @@ export function SheetScopeGroup({
     testPrefix?: string;
 }) {
     return (
-        <>
-            <SheetHeading>{title}</SheetHeading>
-            <View style={{ marginHorizontal: -16 }}>
-                {items.map((s) => (
-                    <SheetRow
-                        key={s.key}
-                        testID={`${testPrefix}-${s.key}`}
-                        title={s.key}
-                        subtitle={s.hint}
-                        checked={selected.includes(s.key)}
-                        onPress={() => onToggle(s.key)}
-                    />
-                ))}
-            </View>
-        </>
+        <SheetSection title={title}>
+            {items.map((s) => (
+                <SheetRow
+                    key={s.key}
+                    testID={`${testPrefix}-${s.key}`}
+                    title={s.key}
+                    subtitle={s.hint}
+                    checked={selected.includes(s.key)}
+                    onPress={() => onToggle(s.key)}
+                />
+            ))}
+        </SheetSection>
     );
 }

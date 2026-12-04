@@ -1,24 +1,24 @@
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useWindowDimensions, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n, useT } from '@/i18n/i18n';
 import {
+    ErrorNotice,
+    FieldFrame,
     FilterChip,
     GroupBox,
     HeaderTextButton,
-    MAX_FONT_SCALE,
-    READABLE_WIDTH,
+    ScrollBody,
     Segmented,
-    SheetField,
+    TextField,
     StateView,
-    systemType,
-    useBottomSpace,
+    useFormErrors,
 } from '@/ui/kit';
+import { MarkdownEditor } from '@/ui/markdown';
 
 import {
     clientContext,
@@ -30,8 +30,7 @@ import {
     type TicketDetail,
 } from './api';
 import { AttachmentPicker } from './attachments';
-import { MarkdownEditor } from './markdown-editor';
-import { ErrorNote, Muted } from './parts';
+import { Muted } from './parts';
 
 type Priority = 'low' | 'normal' | 'high';
 
@@ -52,8 +51,7 @@ export function NewTicketForm({
     const { intl, locale } = useI18n();
     const { ws } = useApi();
     const win = useWindowDimensions();
-    const { colors, spacing } = useTheme();
-    const bottom = useBottomSpace();
+    const { spacing } = useTheme();
     const options = useSupportOptions();
     const create = useCreateTicket();
     const [category, setCategory] = useState<string | undefined>();
@@ -61,24 +59,19 @@ export function NewTicketForm({
     const [subject, setSubject] = useState('');
     const [description, setDescription] = useState('');
     const [files, setFiles] = useState<SupportAttachment[]>([]);
-    const [tried, setTried] = useState(false);
 
     const o = options.data;
     const context = clientContext(ws, fromRoute, win, intl || locale);
-    const errors = {
-        category: !category ? t('support.form.categoryRequired') : undefined,
-        subject:
-            subject.trim().length < 3
-                ? t('support.form.subjectShort')
-                : undefined,
-        description: !description.trim()
-            ? t('support.form.descriptionRequired')
-            : undefined,
-    };
-    const valid = !errors.category && !errors.subject && !errors.description;
+    const errors = useFormErrors<'category' | 'subject' | 'description'>();
     const submit = () => {
-        setTried(true);
-        if (!valid || !category) return;
+        const ok = errors.check({
+            category: !category && t('support.form.categoryRequired'),
+            subject:
+                subject.trim().length < 3 && t('support.form.subjectShort'),
+            description:
+                !description.trim() && t('support.form.descriptionRequired'),
+        });
+        if (!ok || !category) return;
         create.mutate(
             newTicketBody({
                 category,
@@ -88,7 +81,11 @@ export function NewTicketForm({
                 attachmentIds: files.map((f) => f.id),
                 context,
             }),
-            { onSuccess: onCreated },
+            {
+                onSuccess: onCreated,
+                onError: (err) =>
+                    errors.fromApi(err, ['category', 'subject', 'description']),
+            },
         );
     };
 
@@ -130,53 +127,37 @@ export function NewTicketForm({
         );
 
     return (
-        <KeyboardAwareScrollView
-            testID="new-ticket"
-            bottomOffset={spacing.xl}
-            keyboardShouldPersistTaps="handled"
-            contentInsetAdjustmentBehavior="automatic"
-            style={{ flex: 1, backgroundColor: colors.background }}
-            contentContainerStyle={{
-                padding: spacing.lg,
-                paddingBottom: bottom,
-                gap: spacing.lg,
-                width: '100%',
-                maxWidth: READABLE_WIDTH,
-                alignSelf: 'center',
-            }}
-        >
+        <ScrollBody testID="new-ticket" keyboard>
             {header}
-            <GroupBox title={t('support.form.category')}>
-                <View
-                    role="radiogroup"
-                    accessibilityLabel={t('support.form.category')}
-                    style={{
-                        flexDirection: 'row',
-                        flexWrap: 'wrap',
-                        gap: spacing.sm,
-                    }}
+            <GroupBox>
+                <FieldFrame
+                    label={t('support.form.category')}
+                    errorTestID="ticket-category-error"
+                    {...errors.field('category')}
                 >
-                    {o.categories.map((c) => (
-                        <FilterChip
-                            key={c.key}
-                            testID={`ticket-category-${c.key}`}
-                            label={c.label}
-                            selected={category === c.key}
-                            onPress={() => setCategory(c.key)}
-                        />
-                    ))}
-                </View>
-                {tried && errors.category ? (
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.footnote,
-                            { color: colors.danger, marginTop: spacing.sm },
-                        ]}
+                    <View
+                        role="radiogroup"
+                        accessibilityLabel={t('support.form.category')}
+                        style={{
+                            flexDirection: 'row',
+                            flexWrap: 'wrap',
+                            gap: spacing.sm,
+                        }}
                     >
-                        {errors.category}
-                    </Text>
-                ) : null}
+                        {o.categories.map((c) => (
+                            <FilterChip
+                                key={c.key}
+                                testID={`ticket-category-${c.key}`}
+                                label={c.label}
+                                selected={category === c.key}
+                                onPress={() => {
+                                    errors.clear('category');
+                                    setCategory(c.key);
+                                }}
+                            />
+                        ))}
+                    </View>
+                </FieldFrame>
             </GroupBox>
             {o.priorities.length > 1 ? (
                 <GroupBox title={t('support.form.priority')}>
@@ -194,14 +175,14 @@ export function NewTicketForm({
             ) : null}
             <GroupBox>
                 <View style={{ gap: spacing.lg }}>
-                    <SheetField
+                    <TextField
                         testID="ticket-subject"
                         label={t('support.form.subject')}
                         value={subject}
                         onChangeText={setSubject}
                         maxLength={200}
                         returnKeyType="next"
-                        error={tried ? errors.subject : undefined}
+                        {...errors.field('subject')}
                     />
                     <MarkdownEditor
                         testID="ticket-description"
@@ -211,7 +192,7 @@ export function NewTicketForm({
                         placeholder={t('support.form.descriptionPlaceholder')}
                         maxLength={20000}
                         minHeight={180}
-                        error={tried ? errors.description : undefined}
+                        {...errors.field('description')}
                     />
                 </View>
             </GroupBox>
@@ -237,11 +218,11 @@ export function NewTicketForm({
                 </View>
             </GroupBox>
             {create.isError ? (
-                <ErrorNote
+                <ErrorNotice
                     title={t('support.form.failed')}
                     body={errorMessage(t, create.error)}
                 />
             ) : null}
-        </KeyboardAwareScrollView>
+        </ScrollBody>
     );
 }

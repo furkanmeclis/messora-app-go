@@ -1,15 +1,9 @@
-import { ScrollView, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
-import {
-    HeaderTextButton,
-    MAX_FONT_SCALE,
-    NativeSheet,
-    SheetRow,
-    systemType,
-} from '@/ui/kit';
+import { NativeSheet, SheetRow, SheetSection, SheetText } from '@/ui/kit';
 
 /** A coloured dot for a tag. */
 export function TagDot({ color }: { color?: string | null }) {
@@ -40,6 +34,7 @@ export function TagSheet({
     onSave,
     saving,
     saveLabel,
+    error,
 }: {
     visible: boolean;
     onClose: () => void;
@@ -50,9 +45,10 @@ export function TagSheet({
     saving?: boolean;
     /** The confirming action's name (Save, Done). */
     saveLabel?: string;
+    /** Why saving failed. */
+    error?: string | null;
 }) {
     const t = useT();
-    const { colors, spacing } = useTheme();
     return (
         <NativeSheet
             visible={visible}
@@ -60,54 +56,38 @@ export function TagSheet({
             title={t('contacts.editTags')}
             size="half"
             testID="tag-sheet"
-            headerRight={
-                <HeaderTextButton
-                    testID="tags-save"
-                    label={saveLabel ?? t('common.save')}
-                    prominent
-                    loading={saving}
-                    onPress={onSave}
-                />
-            }
+            error={error}
+            action={{
+                testID: 'tags-save',
+                label: saveLabel ?? t('common.save'),
+                loading: saving,
+                onPress: onSave,
+            }}
         >
-            <ScrollView
-                accessibilityLabel={t('contacts.tags')}
-                contentContainerStyle={{ paddingBottom: spacing.xl }}
-            >
-                {tags.length === 0 ? (
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.subhead,
-                            { color: colors.textMuted, padding: spacing.lg },
-                        ]}
-                    >
-                        {t('contacts.noTags')}
-                    </Text>
-                ) : (
-                    tags.map((tag) => {
-                        const on = value.includes(tag.id);
-                        return (
-                            <SheetRow
-                                key={tag.id}
-                                testID={`tag-toggle-${tag.id}`}
-                                title={tag.name}
-                                leading={<TagDot color={tag.color} />}
-                                checked={on}
-                                onPress={() =>
-                                    onChange(
-                                        on
-                                            ? value.filter(
-                                                  (id) => id !== tag.id,
-                                              )
-                                            : [...value, tag.id],
-                                    )
-                                }
-                            />
-                        );
-                    })
-                )}
-            </ScrollView>
+            {tags.length === 0 ? (
+                <SheetText kind="note">{t('contacts.noTags')}</SheetText>
+            ) : null}
+            <SheetSection>
+                {tags.map((tag) => {
+                    const on = value.includes(tag.id);
+                    return (
+                        <SheetRow
+                            key={tag.id}
+                            testID={`tag-toggle-${tag.id}`}
+                            title={tag.name}
+                            leading={<TagDot color={tag.color} />}
+                            checked={on}
+                            onPress={() =>
+                                onChange(
+                                    on
+                                        ? value.filter((id) => id !== tag.id)
+                                        : [...value, tag.id],
+                                )
+                            }
+                        />
+                    );
+                })}
+            </SheetSection>
         </NativeSheet>
     );
 }

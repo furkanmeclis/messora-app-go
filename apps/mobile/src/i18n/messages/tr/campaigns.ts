@@ -98,7 +98,6 @@ const campaigns: Messages['campaigns'] = {
     readOnly:
         'Çalışma alanı şimdilik salt okunur: kampanyalar başlatılamaz ya da devam ettirilemez.',
     failedTitle: 'Ulaşılamayanlar',
-    failedEmpty: 'Şu ana kadar tüm alıcılara ulaşıldı.',
     failedReason: {
         temporary: 'Geçici hatalar',
         rejected_by_meta: 'Meta reddetti',
@@ -149,16 +148,10 @@ const campaigns: Messages['campaigns'] = {
         mediaHeaderHint:
             'Bu şablonun üstünde bir dosya gösterilir: kütüphaneden seçin.',
         pickMedia: 'Kütüphaneden seç',
-        changeMedia: 'Değiştir',
         preview: 'Önizleme',
         when: 'Ne zaman',
-        now: 'Şimdi',
-        later: 'Daha sonra',
-        date: 'Tarih (YYYY-AA-GG)',
-        time: 'Saat (SS:DD)',
         inAnHour: 'Bir saat içinde',
         tomorrowMorning: 'Yarın 09:00',
-        badDate: 'Gelecekte bir tarih ve saat girin.',
         preflight: 'Kimlere gidecek',
         eligible: 'Alacak',
         blocked: 'Engellendi',
@@ -167,7 +160,6 @@ const campaigns: Messages['campaigns'] = {
         finishAt: 'Yaklaşık {when} biter',
         checking: 'Hedef kitle kontrol ediliyor…',
         saveDraft: 'Taslak olarak kaydet',
-        startNow: 'Oluştur ve başlat',
         schedule: 'Oluştur ve zamanla',
         created: 'Kampanya oluşturuldu',
         missing: {
@@ -215,7 +207,6 @@ const campaigns: Messages['campaigns'] = {
         forecast: 'Tahmin ve gerçekleşen',
         forecastMetric: 'Ölçüm',
         forecastValue: 'Tahmin {forecast} · gerçekleşen {actual}',
-        noForecast: 'Bu kampanya için tahmin yapılmadı.',
         provisional: 'Hâlâ gönderiliyor: rakamlar kesin değil.',
         quality: 'Kalite',
         numberQuality: 'Numara kalitesi: {value}',

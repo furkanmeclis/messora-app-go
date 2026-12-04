@@ -164,7 +164,10 @@ export function fieldErrors(
     slots: TemplateSlots,
     v: TemplateValues,
 ): Record<string, FieldError> {
+    // In the order of the form: the first problem is the first field shown.
     const out: Record<string, FieldError> = {};
+    if (slots.headerMediaKind && v.headerMedia?.type !== slots.headerMediaKind)
+        out['header.media'] = 'required';
     for (const k of slots.header) {
         const e = textError(v.header[k], HEADER_PARAM_MAX);
         if (e) out[`header.${k}`] = e;
@@ -178,7 +181,5 @@ export function fieldErrors(
         if (!s) out[`button.${i}`] = 'required';
         else if (/\s/.test(s)) out[`button.${i}`] = 'url';
     }
-    if (slots.headerMediaKind && v.headerMedia?.type !== slots.headerMediaKind)
-        out['header.media'] = 'required';
     return out;
 }

@@ -7,6 +7,7 @@ const team = {
         'The member list is visible to people who manage the team. Ask an admin if you need it.',
     empty: 'No members yet.',
     status: { active: 'Active', disabled: 'Disabled' },
+    twoFactor: 'Two-step sign-in',
     twoFactorOn: '2FA on',
     twoFactorOff: '2FA off',
     lastSignIn: 'Last sign-in {when}',
@@ -117,6 +118,7 @@ const team = {
             'We e-mailed an invitation to {email}. You can also share this link:',
         noEmail:
             'E-mail is not configured. Share this link with {email}; it is shown only once:',
+        link: 'Invitation link',
         copyLink: 'Copy link',
         linkCopied: 'Link copied',
     },

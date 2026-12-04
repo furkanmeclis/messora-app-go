@@ -44,6 +44,7 @@ import {
     READABLE_WIDTH,
     StateView,
     searchBarOptions,
+    tabTitleOptions,
     systemType,
     useBottomSpace,
     type MenuItem,
@@ -573,8 +574,7 @@ export function SearchScreen() {
         >
             <Stack.Screen
                 options={{
-                    title: t('search.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    ...tabTitleOptions(t('search.title')),
                     headerSearchBarOptions: {
                         ...searchBarOptions({
                             placeholder: t('search.placeholder'),

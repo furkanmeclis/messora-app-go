@@ -40,7 +40,6 @@ const library = {
     tags: 'Tags',
     tagsHint: 'Separate tags with commas.',
     uses: 'Where it is used',
-    notUsed: 'Not used anywhere yet.',
     activeUse: 'In use',
     useKinds: {
         campaign: 'Campaign',
@@ -56,6 +55,7 @@ const library = {
         'A running campaign, an active automation or a live offer uses it. If you delete it, those sends fail.',
     deleteAnyway: 'Delete anyway',
     upload: 'Add a file',
+    file: 'File',
     chooseFile: 'Choose a file to add.',
     chosen: 'Chosen: {name}',
     uploaded: 'File added to the library',

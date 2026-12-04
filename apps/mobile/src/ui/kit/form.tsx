@@ -2,10 +2,12 @@ import {
     FieldGroup,
     ListItem,
     Picker,
+    RNHostView,
     Switch,
     Text as NativeText,
     type PickerItemValue,
 } from '@expo/ui';
+import { listRowBackground, listRowInsets } from '@expo/ui/swift-ui/modifiers';
 import { ChevronRight } from 'lucide-react-native';
 import { NavigationContext } from 'expo-router/react-navigation';
 import { useContext, useEffect, type ReactNode } from 'react';
@@ -19,6 +21,9 @@ import {
     AndroidFormSection,
 } from './form-android';
 import { NativeHost } from './host';
+import { Notice, type NoticeTone } from './notice';
+import { rowsOf } from './sections';
+import { FieldError } from './text-field';
 
 /**
  * A grouped, scrollable settings-style screen body: a SwiftUI `Form` on iOS
@@ -83,7 +88,11 @@ function useGroupedHeader() {
     }, [navigation, scheme]);
 }
 
-/** A titled group of rows with an optional footer note. */
+/**
+ * A titled group of rows with an optional footer note. Without rows it
+ * draws nothing: no title, no footer (see `rowsOf`). Where the person can
+ * add the first item, keep the section and give it the "Add" row.
+ */
 export function FormSection({
     title,
     footer,
@@ -92,9 +101,10 @@ export function FormSection({
 }: {
     title?: string;
     footer?: string;
-    children: ReactNode;
+    children?: ReactNode;
     testID?: string;
 }) {
+    if (!rowsOf(children).length) return null;
     if (Platform.OS === 'android')
         return (
             <AndroidFormSection title={title} footer={footer} testID={testID}>
@@ -251,5 +261,66 @@ export function FormPicker<T extends PickerItemValue>({
                 />
             ))}
         </Picker>
+    );
+}
+
+/**
+ * A `Notice` as its own block of a `Form`, usually the first one: what is
+ * wrong with the form (`danger`), or what to know before filling it in.
+ */
+export function FormNotice(props: {
+    title: string;
+    body?: string;
+    tone?: NoticeTone;
+    action?: ReactNode;
+    testID?: string;
+}) {
+    const row = (
+        <RNHostView
+            matchContents={{ vertical: true }}
+            modifiers={
+                Platform.OS === 'ios'
+                    ? [
+                          listRowBackground('transparent'),
+                          listRowInsets({
+                              top: 0,
+                              bottom: 0,
+                              leading: 0,
+                              trailing: 0,
+                          }),
+                      ]
+                    : undefined
+            }
+        >
+            <View>
+                <Notice {...props} />
+            </View>
+        </RNHostView>
+    );
+    return Platform.OS === 'ios' ? (
+        <FieldGroup.Section>{row}</FieldGroup.Section>
+    ) : (
+        row
+    );
+}
+
+/**
+ * The error of a section's choice (nothing picked): its first row, in the
+ * look of a field's error. Draw it only when there is one, so the section
+ * does not count it as content: `{e ? <FormError>{e}</FormError> : null}`.
+ */
+export function FormError({
+    children,
+    testID,
+}: {
+    children: string;
+    testID?: string;
+}) {
+    return (
+        <RNHostView matchContents={{ vertical: true }}>
+            <View style={{ paddingVertical: 4 }}>
+                <FieldError testID={testID}>{children}</FieldError>
+            </View>
+        </RNHostView>
     );
 }

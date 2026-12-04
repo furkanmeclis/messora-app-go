@@ -4,6 +4,7 @@ const audit: Messages['audit'] = {
     title: 'Registro di controllo',
     description:
         'Ogni azione rilevante per la sicurezza, dalla più recente. Le voci non possono essere modificate né eliminate.',
+    entry: 'Voce del registro',
     actionFilter: 'Azione',
     actionPlaceholder: 'es. user.login o campaign.',
     everyone: 'Tutti',
@@ -23,6 +24,5 @@ const audit: Messages['audit'] = {
     ip: 'Indirizzo IP',
     request: 'Richiesta',
     changes: 'Modifiche',
-    noChanges: 'Nessun dettaglio registrato.',
 };
 export default audit;

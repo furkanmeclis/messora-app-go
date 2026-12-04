@@ -1,0 +1,38 @@
+/** Texts of the shared parts in src/ui: fields, dates, Markdown. */
+const ui = {
+    fix: 'Show me',
+    fieldInvalid: 'Please check this field.',
+    checkFields: 'Please check the fields marked in red.',
+    date: {
+        choose: 'Choose a date and time',
+        date: 'Date',
+        time: 'Time',
+        hour: 'Hour',
+        minute: 'Minute',
+        minuteDown: 'One minute earlier',
+        minuteUp: 'One minute later',
+        prevMonth: 'Previous month',
+        nextMonth: 'Next month',
+        zone: 'Time zone: {zone}',
+        deviceZone: 'On this phone: {time}, {zone}',
+        past: 'This time has already passed. Please choose a later one.',
+        remove: 'Remove date',
+    },
+    md: {
+        toolbar: 'Formatting',
+        bold: 'Bold',
+        italic: 'Italic',
+        bullet: 'Bulleted list',
+        numbered: 'Numbered list',
+        link: 'Link',
+        code: 'Code',
+        quote: 'Quote',
+        preview: 'Preview',
+        write: 'Edit',
+        nothing: 'Nothing to preview yet.',
+        heading: 'Heading',
+        empty: 'Nothing written yet.',
+        open: 'Open the editor',
+    },
+};
+export default ui;

@@ -1,12 +1,11 @@
-import { beforeUppercase } from '@/i18n/text';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
 import { ApiError } from '@/api/errors';
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { useFeature } from '@/features/gates/locked';
 import { useI18n } from '@/i18n/i18n';
-import { MAX_FONT_SCALE, SheetRow, systemType, useToast } from '@/ui/kit';
+import { ErrorNotice, SheetRow, SheetSection, useToast } from '@/ui/kit';
 
 import { useSetConversationAIMode, type ConversationAIMode } from './api';
 
@@ -33,7 +32,7 @@ export function ConversationAIModePicker({
     mode: ConversationAIMode;
     onChanged?: (mode: ConversationAIMode) => void;
 }) {
-    const { t, locale } = useI18n();
+    const { t } = useI18n();
     const toast = useToast();
     const { colors, spacing } = useTheme();
     const has = useFeature('ai_agents');
@@ -44,57 +43,47 @@ export function ConversationAIModePicker({
         <View
             testID="conversation-ai-mode"
             role="radiogroup"
-            style={{ gap: spacing.xs }}
+            style={{ gap: spacing.md }}
         >
-            <Text
-                role="heading"
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[
-                    systemType.footnote,
-                    {
-                        color: colors.textMuted,
-                        textTransform: 'uppercase',
-                        paddingHorizontal: spacing.lg,
-                    },
-                ]}
-            >
-                {beforeUppercase(t('agents.conversation.title'), locale)}
-            </Text>
-            {AI_MODES.map((m) => (
-                <SheetRow
-                    key={m}
-                    testID={`ai-mode-${m}`}
-                    title={t(`agents.conversation.modes.${m}`)}
-                    subtitle={t(`agents.conversation.hints.${m}`)}
-                    checked={m === mode}
-                    onPress={() =>
-                        m !== mode &&
-                        !set.isPending &&
-                        set.mutate(m, {
-                            onSuccess: () => {
-                                toast.show(
-                                    t('agents.conversation.changed'),
-                                    'success',
-                                );
-                                onChanged?.(m);
-                            },
-                            onError: (e) =>
-                                toast.show(
-                                    e instanceof ApiError &&
-                                        e.code === 'AI_UNAVAILABLE'
-                                        ? t('agents.conversation.unavailable')
-                                        : errorMessage(t, e),
-                                    'error',
-                                ),
-                        })
-                    }
-                    trailing={
-                        pending === m ? (
-                            <ActivityIndicator color={colors.primary} />
-                        ) : undefined
+            <SheetSection title={t('agents.conversation.title')}>
+                {AI_MODES.map((m) => (
+                    <SheetRow
+                        key={m}
+                        testID={`ai-mode-${m}`}
+                        title={t(`agents.conversation.modes.${m}`)}
+                        subtitle={t(`agents.conversation.hints.${m}`)}
+                        checked={m === mode}
+                        onPress={() =>
+                            m !== mode &&
+                            !set.isPending &&
+                            set.mutate(m, {
+                                onSuccess: () => {
+                                    toast.show(
+                                        t('agents.conversation.changed'),
+                                        'success',
+                                    );
+                                    onChanged?.(m);
+                                },
+                            })
+                        }
+                        trailing={
+                            pending === m ? (
+                                <ActivityIndicator color={colors.primary} />
+                            ) : undefined
+                        }
+                    />
+                ))}
+            </SheetSection>
+            {set.isError ? (
+                <ErrorNotice
+                    title={
+                        set.error instanceof ApiError &&
+                        set.error.code === 'AI_UNAVAILABLE'
+                            ? t('agents.conversation.unavailable')
+                            : errorMessage(t, set.error)
                     }
                 />
-            ))}
+            ) : null}
         </View>
     );
 }

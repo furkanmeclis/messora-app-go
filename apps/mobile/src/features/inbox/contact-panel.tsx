@@ -246,9 +246,8 @@ function Panel({ c }: { c: Schemas['Conversation'] }) {
                             leading={icon(StickyNote, colors.warning)}
                         />
                     ))}
-                    {notes.data && notes.data.length === 0 ? (
-                        <FormItem title={t('inbox.info.noNotes')} />
-                    ) : null}
+                </FormSection>
+                <FormSection>
                     <FormItem
                         testID="panel-open-contact"
                         title={t('inbox.info.openContact')}

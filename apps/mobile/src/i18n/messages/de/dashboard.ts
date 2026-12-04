@@ -47,7 +47,6 @@ const dashboard: Messages['dashboard'] = {
     },
     campaigns: {
         title: 'Kampagnen',
-        empty: 'Keine Kampagne wird gesendet, ist pausiert oder geplant.',
         all: 'Alle Kampagnen',
         progress: '{percent} % · {done} von {total}',
         rate: '{rate}/s',
@@ -79,11 +78,8 @@ const dashboard: Messages['dashboard'] = {
     },
     conversations: {
         awaitingHuman: 'Wartet auf eine Person',
-        awaitingEmpty: 'Keine Eskalation wartet.',
         unassigned: 'Nicht zugewiesen, wartend',
-        unassignedEmpty: 'Jeder wartende Kunde hat einen Ansprechpartner.',
         waitingReply: 'Wartet auf Antwort',
-        waitingEmpty: 'Kein Kunde wartet auf eine Antwort.',
         waiting: 'wartet seit {time}',
         nobody: 'Niemand',
         all: 'Posteingang öffnen',
@@ -96,10 +92,7 @@ const dashboard: Messages['dashboard'] = {
     },
     automations: {
         running: 'Laufende Automatisierungen',
-        runningEmpty: 'Keine Automatisierung läuft.',
         failed: 'Fehlgeschlagene Automatisierungen, letzte 24 Stunden',
-        failedEmpty:
-            'In den letzten 24 Stunden ist keine Automatisierung fehlgeschlagen.',
         steps: '{count} Schritt erledigt|{count} Schritte erledigt',
         codes: {
             ai_disabled: 'KI ist aus',

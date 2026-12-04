@@ -1,16 +1,14 @@
+import { Tag as TagIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
-import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import {
-    HeaderTextButton,
-    MAX_FONT_SCALE,
     NativeSheet,
-    SheetField,
     SheetRow,
-    systemType,
+    SheetSection,
+    SheetText,
+    TextField,
 } from '@/ui/kit';
 
 import type { BulkTagChoice } from './selection';
@@ -38,7 +36,6 @@ export function BulkTagSheet({
     onApply: (choice: BulkTagChoice) => void;
 }) {
     const t = useT();
-    const { colors, spacing } = useTheme();
     const [picked, setPicked] = useState<string[]>([]);
     const [name, setName] = useState('');
     const newName = mode === 'add' ? name.trim() : '';
@@ -54,60 +51,40 @@ export function BulkTagSheet({
             }
             size="half"
             testID="bulk-tag-sheet"
-            headerRight={
-                <HeaderTextButton
-                    testID="bulk-tags-apply"
-                    label={
-                        mode === 'remove'
-                            ? t('contacts.bulkTagsRemove')
-                            : t('contacts.bulkTagsApply')
-                    }
-                    prominent
-                    disabled={count === 0}
-                    onPress={() => onApply({ mode, tagIds: picked, newName })}
-                />
-            }
+            action={{
+                testID: 'bulk-tags-apply',
+                label:
+                    mode === 'remove'
+                        ? t('contacts.bulkTagsRemove')
+                        : t('contacts.bulkTagsApply'),
+                disabled: count === 0,
+                onPress: () => onApply({ mode, tagIds: picked, newName }),
+            }}
         >
-            <ScrollView
-                accessibilityLabel={t('contacts.pickTag')}
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ paddingBottom: spacing.xl }}
+            {mode === 'add' ? (
+                <TextField
+                    testID="bulk-tag-name"
+                    label={t('contacts.bulkNewTag')}
+                    hint={t('contacts.bulkNewTagHint')}
+                    icon={TagIcon}
+                    value={name}
+                    onChangeText={setName}
+                    maxLength={TAG_NAME_MAX}
+                    autoCorrect={false}
+                    returnKeyType="done"
+                />
+            ) : null}
+            {tags && tags.length === 0 ? (
+                <SheetText kind="note">{t('contacts.noTags')}</SheetText>
+            ) : null}
+            <SheetSection
+                title={t('contacts.tags')}
+                footer={
+                    count > 0
+                        ? t('contacts.bulkPickedTags', { count })
+                        : undefined
+                }
             >
-                {mode === 'add' ? (
-                    <View
-                        style={{
-                            paddingHorizontal: spacing.lg,
-                            paddingBottom: spacing.sm,
-                        }}
-                    >
-                        <SheetField
-                            testID="bulk-tag-name"
-                            label={t('contacts.bulkNewTag')}
-                            hint={t('contacts.bulkNewTagHint')}
-                            value={name}
-                            onChangeText={setName}
-                            maxLength={TAG_NAME_MAX}
-                            autoCorrect={false}
-                            returnKeyType="done"
-                        />
-                    </View>
-                ) : null}
-                {count > 0 ? (
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        accessibilityLiveRegion="polite"
-                        style={[
-                            systemType.footnote,
-                            {
-                                color: colors.textMuted,
-                                paddingHorizontal: spacing.lg,
-                                paddingVertical: spacing.xs,
-                            },
-                        ]}
-                    >
-                        {t('contacts.bulkPickedTags', { count })}
-                    </Text>
-                ) : null}
                 {(tags ?? []).map((tag) => {
                     const on = picked.includes(tag.id);
                     return (
@@ -127,10 +104,7 @@ export function BulkTagSheet({
                         />
                     );
                 })}
-                {tags && tags.length === 0 ? (
-                    <SheetRow title={t('contacts.noTags')} disabled />
-                ) : null}
-            </ScrollView>
+            </SheetSection>
         </NativeSheet>
     );
 }

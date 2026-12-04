@@ -97,7 +97,6 @@ const campaigns: Messages['campaigns'] = {
     readOnly:
         'Lo spazio di lavoro è per ora in sola lettura: le campagne non possono essere avviate o riprese.',
     failedTitle: 'Non raggiunti',
-    failedEmpty: 'Finora tutti i destinatari sono stati raggiunti.',
     failedReason: {
         temporary: 'Errori temporanei',
         rejected_by_meta: 'Rifiutati da Meta',
@@ -148,16 +147,10 @@ const campaigns: Messages['campaigns'] = {
         mediaHeaderHint:
             'Questo modello mostra un file in alto: lo scelga dalla libreria.',
         pickMedia: 'Scegli dalla libreria',
-        changeMedia: 'Cambia',
         preview: 'Anteprima',
         when: 'Quando',
-        now: 'Ora',
-        later: 'Più tardi',
-        date: 'Data (AAAA-MM-GG)',
-        time: 'Ora (HH:MM)',
         inAnHour: 'Entro un’ora',
         tomorrowMorning: 'Domani alle 09:00',
-        badDate: 'Inserisca una data e un’ora future.',
         preflight: 'Chi la riceve',
         eligible: 'La riceveranno',
         blocked: 'Bloccati',
@@ -166,7 +159,6 @@ const campaigns: Messages['campaigns'] = {
         finishAt: 'Termina verso {when}',
         checking: 'Verifica del pubblico…',
         saveDraft: 'Salva come bozza',
-        startNow: 'Crea e avvia',
         schedule: 'Crea e programma',
         created: 'Campagna creata',
         missing: {
@@ -214,7 +206,6 @@ const campaigns: Messages['campaigns'] = {
         forecast: 'Previsione e risultato',
         forecastMetric: 'Metrica',
         forecastValue: 'Previsione {forecast} · effettivo {actual}',
-        noForecast: 'Nessuna previsione per questa campagna.',
         provisional: 'Ancora in corso: i numeri sono provvisori.',
         quality: 'Qualità',
         numberQuality: 'Qualità del numero: {value}',

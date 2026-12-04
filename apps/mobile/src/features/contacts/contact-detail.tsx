@@ -22,10 +22,9 @@ import {
     Form,
     FormItem,
     FormSection,
-    HeaderTextButton,
     MAX_FONT_SCALE,
     NativeSheet,
-    SheetField,
+    TextField,
     StateView,
     systemType,
     useToast,
@@ -153,7 +152,6 @@ function Loaded({
                     setTagSheet(false);
                     toast.show(t('contacts.saved'), 'success');
                 },
-                onError: (err) => toast.show(errorMessage(t, err), 'error'),
             },
         );
 
@@ -166,7 +164,6 @@ function Loaded({
                 setNoteSheet(false);
                 toast.show(t('contacts.noteAdded'), 'success');
             },
-            onError: (err) => toast.show(errorMessage(t, err), 'error'),
         });
     };
 
@@ -287,14 +284,12 @@ function Loaded({
                 ) : null}
 
                 <FormSection title={t('contacts.tags')}>
-                    <FormItem
-                        title={
-                            c.tags.length
-                                ? c.tags.map((tag) => tag.name).join(', ')
-                                : t('contacts.noTags')
-                        }
-                        leading={icon(TagIcon, colors.textMuted)}
-                    />
+                    {c.tags.length ? (
+                        <FormItem
+                            title={c.tags.map((tag) => tag.name).join(', ')}
+                            leading={icon(TagIcon, colors.textMuted)}
+                        />
+                    ) : null}
                     {canUpdate ? (
                         <FormItem
                             testID="contact-edit-tags"
@@ -319,14 +314,7 @@ function Loaded({
                     />
                 </FormSection>
 
-                <FormSection
-                    title={t('contacts.customFields')}
-                    footer={
-                        attributes.length === 0 && vars.length === 0
-                            ? t('contacts.noCustomFields')
-                            : undefined
-                    }
-                >
+                <FormSection title={t('contacts.customFields')}>
                     {attributes.map(([k, v]) => (
                         <FormItem key={k} title={k} trailing={v} />
                     ))}
@@ -340,14 +328,7 @@ function Loaded({
                 </FormSection>
 
                 {canInbox ? (
-                    <FormSection
-                        title={t('contacts.history')}
-                        footer={
-                            !history.isPending && conversations.length === 0
-                                ? t('contacts.noHistory')
-                                : undefined
-                        }
-                    >
+                    <FormSection title={t('contacts.history')}>
                         {history.isPending ? (
                             <FormItem title={t('common.loading')} />
                         ) : (
@@ -379,11 +360,9 @@ function Loaded({
                 <FormSection
                     title={t('contacts.notes')}
                     footer={
-                        !notes.isPending && noteList.length === 0
-                            ? t('contacts.noNotes')
-                            : canUpdate && noteList.length > 0
-                              ? t('contacts.noteDeleteHint')
-                              : undefined
+                        canUpdate && noteList.length > 0
+                            ? t('contacts.noteDeleteHint')
+                            : undefined
                     }
                 >
                     {notes.isPending ? (
@@ -458,41 +437,45 @@ function Loaded({
 
             <TagSheet
                 visible={tagSheet}
-                onClose={() => setTagSheet(false)}
+                onClose={() => {
+                    update.reset();
+                    setTagSheet(false);
+                }}
                 tags={tags.data ?? []}
                 value={tagDraft}
                 onChange={setTagDraft}
                 onSave={saveTags}
                 saving={update.isPending}
+                error={update.isError ? errorMessage(t, update.error) : null}
             />
 
             <NativeSheet
                 visible={noteSheet}
-                onClose={() => setNoteSheet(false)}
+                onClose={() => {
+                    addNote.reset();
+                    setNoteSheet(false);
+                }}
                 title={t('contacts.addNote')}
                 testID="note-sheet"
-                headerRight={
-                    <HeaderTextButton
-                        testID="contact-note-save"
-                        label={t('common.save')}
-                        prominent
-                        disabled={!note.trim()}
-                        loading={addNote.isPending}
-                        onPress={submitNote}
-                    />
-                }
+                error={addNote.isError ? errorMessage(t, addNote.error) : null}
+                action={{
+                    testID: 'contact-note-save',
+                    label: t('common.save'),
+                    disabled: !note.trim(),
+                    loading: addNote.isPending,
+                    onPress: submitNote,
+                }}
             >
-                <View style={{ paddingHorizontal: spacing.lg }}>
-                    <SheetField
-                        testID="contact-note-input"
-                        label={t('contacts.notes')}
-                        value={note}
-                        onChangeText={setNote}
-                        placeholder={t('contacts.notePlaceholder')}
-                        multiline
-                        maxLength={5000}
-                    />
-                </View>
+                <TextField
+                    testID="contact-note-input"
+                    label={t('contacts.note')}
+                    placeholder={t('contacts.notePlaceholder')}
+                    value={note}
+                    onChangeText={setNote}
+                    autoFocus
+                    multiline
+                    maxLength={5000}
+                />
             </NativeSheet>
         </View>
     );

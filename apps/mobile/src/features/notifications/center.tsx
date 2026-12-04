@@ -16,7 +16,7 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { memo, useMemo, useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
@@ -36,6 +36,7 @@ import {
     useToast,
     type MenuItem,
     type SwipeAction,
+    tabTitleOptions,
 } from '@/ui/kit';
 
 import { useMarkRead, useNotificationList, useNotificationsLive } from './api';
@@ -183,8 +184,7 @@ export function NotificationCenter() {
         <View testID="notifications-screen" style={{ flex: 1 }}>
             <Stack.Screen
                 options={{
-                    title: t('notifications.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    ...tabTitleOptions(t('notifications.title')),
                     headerRight: () => (
                         <View style={{ flexDirection: 'row', gap: 4 }}>
                             {unread > 0 ? (

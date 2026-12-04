@@ -1,7 +1,17 @@
 import { Stack } from 'expo-router';
-import { ScrollText, X } from 'lucide-react-native';
+import {
+    Box,
+    Clock,
+    Globe,
+    Hash,
+    ListFilter,
+    ScrollText,
+    UserRound,
+    UserSearch,
+    X,
+} from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { Platform, ScrollView, Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
@@ -15,7 +25,9 @@ import {
     MAX_FONT_SCALE,
     NativeList,
     NativeSheet,
-    SheetButton,
+    SheetInfo,
+    SheetRow,
+    SheetSection,
     searchBarOptions,
     systemType,
     type MenuItem,
@@ -222,124 +234,105 @@ function AuditSheet({
     onFilterActor: (actorId: string) => void;
 }) {
     const { t, intl } = useI18n();
-    const { colors, spacing } = useTheme();
     const lines = l ? changeLines(l.changes) : [];
     return (
         <NativeSheet
+            testID="audit-sheet"
             visible={l !== null}
             onClose={onClose}
-            title={l?.action}
+            title={t('audit.entry')}
             size="half"
         >
             {l ? (
-                <ScrollView
-                    testID="audit-sheet"
-                    contentContainerStyle={{
-                        padding: spacing.lg,
-                        gap: spacing.md,
-                    }}
-                >
-                    <Fact
-                        label={t('audit.when')}
-                        value={new Intl.DateTimeFormat(intl, {
-                            dateStyle: 'medium',
-                            timeStyle: 'medium',
-                        }).format(new Date(l.occurred_at))}
-                    />
-                    <Fact
-                        label={t('audit.who')}
-                        value={actorLabel(l.actor, words)}
-                    />
-                    {l.entity_type ? (
-                        <Fact
-                            label={t('audit.entity')}
-                            value={`${l.entity_type}${l.entity_id ? ` · ${l.entity_id}` : ''}`}
+                <>
+                    <SheetSection>
+                        <SheetInfo
+                            icon={ScrollText}
+                            label={t('audit.action')}
+                            value={l.action}
                         />
-                    ) : null}
-                    {l.ip ? <Fact label={t('audit.ip')} value={l.ip} /> : null}
-                    {l.request_id ? (
-                        <Fact label={t('audit.request')} value={l.request_id} />
-                    ) : null}
-                    <Text
-                        role="heading"
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[systemType.headline, { color: colors.text }]}
-                    >
-                        {t('audit.changes')}
-                    </Text>
-                    {lines.length === 0 ? (
-                        <Text
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.subhead,
-                                { color: colors.textMuted },
-                            ]}
-                        >
-                            {t('audit.noChanges')}
-                        </Text>
-                    ) : (
-                        lines.map((line, i) => (
-                            <Text
-                                key={i}
-                                selectable
-                                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                style={[
-                                    systemType.footnote,
-                                    {
-                                        color: colors.text,
-                                        fontFamily:
-                                            Platform.OS === 'ios'
-                                                ? 'Menlo'
-                                                : 'monospace',
-                                    },
-                                ]}
-                            >
-                                {line}
-                            </Text>
-                        ))
-                    )}
-                    <SheetButton
-                        testID="audit-filter-action"
-                        label={t('audit.filterBy')}
-                        onPress={() => onFilterAction(l.action)}
-                    />
-                    {l.actor.id && l.actor.type === 'user' ? (
-                        <SheetButton
-                            plain
-                            label={t('audit.filterActor')}
-                            onPress={() => onFilterActor(l.actor.id!)}
+                        <SheetInfo
+                            icon={Clock}
+                            label={t('audit.when')}
+                            value={new Intl.DateTimeFormat(intl, {
+                                dateStyle: 'medium',
+                                timeStyle: 'medium',
+                            }).format(new Date(l.occurred_at))}
                         />
-                    ) : null}
-                </ScrollView>
+                        <SheetInfo
+                            icon={UserRound}
+                            label={t('audit.who')}
+                            value={actorLabel(l.actor, words)}
+                        />
+                        {l.entity_type ? (
+                            <SheetInfo
+                                icon={Box}
+                                label={t('audit.entity')}
+                                value={`${l.entity_type}${l.entity_id ? ` · ${l.entity_id}` : ''}`}
+                            />
+                        ) : null}
+                        {l.ip ? (
+                            <SheetInfo
+                                icon={Globe}
+                                label={t('audit.ip')}
+                                value={l.ip}
+                                mono
+                            />
+                        ) : null}
+                        {l.request_id ? (
+                            <SheetInfo
+                                icon={Hash}
+                                label={t('audit.request')}
+                                value={l.request_id}
+                                mono
+                            />
+                        ) : null}
+                    </SheetSection>
+                    <SheetSection title={t('audit.changes')} padded>
+                        {lines.length ? <Changes lines={lines} /> : null}
+                    </SheetSection>
+                    <SheetSection>
+                        <SheetRow
+                            testID="audit-filter-action"
+                            icon={ListFilter}
+                            title={t('audit.filterBy')}
+                            onPress={() => onFilterAction(l.action)}
+                        />
+                        {l.actor.id && l.actor.type === 'user' ? (
+                            <SheetRow
+                                icon={UserSearch}
+                                title={t('audit.filterActor')}
+                                onPress={() => onFilterActor(l.actor.id!)}
+                            />
+                        ) : null}
+                    </SheetSection>
+                </>
             ) : null}
         </NativeSheet>
     );
 }
 
-function Fact({ label, value }: { label: string; value: string }) {
-    const { colors, spacing } = useTheme();
+function Changes({ lines }: { lines: string[] }) {
+    const { colors } = useTheme();
     return (
-        <View
-            accessible
-            accessibilityLabel={`${label}: ${value}`}
-            style={{ flexDirection: 'row', gap: spacing.md }}
-        >
-            <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[
-                    systemType.subhead,
-                    { color: colors.textMuted, width: 100 },
-                ]}
-            >
-                {label}
-            </Text>
-            <Text
-                selectable
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[systemType.subhead, { color: colors.text, flex: 1 }]}
-            >
-                {value}
-            </Text>
+        <View style={{ gap: 6 }}>
+            {lines.map((line, i) => (
+                <Text
+                    key={i}
+                    selectable
+                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                    style={[
+                        systemType.footnote,
+                        {
+                            color: colors.text,
+                            fontFamily:
+                                Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+                        },
+                    ]}
+                >
+                    {line}
+                </Text>
+            ))}
         </View>
     );
 }

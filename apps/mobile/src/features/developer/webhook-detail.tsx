@@ -22,7 +22,9 @@ import {
     MAX_FONT_SCALE,
     NativeSheet,
     SheetButton,
+    SheetInfo,
     SheetRow,
+    SheetSection,
     StateView,
     systemType,
     useToast,
@@ -39,14 +41,7 @@ import {
     type DeliveryStatus,
     type WebhookDelivery,
 } from './api';
-import {
-    Field,
-    Note,
-    SecretSheet,
-    SheetHeading,
-    SheetScroll,
-    useWhen,
-} from './parts';
+import { SecretSheet, useWhen } from './parts';
 import { EndpointEditor, useEndpointStateLabel } from './webhooks';
 
 const STATUSES: DeliveryStatus[] = [
@@ -139,6 +134,7 @@ export function WebhookDetail({
     const icon = (I: typeof Pencil, color = colors.primary) => (
         <I color={color} size={20} />
     );
+    const filtered = status !== 'all';
     const items = deliveries.data?.pages.flatMap((p) => p.data) ?? [];
 
     return (
@@ -274,85 +270,112 @@ export function WebhookDetail({
                             }
                         />
                     </FormSection>
-                    <FormSection title={t('developer.deliveries.status')}>
-                        <FormPicker<DeliveryStatus | 'all'>
-                            testID="delivery-status"
-                            label={t('developer.deliveries.status')}
-                            value={status}
-                            onChange={setStatus}
-                            options={[
-                                {
-                                    value: 'all',
-                                    label: t('developer.deliveries.all'),
-                                },
-                                ...STATUSES.map((s) => ({
-                                    value: s,
-                                    label: t(
-                                        `developer.deliveries.statuses.${s}`,
-                                    ),
-                                })),
-                            ]}
-                        />
-                    </FormSection>
-                    <FormSection title={t('developer.deliveries.title')}>
-                        {deliveries.isPending ? (
-                            <FormItem
-                                title={t('common.loading')}
-                                trailing={spinner(true)}
-                            />
-                        ) : deliveries.isError ? (
-                            <FormItem
-                                title={errorMessage(t, deliveries.error)}
-                                subtitle={t('common.retry')}
-                                tone="destructive"
-                                onPress={() => void deliveries.refetch()}
-                            />
-                        ) : items.length === 0 ? (
-                            <FormItem title={t('developer.deliveries.empty')} />
-                        ) : (
-                            items.map((d) => (
-                                <FormItem
-                                    key={d.id}
-                                    testID={`delivery-${d.id}`}
-                                    title={d.event_type}
-                                    subtitle={[
-                                        when(d.last_attempt_at ?? d.created_at),
-                                        t('developer.deliveries.attempts', {
-                                            count: d.attempts,
-                                        }),
-                                        d.last_status_code
-                                            ? `HTTP ${d.last_status_code}`
-                                            : null,
-                                        d.last_duration_ms != null
-                                            ? t(
-                                                  'developer.deliveries.duration',
-                                                  {
-                                                      ms: d.last_duration_ms,
-                                                  },
-                                              )
-                                            : null,
-                                    ]
-                                        .filter(Boolean)
-                                        .join(' · ')}
-                                    trailing={t(
-                                        `developer.deliveries.statuses.${d.status}`,
-                                    )}
-                                    onPress={() => setOpen(d)}
+                    {filtered || items.length || !deliveries.isSuccess ? (
+                        <>
+                            <FormSection
+                                title={t('developer.deliveries.status')}
+                            >
+                                <FormPicker<DeliveryStatus | 'all'>
+                                    testID="delivery-status"
+                                    label={t('developer.deliveries.status')}
+                                    value={status}
+                                    onChange={setStatus}
+                                    options={[
+                                        {
+                                            value: 'all',
+                                            label: t(
+                                                'developer.deliveries.all',
+                                            ),
+                                        },
+                                        ...STATUSES.map((s) => ({
+                                            value: s,
+                                            label: t(
+                                                `developer.deliveries.statuses.${s}`,
+                                            ),
+                                        })),
+                                    ]}
                                 />
-                            ))
-                        )}
-                        {deliveries.hasNextPage ? (
-                            <FormItem
-                                testID="deliveries-more"
-                                title={t('developer.deliveries.loadMore')}
-                                tone="accent"
-                                trailing={spinner(
-                                    deliveries.isFetchingNextPage,
+                            </FormSection>
+                            <FormSection
+                                title={t('developer.deliveries.title')}
+                            >
+                                {deliveries.isPending ? (
+                                    <FormItem
+                                        title={t('common.loading')}
+                                        trailing={spinner(true)}
+                                    />
+                                ) : deliveries.isError ? (
+                                    <FormItem
+                                        title={errorMessage(
+                                            t,
+                                            deliveries.error,
+                                        )}
+                                        subtitle={t('common.retry')}
+                                        tone="destructive"
+                                        onPress={() =>
+                                            void deliveries.refetch()
+                                        }
+                                    />
+                                ) : items.length === 0 ? (
+                                    <FormItem
+                                        title={t('developer.deliveries.empty')}
+                                    />
+                                ) : (
+                                    items.map((d) => (
+                                        <FormItem
+                                            key={d.id}
+                                            testID={`delivery-${d.id}`}
+                                            title={d.event_type}
+                                            subtitle={[
+                                                when(
+                                                    d.last_attempt_at ??
+                                                        d.created_at,
+                                                ),
+                                                t(
+                                                    'developer.deliveries.attempts',
+                                                    {
+                                                        count: d.attempts,
+                                                    },
+                                                ),
+                                                d.last_status_code
+                                                    ? `HTTP ${d.last_status_code}`
+                                                    : null,
+                                                d.last_duration_ms != null
+                                                    ? t(
+                                                          'developer.deliveries.duration',
+                                                          {
+                                                              ms: d.last_duration_ms,
+                                                          },
+                                                      )
+                                                    : null,
+                                            ]
+                                                .filter(Boolean)
+                                                .join(' · ')}
+                                            trailing={t(
+                                                `developer.deliveries.statuses.${d.status}`,
+                                            )}
+                                            onPress={() => setOpen(d)}
+                                        />
+                                    ))
                                 )}
-                                onPress={() => void deliveries.fetchNextPage()}
-                            />
-                        ) : null}
-                    </FormSection>
+                                {deliveries.hasNextPage ? (
+                                    <FormItem
+                                        testID="deliveries-more"
+                                        title={t(
+                                            'developer.deliveries.loadMore',
+                                        )}
+                                        tone="accent"
+                                        trailing={spinner(
+                                            deliveries.isFetchingNextPage,
+                                        )}
+                                        onPress={() =>
+                                            void deliveries.fetchNextPage()
+                                        }
+                                    />
+                                ) : null}
+                            </FormSection>
+                        </>
+                    ) : null}
                 </Form>
             </View>
             <EndpointEditor
@@ -404,8 +427,6 @@ function RotateSheet({
     onRotated: (secret: string) => void;
 }) {
     const t = useT();
-    const toast = useToast();
-    const { spacing } = useTheme();
     const [grace, setGrace] = useState(24);
     const rotate = useRotateSecret(id);
     return (
@@ -413,21 +434,9 @@ function RotateSheet({
             visible={visible}
             onClose={onClose}
             title={t('developer.webhooks.rotateTitle')}
-        >
-            <View style={{ paddingHorizontal: spacing.lg, gap: spacing.sm }}>
-                <Note>{t('developer.webhooks.rotateBody')}</Note>
-                <SheetHeading>{t('developer.webhooks.grace')}</SheetHeading>
-                <View style={{ marginHorizontal: -spacing.lg }}>
-                    {GRACE.map((g) => (
-                        <SheetRow
-                            key={g.hours}
-                            testID={`grace-${g.hours}`}
-                            title={t(g.label)}
-                            checked={grace === g.hours}
-                            onPress={() => setGrace(g.hours)}
-                        />
-                    ))}
-                </View>
+            subtitle={t('developer.webhooks.rotateBody')}
+            error={rotate.isError ? errorMessage(t, rotate.error) : null}
+            footer={
                 <SheetButton
                     label={t('developer.webhooks.rotate')}
                     loading={rotate.isPending}
@@ -435,12 +444,22 @@ function RotateSheet({
                     onPress={() =>
                         rotate.mutate(grace, {
                             onSuccess: (d) => onRotated(d.secret),
-                            onError: (e) =>
-                                toast.show(errorMessage(t, e), 'error'),
                         })
                     }
                 />
-            </View>
+            }
+        >
+            <SheetSection title={t('developer.webhooks.grace')}>
+                {GRACE.map((g) => (
+                    <SheetRow
+                        key={g.hours}
+                        testID={`grace-${g.hours}`}
+                        title={t(g.label)}
+                        checked={grace === g.hours}
+                        onPress={() => setGrace(g.hours)}
+                    />
+                ))}
+            </SheetSection>
         </NativeSheet>
     );
 }
@@ -459,7 +478,7 @@ function DeliverySheet({
     const t = useT();
     const toast = useToast();
     const when = useWhen();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
     const redeliver = useRedeliver(endpointId);
     return (
         <NativeSheet
@@ -467,87 +486,86 @@ function DeliverySheet({
             onClose={onClose}
             size="half"
             title={t('developer.deliveries.detailTitle')}
+            testID="delivery-sheet"
+            error={redeliver.isError ? errorMessage(t, redeliver.error) : null}
         >
             {d ? (
-                <SheetScroll testID="delivery-sheet">
-                    <Field
-                        label={t('developer.deliveries.event')}
-                        value={d.event_type}
-                    />
-                    <Field
-                        label={t('developer.deliveries.eventId')}
-                        value={d.event_id}
-                    />
-                    <Field
-                        label={t('developer.deliveries.status')}
-                        value={`${t(`developer.deliveries.statuses.${d.status}`)} · ${t(
-                            'developer.deliveries.attempts',
-                            { count: d.attempts },
-                        )}`}
-                    />
-                    <Field
-                        label={t('developer.deliveries.statusCode')}
-                        value={
-                            d.last_status_code
-                                ? String(d.last_status_code)
-                                : t('developer.deliveries.noResponse')
-                        }
-                    />
-                    {d.last_duration_ms != null ? (
-                        <Field
-                            label={t('developer.deliveries.latency')}
-                            value={t('developer.deliveries.duration', {
-                                ms: d.last_duration_ms,
-                            })}
+                <>
+                    <SheetSection>
+                        <SheetInfo
+                            label={t('developer.deliveries.event')}
+                            value={d.event_type}
                         />
-                    ) : null}
-                    <Field
-                        label={t('developer.deliveries.created')}
-                        value={when(d.created_at)}
-                    />
-                    {d.last_attempt_at ? (
-                        <Field
-                            label={t('developer.deliveries.lastAttempt')}
-                            value={when(d.last_attempt_at)}
+                        <SheetInfo
+                            label={t('developer.deliveries.eventId')}
+                            value={d.event_id}
                         />
-                    ) : null}
-                    {d.next_attempt_at ? (
-                        <Field
-                            label={t('developer.deliveries.nextTry')}
-                            value={when(d.next_attempt_at)}
+                        <SheetInfo
+                            label={t('developer.deliveries.status')}
+                            value={`${t(`developer.deliveries.statuses.${d.status}`)} · ${t(
+                                'developer.deliveries.attempts',
+                                { count: d.attempts },
+                            )}`}
                         />
-                    ) : null}
-                    {d.last_error ? (
-                        <Field
-                            label={t('developer.deliveries.error')}
-                            value={d.last_error}
+                        <SheetInfo
+                            label={t('developer.deliveries.statusCode')}
+                            value={
+                                d.last_status_code
+                                    ? String(d.last_status_code)
+                                    : t('developer.deliveries.noResponse')
+                            }
                         />
-                    ) : null}
-                    <SheetHeading>
-                        {t('developer.deliveries.response')}
-                    </SheetHeading>
-                    <View
-                        style={{
-                            padding: spacing.md,
-                            borderRadius: 10,
-                            backgroundColor: colors.surfaceSunken,
-                        }}
+                        {d.last_duration_ms != null ? (
+                            <SheetInfo
+                                label={t('developer.deliveries.latency')}
+                                value={t('developer.deliveries.duration', {
+                                    ms: d.last_duration_ms,
+                                })}
+                            />
+                        ) : null}
+                        <SheetInfo
+                            label={t('developer.deliveries.created')}
+                            value={when(d.created_at)}
+                        />
+                        {d.last_attempt_at ? (
+                            <SheetInfo
+                                label={t('developer.deliveries.lastAttempt')}
+                                value={when(d.last_attempt_at)}
+                            />
+                        ) : null}
+                        {d.next_attempt_at ? (
+                            <SheetInfo
+                                label={t('developer.deliveries.nextTry')}
+                                value={when(d.next_attempt_at)}
+                            />
+                        ) : null}
+                        {d.last_error ? (
+                            <SheetInfo
+                                label={t('developer.deliveries.error')}
+                                value={d.last_error}
+                            />
+                        ) : null}
+                    </SheetSection>
+                    <SheetSection
+                        title={t('developer.deliveries.response')}
+                        padded
                     >
-                        <Text
-                            selectable
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.footnote,
-                                {
-                                    color: colors.text,
-                                    fontFamily: 'monospace',
-                                },
-                            ]}
-                        >
-                            {d.last_response_body ||
-                                t('developer.deliveries.noBody')}
-                        </Text>
-                    </View>
+                        {d.last_response_body ? (
+                            <Text
+                                selectable
+                                maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                style={[
+                                    systemType.footnote,
+                                    {
+                                        color: colors.text,
+                                        fontFamily: 'monospace',
+                                    },
+                                ]}
+                            >
+                                {d.last_response_body}
+                            </Text>
+                        ) : null}
+                    </SheetSection>
                     {canRedeliver &&
                     d.status !== 'pending' &&
                     d.status !== 'delivering' ? (
@@ -566,13 +584,11 @@ function DeliverySheet({
                                         );
                                         onClose();
                                     },
-                                    onError: (e) =>
-                                        toast.show(errorMessage(t, e), 'error'),
                                 })
                             }
                         />
                     ) : null}
-                </SheetScroll>
+                </>
             ) : null}
         </NativeSheet>
     );

@@ -3,8 +3,8 @@ import { memo, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
-import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
+import { useTimeZone } from '@/ui/date';
 import {
     Cell,
     ChipBar,
@@ -62,12 +62,13 @@ export const CampaignRow = memo(function CampaignRow({
 }) {
     const { t, intl } = useI18n();
     const { colors } = useTheme();
+    const tz = useTimeZone();
     const p = progressOf(c);
     const status = t(`campaigns.status.${c.status}`);
     const sub =
         c.status === 'scheduled' && c.scheduled_at
             ? t('campaigns.scheduledFor', {
-                  when: formatWhen(c.scheduled_at, intl),
+                  when: tz.format(c.scheduled_at),
               })
             : p.total > 0
               ? t('campaigns.rowProgress', {

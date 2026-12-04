@@ -27,7 +27,6 @@ import {
     testID as testIDModifier,
 } from '@expo/ui/jetpack-compose/modifiers';
 import {
-    Children,
     cloneElement,
     createContext,
     Fragment,
@@ -48,6 +47,7 @@ import {
     valuePlacement,
 } from './android-logic';
 import { NativeHost } from './host';
+import { rowKey, rowsOf } from './sections';
 
 const ROW_PADDING = { start: 16, top: 12, end: 16, bottom: 12 };
 
@@ -73,22 +73,6 @@ export function AndroidForm({
             </NativeHost>
         </View>
     );
-}
-
-/** The section's rows, with fragments opened and empty slots dropped. */
-function flatRows(children: ReactNode): ReactNode[] {
-    const rows: ReactNode[] = [];
-    Children.forEach(children, (child) => {
-        if (child == null || typeof child === 'boolean') return;
-        if (isValidElement(child) && child.type === Fragment) {
-            rows.push(
-                ...flatRows((child.props as { children?: ReactNode }).children),
-            );
-            return;
-        }
-        rows.push(child);
-    });
-    return rows;
 }
 
 type HostViewProps = {
@@ -149,7 +133,8 @@ export function AndroidFormSection({
 }) {
     const { colors, scheme } = useTheme();
     const s = androidSurfaces(colors, scheme);
-    const rows = flatRows(children);
+    const rows = rowsOf(children);
+    if (!rows.length) return null;
     return (
         <Column
             modifiers={[
@@ -166,34 +151,26 @@ export function AndroidFormSection({
                     {title}
                 </Text>
             ) : null}
-            {rows.length ? (
-                <Column
-                    modifiers={[
-                        fillMaxWidth(),
-                        clip(Shapes.RoundedCorner(20)),
-                        background(s.card),
-                    ]}
-                >
-                    {rows.map((row, i) => (
-                        <Fragment
-                            key={
-                                isValidElement(row) && row.key != null
-                                    ? String(row.key)
-                                    : i
-                            }
-                        >
-                            {i > 0 ? (
-                                <HorizontalDivider
-                                    color={s.divider}
-                                    thickness={1}
-                                    modifiers={[padding(16, 0, 0, 0)]}
-                                />
-                            ) : null}
-                            <AndroidRow>{fitHostView(row)}</AndroidRow>
-                        </Fragment>
-                    ))}
-                </Column>
-            ) : null}
+            <Column
+                modifiers={[
+                    fillMaxWidth(),
+                    clip(Shapes.RoundedCorner(20)),
+                    background(s.card),
+                ]}
+            >
+                {rows.map((row, i) => (
+                    <Fragment key={rowKey(row, i)}>
+                        {i > 0 ? (
+                            <HorizontalDivider
+                                color={s.divider}
+                                thickness={1}
+                                modifiers={[padding(16, 0, 0, 0)]}
+                            />
+                        ) : null}
+                        <AndroidRow>{fitHostView(row)}</AndroidRow>
+                    </Fragment>
+                ))}
+            </Column>
             {footer ? (
                 <Text
                     color={colors.textMuted}

@@ -1,5 +1,5 @@
 /**
- * A small Markdown toolkit for support messages: the editor toolbar's
+ * The app's Markdown toolkit (support messages, AI instructions): the toolbar's
  * transforms (pure: text + selection in, text + selection out) and a parser
  * for the subset the app renders (headings, paragraphs, lists, quotes,
  * fenced code, bold, italic, inline code and links).
@@ -9,7 +9,14 @@ export type Selection = { start: number; end: number };
 export type Edit = { text: string; selection: Selection };
 
 export type Format =
-    'bold' | 'italic' | 'code' | 'link' | 'bullet' | 'numbered' | 'quote';
+    | 'heading'
+    | 'bold'
+    | 'italic'
+    | 'code'
+    | 'link'
+    | 'bullet'
+    | 'numbered'
+    | 'quote';
 
 function clampSel(text: string, sel: Selection): Selection {
     const start = Math.max(0, Math.min(sel.start, text.length));
@@ -62,29 +69,35 @@ function lineRange(text: string, sel: Selection): Selection {
 const BULLET = /^- /;
 const NUMBERED = /^\d+\. /;
 const QUOTE = /^> /;
+const HEADING = /^#{1,3} /;
 
 function prefixLines(
     text: string,
     sel: Selection,
-    kind: 'bullet' | 'numbered' | 'quote',
+    kind: 'heading' | 'bullet' | 'numbered' | 'quote',
 ): Edit {
     const range = lineRange(text, sel);
     const lines = text.slice(range.start, range.end).split('\n');
-    const re =
-        kind === 'bullet' ? BULLET : kind === 'numbered' ? NUMBERED : QUOTE;
+    const re = {
+        heading: HEADING,
+        bullet: BULLET,
+        numbered: NUMBERED,
+        quote: QUOTE,
+    }[kind];
     const all = lines.every((l) => re.test(l));
     const next = lines.map((l, i) => {
         if (all) return l.replace(re, '');
         const bare = l
             .replace(BULLET, '')
             .replace(NUMBERED, '')
-            .replace(QUOTE, '');
-        const prefix =
-            kind === 'bullet'
-                ? '- '
-                : kind === 'numbered'
-                  ? `${i + 1}. `
-                  : '> ';
+            .replace(QUOTE, '')
+            .replace(HEADING, '');
+        const prefix = {
+            heading: '## ',
+            bullet: '- ',
+            numbered: `${i + 1}. `,
+            quote: '> ',
+        }[kind];
         return prefix + bare;
     });
     const block = next.join('\n');
@@ -129,11 +142,44 @@ export function applyFormat(
                     : { start: sel.start + 1, end: sel.start + 1 },
             };
         }
+        case 'heading':
         case 'bullet':
         case 'numbered':
         case 'quote':
             return prefixLines(text, sel, format);
     }
+}
+
+const ITEM = /^(\s*)(?:([-*+])|(\d+)([.)]))(\s+)(.*)$/;
+
+/**
+ * What Enter does in a list: the next line starts with the next marker, and
+ * an item left empty ends the list. Null when the change was something
+ * else (pasting, deleting, Enter outside a list).
+ */
+export function continueList(before: string, after: string): Edit | null {
+    if (after.length !== before.length + 1) return null;
+    let at = 0;
+    while (at < before.length && before[at] === after[at]) at++;
+    // Enter next to an existing line break changes the text at its end.
+    if (after[at] !== '\n') return null;
+    if (before.slice(at) !== after.slice(at + 1)) return null;
+    const start = before.lastIndexOf('\n', at - 1) + 1;
+    const line = before.slice(start, at);
+    const m = ITEM.exec(line);
+    if (!m) return null;
+    if (!m[6]) {
+        // An empty item: take its marker away instead of adding a line.
+        const text = before.slice(0, start) + before.slice(at);
+        return { text, selection: { start, end: start } };
+    }
+    const marker = m[2] ?? `${Number(m[3]) + 1}${m[4]}`;
+    const insert = `\n${m[1]}${marker}${m[5]}`;
+    const end = at + insert.length;
+    return {
+        text: before.slice(0, at) + insert + before.slice(at),
+        selection: { start: end, end },
+    };
 }
 
 // ── Parser ──────────────────────────────────────────────────────────────

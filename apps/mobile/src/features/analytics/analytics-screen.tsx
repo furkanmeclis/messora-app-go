@@ -24,6 +24,7 @@ import {
     ScrollBody,
     Segmented,
     SheetRow,
+    SheetSection,
     StateView,
 } from '@/ui/kit';
 
@@ -159,8 +160,9 @@ export function AnalyticsScreen({ initialId }: { initialId?: string }) {
                     onClose={() => setPicker(false)}
                     title={t('campaigns.analytics.pickTitle')}
                     size="half"
+                    testID="analytics-picker"
                 >
-                    <View testID="analytics-picker">
+                    <SheetSection>
                         {candidates.map((x) => (
                             <SheetRow
                                 key={x.id}
@@ -174,7 +176,7 @@ export function AnalyticsScreen({ initialId }: { initialId?: string }) {
                                 }}
                             />
                         ))}
-                    </View>
+                    </SheetSection>
                 </NativeSheet>
             </View>
         </ModuleGate>
@@ -414,15 +416,9 @@ function CampaignAnalytics({
                         ))
                     )}
                 </Card>
-                <Card title={t('campaigns.analytics.forecast')}>
-                    {fva.isPending ? (
-                        <Line muted>{t('common.loading')}</Line>
-                    ) : rows.length === 0 ? (
-                        <Line muted testID="analytics-no-forecast">
-                            {t('campaigns.analytics.noForecast')}
-                        </Line>
-                    ) : (
-                        rows.map((r) => (
+                {rows.length ? (
+                    <Card title={t('campaigns.analytics.forecast')}>
+                        {rows.map((r) => (
                             <View
                                 key={r.metric}
                                 style={{
@@ -472,9 +468,9 @@ function CampaignAnalytics({
                                     />
                                 ) : null}
                             </View>
-                        ))
-                    )}
-                </Card>
+                        ))}
+                    </Card>
+                ) : null}
                 <Card title={t('campaigns.analytics.quality')}>
                     <Line>
                         {t('campaigns.analytics.numberQuality', {

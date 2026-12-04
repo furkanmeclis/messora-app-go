@@ -25,6 +25,7 @@ const settings: Messages['settings'] = {
     emailHint: 'Cambie su correo electrónico en el panel web.',
     role: 'Rol',
     timezone: 'Zona horaria',
+    timezoneInvalid: 'Esta zona horaria no existe. Ejemplo: Europe/Istanbul.',
     timezoneHint:
         'Para las horas de las notificaciones y las horas de silencio, p. ej., Europe/Madrid.',
     timezoneDevice: 'Usar la de este dispositivo: {timezone}',

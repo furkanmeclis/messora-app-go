@@ -9,16 +9,19 @@ import { LockedFeature } from '@/features/gates/locked';
 import { useT } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
+    FieldFrame,
     Cell,
     MAX_FONT_SCALE,
     NativeList,
     NativeSheet,
     Pill,
-    SheetButton,
-    SheetField,
+    TextField,
+    Notice,
     SheetRow,
+    SheetSection,
     StateView,
     systemType,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 import { errorMessage } from '@/api/error-message';
@@ -36,13 +39,7 @@ import {
     type WebhookEndpoint,
 } from './api';
 import { SheetScopeGroup } from './api-keys';
-import {
-    LinkButton,
-    Note,
-    SecretSheet,
-    SheetHeading,
-    SheetScroll,
-} from './parts';
+import { LinkButton, SecretSheet, SheetHeading } from './parts';
 
 export type EndpointState = 'active' | 'inactive' | 'disabled';
 
@@ -223,7 +220,7 @@ export function EndpointEditor({
         : empty;
     const [draft, setDraft] = useState<EndpointDraft>(initial);
     const [shownFor, setShownFor] = useState<string | undefined>(endpoint?.id);
-    const [tried, setTried] = useState(false);
+    const errors = useFormErrors<'url' | 'events'>();
     // A different endpoint (or a fresh add) starts from its own values.
     if (shownFor !== endpoint?.id) {
         setShownFor(endpoint?.id);
@@ -231,6 +228,7 @@ export function EndpointEditor({
     }
     const create = useCreateEndpoint();
     const update = useUpdateEndpoint(endpoint?.id ?? '-');
+    const failure = create.error ?? update.error;
     const urlProblem = checkWebhookUrl(draft.url);
     const insecure = /^http:\/\//i.test(draft.url.trim());
     const grouped = useMemo(() => {
@@ -243,22 +241,32 @@ export function EndpointEditor({
             .filter((g) => g.items.length > 0);
     }, [types.data]);
     const allTypes = (types.data ?? []).map((e) => e.type as string);
-    const toggle = (type: string) =>
+    const toggle = (type: string) => {
+        errors.clear('events');
         setDraft((d) => ({
             ...d,
             events: d.events.includes(type)
                 ? d.events.filter((x) => x !== type)
                 : [...d.events, type],
         }));
+    };
     const close = () => {
-        setTried(false);
+        errors.clear();
+        create.reset();
+        update.reset();
         if (!endpoint) setDraft(empty);
         onClose();
     };
     const submit = () => {
-        setTried(true);
-        if (urlProblem || draft.events.length === 0) return;
-        const onError = (e: unknown) => toast.show(errorMessage(t, e), 'error');
+        const ok = errors.check({
+            url:
+                urlProblem &&
+                t(`developer.webhooks.urlErrors.${urlProblem}` as MessageKey),
+            events:
+                draft.events.length === 0 &&
+                t('developer.webhooks.noneSelected'),
+        });
+        if (!ok) return;
         if (endpoint) {
             const patch = endpointPatch(endpoint, draft);
             if (!patch) {
@@ -270,16 +278,13 @@ export function EndpointEditor({
                     toast.show(t('developer.webhooks.saved'), 'success');
                     close();
                 },
-                onError,
             });
         } else {
             create.mutate(draft, {
                 onSuccess: (data) => {
-                    setTried(false);
                     setDraft(empty);
                     onCreated?.(data.secret);
                 },
-                onError,
             });
         }
     };
@@ -293,32 +298,35 @@ export function EndpointEditor({
                     ? t('developer.webhooks.editTitle')
                     : t('developer.webhooks.addTitle')
             }
+            testID="webhook-form"
+            error={failure ? errorMessage(t, failure) : null}
+            action={{
+                testID: 'webhook-submit',
+                label: endpoint ? t('common.save') : t('common.add'),
+                loading: create.isPending || update.isPending,
+                onPress: submit,
+            }}
         >
-            <SheetScroll testID="webhook-form">
-                <SheetField
+            <>
+                <TextField
                     label={t('developer.webhooks.url')}
                     placeholder={t('developer.webhooks.urlPlaceholder')}
                     hint={t('developer.webhooks.urlHint')}
-                    error={
-                        tried && urlProblem
-                            ? t(
-                                  `developer.webhooks.urlErrors.${urlProblem}` as MessageKey,
-                              )
-                            : undefined
-                    }
                     value={draft.url}
                     onChangeText={(url) => setDraft((d) => ({ ...d, url }))}
                     autoCapitalize="none"
                     autoCorrect={false}
                     keyboardType="url"
                     testID="webhook-url"
+                    {...errors.field('url')}
                 />
                 {insecure ? (
-                    <Note tone="warning" icon>
-                        {t('developer.webhooks.insecure')}
-                    </Note>
+                    <Notice
+                        tone="warning"
+                        title={t('developer.webhooks.insecure')}
+                    />
                 ) : null}
-                <SheetField
+                <TextField
                     label={t('developer.webhooks.descriptionLabel')}
                     placeholder={t('developer.webhooks.descriptionPlaceholder')}
                     value={draft.description}
@@ -328,27 +336,33 @@ export function EndpointEditor({
                     maxLength={500}
                     testID="webhook-description"
                 />
-                <SheetHeading
-                    right={
-                        <LinkButton
-                            label={t('developer.webhooks.selectAll')}
-                            onPress={() =>
-                                setDraft((d) => ({
-                                    ...d,
-                                    events:
-                                        d.events.length === allTypes.length
-                                            ? []
-                                            : allTypes,
-                                }))
-                            }
-                        />
-                    }
+                <FieldFrame
+                    errorTestID="webhook-events-error"
+                    {...errors.field('events')}
                 >
-                    {`${t('developer.webhooks.events')} · ${t(
-                        'developer.webhooks.eventsCount',
-                        { count: draft.events.length },
-                    )}`}
-                </SheetHeading>
+                    <SheetHeading
+                        right={
+                            <LinkButton
+                                label={t('developer.webhooks.selectAll')}
+                                onPress={() => {
+                                    errors.clear('events');
+                                    setDraft((d) => ({
+                                        ...d,
+                                        events:
+                                            d.events.length === allTypes.length
+                                                ? []
+                                                : allTypes,
+                                    }));
+                                }}
+                            />
+                        }
+                    >
+                        {`${t('developer.webhooks.events')} · ${t(
+                            'developer.webhooks.eventsCount',
+                            { count: draft.events.length },
+                        )}`}
+                    </SheetHeading>
+                </FieldFrame>
                 {types.isPending ? (
                     <ActivityIndicator color={colors.primary} />
                 ) : null}
@@ -362,12 +376,7 @@ export function EndpointEditor({
                         testPrefix="event"
                     />
                 ))}
-                {tried && draft.events.length === 0 ? (
-                    <Note tone="danger">
-                        {t('developer.webhooks.noneSelected')}
-                    </Note>
-                ) : null}
-                <View style={{ marginHorizontal: -16 }}>
+                <SheetSection>
                     <SheetRow
                         title={t('developer.webhooks.active')}
                         subtitle={t('developer.webhooks.activeHint')}
@@ -385,18 +394,8 @@ export function EndpointEditor({
                             />
                         }
                     />
-                </View>
-                <SheetButton
-                    label={
-                        endpoint
-                            ? t('developer.webhooks.save')
-                            : t('developer.webhooks.create')
-                    }
-                    loading={create.isPending || update.isPending}
-                    onPress={submit}
-                    testID="webhook-submit"
-                />
-            </SheetScroll>
+                </SheetSection>
+            </>
         </NativeSheet>
     );
 }

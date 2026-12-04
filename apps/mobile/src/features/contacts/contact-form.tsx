@@ -1,5 +1,5 @@
 import { Stack, useRouter } from 'expo-router';
-import { Plus, Tag as TagIcon, Trash2, Users } from 'lucide-react-native';
+import { Plus, Tag as TagIcon, Trash2 } from 'lucide-react-native';
 import { Fragment, useRef, useState } from 'react';
 
 import { isContactLimit } from '@/api/errors';
@@ -10,9 +10,11 @@ import { useT } from '@/i18n/i18n';
 import {
     Form,
     FormItem,
+    FormNotice,
     FormSection,
     FormTextField,
     HeaderTextButton,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
@@ -22,13 +24,11 @@ import {
     displayName,
     emptyForm,
     formFromContact,
-    hasErrors,
     updateBody,
     validateForm,
     VAR_KEYS,
     type Contact,
     type ContactForm,
-    type FormErrors,
 } from './helpers';
 import { TagSheet } from './tag-picker';
 
@@ -53,7 +53,7 @@ export function ContactFormScreen({ contact }: { contact?: Contact }) {
     const [rowKeys, setRowKeys] = useState<number[]>(() =>
         initial.attributes.map((_, i) => i),
     );
-    const [errors, setErrors] = useState<FormErrors>({});
+    const errors = useFormErrors<string>();
     const [failure, setFailure] = useState<unknown>(null);
     const [tagSheet, setTagSheet] = useState(false);
     const [tagDraft, setTagDraft] = useState<string[]>([]);
@@ -92,10 +92,22 @@ export function ContactFormScreen({ contact }: { contact?: Contact }) {
 
     const submit = () => {
         const e = validateForm(form, isNew);
-        setErrors(e);
         setFailure(null);
-        if (hasErrors(e)) return;
-        const onError = (err: unknown) => setFailure(err);
+        const ok = errors.check({
+            phone: e.phone && t('contacts.phoneInvalid'),
+            email: e.email && t('contacts.emailInvalid'),
+            ...Object.fromEntries(
+                (e.attributes ?? []).map((i) => [
+                    `key.${rowKeys[i] ?? i}`,
+                    t('contacts.fieldKeyInvalid'),
+                ]),
+            ),
+        });
+        if (!ok) return;
+        const onError = (err: unknown) => {
+            setFailure(err);
+            errors.fromApi(err, ['phone', 'name', 'email']);
+        };
         if (isNew) {
             create.mutate(createBody(form), {
                 onSuccess: (c) => {
@@ -155,47 +167,30 @@ export function ContactFormScreen({ contact }: { contact?: Contact }) {
             />
             <Form testID="contact-form">
                 {failure ? (
-                    <FormSection>
-                        <FormItem
-                            testID={limit ? 'contact-limit' : 'contact-error'}
-                            title={
-                                limit
-                                    ? t('contacts.limitTitle')
-                                    : errorMessage(t, failure)
-                            }
-                            subtitle={
-                                limit ? errorMessage(t, failure) : undefined
-                            }
-                            tone={limit ? 'default' : 'destructive'}
-                            leading={
-                                limit ? (
-                                    <Users color={colors.warning} size={20} />
-                                ) : undefined
-                            }
-                        />
-                    </FormSection>
+                    <FormNotice
+                        testID={limit ? 'contact-limit' : 'contact-error'}
+                        tone={limit ? 'warning' : 'danger'}
+                        title={
+                            limit
+                                ? t('contacts.limitTitle')
+                                : errorMessage(t, failure)
+                        }
+                        body={limit ? errorMessage(t, failure) : undefined}
+                    />
                 ) : null}
-                <FormSection
-                    footer={
-                        hasErrors(errors)
-                            ? t('errors.VALIDATION_FAILED')
-                            : undefined
-                    }
-                >
+                <FormSection>
                     {isNew ? (
                         <FormTextField
                             testID="contact-phone"
                             label={t('contacts.phone')}
                             hint={t('contacts.phoneHint')}
-                            error={
-                                errors.phone ? t('contacts.phoneInvalid') : null
-                            }
                             value={form.phone}
                             onChangeText={(v) => set('phone', v)}
                             placeholder="+90 532 123 45 67"
                             keyboardType="phone-pad"
                             autoComplete="tel"
                             autoFocus
+                            {...errors.field('phone')}
                         />
                     ) : null}
                     <FormTextField
@@ -206,17 +201,20 @@ export function ContactFormScreen({ contact }: { contact?: Contact }) {
                         placeholder={t('contacts.namePlaceholder')}
                         autoCapitalize="words"
                         autoComplete="name"
+                        optional
+                        {...errors.field('name')}
                     />
                     <FormTextField
                         testID="contact-email"
-                        label={`${t('contacts.email')} (${t('common.optional')})`}
-                        error={errors.email ? t('contacts.emailInvalid') : null}
+                        label={t('contacts.email')}
+                        optional
                         value={form.email}
                         onChangeText={(v) => set('email', v)}
                         keyboardType="email-address"
                         autoCapitalize="none"
                         autoCorrect={false}
                         autoComplete="email"
+                        {...errors.field('email')}
                     />
                 </FormSection>
 
@@ -247,11 +245,7 @@ export function ContactFormScreen({ contact }: { contact?: Contact }) {
                                 onChangeText={(v) => setAttr(i, { key: v })}
                                 autoCapitalize="none"
                                 autoCorrect={false}
-                                error={
-                                    errors.attributes?.includes(i)
-                                        ? t('contacts.fieldKeyInvalid')
-                                        : null
-                                }
+                                {...errors.field(`key.${rowKeys[i] ?? i}`)}
                             />
                             <FormTextField
                                 testID={`contact-field-value-${i}`}

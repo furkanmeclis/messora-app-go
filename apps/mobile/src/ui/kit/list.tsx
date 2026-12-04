@@ -12,6 +12,7 @@ import {
     View,
     type ScrollViewProps,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/error-message';
@@ -19,6 +20,7 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
 import { CellSeparator } from './cell';
+import { RevealProvider, useRevealRoot } from './reveal';
 import { StateView } from './states';
 import { MAX_FONT_SCALE, systemType } from './type';
 
@@ -185,6 +187,7 @@ export function ScrollBody({
     onRefresh,
     refreshing = false,
     padded = true,
+    keyboard = false,
     contentContainerStyle,
     testID,
     ...rest
@@ -194,6 +197,8 @@ export function ScrollBody({
     refreshing?: boolean;
     /** Side and top padding (default on). */
     padded?: boolean;
+    /** The page has text fields: the focused one stays over the keyboard. */
+    keyboard?: boolean;
     testID?: string;
 } & Pick<
     ScrollViewProps,
@@ -201,8 +206,14 @@ export function ScrollBody({
 >) {
     const { colors, spacing } = useTheme();
     const bottom = useBottomSpace();
+    const { scrollRef, innerRef, reveal } = useRevealRoot();
+    // The keyboard controller's view takes a scroll view's props and ref.
+    const Scroll = (
+        keyboard ? KeyboardAwareScrollView : ScrollView
+    ) as typeof ScrollView;
     return (
-        <ScrollView
+        <Scroll
+            ref={scrollRef}
             testID={testID}
             style={{ flex: 1, backgroundColor: colors.background }}
             contentInsetAdjustmentBehavior="automatic"
@@ -231,6 +242,8 @@ export function ScrollBody({
         >
             {padded ? (
                 <View
+                    ref={innerRef}
+                    collapsable={false}
                     style={{
                         width: '100%',
                         maxWidth: READABLE_WIDTH,
@@ -238,11 +251,11 @@ export function ScrollBody({
                         gap: spacing.lg,
                     }}
                 >
-                    {children}
+                    <RevealProvider reveal={reveal}>{children}</RevealProvider>
                 </View>
             ) : (
                 children
             )}
-        </ScrollView>
+        </Scroll>
     );
 }

@@ -38,14 +38,16 @@ jest.mock('expo-router', () => ({
             options,
         }: {
             options?: {
-                headerTitle?: () => ReactNode;
+                headerTitle?: string | (() => ReactNode);
                 headerRight?: () => ReactNode;
             };
         }) => {
             const { View } = jest.requireActual('react-native');
             return (
                 <View>
-                    {options?.headerTitle?.()}
+                    {typeof options?.headerTitle === 'function'
+                        ? options.headerTitle()
+                        : null}
                     {options?.headerRight?.()}
                 </View>
             );

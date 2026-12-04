@@ -4,6 +4,7 @@ const audit: Messages['audit'] = {
     title: 'Audit-Log',
     description:
         'Alle sicherheitsrelevanten Aktionen, neueste zuerst. Einträge können nicht geändert oder gelöscht werden.',
+    entry: 'Protokolleintrag',
     actionFilter: 'Aktion',
     actionPlaceholder: 'z. B. user.login oder campaign.',
     everyone: 'Alle',
@@ -23,6 +24,5 @@ const audit: Messages['audit'] = {
     ip: 'IP-Adresse',
     request: 'Anfrage',
     changes: 'Änderungen',
-    noChanges: 'Keine Details erfasst.',
 };
 export default audit;

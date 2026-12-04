@@ -99,7 +99,6 @@ const campaigns: Messages['campaigns'] = {
     readOnly:
         'Der Workspace ist vorerst schreibgeschützt: Kampagnen können nicht gestartet oder fortgesetzt werden.',
     failedTitle: 'Nicht erreicht',
-    failedEmpty: 'Bisher wurden alle Empfänger erreicht.',
     failedReason: {
         temporary: 'Vorübergehende Fehler',
         rejected_by_meta: 'Von Meta abgelehnt',
@@ -150,16 +149,10 @@ const campaigns: Messages['campaigns'] = {
         mediaHeaderHint:
             'Diese Vorlage zeigt oben eine Datei: Wählen Sie sie aus der Bibliothek.',
         pickMedia: 'Aus der Bibliothek wählen',
-        changeMedia: 'Ändern',
         preview: 'Vorschau',
         when: 'Wann',
-        now: 'Jetzt',
-        later: 'Später',
-        date: 'Datum (JJJJ-MM-TT)',
-        time: 'Uhrzeit (HH:MM)',
         inAnHour: 'Innerhalb einer Stunde',
         tomorrowMorning: 'Morgen 09:00',
-        badDate: 'Geben Sie ein Datum und eine Uhrzeit in der Zukunft ein.',
         preflight: 'Wer sie erhält',
         eligible: 'Wird erhalten',
         blocked: 'Blockiert',
@@ -168,7 +161,6 @@ const campaigns: Messages['campaigns'] = {
         finishAt: 'Endet gegen {when}',
         checking: 'Zielgruppe wird geprüft…',
         saveDraft: 'Als Entwurf speichern',
-        startNow: 'Erstellen und starten',
         schedule: 'Erstellen und planen',
         created: 'Kampagne erstellt',
         missing: {
@@ -217,7 +209,6 @@ const campaigns: Messages['campaigns'] = {
         forecast: 'Prognose vs. Ist',
         forecastMetric: 'Kennzahl',
         forecastValue: 'Prognose {forecast} · Ist {actual}',
-        noForecast: 'Für diese Kampagne wurde keine Prognose erstellt.',
         provisional: 'Läuft noch: Die Zahlen sind vorläufig.',
         quality: 'Qualität',
         numberQuality: 'Nummernqualität: {value}',

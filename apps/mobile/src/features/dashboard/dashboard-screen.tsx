@@ -20,6 +20,7 @@ import { useModules } from '@/navigation/use-modules';
 import { useRealtimeState } from '@/realtime/realtime';
 import { Kpi, KpiGrid, LineChart, StackedBar } from '@/ui/charts';
 import { OfflineBanner } from '@/ui/error-boundary';
+import { useTimeZone } from '@/ui/date';
 import {
     CellSeparator,
     Notice,
@@ -150,20 +151,8 @@ function BoxRow({
 }
 
 /** Rows with hairlines between them, or a muted line when empty. */
-function BoxRows({
-    empty,
-    children,
-}: {
-    empty: string;
-    children: ReactNode[];
-}) {
+function BoxRows({ children }: { children: ReactNode[] }) {
     const { spacing } = useTheme();
-    if (children.length === 0)
-        return (
-            <View style={{ padding: spacing.lg }}>
-                <Body muted>{empty}</Body>
-            </View>
-        );
     return (
         <>
             {children.map((c, i) => (
@@ -486,6 +475,7 @@ function Campaigns({ data }: { data: OpsOverview }) {
     const { t } = useI18n();
     const router = useRouter();
     const list = data.campaigns!.active;
+    if (list.length === 0) return null;
     return (
         <GroupBox
             testID="dashboard-campaigns"
@@ -498,7 +488,7 @@ function Campaigns({ data }: { data: OpsOverview }) {
                 />
             }
         >
-            <BoxRows empty={t('dashboard.campaigns.empty')}>
+            <BoxRows>
                 {list.map((c) => (
                     <CampaignRow key={c.id} c={c} />
                 ))}
@@ -509,6 +499,7 @@ function Campaigns({ data }: { data: OpsOverview }) {
 
 function CampaignRow({ c }: { c: OpsCampaign }) {
     const { t, intl } = useI18n();
+    const tz = useTimeZone();
     const can = useCan();
     const router = useRouter();
     const toast = useToast();
@@ -538,7 +529,7 @@ function CampaignRow({ c }: { c: OpsCampaign }) {
     if (c.status === 'scheduled' && c.scheduled_at)
         meta.push(
             t('dashboard.campaigns.scheduledFor', {
-                at: formatWhen(c.scheduled_at, intl),
+                at: tz.format(c.scheduled_at),
             }),
         );
     const sending = c.status === 'running' || c.status === 'preparing';
@@ -695,13 +686,11 @@ function Conversations({ data }: { data: OpsOverview }) {
     const groups: {
         key: string;
         title: MessageKey;
-        empty: MessageKey;
         rows: { id: string; name: string; sub: string; unread?: number }[];
     }[] = [
         {
             key: 'awaiting',
             title: 'dashboard.conversations.awaitingHuman',
-            empty: 'dashboard.conversations.awaitingEmpty',
             rows: c.awaiting_human.map((x) => ({
                 id: x.conversation_id,
                 name: x.contact_name || x.phone_e164,
@@ -714,7 +703,6 @@ function Conversations({ data }: { data: OpsOverview }) {
         {
             key: 'unassigned',
             title: 'dashboard.conversations.unassigned',
-            empty: 'dashboard.conversations.unassignedEmpty',
             rows: c.unassigned.map((x) => ({
                 id: x.conversation_id,
                 name: x.contact_name || x.phone_e164,
@@ -727,7 +715,6 @@ function Conversations({ data }: { data: OpsOverview }) {
         {
             key: 'waiting',
             title: 'dashboard.conversations.waitingReply',
-            empty: 'dashboard.conversations.waitingEmpty',
             rows: c.waiting_reply.map((x) => ({
                 id: x.conversation_id,
                 name: x.contact_name || x.phone_e164,
@@ -741,40 +728,42 @@ function Conversations({ data }: { data: OpsOverview }) {
     ];
     return (
         <>
-            {groups.map((g, i) => (
-                <GroupBox
-                    key={g.key}
-                    testID={`dashboard-${g.key}`}
-                    title={t(g.title)}
-                    padded={false}
-                    right={
-                        i === 0 ? (
-                            <HeaderLink
-                                label={t('dashboard.conversations.all')}
-                                onPress={() =>
-                                    router.navigate('/inbox' as never)
-                                }
-                            />
-                        ) : undefined
-                    }
-                >
-                    <BoxRows empty={t(g.empty)}>
-                        {g.rows.slice(0, 5).map((r) => (
-                            <BoxRow
-                                key={r.id}
-                                title={r.name}
-                                subtitle={r.sub}
-                                trailing={
-                                    r.unread ? (
-                                        <CountBadge count={r.unread} />
-                                    ) : undefined
-                                }
-                                onPress={() => open(r.id)}
-                            />
-                        ))}
-                    </BoxRows>
-                </GroupBox>
-            ))}
+            {groups
+                .filter((g) => g.rows.length > 0)
+                .map((g, i) => (
+                    <GroupBox
+                        key={g.key}
+                        testID={`dashboard-${g.key}`}
+                        title={t(g.title)}
+                        padded={false}
+                        right={
+                            i === 0 ? (
+                                <HeaderLink
+                                    label={t('dashboard.conversations.all')}
+                                    onPress={() =>
+                                        router.navigate('/inbox' as never)
+                                    }
+                                />
+                            ) : undefined
+                        }
+                    >
+                        <BoxRows>
+                            {g.rows.slice(0, 5).map((r) => (
+                                <BoxRow
+                                    key={r.id}
+                                    title={r.name}
+                                    subtitle={r.sub}
+                                    trailing={
+                                        r.unread ? (
+                                            <CountBadge count={r.unread} />
+                                        ) : undefined
+                                    }
+                                    onPress={() => open(r.id)}
+                                />
+                            ))}
+                        </BoxRows>
+                    </GroupBox>
+                ))}
         </>
     );
 }
@@ -801,46 +790,50 @@ function Automations({ data }: { data: OpsOverview }) {
     const open = (id: string) => router.push(`/automations/${id}` as never);
     return (
         <>
-            <GroupBox
-                testID="dashboard-automations-running"
-                title={t('dashboard.automations.running')}
-                padded={false}
-            >
-                <BoxRows empty={t('dashboard.automations.runningEmpty')}>
-                    {a.running.slice(0, 5).map((r) => (
-                        <BoxRow
-                            key={r.id}
-                            title={r.automation_name}
-                            subtitle={`${formatWhen(r.at, intl)} · ${t(
-                                'dashboard.automations.steps',
-                                { count: r.steps_done ?? 0 },
-                            )}`}
-                            onPress={() => open(r.automation_id)}
-                        />
-                    ))}
-                </BoxRows>
-            </GroupBox>
-            <GroupBox
-                testID="dashboard-automations-failed"
-                title={t('dashboard.automations.failed')}
-                padded={false}
-            >
-                <BoxRows empty={t('dashboard.automations.failedEmpty')}>
-                    {a.failed.slice(0, 5).map((r) => (
-                        <BoxRow
-                            key={r.id}
-                            title={r.automation_name}
-                            subtitle={[
-                                formatWhen(r.at, intl),
-                                code(r.error_code) || r.error,
-                            ]
-                                .filter(Boolean)
-                                .join(' · ')}
-                            onPress={() => open(r.automation_id)}
-                        />
-                    ))}
-                </BoxRows>
-            </GroupBox>
+            {a.running.length ? (
+                <GroupBox
+                    testID="dashboard-automations-running"
+                    title={t('dashboard.automations.running')}
+                    padded={false}
+                >
+                    <BoxRows>
+                        {a.running.slice(0, 5).map((r) => (
+                            <BoxRow
+                                key={r.id}
+                                title={r.automation_name}
+                                subtitle={`${formatWhen(r.at, intl)} · ${t(
+                                    'dashboard.automations.steps',
+                                    { count: r.steps_done ?? 0 },
+                                )}`}
+                                onPress={() => open(r.automation_id)}
+                            />
+                        ))}
+                    </BoxRows>
+                </GroupBox>
+            ) : null}
+            {a.failed.length ? (
+                <GroupBox
+                    testID="dashboard-automations-failed"
+                    title={t('dashboard.automations.failed')}
+                    padded={false}
+                >
+                    <BoxRows>
+                        {a.failed.slice(0, 5).map((r) => (
+                            <BoxRow
+                                key={r.id}
+                                title={r.automation_name}
+                                subtitle={[
+                                    formatWhen(r.at, intl),
+                                    code(r.error_code) || r.error,
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ')}
+                                onPress={() => open(r.automation_id)}
+                            />
+                        ))}
+                    </BoxRows>
+                </GroupBox>
+            ) : null}
         </>
     );
 }

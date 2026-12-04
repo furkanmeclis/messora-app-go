@@ -39,12 +39,6 @@ const offers: Messages['offers'] = {
         'Teklife bağlı kampanyalar bitişi, kuponu ve görseli tekliften alır; teklif bitince dururlar.',
     fallbackNote:
         'WhatsApp’ın geri sayımını yalnızca süreli teklif şablonları gösterir. Normal bir pazarlama şablonunda teklifin görseli boş görsel başlığını doldurur.',
-    stepper: {
-        minusDay: '1 gün önce',
-        plusDay: '1 gün sonra',
-        minusHour: '1 saat önce',
-        plusHour: '1 saat sonra',
-    },
     problems: {
         title: 'Teklife bir başlık verin.',
         ends: 'Bitiş başlangıçtan sonra olmalı.',

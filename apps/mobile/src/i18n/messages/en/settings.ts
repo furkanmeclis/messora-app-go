@@ -23,6 +23,7 @@ const settings = {
     emailHint: 'Change your e-mail address in the web panel.',
     role: 'Role',
     timezone: 'Time zone',
+    timezoneInvalid: 'This time zone is not known. Example: Europe/Istanbul.',
     timezoneHint:
         'For times in notifications and quiet hours, e.g. Europe/Istanbul.',
     timezoneDevice: 'Use this device’s: {timezone}',

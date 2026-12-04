@@ -1,7 +1,7 @@
 import { RNHostView } from '@expo/ui';
 import { randomUUID } from 'expo-crypto';
 import { Stack } from 'expo-router';
-import { Check, Clock, FileImage, Save } from 'lucide-react-native';
+import { Check, FileImage, Save } from 'lucide-react-native';
 import { useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 
@@ -20,18 +20,21 @@ import {
     templateKey,
 } from '@/features/inbox/templates';
 import { LibraryPicker } from '@/features/library/picker';
-import { formatWhen } from '@/features/notifications/center';
 import { TemplatePreviewBubble } from '@/features/templates/preview';
 import { useI18n } from '@/i18n/i18n';
-import type { MessageKey } from '@/i18n/translate';
+import { FormDateTimeField, useTimeZone } from '@/ui/date';
 import {
     Form,
+    FormError,
     FormItem,
+    FormNotice,
     FormPicker,
     FormSection,
     FormSwitch,
     FormTextField,
     HeaderTextButton,
+    NoticeAction,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
@@ -49,32 +52,15 @@ import {
     formatEta,
     headerMediaKind,
     preflightBody,
-    wizardProblem,
+    wizardProblems,
     type AudienceKind,
     type Campaign,
     type WizardState,
     type WizardStep,
 } from './model';
-import { Notice } from './pills';
-import {
-    formatLocalDate,
-    formatLocalTime,
-    parseLocal,
-    presets,
-} from './schedule';
+import { presets } from './schedule';
 
 const STEPS: WizardStep[] = ['basics', 'audience', 'template', 'schedule'];
-
-/** Which step a problem belongs to (to jump back to it). */
-const PROBLEM_STEP: Record<string, WizardStep> = {
-    name: 'basics',
-    number: 'basics',
-    audience: 'audience',
-    template: 'template',
-    header: 'template',
-    values: 'template',
-    schedule: 'schedule',
-};
 
 /** A choice row: a check mark when picked. */
 function ChoiceItem({
@@ -130,11 +116,9 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
         values: emptyValues(),
     });
     const [later, setLater] = useState(false);
-    const [date, setDate] = useState('');
-    const [time, setTime] = useState('');
-    // Presets rewrite the date and time fields (they keep their own text).
-    const [whenKey, setWhenKey] = useState(0);
-    const [tried, setTried] = useState(false);
+    const [when, setWhen] = useState<string | null>(null);
+    const errors = useFormErrors<string>();
+    const tz = useTimeZone();
     const [picker, setPicker] = useState(false);
     const update = (patch: Partial<WizardState>) =>
         setS((prev) => ({ ...prev, ...patch }));
@@ -150,14 +134,13 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
     const groups = useGroups(step === 'audience');
     const segments = useSegments(step === 'audience');
     const templates = useTemplates(number?.account_id);
-    const scheduledAt = later ? parseLocal(date, time) : null;
+    const scheduledAt = later && when ? new Date(when) : null;
     const state: WizardState = {
         ...s,
         phoneNumberId,
         scheduledAt: scheduledAt ?? undefined,
     };
-    const problem =
-        wizardProblem(state) ?? (later && !scheduledAt ? 'schedule' : null);
+    const problems = wizardProblems(state);
 
     const pfBody = useDebounced(
         JSON.stringify(step === 'schedule' ? preflightBody(state) : null),
@@ -184,16 +167,35 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
         [s.template],
     );
 
+    /** Marks what is missing on a step; true when nothing is. */
+    const check = (on: WizardStep) =>
+        errors.check(
+            Object.fromEntries(
+                problems
+                    .filter((p) => p.step === on)
+                    .map((p) => [
+                        p.field,
+                        t(`campaigns.wizard.missing.${p.reason}`),
+                    ]),
+            ),
+        );
+    const goTo = (to: WizardStep) => {
+        errors.clear();
+        setStep(to);
+    };
+    /** Opens the step with the first problem and marks it there. */
+    const showProblem = () => {
+        const first = problems[0];
+        if (!first) return;
+        setStep(first.step);
+        check(first.step);
+    };
+    const next = () => {
+        if (check(step)) goTo(STEPS[idx + 1]!);
+    };
+
     const submit = (start: boolean) => {
-        setTried(true);
-        if (problem) {
-            toast.show(
-                t(`campaigns.wizard.missing.${problem}` as MessageKey),
-                'error',
-            );
-            setStep(PROBLEM_STEP[problem] ?? 'basics');
-            return;
-        }
+        if (problems.length) return showProblem();
         create.mutate(
             {
                 body: createBody(state),
@@ -206,15 +208,15 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                     toast.show(t('campaigns.wizard.created'), 'success');
                     onDone(c);
                 },
-                onError: (err) => toast.show(errorMessage(t, err), 'error'),
             },
         );
     };
-    /** The inline message of a field's problem once a send was tried. */
-    const issue = (p: string) =>
-        tried && problem === p
-            ? t(`campaigns.wizard.missing.${p}` as MessageKey)
-            : undefined;
+    const sectionError = (field: string) => {
+        const text = errors.errors[field];
+        return text ? (
+            <FormError testID={`wizard-${field}-error`}>{text}</FormError>
+        ) : null;
+    };
 
     const audienceOptions =
         s.audienceKind === 'tag'
@@ -255,6 +257,14 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
         update({
             values: { ...s.values, [part]: { ...s.values[part], [k]: v } },
         });
+    const whenPresets = presets(tz.zone).map((p) => ({
+        ...p,
+        label: t(
+            p.key === 'hour'
+                ? 'campaigns.wizard.inAnHour'
+                : 'campaigns.wizard.tomorrowMorning',
+        ),
+    }));
 
     return (
         <>
@@ -268,7 +278,7 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                   <HeaderTextButton
                                       testID="wizard-back"
                                       label={t('campaigns.wizard.back')}
-                                      onPress={() => setStep(STEPS[idx - 1]!)}
+                                      onPress={() => goTo(STEPS[idx - 1]!)}
                                   />
                               )
                             : undefined,
@@ -278,7 +288,7 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                 testID="wizard-next"
                                 label={t('campaigns.wizard.next')}
                                 prominent
-                                onPress={() => setStep(STEPS[idx + 1]!)}
+                                onPress={next}
                             />
                         ) : canStart ? (
                             <HeaderTextButton
@@ -312,14 +322,12 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                     )}
                                     value={s.name}
                                     maxLength={120}
-                                    error={issue('name')}
                                     onChangeText={(name) => update({ name })}
+                                    {...errors.field('name')}
                                 />
                             </FormSection>
-                            <FormSection
-                                title={t('campaigns.wizard.number')}
-                                footer={issue('number')}
-                            >
+                            <FormSection title={t('campaigns.wizard.number')}>
+                                {sectionError('number')}
                                 {numbers.isPending ? (
                                     <FormItem title={t('common.loading')} />
                                 ) : numbers.data?.length ? (
@@ -394,8 +402,8 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                             {s.audienceKind !== 'all' ? (
                                 <FormSection
                                     title={t('campaigns.wizard.audienceKind')}
-                                    footer={issue('audience')}
                                 >
+                                    {sectionError('audience')}
                                     {loadingOptions ? (
                                         <FormItem title={t('common.loading')} />
                                     ) : audienceOptions.length === 0 ? (
@@ -422,9 +430,12 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                                         : undefined
                                                 }
                                                 selected={o.id === s.audienceId}
-                                                onPress={() =>
-                                                    update({ audienceId: o.id })
-                                                }
+                                                onPress={() => {
+                                                    errors.clear('audience');
+                                                    update({
+                                                        audienceId: o.id,
+                                                    });
+                                                }}
                                             />
                                         ))
                                     )}
@@ -437,8 +448,8 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                         <>
                             <FormSection
                                 title={`${stepLabel} · ${t('campaigns.wizard.template')}`}
-                                footer={issue('template')}
                             >
+                                {sectionError('template')}
                                 {templates.isPending ? (
                                     <FormItem title={t('common.loading')} />
                                 ) : templates.data?.length ? (
@@ -453,13 +464,14 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                                 templateKey(s.template) ===
                                                     templateKey(tpl)
                                             }
-                                            onPress={() =>
+                                            onPress={() => {
+                                                errors.clear();
                                                 update({
                                                     template: tpl,
                                                     values: emptyValues(),
                                                     headerAsset: undefined,
-                                                })
-                                            }
+                                                });
+                                            }}
                                         />
                                     ))
                                 ) : (
@@ -473,11 +485,11 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                             {s.template && mediaKind ? (
                                 <FormSection
                                     title={t('campaigns.wizard.mediaHeader')}
-                                    footer={
-                                        issue('header') ??
-                                        t('campaigns.wizard.mediaHeaderHint')
-                                    }
+                                    footer={t(
+                                        'campaigns.wizard.mediaHeaderHint',
+                                    )}
                                 >
+                                    {sectionError('header')}
                                     <FormItem
                                         testID="wizard-media"
                                         title={
@@ -516,18 +528,10 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                             )}
                                             value={s.values.header[k] ?? ''}
                                             autoCapitalize="none"
-                                            error={
-                                                tried &&
-                                                problem === 'values' &&
-                                                !s.values.header[k]?.trim()
-                                                    ? t(
-                                                          'campaigns.wizard.missing.values',
-                                                      )
-                                                    : undefined
-                                            }
                                             onChangeText={(v) =>
                                                 setValue('header', k, v)
                                             }
+                                            {...errors.field(`header.${k}`)}
                                         />
                                     ))}
                                     {slots.body.map((k) => (
@@ -539,18 +543,10 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                             })}
                                             value={s.values.body[k] ?? ''}
                                             autoCapitalize="none"
-                                            error={
-                                                tried &&
-                                                problem === 'values' &&
-                                                !s.values.body[k]?.trim()
-                                                    ? t(
-                                                          'campaigns.wizard.missing.values',
-                                                      )
-                                                    : undefined
-                                            }
                                             onChangeText={(v) =>
                                                 setValue('body', k, v)
                                             }
+                                            {...errors.field(`body.${k}`)}
                                         />
                                     ))}
                                     {slots.urlButtons.map((i) => (
@@ -571,6 +567,7 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                             onChangeText={(v) =>
                                                 setValue('buttons', i, v)
                                             }
+                                            {...errors.field(`button.${i}`)}
                                         />
                                     ))}
                                 </FormSection>
@@ -579,7 +576,9 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                 <FormSection
                                     title={t('campaigns.wizard.preview')}
                                 >
-                                    <RNHostView matchContents>
+                                    <RNHostView
+                                        matchContents={{ vertical: true }}
+                                    >
                                         <View style={{ paddingVertical: 4 }}>
                                             <TemplatePreviewBubble
                                                 testID="wizard-preview"
@@ -622,74 +621,59 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
 
                     {step === 'schedule' ? (
                         <>
+                            {readOnly ? (
+                                <FormNotice
+                                    tone="warning"
+                                    title={t('campaigns.readOnly')}
+                                />
+                            ) : null}
+                            {problems[0] ? (
+                                <FormNotice
+                                    testID="wizard-problem"
+                                    tone="danger"
+                                    title={t(
+                                        `campaigns.wizard.missing.${problems[0].reason}`,
+                                    )}
+                                    action={
+                                        <NoticeAction
+                                            testID="wizard-problem-fix"
+                                            tone="danger"
+                                            label={t('ui.fix')}
+                                            onPress={showProblem}
+                                        />
+                                    }
+                                />
+                            ) : create.isError ? (
+                                <FormNotice
+                                    testID="wizard-failed"
+                                    tone="danger"
+                                    title={errorMessage(t, create.error)}
+                                />
+                            ) : null}
                             <FormSection title={stepLabel}>
                                 <FormSwitch
                                     testID="wizard-later"
                                     label={t('campaigns.wizard.sendLater')}
                                     value={later}
                                     onValueChange={(v) => {
+                                        errors.clear();
                                         setLater(v);
-                                        if (v && !date) {
-                                            const p = presets()[0]!.at;
-                                            setDate(formatLocalDate(p));
-                                            setTime(formatLocalTime(p));
-                                            setWhenKey((k) => k + 1);
-                                        }
+                                        if (v && !when)
+                                            setWhen(
+                                                whenPresets[0]!.at.toISOString(),
+                                            );
                                     }}
                                 />
                                 {later ? (
-                                    <>
-                                        {presets().map((p) => (
-                                            <FormItem
-                                                key={p.key}
-                                                testID={`wizard-preset-${p.key}`}
-                                                title={t(
-                                                    p.key === 'hour'
-                                                        ? 'campaigns.wizard.inAnHour'
-                                                        : 'campaigns.wizard.tomorrowMorning',
-                                                )}
-                                                leading={
-                                                    <Clock
-                                                        size={20}
-                                                        color={colors.primary}
-                                                    />
-                                                }
-                                                tone="accent"
-                                                onPress={() => {
-                                                    setDate(
-                                                        formatLocalDate(p.at),
-                                                    );
-                                                    setTime(
-                                                        formatLocalTime(p.at),
-                                                    );
-                                                    setWhenKey((k) => k + 1);
-                                                }}
-                                            />
-                                        ))}
-                                        <FormTextField
-                                            key={`d-${whenKey}`}
-                                            testID="wizard-date"
-                                            label={t('campaigns.wizard.date')}
-                                            value={date}
-                                            onChangeText={setDate}
-                                            keyboardType="numbers-and-punctuation"
-                                            error={
-                                                problem === 'schedule'
-                                                    ? t(
-                                                          'campaigns.wizard.badDate',
-                                                      )
-                                                    : undefined
-                                            }
-                                        />
-                                        <FormTextField
-                                            key={`t-${whenKey}`}
-                                            testID="wizard-time"
-                                            label={t('campaigns.wizard.time')}
-                                            value={time}
-                                            onChangeText={setTime}
-                                            keyboardType="numbers-and-punctuation"
-                                        />
-                                    </>
+                                    <FormDateTimeField
+                                        testID="wizard-when"
+                                        label={t('campaigns.wizard.when')}
+                                        value={when}
+                                        onChange={setWhen}
+                                        min={new Date()}
+                                        presets={whenPresets}
+                                        {...errors.field('schedule')}
+                                    />
                                 ) : null}
                             </FormSection>
                             <FormSection
@@ -754,10 +738,9 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                                 ? t(
                                                       'campaigns.wizard.finishAt',
                                                       {
-                                                          when: formatWhen(
+                                                          when: tz.format(
                                                               forecast.data
                                                                   .finish_at,
-                                                              intl,
                                                           ),
                                                       },
                                                   )
@@ -800,31 +783,6 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                                     }
                                 />
                             </FormSection>
-                            {readOnly || problem ? (
-                                <FormSection>
-                                    <RNHostView matchContents>
-                                        <View style={{ gap: 8 }}>
-                                            {readOnly ? (
-                                                <Notice
-                                                    tone="warning"
-                                                    title={t(
-                                                        'campaigns.readOnly',
-                                                    )}
-                                                />
-                                            ) : null}
-                                            {problem ? (
-                                                <Notice
-                                                    testID="wizard-problem"
-                                                    tone="info"
-                                                    title={t(
-                                                        `campaigns.wizard.missing.${problem}` as MessageKey,
-                                                    )}
-                                                />
-                                            ) : null}
-                                        </View>
-                                    </RNHostView>
-                                </FormSection>
-                            ) : null}
                             <FormSection>
                                 <FormItem
                                     testID="wizard-draft"
@@ -857,15 +815,16 @@ export function CampaignWizard({ onDone }: { onDone: (c: Campaign) => void }) {
                     visible={picker}
                     onClose={() => setPicker(false)}
                     kinds={[mediaKind]}
-                    onPick={(a) =>
+                    onPick={(a) => {
+                        errors.clear('header');
                         update({
                             headerAsset: {
                                 id: a.id,
                                 kind: mediaKind,
                                 name: a.name,
                             },
-                        })
-                    }
+                        });
+                    }}
                 />
             ) : null}
         </>

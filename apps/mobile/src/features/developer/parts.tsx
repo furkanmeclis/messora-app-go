@@ -1,8 +1,7 @@
-import { beforeUppercase } from '@/i18n/text';
 import * as Clipboard from 'expo-clipboard';
-import { Copy, Lock, TriangleAlert } from 'lucide-react-native';
+import { Copy, Lock } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
@@ -11,7 +10,9 @@ import {
     FormItem,
     MAX_FONT_SCALE,
     NativeSheet,
+    Notice,
     SheetButton,
+    SheetText,
     systemType,
     useToast,
 } from '@/ui/kit';
@@ -81,7 +82,7 @@ export function CopyValue({
                 style={{
                     padding: spacing.md,
                     borderRadius: 10,
-                    backgroundColor: colors.surfaceSunken,
+                    backgroundColor: colors.sheetCard,
                 }}
             >
                 <Text
@@ -107,49 +108,6 @@ export function CopyValue({
     );
 }
 
-/** A short muted or warning note inside a sheet. */
-export function Note({
-    children,
-    tone = 'muted',
-    icon,
-    testID,
-}: {
-    children: ReactNode;
-    tone?: 'muted' | 'warning' | 'danger';
-    icon?: boolean;
-    testID?: string;
-}) {
-    const { colors, spacing } = useTheme();
-    const color =
-        tone === 'warning'
-            ? colors.warning
-            : tone === 'danger'
-              ? colors.danger
-              : colors.textMuted;
-    return (
-        <View
-            testID={testID}
-            role={tone === 'muted' ? undefined : 'alert'}
-            style={{ flexDirection: 'row', gap: spacing.sm }}
-        >
-            {icon ? <TriangleAlert color={color} size={18} /> : null}
-            <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[
-                    systemType.subhead,
-                    {
-                        flex: 1,
-                        color:
-                            tone === 'muted' ? colors.textMuted : colors.text,
-                    },
-                ]}
-            >
-                {children}
-            </Text>
-        </View>
-    );
-}
-
 /**
  * A secret shown once (a new API key, a webhook signing secret): copy it,
  * then close. It is never stored by the app.
@@ -166,29 +124,26 @@ export function SecretSheet({
     onClose: () => void;
 }) {
     const t = useT();
-    const { spacing } = useTheme();
     return (
-        <NativeSheet visible={secret !== null} onClose={onClose} title={title}>
-            <View
-                testID="secret-sheet"
-                style={{ paddingHorizontal: spacing.lg, gap: spacing.md }}
-            >
-                <Note tone="warning" icon>
-                    {body}
-                </Note>
-                {secret ? (
-                    <CopyValue
-                        value={secret}
-                        label={t('developer.secret.copy')}
-                        testID="secret-value"
-                    />
-                ) : null}
-                <SheetButton
-                    label={t('developer.secret.done')}
-                    onPress={onClose}
-                    testID="secret-done"
+        <NativeSheet
+            testID="secret-sheet"
+            visible={secret !== null}
+            onClose={onClose}
+            title={title}
+            action={{
+                testID: 'secret-done',
+                label: t('common.done'),
+                onPress: onClose,
+            }}
+        >
+            <Notice tone="warning" title={body} />
+            {secret ? (
+                <CopyValue
+                    value={secret}
+                    label={t('developer.secret.copy')}
+                    testID="secret-value"
                 />
-            </View>
+            ) : null}
         </NativeSheet>
     );
 }
@@ -207,53 +162,7 @@ export function ExistingLockedItem() {
     );
 }
 
-/** A label and value line in a sheet. */
-export function Field({ label, value }: { label: string; value: string }) {
-    const { colors } = useTheme();
-    return (
-        <View style={{ gap: 2 }}>
-            <Text
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[systemType.footnote, { color: colors.textMuted }]}
-            >
-                {label}
-            </Text>
-            <Text
-                selectable
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[systemType.body, { color: colors.text }]}
-            >
-                {value}
-            </Text>
-        </View>
-    );
-}
-
-/** A scrolling body for a full-height sheet. */
-export function SheetScroll({
-    children,
-    testID,
-}: {
-    children: ReactNode;
-    testID?: string;
-}) {
-    const { spacing } = useTheme();
-    return (
-        <ScrollView
-            testID={testID}
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={{
-                paddingHorizontal: spacing.lg,
-                paddingBottom: spacing.xxl,
-                gap: spacing.md,
-            }}
-        >
-            {children}
-        </ScrollView>
-    );
-}
-
-/** A small caps group heading inside a sheet. */
+/** A heading with a button at its end, inside a sheet. */
 export function SheetHeading({
     children,
     right,
@@ -261,30 +170,11 @@ export function SheetHeading({
     children: string;
     right?: ReactNode;
 }) {
-    const { colors } = useTheme();
-    const { locale } = useI18n();
     return (
-        <View
-            style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                minHeight: 32,
-            }}
-        >
-            <Text
-                role="heading"
-                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                style={[
-                    systemType.footnote,
-                    {
-                        flex: 1,
-                        color: colors.textMuted,
-                        textTransform: 'uppercase',
-                    },
-                ]}
-            >
-                {beforeUppercase(children, locale)}
-            </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <View style={{ flex: 1 }}>
+                <SheetText kind="heading">{children}</SheetText>
+            </View>
             {right}
         </View>
     );

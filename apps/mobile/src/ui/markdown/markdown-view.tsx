@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { useTheme } from '@/design/theme';
-import { MAX_FONT_SCALE, systemType } from '@/ui/kit';
+import { MAX_FONT_SCALE, systemType } from '../kit/type';
 
 import { parseMarkdown, type Inline } from './markdown';
 
@@ -103,7 +103,7 @@ function Inlines({ nodes }: { nodes: Inline[] }) {
 }
 
 /**
- * Renders a support message's Markdown in the system type scale.
+ * Renders Markdown in the system type scale.
  * `inverse` is for text on the brand colour (your own bubbles).
  */
 export function MarkdownView({

@@ -21,8 +21,7 @@ import {
     HeaderButton,
     NativeList,
     NativeSheet,
-    SheetButton,
-    SheetField,
+    TextField,
     SwipeCell,
     useToast,
     type MenuItem,
@@ -52,7 +51,6 @@ function RenameSheet({
 }) {
     const { t } = useI18n();
     const toast = useToast();
-    const { spacing } = useTheme();
     const rename = useRenameThread();
     const [title, setTitle] = useState('');
     const [shown, setShown] = useState<string | null>(null);
@@ -60,9 +58,8 @@ function RenameSheet({
         setShown(thread.id);
         setTitle(thread.title);
     }
-    const submit = () =>
-        thread &&
-        title.trim() &&
+    const submit = () => {
+        if (!thread || !title.trim()) return;
         rename.mutate(
             { id: thread.id, title: title.trim() },
             {
@@ -70,34 +67,36 @@ function RenameSheet({
                     toast.show(t('assistant.renamed'), 'success');
                     onClose();
                 },
-                onError: (e) => toast.show(errorMessage(t, e), 'error'),
             },
         );
+    };
     return (
         <NativeSheet
             visible={Boolean(thread)}
-            onClose={onClose}
+            onClose={() => {
+                rename.reset();
+                onClose();
+            }}
             title={t('assistant.rename')}
+            error={rename.isError ? errorMessage(t, rename.error) : null}
+            action={{
+                testID: 'assistant-rename-save',
+                label: t('common.save'),
+                loading: rename.isPending,
+                disabled: !title.trim(),
+                onPress: submit,
+            }}
         >
-            <View style={{ gap: spacing.md, paddingHorizontal: spacing.lg }}>
-                <SheetField
-                    testID="assistant-rename-input"
-                    label={t('assistant.renameLabel')}
-                    value={title}
-                    maxLength={200}
-                    autoFocus
-                    returnKeyType="done"
-                    onSubmitEditing={submit}
-                    onChangeText={setTitle}
-                />
-                <SheetButton
-                    testID="assistant-rename-save"
-                    label={t('assistant.rename')}
-                    loading={rename.isPending}
-                    disabled={!title.trim()}
-                    onPress={submit}
-                />
-            </View>
+            <TextField
+                testID="assistant-rename-input"
+                label={t('assistant.renameLabel')}
+                value={title}
+                maxLength={200}
+                autoFocus
+                returnKeyType="done"
+                onSubmitEditing={submit}
+                onChangeText={setTitle}
+            />
         </NativeSheet>
     );
 }

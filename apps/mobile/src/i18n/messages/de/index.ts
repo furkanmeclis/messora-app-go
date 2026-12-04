@@ -25,6 +25,7 @@ import team from './team';
 import developer from './developer';
 import channels from './channels';
 import audit from './audit';
+import ui from './ui';
 
 export const de: Messages = {
     common,
@@ -53,4 +54,5 @@ export const de: Messages = {
     developer,
     channels,
     audit,
+    ui,
 };

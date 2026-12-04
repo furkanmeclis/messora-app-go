@@ -4,7 +4,7 @@ import {
     parseMarkdown,
     plainText,
     safeHref,
-} from '@/features/support/markdown';
+} from '@/ui/markdown/markdown';
 
 describe('toolbar', () => {
     test('bold wraps the selection and keeps it selected', () => {

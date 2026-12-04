@@ -1,9 +1,9 @@
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
-import { NativeSheet, SheetRow } from '@/ui/kit';
+import { NativeSheet, SheetRow, SheetSection } from '@/ui/kit';
 
 import { reactorName, sortedReactions } from './reactions';
 
@@ -38,7 +38,7 @@ export function ReactionsSheet({
             title={t('inbox.chat.reactions')}
             testID="reactions-sheet"
         >
-            <View>
+            <SheetSection>
                 {list.map((r) => {
                     const own = r.direction === 'outbound';
                     const removable = own && canReact && Boolean(message);
@@ -82,7 +82,7 @@ export function ReactionsSheet({
                         />
                     );
                 })}
-            </View>
+            </SheetSection>
         </NativeSheet>
     );
 }
