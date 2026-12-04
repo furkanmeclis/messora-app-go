@@ -1,4 +1,5 @@
 import {
+    aiCostOf,
     breakdownBars,
     forecastRows,
     metricValue,
@@ -113,4 +114,15 @@ test('breakdown: biggest first, no share without deliveries', () => {
     expect(bars.map((b) => b.label)).toEqual(['b', 'A']);
     expect(bars[1]!.readRatio).toBe(0.5);
     expect(bars[0]!.readRatio).toBeNull();
+});
+
+test('AI: money for own keys, credits for Messora AI', () => {
+    const row = (cost: string | null, credits: number) =>
+        ({ cost, credits, currency: 'USD' }) as never;
+    expect(aiCostOf([])).toBeNull();
+    expect(aiCostOf([row('1.5', 0)])).toEqual({
+        own: [{ cost: '1.5', currency: 'USD' }],
+        credits: null,
+    });
+    expect(aiCostOf([row(null, 12)])).toEqual({ own: [], credits: 12 });
 });

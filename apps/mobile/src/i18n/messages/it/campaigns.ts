@@ -268,6 +268,7 @@ const campaigns: Messages['campaigns'] = {
             'Stima in base al listino di Meta. Fa fede la fattura di Meta.',
         qualityHint:
             'Una qualità bassa può ridurre il limite di invio o mettere in pausa il modello.',
+        aiCredits: '{credits} crediti IA',
     },
     unreached: {
         temporary: 'Errore temporaneo',

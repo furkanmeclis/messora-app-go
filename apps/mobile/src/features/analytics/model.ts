@@ -191,3 +191,19 @@ export function breakdownBars(buckets: Schemas['CampaignBreakdownBucket'][]): {
             replyRatio: b.delivered > 0 ? b.replied / b.delivered : null,
         }));
 }
+
+/**
+ * What the AI cost, as the panel puts it: money for the company's own keys,
+ * AI credits for Messora AI (its cost is not shown). Null without AI use.
+ */
+export function aiCostOf(rows: Analytics['ai_cost']): {
+    own: { cost: string; currency: string }[];
+    credits: number | null;
+} | null {
+    if (!rows.length) return null;
+    const own = rows.flatMap((x) =>
+        x.cost === null ? [] : [{ cost: x.cost, currency: x.currency }],
+    );
+    const credits = rows.reduce((s, x) => s + x.credits, 0);
+    return { own, credits: credits > 0 || !own.length ? credits : null };
+}

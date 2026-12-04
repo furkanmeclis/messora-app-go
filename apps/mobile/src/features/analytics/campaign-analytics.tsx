@@ -42,6 +42,7 @@ import {
     useCampaignForecastVsActual,
 } from './api';
 import {
+    aiCostOf,
     breakdownBars,
     DIMENSIONS,
     forecastRows,
@@ -318,7 +319,8 @@ function Breakdown({ id }: { id: string }) {
 
 function Cost({ analytics: a }: { analytics: Analytics }) {
     const { t, intl } = useI18n();
-    if (!a.priced && !a.unpriced && !a.ai_cost.length) return null;
+    const ai = aiCostOf(a.ai_cost);
+    if (!a.priced && !a.unpriced && !ai) return null;
     return (
         <SheetSection
             title={t('campaigns.analytics.cost')}
@@ -338,14 +340,24 @@ function Cost({ analytics: a }: { analytics: Analytics }) {
                 label={t('campaigns.forecast.cost')}
                 value={money(a.cost_estimate, a.currency, intl)}
             />
-            {a.ai_cost.map((x) => (
+            {ai ? (
                 <SheetInfo
-                    key={x.currency}
                     icon={Sparkles}
                     label={t('campaigns.analytics.aiCost')}
-                    value={money(x.cost, x.currency, intl)}
+                    value={[
+                        ...ai.own.map((x) => money(x.cost, x.currency, intl)),
+                        ...(ai.credits === null
+                            ? []
+                            : [
+                                  t('campaigns.analytics.aiCredits', {
+                                      credits: new Intl.NumberFormat(intl, {
+                                          maximumFractionDigits: 2,
+                                      }).format(ai.credits),
+                                  }),
+                              ]),
+                    ].join(' + ')}
                 />
-            ))}
+            ) : null}
         </SheetSection>
     );
 }

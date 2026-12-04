@@ -271,6 +271,7 @@ const campaigns: Messages['campaigns'] = {
             'Geschätzt nach der Preisliste von Meta. Maßgeblich ist die Rechnung von Meta.',
         qualityHint:
             'Niedrige Qualität kann Ihr Sendelimit senken oder die Vorlage pausieren.',
+        aiCredits: '{credits} KI-Credits',
     },
     unreached: {
         temporary: 'Vorübergehender Fehler',

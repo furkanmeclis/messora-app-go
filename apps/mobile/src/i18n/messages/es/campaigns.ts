@@ -267,6 +267,7 @@ const campaigns: Messages['campaigns'] = {
             'Estimación según la tarifa de Meta. Prevalece la factura de Meta.',
         qualityHint:
             'Una calidad baja puede reducir su límite de envío o pausar la plantilla.',
+        aiCredits: '{credits} créditos de IA',
     },
     unreached: {
         temporary: 'Error temporal',

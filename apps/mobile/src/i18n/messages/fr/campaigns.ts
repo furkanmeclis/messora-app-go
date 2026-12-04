@@ -272,6 +272,7 @@ const campaigns: Messages['campaigns'] = {
             'Estimation selon la grille tarifaire de Meta. Seule la facture de Meta fait foi.',
         qualityHint:
             'Une qualité faible peut réduire votre limite d’envoi ou suspendre le modèle.',
+        aiCredits: '{credits} crédits IA',
     },
     unreached: {
         temporary: 'Erreur temporaire',

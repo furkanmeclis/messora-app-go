@@ -262,6 +262,7 @@ const campaigns = {
         costHint: 'Estimated from Meta’s price list. Meta’s invoice decides.',
         qualityHint:
             'Low quality can lower your sending limit or pause the template.',
+        aiCredits: '{credits} AI credits',
     },
     unreached: {
         temporary: 'Temporary error',

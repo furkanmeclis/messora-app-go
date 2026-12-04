@@ -267,6 +267,7 @@ const campaigns: Messages['campaigns'] = {
             'Meta’nın fiyat listesine göre tahmindir. Esas olan Meta’nın faturasıdır.',
         qualityHint:
             'Düşük kalite gönderim limitinizi düşürebilir veya şablonu duraklatabilir.',
+        aiCredits: '{credits} AI kredisi',
     },
     unreached: {
         temporary: 'Geçici hata',
