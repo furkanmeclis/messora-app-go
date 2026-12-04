@@ -1,11 +1,13 @@
 # Subscriptions and billing
 
 Phase 17 WP9, card payments Phase 18 P1. Messora sells plans (with
-contact tiers), AI credit packs and message balance to its companies in TL,
-VAT (KDV, 20 %) shown apart, paid **by bank transfer (havale/EFT) or by
-card through PayTR** (stored cards and automatic renewal included). Code:
+contact tiers), AI credit packs and message balance to its companies in
+**US dollars**, with the tax of the buyer's country ("Taxes"), paid **by
+bank transfer or by card through PayTR** (stored cards and automatic
+renewal included). Documents of before the change stay in TL ("The
+changeover"). Code:
 `apps/backend/internal/modules/billing` (`invoicing/`, `payments/`, `paytr/` with the
-fake `paytr/paytrfake`, `tcmb/`), migrations `00035` and `00042`, API tags
+fake `paytr/paytrfake`, `tcmb/`), migrations `00035`, `00042`, `00096` and `00097`, API tags
 `billing` (workspace) and `platform` (`/platform/billing/*`).
 
 ## Who is who
@@ -13,13 +15,17 @@ fake `paytr/paytrfake`, `tcmb/`), migrations `00035` and `00042`, API tags
 - **Seller.** The legal entity that sells and invoices is not settled yet
   (a partner company will likely issue the invoices), so the seller is a
   platform setting: company name, tax office and number, MERSİS, address,
-  e-mail, a note printed on proformas and up to five TL bank accounts
-  (IBAN checksum verified). Platform panel → Billing settings. Without a
-  seller and a bank account no proforma is issued (`409
+  e-mail, a note printed on proformas and up to five bank accounts
+  in USD or TL (IBAN checksum verified). Platform panel → Billing settings.
+  Without a seller and a way to be paid in dollars (a USD account, or card
+  payments switched on) no proforma is issued (`409
   BILLING_NOT_CONFIGURED`) and renewals wait (logged).
 - **Buyer.** Each workspace enters its invoice details once (Settings →
-  Billing): company (title, tax office, 10-digit VKN) or individual (full
-  name, 11-digit TCKN, check digits verified), address, billing e-mail.
+  Billing): company or individual, country, address, billing e-mail. In
+  Türkiye the tax identity is required: a company's tax office and 10-digit
+  VKN, an individual's 11-digit TCKN (check digits verified). Elsewhere the
+  tax number is optional and only its format is checked (the EU countries'
+  VAT number formats; no VIES look-up).
   Required before the first proforma (`409 BILLING_PROFILE_REQUIRED`).
   Buyer and seller are **snapshots** on every proforma and invoice record.
 - **Official invoice.** `invoicing.Issuer` issues the e-Fatura / e-Arşiv
@@ -114,7 +120,7 @@ invoice details, branded, in each person's language.
   a prorated proforma; the plan changes when it is paid, the period stays.
   `prorated = (new price − current price) × days left ÷ days of the
   period`, whole days (the rest of today counts as a day), half up to a
-  kuruş; due in `due_days` but never after the period's end; an unpaid
+  cent; due in `due_days` but never after the period's end; an unpaid
   upgrade lapses at its due date (its price was for the days left then).
 - **Downgrade or another cycle**: scheduled (`pending_plan_key`,
   `pending_cycle`); the next renewal uses them, the plan changes when that
@@ -131,18 +137,94 @@ its own yearly list price.
 
 ## Money
 
-- **Units**: kuruş (`int64`, 1 TL = 100) for documents and payments;
-  micro-lira (1 TL = 1,000,000) for the message balance, because one
-  message costs a fraction of a kuruş. API amounts are decimal strings
-  (`"3588.00"`; the balance also with six decimals).
-- **Rounding**: every division rounds **half up** (away from zero), the
-  way Turkish invoices round: 0.5 kuruş becomes 1 kuruş. Not banker's
-  rounding: `10.5 → 11`, `12.5 → 13`.
-- **VAT** is computed once on a proforma's net total
-  (`vat = round(net × rate)`), never per line; `total = net + vat`.
-- **FX**: the USD → TL rate in effect is `pricing.fx_usd_try` (with
-  `fx_updated_at`), set by TCMB's daily bulletin or by hand: see
-  "Exchange rate" below.
+- **Units**: minor units of the row's own currency (`int64`; 1 USD = 100
+  cents, 1 TL = 100 kuruş). The older columns are called `*_kurus`; they
+  hold minor units of the row's `currency`. The message balance is in
+  micro-dollars (1 USD = 1,000,000), because one message costs a fraction
+  of a cent. API amounts are decimal strings (`"82.80"`; the balance also
+  with six decimals) next to their `currency`.
+- **Rounding**: every division goes through one function (`roundHalfUp`)
+  and rounds **half up** (away from zero): `10.5 → 11`, `12.5 → 13`, not
+  banker's rounding. No floating point touches an amount.
+- **Tax** is computed once on a proforma's total, never per line
+  ("Taxes").
+
+## Currency
+
+The only price currency is the dollar. A plan has no currency of its own:
+the old `plans.currency` let an admin show `$` while the same number was
+charged in TL, so the API no longer accepts it and dollar prices live in
+columns and settings of their own (`price_monthly_cents`, …). The public
+price list always says `currency: USD`, and the website refuses any other.
+
+Every document and every movement of money carries its currency
+(`proformas`, `invoices`, `billing_payments`, `bank_transfers`,
+`card_payments`, the two ledgers). The database ties them together:
+composite foreign keys on `(id, currency)` make a payment in another
+currency than its proforma impossible, whichever release writes it. Bank
+transfers and account credit pay only proformas of their own currency (`409
+CURRENCY_MISMATCH`), and a card is charged in the proforma's currency.
+
+## Taxes
+
+`tax_rates` (platform panel → Billing settings → Taxes,
+`/platform/billing/tax-rates`): the name printed on documents, the rate in
+basis points, a country or "other countries", the days it is valid and one
+default. `pricing.prices_include_tax` says whether **all** list prices
+contain the tax.
+
+- **Which rate**: the rate of the buyer's country, else the rate of "other
+  countries", else the default, valid on the day the proforma is issued
+  (Istanbul calendar). Two rates of one country, or two defaults, cannot
+  overlap (`409 TAX_RATE_OVERLAP`) and one default must always be in effect
+  (`409 TAX_RATE_REQUIRED`). Without any rate nothing is sold; it never
+  falls back to 0 %.
+- **Exclusive prices**: `tax = round(net × rate)`, `total = net + tax`.
+  **Inclusive prices**: the price is the total, `net = round(total ÷ (1 +
+  rate))`, `tax = total − net`. A top-up adds its net amount to the balance.
+- The name, the rate, the amount and whether it was included are **copied**
+  to the proforma and the invoice. Changing a rate or the switch touches
+  nothing issued; open proformas keep their amounts.
+- The code knows no tax law. An exemption, a reverse charge or another
+  country's tax is a rate an admin enters after asking the accountant.
+- **TL equivalent**: an admin may record the rate and its day (`try_rate`,
+  `try_rate_on`) with the official number of a dollar invoice; the invoice
+  then also shows its TL total. Whether and at which rate that is needed is
+  the accountant's answer.
+
+## The changeover
+
+Migrations 00096 (new columns and tables, nothing read by the old release
+changes) and 00097 (the one-time conversion). What was issued in TL stays in
+TL, and nothing is ever charged as the other currency.
+
+- **List prices** (plans, contact tiers, credit packs, top-ups) were
+  converted at 42.3833 TL (TCMB forex selling, bulletin 2026/228 of 27
+  November 2026) and rounded: below $20 to the nearest whole dollar, from
+  $20 to the nearest price ending in 9; a yearly price of ten monthly
+  prices stays ten monthly prices. A company's own price and the codes were
+  converted to the exact cent. A plan whose old currency was already `USD`
+  keeps its number. Both rates used are in `platform_settings`
+  `billing_changeover`.
+- **Open TL proformas** stay payable in TL until they are paid, void or
+  expired: by transfer to a TL account, or by card in TL. That includes the
+  automatic charge of a renewal issued in TL. Everything issued afterwards,
+  the next renewal included, is in dollars. Another plan choice while a TL
+  renewal is open voids it and issues a dollar one. Proration compares
+  dollar prices only.
+- **Message balance**: converted once at the rate messages were charged at
+  (`billing_pricing.fx_usd_try`), so a balance buys the messages it bought
+  before. The ledger entry `conversion` keeps the original TL amount and the
+  rate, and the old TL column is left as it was. A TL top-up paid later is
+  booked in dollars at the same rate, also with its TL amount. What the old
+  release still books during a rollout is swept by the billing job at the
+  same rate.
+- **TL account credit** is not converted by itself. It pays TL proformas;
+  when none is left, an admin converts it under the company's billing
+  (`convert_account_credit` with the rate), which writes one entry in each
+  currency.
+- **Deploy order**: the API before the website (an older website keeps its
+  last prices until it is rebuilt).
 
 ## Payment references
 
@@ -158,7 +240,7 @@ almost every swap of neighbours (unit tests). References are unique
 
 Platform panel → **Payments**.
 
-1. **Record** each incoming transfer (amount, date, sender, description)
+1. **Record** each incoming transfer (amount, currency, date, sender, description)
    or **import the bank statement** (CSV, below). Automatic matching
    suggests a proforma:
    - `reference_amount`: a valid reference in the description and the
@@ -167,13 +249,13 @@ Platform panel → **Payments**.
      payment (the proforma stays `partially_paid` until the rest comes) or
      an overpayment (the rest is kept as account credit): confirm.
    - `amount`: no reference, and exactly one open proforma of all
-     companies owes this amount: check the sender, then confirm.
+     companies owes this amount in this currency: check the sender, then confirm.
    - none, with **candidates**: several proformas owe this amount; pick the
      right one by the sender's name.
 2. **Confirm** (`match`): the amount is applied to the proforma; what it
    does not need becomes the company's **account credit**, which pays the
-   company's other open proformas (due first, first) and every new one at
-   once. A fully paid proforma is fulfilled immediately: the period is
+   company's other open proformas of that currency (due first, first) and
+   every new one at once. A fully paid proforma is fulfilled immediately: the period is
    extended / plan changed / AI credits granted / message balance added,
    the invoice record created, `payment_received` sent.
 3. A transfer for a company without a fitting proforma: match it to the
@@ -192,7 +274,8 @@ UTF-8, a header row, comma or semicolon separated. Columns (Turkish names
 accepted): `date`/`tarih` (`YYYY-MM-DD` or `DD.MM.YYYY`), `amount`/`tutar`
 (`1234.56`, `1.234,56`, `1,234.56`, `1234,56`), `description`/`açıklama`,
 optional `sender`/`gönderen` and `sender_iban`/`iban`. Only incoming
-(positive) lines are recorded. A line is imported once: its fingerprint
+(positive) lines are recorded. The file is in the currency of the bank
+account: choose it with the file (`?currency=`). A line is imported once: its fingerprint
 covers the date, amount, sender, description and how many identical lines
 came before it in the file, so re-importing a statement adds nothing.
 
@@ -207,17 +290,19 @@ Tenant detail → Billing (every action needs a reason; both audit logs):
 `extend_days`, `comp_months` (move the period end; a company without a
 live period gets one from now, and becomes active), `set_cycle`,
 `set_status` (`active`, `read_only`, `canceled`), `set_custom_price`
-(per cycle, VAT excluded; `null` returns to the list price),
-`adjust_message_balance` and `adjust_account_credit` (signed TL).
+(dollars per cycle, like the list prices with or without tax; `null`
+returns to the list price), `adjust_message_balance` and
+`adjust_account_credit` (signed dollars), `convert_account_credit` (the TL
+credit at the rate entered).
 Lists: subscriptions (filter by status), proformas (void an unpaid one),
 invoices, and an overview (MRR = paying companies' monthly value, yearly
-divided by 12; ARR; counts by status; collections this and last month;
+divided by 12, without tax; ARR; counts by status; collections this and last month;
 open amount; unmatched transfers; pending invoices).
 
 ## AI credit packs
 
 A catalogue in the pricing setting (default 1,000 / 5,000 / 20,000 credits
-for 590 / 2,490 / 7,990 TL + KDV). A paid pack is a `purchase` lot of the
+for $14 / $59 / $189). A paid pack is a `purchase` lot of the
 WP8 AI credit ledger (`credits.Grant`, `reference` = the proforma's
 reference), valid 12 months (`ai_credit_validity_months`).
 
@@ -228,15 +313,15 @@ connection**: Messora's Meta account pays Meta, and the fee is passed on.
 **Companies with their own Meta app are billed by Meta directly**: nothing
 is debited, nothing is checked, the balance is not shown as used.
 
-- A TL wallet (`message_wallets`), topped up by paid proformas (the net
-  amount; VAT is on the proforma), at least `min_message_topup` (1,000 TL).
+- A dollar wallet (`message_wallets`), topped up by paid proformas (the net
+  amount; the tax is on the proforma), at least `min_message_topup` ($25).
 - Every message Meta charges (pricing type `regular` in its status
   webhook) is debited **once** in the transaction that stores the pricing:
-  Meta's USD price on the platform rate card × the FX rate, with the
+  Meta's USD price on the platform rate card with the
   margin: **marketing × 1.20**, every other category **+ $0.0006** per
   message (platform settings). Free messages (service window, free entry
   points) cost nothing; failed messages carry no pricing and are never
-  charged. Each charge keeps Meta's price, the rate and the balance after
+  charged. No exchange rate is involved. Each charge keeps Meta's price and the balance after
   it (`GET /billing/message-balance`).
 - Race-safe: one charge row per message (unique), the wallet row updated in
   place; concurrent webhooks queue on it and never lose a debit.
@@ -246,7 +331,7 @@ is debited, nothing is checked, the balance is not shown as used.
   `message_balance`. Replies in the customer service window are free and
   keep working. The balance may go below zero by the messages already in
   flight when it reached zero; the next top-up covers it.
-- Below `low_balance_threshold` (200 TL) one `credit_low` e-mail (an
+- Below `low_balance_threshold` ($5) one `credit_low` e-mail (an
   outbox task after the transaction); a top-up back above the threshold
   re-arms it.
 
@@ -297,7 +382,8 @@ fakes); everything else is in the panel.
 records a card payment (`card_payments`, `merchant_oid` = `C` + the
 proforma's reference + 12 random characters) for what the proforma still
 owes and asks PayTR's iFrame API for a token (step 1: `payment_amount` in
-kuruş, `user_basket` base64 JSON, `no_installment=1`, `currency=TL`, the
+minor units, `user_basket` base64 JSON, `no_installment=1`, `currency` the
+proforma's own, `USD` or `TL` for one of before the changeover, the
 hash `merchant_id + user_ip + merchant_oid + email + payment_amount +
 user_basket + no_installment + max_installment + currency + test_mode`,
 HMAC-SHA256 with the key, salt appended). The panel shows PayTR's page in a
@@ -316,8 +402,11 @@ sender outside the allowlist is refused (400 / 403, outcome `rejected`).
 Otherwise the payment is applied **once per `merchant_oid`** (the card
 payment row is locked; a repeated callback is `duplicate`):
 
-- `success`: the collected amount (`total_amount`, kuruş) must cover the
-  order; the proforma is paid through the transfer path (`pay` → `fulfil`:
+- `success`: the callback's `currency` must be the order's and the
+  collected amount (`total_amount`, minor units) must cover the order;
+  otherwise nothing is applied, the callback is kept with the reason and a
+  platform admin looks into it. PayTR's hash covers the amount but not the
+  currency, so both are checked here. Then the proforma is paid through the transfer path (`pay` → `fulfil`:
   period, plan, tier, credits, balance, invoice record, `payment_received`
   with method card); money the proforma no longer needs (paid meanwhile or
   voided) becomes account credit (reason `card`). A `utoken` (the card was
@@ -341,7 +430,8 @@ PayTR too, `capi/delete`; without a card automatic renewal switches off).
 **Automatic renewal** (`PUT /billing/auto-renew`, needs a stored card).
 The billing job charges the default card for an open renewal
 `auto_renew_days_before` days before it is due (Direkt API with the stored
-card: `recurring_payment=1`, `non_3d=1`, `sync_mode=1`, TL decimal amount,
+card: `recurring_payment=1`, `non_3d=1`, `sync_mode=1`, the decimal amount in
+the proforma's currency,
 hash `… + payment_type + installment_count + currency + test_mode +
 non_3d`). The attempt is recorded in the job's transaction and charged after
 it commits; the synchronous answer settles it and the callback that follows
@@ -351,23 +441,32 @@ nothing more is tried and the usual timeline goes on: reminders, past due,
 grace, read-only.
 
 **Refunds** (platform panel → **Card payments**): all or part of a paid
-card payment through PayTR's refund API (`/odeme/iade`, TL decimal,
-`reference_no`), recorded in `card_refunds` and both audit logs. A refund
+card payment through PayTR's refund API (`/odeme/iade`, a decimal in
+the order's own currency; the API takes no currency, `reference_no`), recorded in `card_refunds` and both audit logs. A refund
 does not undo what the payment delivered: adjust the period, credits or
 balance with the company's billing actions. The same page asks PayTR about
 an order (`/odeme/durum-sorgu`).
 
+**Dollars at PayTR.** The merchant account needs USD switched on by PayTR
+(the iFrame API's documentation says to ask them), and stored-card charges
+need the Non3D and recurring permissions. The documentation does not say
+whether a card stored with a TL payment can be charged in USD: ask PayTR
+before relying on it. A refused charge behaves like any failed renewal
+(e-mail, retries, the customer pays by hand).
+
 ## Exchange rate
 
-The message balance converts Meta's USD prices at `pricing.fx_usd_try`.
+A reference only: prices, charges and the message balance are in dollars.
+The rate in effect is `pricing.fx_usd_try`; it is there to look up when
+an admin converts TL credit or records an invoice's TL equivalent.
 With the **daily rate** on (the default; platform panel → **Exchange
 rate**) the platform job `billing:fx_fetch` (hourly, once, not per tenant)
 reads TCMB's `https://www.tcmb.gov.tr/kurlar/today.xml`, stores the
 bulletin's USD and EUR rows in `fx_rates` once per bulletin day (every
 field) and applies a **new** bulletin's USD rate.
 
-- **Field: ForexSelling (döviz satış)** by default. Messora pays Meta in
-  dollars it buys by transfer, so the forex selling rate is its cost;
+- **Field: ForexSelling (döviz satış)** by default. It is the
+  rate dollars are bought at by transfer;
   BanknoteSelling (efektif satış, the cash rate) can be chosen.
 - TCMB publishes on business days (around 15:30 Istanbul). On weekends and
   holidays `today.xml` keeps serving the last bulletin; it is identified by
@@ -387,13 +486,13 @@ Codes are the platform's (`promo_codes`, `promo_batches`; Platform → Codes,
 case-insensitive (`A–Z 0–9 - _`, 3–40 characters).
 
 **Kinds.** `percent` (basis points of the period's net price, half up) and
-`fixed` (TL off per period) are discounts; `ai_credits`, `message_balance`,
+`fixed` (dollars off per period) are discounts; `ai_credits`, `message_balance`,
 `trial_days` and `feature` are bonus codes that grant a right.
 
 **Rules.** Plans (empty = all) and cycles (empty = both) — discounts only;
 validity window (`starts_at`, `ends_at`); total limit (`max_redemptions`,
 all companies) and per-company limit (default 1); first purchase only (the
-company never paid a plan period); minimum price (discounts, VAT excluded);
+company never paid a plan period); minimum price (discounts, as listed);
 an admin may switch a code or a whole batch off. Discounts do not stack:
 one reserved or active discount per company (unique index). Bonus codes
 may be redeemed next to a discount.
@@ -405,9 +504,9 @@ first by `POST /billing/codes/preview`); a company in a paid period redeems
 it (`POST /billing/codes/redeem`) for its renewals, and an unpaid renewal is
 issued again with it. Prorated upgrades, AI credit packs and top-ups get no
 discount. The discount is a proforma line of its own (`kind: discount`,
-negative net) before VAT; VAT is computed once on the discounted net, so the
+negative) before the tax; the tax is computed once on the discounted amount, so the
 total, the PayTR basket and the invoice record (`discount_kurus`) follow it.
-A discount never leaves less than 1 TL (VAT excluded) to pay.
+A discount never leaves less than $1 to pay.
 
 **Duration.** `once` = 1 period, `repeating` = `duration_periods` periods,
 `forever` = every period. A period counts when its proforma is paid. Every
@@ -448,7 +547,7 @@ does not fit, a code with the plan choice during a paid period),
 `GET /platform/billing/codes/export[?batch_id=]` is the CSV.
 
 **Rewards.** Rights are granted by `internal/modules/rewards` (its package
-comment is the API): `Reward{Kind, Credits, BalanceKurus, Days, Months, Feature}`,
+comment is the API): `Reward{Kind, Credits, BalanceCents, Days, Months, Feature}`,
 `Service.Check` / `Service.Grant(ctx, q, tenantID, reward, source)` in the
 caller's transaction, and `billing.Service.GrantReward` in a transaction
 of its own (the referral programme's entry point). AI credits become a lot
