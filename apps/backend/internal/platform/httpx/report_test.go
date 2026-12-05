@@ -3,6 +3,7 @@ package httpx
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -35,5 +36,30 @@ func TestReporterGetsPanicsAndInternalErrors(t *testing.T) {
 	}
 	if got[1].Kind != "error" || got[1].Message != "db down" || got[1].Method != http.MethodGet {
 		t.Fatalf("error report: %+v", got[1])
+	}
+}
+
+func TestClientCanceledIsNotReported(t *testing.T) {
+	var got []ErrorReport
+	rep := func(_ context.Context, r ErrorReport) { got = append(got, r) }
+	log := slog.New(slog.NewTextHandler(io.Discard, nil))
+	r := chi.NewRouter()
+	r.Use(RequestID, WithReporter(rep), Recover(log))
+	r.Get("/media", func(w http.ResponseWriter, r *http.Request) {
+		WriteError(w, r, fmt.Errorf("storage: get: %w", context.Canceled), log)
+	})
+	// Canceled while the client is still there (a server-side timeout or
+	// shutdown) stays an error.
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/media", nil))
+	if rec.Code != http.StatusInternalServerError || len(got) != 1 {
+		t.Fatalf("live client: status %d, reports %+v", rec.Code, got)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/media", nil).WithContext(ctx))
+	if rec.Code != StatusClientClosedRequest || len(got) != 1 {
+		t.Fatalf("gone client: status %d, reports %+v", rec.Code, got)
 	}
 }
