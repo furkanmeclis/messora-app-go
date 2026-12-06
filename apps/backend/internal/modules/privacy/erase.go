@@ -50,7 +50,7 @@ var personalTables = []string{
 	"user_invitations", "user_sessions", "mobile_devices", "mobile_refresh_tokens", "push_subscriptions",
 	"oauth_codes", "oauth_tokens", "oauth_grants", "api_keys", "notification_receipts", "notification_preferences",
 	"notifications", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports",
-	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "whatsapp_account_events",
+	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "link_previews", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers only.
@@ -178,6 +178,12 @@ func (s *Service) erase(ctx context.Context, r db.DataRequest) error {
 			return fmt.Errorf("referrals: %w", err)
 		}
 	}
+	var revoke func(ctx context.Context)
+	if s.o.Revocations != nil && len(sole) > 0 {
+		if revoke, err = s.o.Revocations(ctx, sole); err != nil {
+			return fmt.Errorf("sign-in authorizations: %w", err)
+		}
+	}
 	if err := anonymizeAccounts(sctx, tx, sole); err != nil {
 		return err
 	}
@@ -198,6 +204,9 @@ func (s *Service) erase(ctx context.Context, r db.DataRequest) error {
 	}
 	if err := tx.Commit(sctx); err != nil {
 		return err
+	}
+	if revoke != nil {
+		revoke(ctx)
 	}
 	if s.o.Invalidate != nil {
 		s.o.Invalidate()

@@ -16,11 +16,11 @@ import { useT } from '@/i18n/client';
 import { countingSince, duration } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
 import {
+    Freshness,
     Metrics,
     useNum,
     RangeBar,
     RankCard,
-    Refresh,
     TrendChart,
     usePercent,
     type Metric,
@@ -67,11 +67,18 @@ export function AnalyticsClient({
         beforeText: num(before[id]),
     });
     const metrics = [
-        figure(
-            'visitors',
-            t('google.analytics.visitors'),
-            t('google.analytics.newVisitors', { value: num(now.new_visitors) }),
-        ),
+        {
+            ...figure(
+                'visitors',
+                t('google.analytics.visitors'),
+                t('google.analytics.newVisitors', {
+                    value: num(now.new_visitors),
+                }),
+            ),
+            info: data.visitors_summed
+                ? t('google.analytics.visitorsSummed')
+                : undefined,
+        },
         figure('sessions', t('google.analytics.sessions')),
         figure('page_views', t('google.analytics.pageViews')),
         figure('key_events', t('google.analytics.keyEvents')),
@@ -104,12 +111,9 @@ export function AnalyticsClient({
                 from={data.from}
                 to={data.to}
                 last={last}
+                first={data.history_from}
             >
-                <Refresh
-                    page="analytics"
-                    params={{ from: data.from, to: data.to }}
-                    fetchedAt={data.fetched_at}
-                />
+                <Freshness data={data} page="analytics" />
             </RangeBar>
             {live}
             {data.empty ? (
@@ -229,6 +233,33 @@ export function AnalyticsClient({
                             testId="google-pages"
                         />
                         <Events data={data} />
+                        {(
+                            [
+                                ['channels', 'channel', data.channels],
+                                [
+                                    'landingPages',
+                                    'landingPage',
+                                    data.landing_pages,
+                                ],
+                                ['countries', 'country', data.countries],
+                                ['devices', 'device', data.devices],
+                            ] as const
+                        ).map(
+                            ([title, header, rows]) =>
+                                rows && (
+                                    <RankCard
+                                        key={title}
+                                        title={t(`google.analytics.${title}`)}
+                                        nameHeader={t(
+                                            `google.analytics.${header}`,
+                                        )}
+                                        rows={rows}
+                                        name={(r) => r.name}
+                                        columns={channelColumns}
+                                        testId={`google-${title}`}
+                                    />
+                                ),
+                        )}
                     </div>
                 </>
             )}

@@ -58,8 +58,8 @@ const apiTexts: ApiTexts = {
             'Der Passkey konnte nicht überprüft werden. Versuchen Sie es erneut.',
         'The passkey must verify you (PIN, fingerprint or face).':
             'Der Passkey muss Sie verifizieren (PIN, Fingerabdruck oder Gesicht).',
-        'This sign-up link expired. Start again with GitHub or Google.':
-            'Dieser Registrierungslink ist abgelaufen. Beginnen Sie erneut mit GitHub oder Google.',
+        'This sign-up link expired. Start again with GitHub, Google or Apple.':
+            'Dieser Registrierungslink ist abgelaufen. Beginnen Sie erneut mit GitHub, Google oder Apple.',
         'Use 3–30 lowercase letters, digits or single hyphens inside':
             'Verwenden Sie 3–30 Kleinbuchstaben, Ziffern oder einzelne Bindestriche im Inneren',
         'The file is empty.': 'Die Datei ist leer.',
@@ -744,6 +744,18 @@ const apiTexts: ApiTexts = {
             'Eine Client-ID enthält keine Leerzeichen.',
         'This secret looks too short (at least 8 characters, no spaces).':
             'Dieses Secret scheint zu kurz zu sein (mindestens 8 Zeichen, keine Leerzeichen).',
+        'This is not an Apple private key. Paste the whole content of the .p8 file.':
+            'Das ist kein privater Apple-Schlüssel. Fügen Sie den gesamten Inhalt der .p8-Datei ein.',
+        'The team ID has 10 letters and digits.':
+            'Die Team-ID besteht aus 10 Buchstaben und Ziffern.',
+        'The key ID has 10 letters and digits.':
+            'Die Schlüssel-ID besteht aus 10 Buchstaben und Ziffern.',
+        'The bundle ID looks like com.example.app.':
+            'Eine Bundle-ID sieht aus wie com.example.app.',
+        'Turning Apple on needs the Services ID, team ID, key ID and private key.':
+            'Zum Aktivieren von Apple sind Services-ID, Team-ID, Schlüssel-ID und privater Schlüssel erforderlich.',
+        'Save the Services ID, team ID, key ID and private key first.':
+            'Speichern Sie zuerst Services-ID, Team-ID, Schlüssel-ID und privaten Schlüssel.',
         'Turning a provider on needs its client ID and client secret.':
             'Zum Aktivieren eines Anbieters sind Client-ID und Client-Secret erforderlich.',
         'Not a valid e-mail address': 'Keine gültige E-Mail-Adresse',
@@ -818,32 +830,6 @@ const apiTexts: ApiTexts = {
             'Das Guthaben beträgt zu diesem Kurs weniger als einen Cent.',
     },
     stored: {
-        'The access token has expired. Replace the access token under Channels (a System User token never expires).':
-            'Das Zugriffstoken ist abgelaufen. Ersetzen Sie das Zugriffstoken unter Kanäle (ein System User-Token läuft nie ab).',
-        "The access token was invalidated (password change, logout, or the app's access was removed). Replace the access token under Channels (a System User token never expires).":
-            'Das Zugriffstoken wurde ungültig (Passwortänderung, Abmeldung oder der Zugriff der App wurde entfernt). Ersetzen Sie das Zugriffstoken unter Kanäle (ein System User-Token läuft nie ab).',
-        'Meta rejected the access token. Replace the access token under Channels (a System User token never expires).':
-            'Meta hat das Zugriffstoken abgelehnt. Ersetzen Sie das Zugriffstoken unter Kanäle (ein System User-Token läuft nie ab).',
-        'The access token lacks a permission (whatsapp_business_messaging and whatsapp_business_management are required, with access to this WhatsApp Business Account).':
-            'Dem Zugriffstoken fehlt eine Berechtigung (whatsapp_business_messaging und whatsapp_business_management sind erforderlich, mit Zugriff auf diesen WhatsApp Business Account).',
-        'Meta has restricted this WhatsApp Business Account; check Business Manager.':
-            'Meta hat diesen WhatsApp Business Account eingeschränkt; prüfen Sie den Business Manager.',
-        'The phone number is not registered for the Cloud API; register it under Channels.':
-            'Die Telefonnummer ist nicht für die Cloud API registriert; registrieren Sie sie unter Kanäle.',
-        'The access token of %q expires on %s; afterwards nothing can be sent. Replace it with a System User token under Channels.':
-            'Das Zugriffstoken von „{1}“ läuft am {2} ab; danach kann nichts mehr gesendet werden. Ersetzen Sie es unter Kanäle durch ein System User-Token.',
-        'The access token lacks the permission %s.':
-            'Dem Zugriffstoken fehlt die Berechtigung {1}.',
-        'The access token has no access to WhatsApp Business Account %s; assign the account to the System User in Business Settings.':
-            'Das Zugriffstoken hat keinen Zugriff auf den WhatsApp Business Account {1}; weisen Sie das Konto in den Business Settings dem System User zu.',
-        'Meta says this access token is not valid%s. Create a System User token in Business Settings (it never expires).':
-            'Laut Meta ist dieses Zugriffstoken nicht gültig{1}. Erstellen Sie in den Business Settings ein System User-Token (es läuft nie ab).',
-        "Disconnected from Messora's Meta app. Connect it again with Meta, or with your own app.":
-            'Von der Meta-App von Messora getrennt. Verbinden Sie es erneut mit Meta oder mit Ihrer eigenen App.',
-        'This token expires on %s. A System User token (Business Settings → System users → Generate token) never expires; replace it before then.':
-            'Dieses Token läuft am {1} ab. Ein System User-Token (Business Settings → System users → Generate token) läuft nie ab; ersetzen Sie es vorher.',
-        "Meta did not report this token's expiry, so Messora cannot warn before it stops working. Use a System User token, or add the App ID and App secret.":
-            'Meta hat das Ablaufdatum dieses Tokens nicht gemeldet, daher kann Messora nicht warnen, bevor es nicht mehr funktioniert. Verwenden Sie ein System User-Token oder fügen Sie App ID und App secret hinzu.',
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',
         'Could not read the file header.':
             'Die Kopfzeile der Datei konnte nicht gelesen werden.',
@@ -1175,6 +1161,8 @@ const apiTexts: ApiTexts = {
         'user.force_password_reset':
             'Neues Passwort von einem Benutzer verlangt',
         'user.identity_link': 'Anmeldekonto verknüpft',
+        'user.identity_revoked':
+            'Verknüpfung des Anmeldekontos beim Anbieter beendet',
         'user.identity_unlink': 'Verknüpfung des Anmeldekontos aufgehoben',
         'user.login': 'Angemeldet',
         'user.login_failed': 'Anmeldung fehlgeschlagen',
@@ -1183,7 +1171,7 @@ const apiTexts: ApiTexts = {
         'user.mfa_enable': 'Zwei-Faktor-Anmeldung eingeschaltet',
         'user.mobile_refresh_reuse':
             'Mobile Sitzung geschlossen: Ein alter Schlüssel wurde erneut verwendet',
-        'user.oauth_login': 'Mit Google oder GitHub angemeldet',
+        'user.oauth_login': 'Mit Google, GitHub oder Apple angemeldet',
         'user.passkey_add': 'Passkey hinzugefügt',
         'user.passkey_delete': 'Passkey gelöscht',
         'user.passkey_login': 'Mit einem Passkey angemeldet',

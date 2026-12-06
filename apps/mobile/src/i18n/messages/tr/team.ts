@@ -9,6 +9,7 @@ const team: Messages['team'] = {
         'Üye listesini ekibi yönetenler görebilir. Gerekirse bir yöneticiye danışın.',
     empty: 'Henüz üye yok.',
     status: { active: 'Etkin', disabled: 'Devre dışı' },
+    twoFactor: 'İki adımlı giriş',
     twoFactorOn: '2FA açık',
     twoFactorOff: '2FA kapalı',
     lastSignIn: 'Son oturum {when}',
@@ -121,6 +122,7 @@ const team: Messages['team'] = {
             '{email} adresine davet e-postası gönderdik. Bu bağlantıyı da paylaşabilirsiniz:',
         noEmail:
             'E-posta ayarlı değil. Bu bağlantıyı {email} ile paylaşın; yalnızca bir kez gösterilir:',
+        link: 'Davet bağlantısı',
         copyLink: 'Bağlantıyı kopyala',
         linkCopied: 'Bağlantı kopyalandı',
     },

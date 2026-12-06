@@ -121,6 +121,9 @@ type Options struct {
 	// Disconnect ends the company's Messora-managed WhatsApp connections
 	// before an erasure (ctx carries the company; optional).
 	Disconnect func(ctx context.Context) error
+	// Revocations prepares ending erased people's authorizations at their
+	// sign-in provider (Apple); the returned function runs after the erasure.
+	Revocations func(ctx context.Context, userIDs []uuid.UUID) (func(ctx context.Context), error)
 	// Invalidate drops cached host lookups of a closed company (optional).
 	Invalidate func()
 }

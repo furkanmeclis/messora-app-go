@@ -7,7 +7,10 @@
 export { NativeHost } from './host';
 export {
     Form,
+    FormChoice,
+    FormError,
     FormItem,
+    FormNotice,
     FormPicker,
     FormSection,
     FormSwitch,
@@ -21,13 +24,7 @@ export {
     type MenuIcon,
     type MenuItem,
 } from './menu';
-export {
-    NativeButton,
-    NativeSheet,
-    Segmented,
-    type NativeButtonVariant,
-    type SheetSize,
-} from './controls';
+export { NativeButton, Segmented, type NativeButtonVariant } from './controls';
 export {
     CELL_INSET,
     Cell,
@@ -40,14 +37,38 @@ export { StateView } from './states';
 export {
     HeaderButton,
     HeaderTextButton,
+    hasLargeTitle,
     searchBarOptions,
+    tabTitleOptions,
     useStackOptions,
 } from './stack';
 export { FormTextField } from './fields';
 export { ChipBar, FilterChip, MenuChip } from './chips';
-export { SheetButton, SheetField, SheetRow } from './sheet-parts';
-export { Notice, Pill, type NoticeTone, type PillTone } from './badges';
+export { NativeSheet, type SheetAction, type SheetSize } from './sheet';
+export {
+    FloatingBar,
+    FLOATING_BAR_SPACE,
+    type BarAction,
+} from './floating-bar';
+export {
+    ChoiceMark,
+    SheetButton,
+    SheetIcon,
+    SheetInfo,
+    SheetRow,
+    SheetSection,
+    SheetText,
+    type IconTone,
+} from './sheet-parts';
+export { FieldError, FieldFrame, fieldBox, TextField } from './text-field';
+export { useFormErrors, type FieldHandle } from './form-errors';
+export { useReveal } from './reveal';
+export { ErrorNotice, Notice, NoticeAction, type NoticeTone } from './notice';
+export { Pill, type PillTone } from './badges';
+export { IconTap } from './icon-tap';
 export { GroupBox } from './group';
+export { ChoiceCard, RadioMark } from './choice-card';
+export { BoxRow, BoxRows } from './box-row';
 export {
     NativeList,
     READABLE_WIDTH,

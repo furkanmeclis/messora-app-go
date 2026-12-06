@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Plug, RefreshCw, TriangleAlert } from 'lucide-react';
+import { CloudDownload, Plug, RefreshCw, TriangleAlert } from 'lucide-react';
 import { Area, AreaChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import {
     useFormatDate,
@@ -32,7 +32,7 @@ import { intlLocale } from '@/i18n/config';
 import { change, PRESETS, preset, type GoogleService } from '@/lib/google';
 import type { GoogleResult } from '@/lib/server/google';
 import { cn } from '@/lib/utils';
-import { refreshGoogleAction } from '../../google-actions';
+import { refreshGoogleAction, syncGoogleAction } from '../../google-actions';
 
 /** Pieces shared by the Google pages. */
 
@@ -142,25 +142,100 @@ export function Refresh({
     );
 }
 
-/** The report's period: presets up to `last`, or two dates. */
+/**
+ * When the stored figures were synced (the worker does it every night at
+ * 00:00 UTC), with a button that asks for a sync now.
+ */
+export function SyncInfo({ syncedAt }: { syncedAt?: string }) {
+    const t = useT();
+    const format = useFormatDateTime();
+    const [pending, start] = useTransition();
+    return (
+        <div
+            className="flex items-center gap-2 text-xs text-muted-foreground"
+            data-testid="google-synced"
+        >
+            <span suppressHydrationWarning>
+                {syncedAt
+                    ? t('google.common.synced', { time: format(syncedAt) })
+                    : t('google.common.notSynced')}
+            </span>
+            <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={t('google.common.syncNow')}
+                title={t('google.common.syncNow')}
+                disabled={pending}
+                onClick={() =>
+                    start(async () => {
+                        notify(await syncGoogleAction());
+                    })
+                }
+                data-testid="google-sync"
+            >
+                <CloudDownload className={cn(pending && 'animate-pulse')} />
+            </Button>
+        </div>
+    );
+}
+
+/** Where a report's figures come from: the store, or Google itself. */
+export function Freshness({
+    data,
+    page,
+}: {
+    data: {
+        from: string;
+        to: string;
+        source: 'stored' | 'live';
+        synced_at?: string;
+        fetched_at: string;
+    };
+    page: 'analytics' | 'search';
+}) {
+    return data.source === 'stored' ? (
+        <SyncInfo syncedAt={data.synced_at} />
+    ) : (
+        <Refresh
+            page={page}
+            params={{ from: data.from, to: data.to }}
+            fetchedAt={data.fetched_at}
+        />
+    );
+}
+
+/**
+ * The report's period: presets up to `last`, or two dates; with `first`
+ * (the first stored day) also every stored day. `params` stay in the
+ * address.
+ */
 export function RangeBar({
     path,
     from,
     to,
     last,
+    first,
+    params,
     children,
 }: {
     path: string;
     from: string;
     to: string;
     last: string;
+    first?: string;
+    params?: Record<string, string>;
     children?: React.ReactNode;
 }) {
     const t = useT();
     const router = useRouter();
     const [pending, start] = useTransition();
     const go = (f: string, u: string) =>
-        start(() => router.push(`${path}?from=${f}&to=${u}`));
+        start(() =>
+            router.push(
+                `${path}?${new URLSearchParams({ ...params, from: f, to: u })}`,
+            ),
+        );
+    const all = first && first < last ? { from: first, to: last } : null;
     return (
         <div
             className={cn(
@@ -193,11 +268,28 @@ export function RangeBar({
                         </button>
                     );
                 })}
+                {all && (
+                    <button
+                        type="button"
+                        aria-pressed={all.from === from && all.to === to}
+                        onClick={() => go(all.from, all.to)}
+                        className={cn(
+                            'h-8 rounded-lg px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-all outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+                            all.from === from &&
+                                all.to === to &&
+                                'bg-background text-foreground shadow-sm',
+                        )}
+                        data-testid="google-all-time"
+                    >
+                        {t('google.common.allTime')}
+                    </button>
+                )}
             </div>
             <div className="flex min-w-0 items-center gap-2">
                 <DatePicker
                     aria-label={t('acquisition.from')}
                     value={from}
+                    min={first}
                     max={to}
                     onValueChange={(v) => v && v <= to && go(v, to)}
                 />

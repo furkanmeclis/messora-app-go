@@ -35,13 +35,6 @@ components:
       schema:
         format: uuid
         type: string
-    ApiKeyId:
-      in: path
-      name: apiKeyId
-      required: true
-      schema:
-        format: uuid
-        type: string
     AssetId:
       in: path
       name: assetId
@@ -98,13 +91,6 @@ components:
       schema:
         maxLength: 200
         type: string
-    DeliveryId:
-      in: path
-      name: deliveryId
-      required: true
-      schema:
-        format: uuid
-        type: string
     DeviceId:
       in: path
       name: deviceId
@@ -115,13 +101,6 @@ components:
     DraftId:
       in: path
       name: draftId
-      required: true
-      schema:
-        format: uuid
-        type: string
-    EndpointId:
-      in: path
-      name: endpointId
       required: true
       schema:
         format: uuid
@@ -1569,88 +1548,6 @@ components:
           maxLength: 4096
           minLength: 1
           type: string
-      type: object
-    ApiKey:
-      example:
-        created_at: "2026-11-02T08:15:00Z"
-        created_by: Ayşe Yılmaz
-        expires_at: null
-        id: 019a8c2e-4f1b-7a01-9c3d-5e7a10000001
-        last_used_at: "2026-11-25T09:29:41Z"
-        name: CRM integration
-        prefix: msk_live_3f9a
-        scopes:
-          - messages.send
-          - contacts.read
-          - contacts.update
-      properties:
-        created_at:
-          format: date-time
-          type: string
-        created_by:
-          type:
-            - string
-            - "null"
-        expires_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        id:
-          format: uuid
-          type: string
-        last_used_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        name:
-          type: string
-        prefix:
-          type: string
-        scopes:
-          items:
-            $ref: '#/components/schemas/Permission'
-          type: array
-      required:
-        - id
-        - name
-        - prefix
-        - scopes
-        - created_at
-      type: object
-    ApiKeyCreated:
-      properties:
-        api_key:
-          $ref: '#/components/schemas/ApiKey'
-        secret:
-          description: Shown once; store it securely.
-          type: string
-      required:
-        - api_key
-        - secret
-      type: object
-    ApiKeyCreatedResponse:
-      properties:
-        data:
-          $ref: '#/components/schemas/ApiKeyCreated'
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    ApiKeyListResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/ApiKey'
-          type: array
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
       type: object
     Appearance:
       properties:
@@ -6088,6 +5985,8 @@ components:
           maxLength: 200
           type: string
         tags:
+          description: Tag names, replacing the contact's tags. A name without a tag
+            creates it; the id of an existing tag means that tag.
           items:
             maxLength: 60
             minLength: 1
@@ -6986,28 +6885,6 @@ components:
         - name
         - api_key
       type: object
-    CreateApiKeyRequest:
-      additionalProperties: false
-      properties:
-        expires_in_days:
-          maximum: 3650
-          minimum: 1
-          type: integer
-        name:
-          maxLength: 100
-          minLength: 1
-          type: string
-        scopes:
-          items:
-            $ref: '#/components/schemas/Permission'
-          maxItems: 40
-          minItems: 1
-          type: array
-          uniqueItems: true
-      required:
-        - name
-        - scopes
-      type: object
     CreateAutomationRequest:
       additionalProperties: false
       properties:
@@ -7299,36 +7176,6 @@ components:
         - language
         - category
         - components
-      type: object
-    CreateWebhookEndpointRequest:
-      additionalProperties: false
-      example:
-        description: CRM sync
-        event_types:
-          - message.received
-          - conversation.closed
-        url: https://crm.example.com/hooks/messora
-      properties:
-        active:
-          default: true
-          type: boolean
-        description:
-          maxLength: 500
-          type: string
-        event_types:
-          items:
-            $ref: '#/components/schemas/WebhookEventType'
-          maxItems: 50
-          minItems: 1
-          type: array
-          uniqueItems: true
-        url:
-          maxLength: 2048
-          minLength: 9
-          type: string
-      required:
-        - url
-        - event_types
       type: object
     DateFormat:
       enum:
@@ -7832,7 +7679,14 @@ components:
         id:
           format: uuid
           type: string
+        link_preview:
+          $ref: '#/components/schemas/LinkPreview'
+          description: Text messages with a link, once the page was read; absent without
+            one. Links that carry a credential (signed addresses, access tokens) are
+            never opened.
         media:
+          description: The file of a media message, received or sent (also one sent
+            from the media library); its id is served by GET /conversations/{conversationId}/media/{mediaId}.
           oneOf:
             - $ref: '#/components/schemas/InboxMedia'
             - type: "null"
@@ -8078,6 +7932,63 @@ components:
         - data
         - meta
       type: object
+    LinkPreview:
+      description: What a page says about itself, for the first link of a text message.
+        Messora reads the page once and serves the picture itself; a client never
+        contacts the page.
+      example:
+        description: Seçili ürünlerde yüzde 30 indirim.
+        image:
+          height: 420
+          id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000099
+          width: 800
+        site_name: Örnek Mağaza
+        title: Kış indirimi başladı
+        url: https://example.com/kampanya
+      properties:
+        description:
+          description: Empty when the page gives none.
+          maxLength: 600
+          type: string
+        image:
+          $ref: '#/components/schemas/LinkPreviewImage'
+        site_name:
+          description: Empty when the page gives none.
+          maxLength: 120
+          type: string
+        title:
+          maxLength: 300
+          type: string
+        url:
+          description: The link as it is written in the message.
+          type: string
+      required:
+        - url
+        - title
+        - description
+        - site_name
+      type: object
+    LinkPreviewImage:
+      description: The page's picture, absent when it has none.
+      example:
+        height: 420
+        id: 019a8c2e-4f1b-7a11-9c3d-5e7a10000099
+        width: 800
+      properties:
+        height:
+          type: integer
+        id:
+          description: The file at GET /conversations/{conversationId}/media/{mediaId}
+            (JPEG).
+          format: uuid
+          type: string
+        width:
+          type: integer
+      required:
+        - id
+        - width
+        - height
+      type: object
     LinkedIdentity:
       properties:
         created_at:
@@ -8085,9 +7996,17 @@ components:
           type: string
         email:
           type: string
+        email_disabled:
+          description: 'Apple only: the person stopped the forwarding of the relay
+            address.'
+          type: boolean
         last_used_at:
           format: date-time
           type: string
+        private_email:
+          description: 'Apple only: email is a relay address that forwards to the
+            person''s own.'
+          type: boolean
         provider:
           $ref: '#/components/schemas/OAuthProviderName'
       required:
@@ -9282,11 +9201,73 @@ components:
         - last_waba_mismatch_at
         - last_mismatch_waba_id
       type: object
+    MobileAppleLoginRequest:
+      additionalProperties: false
+      properties:
+        authorization_code:
+          description: Apple's authorizationCode (single use, 5 minutes).
+          maxLength: 2048
+          type: string
+        device:
+          $ref: '#/components/schemas/MobileDeviceInput'
+        id_token:
+          description: Apple's identityToken.
+          maxLength: 8192
+          minLength: 20
+          type: string
+        nonce:
+          description: The nonce of createMobileAppleNonce.
+          maxLength: 200
+          minLength: 20
+          type: string
+        workspace:
+          format: uuid
+          type: string
+      required:
+        - id_token
+        - nonce
+        - device
+      type: object
+    MobileAppleNonce:
+      properties:
+        expires_at:
+          format: date-time
+          type: string
+        nonce:
+          type: string
+      required:
+        - nonce
+        - expires_at
+      type: object
+    MobileAppleNonceResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/MobileAppleNonce'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     MobileAuthCapabilities:
       properties:
-        google:
+        apple:
+          description: Absent on servers older than Apple sign-in.
           properties:
             enabled:
+              type: boolean
+          required:
+            - enabled
+          type: object
+        google:
+          properties:
+            android:
+              description: An Android client ID is set.
+              type: boolean
+            enabled:
+              type: boolean
+            ios:
+              description: An iOS client ID is set.
               type: boolean
             web_client_id:
               description: The web client ID, for Android's server client ID (the
@@ -10013,9 +9994,11 @@ components:
         - meta
       type: object
     OAuthProviderName:
+      description: More providers may be added; a client ignores one it does not know.
       enum:
         - github
         - google
+        - apple
       type: string
     Offer:
       example:
@@ -10311,6 +10294,17 @@ components:
           type:
             - string
             - "null"
+        quality:
+          description: The number's or template's new quality, e.g. RED (empty when
+            not reported).
+          type: string
+        status:
+          description: The template's new review status, e.g. APPROVED (empty when
+            it did not change).
+          type: string
+        template:
+          description: The message template the event is about (empty for others).
+          type: string
       required:
         - id
         - account_id
@@ -11688,6 +11682,8 @@ components:
               minLength: 1
               type: string
             preview_url:
+              description: Whether WhatsApp shows the customer a preview of the first
+                link. Default true for a public link, false for a signed one.
               type: boolean
           required:
             - body
@@ -11785,18 +11781,6 @@ components:
           type: integer
       required:
         - grace_hours
-      type: object
-    RotateWebhookSecretRequest:
-      additionalProperties: false
-      example:
-        grace_hours: 24
-      properties:
-        grace_hours:
-          default: 24
-          description: How long deliveries are also signed with the previous secret.
-          maximum: 168
-          minimum: 0
-          type: integer
       type: object
     SearchGroup:
       properties:
@@ -14208,33 +14192,6 @@ components:
             - disabled
           type: string
       type: object
-    UpdateWebhookEndpointRequest:
-      additionalProperties: false
-      example:
-        active: true
-        event_types:
-          - message.received
-          - message.status
-          - conversation.closed
-      minProperties: 1
-      properties:
-        active:
-          type: boolean
-        description:
-          maxLength: 500
-          type: string
-        event_types:
-          items:
-            $ref: '#/components/schemas/WebhookEventType'
-          maxItems: 50
-          minItems: 1
-          type: array
-          uniqueItems: true
-        url:
-          maxLength: 2048
-          minLength: 9
-          type: string
-      type: object
     UpdateWhatsAppAccountRequest:
       additionalProperties: false
       minProperties: 1
@@ -14385,325 +14342,6 @@ components:
           type: array
       required:
         - fields
-      type: object
-    WebhookDelivery:
-      example:
-        attempts: 1
-        created_at: "2026-11-25T08:41:00Z"
-        delivered_at: "2026-11-25T08:41:01Z"
-        endpoint_id: 019a8c2e-4f1b-7a17-9c3d-5e7a10000017
-        event_id: 019a8c2e-4f1b-7a16-9c3d-5e7a10000016
-        event_type: message.received
-        id: 019a8c2e-4f1b-7a15-9c3d-5e7a10000015
-        last_attempt_at: "2026-11-25T08:41:01Z"
-        last_duration_ms: 84
-        last_error: null
-        last_response_body: '{"ok":true}'
-        last_status_code: 200
-        next_attempt_at: null
-        status: succeeded
-      properties:
-        attempts:
-          type: integer
-        created_at:
-          format: date-time
-          type: string
-        delivered_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        endpoint_id:
-          format: uuid
-          type: string
-        event_id:
-          description: Sent as `Messora-Event-Id`; the same on every retry.
-          format: uuid
-          type: string
-        event_type:
-          type: string
-        id:
-          format: uuid
-          type: string
-        last_attempt_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        last_duration_ms:
-          type:
-            - integer
-            - "null"
-        last_error:
-          type:
-            - string
-            - "null"
-        last_response_body:
-          description: First KiB of the receiver's last answer.
-          type:
-            - string
-            - "null"
-        last_status_code:
-          type:
-            - integer
-            - "null"
-        next_attempt_at:
-          description: When the next try is due (pending and retrying only).
-          format: date-time
-          type:
-            - string
-            - "null"
-        status:
-          $ref: '#/components/schemas/WebhookDeliveryStatus'
-      required:
-        - id
-        - event_id
-        - event_type
-        - endpoint_id
-        - status
-        - attempts
-        - created_at
-      type: object
-    WebhookDeliveryListResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/WebhookDelivery'
-          type: array
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    WebhookDeliveryResponse:
-      properties:
-        data:
-          $ref: '#/components/schemas/WebhookDelivery'
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    WebhookDeliveryStatus:
-      enum:
-        - pending
-        - delivering
-        - retrying
-        - succeeded
-        - failed
-      type: string
-    WebhookEndpoint:
-      example:
-        active: true
-        created_at: "2026-11-01T10:00:00Z"
-        description: CRM sync
-        disabled_at: null
-        disabled_reason: null
-        event_types:
-          - message.received
-          - conversation.closed
-        failing_since: null
-        failure_streak: 0
-        id: 019a8c2e-4f1b-7a17-9c3d-5e7a10000017
-        last_failure_at: null
-        last_success_at: "2026-11-01T10:05:00Z"
-        previous_secret_expires_at: null
-        secret_last4: 7b9a
-        updated_at: "2026-11-01T10:00:00Z"
-        url: https://crm.example.com/hooks/messora
-      properties:
-        active:
-          type: boolean
-        created_at:
-          format: date-time
-          type: string
-        description:
-          type: string
-        disabled_at:
-          description: When Messora switched the endpoint off.
-          format: date-time
-          type:
-            - string
-            - "null"
-        disabled_reason:
-          description: 'Set when Messora switched the endpoint off: the receiver answered
-            410 Gone, or delivery attempts kept failing (20 in a row over at least
-            24 hours). The workspace''s owners and admins get an e-mail.'
-          type:
-            - string
-            - "null"
-        event_types:
-          items:
-            $ref: '#/components/schemas/WebhookEventType'
-          type: array
-        failing_since:
-          description: When the current run of failures began.
-          format: date-time
-          type:
-            - string
-            - "null"
-        failure_streak:
-          description: Delivery attempts that failed in a row; a success resets it.
-          type: integer
-        id:
-          format: uuid
-          type: string
-        last_failure_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        last_success_at:
-          format: date-time
-          type:
-            - string
-            - "null"
-        previous_secret_expires_at:
-          description: Until then deliveries are also signed with the secret before
-            the last rotation.
-          format: date-time
-          type:
-            - string
-            - "null"
-        secret_last4:
-          description: Last four characters of the signing secret.
-          type: string
-        updated_at:
-          format: date-time
-          type: string
-        url:
-          type: string
-      required:
-        - id
-        - url
-        - description
-        - event_types
-        - active
-        - secret_last4
-        - failure_streak
-        - created_at
-        - updated_at
-      type: object
-    WebhookEndpointListResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/WebhookEndpoint'
-          type: array
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    WebhookEndpointResponse:
-      properties:
-        data:
-          $ref: '#/components/schemas/WebhookEndpoint'
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    WebhookEndpointSecret:
-      example:
-        endpoint:
-          active: true
-          created_at: "2026-11-01T10:00:00Z"
-          description: CRM sync
-          disabled_at: null
-          disabled_reason: null
-          event_types:
-            - message.received
-            - conversation.closed
-          failing_since: null
-          failure_streak: 0
-          id: 019a8c2e-4f1b-7a17-9c3d-5e7a10000017
-          last_failure_at: null
-          last_success_at: null
-          previous_secret_expires_at: null
-          secret_last4: 7b9a
-          updated_at: "2026-11-01T10:00:00Z"
-          url: https://crm.example.com/hooks/messora
-        secret: whsec_example-signing-secret
-      properties:
-        endpoint:
-          $ref: '#/components/schemas/WebhookEndpoint'
-        secret:
-          description: Signing secret (`whsec_…`). Shown once; store it securely.
-          type: string
-      required:
-        - endpoint
-        - secret
-      type: object
-    WebhookEndpointSecretResponse:
-      properties:
-        data:
-          $ref: '#/components/schemas/WebhookEndpointSecret'
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
-      type: object
-    WebhookEventType:
-      description: See docs/WEBHOOKS.md for each payload.
-      enum:
-        - message.received
-        - message.status
-        - conversation.assigned
-        - conversation.closed
-        - conversation.reopened
-        - campaign.completed
-        - campaign.failed
-        - campaign.cancelled
-        - contact.created
-        - contact.updated
-        - contact.opted_out
-        - contact.opted_in
-        - template.status
-      type: string
-      x-enum-varnames:
-        - WebhookMessageReceived
-        - WebhookMessageStatus
-        - WebhookConversationAssigned
-        - WebhookConversationClosed
-        - WebhookConversationReopened
-        - WebhookCampaignCompleted
-        - WebhookCampaignFailed
-        - WebhookCampaignCancelled
-        - WebhookContactCreated
-        - WebhookContactUpdated
-        - WebhookContactOptedOut
-        - WebhookContactOptedIn
-        - WebhookTemplateStatus
-    WebhookEventTypeInfo:
-      example:
-        description: A customer sent a message.
-        type: message.received
-      properties:
-        description:
-          type: string
-        type:
-          $ref: '#/components/schemas/WebhookEventType'
-      required:
-        - type
-        - description
-      type: object
-    WebhookEventTypeListResponse:
-      properties:
-        data:
-          items:
-            $ref: '#/components/schemas/WebhookEventTypeInfo'
-          type: array
-        meta:
-          $ref: '#/components/schemas/Meta'
-      required:
-        - data
-        - meta
       type: object
     WhatsAppAccount:
       properties:
@@ -15292,71 +14930,6 @@ paths:
       summary: AI usage and cost between two dates
       tags:
         - ai
-      x-mobile: true
-  /api-keys:
-    get:
-      operationId: listApiKeys
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiKeyListResponse'
-          description: Keys
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - api_keys.manage
-      summary: API keys (secrets are never returned again)
-      tags:
-        - api-keys
-      x-mobile: true
-    post:
-      description: Requires recent re-authentication. Scopes cannot exceed the creator's
-        permissions.
-      operationId: createApiKey
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateApiKeyRequest'
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiKeyCreatedResponse'
-          description: Created
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - api_keys.manage
-      summary: Create an API key; the secret is shown once
-      tags:
-        - api-keys
-      x-messora-feature: public_api
-      x-mobile: true
-  /api-keys/{apiKeyId}:
-    delete:
-      operationId: revokeApiKey
-      parameters:
-        - $ref: '#/components/parameters/ApiKeyId'
-      responses:
-        "204":
-          description: Revoked
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - api_keys.manage
-      summary: Revoke an API key immediately
-      tags:
-        - api-keys
       x-mobile: true
   /appearance:
     get:
@@ -18934,7 +18507,8 @@ paths:
       description: Images, video and audio of common types are served inline, everything
         else as an attachment; always with X-Content-Type-Options nosniff and a sandboxing
         Content-Security-Policy. 409 MEDIA_NOT_STORED while the worker has not downloaded
-        the file from Meta yet.
+        the file from Meta yet. Also serves the media library file a message was sent
+        with and the picture of a link preview, by the ids the message history gives.
       operationId: downloadConversationMedia
       parameters:
         - $ref: '#/components/parameters/ConversationId'
@@ -19989,13 +19563,14 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - session: []
-      summary: GitHub and Google accounts linked to the signed-in person
+      summary: GitHub, Google and Apple accounts linked to the signed-in person
       tags:
         - me
       x-mobile: true
   /me/identities/{provider}:
     delete:
-      description: Requires recent re-authentication.
+      description: Requires recent re-authentication. Apple's authorization is revoked
+        at Apple too.
       operationId: unlinkMyIdentity
       parameters:
         - $ref: '#/components/parameters/OAuthProvider'
@@ -20006,7 +19581,7 @@ paths:
           $ref: '#/components/responses/Error'
       security:
         - session: []
-      summary: Unlink a GitHub or Google account
+      summary: Unlink a GitHub, Google or Apple account
       tags:
         - me
       x-mobile: true
@@ -20449,12 +20024,63 @@ paths:
       tags:
         - messages
       x-mobile: true
+  /mobile/auth/apple:
+    post:
+      description: The token's signature, issuer, audience (the app's bundle ID),
+        expiry and nonce are checked. The authorization code is exchanged for a refresh
+        token, kept sealed to revoke the authorization later. Accounts are linked
+        as with Google; without one the answer is 403 OAUTH_NO_ACCOUNT, or 403 OAUTH_RELAY_NO_ACCOUNT
+        when Apple hides the address. A second factor is asked when TOTP is on.
+      operationId: mobileAppleLogin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MobileAppleLoginRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileLoginResponse'
+          description: Signed in, or a second factor is required
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - mobile: []
+      summary: Sign the mobile app in with an Apple identity token
+      tags:
+        - mobile
+      x-messora-read-only: allow
+      x-mobile: true
+  /mobile/auth/apple/nonce:
+    post:
+      description: The app passes the nonce to iOS's Apple sign-in; the identity token
+        must carry it. Single use, 10 minutes.
+      operationId: createMobileAppleNonce
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MobileAppleNonceResponse'
+          description: Nonce
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - mobile: []
+      summary: A one-time nonce for Sign in with Apple
+      tags:
+        - mobile
+      x-messora-read-only: allow
+      x-mobile: true
   /mobile/auth/capabilities:
     get:
       description: Google sign-in is offered when the Google provider is on (admin
-        panel → Sign-in methods) and an Android or iOS client ID is set. `workspace`
-        names the workspace of a Kurumsal address or custom domain (null at the shared
-        app host).
+        panel → Sign-in methods) and an Android or iOS client ID is set; Apple's when
+        it is on with the app's bundle ID (shown on iOS only). `workspace` names the
+        workspace of a Kurumsal address or custom domain (null at the shared app host).
       operationId: getMobileAuthCapabilities
       responses:
         "200":
@@ -22825,377 +22451,6 @@ paths:
         - users
       x-messora-read-only: allow
       x-mobile: true
-  /webhook-deliveries/{deliveryId}/redeliver:
-    post:
-      description: The receiver gets the same event (same `Messora-Event-Id`) with
-        a new signature. 409 DELIVERY_IN_PROGRESS while a request is in flight.
-      operationId: redeliverWebhook
-      parameters:
-        - $ref: '#/components/parameters/DeliveryId'
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookDeliveryResponse'
-          description: The re-queued delivery
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "404":
-          $ref: '#/components/responses/NotFound'
-        "409":
-          $ref: '#/components/responses/Conflict'
-        "422":
-          $ref: '#/components/responses/ValidationFailed'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Send a delivery again with a fresh retry budget
-      tags:
-        - webhooks
-      x-messora-feature: webhooks
-      x-mobile: true
-  /webhook-endpoints:
-    get:
-      description: Registered webhook endpoints with their event types and status,
-        newest first. Secrets are never returned here.
-      operationId: listWebhookEndpoints
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookEndpointListResponse'
-          description: Endpoints
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Registered endpoints, newest first
-      tags:
-        - webhooks
-      x-mobile: true
-    post:
-      description: The URL must be https and must resolve to a public address (422
-        otherwise). The signing secret is generated by Messora and only shown in this
-        response and after rotation.
-      operationId: createWebhookEndpoint
-      parameters:
-        - $ref: '#/components/parameters/IdempotencyKey'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CreateWebhookEndpointRequest'
-        required: true
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookEndpointSecretResponse'
-          description: Created
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "409":
-          $ref: '#/components/responses/Conflict'
-        "422":
-          $ref: '#/components/responses/ValidationFailed'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Register an endpoint; the signing secret is returned once
-      tags:
-        - webhooks
-      x-messora-feature: webhooks
-      x-mobile: true
-  /webhook-endpoints/{endpointId}:
-    delete:
-      description: Deletes the endpoint and its delivery log. Pending deliveries are
-        dropped.
-      operationId: deleteWebhookEndpoint
-      parameters:
-        - $ref: '#/components/parameters/EndpointId'
-      responses:
-        "204":
-          description: Deleted
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "404":
-          $ref: '#/components/responses/NotFound'
-        "422":
-          $ref: '#/components/responses/ValidationFailed'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Delete an endpoint and its delivery log
-      tags:
-        - webhooks
-      x-mobile: true
-    get:
-      description: One webhook endpoint; the signing secret is not included (only
-        its last four characters).
-      operationId: getWebhookEndpoint
-      parameters:
-        - $ref: '#/components/parameters/EndpointId'
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookEndpointResponse'
-          description: Endpoint
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "404":
-          $ref: '#/components/responses/NotFound'
-        "422":
-          $ref: '#/components/responses/ValidationFailed'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: One endpoint
-      tags:
-        - webhooks
-      x-mobile: true
-    patch:
-      description: 'Re-activating an endpoint (`active: true`) clears `disabled_reason`
-        and `disabled_at` and starts its failure count over.'
-      operationId: updateWebhookEndpoint
-      parameters:
-        - $ref: '#/components/parameters/EndpointId'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/UpdateWebhookEndpointRequest'
-        required: true
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookEndpointResponse'
-          description: Endpoint
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "404":
-          $ref: '#/components/responses/NotFound'
-        "422":
-          $ref: '#/components/responses/ValidationFailed'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Change the URL, description, events or active flag
-      tags:
-        - webhooks
-      x-messora-feature: webhooks
-      x-mobile: true
-  /webhook-endpoints/{endpointId}/deliveries:
-    get:
-      description: Deliveries to the endpoint, newest first, with attempts, the last
-        HTTP status, duration, error and the start of the receiver's answer. Filter
-        with `status`; paged with `cursor`.
-      operationId: listWebhookDeliveries
-      parameters:
-        - $ref: '#/components/parameters/EndpointId'
-        - in: query
-          name: status
-          schema:
-            $ref: '#/components/schemas/WebhookDeliveryStatus'
-        - $ref: '#/components/parameters/Cursor'
-        - $ref: '#/components/parameters/Limit'
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookDeliveryListResponse'
-          description: Deliveries
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "404":
-          $ref: '#/components/responses/NotFound'
-        "422":
-          $ref: '#/components/responses/ValidationFailed'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Delivery log of an endpoint, newest first
-      tags:
-        - webhooks
-      x-mobile: true
-  /webhook-endpoints/{endpointId}/rotate-secret:
-    post:
-      description: 'For `grace_hours` (default 24, 0–168) every delivery is signed
-        with both the new and the previous secret (two `v1` values in `Messora-Signature`),
-        so the receiver can switch over without dropping events. With `grace_hours:
-        0` the old secret stops working at once, including for retries of earlier
-        events.'
-      operationId: rotateWebhookSecret
-      parameters:
-        - $ref: '#/components/parameters/EndpointId'
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RotateWebhookSecretRequest'
-        required: false
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookEndpointSecretResponse'
-          description: Endpoint and its new secret
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "404":
-          $ref: '#/components/responses/NotFound'
-        "409":
-          $ref: '#/components/responses/Conflict'
-        "422":
-          $ref: '#/components/responses/ValidationFailed'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Replace the signing secret; the new one is returned once
-      tags:
-        - webhooks
-      x-messora-feature: webhooks
-      x-mobile: true
-  /webhook-endpoints/{endpointId}/test:
-    post:
-      description: Also works for an inactive endpoint, so a receiver can be checked
-        before it is switched back on.
-      operationId: sendWebhookTest
-      parameters:
-        - $ref: '#/components/parameters/EndpointId'
-      responses:
-        "201":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookDeliveryResponse'
-          description: The queued delivery
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "404":
-          $ref: '#/components/responses/NotFound'
-        "409":
-          $ref: '#/components/responses/Conflict'
-        "422":
-          $ref: '#/components/responses/ValidationFailed'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Queue a `webhook.test` event for this endpoint only
-      tags:
-        - webhooks
-      x-messora-feature: webhooks
-      x-mobile: true
-  /webhook-event-types:
-    get:
-      description: Every event type an endpoint can subscribe to, with a short description.
-        See the webhooks guide for the payload of each.
-      operationId: listWebhookEventTypes
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/WebhookEventTypeListResponse'
-          description: Event catalogue
-        "401":
-          $ref: '#/components/responses/Unauthorized'
-        "403":
-          $ref: '#/components/responses/Forbidden'
-        "429":
-          $ref: '#/components/responses/RateLimited'
-        default:
-          $ref: '#/components/responses/Error'
-      security:
-        - session:
-            - webhooks.manage
-        - apiKey:
-            - webhooks.manage
-      summary: Event types an endpoint can subscribe to
-      tags:
-        - webhooks
-      x-mobile: true
 servers:
   - url: /api/v1
 tags:
@@ -23205,9 +22460,6 @@ tags:
   - name: roles
   - name: settings
   - name: audit
-  - description: Check the key used for the request and its scopes.
-    name: api-keys
-    x-displayName: API keys
   - name: system
   - description: Connected WhatsApp Business accounts and their phone numbers (the
       senders).
@@ -23238,10 +22490,6 @@ tags:
   - description: Trigger-and-steps flows built in the panel (read-only for API keys).
     name: automations
     x-displayName: Automations
-  - description: Endpoints that receive signed event notifications, and their delivery
-      log.
-    name: webhooks
-    x-displayName: Webhooks
   - description: 'The workspace''s shared files: upload once, reuse in campaigns,
       templates, the inbox and automations.'
     name: library

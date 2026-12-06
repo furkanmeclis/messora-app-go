@@ -5,6 +5,7 @@ import {
     kindLabel,
     mergePages,
     parseTime,
+    shortLinks,
     stepTime,
     toInput,
     toggleChannel,
@@ -171,4 +172,16 @@ describe('quiet hours', () => {
         expect(validQuietHours({ start: '09:00', end: '09:00' })).toBe(false);
         expect(validQuietHours({ start: 'x', end: '09:00' })).toBe(false);
     });
+});
+
+test('addresses in a notification are shortened to what they are', () => {
+    expect(
+        shortLinks(
+            'Failed: https://hooks.example.com/very/long/path/with?token=abc123 (500).',
+        ),
+    ).toBe('Failed: hooks.example.com/… (500).');
+    expect(shortLinks('See https://www.messora.tech/help.')).toBe(
+        'See messora.tech/help.',
+    );
+    expect(shortLinks('No link here')).toBe('No link here');
 });

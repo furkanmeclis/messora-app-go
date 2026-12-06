@@ -2,9 +2,17 @@
 
 import * as React from 'react';
 import { cn } from 'cn';
-import { CalendarDays, ChevronLeft, ChevronRight, Clock } from 'lucide-react';
+import {
+    CalendarDays,
+    ChevronLeft,
+    ChevronRight,
+    Clock,
+    Globe,
+} from 'lucide-react';
+import { useDisplayPrefs } from '@/components/display-preferences';
 import { useLocale, useT } from '@/i18n/client';
 import { intlLocale } from '@/i18n/config';
+import { utcToZoned, zonedToUtc, zoneLabel } from '@/lib/timezone';
 import { Popover, PopoverContent, PopoverTrigger } from './popover';
 
 /** Calendar dates as YYYY-MM-DD, free of time zones. */
@@ -15,9 +23,16 @@ function parse(v: string | undefined | null): Ymd | null {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v ?? '');
     return m ? { y: +m[1]!, m: +m[2]! - 1, d: +m[3]! } : null;
 }
-function todayYmd(): Ymd {
-    const n = new Date();
-    return { y: n.getFullYear(), m: n.getMonth(), d: n.getDate() };
+/** Today on the calendar of the user's time zone (not the browser's). */
+function useToday(): Ymd {
+    const { timeZone } = useDisplayPrefs();
+    return parse(utcToZoned(new Date(), timeZone))!;
+}
+/** The first time at or after `min` whose minutes are a multiple of step. */
+function nextStep(min: string, step: number): string {
+    const d = new Date(`${min.slice(0, 16)}:00Z`);
+    d.setUTCMinutes(Math.ceil(d.getUTCMinutes() / step) * step);
+    return d.toISOString().slice(0, 16);
 }
 const same = (a: Ymd | null, b: Ymd | null) =>
     !!a && !!b && a.y === b.y && a.m === b.m && a.d === b.d;
@@ -36,13 +51,13 @@ function Calendar({
 }) {
     const t = useT();
     const locale = intlLocale(useLocale());
+    const today = useToday();
     const [view, setView] = React.useState(() => {
-        const s = selected ?? todayYmd();
+        const s = selected ?? today;
         return { y: s.y, m: s.m };
     });
-    const [focus, setFocus] = React.useState<Ymd>(selected ?? todayYmd());
+    const [focus, setFocus] = React.useState<Ymd>(selected ?? today);
     const grid = React.useRef<HTMLDivElement>(null);
-    const today = todayYmd();
 
     // Monday-first weeks (en-GB and tr-TR).
     const first = new Date(Date.UTC(view.y, view.m, 1));
@@ -193,6 +208,7 @@ function DatePicker({
 }) {
     const t = useT();
     const locale = intlLocale(useLocale());
+    const today = useToday();
     const [open, setOpen] = React.useState(false);
     const [inner, setInner] = React.useState(defaultValue ?? '');
     const current = value ?? inner;
@@ -252,7 +268,7 @@ function DatePicker({
                         type="button"
                         className="text-xs font-medium text-primary"
                         onClick={() => {
-                            set(fmt(todayYmd()));
+                            set(fmt(today));
                             setOpen(false);
                         }}
                     >
@@ -267,7 +283,11 @@ function DatePicker({
 
 /**
  * Date and time field. The value has the datetime-local shape
- * (YYYY-MM-DDTHH:mm, wall-clock time), submitted under `name`.
+ * (YYYY-MM-DDTHH:mm), submitted under `name`, and is a wall-clock time in
+ * the user's time zone (the profile's), which the popover names. Convert it
+ * with `zonedToUtc`/`utcToZoned` and `useDisplayPrefs().timeZone`, never
+ * with `new Date(value)`: that reads it in the browser's zone. Times before
+ * `min` (same shape) cannot be picked.
  */
 function DateTimePicker({
     name,
@@ -292,6 +312,8 @@ function DateTimePicker({
 }) {
     const t = useT();
     const locale = intlLocale(useLocale());
+    const prefs = useDisplayPrefs();
+    const today = useToday();
     const [open, setOpen] = React.useState(false);
     const [inner, setInner] = React.useState(defaultValue ?? '');
     const current = value ?? inner;
@@ -300,8 +322,10 @@ function DateTimePicker({
     const hh = time ? +time[1]! : 9;
     const mm = time ? +time[2]! : 0;
     const set = (d: Ymd | null, h: number, m: number) => {
-        const day = d ?? sel ?? todayYmd();
-        const v = `${fmt(day)}T${pad(h)}:${pad(m)}`;
+        const day = d ?? sel ?? today;
+        let v = `${fmt(day)}T${pad(h)}:${pad(m)}`;
+        // The earliest day starts at the earliest time.
+        if (min && v < min) v = nextStep(min, minuteStep);
         if (value === undefined) setInner(v);
         onValueChange?.(v);
     };
@@ -309,35 +333,62 @@ function DateTimePicker({
         ? new Intl.DateTimeFormat(locale, {
               dateStyle: 'medium',
               timeStyle: 'short',
+              hour12: prefs.timeFormat === '12h',
               timeZone: 'UTC',
           }).format(new Date(Date.UTC(sel.y, sel.m, sel.d, hh, mm)))
         : t('common.selectDate');
+    const day = fmt(sel ?? today);
+    const tooEarly = (h: number, m: number) =>
+        !!min && `${day}T${pad(h)}:${pad(m)}` < min.slice(0, 16);
+    const hours = Array.from({ length: 24 }, (_, i) => i);
+    const minutes = [
+        ...new Set([
+            ...Array.from(
+                { length: Math.ceil(60 / minuteStep) },
+                (_, i) => i * minuteStep,
+            ),
+            mm,
+        ]),
+    ].sort((a, b) => a - b);
+    const hourLabel = (h: number) =>
+        prefs.timeFormat === '12h'
+            ? new Intl.DateTimeFormat('en-US', {
+                  hour: 'numeric',
+                  hour12: true,
+                  timeZone: 'UTC',
+              }).format(Date.UTC(2024, 0, 1, h))
+            : pad(h);
     const column = (
-        count: number,
-        step: number,
+        label: string,
+        values: number[],
         now: number,
         pick: (n: number) => void,
+        off: (n: number) => boolean,
+        text: (n: number) => string = pad,
     ) => (
-        <div className="flex h-64 w-12 flex-col overflow-y-auto rounded-md border p-0.5">
-            {Array.from(
-                { length: Math.ceil(count / step) },
-                (_, i) => i * step,
-            ).map((n) => (
+        <div
+            role="group"
+            aria-label={label}
+            className="flex h-64 min-w-12 flex-col overflow-y-auto rounded-md border p-0.5"
+        >
+            {values.map((n) => (
                 <button
                     key={n}
                     type="button"
+                    disabled={off(n)}
+                    aria-pressed={n === now}
                     onClick={() => pick(n)}
                     ref={(el) => {
                         if (el && n === now)
                             el.scrollIntoView({ block: 'center' });
                     }}
                     className={cn(
-                        'shrink-0 rounded py-1 text-sm tabular-nums hover:bg-accent',
+                        'shrink-0 rounded px-1.5 py-1 text-sm whitespace-nowrap tabular-nums hover:bg-accent disabled:pointer-events-none disabled:opacity-30',
                         n === now &&
                             'bg-primary text-primary-foreground hover:bg-primary',
                     )}
                 >
-                    {pad(n)}
+                    {text(n)}
                 </button>
             ))}
         </div>
@@ -362,18 +413,43 @@ function DateTimePicker({
                     </span>
                 </button>
             </PopoverTrigger>
-            <PopoverContent className="flex w-auto gap-3">
-                <Calendar
-                    selected={sel}
-                    min={parse(min)}
-                    onSelect={(d) => set(d, hh, mm)}
-                />
-                <div className="flex gap-1">
-                    {column(24, 1, hh, (h) => set(null, h, mm))}
-                    {column(60, minuteStep, mm - (mm % minuteStep), (m) =>
-                        set(null, hh, m),
-                    )}
+            <PopoverContent className="w-auto">
+                <div className="flex gap-3">
+                    <Calendar
+                        selected={sel}
+                        min={parse(min)}
+                        onSelect={(d) => set(d, hh, mm)}
+                    />
+                    <div className="flex gap-1">
+                        {column(
+                            t('common.hour'),
+                            hours,
+                            hh,
+                            (h) => set(null, h, mm),
+                            (h) => tooEarly(h, 59),
+                            hourLabel,
+                        )}
+                        {column(
+                            t('common.minute'),
+                            minutes,
+                            mm,
+                            (m) => set(null, hh, m),
+                            (m) => tooEarly(hh, m),
+                        )}
+                    </div>
                 </div>
+                <p
+                    className="mt-2 flex items-center gap-1.5 border-t pt-2 text-xs text-muted-foreground"
+                    data-testid="date-zone"
+                >
+                    <Globe className="size-3.5" />
+                    {t('common.timeZone', {
+                        zone: zoneLabel(
+                            zonedToUtc(current, prefs.timeZone) ?? new Date(),
+                            prefs.timeZone,
+                        ),
+                    })}
+                </p>
             </PopoverContent>
             {name && <input type="hidden" name={name} value={current} />}
         </Popover>

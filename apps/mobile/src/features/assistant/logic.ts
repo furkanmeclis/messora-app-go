@@ -236,30 +236,11 @@ export function messageText(m: AssistantMessage): string {
         .trim();
 }
 
-/** The arguments of a call as a short line ("q: Ayşe · limit: 5"). */
-export function argsSummary(
-    args: Record<string, unknown> | undefined,
-    max = 120,
-): string {
-    if (!args) return '';
-    const parts: string[] = [];
-    for (const [k, v] of Object.entries(args)) {
-        if (v === null || v === undefined || k === 'idempotency_key') continue;
-        let s: string;
-        if (typeof v === 'string') s = v;
-        else if (Array.isArray(v)) s = `[${v.length}]`;
-        else if (typeof v === 'object') s = '{…}';
-        else s = String(v);
-        parts.push(`${k}: ${s}`);
-    }
-    const out = parts.join(' · ');
-    return out.length > max ? out.slice(0, max - 1) + '…' : out;
-}
-
 /** A short description of a tool's result: item count, ok, or the error. */
 export function resultSummary(part: AssistantPart): {
     kind: 'ok' | 'error' | 'none';
     count?: number;
+    code?: string;
     message?: string;
 } {
     const r = part.result as
@@ -276,6 +257,7 @@ export function resultSummary(part: AssistantPart): {
     if (r.error)
         return {
             kind: 'error',
+            code: r.error.code,
             message: r.error.message ?? r.error.code ?? '',
         };
     if (Array.isArray(r.data))
@@ -322,127 +304,3 @@ export const KNOWN_ERRORS = new Set([
     'ASSISTANT_NOT_CONFIGURED',
     'network',
 ]);
-
-/** Links an answer may open: https and mailto only (the text is untrusted). */
-export function safeExternalHref(href: string | undefined): string | null {
-    if (!href) return null;
-    const h = href.trim();
-    if (/^https:\/\/[^\s/]+/i.test(h) || /^mailto:[^\s]+$/i.test(h)) return h;
-    return null;
-}
-
-// ── A small Markdown subset for answers ────────────────────────────────
-
-export type Inline =
-    | { kind: 'text'; text: string }
-    | { kind: 'bold'; text: string }
-    | { kind: 'italic'; text: string }
-    | { kind: 'code'; text: string }
-    | { kind: 'link'; text: string; href: string };
-
-export type Block =
-    | { kind: 'paragraph'; inline: Inline[] }
-    | { kind: 'heading'; inline: Inline[] }
-    | { kind: 'list'; ordered: boolean; items: Inline[][] }
-    | { kind: 'code'; text: string }
-    | { kind: 'table'; rows: Inline[][][] };
-
-/** **bold**, *italic*, `code` and [links](https://…). */
-export function parseInline(src: string): Inline[] {
-    const out: Inline[] = [];
-    const re =
-        /(\*\*([^*]+)\*\*|__([^_]+)__|`([^`]+)`|\[([^\]]+)\]\(([^)\s]+)\)|\*([^*\s][^*]*)\*)/g;
-    let last = 0;
-    for (const m of src.matchAll(re)) {
-        const i = m.index ?? 0;
-        if (i > last) out.push({ kind: 'text', text: src.slice(last, i) });
-        if (m[2] ?? m[3]) out.push({ kind: 'bold', text: (m[2] ?? m[3])! });
-        else if (m[4]) out.push({ kind: 'code', text: m[4] });
-        else if (m[5] && m[6]) {
-            const href = safeExternalHref(m[6]);
-            out.push(
-                href
-                    ? { kind: 'link', text: m[5], href }
-                    : { kind: 'text', text: m[5] },
-            );
-        } else if (m[7]) out.push({ kind: 'italic', text: m[7] });
-        last = i + m[0].length;
-    }
-    if (last < src.length) out.push({ kind: 'text', text: src.slice(last) });
-    return out;
-}
-
-const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
-
-function cells(line: string): string[] {
-    return line
-        .trim()
-        .replace(/^\|/, '')
-        .replace(/\|$/, '')
-        .split('|')
-        .map((c) => c.trim());
-}
-
-/** Paragraphs, headings, lists, fenced code and simple tables. */
-export function parseMarkdown(src: string): Block[] {
-    const lines = src.replace(/\r\n?/g, '\n').split('\n');
-    const blocks: Block[] = [];
-    let para: string[] = [];
-    const flush = () => {
-        if (para.length)
-            blocks.push({
-                kind: 'paragraph',
-                inline: parseInline(para.join(' ')),
-            });
-        para = [];
-    };
-    for (let i = 0; i < lines.length; i++) {
-        const line = lines[i]!;
-        if (/^\s*```/.test(line)) {
-            flush();
-            const code: string[] = [];
-            i++;
-            while (i < lines.length && !/^\s*```/.test(lines[i]!))
-                code.push(lines[i++]!);
-            blocks.push({ kind: 'code', text: code.join('\n') });
-            continue;
-        }
-        if (!line.trim()) {
-            flush();
-            continue;
-        }
-        const h = /^#{1,6}\s+(.*)$/.exec(line);
-        if (h) {
-            flush();
-            blocks.push({ kind: 'heading', inline: parseInline(h[1]!) });
-            continue;
-        }
-        if (line.includes('|') && TABLE_SEP.test(lines[i + 1] ?? '')) {
-            flush();
-            const rows = [cells(line)];
-            i += 2;
-            while (i < lines.length && lines[i]!.includes('|'))
-                rows.push(cells(lines[i++]!));
-            i--;
-            blocks.push({
-                kind: 'table',
-                rows: rows.map((r) => r.map(parseInline)),
-            });
-            continue;
-        }
-        const li = /^\s*([-*•]|\d+[.)])\s+(.*)$/.exec(line);
-        if (li) {
-            flush();
-            const ordered = /\d/.test(li[1]!);
-            const prev = blocks[blocks.length - 1];
-            const item = parseInline(li[2]!);
-            if (prev?.kind === 'list' && prev.ordered === ordered)
-                prev.items.push(item);
-            else blocks.push({ kind: 'list', ordered, items: [item] });
-            continue;
-        }
-        para.push(line.trim());
-    }
-    flush();
-    return blocks;
-}

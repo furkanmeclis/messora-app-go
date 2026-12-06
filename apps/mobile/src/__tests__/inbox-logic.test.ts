@@ -24,15 +24,7 @@ import {
     slashQuery,
     upsertQuickReply,
 } from '@/features/inbox/quick-replies';
-import {
-    emptyValues,
-    metaComponents,
-    missingSlots,
-    templateParams,
-    templatePreview,
-} from '@/features/inbox/template-params';
 import { templateView } from '@/features/inbox/template-snapshot';
-import { slotsOf } from '@/features/inbox/templates';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
 
@@ -326,74 +318,7 @@ describe('quick replies', () => {
     });
 });
 
-const template: Schemas['Template'] = {
-    id: 't1',
-    account_id: 'a1',
-    name: 'order_shipped',
-    language: 'tr',
-    category: 'UTILITY',
-    parameter_format: 'POSITIONAL',
-    rejected_reason: '',
-    status: 'APPROVED',
-    components: [
-        { type: 'HEADER', format: 'TEXT', text: 'Sipariş {{1}}' },
-        { type: 'BODY', text: 'Merhaba {{1}}, kargonuz {{2}} ile yolda.' },
-        { type: 'FOOTER', text: 'Messora' },
-        {
-            type: 'BUTTONS',
-            buttons: [
-                { type: 'URL', text: 'Takip', url: 'https://x.co/t/{{1}}' },
-                { type: 'QUICK_REPLY', text: 'Teşekkürler' },
-            ],
-        },
-    ],
-};
-
 describe('templates', () => {
-    it('collects the values to send', () => {
-        const slots = slotsOf(template);
-        expect(slots).toMatchObject({
-            header: ['1'],
-            body: ['1', '2'],
-            urlButtons: [0],
-        });
-        const v = emptyValues();
-        expect(missingSlots(slots, v)).toEqual([
-            'header.1',
-            'body.1',
-            'body.2',
-            'button.0',
-        ]);
-        v.header['1'] = '#42';
-        v.body = { '1': 'Ayşe', '2': 'Yurtiçi' };
-        v.buttons[0] = 'TR42';
-        expect(missingSlots(slots, v)).toEqual([]);
-        expect(templateParams(template, v)).toEqual({
-            header: ['#42'],
-            body: ['Ayşe', 'Yurtiçi'],
-            buttons: ['TR42'],
-        });
-        expect(templatePreview(template, v)).toBe(
-            'Merhaba Ayşe, kargonuz Yurtiçi ile yolda.',
-        );
-        expect(metaComponents(template, v)).toEqual([
-            { type: 'header', parameters: [{ type: 'text', text: '#42' }] },
-            {
-                type: 'body',
-                parameters: [
-                    { type: 'text', text: 'Ayşe' },
-                    { type: 'text', text: 'Yurtiçi' },
-                ],
-            },
-            {
-                type: 'button',
-                sub_type: 'url',
-                index: '0',
-                parameters: [{ type: 'text', text: 'TR42' }],
-            },
-        ]);
-    });
-
     it('renders a sent snapshot like the web', () => {
         const v = templateView(
             {

@@ -3,6 +3,7 @@ const audit: Messages['audit'] = {
     title: 'Journal d’audit',
     description:
         'Toutes les actions liées à la sécurité, des plus récentes aux plus anciennes. Les entrées ne peuvent être ni modifiées ni supprimées.',
+    entry: 'Entrée du journal',
     actionFilter: 'Action',
     actionPlaceholder: 'ex. user.login ou campaign.',
     everyone: 'Tout le monde',
@@ -22,6 +23,5 @@ const audit: Messages['audit'] = {
     ip: 'Adresse IP',
     request: 'Requête',
     changes: 'Modifications',
-    noChanges: 'Aucun détail enregistré.',
 };
 export default audit;

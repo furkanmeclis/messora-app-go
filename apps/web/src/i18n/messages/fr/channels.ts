@@ -30,7 +30,6 @@ const channels: Messages['channels'] = {
         synced: '{numbers} numéro(s) et {templates} modèle(s) synchronisés.',
         enable: 'Activer',
         disable: 'Désactiver',
-        lastError: 'Dernière erreur',
         lastErrorHint:
             'Les envois échouent immédiatement jusqu’à ce que la vérification de connexion réussisse ou que le jeton soit remplacé.',
         viewTemplates: 'Voir les modèles',
@@ -89,7 +88,8 @@ const channels: Messages['channels'] = {
         checkOk: 'La connexion fonctionne.',
         checkFailed: 'Meta a refusé le jeton ; consultez le compte.',
         replace: 'Remplacer le jeton',
-        problemTitle: 'Meta a refusé ce compte',
+        code: 'Code {code}',
+        metaSays: 'Message de Meta : {text}',
         problemHint:
             'Rien ne peut être envoyé depuis ce compte tant que le jeton n’est pas remplacé. Les messages déjà en file échouent avec ce motif.',
     },

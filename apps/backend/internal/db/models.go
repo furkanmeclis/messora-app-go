@@ -912,6 +912,22 @@ type FxRate struct {
 	CreatedAt       time.Time
 }
 
+type GoogleAnalyticsDaily struct {
+	Property        string
+	Report          string
+	Day             pgtype.Date
+	Name            string
+	Users           int64
+	NewUsers        int64
+	Sessions        int64
+	EngagedSessions int64
+	Views           int64
+	EventCount      int64
+	KeyEvents       float64
+	SessionSeconds  float64
+	SyncedAt        time.Time
+}
+
 type GoogleIndexState struct {
 	Site        string
 	RequestedAt *time.Time
@@ -921,6 +937,43 @@ type GoogleIndexState struct {
 	LastError   string
 	QuotaDay    pgtype.Date
 	QuotaUsed   int64
+}
+
+type GoogleSearchDaily struct {
+	Site        string
+	Grain       string
+	Day         pgtype.Date
+	Query       string
+	Page        string
+	Country     string
+	Device      string
+	Clicks      int64
+	Impressions int64
+	PositionSum float64
+	SyncedAt    time.Time
+}
+
+type GoogleSyncState struct {
+	Source         string
+	Property       string
+	RequestedAt    *time.Time
+	StartedAt      *time.Time
+	FinishedAt     *time.Time
+	NextRunAt      time.Time
+	More           bool
+	LastSuccessAt  *time.Time
+	LastError      string
+	OldestDay      pgtype.Date
+	NewestDay      pgtype.Date
+	BackfillTo     pgtype.Date
+	BackfillDone   bool
+	IncompleteFrom pgtype.Date
+	TimeZone       string
+	KeyEvents      []string
+	Thresholded    bool
+	CallsDay       pgtype.Date
+	CallsUsed      int64
+	RowsStored     int64
 }
 
 type GoogleUrlInspection struct {
@@ -978,6 +1031,20 @@ type Invoice struct {
 	TryRate          pgtype.Numeric
 	TryRateOn        pgtype.Date
 	TryTotalKurus    *int64
+}
+
+type LinkPreview struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	UrlHash     string
+	Status      string
+	Title       string
+	Description string
+	SiteName    string
+	ImageKey    *string
+	ImageWidth  int64
+	ImageHeight int64
+	FetchedAt   time.Time
 }
 
 type MediaAsset struct {
@@ -2296,13 +2363,17 @@ type User struct {
 }
 
 type UserIdentity struct {
-	ID         uuid.UUID
-	UserID     uuid.UUID
-	Provider   string
-	Subject    string
-	Email      string
-	CreatedAt  time.Time
-	LastUsedAt *time.Time
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Provider        string
+	Subject         string
+	Email           string
+	CreatedAt       time.Time
+	LastUsedAt      *time.Time
+	PrivateEmail    bool
+	EmailDisabledAt *time.Time
+	RefreshTokenEnc []byte
+	TokenClientID   *string
 }
 
 type UserInvitation struct {

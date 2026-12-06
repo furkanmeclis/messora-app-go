@@ -22,7 +22,7 @@ func TestPeriodicJobs(t *testing.T) {
 			perTenant++
 		}
 	}
-	if perTenant < len(jobs)-11 {
-		t.Fatalf("%d of %d jobs run per tenant; only the outbox cleanup, the TCMB rate, the uptime monitor, the search maintenance, the support inbox, the domain re-check, the data requests tick, the referrals tick, the provider credit expiry, the Google index status and the daily message counts are platform jobs", perTenant, len(jobs))
+	if perTenant < len(jobs)-12 {
+		t.Fatalf("%d of %d jobs run per tenant; only the outbox cleanup, the TCMB rate, the uptime monitor, the search maintenance, the support inbox, the domain re-check, the data requests tick, the referrals tick, the provider credit expiry, the Google index status, the stored Google figures and the daily message counts are platform jobs", perTenant, len(jobs))
 	}
 }

@@ -34,7 +34,9 @@ const PUBLIC = [
     '/verify-email',
     '/confirm-email',
     '/auth/handoff',
-    // Sign-in with GitHub / Google (start, callback, TOTP hand-over).
+    // Sign-in with GitHub, Google and Apple (start, callback, TOTP
+    // hand-over). Apple's callback is a cross-site form post: the page that
+    // posts is Apple's, so form-action below stays 'self'.
     '/auth/oauth',
     '/logout',
     '/api/health',

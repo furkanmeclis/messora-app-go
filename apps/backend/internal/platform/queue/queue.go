@@ -72,6 +72,7 @@ var policies = map[string]Policy{
 	"whatsapp:send":                {Critical, 10},
 	"whatsapp:webhook":             {Critical, 20},
 	"whatsapp:media_download":      {Default, 8},
+	"whatsapp:link_preview":        {Default, 2},
 	"contacts:import":              {Bulk, 3},
 	"contacts:import_retention":    {Bulk, periodicMaxRetry},
 	"campaign:materialize":         {Campaigns, 10},
@@ -119,6 +120,9 @@ var policies = map[string]Policy{
 	// The Google index status (every minute; a run is claimed in its row,
 	// and the next minute goes on): a lost run waits for its claim to age.
 	TypeGoogleIndexTick: {Bulk, 1},
+	// The stored Google figures (every minute, likewise claimed per source
+	// and property; re-fetches and the backfill upsert, so a retry is safe).
+	TypeGoogleDataTick: {Bulk, 1},
 	// The companies' messages per day: the next run counts the same days.
 	TypeTenantActivity: {Bulk, 1},
 }

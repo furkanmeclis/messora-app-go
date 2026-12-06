@@ -58,11 +58,18 @@ var platformTasks = map[string]bool{
 	// The index status of the public website's pages (google module):
 	// platform tables only, read from Search Console.
 	TypeGoogleIndexTick: true,
+	// The stored Search Console and Analytics figures of the public
+	// website (google module): platform tables only.
+	TypeGoogleDataTick: true,
 }
 
 // TypeGoogleIndexTick is the Google index status job
 // (google.TypeIndexTick).
 const TypeGoogleIndexTick = "google:index_tick"
+
+// TypeGoogleDataTick is the job behind the stored Search Console and
+// Analytics figures (google.TypeDataTick).
+const TypeGoogleDataTick = "google:data_tick"
 
 // TypePartnersExpire is the provider credit expiry job
 // (partners.TypeExpire).

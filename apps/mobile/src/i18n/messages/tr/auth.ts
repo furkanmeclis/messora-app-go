@@ -15,7 +15,6 @@ const auth: Messages['auth'] = {
     forgot: 'Şifrenizi mi unuttunuz?',
     or: 'ya da',
     google: 'Google ile devam et',
-    googleUnavailable: 'Google ile giriş şu anda kullanılamıyor.',
     otherAddress: 'Başka bir adres kullan',
     ownDomain: 'Kendi alanınızla giriş yapın',
     ownDomainHint: 'Şirketinizin kendi Messora adresi mi var?',

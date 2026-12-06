@@ -5,6 +5,7 @@ import { useUnreadConversationCount } from '@/features/inbox/api';
 import { useUnreadNotificationCount } from '@/features/notifications/api';
 import { useT } from '@/i18n/i18n';
 import { tabBadge } from '@/navigation/app-routes';
+import { useTabBarHidden } from '@/navigation/tab-bar';
 
 export const unstable_settings = { anchor: 'inbox' };
 
@@ -18,8 +19,10 @@ export default function TabsLayout() {
     const { colors } = useTheme();
     const inbox = useUnreadConversationCount();
     const notifications = useUnreadNotificationCount();
+    const hidden = useTabBarHidden();
     return (
         <NativeTabs
+            hidden={hidden}
             tintColor={colors.primary}
             backgroundColor={colors.surface}
             indicatorColor={colors.primarySoft}

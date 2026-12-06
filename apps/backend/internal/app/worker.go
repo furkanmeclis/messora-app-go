@@ -217,6 +217,13 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(google.TypeDataTick, func(ctx context.Context, _ *asynq.Task) error {
+		res, err := svc.google.DataTick(ctx)
+		for _, r := range res {
+			log.InfoContext(ctx, "google figures stored", "service", r.Service, "parts", r.Parts, "rows", r.Rows, "calls", r.Calls)
+		}
+		return err
+	})
 	mux.HandleFunc(referrals.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
 		res, err := svc.referrals.Tick(ctx)
 		if res != (referrals.TickResult{}) {
@@ -355,6 +362,13 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service) {
 			return err
 		}
 		return m.DownloadMedia(ctx, id)
+	})
+	mux.HandleFunc(messaging.TypeLinkPreview, func(ctx context.Context, t *asynq.Task) error {
+		id, err := idFrom(t, "message_id")
+		if err != nil {
+			return err
+		}
+		return m.FetchLinkPreview(ctx, id)
 	})
 }
 

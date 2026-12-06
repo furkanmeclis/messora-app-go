@@ -37,17 +37,11 @@ export function qualityOf(raw: string): Quality {
     return q === 'GREEN' || q === 'YELLOW' || q === 'RED' ? q : 'UNKNOWN';
 }
 
-/** How a status reads: a colour family for its dot or pill. */
-export type Tone = 'neutral' | 'success' | 'warning' | 'danger';
-
-export function qualityTone(q: Quality): Tone {
-    return q === 'GREEN'
-        ? 'success'
-        : q === 'YELLOW'
-          ? 'warning'
-          : q === 'RED'
-            ? 'danger'
-            : 'neutral';
+/** A known quality's colour. */
+export function qualityTone(
+    q: Exclude<Quality, 'UNKNOWN'>,
+): 'success' | 'warning' | 'danger' {
+    return q === 'GREEN' ? 'success' : q === 'YELLOW' ? 'warning' : 'danger';
 }
 
 /** "TIER_10K" → "10K", "TIER_UNLIMITED" → null (unlimited), "" → "" (unknown). */

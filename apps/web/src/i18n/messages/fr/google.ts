@@ -23,6 +23,11 @@ const google: Messages['google'] = {
         lastDays: '{count} jours',
         before: '{value} sur les {count} jours précédents',
         noBefore: 'Rien sur les {count} jours précédents',
+        synced: 'Chiffres enregistrés, synchronisés {time}',
+        notSynced: 'Chiffres enregistrés, pas encore synchronisés',
+        syncNow: 'Synchroniser avec Google maintenant',
+        syncRequested: 'La synchronisation commence dans la minute.',
+        allTime: 'Tout',
     },
     notConnected: {
         title: 'Pas encore connecté à Google',
@@ -72,6 +77,16 @@ const google: Messages['google'] = {
         event: 'Événement',
         count: 'Nombre',
         keyEvent: 'Événement clé',
+        channels: 'Canaux',
+        channel: 'Canal',
+        landingPages: 'Pages de destination',
+        landingPage: 'Page de destination',
+        countries: 'Pays',
+        country: 'Pays',
+        devices: 'Appareils',
+        device: 'Appareil',
+        visitorsSummed:
+            'Les visiteurs de chaque jour additionnés : une personne venue deux jours compte deux fois.',
         empty: {
             title: 'La connexion fonctionne, mais il n’y a pas de données pour cette période',
             description:
@@ -120,6 +135,38 @@ const google: Messages['google'] = {
             title: 'Absent de la recherche Google sur cette période',
             description:
                 'Google transmet les données après un ou deux jours. Choisissez une période plus longue, ou vérifiez sous État d’indexation si les pages sont indexées.',
+        },
+        countries: 'Pays',
+        country: 'Pays',
+        devices: 'Appareils',
+        device: 'Appareil',
+        deviceNames: {
+            desktop: 'Ordinateur',
+            mobile: 'Mobile',
+            tablet: 'Tablette',
+        },
+        openDetail: 'Voir son historique',
+        openPage: 'Ouvrir la page',
+        detail: {
+            query: 'Requête de recherche',
+            page: 'Page dans la recherche',
+            back: 'Résultats de recherche',
+            queryDescription:
+                'Les résultats de « {query} » dans la recherche Google, d’après les jours enregistrés.',
+            pageDescription:
+                'Les résultats de {page} dans la recherche Google, d’après les jours enregistrés.',
+            rankingPages: 'Pages affichées pour elle',
+            queries: 'Requêtes pour lesquelles elle s’affiche',
+            notStored: {
+                title: 'Rien d’enregistré pour l’instant',
+                description:
+                    'Les chiffres de recherche sont enregistrés chaque nuit à 00:00 UTC ; la première synchronisation commence dans la minute suivant la connexion. Revenez dans quelques minutes.',
+            },
+            empty: {
+                title: 'Aucune impression sur cette période',
+                description:
+                    'Choisissez une période plus longue, ou « Tout » pour tous les jours enregistrés.',
+            },
         },
         sitemaps: {
             title: 'Sitemaps',

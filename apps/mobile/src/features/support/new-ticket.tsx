@@ -1,24 +1,40 @@
 import { Stack } from 'expo-router';
+import {
+    Bug,
+    CircleHelp,
+    Info,
+    Lightbulb,
+    MessageCircle,
+    ReceiptText,
+    Send,
+    ShieldCheck,
+    UserRound,
+    type LucideIcon,
+} from 'lucide-react-native';
 import { useState } from 'react';
-import { Text, useWindowDimensions, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useWindowDimensions, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n, useT } from '@/i18n/i18n';
 import {
+    BoxRow,
+    BoxRows,
+    ErrorNotice,
+    FieldFrame,
     FilterChip,
     GroupBox,
     HeaderTextButton,
-    MAX_FONT_SCALE,
-    READABLE_WIDTH,
-    Segmented,
-    SheetField,
+    ScrollBody,
+    SheetButton,
+    SheetIcon,
+    SheetRow,
+    TextField,
     StateView,
-    systemType,
-    useBottomSpace,
+    useFormErrors,
 } from '@/ui/kit';
+import { MarkdownEditor } from '@/ui/markdown';
 
 import {
     clientContext,
@@ -29,9 +45,19 @@ import {
     type SupportAttachment,
     type TicketDetail,
 } from './api';
-import { AttachmentPicker } from './attachments';
-import { MarkdownEditor } from './markdown-editor';
-import { ErrorNote, Muted } from './parts';
+import { AttachmentRows } from './attachments';
+import { Muted } from './parts';
+
+/** Icons of the usual categories; the platform may add others. */
+const CATEGORY_ICONS: Record<string, LucideIcon> = {
+    question: CircleHelp,
+    bug: Bug,
+    feature: Lightbulb,
+    billing: ReceiptText,
+    account: UserRound,
+    general: MessageCircle,
+    kvkk: ShieldCheck,
+};
 
 type Priority = 'low' | 'normal' | 'high';
 
@@ -52,8 +78,7 @@ export function NewTicketForm({
     const { intl, locale } = useI18n();
     const { ws } = useApi();
     const win = useWindowDimensions();
-    const { colors, spacing } = useTheme();
-    const bottom = useBottomSpace();
+    const { spacing } = useTheme();
     const options = useSupportOptions();
     const create = useCreateTicket();
     const [category, setCategory] = useState<string | undefined>();
@@ -61,24 +86,19 @@ export function NewTicketForm({
     const [subject, setSubject] = useState('');
     const [description, setDescription] = useState('');
     const [files, setFiles] = useState<SupportAttachment[]>([]);
-    const [tried, setTried] = useState(false);
 
     const o = options.data;
     const context = clientContext(ws, fromRoute, win, intl || locale);
-    const errors = {
-        category: !category ? t('support.form.categoryRequired') : undefined,
-        subject:
-            subject.trim().length < 3
-                ? t('support.form.subjectShort')
-                : undefined,
-        description: !description.trim()
-            ? t('support.form.descriptionRequired')
-            : undefined,
-    };
-    const valid = !errors.category && !errors.subject && !errors.description;
+    const errors = useFormErrors<'category' | 'subject' | 'description'>();
     const submit = () => {
-        setTried(true);
-        if (!valid || !category) return;
+        const ok = errors.check({
+            category: !category && t('support.form.categoryRequired'),
+            subject:
+                subject.trim().length < 3 && t('support.form.subjectShort'),
+            description:
+                !description.trim() && t('support.form.descriptionRequired'),
+        });
+        if (!ok || !category) return;
         create.mutate(
             newTicketBody({
                 category,
@@ -88,7 +108,11 @@ export function NewTicketForm({
                 attachmentIds: files.map((f) => f.id),
                 context,
             }),
-            { onSuccess: onCreated },
+            {
+                onSuccess: onCreated,
+                onError: (err) =>
+                    errors.fromApi(err, ['category', 'subject', 'description']),
+            },
         );
     };
 
@@ -130,118 +154,125 @@ export function NewTicketForm({
         );
 
     return (
-        <KeyboardAwareScrollView
-            testID="new-ticket"
-            bottomOffset={spacing.xl}
-            keyboardShouldPersistTaps="handled"
-            contentInsetAdjustmentBehavior="automatic"
-            style={{ flex: 1, backgroundColor: colors.background }}
-            contentContainerStyle={{
-                padding: spacing.lg,
-                paddingBottom: bottom,
-                gap: spacing.lg,
-                width: '100%',
-                maxWidth: READABLE_WIDTH,
-                alignSelf: 'center',
-            }}
-        >
+        <ScrollBody testID="new-ticket" keyboard grouped>
             {header}
-            <GroupBox title={t('support.form.category')}>
-                <View
-                    role="radiogroup"
-                    accessibilityLabel={t('support.form.category')}
-                    style={{
-                        flexDirection: 'row',
-                        flexWrap: 'wrap',
-                        gap: spacing.sm,
-                    }}
-                >
-                    {o.categories.map((c) => (
-                        <FilterChip
-                            key={c.key}
-                            testID={`ticket-category-${c.key}`}
-                            label={c.label}
-                            selected={category === c.key}
-                            onPress={() => setCategory(c.key)}
-                        />
-                    ))}
-                </View>
-                {tried && errors.category ? (
-                    <Text
-                        maxFontSizeMultiplier={MAX_FONT_SCALE}
-                        style={[
-                            systemType.footnote,
-                            { color: colors.danger, marginTop: spacing.sm },
-                        ]}
-                    >
-                        {errors.category}
-                    </Text>
-                ) : null}
-            </GroupBox>
-            {o.priorities.length > 1 ? (
-                <GroupBox title={t('support.form.priority')}>
-                    <Segmented<Priority>
-                        testID="ticket-priority"
-                        label={t('support.form.priority')}
-                        value={priority}
-                        onChange={setPriority}
-                        options={o.priorities.map((p) => ({
-                            value: p,
-                            label: t(`support.priority.${p}`),
-                        }))}
-                    />
-                </GroupBox>
-            ) : null}
-            <GroupBox>
-                <View style={{ gap: spacing.lg }}>
-                    <SheetField
-                        testID="ticket-subject"
-                        label={t('support.form.subject')}
-                        value={subject}
-                        onChangeText={setSubject}
-                        maxLength={200}
-                        returnKeyType="next"
-                        error={tried ? errors.subject : undefined}
-                    />
-                    <MarkdownEditor
-                        testID="ticket-description"
-                        label={t('support.form.description')}
-                        value={description}
-                        onChange={setDescription}
-                        placeholder={t('support.form.descriptionPlaceholder')}
-                        maxLength={20000}
-                        minHeight={180}
-                        error={tried ? errors.description : undefined}
-                    />
-                </View>
-            </GroupBox>
-            <GroupBox>
-                <AttachmentPicker value={files} onChange={setFiles} />
-            </GroupBox>
-            <GroupBox
-                title={t('support.form.context')}
-                footer={t('support.form.contextBody')}
-                testID="ticket-context"
+            <FieldFrame
+                label={t('support.form.categoryAsk')}
+                errorTestID="ticket-category-error"
+                {...errors.field('category')}
             >
-                <View style={{ gap: spacing.xxs }}>
-                    {[
-                        [t('support.context.screen'), context.page_url],
-                        [t('support.context.app'), supportUserAgent()],
-                        [t('support.context.window'), context.viewport],
-                        [t('support.context.timezone'), context.timezone],
-                    ].map(([k, v]) => (
-                        <Muted key={k}>
+                <GroupBox padded={false}>
+                    <BoxRows>
+                        {o.categories.map((c) => (
+                            <SheetRow
+                                key={c.key}
+                                testID={`ticket-category-${c.key}`}
+                                icon={CATEGORY_ICONS[c.key] ?? CircleHelp}
+                                title={c.label}
+                                choice="radio"
+                                checked={category === c.key}
+                                onPress={() => {
+                                    errors.clear('category');
+                                    setCategory(c.key);
+                                }}
+                            />
+                        ))}
+                    </BoxRows>
+                </GroupBox>
+            </FieldFrame>
+            {o.priorities.length > 1 ? (
+                <FieldFrame label={t('support.form.priorityAsk')}>
+                    <View
+                        role="radiogroup"
+                        accessibilityLabel={t('support.form.priorityAsk')}
+                        style={{
+                            flexDirection: 'row',
+                            flexWrap: 'wrap',
+                            gap: spacing.sm,
+                        }}
+                    >
+                        {o.priorities.map((p) => (
+                            <FilterChip
+                                key={p}
+                                testID={`ticket-priority-${p}`}
+                                label={t(`support.priority.${p}`)}
+                                selected={priority === p}
+                                onPress={() => setPriority(p)}
+                            />
+                        ))}
+                    </View>
+                </FieldFrame>
+            ) : null}
+            <TextField
+                testID="ticket-subject"
+                label={t('support.form.subject')}
+                placeholder={t('support.form.subjectExample')}
+                value={subject}
+                onChangeText={setSubject}
+                maxLength={200}
+                returnKeyType="next"
+                {...errors.field('subject')}
+            />
+            <MarkdownEditor
+                testID="ticket-description"
+                label={t('support.form.descriptionAsk')}
+                value={description}
+                onChange={setDescription}
+                placeholder={t('support.form.descriptionPlaceholder')}
+                maxLength={20000}
+                minHeight={180}
+                {...errors.field('description')}
+            />
+            <FieldFrame
+                label={t('support.attach.title')}
+                optional
+                hint={t('support.attach.hint')}
+            >
+                <GroupBox padded={false}>
+                    <AttachmentRows value={files} onChange={setFiles} />
+                </GroupBox>
+            </FieldFrame>
+            <GroupBox padded={false} testID="ticket-context">
+                <BoxRow
+                    testID="ticket-context-toggle"
+                    title={t('support.form.context')}
+                    note={t('support.form.contextBody')}
+                    noteLines={0}
+                    leading={<SheetIcon icon={Info} tone="neutral" />}
+                />
+                {[
+                    [t('support.context.screen'), context.page_url],
+                    [t('support.context.app'), supportUserAgent()],
+                    [t('support.context.window'), context.viewport],
+                    [t('support.context.timezone'), context.timezone],
+                ].map(([k, v]) => (
+                    <View
+                        key={k}
+                        style={{
+                            paddingLeft: 62,
+                            paddingRight: spacing.lg,
+                            paddingBottom: spacing.xs,
+                        }}
+                    >
+                        <Muted>
                             {k}: {v}
                         </Muted>
-                    ))}
-                </View>
+                    </View>
+                ))}
             </GroupBox>
             {create.isError ? (
-                <ErrorNote
+                <ErrorNotice
                     title={t('support.form.failed')}
                     body={errorMessage(t, create.error)}
                 />
             ) : null}
-        </KeyboardAwareScrollView>
+            <SheetButton
+                testID="ticket-send-bottom"
+                label={t('support.form.send')}
+                icon={Send}
+                loading={create.isPending}
+                onPress={submit}
+            />
+        </ScrollBody>
     );
 }

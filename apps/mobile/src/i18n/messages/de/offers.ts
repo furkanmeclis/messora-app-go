@@ -40,12 +40,6 @@ const offers: Messages['offers'] = {
         'Mit dem Angebot verknüpfte Kampagnen übernehmen Ende, Gutschein und Bild; sie stoppen, wenn es endet.',
     fallbackNote:
         'Nur Vorlagen für befristete Angebote zeigen den Countdown von WhatsApp. Bei einer normalen Marketingvorlage füllt das Bild des Angebots eine leere Bild-Kopfzeile.',
-    stepper: {
-        minusDay: '1 Tag früher',
-        plusDay: '1 Tag später',
-        minusHour: '1 Stunde früher',
-        plusHour: '1 Stunde später',
-    },
     problems: {
         title: 'Geben Sie dem Angebot einen Titel.',
         ends: 'Das Ende muss nach dem Beginn liegen.',
@@ -88,5 +82,7 @@ const offers: Messages['offers'] = {
         empty: 'Keine offenen Unterhaltungen',
         notActive: 'Nur aktive Angebote können gesendet werden.',
     },
+    changeTemplate: 'Vorlage ändern',
+    removeTemplate: 'Ohne Vorlage verwenden',
 };
 export default offers;

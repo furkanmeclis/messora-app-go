@@ -1,25 +1,21 @@
 import type { Schemas } from '@/api/client';
 import {
-    emptyValues,
-    metaComponents,
-    missingSlots,
-    templateParams,
-} from '@/features/inbox/template-params';
-import { slotsOf } from '@/features/inbox/templates';
-import {
+    adviceOf,
     buildComponents,
     canAddButton,
     createRequest,
     draftFromSaved,
     emptyDraft,
-    filterTemplates,
+    insertVariable,
     isStandard,
     nextVariable,
     rejectionOf,
     sampleValues,
     statusTone,
-    validateDraft,
+    stepOf,
     type Draft,
+    validateDraft,
+    withFormat,
 } from '@/features/templates/draft';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
@@ -288,20 +284,6 @@ describe('template list', () => {
         tpl('3', 'spam', 'REJECTED', 'MARKETING', 'INVALID_FORMAT'),
     ];
 
-    it('filters by search, status and category', () => {
-        expect(filterTemplates(list, { q: 'ORDER' }).map((x) => x.id)).toEqual([
-            '2',
-        ]);
-        expect(
-            filterTemplates(list, { q: '', status: 'REJECTED' }).map(
-                (x) => x.id,
-            ),
-        ).toEqual(['3']);
-        expect(
-            filterTemplates(list, { q: '', category: 'MARKETING' }).length,
-        ).toBe(2);
-    });
-
     it('tones and rejection reasons', () => {
         expect(statusTone('APPROVED')).toBe('success');
         expect(statusTone('PENDING')).toBe('warning');
@@ -311,80 +293,62 @@ describe('template list', () => {
     });
 });
 
-describe('inbox: templates with a media header', () => {
-    const template: Schemas['Template'] = {
-        id: 't1',
-        account_id: ACC,
-        name: 'winter_sale',
-        language: 'tr',
-        category: 'MARKETING',
-        parameter_format: 'POSITIONAL',
-        rejected_reason: '',
-        status: 'APPROVED',
-        components: [
-            { type: 'HEADER', format: 'IMAGE' },
-            { type: 'BODY', text: 'Merhaba {{1}}' },
+test('a variable goes to the cursor, apart from the words around it', () => {
+    const d = { ...emptyDraft('a'), body: 'Hello and welcome' };
+    const one = insertVariable(d, 5, 'name', 'Anna');
+    expect(one.body).toBe('Hello {{1}} and welcome');
+    expect(one.examples).toEqual({ 'b:1': 'Anna' });
+    expect(insertVariable(one, undefined).body).toBe(
+        'Hello {{1}} and welcome {{2}}',
+    );
+    const named = { ...d, format: 'NAMED' as const };
+    expect(insertVariable(named, 5, 'order').body).toBe(
+        'Hello {{order_no}} and welcome',
+    );
+});
+
+test('numbered variables become named ones and back, with their examples', () => {
+    const d = {
+        ...emptyDraft('a'),
+        body: 'Hi {{1}}, {{2}} off',
+        examples: { 'b:1': 'Anna', 'b:2': '25%' },
+    };
+    const named = withFormat(d, 'NAMED');
+    expect(named.body).toBe('Hi {{name}}, {{value_2}} off');
+    expect(named.examples).toEqual({ 'b:name': 'Anna', 'b:value_2': '25%' });
+    expect(withFormat(named, 'POSITIONAL')).toEqual(d);
+});
+
+test('advice on what Meta often rejects', () => {
+    const body = (text: string) => adviceOf({ ...emptyDraft('a'), body: text });
+    expect(body('{{1}} is ready for you')).toEqual(['edge']);
+    expect(body('Hello {{1}} {{2}}, your order is on its way')).toEqual([
+        'adjacent',
+    ]);
+    expect(body('Hi {{1}} ok')).toEqual(['many']);
+    expect(body('See https://bit.ly/x for the details')).toEqual(['shortLink']);
+    expect(body('Hello {{1}}, your order is ready.')).toEqual([]);
+});
+
+test('every problem belongs to the step where it can be fixed', () => {
+    const t = ((k: string) => k) as never;
+    const d = {
+        ...emptyDraft(''),
+        headerKind: 'TEXT' as const,
+        header: 'Hi {{1}}',
+        buttons: [
+            { key: 1, type: 'URL' as const, text: '', value: '', example: '' },
         ],
     };
-
-    it('asks for the header file from the library', () => {
-        const slots = slotsOf(template);
-        expect(slots.mediaHeader).toBe(true);
-        expect(slots.headerMediaKind).toBe('image');
-        const v = emptyValues();
-        v.body['1'] = 'Ayşe';
-        expect(missingSlots(slots, v)).toEqual(['header.media']);
-        v.headerMedia = { type: 'image', assetId: 'a1', name: 'sale.jpg' };
-        expect(missingSlots(slots, v)).toEqual([]);
-    });
-
-    it('sends the library file as header_media, and by id in raw components', () => {
-        const v = emptyValues();
-        v.body['1'] = 'Ayşe';
-        v.headerMedia = { type: 'image', assetId: 'a1', name: 'sale.jpg' };
-        expect(templateParams(template, v)).toEqual({
-            body: ['Ayşe'],
-            header_media: { type: 'image', asset_id: 'a1' },
-        });
-        // POST /messages names the library file; the server sends it with
-        // a Meta media id (never a public link to the original).
-        expect(metaComponents(template, v)[0]).toEqual({
-            type: 'header',
-            parameters: [
-                {
-                    type: 'image',
-                    image: { messora_asset_id: 'a1' },
-                },
-            ],
-        });
-    });
-
-    it('documents carry their file name', () => {
-        const doc = {
-            ...template,
-            components: [
-                { type: 'HEADER', format: 'DOCUMENT' },
-                { type: 'BODY', text: 'Fatura' },
-            ],
-        };
-        const v = emptyValues();
-        v.headerMedia = { type: 'document', assetId: 'a2', name: 'inv.pdf' };
-        expect(templateParams(doc, v)).toEqual({
-            header_media: {
-                type: 'document',
-                asset_id: 'a2',
-                filename: 'inv.pdf',
-            },
-        });
-    });
-
-    it('location headers stay unsupported', () => {
-        const loc = {
-            ...template,
-            components: [{ type: 'HEADER', format: 'LOCATION' }],
-        };
-        const slots = slotsOf(loc);
-        expect(slots.mediaHeader).toBe(true);
-        expect(slots.headerMediaKind).toBeUndefined();
+    const steps = Object.fromEntries(
+        Object.keys(validateDraft(t, d)).map((k) => [k, stepOf(k)]),
+    );
+    expect(steps).toEqual({
+        account_id: 'purpose',
+        name: 'purpose',
+        'example-h:1': 'frame',
+        body: 'message',
+        'button-0-text': 'buttons',
+        'button-0-value': 'buttons',
     });
 });

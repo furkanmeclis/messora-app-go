@@ -57,9 +57,6 @@ jest.mock('expo-web-browser', () => ({
     maybeCompleteAuthSession: jest.fn(),
     openBrowserAsync: jest.fn(),
 }));
-jest.mock('expo-auth-session/providers/google', () => ({
-    useIdTokenAuthRequest: () => [null, null, jest.fn()],
-}));
 
 type Call = { method: string; path: string; body?: unknown };
 let calls: Call[] = [];

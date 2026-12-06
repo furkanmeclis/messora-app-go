@@ -246,6 +246,9 @@ const errors = {
     OAUTH_NONCE_INVALID: 'This sign-in attempt expired. Start again.',
     OAUTH_NO_ACCOUNT:
         'There is no Messora account for this address. Sign in with your password, or ask for an invitation.',
+    APPLE_NOTIFICATION_INVALID: 'Apple’s notification could not be verified.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple hides your e-mail address, so Messora cannot find the account or invitation it belongs to. Sign in with the address you were invited with, then link Apple under Account → Security.',
     OAUTH_PROVIDER_DISABLED: 'This sign-in method is not available.',
     OAUTH_STATE_INVALID:
         'This sign-in attempt expired or was already used. Start again.',

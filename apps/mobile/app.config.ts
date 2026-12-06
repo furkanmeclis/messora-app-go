@@ -25,9 +25,7 @@ const config: ExpoConfig = {
     name: 'Messora',
     slug: 'messora',
     owner: EAS_OWNER,
-    // `messora://` links, and the bundle ID for Google's native sign-in
-    // redirect (expo-auth-session: <applicationId>:/oauthredirect).
-    scheme: ['messora', 'tech.messora.app'],
+    scheme: 'messora',
     version: '0.1.0',
     orientation: 'default',
     userInterfaceStyle: 'automatic',
@@ -42,6 +40,7 @@ const config: ExpoConfig = {
     ios: {
         bundleIdentifier: 'tech.messora.app',
         supportsTablet: true,
+        usesAppleSignIn: true,
         config: { usesNonExemptEncryption: false },
     },
     android: {
@@ -86,6 +85,7 @@ const config: ExpoConfig = {
         'expo-image',
         'expo-status-bar',
         'expo-web-browser',
+        'expo-apple-authentication',
         'expo-sharing',
         'expo-video',
         [

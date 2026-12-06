@@ -246,9 +246,8 @@ function Panel({ c }: { c: Schemas['Conversation'] }) {
                             leading={icon(StickyNote, colors.warning)}
                         />
                     ))}
-                    {notes.data && notes.data.length === 0 ? (
-                        <FormItem title={t('inbox.info.noNotes')} />
-                    ) : null}
+                </FormSection>
+                <FormSection>
                     <FormItem
                         testID="panel-open-contact"
                         title={t('inbox.info.openContact')}
@@ -357,6 +356,7 @@ function Panel({ c }: { c: Schemas['Conversation'] }) {
                 visible={templateId !== undefined}
                 onClose={() => setTemplateId(undefined)}
                 accountId={c.phone_number.account_id}
+                contact={contact.data ?? c.contact}
                 ws={ws}
                 headers={headers}
                 initialTemplateId={templateId}

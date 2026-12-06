@@ -15,7 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/migrations"
 )
 
-// 00097 and 00098 on a database that sold in lira: prices are converted
+// 00098 and 00099 on a database that sold in lira: prices are converted
 // once, documents and payments stay lira as issued, the message balance
 // moves to dollars with its lira amount on record, and going down gives the
 // lira state back.
@@ -28,7 +28,7 @@ func TestMigrationMovesPricesToDollars(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.UpTo(ctx, 96); err != nil {
+	if _, err := p.UpTo(ctx, 97); err != nil {
 		t.Fatal(err)
 	}
 	exec := func(q string, args ...any) {
@@ -101,7 +101,7 @@ RESET app.tenant_id;`)
 		(SELECT jsonb_agg(jsonb_build_array(number, currency, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, status) ORDER BY number) FROM proformas) AS proformas`
 	before := row(lira)
 
-	if _, err := p.UpTo(ctx, 98); err != nil {
+	if _, err := p.UpTo(ctx, 99); err != nil {
 		t.Fatal(err)
 	}
 	want("plans", row(`SELECT jsonb_object_agg(key, jsonb_build_array(price_monthly_cents, price_yearly_cents)) AS p FROM plans`),
@@ -162,11 +162,11 @@ RESET app.tenant_id;`)
 
 	// Down: the lira state of before.
 	exec(`RESET app.tenant_id`)
-	if _, err := p.DownTo(ctx, 96); err != nil {
+	if _, err := p.DownTo(ctx, 97); err != nil {
 		t.Fatal(err)
 	}
 	want("after down", row(lira), before)
-	if _, err := p.UpTo(ctx, 98); err != nil {
+	if _, err := p.UpTo(ctx, 99); err != nil {
 		t.Fatalf("up again: %v", err)
 	}
 }

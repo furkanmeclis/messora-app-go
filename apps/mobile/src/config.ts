@@ -5,9 +5,9 @@
  *
  * - EXPO_PUBLIC_MESSORA_HOST: the shared app host the sign-in suggests
  *   (default app.messora.tech; a staging build can point elsewhere).
- * - EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID, EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID:
- *   Google's OAuth client IDs of the app. Without the one for the running
- *   platform the Google button stays hidden.
+ * - EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: Google's OAuth client ID of the iOS
+ *   app. Without it the Google button stays hidden on iOS. Android needs
+ *   none: it signs in for the web client the server names.
  */
 
 const env = (v: string | undefined) => (v && v.trim() ? v.trim() : undefined);
@@ -16,7 +16,6 @@ export const config = {
     defaultHost:
         env(process.env.EXPO_PUBLIC_MESSORA_HOST) ?? 'app.messora.tech',
     google: {
-        androidClientId: env(process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID),
         iosClientId: env(process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID),
     },
 };

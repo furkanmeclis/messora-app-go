@@ -5,9 +5,6 @@ const search: Messages['search'] = {
     label: 'Çalışma alanında ara',
     placeholder: 'Kişiler, konuşmalar, mesajlar…',
     clear: 'Aramayı temizle',
-    hintTitle: 'Her şeyi bulun',
-    hintBody:
-        'Kişilerde, konuşmalarda, mesajlarda, şablonlarda, tekliflerde ve daha fazlasında arayın.',
     minChars: 'En az {count} karakter yazın.',
     searching: 'Aranıyor…',
     recent: 'Son aramalar',
@@ -36,9 +33,10 @@ const search: Messages['search'] = {
         automations: 'Otomasyonlar',
         offers: 'Teklifler',
         ai_profiles: 'AI ajanları',
-        webhooks: 'Webhook’lar',
         users: 'Ekip',
         library: 'Medya kütüphanesi',
     },
+    latest: 'Son konuşmalar',
+    browse: 'Şuraya git',
 };
 export default search;

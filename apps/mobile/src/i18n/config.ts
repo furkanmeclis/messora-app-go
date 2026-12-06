@@ -49,3 +49,14 @@ export function deviceLocale(
     }
     return defaultLocale;
 }
+
+/** Flags beside the languages in pickers ("system": the phone's choice). */
+export const localeFlags: Record<Locale | 'system', string> = {
+    system: '🌐',
+    en: '🇬🇧',
+    tr: '🇹🇷',
+    de: '🇩🇪',
+    fr: '🇫🇷',
+    it: '🇮🇹',
+    es: '🇪🇸',
+};

@@ -40,7 +40,8 @@ Follow-ups:
 - Run the Maestro flows against staging once a native build with the new modules exists.
 - Shared quick replies (canned responses for members) need an API; today they live on the device.
 - Labels are the contact's tags; a conversation-level label would need an API.
-- Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` / `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in EAS and in the admin panel.
+- Create the Google and Apple clients and enter them in the admin panel; set `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in EAS (docs/MOBILE.md "Google sign-in in the app", "Apple").
+- Self-service account deletion (App Store guideline 5.1.1(v)): neither the app nor the panel offers it; only company owners can have data erased through data requests.
 
 ### Module parity — done (branch `mobile-modules`)
 Every member module of the web panel except billing: overview with live campaign progress, campaigns (wizard, start, pause and resume, live stats, failed recipients) and analytics, templates (builder with library media, drafts, defaults), automations (on/off, runs, failures, read-only flow canvas), offers, the media library with a picker everywhere media is chosen (also media-header templates and library files in the inbox), support (tickets, screenshots, Markdown, rating, feedback), the streaming AI assistant with approvals, AI agents and the per-conversation AI mode, team, developer (API keys, webhooks, MCP apps), phone numbers and the audit log. Plan-locked modules show the web's locked state without upsell. See [MOBILE.md](MOBILE.md#module-parity-mobile-44).

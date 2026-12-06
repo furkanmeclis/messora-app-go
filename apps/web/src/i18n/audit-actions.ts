@@ -576,6 +576,11 @@ const ACTIONS: [string, string, string][] = [
         'Site haritası Google’a gönderildi',
     ],
     [
+        'platform.google_sync_request',
+        'Google figures sync requested',
+        'Google verilerinin eşitlenmesi istendi',
+    ],
+    [
         'platform.google_tag_create',
         'Tag added in Tag Manager',
         'Tag Manager’a etiket eklendi',
@@ -993,6 +998,11 @@ const ACTIONS: [string, string, string][] = [
     ],
     ['user.identity_link', 'Sign-in account linked', 'Giriş hesabı bağlandı'],
     [
+        'user.identity_revoked',
+        'Sign-in account ended at the provider',
+        'Giriş hesabının bağlantısı sağlayıcıda sonlandırıldı',
+    ],
+    [
         'user.identity_unlink',
         'Sign-in account unlinked',
         'Giriş hesabının bağlantısı kaldırıldı',
@@ -1017,8 +1027,8 @@ const ACTIONS: [string, string, string][] = [
     ],
     [
         'user.oauth_login',
-        'Signed in with Google or GitHub',
-        'Google veya GitHub ile giriş yapıldı',
+        'Signed in with Google, GitHub or Apple',
+        'Google, GitHub veya Apple ile giriş yapıldı',
     ],
     ['user.passkey_add', 'Passkey added', 'Passkey eklendi'],
     ['user.passkey_delete', 'Passkey deleted', 'Passkey silindi'],

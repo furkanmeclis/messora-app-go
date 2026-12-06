@@ -1,42 +1,40 @@
-import { RNHostView } from '@expo/ui';
 import { randomUUID } from 'expo-crypto';
 import { Stack } from 'expo-router';
 import {
-    Braces,
-    Images,
-    Plus,
+    ArrowRight,
+    CircleAlert,
+    CircleCheck,
     Save,
-    TriangleAlert,
-    X,
+    Send,
 } from 'lucide-react-native';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi, useMe } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
-import { Notice } from '@/features/campaigns/pills';
 import { planReadOnly } from '@/features/gates/gates';
 import { libraryAssetUrl, useAuthHeaders } from '@/features/inbox/media';
 import { definitionView } from '@/features/inbox/template-view';
-import { variablesOf } from '@/features/inbox/templates';
 import { LibraryPicker } from '@/features/library/picker';
 import { useI18n } from '@/i18n/i18n';
-import type { MessageKey } from '@/i18n/translate';
 import {
-    Form,
-    FormItem,
-    FormPicker,
-    FormSection,
-    FormTextField,
+    ErrorNotice,
     GroupBox,
     HeaderButton,
     HeaderTextButton,
+    Notice,
     ScrollBody,
+    SheetButton,
+    SheetRow,
+    SheetSection,
     StateView,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
+import { StepHeader } from '@/ui/step-header';
+import { useStepBack } from '@/ui/use-step-back';
 
 import {
     useCreateTemplate,
@@ -49,46 +47,44 @@ import {
     useWhatsAppAccounts,
 } from './api';
 import {
-    BUTTON_TYPES,
-    canAddButton,
+    ButtonsStep,
+    FrameStep,
+    MessageStep,
+    PurposeStep,
+} from './builder-steps';
+import {
+    adviceOf,
+    BUILDER_STEPS,
     createRequest,
     draftFromSaved,
     draftRequest,
     emptyDraft,
-    HEADER_KINDS,
     isStandard,
-    nextVariable,
     previewTemplate,
     sampleValues,
+    stepOf,
     validateDraft,
-    type ButtonDraft,
-    type ButtonType,
+    type BuilderStep,
     type Draft,
-    type HeaderKind,
 } from './draft';
+import { languageName } from './languages';
 import { TemplatePreviewBubble } from './preview';
 
 const MEDIA_KIND = {
+    NONE: undefined,
+    TEXT: undefined,
     IMAGE: 'image',
     VIDEO: 'video',
     DOCUMENT: 'document',
 } as const;
 
-/** The builder's name rule: lowercase, digits and underscores. */
-function normalizeName(v: string): string {
-    return v
-        .toLowerCase()
-        .replace(/[\s-]+/g, '_')
-        .replace(/[^a-z0-9_]/g, '');
-}
-
 /**
- * The template builder for standard templates as a native form: basics,
- * header (text or a library file as Meta's example), body with variables
- * and examples, footer and buttons, with the message's live preview on the
- * chat's wallpaper (below the body on phones, beside the form on tablets).
- * Submit and Save draft sit in the native header. New templates start from
- * the workspace's template defaults.
+ * The template builder for standard templates, one question at a time:
+ * what it is for, the text with its variables, what stands above and below
+ * it, the buttons, and a last look before Meta reviews it. The message is
+ * shown as the customer will see it on every step (beside the form on
+ * tablets). Meta's rules stand where they matter. New templates start from
+ * the workspace's defaults; a draft can be saved at any time.
  */
 export function TemplateBuilder({
     draftId,
@@ -153,71 +149,61 @@ function BuilderForm({
     const headers = useAuthHeaders(ws);
     const me = useMe();
     const { split } = useLayout();
-    const { colors } = useTheme();
+    const { spacing } = useTheme();
     const create = useCreateTemplate();
     const saveDraft = useSaveDraft();
     const deleteDraft = useDeleteDraft();
     const sample = useSampleFromLibrary();
     const [draftId, setDraftId] = useState(initialDraftId);
+    const [step, setStep] = useState<BuilderStep>('purpose');
     const [d, setD] = useState<Draft>(initial);
-    const [showErrors, setShowErrors] = useState(false);
+    const [dirty, setDirty] = useState(false);
+    const form = useFormErrors<string>();
     const [picking, setPicking] = useState(false);
     const [idem, setIdem] = useState(() => randomUUID());
-    // The body field keeps its own text; "Add variable" remounts it.
-    const [bodyKey, setBodyKey] = useState(0);
-    // What was typed as the name, before the name rule.
-    const [rawName, setRawName] = useState(initial.name);
     const readOnly = planReadOnly(me.data);
-
-    const errors = useMemo(() => validateDraft(t, d), [d, t]);
-    const preview = useMemo(() => previewTemplate(d), [d]);
+    const idx = BUILDER_STEPS.indexOf(step);
+    const last = step === 'review';
 
     const set = (patch: Partial<Draft>) => {
         setD((x) => ({ ...x, ...patch }));
+        setDirty(true);
         // A changed request is a new submission.
         setIdem(randomUUID());
     };
-    const err = (k: string) => (showErrors ? errors[k] : undefined);
-    const named = d.format === 'NAMED';
-    const headerVars = d.headerKind === 'TEXT' ? variablesOf(d.header) : [];
-    const bodyVars = variablesOf(d.body);
-    const setExample = (k: string, v: string) =>
-        set({ examples: { ...d.examples, [k]: v } });
-    const setButton = (i: number, patch: Partial<ButtonDraft>) =>
-        set({
-            buttons: d.buttons.map((b, j) =>
-                j === i ? { ...b, ...patch } : b,
+    const goTo = (to: BuilderStep) => {
+        form.clear();
+        setStep(to);
+    };
+    const leave = useStepBack({
+        onBack: idx > 0 ? () => goTo(BUILDER_STEPS[idx - 1]!) : undefined,
+        dirty,
+        onLeave: () => onDone(),
+    });
+
+    const problems = validateDraft(t, d);
+    /** Marks what is wrong on a step; true when nothing is. */
+    const check = (on: BuilderStep) =>
+        form.check(
+            Object.fromEntries(
+                Object.entries(problems).filter(([k]) => stepOf(k) === on),
             ),
-        });
-    const addButton = (type: ButtonType) =>
-        set({
-            buttons: [
-                ...d.buttons,
-                {
-                    key: Math.max(0, ...d.buttons.map((b) => b.key)) + 1,
-                    type,
-                    text: '',
-                    value: '',
-                    example: '',
-                },
-            ],
-        });
-    const mediaKind =
-        d.headerKind === 'IMAGE' ||
-        d.headerKind === 'VIDEO' ||
-        d.headerKind === 'DOCUMENT'
-            ? MEDIA_KIND[d.headerKind]
-            : undefined;
-    const icon = (I: typeof Plus, color = colors.primary) => (
-        <I color={color} size={20} />
+        );
+    const next = () => {
+        if (check(step)) goTo(BUILDER_STEPS[idx + 1]!);
+    };
+    /** Opens a step and marks its problems there. */
+    const fix = (on: BuilderStep) => {
+        setStep(on);
+        check(on);
+    };
+    const wrong = BUILDER_STEPS.filter((x) =>
+        Object.keys(problems).some((k) => stepOf(k) === x),
     );
+    const canSubmit = !readOnly && !unsupported && accounts.length > 0;
 
     const submit = () => {
-        setShowErrors(true);
-        if (Object.keys(errors).length > 0) {
-            toast.show(t('templates.builder.problems'), 'error');
-            return;
-        }
+        if (wrong[0]) return fix(wrong[0]);
         create.mutate(
             { body: createRequest(d), idempotencyKey: idem },
             {
@@ -227,7 +213,6 @@ function BuilderForm({
                     if (draftId) deleteDraft.mutate(draftId);
                     onDone(tpl.id);
                 },
-                onError: (e) => toast.show(errorMessage(t, e), 'error'),
             },
         );
     };
@@ -237,430 +222,134 @@ function BuilderForm({
             {
                 onSuccess: (x) => {
                     setDraftId(x.id);
+                    setDirty(false);
                     toast.show(t('templates.drafts.saved'), 'success');
                 },
                 onError: (e) => toast.show(errorMessage(t, e), 'error'),
             },
         );
 
-    const previewBubble = (
-        <TemplatePreviewBubble
-            testID="builder-preview"
-            label={t('templates.builder.preview')}
-            ws={ws}
-            headers={headers}
-            view={{
-                ...definitionView(preview, sampleValues(d)),
-                ...(d.headerAsset
-                    ? {
-                          mediaSrc: libraryAssetUrl(ws, d.headerAsset.id),
-                          mediaName: d.headerAsset.name,
-                      }
-                    : {}),
-            }}
-        />
+    const view = useMemo(
+        () => ({
+            ...definitionView(previewTemplate(d), sampleValues(d)),
+            ...(d.headerAsset
+                ? {
+                      mediaSrc: libraryAssetUrl(ws, d.headerAsset.id),
+                      mediaName: d.headerAsset.name,
+                  }
+                : {}),
+        }),
+        [d, ws],
     );
-    const host = (node: ReactNode) => (
-        <RNHostView matchContents>
-            <View style={{ gap: 8, paddingVertical: 4 }}>{node}</View>
-        </RNHostView>
+    const preview = (
+        <GroupBox
+            title={t('templates.builder.preview')}
+            footer={d.body ? undefined : t('templates.builder.previewEmpty')}
+            padded={false}
+        >
+            <TemplatePreviewBubble
+                testID="builder-preview"
+                label={t('templates.builder.preview')}
+                ws={ws}
+                headers={headers}
+                view={view}
+            />
+        </GroupBox>
     );
-    const problems = showErrors ? [...new Set(Object.values(errors))] : [];
-    const notices =
-        readOnly || unsupported || accounts.length === 0 || problems.length
-            ? host(
-                  <>
-                      {problems.length ? (
-                          <Notice
-                              testID="builder-problems"
-                              tone="danger"
-                              icon={TriangleAlert}
-                              title={t('templates.builder.problems')}
-                              body={problems.join('\n')}
-                          />
-                      ) : null}
-                      {readOnly ? (
-                          <Notice
-                              tone="warning"
-                              title={t('templates.builder.readOnly')}
-                          />
-                      ) : null}
-                      {unsupported ? (
-                          <Notice
-                              tone="warning"
-                              title={t('templates.drafts.unsupported')}
-                          />
-                      ) : null}
-                      {accounts.length === 0 ? (
-                          <Notice
-                              tone="warning"
-                              title={t('templates.builder.noAccounts')}
-                          />
-                      ) : null}
-                  </>,
-              )
-            : null;
-    const normalized = normalizeName(rawName);
+    const mediaKind = MEDIA_KIND[d.headerKind];
+    const props = { draft: d, set, form };
 
-    const form = (
-        <Form>
-            <FormSection footer={t('templates.builder.scope')}>
-                {notices}
-            </FormSection>
+    const body = (
+        // A new step starts at its top.
+        <ScrollBody key={step} keyboard>
+            <StepHeader
+                testID="builder-step"
+                steps={BUILDER_STEPS.map((x) =>
+                    t(`templates.builder.steps.${x}`),
+                )}
+                index={idx}
+                hint={t(`templates.builder.stepHints.${step}`)}
+                onStep={(i) => goTo(BUILDER_STEPS[i]!)}
+            />
+            {readOnly ? (
+                <Notice
+                    tone="warning"
+                    title={t('templates.builder.readOnly')}
+                />
+            ) : null}
+            {unsupported ? (
+                <Notice
+                    tone="warning"
+                    title={t('templates.drafts.unsupported')}
+                />
+            ) : null}
+            {accounts.length === 0 ? (
+                <Notice
+                    tone="warning"
+                    title={t('templates.builder.noAccounts')}
+                />
+            ) : null}
+            {split || step === 'purpose' ? null : preview}
 
-            <FormSection title={t('templates.builder.basics')}>
-                {accounts.length > 1 ? (
-                    <FormPicker<string>
-                        testID="builder-account"
-                        label={t('templates.builder.account')}
-                        value={d.account_id}
-                        options={[
-                            ...(d.account_id
-                                ? []
-                                : [
-                                      {
-                                          value: '',
-                                          label: t('templates.builder.account'),
-                                      },
-                                  ]),
-                            ...accounts.map((a) => ({
-                                value: a.id,
-                                label: a.name,
-                            })),
-                        ]}
-                        onChange={(id) =>
-                            set({
-                                account_id: id,
-                                // Example handles are per account.
-                                headerHandle:
-                                    id === d.account_id ? d.headerHandle : '',
-                                headerAsset:
-                                    id === d.account_id
-                                        ? d.headerAsset
-                                        : undefined,
-                            })
-                        }
-                    />
-                ) : null}
-                <FormTextField
-                    testID="builder-name"
-                    label={t('templates.builder.name')}
-                    value={d.name}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    error={err('name') ?? err('account_id')}
-                    hint={
-                        normalized && normalized !== rawName
-                            ? t('templates.builder.savedAs', {
-                                  name: normalized,
-                              })
-                            : t('templates.builder.nameHint')
-                    }
-                    onChangeText={(v) => {
-                        setRawName(v);
-                        set({ name: normalizeName(v) });
+            {step === 'purpose' ? (
+                <PurposeStep {...props} accounts={accounts} />
+            ) : null}
+            {step === 'message' ? <MessageStep {...props} /> : null}
+            {step === 'frame' ? (
+                <FrameStep
+                    {...props}
+                    file={{
+                        busy: sample.isPending,
+                        onPick: () =>
+                            d.account_id
+                                ? setPicking(true)
+                                : form.check({
+                                      header: t(
+                                          'templates.builder.chooseAccountFirst',
+                                      ),
+                                  }),
                     }}
                 />
-                <FormTextField
-                    testID="builder-language"
-                    label={t('templates.builder.language')}
-                    hint={t('templates.builder.languageHint')}
-                    error={err('language')}
-                    value={d.language}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    onChangeText={(v) => set({ language: v.trim() })}
+            ) : null}
+            {step === 'buttons' ? <ButtonsStep {...props} /> : null}
+            {last ? (
+                <Review draft={d} wrong={wrong} onFix={fix} onOpen={goTo} />
+            ) : null}
+            {last && create.isError ? (
+                <ErrorNotice
+                    testID="builder-failed"
+                    title={t('templates.builder.notSubmitted')}
+                    body={errorMessage(t, create.error)}
                 />
-                <FormPicker
-                    testID="builder-category"
-                    label={t('templates.builder.category')}
-                    value={d.category}
-                    onChange={(v) => set({ category: v })}
-                    options={[
-                        {
-                            value: 'MARKETING' as Draft['category'],
-                            label: t('templates.categories.MARKETING'),
-                        },
-                        {
-                            value: 'UTILITY' as Draft['category'],
-                            label: t('templates.categories.UTILITY'),
-                        },
-                    ]}
-                />
-                <FormPicker
-                    testID="builder-format"
-                    label={t('templates.builder.format')}
-                    value={d.format}
-                    onChange={(v) => set({ format: v })}
-                    options={[
-                        {
-                            value: 'POSITIONAL' as Draft['format'],
-                            label: t('templates.builder.positional'),
-                        },
-                        {
-                            value: 'NAMED' as Draft['format'],
-                            label: t('templates.builder.named'),
-                        },
-                    ]}
-                />
-            </FormSection>
-
-            <FormSection
-                title={t('templates.builder.header')}
-                footer={
-                    mediaKind
-                        ? t('templates.builder.headerFileHint')
-                        : undefined
-                }
-            >
-                <FormPicker<HeaderKind>
-                    testID="builder-header-kind"
-                    label={t('templates.builder.header')}
-                    value={d.headerKind}
-                    options={HEADER_KINDS.map((k) => ({
-                        value: k,
-                        label: t(
-                            `templates.builder.headerKinds.${k}` as MessageKey,
-                        ),
-                    }))}
-                    onChange={(k) =>
-                        set({
-                            headerKind: k,
-                            ...(k !== d.headerKind
-                                ? { headerHandle: '', headerAsset: undefined }
-                                : {}),
-                        })
-                    }
-                />
-                {d.headerKind === 'TEXT' ? (
-                    <FormTextField
-                        testID="builder-header-text"
-                        label={t('templates.builder.headerText')}
-                        error={err('header')}
-                        value={d.header}
-                        maxLength={60}
-                        onChangeText={(v) => set({ header: v })}
-                    />
-                ) : null}
-                {mediaKind ? (
-                    <FormItem
-                        testID="builder-header-file"
-                        title={
-                            sample.isPending
-                                ? t('templates.builder.preparingFile')
-                                : d.headerAsset
-                                  ? t('templates.builder.changeFile')
-                                  : t('templates.builder.pickFile')
-                        }
-                        subtitle={err('header') ?? d.headerAsset?.name}
-                        leading={icon(Images)}
-                        chevron
-                        onPress={
-                            sample.isPending
-                                ? undefined
-                                : () => {
-                                      if (!d.account_id) {
-                                          toast.show(
-                                              t(
-                                                  'templates.builder.chooseAccountFirst',
-                                              ),
-                                              'error',
-                                          );
-                                          return;
-                                      }
-                                      setPicking(true);
-                                  }
-                        }
-                    />
-                ) : null}
-            </FormSection>
-
-            <FormSection
-                title={t('templates.builder.body')}
-                footer={t('templates.builder.bodyHint')}
-            >
-                <FormTextField
-                    key={`body-${bodyKey}`}
-                    testID="builder-body"
-                    label={t('templates.builder.body')}
-                    error={err('body')}
-                    value={d.body}
-                    multiline
-                    lines={5}
-                    maxLength={1024}
-                    onChangeText={(v) => set({ body: v })}
-                />
-                <FormItem
-                    testID="builder-add-variable"
-                    title={t('templates.builder.addVariable')}
-                    leading={icon(Braces)}
-                    tone="accent"
-                    onPress={() => {
-                        set({
-                            body: `${d.body}{{${nextVariable(d.body, named)}}}`,
-                        });
-                        setBodyKey((k) => k + 1);
-                    }}
-                />
-            </FormSection>
-
-            {headerVars.length + bodyVars.length > 0 ? (
-                <FormSection
-                    title={t('templates.builder.examples')}
-                    footer={t('templates.builder.examplesHint')}
-                >
-                    {headerVars.map((v) => (
-                        <FormTextField
-                            key={`h:${v}`}
-                            testID={`builder-example-h-${v}`}
-                            label={`${t('templates.builder.header')} · ${t(
-                                'templates.builder.example',
-                                { name: `{{${v}}}` },
-                            )}`}
-                            error={err(`example-h:${v}`)}
-                            value={d.examples[`h:${v}`] ?? ''}
-                            onChangeText={(x) => setExample(`h:${v}`, x)}
-                        />
-                    ))}
-                    {bodyVars.map((v) => (
-                        <FormTextField
-                            key={`b:${v}`}
-                            testID={`builder-example-b-${v}`}
-                            label={t('templates.builder.example', {
-                                name: `{{${v}}}`,
-                            })}
-                            error={err(`example-b:${v}`)}
-                            value={d.examples[`b:${v}`] ?? ''}
-                            onChangeText={(x) => setExample(`b:${v}`, x)}
-                        />
-                    ))}
-                </FormSection>
             ) : null}
 
-            {split ? null : (
-                <FormSection title={t('templates.builder.preview')}>
-                    {host(previewBubble)}
-                </FormSection>
-            )}
-
-            <FormSection
-                title={t('templates.builder.footer')}
-                footer={t('templates.builder.footerHint')}
-            >
-                <FormTextField
-                    testID="builder-footer"
-                    label={t('templates.builder.footer')}
-                    error={err('footer')}
-                    value={d.footer}
-                    maxLength={60}
-                    onChangeText={(v) => set({ footer: v })}
-                />
-            </FormSection>
-
-            {d.buttons.map((b, i) => (
-                <FormSection
-                    key={b.key}
-                    title={`${t('templates.builder.buttons')} ${i + 1} · ${t(
-                        `templates.builder.buttonTypes.${b.type}` as MessageKey,
-                    )}`}
-                >
-                    {b.type !== 'COPY_CODE' ? (
-                        <FormTextField
-                            testID={`builder-button-text-${i}`}
-                            label={t('templates.builder.buttonText')}
-                            error={err(`button-${i}-text`)}
-                            value={b.text}
-                            maxLength={25}
-                            onChangeText={(v) => setButton(i, { text: v })}
-                        />
-                    ) : null}
-                    {b.type === 'URL' ? (
-                        <FormTextField
-                            testID={`builder-button-url-${i}`}
-                            label={t('templates.builder.url')}
-                            hint={t('templates.builder.urlHint')}
-                            error={err(`button-${i}-value`)}
-                            value={b.value}
-                            autoCapitalize="none"
-                            autoCorrect={false}
-                            keyboardType="url"
-                            onChangeText={(v) => setButton(i, { value: v })}
-                        />
-                    ) : null}
-                    {b.type === 'URL' && variablesOf(b.value).length > 0 ? (
-                        <FormTextField
-                            testID={`builder-button-example-${i}`}
-                            label={t('templates.builder.urlExample')}
-                            error={err(`button-${i}-example`)}
-                            value={b.example}
-                            autoCapitalize="none"
-                            keyboardType="url"
-                            onChangeText={(v) => setButton(i, { example: v })}
-                        />
-                    ) : null}
-                    {b.type === 'PHONE_NUMBER' ? (
-                        <FormTextField
-                            testID={`builder-button-phone-${i}`}
-                            label={t('templates.builder.phone')}
-                            error={err(`button-${i}-value`)}
-                            value={b.value}
-                            keyboardType="phone-pad"
-                            onChangeText={(v) => setButton(i, { value: v })}
-                        />
-                    ) : null}
-                    {b.type === 'COPY_CODE' ? (
-                        <FormTextField
-                            testID={`builder-button-code-${i}`}
-                            label={t('templates.builder.code')}
-                            error={err(`button-${i}-value`)}
-                            value={b.value}
-                            maxLength={20}
-                            autoCapitalize="characters"
-                            onChangeText={(v) => setButton(i, { value: v })}
-                        />
-                    ) : null}
-                    <FormItem
-                        testID={`builder-remove-button-${i}`}
-                        title={t('templates.builder.removeButton', {
-                            index: i + 1,
-                        })}
-                        leading={icon(X, colors.danger)}
-                        tone="destructive"
-                        onPress={() =>
-                            set({
-                                buttons: d.buttons.filter((_, j) => j !== i),
-                            })
-                        }
+            <View style={{ gap: spacing.sm }}>
+                {last ? (
+                    <SheetButton
+                        testID="builder-send"
+                        icon={Send}
+                        label={t('templates.builder.submit')}
+                        loading={create.isPending}
+                        disabled={!canSubmit}
+                        onPress={submit}
                     />
-                </FormSection>
-            ))}
-
-            <FormSection
-                title={
-                    d.buttons.length
-                        ? undefined
-                        : t('templates.builder.buttons')
-                }
-                footer={err('buttons')}
-            >
-                {BUTTON_TYPES.filter((type) => canAddButton(d, type)).map(
-                    (type) => (
-                        <FormItem
-                            key={type}
-                            testID={`builder-add-${type}`}
-                            title={t('templates.builder.addButton', {
-                                type: t(
-                                    `templates.builder.buttonTypes.${type}` as MessageKey,
-                                ),
-                            })}
-                            leading={icon(Plus)}
-                            tone="accent"
-                            onPress={() => addButton(type)}
-                        />
-                    ),
+                ) : (
+                    <SheetButton
+                        testID="builder-continue"
+                        icon={ArrowRight}
+                        label={t('campaigns.wizard.continueTo', {
+                            step: t(
+                                `templates.builder.steps.${BUILDER_STEPS[idx + 1]!}`,
+                            ),
+                        })}
+                        onPress={next}
+                    />
                 )}
-            </FormSection>
-        </Form>
+            </View>
+            {step === 'purpose' ? (
+                <Notice title={t('templates.builder.scope')} />
+            ) : null}
+        </ScrollBody>
     );
 
     return (
@@ -668,6 +357,17 @@ function BuilderForm({
             <Stack.Screen
                 options={{
                     title: t('templates.builder.title'),
+                    headerBackVisible: !leave.blocked,
+                    gestureEnabled: !leave.blocked,
+                    headerLeft: leave.blocked
+                        ? () => (
+                              <HeaderTextButton
+                                  testID="builder-back"
+                                  label={leave.label}
+                                  onPress={leave.back}
+                              />
+                          )
+                        : undefined,
                     headerRight: () => (
                         <View
                             style={{
@@ -690,34 +390,36 @@ function BuilderForm({
                                     onPress={save}
                                 />
                             )}
-                            <HeaderTextButton
-                                testID="builder-submit"
-                                label={t('templates.builder.submitShort')}
-                                prominent
-                                loading={create.isPending}
-                                disabled={readOnly || unsupported}
-                                onPress={submit}
-                            />
+                            {last ? (
+                                <HeaderTextButton
+                                    testID="builder-submit"
+                                    label={t('templates.builder.submitShort')}
+                                    prominent
+                                    loading={create.isPending}
+                                    disabled={!canSubmit}
+                                    onPress={submit}
+                                />
+                            ) : (
+                                <HeaderTextButton
+                                    testID="builder-next"
+                                    label={t('campaigns.wizard.next')}
+                                    prominent
+                                    onPress={next}
+                                />
+                            )}
                         </View>
                     ),
                 }}
             />
             {split ? (
                 <View style={{ flex: 1, flexDirection: 'row' }}>
-                    <View style={{ flex: 3 }}>{form}</View>
+                    <View style={{ flex: 3 }}>{body}</View>
                     <View style={{ flex: 2 }}>
-                        <ScrollBody>
-                            <GroupBox
-                                title={t('templates.builder.preview')}
-                                padded={false}
-                            >
-                                {previewBubble}
-                            </GroupBox>
-                        </ScrollBody>
+                        <ScrollBody>{preview}</ScrollBody>
                     </View>
                 </View>
             ) : (
-                form
+                body
             )}
             {mediaKind ? (
                 <LibraryPicker
@@ -729,14 +431,16 @@ function BuilderForm({
                         sample.mutate(
                             { accountId: d.account_id, assetId: asset.id },
                             {
-                                onSuccess: (s) =>
+                                onSuccess: (s) => {
+                                    form.clear('header');
                                     set({
                                         headerHandle: s.handle,
                                         headerAsset: {
                                             id: asset.id,
                                             name: asset.name,
                                         },
-                                    }),
+                                    });
+                                },
                                 onError: (e) =>
                                     toast.show(errorMessage(t, e), 'error'),
                             },
@@ -745,5 +449,92 @@ function BuilderForm({
                 />
             ) : null}
         </View>
+    );
+}
+
+/** The parts with what is wrong in them, what Meta looks at, what is next. */
+function Review({
+    draft: d,
+    wrong,
+    onFix,
+    onOpen,
+}: {
+    draft: Draft;
+    wrong: BuilderStep[];
+    onFix: (step: BuilderStep) => void;
+    onOpen: (step: BuilderStep) => void;
+}) {
+    const { t } = useI18n();
+    const { colors } = useTheme();
+    const advice = adviceOf(d);
+    const summary: Record<Exclude<BuilderStep, 'review'>, string> = {
+        purpose: [
+            d.name || '–',
+            t(`templates.categories.${d.category}`),
+            languageName(d.language),
+        ].join(' · '),
+        message: d.body.trim() || '–',
+        frame: [
+            t(`templates.builder.headerKinds.${d.headerKind}`),
+            d.footer.trim(),
+        ]
+            .filter(Boolean)
+            .join(' · '),
+        buttons:
+            d.buttons
+                .map(
+                    (b) =>
+                        b.text || t(`templates.builder.buttonTypes.${b.type}`),
+                )
+                .join(' · ') || t('templates.builder.noButtons'),
+    };
+    return (
+        <>
+            <SheetSection title={t('templates.builder.check')}>
+                {BUILDER_STEPS.map((x) => {
+                    if (x === 'review') return null;
+                    const bad = wrong.includes(x);
+                    return (
+                        <SheetRow
+                            key={x}
+                            testID={`builder-check-${x}`}
+                            leading={
+                                bad ? (
+                                    <CircleAlert
+                                        color={colors.danger}
+                                        size={22}
+                                    />
+                                ) : (
+                                    <CircleCheck
+                                        color={colors.success}
+                                        size={22}
+                                    />
+                                )
+                            }
+                            title={t(`templates.builder.steps.${x}`)}
+                            subtitle={
+                                bad
+                                    ? t('templates.builder.fixThis')
+                                    : summary[x]
+                            }
+                            chevron
+                            onPress={() => (bad ? onFix(x) : onOpen(x))}
+                        />
+                    );
+                })}
+            </SheetSection>
+            {advice.map((a) => (
+                <Notice
+                    key={a}
+                    testID={`builder-advice-${a}`}
+                    tone="warning"
+                    title={t(`templates.builder.advice.${a}`)}
+                />
+            ))}
+            <Notice
+                title={t('templates.builder.afterTitle')}
+                body={t('templates.builder.afterBody')}
+            />
+        </>
     );
 }

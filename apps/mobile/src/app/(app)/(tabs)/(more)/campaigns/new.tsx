@@ -17,6 +17,11 @@ export default function NewCampaign() {
                     onDone={(c) =>
                         router.replace(`/campaigns/${c.id}` as never)
                     }
+                    onCancel={() =>
+                        router.canGoBack()
+                            ? router.back()
+                            : router.replace('/campaigns')
+                    }
                 />
             ) : (
                 <>

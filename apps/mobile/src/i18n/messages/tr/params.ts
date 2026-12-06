@@ -1,0 +1,68 @@
+import type { Messages } from '../en';
+
+const params: Messages['params'] = {
+    fields: {
+        name: 'Ad soyad',
+        first_name: 'Ad',
+        phone: 'Telefon',
+        email: 'E-posta',
+        var1: 'Değişken 1',
+        var2: 'Değişken 2',
+        var3: 'Değişken 3',
+        var4: 'Değişken 4',
+        var5: 'Değişken 5',
+    },
+    modes: {
+        field: 'Kişi alanı',
+        text: 'Sabit metin',
+    },
+    chooseField: 'Alan seçin',
+    searchField: 'Alan ara',
+    noField: 'Böyle bir alan yok',
+    example: 'Örnek: {value}',
+    fallback: 'Boşsa',
+    fallbackHint: '{field} boş olan kişiler, bir değer vermezseniz atlanır.',
+    coupon: 'Kopyalanacak kod',
+    expiration: 'Teklif bitişi',
+    otp: 'Tek kullanımlık kod',
+    card: 'Kart {n}',
+    location: {
+        title: 'Başlık konumu',
+        latitude: 'Enlem',
+        longitude: 'Boylam',
+        name: 'Yer adı',
+        address: 'Adres',
+        hint: 'Ondalık derece, ör. 41.0082 ve 28.9784.',
+    },
+    groups: {
+        contact: 'Kişi bilgileri',
+        custom: 'Özel alanlar',
+        variables: 'Kişi değişkenleri',
+    },
+    valuesOf: '{name} kişisinin değerleriyle',
+    emptyField: 'Boş',
+    emptyFor: '{name} için boş',
+    textLabel: 'Herkese gidecek metin',
+    textHint: 'Her kişi aynen bu metni alır.',
+    fallbackExample: 'ör. değerli müşterimiz',
+    skipped: '{name} atlanır: bu alan boş.',
+    places: {
+        header: 'Başlık',
+        body: 'Mesaj metni',
+    },
+    buttonOf: '“{text}” butonunun bağlantısı',
+    nth: 'değişken {index} / {count}',
+    file: 'Mesajın üstündeki dosya',
+    fileHint: 'Kitaplığınızdan veya telefonunuzdan. Herkes aynı dosyayı alır.',
+    pickFile: {
+        image: 'Fotoğraf seç',
+        video: 'Video seç',
+        document: 'Belge seç',
+    },
+    changeFile: 'Değiştirmek için dokunun',
+    offer: {
+        title: 'Teklif',
+    },
+    expirationHint: 'WhatsApp bu zamana kadar geri sayar.',
+};
+export default params;

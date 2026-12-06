@@ -9,6 +9,7 @@ import {
 } from '@/components/client-data-table';
 import { useMoney } from '@/components/billing';
 import {
+    useDisplayPrefs,
     useFormatDate,
     useFormatDateTime,
 } from '@/components/display-preferences';
@@ -39,6 +40,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
@@ -74,19 +76,6 @@ const STATE_TONE: Record<Code['state'], string> = {
     expired: 'text-muted-foreground',
     exhausted: 'border-warning/50 bg-warning/10 text-warning',
 };
-
-/** "2026-12-01T10:30" in the browser's zone ↔ an ISO instant. */
-function toLocalInput(iso: string | null | undefined) {
-    if (!iso) return '';
-    const d = new Date(iso);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-function fromLocalInput(v: string): string | null {
-    if (!v) return null;
-    const d = new Date(v);
-    return Number.isNaN(d.getTime()) ? null : d.toISOString();
-}
 
 /** The editable rules of a code (or of every code of a batch). */
 type RulesForm = {
@@ -129,7 +118,7 @@ const EMPTY_RULES: RulesForm = {
     note: '',
 };
 
-function rulesOf(f: RulesForm): Schemas['PromoRules'] {
+function rulesOf(f: RulesForm, timeZone: string): Schemas['PromoRules'] {
     const discount = f.kind === 'percent' || f.kind === 'fixed';
     const num = (v: string) => (v.trim() ? Number(v) : undefined);
     return {
@@ -154,8 +143,8 @@ function rulesOf(f: RulesForm): Schemas['PromoRules'] {
                   min_amount: f.minAmount.trim() || null,
               }
             : {}),
-        starts_at: fromLocalInput(f.startsAt),
-        ends_at: fromLocalInput(f.endsAt),
+        starts_at: zonedToUtc(f.startsAt, timeZone)?.toISOString() ?? null,
+        ends_at: zonedToUtc(f.endsAt, timeZone)?.toISOString() ?? null,
         max_redemptions: f.max.trim() ? Number(f.max) : null,
         per_company_limit: num(f.perCompany) ?? 1,
         first_purchase_only: f.firstPurchase,
@@ -449,7 +438,7 @@ function RulesFields({
     );
 }
 
-function formOf(c: Code): RulesForm {
+function formOf(c: Code, timeZone: string): RulesForm {
     return {
         kind: c.kind,
         percent: c.percent ?? '',
@@ -461,8 +450,8 @@ function formOf(c: Code): RulesForm {
         periods: c.duration_periods ? String(c.duration_periods) : '',
         planKeys: c.plan_keys,
         cycles: c.cycles,
-        startsAt: toLocalInput(c.starts_at),
-        endsAt: toLocalInput(c.ends_at),
+        startsAt: c.starts_at ? utcToZoned(c.starts_at, timeZone) : '',
+        endsAt: c.ends_at ? utcToZoned(c.ends_at, timeZone) : '',
         max: c.max_redemptions ? String(c.max_redemptions) : '',
         perCompany: String(c.per_company_limit),
         firstPurchase: c.first_purchase_only,
@@ -490,11 +479,14 @@ function CodeDialog({
     const [pending, start] = useTransition();
     const [name, setName] = useState(code?.code ?? '');
     const [active, setActive] = useState(code?.active ?? true);
-    const [f, setF] = useState<RulesForm>(code ? formOf(code) : EMPTY_RULES);
+    const { timeZone } = useDisplayPrefs();
+    const [f, setF] = useState<RulesForm>(
+        code ? formOf(code, timeZone) : EMPTY_RULES,
+    );
     const set = (p: Partial<RulesForm>) => setF((cur) => ({ ...cur, ...p }));
     const save = () =>
         start(async () => {
-            const rules = rulesOf(f);
+            const rules = rulesOf(f, timeZone);
             const r = code
                 ? await updateCodeAction(code.id, {
                       active,
@@ -591,6 +583,7 @@ function BatchDialog({
     features: string[];
 }) {
     const t = useT();
+    const { timeZone } = useDisplayPrefs();
     const router = useRouter();
     const [pending, start] = useTransition();
     const [name, setName] = useState('');
@@ -604,7 +597,7 @@ function BatchDialog({
                 name: name.trim(),
                 prefix: prefix.trim(),
                 count: Number(count),
-                rules: rulesOf(f),
+                rules: rulesOf(f, timeZone),
             });
             if (notify(r)) {
                 onClose();

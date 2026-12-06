@@ -22,7 +22,10 @@ import { notify } from '@/components/notify';
 import { useReauth } from '@/components/reauth';
 import { RealtimeRefresh, useRealtimeChannel } from '@/components/realtime';
 import { ClientDataTable } from '@/components/client-data-table';
-import { useFormatDateTime } from '@/components/display-preferences';
+import {
+    useDisplayPrefs,
+    useFormatDateTime,
+} from '@/components/display-preferences';
 import { MediaLibraryPicker } from '@/components/media-library/picker';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -57,6 +60,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
 import { remaining, shapeOf } from '@/lib/templates';
+import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { ActionResult, Offer, OfferStatus, Template } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { ConfirmDelete } from '../../contacts/confirm-delete';
@@ -141,13 +145,6 @@ function useNow(every = 30_000): number {
 export function OffersLive() {
     useRealtimeChannel('campaign:all');
     return <RealtimeRefresh channel="campaign:all" types={['offer.updated']} />;
-}
-
-function localInput(iso: string | undefined): string {
-    if (!iso) return '';
-    const d = new Date(iso);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 function emptyForm(): OfferForm {
@@ -235,6 +232,7 @@ function OfferFormView({
     onDone: () => void;
 }) {
     const t = useT();
+    const { timeZone } = useDisplayPrefs();
     const { guard } = useReauth();
     const now = useNow();
     const [f, setF] = useState<OfferForm>(() =>
@@ -299,10 +297,15 @@ function OfferFormView({
             <span className="font-medium">{label}</span>
             <DateTimePicker
                 id={`offer-${k}`}
-                value={localInput(f[k])}
+                min={
+                    k === 'ends_at'
+                        ? utcToZoned(f.starts_at, timeZone)
+                        : undefined
+                }
+                value={utcToZoned(f[k], timeZone)}
                 onValueChange={(v) => {
-                    const d = new Date(v);
-                    if (Number.isFinite(d.getTime())) set(k, d.toISOString());
+                    const at = zonedToUtc(v, timeZone);
+                    if (at) set(k, at.toISOString());
                 }}
             />
             {err(k) && (

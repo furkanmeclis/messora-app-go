@@ -2,7 +2,7 @@ import {
     BarChart3,
     Bell,
     Bot,
-    Code2,
+    Plug,
     Contact,
     Ellipsis,
     FileText,
@@ -46,7 +46,7 @@ export type ModuleKey =
     | 'analytics'
     | 'channels'
     | 'team'
-    | 'developer'
+    | 'ai-apps'
     | 'audit'
     | 'support'
     | 'settings';
@@ -178,9 +178,9 @@ export const modules: readonly AppModule[] = [
         group: 'account',
     },
     {
-        key: 'developer',
-        icon: Code2,
-        title: 'nav.developer',
+        key: 'ai-apps',
+        icon: Plug,
+        title: 'nav.aiApps',
         group: 'account',
     },
     {

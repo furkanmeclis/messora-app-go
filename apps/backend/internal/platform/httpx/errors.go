@@ -1,6 +1,7 @@
 package httpx
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -11,6 +12,10 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
+
+// StatusClientClosedRequest is nginx's status for a request the client
+// abandoned before the answer (no standard code exists).
+const StatusClientClosedRequest = 499
 
 // ValidationErrors collects field errors into one 422 response.
 type ValidationErrors struct {
@@ -50,6 +55,16 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, log *slog.Log
 	var mbe *http.MaxBytesError
 	if errors.As(err, &mbe) {
 		Error(w, r, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "Request body is too large")
+		return
+	}
+	if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+		// The client went away (a player seeking or skipping, a closed
+		// tab): nobody reads the answer and nothing failed on our side, so
+		// it is neither logged as an error nor reported.
+		if log != nil {
+			log.DebugContext(r.Context(), "request canceled by the client", "err", err)
+		}
+		Error(w, r, StatusClientClosedRequest, "CLIENT_CLOSED_REQUEST", "Client closed request")
 		return
 	}
 	if log != nil {

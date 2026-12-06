@@ -1,0 +1,104 @@
+const aiApps = {
+    packs: {
+        contacts: {
+            name: 'Contacts',
+            desc: 'Search, create and update contacts; tags, groups, notes.',
+        },
+        inbox: {
+            name: 'Inbox',
+            desc: 'Read conversations, reply, assign, close, internal notes.',
+        },
+        messaging: {
+            name: 'Messages',
+            desc: 'Send WhatsApp messages and approved templates.',
+        },
+        templates: {
+            name: 'Templates and offers',
+            desc: 'List templates, create template drafts and offers.',
+        },
+        campaigns: {
+            name: 'Campaigns',
+            desc: 'Campaign drafts, preflight, scheduling, results.',
+        },
+        automations: {
+            name: 'Automations',
+            desc: 'Create automations, switch them on and off.',
+        },
+        webhooks: {
+            name: 'Webhooks',
+            desc: 'Configure webhook endpoints and test them.',
+        },
+        library: {
+            name: 'Media library',
+            desc: 'List the workspace’s files.',
+        },
+        insights: {
+            name: 'Search and analytics',
+            desc: 'Search the workspace, overview and insights.',
+        },
+    },
+    title: 'AI apps',
+    heroTitle: 'Work with Messora from your AI app',
+    heroBody:
+        'Ask Claude, ChatGPT or Cursor who is waiting for a reply, or have them prepare a campaign. They work in this workspace as you, with your role’s permissions.',
+    connect: 'Connect an app',
+    connectHint: 'You do this once per app, best on your computer.',
+    other: 'Another app',
+    otherNote: 'Any app that takes a remote MCP server',
+    claudeCodeNote: 'In the terminal',
+    setupTitle: 'Connect {app}',
+    step: {
+        copy: 'Copy your Messora address',
+        run: 'Run this in the terminal',
+        add: 'Add it in {app}',
+        addOther: 'Add it in the app',
+        allow: 'Allow it in Messora',
+        allowBody:
+            'The app opens Messora in the browser. Sign in, check what it may do and choose “Allow access”.',
+        done: 'It then appears here, and you can disconnect it at any time.',
+    },
+    how: {
+        other: 'Look for “remote MCP server” or “custom connector” in its settings and paste the address. If it asks for authentication, choose OAuth.',
+        claude: 'Settings → Connectors → Add custom connector, paste the address.',
+        chatgpt:
+            'Settings → Apps & Connectors → Create (developer mode), paste the address, authentication OAuth.',
+        cursor: 'Settings → Tools & MCP → New MCP server, enter the address as its url.',
+        vscode: 'Command Palette → “MCP: Add Server” → HTTP, paste the address.',
+    },
+    copy: 'Copy',
+    copied: 'Copied',
+    send: 'Send to my computer',
+    connected: 'Connected apps',
+    none: 'No app is connected yet.',
+    mine: 'My apps',
+    everyone: 'All members',
+    lastUsed: 'Last used {when}',
+    neverUsed: 'Not used yet',
+    ended: 'Disconnected',
+    unverified: 'Unverified',
+    unverifiedBody:
+        'Messora does not recognise this app. Disconnect it if you did not connect it yourself.',
+    may: 'It may use',
+    facts: {
+        member: 'Member',
+        since: 'Connected',
+        used: 'Last used',
+        calls: 'Requests so far',
+        host: 'Address',
+    },
+    disconnect: 'Disconnect',
+    confirmTitle: 'Disconnect {app}?',
+    confirmBody:
+        'The app loses access at once. It can connect again only after someone allows it again.',
+    disconnected: 'App disconnected.',
+    can: 'What apps can do',
+    canHint:
+        'When you connect an app you choose which of these it gets. Deleting things, members and roles, payments, security settings and data exports are never open to apps.',
+    readOnly: 'Read only',
+    notInPlan: 'Not in your plan',
+    notForRole: 'Nothing for your role',
+    keptTitle: 'Your plan no longer includes this',
+    keptBody:
+        'The apps below cannot work at the moment. You can still disconnect them.',
+};
+export default aiApps;

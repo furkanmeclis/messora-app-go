@@ -55,6 +55,35 @@ jest.mock('expo-router', () => ({
     },
 }));
 
+// A presented native sheet renders its content in place (its real host
+// window takes touches; the test renderer would see `pointerEvents: none`).
+jest.mock('@expo/ui', () => {
+    const actual = jest.requireActual('@expo/ui');
+    const { View } = jest.requireActual('react-native');
+    return {
+        ...actual,
+        BottomSheet: ({
+            isPresented,
+            children,
+            testID,
+        }: {
+            isPresented: boolean;
+            children: ReactNode;
+            testID?: string;
+        }) => (isPresented ? <View testID={testID}>{children}</View> : null),
+    };
+});
+
+/** The instructions open in the Markdown editor over the screen. */
+async function writeInstructions(text: string) {
+    await fireEvent.press(screen.getByTestId('agent-instructions-input'));
+    await fireEvent.changeText(
+        await screen.findByTestId('agent-instructions-input-editor'),
+        text,
+    );
+    await fireEvent.press(screen.getByTestId('md-done'));
+}
+
 let mockWidth = 1194;
 jest.mock('@/design/layout', () => {
     const actual = jest.requireActual('@/design/layout');
@@ -269,13 +298,7 @@ test('tablets: opens an agent, edits its instructions and pauses it', async () =
         await screen.findByTestId('agent-instructions-edit'),
         'buttonPress',
     );
-    await fireEvent(
-        screen.getByTestId('agent-instructions-input'),
-        'textChange',
-        {
-            nativeEvent: { value: 'Be brief.' },
-        },
-    );
+    await writeInstructions('Be brief.');
     // Beside the list, Save and Cancel are rows of the form.
     await fireEvent(
         screen.getByTestId('agent-instructions-save'),
@@ -311,13 +334,7 @@ test('phones: Save and Cancel of the instructions sit in the header', async () =
         await screen.findByTestId('agent-instructions-edit'),
         'buttonPress',
     );
-    await fireEvent(
-        screen.getByTestId('agent-instructions-input'),
-        'textChange',
-        {
-            nativeEvent: { value: 'Short answers.' },
-        },
-    );
+    await writeInstructions('Short answers.');
     await fireEvent.press(screen.getByTestId('agent-instructions-save'));
     await waitFor(() => expect(puts).toHaveLength(1));
     expect(puts[0]!.body).toMatchObject({ system_prompt: 'Short answers.' });

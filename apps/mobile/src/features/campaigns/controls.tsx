@@ -49,9 +49,12 @@ export function useCampaignControls(c: Campaign, onDeleted?: () => void) {
             a === 'start' ? 'start' : a === 'cancel' ? 'cancel' : 'delete';
         Alert.alert(
             t(`campaigns.confirm.${k}Title`),
-            t(`campaigns.confirm.${k}Body`, {
-                count: count(c.total_recipients, intl),
-            }),
+            // A draft's audience is only counted when it starts.
+            a === 'start' && !c.total_recipients
+                ? t('campaigns.confirm.startBodyAll')
+                : t(`campaigns.confirm.${k}Body`, {
+                      count: count(c.total_recipients, intl),
+                  }),
             [
                 { text: t('common.cancel'), style: 'cancel' },
                 {

@@ -17,8 +17,25 @@ import {
     startPasskeyLoginAction,
 } from '../passkey-actions';
 
+/**
+ * Apple's logo for buttons with a title: Apple's own artwork with its
+ * built-in padding, as high as the button (31 × 44).
+ */
+const APPLE_LOGO =
+    'M15.7099491,14.8846154 C16.5675461,14.8846154 17.642562,14.3048315 18.28274,13.5317864 C18.8625238,12.8312142 19.2852829,11.852829 19.2852829,10.8744437 C19.2852829,10.7415766 19.2732041,10.6087095 19.2490464,10.5 C18.2948188,10.5362365 17.1473299,11.140178 16.4588366,11.9494596 C15.9152893,12.56548 15.4200572,13.5317864 15.4200572,14.5222505 C15.4200572,14.6671964 15.4442149,14.8121424 15.4562937,14.8604577 C15.5166879,14.8725366 15.6133185,14.8846154 15.7099491,14.8846154 Z M12.6902416,29.5 C13.8618881,29.5 14.3812778,28.714876 15.8428163,28.714876 C17.3285124,28.714876 17.6546408,29.4758423 18.9591545,29.4758423 C20.2395105,29.4758423 21.0971074,28.292117 21.9063891,27.1325493 C22.8123013,25.8038779 23.1867451,24.4993643 23.2109027,24.4389701 C23.1263509,24.4148125 20.6743484,23.4122695 20.6743484,20.5979021 C20.6743484,18.1579784 22.6069612,17.0588048 22.7156707,16.974253 C21.4353147,15.1382708 19.490623,15.0899555 18.9591545,15.0899555 C17.5217737,15.0899555 16.3501271,15.9596313 15.6133185,15.9596313 C14.8161157,15.9596313 13.7652575,15.1382708 12.521138,15.1382708 C10.1536872,15.1382708 7.75,17.0950413 7.75,20.7911634 C7.75,23.0861411 8.64383344,25.513986 9.74300699,27.0842339 C10.6851558,28.4129053 11.5065162,29.5 12.6902416,29.5 Z';
+
 /** The providers' marks (lucide has no brand icons). */
 export function ProviderIcon({ provider }: { provider: Provider }) {
+    if (provider === 'apple')
+        return (
+            <svg
+                viewBox="5.5 10 20 20"
+                aria-hidden
+                className="size-4 fill-current"
+            >
+                <path d={APPLE_LOGO} />
+            </svg>
+        );
     return provider === 'github' ? (
         <svg viewBox="0 0 24 24" aria-hidden className="size-4 fill-current">
             <path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.19-3.08-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z" />
@@ -45,7 +62,42 @@ export function ProviderIcon({ provider }: { provider: Provider }) {
     );
 }
 
-/** "Continue with GitHub/Google" links (only the providers turned on). */
+/**
+ * Apple's button follows Apple's guidelines: black (white on dark pages), its
+ * own titles, the system font at 43% of the height, as high as the others.
+ */
+function AppleButton({
+    href,
+    intent,
+}: {
+    href: string;
+    intent: 'login' | 'signup';
+}) {
+    const t = useT();
+    return (
+        <Button
+            asChild
+            className="h-11 w-full gap-0 rounded-xl bg-black font-[-apple-system,BlinkMacSystemFont,system-ui,sans-serif] text-[19px] text-white hover:bg-black/85 dark:bg-white dark:text-black dark:hover:bg-white/90"
+        >
+            <a href={href} data-provider="apple">
+                <svg
+                    viewBox="0 0 31 44"
+                    aria-hidden
+                    className="size-auto h-11 w-[31px] fill-current"
+                >
+                    <path d={APPLE_LOGO} />
+                </svg>
+                {t(
+                    intent === 'signup'
+                        ? 'signin.oauth.appleSignup'
+                        : 'signin.oauth.appleContinue',
+                )}
+            </a>
+        </Button>
+    );
+}
+
+/** "Continue with …" links (only the providers turned on). */
 export function OAuthButtons({
     providers,
     intent,
@@ -69,6 +121,14 @@ export function OAuthButtons({
                 if (next) q.set('next', next);
                 if (workspace) q.set('workspace', workspace);
                 if (invite) q.set('invite', invite);
+                if (p === 'apple')
+                    return (
+                        <AppleButton
+                            key={p}
+                            href={`/auth/oauth/${p}/start?${q}`}
+                            intent={intent}
+                        />
+                    );
                 return (
                     <Button
                         key={p}

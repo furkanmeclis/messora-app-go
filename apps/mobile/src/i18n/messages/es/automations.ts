@@ -2,8 +2,6 @@ import type { Messages } from '../en';
 
 const automations: Messages['automations'] = {
     title: 'Automatizaciones',
-    readOnlyNote:
-        'Aquí puede activar y desactivar automatizaciones y seguir sus ejecuciones. Los flujos se crean y editan en el panel web.',
     planReadOnly:
         'El espacio de trabajo es de solo lectura por ahora: no se pueden activar automatizaciones.',
     on: 'Activada',
@@ -16,7 +14,6 @@ const automations: Messages['automations'] = {
     runCount: '{count} ejecución|{count} ejecuciones',
     lastRun: 'Última ejecución {when}',
     neverRun: 'Aún no se ha ejecutado',
-    fromPreset: 'De la biblioteca',
     emptyTitle: 'Aún no hay automatizaciones',
     emptyBody:
         'Instale una desde la biblioteca o cree una en el panel web. Las automatizaciones responden, etiquetan y traspasan por usted.',
@@ -24,13 +21,10 @@ const automations: Messages['automations'] = {
         'Seleccione una automatización para ver su flujo y ejecuciones.',
     tabs: {
         flow: 'Flujo',
-        steps: 'Pasos',
         runs: 'Ejecuciones',
-        failures: 'Fallos',
     },
     when: 'Cuando',
     then: 'Entonces',
-    stepsCount: '{count} paso|{count} pasos',
     canvas: {
         label: 'Flujo de {name}',
         zoomIn: 'Acercar',
@@ -145,6 +139,8 @@ const automations: Messages['automations'] = {
             retries_exhausted: 'El paso ha fallado tras su último reintento.',
             step_failed: 'Un paso ha fallado.',
         },
+        all: 'Todas',
+        failedOnly: 'Solo fallidas',
     },
     presets: {
         title: 'Biblioteca de automatizaciones',
@@ -157,5 +153,42 @@ const automations: Messages['automations'] = {
         needsSetup: 'Requiere configuración en el panel web',
         empty: 'La biblioteca está vacía.',
     },
+    conditionFields: {
+        message_body: 'Texto del mensaje',
+        message_type: 'Tipo de mensaje',
+        contact_name: 'Nombre del contacto',
+        contact_email: 'Correo electrónico del contacto',
+        contact_phone: 'Teléfono del contacto',
+        var: 'var{n} del contacto',
+        contact_tag: 'Etiquetas del contacto',
+        contact_opted_out: 'El contacto se ha dado de baja',
+        conversation_window_open: 'Ventana de 24 horas abierta',
+        event_tag: 'Etiqueta añadida (disparador)',
+        event_status: 'Estado del mensaje (disparador)',
+        event_subscription: 'Solicitud de suscripción (disparador)',
+        event_reaction: 'Reacción (disparador)',
+        event_reason: 'Motivo de escalado (disparador)',
+        runVar: 'Variable de ejecución {name}',
+    },
+    operators: {
+        contains: 'contiene',
+        not_contains: 'no contiene',
+        equals: 'es igual a',
+        not_equals: 'no es igual a',
+        starts_with: 'empieza por',
+        is_set: 'tiene valor',
+        is_not_set: 'no tiene valor',
+        is_true: 'es verdadero',
+        is_false: 'es falso',
+        has_tag: 'tiene la etiqueta',
+        not_has_tag: 'no tiene la etiqueta',
+    },
+    view: {
+        steps: 'Mostrar como pasos',
+        diagram: 'Mostrar como diagrama',
+    },
+    works: 'Se ejecuta sola cuando esto ocurre.',
+    stopped: 'No ocurre nada hasta que la active.',
+    editOnWeb: 'Los flujos se crean y se modifican en el panel web.',
 };
 export default automations;

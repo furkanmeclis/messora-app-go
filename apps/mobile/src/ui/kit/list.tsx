@@ -6,12 +6,14 @@ import {
 import type { LucideIcon } from 'lucide-react-native';
 import type { ReactElement, ReactNode } from 'react';
 import {
+    Platform,
     RefreshControl,
     ScrollView,
     Text,
     View,
     type ScrollViewProps,
 } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/error-message';
@@ -19,6 +21,9 @@ import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
 import { CellSeparator } from './cell';
+import { BackdropProvider } from './page';
+import { GROUPED_BACKGROUND, useGroupedHeader } from './form';
+import { RevealProvider, useRevealRoot } from './reveal';
 import { StateView } from './states';
 import { MAX_FONT_SCALE, systemType } from './type';
 
@@ -74,6 +79,7 @@ export function NativeList<T>({
     testID,
     getItemType,
     numColumns,
+    bottomExtra = 0,
     ...rest
 }: {
     query: ListQuery;
@@ -95,13 +101,15 @@ export function NativeList<T>({
     testID?: string;
     getItemType?: FlashListProps<T>['getItemType'];
     numColumns?: number;
+    /** Room under the last row for something floating (`FloatingBar`). */
+    bottomExtra?: number;
 } & Pick<
     FlashListProps<T>,
     'keyboardDismissMode' | 'onScroll' | 'stickyHeaderIndices'
 >) {
     const t = useT();
     const { colors, spacing } = useTheme();
-    const bottom = useBottomSpace();
+    const bottom = useBottomSpace() + bottomExtra;
     const Separator =
         separatorInset === null
             ? undefined
@@ -185,6 +193,8 @@ export function ScrollBody({
     onRefresh,
     refreshing = false,
     padded = true,
+    keyboard = false,
+    grouped = false,
     contentContainerStyle,
     testID,
     ...rest
@@ -194,17 +204,34 @@ export function ScrollBody({
     refreshing?: boolean;
     /** Side and top padding (default on). */
     padded?: boolean;
+    /** The page has text fields: the focused one stays over the keyboard. */
+    keyboard?: boolean;
+    /** iOS: cards on the grouped grey of a `Form`, bar included. */
+    grouped?: boolean;
     testID?: string;
 } & Pick<
     ScrollViewProps,
     'contentContainerStyle' | 'keyboardDismissMode' | 'onScroll'
 >) {
-    const { colors, spacing } = useTheme();
+    const { colors, spacing, scheme } = useTheme();
     const bottom = useBottomSpace();
+    useGroupedHeader(grouped);
+    const { scrollRef, innerRef, reveal } = useRevealRoot();
+    // The keyboard controller's view takes a scroll view's props and ref.
+    const Scroll = (
+        keyboard ? KeyboardAwareScrollView : ScrollView
+    ) as typeof ScrollView;
     return (
-        <ScrollView
+        <Scroll
+            ref={scrollRef}
             testID={testID}
-            style={{ flex: 1, backgroundColor: colors.background }}
+            style={{
+                flex: 1,
+                backgroundColor:
+                    grouped && Platform.OS === 'ios'
+                        ? GROUPED_BACKGROUND[scheme]
+                        : colors.background,
+            }}
             contentInsetAdjustmentBehavior="automatic"
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={[
@@ -229,20 +256,28 @@ export function ScrollBody({
             }
             {...rest}
         >
-            {padded ? (
-                <View
-                    style={{
-                        width: '100%',
-                        maxWidth: READABLE_WIDTH,
-                        alignSelf: 'center',
-                        gap: spacing.lg,
-                    }}
-                >
-                    {children}
-                </View>
-            ) : (
-                children
-            )}
-        </ScrollView>
+            <BackdropProvider
+                value={grouped && Platform.OS === 'ios' ? 'grouped' : 'plain'}
+            >
+                {padded ? (
+                    <View
+                        ref={innerRef}
+                        collapsable={false}
+                        style={{
+                            width: '100%',
+                            maxWidth: READABLE_WIDTH,
+                            alignSelf: 'center',
+                            gap: spacing.lg,
+                        }}
+                    >
+                        <RevealProvider reveal={reveal}>
+                            {children}
+                        </RevealProvider>
+                    </View>
+                ) : (
+                    children
+                )}
+            </BackdropProvider>
+        </Scroll>
     );
 }

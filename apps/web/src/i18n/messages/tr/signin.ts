@@ -11,6 +11,9 @@ const signin: Messages['signin'] = {
     oauth: {
         continueWith: '{provider} ile devam et',
         signupWith: '{provider} ile kaydol',
+        appleContinue: 'Apple ile Devam Et',
+        appleSignup: 'Apple ile Kaydol',
+        moveOn: 'Devam et',
         errors: {
             OAUTH_PROVIDER_DISABLED: 'Bu giriş yöntemi kullanılamıyor.',
             OAUTH_STATE_INVALID:
@@ -20,6 +23,8 @@ const signin: Messages['signin'] = {
                 'Oradaki hesabınızda doğrulanmış bir e-posta adresi yok. Önce sağlayıcıda doğrulayın.',
             OAUTH_NO_ACCOUNT:
                 'Bu adresle bir Messora hesabı yok. Şifrenizle girin ya da davet isteyin.',
+            OAUTH_RELAY_NO_ACCOUNT:
+                'Apple e-posta adresinizi gizlediği için Messora, adresin ait olduğu hesabı ya da daveti bulamıyor. Davet edildiğiniz adresle giriş yapın, sonra Hesap → Güvenlik bölümünden Apple’ı bağlayın.',
             OAUTH_ACCOUNT_UNVERIFIED:
                 'Önce Messora e-posta adresinizi doğrulayın, sonra bu hesabı bağlayın.',
             OAUTH_IDENTITY_TAKEN: 'Bu hesap başka bir Messora hesabına bağlı.',
@@ -31,6 +36,8 @@ const signin: Messages['signin'] = {
         },
         signupNotice:
             '{provider}, {email} adresini doğruladı. Bitirmek için bir şifre seçin ve firmanızın adını yazın.',
+        relayNotice:
+            'Apple kendi adresinizi gizliyor: bu adrese gelen iletiler size yönlendirilir. Başka bir adreste hesabınız ya da davetiniz varsa o adresle giriş yapın ve Hesap → Güvenlik bölümünden Apple’ı bağlayın.',
     },
     passkeys: {
         title: 'Passkey’ler',
@@ -62,13 +69,16 @@ const signin: Messages['signin'] = {
     linked: {
         title: 'Bağlı hesaplar',
         description:
-            'GitHub ya da Google ile girin. Bağlamak ve kaldırmak için kimliğinizi yeniden doğrulamanız gerekir.',
+            'GitHub, Google ya da Apple ile girin. Bağlamak ve kaldırmak için kimliğinizi yeniden doğrulamanız gerekir.',
         link: 'Bağla',
         unlink: 'Bağlantıyı kaldır',
         unlinkTitle: '{provider} bağlantısı kaldırılsın mı?',
         unlinkBody:
             'Artık onunla giriş yapamazsınız. Şifreniz çalışmaya devam eder.',
         linkedAs: '{email} olarak bağlı',
+        relay: 'Apple adresinizi gizliyor ve bu adrese gelen iletileri size yönlendiriyor.',
+        relayOff:
+            'Apple’da bu adresin yönlendirmesini kapattınız: bu adrese gönderilen iletiler size ulaşmaz.',
         notLinked: 'Bağlı değil',
         linkedDone: '{provider} hesabı bağlandı.',
         unlinked: '{provider} hesabının bağlantısı kaldırıldı.',
@@ -78,8 +88,8 @@ const signin: Messages['signin'] = {
         accountNav: 'Güvenliğim',
         title: 'Giriş yöntemleri',
         description:
-            'Firma kullanıcıları için GitHub ve Google ile giriş. İstemciyi ekleyip açana kadar ikisi de kapalıdır.',
-        allowSignup: 'GitHub ya da Google ile kayda izin ver',
+            'Firma kullanıcıları için GitHub, Google ve Apple ile giriş. Her biri, bilgilerini ekleyip açana kadar kapalıdır.',
+        allowSignup: 'GitHub, Google ya da Apple ile kayda izin ver',
         allowSignupHint:
             'Hesabı olmayan biri kayda bir sağlayıcıyla başlayabilir (doğrulanmış adresi kullanılır).',
         enabled: 'Kullanıma aç',
@@ -97,6 +107,36 @@ const signin: Messages['signin'] = {
         saved: 'Giriş ayarları kaydedildi.',
         save: 'Kaydet',
         clearSecret: 'Secret’ı sil',
+        apple: {
+            keySet: 'Özel anahtar kayıtlı — değiştirmek için yenisini yapıştırın',
+            keyUnset: 'Özel anahtar girilmedi',
+            servicesId: 'Services ID',
+            teamId: 'Team ID',
+            keyId: 'Key ID',
+            key: 'Özel anahtar (.p8)',
+            keyHint:
+                '.p8 dosyasının tüm içeriğini yapıştırın. Apple dosyayı yalnızca bir kez indirtir; Messora anahtarı şifreli saklar ve bir daha göstermez.',
+            returnUrl: 'Return URL',
+            returnUrlHint:
+                'Bu adresi Services ID’ye, alan adı olarak {domain} ile birlikte kaydedin.',
+            notificationUrl: 'Bildirim adresi',
+            notificationHint:
+                'Uygulamanın birincil App ID’sine kaydedin (Server-to-Server Notification Endpoint). Biri bağlantıyı sonlandırdığında Apple buraya bildirir.',
+            bundleId: 'iOS bundle ID',
+            bundleHint:
+                'Girilmezse iOS uygulaması Apple ile girişi, App Store kuralı gereği Google ile girişi de göstermez.',
+            test: 'Anahtarı sına',
+            notSigned:
+                'Kayıtlı anahtar imza atamıyor. .p8 dosyasını yeniden yapıştırın.',
+            removeKey: 'Anahtarı sil',
+            check: {
+                accepted: 'Apple, {id} için anahtarı kabul ediyor.',
+                refused:
+                    'Apple, {id} için anahtarı reddediyor. Kimlikleri ve anahtarın bu uygulama için “Sign in with Apple” yetkisi olduğunu kontrol edin.',
+                unknown:
+                    'Apple {id} için yanıt vermedi. Daha sonra yeniden deneyin.',
+            },
+        },
         accountTitle: 'Güvenliğim',
         accountDescription:
             'Yönetim paneli için passkey’ler. İki adımlı doğrulama kurtarma yolu olarak açık kalır.',

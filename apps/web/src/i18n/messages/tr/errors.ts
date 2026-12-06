@@ -243,6 +243,9 @@ const errors: Messages['errors'] = {
     OAUTH_NONCE_INVALID: 'Bu giriş denemesinin süresi doldu. Baştan başlayın.',
     OAUTH_NO_ACCOUNT:
         'Bu adresle bir Messora hesabı yok. Şifrenizle giriş yapın ya da davet isteyin.',
+    APPLE_NOTIFICATION_INVALID: 'Apple’ın bildirimi doğrulanamadı.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple e-posta adresinizi gizlediği için Messora, adresin ait olduğu hesabı ya da daveti bulamıyor. Davet edildiğiniz adresle giriş yapın, sonra Hesap → Güvenlik bölümünden Apple’ı bağlayın.',
     OAUTH_PROVIDER_DISABLED: 'Bu giriş yöntemi kullanılamıyor.',
     OAUTH_STATE_INVALID:
         'Bu giriş denemesinin süresi doldu ya da zaten kullanıldı. Baştan başlayın.',
