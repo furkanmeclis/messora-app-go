@@ -23,6 +23,11 @@ const google: Messages['google'] = {
         lastDays: '{count} gün',
         before: 'Önceki {count} günde {value}',
         noBefore: 'Önceki {count} günde yok',
+        synced: 'Kayıtlı veriler, son eşitleme {time}',
+        notSynced: 'Kayıtlı veriler, henüz eşitlenmedi',
+        syncNow: 'Google ile şimdi eşitle',
+        syncRequested: 'Eşitleme bir dakika içinde başlar.',
+        allTime: 'Tümü',
     },
     notConnected: {
         title: 'Google henüz bağlı değil',
@@ -72,6 +77,16 @@ const google: Messages['google'] = {
         event: 'Etkinlik',
         count: 'Sayı',
         keyEvent: 'Önemli etkinlik',
+        channels: 'Kanallar',
+        channel: 'Kanal',
+        landingPages: 'Giriş sayfaları',
+        landingPage: 'Giriş sayfası',
+        countries: 'Ülkeler',
+        country: 'Ülke',
+        devices: 'Cihazlar',
+        device: 'Cihaz',
+        visitorsSummed:
+            'Her günün ziyaretçileri toplanır: iki gün gelen biri iki kez sayılır.',
         empty: {
             title: 'Bağlantı çalışıyor, ama bu dönem için veri yok',
             description:
@@ -119,6 +134,38 @@ const google: Messages['google'] = {
             title: 'Bu dönemde Google Arama’da görünmedi',
             description:
                 'Google verileri bir iki gün sonra bildirir. Daha uzun bir dönem seçin veya Dizin durumu’ndan sayfaların dizinde olup olmadığına bakın.',
+        },
+        countries: 'Ülkeler',
+        country: 'Ülke',
+        devices: 'Cihazlar',
+        device: 'Cihaz',
+        deviceNames: {
+            desktop: 'Masaüstü',
+            mobile: 'Mobil',
+            tablet: 'Tablet',
+        },
+        openDetail: 'Geçmişini göster',
+        openPage: 'Sayfayı aç',
+        detail: {
+            query: 'Arama sorgusu',
+            page: 'Aramadaki sayfa',
+            back: 'Arama sonuçları',
+            queryDescription:
+                '“{query}” sorgusunun Google Arama’daki seyri, kayıtlı günlerden.',
+            pageDescription:
+                '{page} sayfasının Google Arama’daki seyri, kayıtlı günlerden.',
+            rankingPages: 'Bu sorguda gösterilen sayfalar',
+            queries: 'Sayfanın gösterildiği sorgular',
+            notStored: {
+                title: 'Henüz kayıtlı veri yok',
+                description:
+                    'Arama verileri her gece 00:00 UTC’de kaydedilir; ilk eşitleme bağlantıdan sonraki bir dakika içinde başlar. Birkaç dakika sonra yeniden bakın.',
+            },
+            empty: {
+                title: 'Bu dönemde gösterim yok',
+                description:
+                    'Daha uzun bir dönem seçin ya da kayıtlı bütün günler için “Tümü”nü seçin.',
+            },
         },
         sitemaps: {
             title: 'Site haritaları',
