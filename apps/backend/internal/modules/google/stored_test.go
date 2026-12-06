@@ -72,7 +72,7 @@ func TestSearchGrains(t *testing.T) {
 			t.Fatalf("grain %s twice", g.key)
 		}
 		seen[g.key] = true
-		if want := strings.Join(g.dims, "_"); g.key != want && !(g.key == "date" && want == "") {
+		if want := strings.Join(g.dims, "_"); g.key != want && (g.key != "date" || want != "") {
 			t.Errorf("grain %s has dimensions %v", g.key, g.dims)
 		}
 	}
