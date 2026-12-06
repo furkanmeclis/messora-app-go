@@ -47,7 +47,7 @@ func TestTenantMiddleware(t *testing.T) {
 	if err := h.ProcessTask(context.Background(), bad); ran || !errors.Is(err, ErrNoTaskTenant) {
 		t.Fatalf("malformed header: ran=%v err=%v", ran, err)
 	}
-	for _, typ := range []string{TypeOutboxCleanup, TypeTenantFanOut, TypeStatusMonitor, TypeSearchMaintenance, TypeDomainVerify, TypePrivacyTick, TypePrivacyRun, TypeReferralsTick, TypePartnersExpire, TypeGoogleIndexTick, TypeTenantActivity} {
+	for _, typ := range []string{TypeOutboxCleanup, TypeTenantFanOut, TypeStatusMonitor, TypeSearchMaintenance, TypeDomainVerify, TypePrivacyTick, TypePrivacyRun, TypeReferralsTick, TypePartnersExpire, TypeGoogleIndexTick, TypeGoogleDataTick, TypeTenantActivity} {
 		reset()
 		if err := h.ProcessTask(context.Background(), taskOf(uuid.Nil, typ)); err != nil || !ran || !gotSystem || gotTenant != uuid.Nil {
 			t.Fatalf("platform task %s: %v ran=%v system=%v", typ, err, ran, gotSystem)

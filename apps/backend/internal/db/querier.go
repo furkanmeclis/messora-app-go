@@ -121,6 +121,10 @@ type Querier interface {
 	// The run that is due: asked for by the admin or by the clock, and not
 	// running already (a run started before @stale was lost).
 	ClaimGoogleIndexRun(ctx context.Context, arg ClaimGoogleIndexRunParams) (GoogleIndexState, error)
+	// The run that is due: asked for by the admin, by the clock or by a backfill
+	// that goes on, and not running already (a run started before @stale was
+	// lost).
+	ClaimGoogleSync(ctx context.Context, arg ClaimGoogleSyncParams) (GoogleSyncState, error)
 	// ── Idempotency ─────────────────────────────────────────────────────────────
 	// Returns inserted=true for a new key; otherwise the stored row.
 	ClaimIdempotencyKey(ctx context.Context, arg ClaimIdempotencyKeyParams) (ClaimIdempotencyKeyRow, error)
@@ -345,6 +349,9 @@ type Querier interface {
 	DeleteSegment(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteSetting(ctx context.Context, key string) error
 	DeleteStaleAIModels(ctx context.Context, arg DeleteStaleAIModelsParams) (int64, error)
+	DeleteStaleGoogleAnalyticsRows(ctx context.Context, arg DeleteStaleGoogleAnalyticsRowsParams) (int64, error)
+	// The rows of re-fetched days that Google no longer reports.
+	DeleteStaleGoogleSearchRows(ctx context.Context, arg DeleteStaleGoogleSearchRowsParams) (int64, error)
 	DeleteStaleMobileDevices(ctx context.Context) (int64, error)
 	DeleteStalePlatformAIModels(ctx context.Context, arg DeleteStalePlatformAIModelsParams) (int64, error)
 	DeleteSupportAttachment(ctx context.Context, id uuid.UUID) error
@@ -378,6 +385,9 @@ type Querier interface {
 	// The Google section of the platform admin panel (migration 00092,
 	// docs/GOOGLE.md): the stored index status of the website's pages.
 	EnsureGoogleIndexState(ctx context.Context, site string) error
+	// The stored Search Console and Analytics figures of the platform admin
+	// panel's Google section (migration 00097, docs/GOOGLE.md "Stored figures").
+	EnsureGoogleSyncState(ctx context.Context, arg EnsureGoogleSyncStateParams) error
 	// ── Message balance ─────────────────────────────────────────────────────────
 	EnsureMessageWallet(ctx context.Context) error
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
@@ -416,6 +426,8 @@ type Querier interface {
 	// A request made while the run was going on stays for the next one, and so
 	// does the run's own when pages are left (@more).
 	FinishGoogleIndexRun(ctx context.Context, arg FinishGoogleIndexRunParams) error
+	// A request made while the run was going on stays for the next one.
+	FinishGoogleSync(ctx context.Context, arg FinishGoogleSyncParams) error
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
 	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
@@ -468,6 +480,7 @@ type Querier interface {
 	GetFeedbackItem(ctx context.Context, id uuid.UUID) (FeedbackItem, error)
 	GetGoogleIndexState(ctx context.Context, site string) (GoogleIndexState, error)
 	GetGooglePage(ctx context.Context, arg GetGooglePageParams) (GoogleUrlInspection, error)
+	GetGoogleSyncState(ctx context.Context, arg GetGoogleSyncStateParams) (GoogleSyncState, error)
 	GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error)
 	GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
 	GetLinkPreview(ctx context.Context, id uuid.UUID) (LinkPreview, error)
@@ -1449,6 +1462,7 @@ type Querier interface {
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
 	RequestGoogleIndexRun(ctx context.Context, arg RequestGoogleIndexRunParams) error
+	RequestGoogleSync(ctx context.Context, arg RequestGoogleSyncParams) error
 	RequestImportCancel(ctx context.Context, id uuid.UUID) (ContactImport, error)
 	RequirePasswordReset(ctx context.Context, id uuid.UUID) error
 	// Manual redelivery: a fresh attempt budget, due now.
@@ -1475,6 +1489,9 @@ type Querier interface {
 	RotateMobileAccessToken(ctx context.Context, arg RotateMobileAccessTokenParams) (UserSession, error)
 	SaveGoogleInspection(ctx context.Context, arg SaveGoogleInspectionParams) (GoogleUrlInspection, error)
 	SaveGoogleInspectionError(ctx context.Context, arg SaveGoogleInspectionErrorParams) error
+	// What a part of a run stored; written after each part, so the next run
+	// goes on from there.
+	SaveGoogleSyncProgress(ctx context.Context, arg SaveGoogleSyncProgressParams) error
 	// Meta withheld an accepted campaign message (131049 in the status
 	// webhook): its recipient gets a new message no earlier than after_seconds,
 	// once, while the campaign is still running or paused and the recipient has
@@ -1625,6 +1642,17 @@ type Querier interface {
 	StorageBytesUsed(ctx context.Context) (int64, error)
 	// Claimed more than the given age ago and never settled: the worker died.
 	StuckSendingMessages(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
+	// A report's figures in a range, summed by day (@by_day) or by its
+	// dimension's value, the most sessions, views or events first.
+	SumGoogleAnalytics(ctx context.Context, arg SumGoogleAnalyticsParams) ([]SumGoogleAnalyticsRow, error)
+	// A grain's figures in a range, summed by day or by its dimension (@by: day,
+	// query, page, country, device; anything else: one row of totals).
+	SumGoogleSearch(ctx context.Context, arg SumGoogleSearchParams) ([]SumGoogleSearchRow, error)
+	// One page's figures (grains page, query_page, page_country, page_device).
+	SumGoogleSearchForPage(ctx context.Context, arg SumGoogleSearchForPageParams) ([]SumGoogleSearchForPageRow, error)
+	// One query's figures (grains query, query_page, query_country,
+	// query_device), summed like SumGoogleSearch.
+	SumGoogleSearchForQuery(ctx context.Context, arg SumGoogleSearchForQueryParams) ([]SumGoogleSearchForQueryRow, error)
 	// A newer draft (or a person's own reply) replaces the pending ones.
 	SupersedeAIDrafts(ctx context.Context, conversationID uuid.UUID) error
 	SuspendTenant(ctx context.Context, arg SuspendTenantParams) (Tenant, error)
@@ -1633,6 +1661,9 @@ type Querier interface {
 	// Counts one inspection of @day while the day's use is below @max (no row
 	// otherwise).
 	TakeGoogleInspection(ctx context.Context, arg TakeGoogleInspectionParams) (int64, error)
+	// Counts @calls calls of @day while the day's use stays within @max_used
+	// (no row otherwise).
+	TakeGoogleSyncCalls(ctx context.Context, arg TakeGoogleSyncCallsParams) (int64, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
@@ -1721,7 +1752,10 @@ type Querier interface {
 	// ── Contacts ────────────────────────────────────────────────────────────────
 	UpsertContactByPhone(ctx context.Context, arg UpsertContactByPhoneParams) (Contact, error)
 	UpsertContactFieldSource(ctx context.Context, arg UpsertContactFieldSourceParams) error
+	UpsertGoogleAnalyticsRows(ctx context.Context, arg UpsertGoogleAnalyticsRowsParams) error
 	UpsertGooglePages(ctx context.Context, arg UpsertGooglePagesParams) error
+	// Set-returning functions side by side in the select list run in step.
+	UpsertGoogleSearchRows(ctx context.Context, arg UpsertGoogleSearchRowsParams) error
 	// Lead capture, field provenance, campaign attribution of AI
 	// usage, usage metrics, the AI budget and campaign reply classification.
 	// ── Lead capture ────────────────────────────────────────────────────────────
