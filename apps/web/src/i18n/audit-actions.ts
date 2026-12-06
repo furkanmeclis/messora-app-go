@@ -571,6 +571,11 @@ const ACTIONS: [string, string, string][] = [
         'Site haritası Google’a gönderildi',
     ],
     [
+        'platform.google_sync_request',
+        'Google figures sync requested',
+        'Google verilerinin eşitlenmesi istendi',
+    ],
+    [
         'platform.google_tag_create',
         'Tag added in Tag Manager',
         'Tag Manager’a etiket eklendi',

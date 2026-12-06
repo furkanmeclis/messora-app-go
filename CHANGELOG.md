@@ -8,6 +8,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Google figures stored every night.** The worker keeps the website's
+  Search Console and Analytics figures per day in the database (migration
+  00097): at 00:00 UTC it fetches the last days again and fills the history
+  back to Search Console's 16 months and the Analytics property's creation.
+  The search and visitors reports read stored periods from there (with
+  "synced …" and a "sync now" button), add countries, devices, channels and
+  landing pages, and offer every stored day. Each search query and page has
+  its own history page with the period before. `docs/GOOGLE.md` "Stored
+  figures".
 - **Sign in with Apple** on the web and in the iOS app, next to GitHub and
   Google: an Apple card under Platform settings → Sign-in methods with a key
   test, linking under Account → Security, hidden (relay) addresses, Apple's

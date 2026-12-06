@@ -99,6 +99,17 @@ export async function refreshIndexAction(): Promise<ActionResult> {
     return res;
 }
 
+/** Asks the worker to sync the stored Search Console and Analytics figures. */
+export async function syncGoogleAction(): Promise<ActionResult> {
+    const t = await getT();
+    const res = await runAction(async () => {
+        await papi('/platform/google/sync', { method: 'POST' });
+        return undefined;
+    }, t('google.common.syncRequested'));
+    done();
+    return res;
+}
+
 export async function inspectUrlAction(url: string): Promise<ActionResult> {
     const t = await getT();
     const res = await runAction(async () => {

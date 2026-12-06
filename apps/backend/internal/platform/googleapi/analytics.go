@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"strconv"
+	"time"
 )
 
 // Google Analytics 4: the Data API (reports) and one read of the Admin API
@@ -58,7 +59,12 @@ type ReportRequest struct {
 	Metrics    []Field     `json:"metrics"`
 	OrderBys   []OrderBy   `json:"orderBys,omitempty"`
 	Limit      int64       `json:"limit,omitempty,string"`
+	// Offset pages through a long report.
+	Offset int64 `json:"offset,omitempty,string"`
 }
+
+// MaxReportRows is the most rows one report answers.
+const MaxReportRows = 250000
 
 // Report is a report's answer. An empty property answers no rows.
 type Report struct {
@@ -66,6 +72,8 @@ type Report struct {
 		DimensionValues []reportValue `json:"dimensionValues"`
 		MetricValues    []reportValue `json:"metricValues"`
 	} `json:"rows"`
+	// RowCount is the report's rows in all, also those past Limit.
+	RowCount int64 `json:"rowCount"`
 	Metadata struct {
 		TimeZone string `json:"timeZone"`
 		// SubjectToThresholding: rows about too few people are left out.
@@ -135,11 +143,22 @@ func (c *Client) KeyEvents(ctx context.Context, property string) ([]string, erro
 	return names, err
 }
 
+// Property is what the Admin API says about a property.
+type Property struct {
+	DisplayName string     `json:"displayName"`
+	TimeZone    string     `json:"timeZone"`
+	CreateTime  *time.Time `json:"createTime"`
+}
+
+// Property reads a property's name, time zone and creation time.
+func (c *Client) Property(ctx context.Context, property string) (Property, error) {
+	var out Property
+	err := c.call(ctx, scopesAnalytics, http.MethodGet, c.ep.AnalyticsAdmin+"/v1beta/properties/"+esc(property), nil, &out)
+	return out, err
+}
+
 // PropertyName is the property's display name.
 func (c *Client) PropertyName(ctx context.Context, property string) (string, error) {
-	var out struct {
-		DisplayName string `json:"displayName"`
-	}
-	err := c.call(ctx, scopesAnalytics, http.MethodGet, c.ep.AnalyticsAdmin+"/v1beta/properties/"+esc(property), nil, &out)
-	return out.DisplayName, err
+	p, err := c.Property(ctx, property)
+	return p.DisplayName, err
 }

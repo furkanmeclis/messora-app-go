@@ -72,6 +72,51 @@ Answers are kept in the API's memory: reports 10 minutes (Analytics; an empty on
 asks Google, at most every few seconds. Each call has a timeout, and what
 Google refuses is shown with what to do about it (codes `GOOGLE_*`).
 
+## Stored figures
+
+The worker keeps the website's Search Console and Analytics figures per day
+in the database (platform tables, no company reaches them), so the reports
+read past periods from there instead of asking Google:
+
+| Table | What |
+|---|---|
+| `google_search_daily` | Search Console (search type web) per day and grain: date, query, page, country, device, query+page, query+country, query+device, page+country, page+device. Clicks, impressions and `position_sum` (position × impressions, so positions add up weighted). |
+| `google_analytics_daily` | GA4 per day from nine fixed reports: totals, channel, source/medium, campaign, landing page, page, country, device, event. Users, new users, sessions, engaged sessions, views, events, key events, session seconds. |
+| `google_sync_state` | per service and property: what is stored (oldest/newest day), how far back to go, the last run, its error, the calls of the day. |
+
+**When.** `google:data_tick` runs every minute and does something when the
+night has come (00:00 UTC), when an admin asked, or while history is still
+being filled. It fetches the last days again, because Google changes them
+for a while (Search Console 5 days, its days are Pacific; Analytics 4 days,
+in the property's time zone, up to yesterday), then goes back in parts
+(Search Console 14 days, Analytics 31) to Search Console's 16 months or the
+Analytics property's creation (from the Admin API; GA4 started 2015-08-14).
+Each part replaces the days it covers; progress is written after every part,
+so a run that stops (a deploy, 40 seconds per tick) goes on at the next
+tick, and a run lost for 5 minutes is taken over. History uses at most 2000
+Search Console and 500 Analytics calls a day (UTC). A failed run is tried
+again after 30 minutes. Not connected: nothing happens. Kept without limit.
+
+**Reading.** A report whose period is stored reads the tables (the page says
+"Stored figures, synced …"); until then, and for periods the store does not
+cover yet, it asks Google as before (with "Read again"). Analytics' today
+(and a day not yet stored) still comes from Google, as does "right now".
+From the store, visitors are the visitors of each day added up (the page
+says so), and the lists add channels, landing pages, countries and devices.
+Search Console's countries are its three-letter codes.
+
+**A query or a page.** In the search report every query and page links to
+its history (`/google/search/query?q=…`, `/google/search/url?u=…`): clicks,
+impressions, click rate and position per day (position axis upside down),
+against the period before, with its pages (or queries), countries and
+devices, over any stored period ("All"). Only stored days; before the first
+sync the page says so.
+
+**Sync now.** The button next to "Stored figures" (`POST
+/api/v1/platform/google/sync`, audited as `platform.google_sync_request`)
+fetches the last days again within a minute; `GET
+/api/v1/platform/google/sync` shows the state of both services.
+
 ## Index status
 
 Google allows 2,000 URL inspections a day for a property, so opening the

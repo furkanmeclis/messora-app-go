@@ -23,6 +23,11 @@ const google: Messages['google'] = {
         lastDays: '{count} días',
         before: '{value} en los {count} días anteriores',
         noBefore: 'Nada en los {count} días anteriores',
+        synced: 'Cifras guardadas, sincronizadas {time}',
+        notSynced: 'Cifras guardadas, aún sin sincronizar',
+        syncNow: 'Sincronizar con Google ahora',
+        syncRequested: 'La sincronización empieza en un minuto.',
+        allTime: 'Todo',
     },
     notConnected: {
         title: 'Aún no está conectado con Google',
@@ -72,6 +77,16 @@ const google: Messages['google'] = {
         event: 'Evento',
         count: 'Recuento',
         keyEvent: 'Evento clave',
+        channels: 'Canales',
+        channel: 'Canal',
+        landingPages: 'Páginas de destino',
+        landingPage: 'Página de destino',
+        countries: 'Países',
+        country: 'País',
+        devices: 'Dispositivos',
+        device: 'Dispositivo',
+        visitorsSummed:
+            'Los visitantes de cada día sumados: quien vino dos días cuenta dos veces.',
         empty: {
             title: 'La conexión funciona, pero no hay datos de este periodo',
             description:
@@ -119,6 +134,38 @@ const google: Messages['google'] = {
             title: 'Sin presencia en la Búsqueda de Google en este periodo',
             description:
                 'Google informa con uno o dos días de retraso. Elija un periodo más largo o compruebe en Estado de indexación si las páginas están indexadas.',
+        },
+        countries: 'Países',
+        country: 'País',
+        devices: 'Dispositivos',
+        device: 'Dispositivo',
+        deviceNames: {
+            desktop: 'Ordenador',
+            mobile: 'Móvil',
+            tablet: 'Tableta',
+        },
+        openDetail: 'Ver su historial',
+        openPage: 'Abrir la página',
+        detail: {
+            query: 'Consulta de búsqueda',
+            page: 'Página en la búsqueda',
+            back: 'Resultados de búsqueda',
+            queryDescription:
+                'Cómo le fue a «{query}» en la búsqueda de Google, según los días guardados.',
+            pageDescription:
+                'Cómo le fue a {page} en la búsqueda de Google, según los días guardados.',
+            rankingPages: 'Páginas que aparecen para ella',
+            queries: 'Consultas para las que aparece',
+            notStored: {
+                title: 'Aún no hay nada guardado',
+                description:
+                    'Las cifras de búsqueda se guardan cada noche a las 00:00 UTC; la primera sincronización empieza un minuto después de conectar. Vuelva a mirar en unos minutos.',
+            },
+            empty: {
+                title: 'Sin impresiones en este periodo',
+                description:
+                    'Elija un periodo más largo, o «Todo» para todos los días guardados.',
+            },
         },
         sitemaps: {
             title: 'Sitemaps',

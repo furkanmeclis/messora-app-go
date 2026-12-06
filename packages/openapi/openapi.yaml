@@ -8257,8 +8257,10 @@ paths:
       summary: Website visitors from Google Analytics 4
       description: >-
         Totals with the previous period, days, sources, campaigns, pages and events of the
-        range (inclusive, in the property's time zone; default the last 28 days). Cached for
-        ten minutes.
+        range (inclusive, in the property's time zone; default the last 28 days). Read from
+        the stored days (source stored; today's figures come from Google, cached for ten
+        minutes) once the nightly sync has stored the range; until then from Google (source
+        live), cached for ten minutes.
       security: [{ platform: [] }]
       x-messora-host: platform
       parameters:
@@ -8297,7 +8299,9 @@ paths:
       summary: Google search results of the website (Search Console)
       description: >-
         Totals with the previous period, days, and the top queries and pages of the range
-        (inclusive; default the last 28 days). Cached for 30 minutes.
+        (inclusive; default the last 28 days). Read from the stored days (source stored, with
+        countries and devices) once the nightly sync has stored the range; until then from
+        Google (source live), cached for 30 minutes.
       security: [{ platform: [] }]
       x-messora-host: platform
       parameters:
@@ -8310,6 +8314,86 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/PlatformGoogleSearchResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/search/query:
+    get:
+      operationId: getPlatformGoogleSearchQuery
+      tags: [platform]
+      summary: One search query's history (stored Search Console days)
+      description: >-
+        Clicks, impressions, click rate and position of one query per day, with the previous
+        period, the pages that rank for it, countries and devices. Reads the stored days only
+        (never Google); the range may reach back to the first stored day (history_from).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: query, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 800 } }
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The query's figures
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSearchDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/search/page:
+    get:
+      operationId: getPlatformGoogleSearchPage
+      tags: [platform]
+      summary: One page's history in search (stored Search Console days)
+      description: >-
+        Clicks, impressions, click rate and position of one page of the website per day, with
+        the previous period, the queries it ranks for, countries and devices. Reads the
+        stored days only (never Google).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: url, in: query, required: true, schema: { type: string, minLength: 8, maxLength: 2000 } }
+        - { name: from, in: query, required: false, schema: { type: string, format: date } }
+        - { name: to, in: query, required: false, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: The page's figures
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSearchDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/google/sync:
+    get:
+      operationId: getPlatformGoogleSync
+      tags: [platform]
+      summary: State of the stored Search Console and Analytics figures
+      description: >-
+        Per connected source: the last nightly sync (00:00 UTC), the stored days, the
+        backfill's progress and the last error.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Sync state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSyncResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: syncPlatformGoogle
+      tags: [platform]
+      summary: Ask the worker to sync the stored figures now
+      description: >-
+        Fetches the last days of every connected source again (Search Console 5, Analytics 4)
+        and goes on with the backfill. Starts within a minute; audited.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "202":
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformGoogleSyncResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/google/sitemaps:
@@ -23455,9 +23539,13 @@ components:
         count: { type: integer, format: int64 }
         visitors: { type: integer, format: int64 }
         key_event: { type: boolean, description: Marked as a key event in Analytics. }
+    PlatformGoogleDataSource:
+      type: string
+      enum: [stored, live]
+      description: "stored: read from the days the nightly sync stored; live: asked from Google (nothing stored for the range yet)."
     PlatformGoogleAnalytics:
       type: object
-      required: [from, to, time_zone, empty, thresholded, totals, previous, days, sources, campaigns, pages, events, fetched_at]
+      required: [from, to, time_zone, empty, thresholded, totals, previous, days, sources, campaigns, pages, events, fetched_at, source]
       properties:
         from: { type: string, format: date }
         to: { type: string, format: date }
@@ -23472,6 +23560,14 @@ components:
         pages: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsPage" } }
         events: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsEvent" }, description: "Events of the range and every key event, also those not seen yet." }
         fetched_at: { type: string, format: date-time }
+        source: { $ref: "#/components/schemas/PlatformGoogleDataSource" }
+        synced_at: { type: string, format: date-time, description: "When the stored days were last synced (source stored)." }
+        history_from: { type: string, format: date, description: The first stored day. }
+        channels: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsChannel" }, description: "Default channel group (source stored only)." }
+        landing_pages: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsChannel" }, description: "Where sessions began (source stored only)." }
+        countries: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsChannel" }, description: "Source stored only." }
+        devices: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleAnalyticsChannel" }, description: "Device category (source stored only)." }
+        visitors_summed: { type: boolean, description: "Visitors are the days' visitors added up (source stored): a person who came on two days counts twice." }
     PlatformGoogleRealtimeItem:
       type: object
       required: [name, value]
@@ -23499,7 +23595,7 @@ components:
         position: { type: number, format: double, description: "The average position, 1 is the top; 0 without impressions." }
     PlatformGoogleSearch:
       type: object
-      required: [from, to, site, empty, totals, previous, days, queries, pages, fetched_at]
+      required: [from, to, site, empty, totals, previous, days, queries, pages, fetched_at, source]
       properties:
         from: { type: string, format: date }
         to: { type: string, format: date }
@@ -23512,6 +23608,56 @@ components:
         pages: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" } }
         incomplete_from: { type: string, format: date, description: Figures from this day on may still change. }
         fetched_at: { type: string, format: date-time }
+        source: { $ref: "#/components/schemas/PlatformGoogleDataSource" }
+        synced_at: { type: string, format: date-time, description: "When the stored days were last synced (source stored)." }
+        history_from: { type: string, format: date, description: The first stored day. }
+        countries: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }, description: "Search Console's ISO 3166-1 alpha-3 codes, lower case (source stored only)." }
+        devices: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }, description: "DESKTOP, MOBILE, TABLET (source stored only)." }
+    PlatformGoogleSearchDetail:
+      type: object
+      required: [kind, key, site, from, to, empty, totals, previous, days, pages, queries, countries, devices]
+      properties:
+        kind: { type: string, enum: [query, page] }
+        key: { type: string, description: The query or the page's address. }
+        site: { type: string }
+        from: { type: string, format: date }
+        to: { type: string, format: date }
+        empty: { type: boolean, description: No impression in the range. }
+        totals: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }
+        previous: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }
+        days: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" } }
+        pages: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }, description: "The pages that rank for the query (kind query; empty for a page)." }
+        queries: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" }, description: "The queries the page ranks for (kind page; empty for a query)." }
+        countries: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" } }
+        devices: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSearchRow" } }
+        incomplete_from: { type: string, format: date, description: Figures from this day on may still change. }
+        synced_at: { type: string, format: date-time, description: When the stored days were last synced; missing before the first sync. }
+        history_from: { type: string, format: date, description: The first stored day. }
+    PlatformGoogleSyncSource:
+      type: object
+      required: [service, property, state, backfill_done, rows_stored, calls_used]
+      properties:
+        service: { $ref: "#/components/schemas/PlatformGoogleService" }
+        property: { type: string, description: The GA4 property or the Search Console property. }
+        state:
+          type: string
+          enum: [queued, running, backfilling, idle]
+          description: "queued: a run starts within a minute; backfilling: older days are fetched part by part."
+        last_success_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+        next_run_at: { type: string, format: date-time, description: The next nightly run. }
+        oldest_day: { type: string, format: date }
+        newest_day: { type: string, format: date }
+        backfill_to: { type: string, format: date, description: How far back the backfill goes. }
+        backfill_done: { type: boolean }
+        error: { type: string, description: Why the last run stopped. }
+        rows_stored: { type: integer, format: int64, description: Rows written since the first run (re-fetched days count again). }
+        calls_used: { type: integer, format: int64, description: Calls to Google today (Pacific time). }
+    PlatformGoogleSync:
+      type: object
+      required: [sources]
+      properties:
+        sources: { type: array, items: { $ref: "#/components/schemas/PlatformGoogleSyncSource" }, description: The connected sources only. }
     PlatformGoogleSitemap:
       type: object
       required: [url, pending, index, errors, warnings, submitted_urls]
@@ -23714,6 +23860,14 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/PlatformGoogleSearch" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleSearchDetailResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleSearchDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformGoogleSyncResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformGoogleSync" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformGoogleSitemapsResponse:
       type: object
       required: [data, meta]
