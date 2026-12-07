@@ -40,14 +40,15 @@ import (
 const (
 	SessionTokenPrefix  = "mss_"
 	PlatformTokenPrefix = "msp_"
-	APIKeyPrefix        = "msk_live_"
-	inviteTokenPrefix   = "msi_"
-	resetTokenPrefix    = "msr_"
-	mfaTokenPrefix      = "msm_"
-	verifyTokenPrefix   = "msv_"
-	handoffTokenPrefix  = "msh_"
-	emailTokenPrefix    = "mse_"
-	bootstrapPrefix     = "msb_"
+	// LiveKeyPrefix starts every API key (msk_live_…); the prefix is public.
+	LiveKeyPrefix      = "msk_live_"
+	inviteTokenPrefix  = "msi_"
+	resetTokenPrefix   = "msr_"
+	mfaTokenPrefix     = "msm_"
+	verifyTokenPrefix  = "msv_"
+	handoffTokenPrefix = "msh_"
+	emailTokenPrefix   = "mse_"
+	bootstrapPrefix    = "msb_"
 )
 
 // Policy constants.

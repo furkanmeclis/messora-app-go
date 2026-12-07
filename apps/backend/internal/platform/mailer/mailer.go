@@ -140,9 +140,6 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	if err != nil {
 		return fmt.Errorf("mailer: invalid recipient: %w", err)
 	}
-	if strings.ContainsAny(m.Subject, "\r\n") {
-		return errors.New("mailer: subject contains a line break")
-	}
 	if err := validateOptional(m); err != nil {
 		return err
 	}
@@ -189,21 +186,44 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	if err := c.Rcpt(to.Address); err != nil {
 		return fmt.Errorf("mailer: RCPT TO: %w", err)
 	}
-	w, err := c.Data()
-	if err != nil {
-		return fmt.Errorf("mailer: DATA: %w", err)
-	}
+	// The message is complete (and every header value checked) before DATA.
 	raw, err := s.render(to, m, time.Now())
 	if err != nil {
 		return err
 	}
-	if _, err := w.Write(raw); err != nil {
-		return fmt.Errorf("mailer: write: %w", err)
-	}
-	if err := w.Close(); err != nil {
-		return fmt.Errorf("mailer: close data: %w", err)
+	if err := sendData(c.Text, raw); err != nil {
+		return err
 	}
 	return c.Quit()
+}
+
+// sendData runs the DATA exchange of (*smtp.Client).Data on the client's
+// connection: 354, the message dot-encoded, then 250 after the closing dot.
+// raw comes from render, whose header lines carry only validated values
+// (validateOptional) and encoded words; the bodies are quoted-printable or
+// base64, so no input can start a header or end the message early.
+func sendData(t *textproto.Conn, raw []byte) error {
+	id, err := t.Cmd("DATA")
+	if err != nil {
+		return fmt.Errorf("mailer: DATA: %w", err)
+	}
+	t.StartResponse(id)
+	_, _, err = t.ReadResponse(354)
+	t.EndResponse(id)
+	if err != nil {
+		return fmt.Errorf("mailer: DATA: %w", err)
+	}
+	dw := t.DotWriter()
+	if _, err := bytes.NewReader(raw).WriteTo(dw); err != nil {
+		return fmt.Errorf("mailer: write: %w", err)
+	}
+	if err := dw.Close(); err != nil {
+		return fmt.Errorf("mailer: close data: %w", err)
+	}
+	if _, _, err := t.ReadResponse(250); err != nil {
+		return fmt.Errorf("mailer: close data: %w", err)
+	}
+	return nil
 }
 
 // sameDomain reports whether addr is on the sender's domain.
@@ -230,8 +250,12 @@ func bracket(id string) string {
 	return "<" + strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(id), "<"), ">") + ">"
 }
 
-// validateOptional checks the optional headers for injection and syntax.
+// validateOptional checks the subject and the optional headers for
+// injection and syntax.
 func validateOptional(m Message) error {
+	if strings.ContainsAny(m.Subject, "\r\n") {
+		return errors.New("mailer: subject contains a line break")
+	}
 	if m.FromAddress != "" {
 		if strings.ContainsAny(m.FromAddress, "\r\n") {
 			return errors.New("mailer: from address contains a line break")
@@ -438,7 +462,7 @@ func (s *SMTP) renderMixed(b *bytes.Buffer, m Message) ([]byte, error) {
 		if err != nil {
 			return nil, fmt.Errorf("mailer: part: %w", err)
 		}
-		if _, err := pw.Write(alt.Bytes()); err != nil {
+		if _, err := alt.WriteTo(pw); err != nil {
 			return nil, fmt.Errorf("mailer: part: %w", err)
 		}
 	}

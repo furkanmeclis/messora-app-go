@@ -15,6 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -75,7 +76,7 @@ func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, to
 		// themselves. The phone-number check that follows still proves the
 		// token works.
 		rep.warning = "Meta did not report this token's expiry, so Messora cannot warn before it stops working. Use a System User token, or add the App ID and App secret."
-		s.log.Warn("debug_token failed", "waba_id", wabaID, "error", err)
+		s.log.Warn("debug_token failed", "waba_id", logger.Safe(wabaID), "error", logger.SafeErr(err))
 		return rep, nil
 	}
 	rep.checked, rep.info = true, info
@@ -106,7 +107,7 @@ func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, to
 				rep.token, rep.info = long, again
 			}
 		} else if err != nil {
-			s.log.Warn("token exchange failed", "waba_id", wabaID, "error", err)
+			s.log.Warn("token exchange failed", "waba_id", logger.Safe(wabaID), "error", logger.SafeErr(err))
 		}
 	}
 	if exp := rep.info.ExpiresAt; exp != nil {

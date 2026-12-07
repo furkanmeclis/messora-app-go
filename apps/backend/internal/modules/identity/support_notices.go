@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -131,7 +132,7 @@ func (s *Service) sendPlatform(ctx context.Context, to, locale string, kind temp
 	}
 	msg, err := s.tpl.Message(to, kind, locale, data)
 	if err != nil {
-		s.o.Logger.ErrorContext(ctx, "render e-mail", "kind", kind, "err", err)
+		s.o.Logger.ErrorContext(ctx, "render e-mail", "kind", kind, "err", logger.SafeErr(err))
 		return false
 	}
 	msg.ReplyTo = s.replyTo(pctx)

@@ -88,6 +88,36 @@ func matches(key string, list []string) bool {
 	return false
 }
 
+// Safe escapes carriage returns and line feeds in s. Use it for every log
+// value that can carry text from outside (request and webhook payloads, IDs
+// read from them, error messages that may quote them): the JSON handler
+// escapes them anyway, but the text handler and anything that reads the log
+// line by line must never see a forged entry.
+func Safe(s string) string {
+	s = strings.ReplaceAll(s, "\r", `\r`)
+	return strings.ReplaceAll(s, "\n", `\n`)
+}
+
+// SafeErr is Safe for an error's message; a nil error gives "".
+func SafeErr(err error) string {
+	if err == nil {
+		return ""
+	}
+	return Safe(err.Error())
+}
+
+// SafeAll is Safe for each element of list (nil stays nil).
+func SafeAll(list []string) []string {
+	if list == nil {
+		return nil
+	}
+	out := make([]string, len(list))
+	for i, s := range list {
+		out[i] = Safe(s)
+	}
+	return out
+}
+
 // MaskPhone keeps the last four digits: "+905551112233" -> "***2233".
 func MaskPhone(p string) string {
 	digits := make([]rune, 0, len(p))
