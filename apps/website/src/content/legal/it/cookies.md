@@ -1,8 +1,8 @@
 ---
 title: "Cookie policy"
 description: "Informazioni sui cookie necessari, analitici e di marketing usati sul sito web di Messora, sulla loro durata e su come modificare le preferenze cookie."
-updated: 2026-12-04
-version: "1.2"
+updated: 2026-12-07
+version: "1.3"
 ---
 
 La presente Cookie policy è stata redatta per informarla sui cookie e sulle tecnologie simili utilizzati sul sito web {{web}}, gestito da {{unvan}} (“**{{marka}}**”), tenendo conto della Legge n. 6698 sulla protezione dei dati personali (KVKK) e delle Linee guida sull’utilizzo dei cookie (Çerez Uygulamaları Hakkında Rehber) pubblicate nel 2022 dall’Autorità per la protezione dei dati personali (Kişisel Verileri Koruma Kurumu). Informazioni dettagliate sui dati personali trattati tramite i cookie sono contenute nell’[Informativa sulla privacy (KVKK)](/it/legal/kvkk-notice).
@@ -55,7 +55,7 @@ Nel pannello (app.messora.tech e indirizzi dei Clienti) sono utilizzati solo coo
 
 ### 4.1. Una terza parte senza cookie: i file multimediali
 
-Il video di presentazione nella home page e la relativa immagine di copertina sono caricati dai server di bunny.net, una rete di distribuzione dei contenuti (BunnyWay d.o.o., Slovenia). Il suo indirizzo IP e le informazioni sul browser raggiungono questo fornitore affinché il file possa essere consegnato. Queste richieste non installano cookie e non sono utilizzate per pubblicità o tracciamento.
+Il video di presentazione nella home page e la relativa immagine di copertina sono caricati dai server di Amazon CloudFront, la rete di distribuzione dei contenuti di Amazon Web Services. Il suo indirizzo IP e le informazioni sul browser raggiungono questo fornitore affinché il file possa essere consegnato. Queste richieste non installano cookie e non sono utilizzate per pubblicità o tracciamento.
 
 ## 5. Come modificare le preferenze
 

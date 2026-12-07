@@ -1,8 +1,8 @@
 ---
 title: "Privacy policy"
 description: "Come sono protetti i dati personali sul sito e nel servizio WhatsApp Business API di Messora: ruoli, dati raccolti, misure di sicurezza e diritti."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-07
+version: "1.4"
 ---
 
 La presente Privacy policy spiega in termini generali come i dati personali sono trattati e protetti quando utilizza il sito web {{web}}, gestito da {{unvan}} (“**{{marka}}**”, “**noi**”), e il servizio software {{marka}} basato sulla WhatsApp Business Cloud API ufficiale (il “**Servizio**”).
@@ -32,7 +32,7 @@ I messaggi WhatsApp sono consegnati da Meta Platforms Ireland Ltd. (WhatsApp) in
 
 ## 3. Dati che raccogliamo
 
-- **Dati di visita:** indirizzo IP, informazioni su browser e dispositivo, ora della visita, log delle richieste. I dati di utilizzo raccolti tramite cookie analitici e di marketing (Google Analytics, Google Ads, Google Tag Manager) sono trattati solo se dà il consenso. Il video di presentazione nella home page è caricato da una rete di distribuzione dei contenuti (bunny.net); in tale occasione il suo indirizzo IP raggiunge questo fornitore.
+- **Dati di visita:** indirizzo IP, informazioni su browser e dispositivo, ora della visita, log delle richieste. I dati di utilizzo raccolti tramite cookie analitici e di marketing (Google Analytics, Google Ads, Google Tag Manager) sono trattati solo se dà il consenso. Il video di presentazione nella home page è caricato da una rete di distribuzione dei contenuti (Amazon CloudFront); in tale occasione il suo indirizzo IP raggiunge questo fornitore.
 - **Dati dei moduli e di contatto:** nome, cognome, e-mail, telefono, azienda, qualifica, contenuto del messaggio.
 - **Dati dell’account:** nome, cognome, e-mail, ruolo, hash della password, dati di autenticazione a due fattori, registrazioni delle sessioni e degli accessi.
 - **Dati commerciali:** piano, ordine, dati di fatturazione (denominazione, ufficio delle imposte e codice fiscale, indirizzo; per le imprese individuali, numero di identità nazionale turco), registrazioni dei pagamenti.

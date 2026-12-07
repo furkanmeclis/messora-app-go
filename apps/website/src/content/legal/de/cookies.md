@@ -1,8 +1,8 @@
 ---
 title: "Cookie-Richtlinie"
 description: "Informationen zu den notwendigen, Analyse- und Marketing-Cookies der Messora-Website, zu ihrer Speicherdauer und zur Änderung Ihrer Cookie-Einstellungen."
-updated: 2026-12-04
-version: "1.2"
+updated: 2026-12-07
+version: "1.3"
 ---
 
 Diese Cookie-Richtlinie informiert Sie über die Cookies und ähnlichen Technologien, die auf der von {{unvan}} („**{{marka}}**“) betriebenen Website {{web}} verwendet werden. Sie wurde unter Berücksichtigung des türkischen Gesetzes Nr. 6698 zum Schutz personenbezogener Daten (KVKK) und des im Jahr 2022 von der türkischen Datenschutzbehörde (Kişisel Verileri Koruma Kurumu) veröffentlichten Leitfadens zu Cookie-Anwendungen (Çerez Uygulamaları Hakkında Rehber) erstellt. Ausführliche Informationen zu den über Cookies verarbeiteten personenbezogenen Daten enthalten die [Datenschutzhinweise (KVKK)](/de/legal/kvkk-notice).
@@ -55,7 +55,7 @@ Im Panel (app.messora.tech und den Kunden gehörende Adressen) werden nur notwen
 
 ### 4.1. Ein Drittanbieter ohne Cookies: Mediendateien
 
-Der Produktfilm auf der Startseite und sein Titelbild werden von den Servern von bunny.net geladen, einem Content Delivery Network (BunnyWay d.o.o., Slowenien). Ihre IP-Adresse und Ihre Browserinformationen erreichen diesen Anbieter, damit die Datei ausgeliefert werden kann. Diese Anfragen setzen keine Cookies und werden nicht für Werbung oder Tracking verwendet.
+Der Produktfilm auf der Startseite und sein Titelbild werden von den Servern von Amazon CloudFront geladen, dem Content Delivery Network von Amazon Web Services. Ihre IP-Adresse und Ihre Browserinformationen erreichen diesen Anbieter, damit die Datei ausgeliefert werden kann. Diese Anfragen setzen keine Cookies und werden nicht für Werbung oder Tracking verwendet.
 
 ## 5. So ändern Sie Ihre Einstellungen
 

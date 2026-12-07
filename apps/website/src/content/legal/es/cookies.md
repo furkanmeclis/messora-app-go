@@ -1,8 +1,8 @@
 ---
 title: "Política de cookies"
 description: "Información sobre las cookies necesarias, analíticas y de marketing del sitio web de Messora, cuánto duran y cómo puede cambiar sus preferencias de cookies."
-updated: 2026-12-04
-version: "1.2"
+updated: 2026-12-07
+version: "1.3"
 ---
 
 Esta Política de cookies se ha elaborado para informarle sobre las cookies y tecnologías similares utilizadas en el sitio web {{web}}, gestionado por {{unvan}} («**{{marka}}**»), teniendo en cuenta la Ley n.º 6698 de Protección de Datos Personales (KVKK) y la Guía sobre el uso de cookies (Çerez Uygulamaları Hakkında Rehber) publicada por la Autoridad de Protección de Datos Personales (Kişisel Verileri Koruma Kurumu) en 2022. La información detallada sobre los datos personales tratados mediante cookies figura en el [Aviso de privacidad (KVKK)](/es/legal/kvkk-notice).
@@ -55,7 +55,7 @@ En el panel (app.messora.tech y las direcciones pertenecientes a los Clientes) s
 
 ### 4.1. Un tercero sin cookies: archivos multimedia
 
-El vídeo del producto de la página de inicio y su imagen de portada se cargan desde los servidores de bunny.net, una red de distribución de contenidos (BunnyWay d.o.o., Eslovenia). Su dirección IP y la información de su navegador llegan a este proveedor para que el archivo pueda entregarse. Estas solicitudes no colocan cookies y no se utilizan con fines publicitarios ni de seguimiento.
+El vídeo del producto de la página de inicio y su imagen de portada se cargan desde los servidores de Amazon CloudFront, la red de distribución de contenidos de Amazon Web Services. Su dirección IP y la información de su navegador llegan a este proveedor para que el archivo pueda entregarse. Estas solicitudes no colocan cookies y no se utilizan con fines publicitarios ni de seguimiento.
 
 ## 5. Cómo cambiar sus preferencias
 

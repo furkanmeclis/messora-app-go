@@ -1,8 +1,8 @@
 ---
 title: "Politique de confidentialité"
 description: "Protection des données à caractère personnel sur le site et dans le service Messora : nos rôles, les données collectées, les mesures de sécurité et vos droits."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-07
+version: "1.4"
 ---
 
 La présente Politique de confidentialité explique dans les grandes lignes comment les données à caractère personnel sont traitées et protégées lorsque vous utilisez le site web {{web}} exploité par {{unvan}} (« **{{marka}}** », « **nous** ») et le service logiciel {{marka}} fondé sur l’API officielle WhatsApp Business Cloud (le « **Service** »).
@@ -32,7 +32,7 @@ Les messages WhatsApp sont acheminés par Meta Platforms Ireland Ltd. (WhatsApp)
 
 ## 3. Données que nous collectons
 
-- **Données de visite :** adresse IP, informations sur le navigateur et l’appareil, heure de la visite, journaux de requêtes. Les données d’utilisation collectées au moyen de cookies de mesure d’audience et de marketing (Google Analytics, Google Ads, Google Tag Manager) ne sont traitées que si vous donnez votre consentement. Le film de présentation de la page d’accueil est chargé depuis un réseau de diffusion de contenu (bunny.net) ; votre adresse IP parvient alors à ce prestataire.
+- **Données de visite :** adresse IP, informations sur le navigateur et l’appareil, heure de la visite, journaux de requêtes. Les données d’utilisation collectées au moyen de cookies de mesure d’audience et de marketing (Google Analytics, Google Ads, Google Tag Manager) ne sont traitées que si vous donnez votre consentement. Le film de présentation de la page d’accueil est chargé depuis un réseau de diffusion de contenu (Amazon CloudFront) ; votre adresse IP parvient alors à ce prestataire.
 - **Données de formulaire et de contact :** prénom, nom, e-mail, téléphone, société, fonction, contenu du message.
 - **Données de compte :** prénom, nom, e-mail, rôle, empreinte du mot de passe, données d’authentification à deux facteurs, enregistrements de session et de connexion.
 - **Données commerciales :** offre, commande, informations de facturation (raison sociale, centre des impôts et numéro fiscal, adresse ; pour les entreprises individuelles, numéro d’identité national turc), enregistrements de paiement.

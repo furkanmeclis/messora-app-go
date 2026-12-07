@@ -39,7 +39,7 @@ const TYPES = {
 };
 
 // The media CDN (src/data/media.ts MEDIA_BASE): the product film and posters.
-const MEDIA = process.env.MEDIA_ORIGIN || 'https://messora-media.b-cdn.net';
+const MEDIA = process.env.MEDIA_ORIGIN || 'https://cdn.messora.tech';
 const TAGS = tagConfig(process.env);
 const CSP = csp(TAGS, MEDIA);
 const SEC = {
