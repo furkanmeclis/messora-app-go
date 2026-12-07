@@ -11,7 +11,7 @@ import { createServer } from 'node:http';
 import { stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { join, normalize, extname } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { forms } from './forms-spec.mjs';
 import { internalMail, confirmationMail } from './mail.mjs';
@@ -153,7 +153,7 @@ function newRef(type) {
   const d = new Date();
   const ymd = `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const rnd = [...randomBytes(5)].map((b) => alphabet[b % alphabet.length]).join('');
+  const rnd = Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join('');
   return `MSR-${CODE[type]}${ymd}-${rnd}`;
 }
 

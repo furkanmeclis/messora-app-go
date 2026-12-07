@@ -16,6 +16,9 @@ test('only https facebook.com origins are Meta', () => {
     assert.equal(isMetaOrigin('https://facebook.com.evil.test'), false);
     assert.equal(isMetaOrigin('https://acme.messora.tech'), false);
     assert.equal(isMetaOrigin('null'), false);
+    assert.equal(isMetaOrigin('https://www.facebook.com:8443'), false);
+    assert.equal(isMetaOrigin('https://www.facebook.com/'), false);
+    assert.equal(isMetaOrigin('https://user@www.facebook.com'), false);
 });
 
 test('FINISH carries the WABA and the number', () => {

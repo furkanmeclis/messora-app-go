@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/settings"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -113,12 +114,12 @@ func (s *Service) sendTo(ctx context.Context, w workspace, to, locale string, ki
 	}
 	msg, err := s.renderer(ctx).Message(to, kind, locale, data)
 	if err != nil {
-		s.o.Logger.ErrorContext(ctx, "render e-mail", "kind", kind, "err", err)
+		s.o.Logger.ErrorContext(ctx, "render e-mail", "kind", kind, "err", logger.SafeErr(err))
 		return false
 	}
 	msg.ReplyTo = s.replyTo(ctx)
 	if err := s.mail.Send(mctx, msg); err != nil {
-		s.o.Logger.ErrorContext(ctx, "send e-mail", "kind", kind, "tenant_id", w.ID, "err", err)
+		s.o.Logger.ErrorContext(ctx, "send e-mail", "kind", kind, "tenant_id", logger.Safe(w.ID.String()), "err", logger.SafeErr(err))
 		return false
 	}
 	return true
@@ -128,7 +129,7 @@ func (s *Service) sendTo(ctx context.Context, w workspace, to, locale string, ki
 func (s *Service) sendToUser(ctx context.Context, id uuid.UUID, u db.User, kind templates.Kind, build func(w workspace) templates.Data) bool {
 	w, err := s.workspaceOf(ctx, id)
 	if err != nil {
-		s.o.Logger.ErrorContext(ctx, "load workspace for e-mail", "tenant_id", id, "err", err)
+		s.o.Logger.ErrorContext(ctx, "load workspace for e-mail", "tenant_id", logger.Safe(id.String()), "err", logger.SafeErr(err))
 		return false
 	}
 	return s.sendTo(ctx, w, u.Email, u.Locale, kind, build(w))

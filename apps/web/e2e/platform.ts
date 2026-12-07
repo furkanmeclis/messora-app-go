@@ -58,7 +58,10 @@ export async function platformCode(page: Page): Promise<string> {
         const used = usedSteps().filter((s) => s >= step - 10);
         const free = [step, step + 1].find((s) => !used.includes(s));
         if (free !== undefined) {
-            writeFileSync(stepsFile(), JSON.stringify([...used, free]));
+            // Owner-only: the shared temp directory is readable by others.
+            writeFileSync(stepsFile(), JSON.stringify([...used, free]), {
+                mode: 0o600,
+            });
             return totp(platformSecret().secret, free * STEP);
         }
         await page.waitForTimeout(STEP - (Date.now() % STEP) + 500);

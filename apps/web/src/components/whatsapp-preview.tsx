@@ -29,6 +29,7 @@ import {
 } from '@/lib/templates';
 import { parseWhatsApp, safeHref, type WaNode } from '@/lib/wa-format';
 import { cn } from '@/lib/utils';
+import { safeMediaSrc } from '@/lib/media-url';
 
 const VARIABLE = /\{\{\s*([A-Za-z0-9_]+)\s*\}\}/g;
 
@@ -207,11 +208,12 @@ export function TemplateMessage({
         parsed: p,
         params,
         contact,
-        mediaSrc,
         mediaName,
         category,
         cardMedia,
     } = content;
+    // Only URLs that load media reach src and href (no javascript: links).
+    const mediaSrc = safeMediaSrc(content.mediaSrc);
     const label: Labels = (field) =>
         field.startsWith('attr:')
             ? field.slice(5)

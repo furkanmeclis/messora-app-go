@@ -234,7 +234,7 @@ var errInvalidAPIKey = apperr.Unauthorized("API_KEY_INVALID", "The API key is in
 // AuthenticateAPIKey resolves an API key into a principal whose permissions
 // are the key's scopes.
 func (s *Service) AuthenticateAPIKey(ctx context.Context, key string) (*principal.Principal, error) {
-	if !strings.HasPrefix(key, APIKeyPrefix) || len(key) > 200 {
+	if !strings.HasPrefix(key, LiveKeyPrefix) || len(key) > 200 {
 		return nil, errInvalidAPIKey
 	}
 	k, err := s.q.GetActiveApiKeyByHash(ctx, crypto.HashToken(key))

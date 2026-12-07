@@ -76,6 +76,7 @@ test('the platform admin enrols two-factor authentication and invites the first 
     writeFileSync(
         platformStateFile(),
         JSON.stringify({ secret, recovery: await codes.allInnerTexts() }),
+        { mode: 0o600 }, // the second factor: owner-only
     );
     await page.getByRole('link', { name: 'Continue to the panel' }).click();
     await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();

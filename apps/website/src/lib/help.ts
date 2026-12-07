@@ -57,9 +57,13 @@ export async function withShots(html: string, lang: Lang, file: string): Promise
   return html.replace(SHOT, (all) => out.get(all) ?? all);
 }
 
+const PLAIN_ENTITIES: Record<string, string> = { '&nbsp;': ' ', '&amp;': '&', '&#39;': '’', '&rsquo;': '’', '&quot;': '"' };
+
 /** Plain text of rendered HTML (search index, word counts). */
 export function plain(html: string): string {
-  return html.replace(SHOT, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#39;|&rsquo;/g, '’').replace(/&quot;/g, '"').replace(/&[a-z]+;|&#\d+;/g, ' ').replace(/\s+/g, ' ').trim();
+  // Entities are decoded in one pass, so an '&' that one produces is never
+  // read as the start of another; the ones not listed become a space.
+  return html.replace(SHOT, ' ').replace(/<[^>]+>/g, ' ').replace(/&(?:[a-z]+|#\d+);/g, (e) => PLAIN_ENTITIES[e] ?? ' ').replace(/\s+/g, ' ').trim();
 }
 
 export interface HelpIndexItem { u: string; t: string; d: string; c: string; h: string; b: string }

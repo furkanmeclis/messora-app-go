@@ -479,7 +479,7 @@ func (s *Service) CreateAPIKey(ctx context.Context, actor *principal.Principal, 
 		scopes = append(scopes, sc)
 	}
 	slices.Sort(scopes)
-	secret, err := crypto.NewToken(APIKeyPrefix)
+	secret, err := crypto.NewToken(LiveKeyPrefix)
 	if err != nil {
 		return api.ApiKeyCreated{}, err
 	}
@@ -491,7 +491,7 @@ func (s *Service) CreateAPIKey(ctx context.Context, actor *principal.Principal, 
 	var k db.ApiKey
 	err = s.tx(ctx, func(q *db.Queries) error {
 		k, err = q.CreateApiKey(ctx, db.CreateApiKeyParams{
-			Name: strings.TrimSpace(req.Name), Prefix: secret[:len(APIKeyPrefix)+6], KeyHash: crypto.HashToken(secret),
+			Name: strings.TrimSpace(req.Name), Prefix: secret[:len(LiveKeyPrefix)+6], KeyHash: crypto.HashToken(secret),
 			Scopes: scopes, CreatedBy: uuidPtr(actor.ID), ExpiresAt: expires,
 		})
 		if err != nil {

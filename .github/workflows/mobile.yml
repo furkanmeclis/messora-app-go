@@ -91,6 +91,23 @@ jobs:
           cache-dependency-path: apps/mobile/package-lock.json
       - run: npm ci --no-audit --no-fund
 
+      - name: Firebase config (google-services.json) from EAS
+        # Not committed. The Android fingerprint hashes its contents, so the
+        # runtime version computed here (and by `eas update`) only matches the
+        # EAS builds when the same file is present. EAS builds read the file
+        # variable GOOGLE_SERVICES_JSON themselves (app.config.ts).
+        if: env.EXPO_TOKEN != ''
+        run: |
+          channel=$([ "$GITHUB_REF" = refs/heads/main ] && echo production || echo preview)
+          npx --yes "$EAS_CLI" env:pull --environment "$channel" --path .env.eas --non-interactive
+          file=$(sed -n 's/^GOOGLE_SERVICES_JSON=//p' .env.eas)
+          if [ -z "$file" ] || [ ! -f "$file" ]; then
+            echo "::error::GOOGLE_SERVICES_JSON could not be read from EAS ($channel). It must be a file variable with Sensitive visibility, not Secret (docs/MOBILE.md)."
+            exit 1
+          fi
+          cp "$file" google-services.json
+          rm -rf .env.eas .eas/.env
+
       - name: Fingerprints and released binaries
         id: facts
         run: |

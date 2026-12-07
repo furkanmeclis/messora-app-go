@@ -172,32 +172,48 @@ func (s *Server) generate(w http.ResponseWriter, provider, path string, body []b
 		write(w, q.Status, q.Body)
 		return
 	}
-	text, _ := json.Marshal(DefaultReply)
 	var req struct {
 		Model string `json:"model"`
 	}
 	_ = json.Unmarshal(body, &req)
+	// The answers are built as values and encoded with encoding/json, so the
+	// model name (from the request) is always a well-formed JSON string.
+	type obj = map[string]any
 	switch {
 	case provider == "openai" && path == "/responses":
-		write(w, 200, fmt.Sprintf(`{"id":"resp_1","object":"response","status":"completed","model":%q,"output":[{"type":"message","id":"m1",
-			"status":"completed","role":"assistant","content":[{"type":"output_text","text":%s,"annotations":[]}]}],
-			"usage":{"input_tokens":1200,"input_tokens_details":{"cached_tokens":200},"output_tokens":100,"output_tokens_details":{"reasoning_tokens":20},"total_tokens":1300}}`,
-			req.Model, text))
+		writeJSON(w, 200, obj{"id": "resp_1", "object": "response", "status": "completed", "model": req.Model,
+			"output": []obj{{"type": "message", "id": "m1", "status": "completed", "role": "assistant",
+				"content": []obj{{"type": "output_text", "text": DefaultReply, "annotations": []any{}}}}},
+			"usage": obj{"input_tokens": 1200, "input_tokens_details": obj{"cached_tokens": 200}, "output_tokens": 100,
+				"output_tokens_details": obj{"reasoning_tokens": 20}, "total_tokens": 1300}})
 	case provider == "anthropic" && path == "/v1/messages":
-		write(w, 200, fmt.Sprintf(`{"id":"msg_1","type":"message","role":"assistant","model":%q,"content":[{"type":"text","text":%s}],
-			"stop_reason":"end_turn","usage":{"input_tokens":1000,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":100}}`,
-			req.Model, text))
+		writeJSON(w, 200, obj{"id": "msg_1", "type": "message", "role": "assistant", "model": req.Model,
+			"content": []obj{{"type": "text", "text": DefaultReply}}, "stop_reason": "end_turn",
+			"usage": obj{"input_tokens": 1000, "cache_creation_input_tokens": 0, "cache_read_input_tokens": 0, "output_tokens": 100}})
 	case provider == "gemini" && strings.HasSuffix(path, ":generateContent"):
 		model := strings.TrimSuffix(strings.TrimPrefix(path, "/v1beta/models/"), ":generateContent")
-		write(w, 200, fmt.Sprintf(`{"candidates":[{"content":{"role":"model","parts":[{"text":%s}]},"finishReason":"STOP","index":0}],
-			"usageMetadata":{"promptTokenCount":1000,"candidatesTokenCount":100,"totalTokenCount":1100},"modelVersion":%q}`, text, model))
+		writeJSON(w, 200, obj{
+			"candidates":    []obj{{"content": obj{"role": "model", "parts": []obj{{"text": DefaultReply}}}, "finishReason": "STOP", "index": 0}},
+			"usageMetadata": obj{"promptTokenCount": 1000, "candidatesTokenCount": 100, "totalTokenCount": 1100},
+			"modelVersion":  model})
 	case provider == "deepseek" && path == "/chat/completions":
-		write(w, 200, fmt.Sprintf(`{"id":"c1","object":"chat.completion","model":%q,"choices":[{"index":0,"message":{"role":"assistant","content":%s},
-			"finish_reason":"stop"}],"usage":{"prompt_tokens":1000,"completion_tokens":100,"prompt_cache_hit_tokens":400,"prompt_cache_miss_tokens":600}}`,
-			req.Model, text))
+		writeJSON(w, 200, obj{"id": "c1", "object": "chat.completion", "model": req.Model,
+			"choices": []obj{{"index": 0, "message": obj{"role": "assistant", "content": DefaultReply}, "finish_reason": "stop"}},
+			"usage":   obj{"prompt_tokens": 1000, "completion_tokens": 100, "prompt_cache_hit_tokens": 400, "prompt_cache_miss_tokens": 600}})
 	default:
-		write(w, 404, `{"error":{"message":"unknown endpoint `+path+`"}}`)
+		writeJSON(w, 404, obj{"error": obj{"message": "unknown endpoint " + path}})
 	}
+}
+
+// writeJSON answers with v encoded as JSON.
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		panic(err) // only maps, slices, strings and numbers: cannot fail
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	_, _ = w.Write(b)
 }
 
 func write(w http.ResponseWriter, status int, body string) {

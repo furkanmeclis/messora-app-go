@@ -45,9 +45,14 @@ const config: ExpoConfig = {
     },
     android: {
         package: 'tech.messora.app',
-        // Firebase Cloud Messaging (push). Not a secret: every APK contains
-        // it. The key that sends is in the Expo credentials (docs/MOBILE.md).
-        googleServicesFile: './google-services.json',
+        // Firebase Cloud Messaging (push). The file is not committed: EAS
+        // builds get it from the EAS file variable GOOGLE_SERVICES_JSON (an
+        // absolute path on the build server), CI and local builds copy it to
+        // ./google-services.json (git-ignored). The fingerprint hashes only
+        // the file's contents, so the differing path changes nothing there.
+        // The key that sends push is in the Expo credentials (docs/MOBILE.md).
+        googleServicesFile:
+            process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
         adaptiveIcon: {
             backgroundColor: BRAND_NIGHT,
             foregroundImage: './assets/images/adaptive-icon.png',

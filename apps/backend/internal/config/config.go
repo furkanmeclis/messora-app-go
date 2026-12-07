@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/netip"
 	"net/url"
@@ -714,7 +715,7 @@ func (l *loader) int(key string, def int) int {
 // int32Range reads an integer that must lie within [lo, hi].
 func (l *loader) int32Range(key string, def, lo, hi int32) int32 {
 	v := l.int(key, int(def))
-	if v < int(lo) || v > int(hi) {
+	if v < math.MinInt32 || v > math.MaxInt32 || v < int(lo) || v > int(hi) {
 		l.errs = append(l.errs, fmt.Errorf("%s: must be between %d and %d", key, lo, hi))
 		return def
 	}

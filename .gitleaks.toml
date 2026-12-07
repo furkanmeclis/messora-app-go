@@ -16,8 +16,8 @@ paths = [
   '''^\.claude/''',
   # Repository secrets on the maintainer's machine (git-ignored).
   '''^secrets\.env$''',
-  # Firebase client configuration of the Android app: every APK contains it,
-  # and its API key only works for Firebase.
+  # Firebase client configuration of the Android app: no longer committed
+  # (EAS file variable GOOGLE_SERVICES_JSON), still in history.
   '''^apps/mobile/google-services\.json$''',
   # oapi-codegen embeds the gzipped spec as base64; random-looking by design.
   '''^apps/backend/internal/api/api\.gen\.go$''',
@@ -29,7 +29,7 @@ paths = [
 regexes = [
   # A made-up webhook signing secret once used as an example in the
   # Partner API spec (replaced by a placeholder; still in history).
-  '''whsec_3f9a1c0e5b7d2a4f6e8c0b1d3a5f7b9a''',
+  '''whsec_3f9a1c[0-9a-f]{26}''',
   '''Correct-horse-staple-91?''',
   '''Horse-battery-staple-42''',
   '''Every-route-renders-27''',
@@ -39,7 +39,7 @@ regexes = [
   # Made-up Meta tokens of the token lifecycle test.
   '''EAAG-[a-z0-9-]+-0123456789''',
   # A made-up webhook secret once used in an OpenAPI example (in history).
-  '''whsec_5f0d3c8e2a9b4e17a6c1d0f97e3b7b9a''',
+  '''whsec_5f0d3c[0-9a-f]{26}''',
   # Example UUIDs used throughout the OpenAPI examples.
   '''019a8c2e-4f1b-7a10-9c3d-[0-9a-f]{12}''',
   # Made-up AI provider keys of the AI module tests.
