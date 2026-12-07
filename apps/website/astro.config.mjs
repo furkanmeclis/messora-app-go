@@ -1,3 +1,4 @@
+// Throwaway change: demonstrates the CI changes gate (website only).
 import { defineConfig } from 'astro/config';
 import { rmSync } from 'node:fs';
 
