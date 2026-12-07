@@ -62,6 +62,7 @@ const users = {
         contacts: 'Contacts',
         library: 'Media library',
         conversations: 'Inbox',
+        extensions: 'Market',
         messages: 'Messages',
         search: 'Search',
         segments: 'Segments',

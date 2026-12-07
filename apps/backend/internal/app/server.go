@@ -33,6 +33,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/library"
@@ -107,6 +108,7 @@ type (
 	referralsHandler  = referrals.Handler
 	partnersHandler   = partners.Handler
 	googleHandler     = google.Handler
+	marketHandler     = extensions.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -145,6 +147,7 @@ type apiServer struct {
 	*referralsHandler
 	*partnersHandler
 	*googleHandler
+	*marketHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -213,6 +216,8 @@ type services struct {
 	// google is the admin panel's Google section: the website's visitors,
 	// search results, index status and tags (docs/GOOGLE.md).
 	google *google.Service
+	// market is the extensions market (docs/EXTENSIONS.md).
+	market *extensions.Service
 	// notify is the per-user notification layer (docs/NOTIFICATIONS.md).
 	notify *notify.Service
 	// status is the status page's data, alerts the operations alerts,
@@ -488,6 +493,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// The website's Google accounts (the admin panel): the settings page's
 	// values, else GOOGLE_* of the environment.
 	out.google = google.New(pool, google.Options{Sealer: sealer, Env: cfg.Google, Logger: log})
+	// The market: the versions messora-extensions publishes, installed per
+	// workspace (docs/EXTENSIONS.md).
+	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log})
 	// The provider programme: approvals open the workspace through the
 	// platform module and assign the plan through the plans module.
 	out.partners = partners.New(pool, partners.Options{Identity: idsvc, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log,
@@ -605,6 +613,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		referralsHandler: referrals.NewHandler(svc.referrals, log),
 		partnersHandler:  partners.NewHandler(svc.partners, log),
 		googleHandler:    google.NewHandler(svc.google, log),
+		marketHandler:    extensions.NewHandler(svc.market, log),
 	}
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.

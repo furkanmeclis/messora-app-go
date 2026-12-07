@@ -48,6 +48,7 @@ import mcp from './mcp';
 import assistant from './assistant';
 import support from './support';
 import privacy from './privacy';
+import market from './market';
 import referrals from './referrals';
 import partners from './partners';
 import provider from './provider';
@@ -106,6 +107,7 @@ export const en = {
     assistant,
     support,
     privacy,
+    market,
     referrals,
     partners,
     provider,

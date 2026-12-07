@@ -1,0 +1,13 @@
+{
+  "name": "E-commerce starter pack",
+  "summary": "Ready tags, audiences, order and cart templates and inbox automations for online stores, in one click.",
+  "description": "Everything an online store needs on its first day with WhatsApp: seven customer tags (new, repeat, VIP, abandoned cart, awaiting payment, shipped, return request), three ready audiences, a campaign test list, six message templates for orders, payments, shipping, reviews, cart reminders and restocks, and three inbox automations for welcomes, returns and order questions. Templates are added as drafts for you to review and submit to Meta; automations start switched off. Nothing is sent to anyone when you install the pack.",
+  "privacy.role": "This pack only adds items to your Messora workspace: tags, a group, segments, template drafts and automations. It connects to no other service and has no access to your data after it is installed.",
+  "privacy.purpose.items": "The items the pack adds, so that you can use them and remove the unchanged ones by uninstalling the pack.",
+  "privacy.not.share": "No data leaves Messora: the pack sends nothing to Messora's suppliers or to any third party.",
+  "privacy.not.send": "Installing the pack sends no message to any contact.",
+  "privacy.not.submit": "Templates are not submitted to Meta; you review and submit them yourself.",
+  "privacy.not.enable": "Automations are not switched on; you review and enable them yourself.",
+  "privacy.not.contacts": "The pack reads and changes none of your contacts or conversations.",
+  "privacy.responsibility": "Once you edit, submit or enable an item, it is yours like anything you create in Messora. Make sure the texts you send fit your store and the consent of your customers."
+}

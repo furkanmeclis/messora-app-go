@@ -43,6 +43,7 @@ const team: Messages['team'] = {
         channels: 'Comptes WhatsApp',
         contacts: 'Contacts',
         conversations: 'Conversations',
+        extensions: 'Marché',
         library: 'Bibliothèque',
         messages: 'Messages',
         partner: 'API partenaire',
@@ -84,6 +85,8 @@ const team: Messages['team'] = {
             'Voir les conversations qui vous sont attribuées ou non attribuées',
         conversations_read_all: 'Voir toutes les conversations',
         conversations_reply: 'Envoyer des messages dans les conversations',
+        extensions_manage:
+            'Installer et retirer des extensions du marché dans l’espace de travail',
         library_manage:
             'Modifier, partager et supprimer tous les fichiers d’équipe de la bibliothèque',
         library_read: 'Voir et utiliser la médiathèque',

@@ -12,6 +12,7 @@ const nav: Messages['nav'] = {
     templates: 'Şablonlar',
     channels: 'Kanallar',
     automations: 'Otomasyonlar',
+    market: 'Market',
     users: 'Kullanıcılar',
     partner: 'Müşterilerim',
     apiKeys: 'API anahtarları',

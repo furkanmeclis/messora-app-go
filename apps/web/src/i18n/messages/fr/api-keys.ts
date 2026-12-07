@@ -72,6 +72,8 @@ const apiKeys: Messages['apiKeys'] = {
             'Voir les conversations qui vous sont attribuées ou non attribuées',
         'conversations.read_all': 'Voir toutes les conversations',
         'conversations.reply': 'Envoyer des messages dans les conversations',
+        'extensions.manage':
+            'Installer et retirer des extensions du marché dans l’espace de travail',
         'library.manage':
             'Modifier, partager et supprimer tous les fichiers d’équipe de la médiathèque',
         'library.read': 'Voir et utiliser la médiathèque',

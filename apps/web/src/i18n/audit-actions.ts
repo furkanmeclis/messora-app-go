@@ -374,6 +374,8 @@ const ACTIONS: [string, string, string][] = [
     ['domain.remove', 'Domain removed', 'Alan adı kaldırıldı'],
     ['domain.verify', 'Domain verified', 'Alan adı doğrulandı'],
     ['error_group.update', 'Error group changed', 'Hata grubu değiştirildi'],
+    ['extension.install', 'Extension installed', 'Eklenti kuruldu'],
+    ['extension.uninstall', 'Extension removed', 'Eklenti kaldırıldı'],
     ['failed_job.delete', 'Failed job deleted', 'Başarısız iş silindi'],
     ['failed_job.retry', 'Failed job retried', 'Başarısız iş yeniden denendi'],
     ['invitation.accept', 'Invitation accepted', 'Davet kabul edildi'],
@@ -559,6 +561,16 @@ const ACTIONS: [string, string, string][] = [
         'platform.fx_settings',
         'Exchange rate settings changed',
         'Döviz kuru ayarları değiştirildi',
+    ],
+    [
+        'platform.extension_settings',
+        'Extension rollout changed',
+        'Eklenti yayını değiştirildi',
+    ],
+    [
+        'platform.extension_state',
+        'Extension version state changed',
+        'Eklenti sürümünün durumu değiştirildi',
     ],
     [
         'platform.google_settings_update',

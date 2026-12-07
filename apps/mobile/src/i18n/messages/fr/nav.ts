@@ -18,6 +18,7 @@ const nav: Messages['nav'] = {
     agents: 'Agents IA',
     channels: 'Numéros',
     audit: 'Journal d’audit',
+    market: 'Marché',
     analytics: 'Statistiques',
     team: 'Équipe',
     support: 'Aide et assistance',

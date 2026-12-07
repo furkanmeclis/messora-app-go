@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://messora.tech/schemas/privacy.schema.json",
+  "title": "Messora extension data declaration",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "role",
+    "flows",
+    "stored_by_messora",
+    "not_done",
+    "responsibility",
+    "subprocessor"
+  ],
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "role": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.]+$"
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "direction",
+          "data",
+          "purpose"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "direction": {
+            "enum": [
+              "messora_to_third_party",
+              "third_party_to_messora"
+            ]
+          },
+          "data": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          },
+          "purpose": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.]+$"
+          },
+          "trigger": {
+            "enum": [
+              "on_change",
+              "on_request",
+              "scheduled",
+              "on_event"
+            ]
+          },
+          "destination": {
+            "type": "object",
+            "properties": {
+              "party": {
+                "enum": [
+                  "customer_chosen",
+                  "partner",
+                  "messora"
+                ]
+              },
+              "location": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.]+$"
+              }
+            }
+          },
+          "optional": {
+            "type": "boolean"
+          },
+          "setting": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stored_by_messora": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "data",
+          "form",
+          "retention"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "form": {
+            "enum": [
+              "encrypted",
+              "plain",
+              "hashed"
+            ]
+          },
+          "retention": {
+            "enum": [
+              "until_uninstalled",
+              "30_days",
+              "90_days",
+              "1_year"
+            ]
+          },
+          "purpose": {
+            "type": "string",
+            "pattern": "^[a-z0-9_.]+$"
+          }
+        }
+      }
+    },
+    "not_done": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_.]+$"
+      }
+    },
+    "responsibility": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.]+$"
+    },
+    "subprocessor": {
+      "type": "boolean"
+    }
+  }
+}
