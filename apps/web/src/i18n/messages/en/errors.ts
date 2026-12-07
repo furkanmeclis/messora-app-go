@@ -292,6 +292,10 @@ const errors = {
     TENANT_NOT_FOUND: 'There is no Messora workspace at this address.',
     TENANT_NOT_SUSPENDED: 'The company is not suspended.',
     TENANT_SUSPENDED: 'This workspace is suspended.',
+    PRIVACY_DECLARATION_CHANGED:
+        'The privacy declaration changed; read it again before installing.',
+    ALREADY_INSTALLING:
+        'The extension is being installed; try again in a moment.',
     TOO_MANY_DRAFTS: 'Delete some template drafts first (at most 200).',
     UNEXPECTED_RESPONSE: 'The server sent an unexpected answer. Try again.',
     WEB_PUSH_DISABLED: 'Web push is not available.',

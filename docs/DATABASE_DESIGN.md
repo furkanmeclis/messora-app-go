@@ -35,7 +35,7 @@
 - **Tech Provider (WP6, 00032):** `whatsapp_accounts.connection_method` (`own_app` / `tech_provider`). `meta_routes` platform yönlendirme tablosudur (RLS yok): WABA → kiracı; `messora_app` yalnızca okur, yazma `meta_route_claim(waba)` / `meta_route_release(waba)` (`SECURITY DEFINER`, çağıranın `app.tenant_id`'si) ile. `meta_onboardings` (RLS'li) Embedded Signup'ın sürdürülebilir durum makinesidir (adım, durum, hata kodu; business token ve PIN şifreli), WABA başına tek açık kayıt. `platform_settings.tech_provider` sırları `Sealer` ile şifreli base64 alanlarda tutar.
 - **Planlar ve yetkiler (WP8, 00034):** platform tabloları `plans` (katalog: `limits`/`features` JSON, gösterim fiyatları, `active`/`public`), `platform_ai_providers` (sağlayıcı türü başına Messora anahtarı, şifreli) ve `platform_ai_models`; `messora_app` okur, `messora_platform` yazar. `tenants.plan_key` (FK, NULL = varsayılan plan), `plan_overrides` (firmaya özel limitler), `plan_changed_at`. Kiracı tabloları (RLS): `ai_credit_lots` (milikredi lotları: `plan` ayda bir `(tenant_id, period_start)` tekil, `grant`, `purchase`; tüketimde sabit sırayla `FOR UPDATE`) ve `plan_change_requests` (firma başına tek `open`; platform rolüne `platform_access`). `ai_usage.key_source`/`platform_provider_id`/`credits`, `ai_profiles.platform_provider_id`, devir nedeni `ai_credits`. Ayrıntı: docs/ENTITLEMENTS.md, docs/AI.md.
 - **Abonelik ve faturalama (WP9, 00035):** `tenants.subscription_status`'a `read_only`. Kiracı tabloları (RLS; `messora_app` yalnızca okur, yazım firmaya daraltılmış platform transaction'ında): `subscriptions` (firma başına bir satır: firma kodu, döngü, dönem, bekleyen değişiklik, firma fiyatı, ek süre, hesap alacağı, proforma sayacı), `billing_profiles`, `proformas` (kuruş tutarlar, tekil `reference` ve `number`, firma başına tek açık plan proforması, dönem başına tek canlı yenileme), `billing_payments`, `billing_account_entries`, `invoices` (proforma başına bir), `billing_events` (işin bir kez yaptıkları, `(tenant_id, kind, key)` tekil); `message_wallets`/`message_wallet_entries` (mikro-lira, mesaj başına tek `charge`; `messora_app` düşebilir, silemez). Platform tablosu `bank_transfers` (yalnızca `messora_platform`; `fingerprint` tekil). Liste için `platform_access` politikaları; kiracıya daraltılan sorgular `tenant_id = app_tenant_id()`'yi açıkça yazar. Ayrıntı: docs/BILLING.md.
-- **Dolar fiyatlar ve vergiler (00098, 00099):** fiyatlar `*_cents` sütunlarında ABD dolarıdır; para taşıyan her satırın `currency`'si vardır ve `(id, currency)` bileşik yabancı anahtarları bir proformanın başka para birimiyle ödenmesini engeller (`*_kurus` sütunları satırın kendi para biriminin alt birimidir). Platform tablosu `tax_rates` (ülke, ad, baz puan, geçerlilik günleri, tek varsayılan). Mesaj bakiyesi mikro-dolar; eski TL değerleri `conversion` hareketinde ve eski sütunlarda durur. Ayrıntı: docs/BILLING.md "Currency", "Taxes", "The changeover".
+- **Dolar fiyatlar ve vergiler (00099, 00100):** fiyatlar `*_cents` sütunlarında ABD dolarıdır; para taşıyan her satırın `currency`'si vardır ve `(id, currency)` bileşik yabancı anahtarları bir proformanın başka para birimiyle ödenmesini engeller (`*_kurus` sütunları satırın kendi para biriminin alt birimidir). Platform tablosu `tax_rates` (ülke, ad, baz puan, geçerlilik günleri, tek varsayılan). Mesaj bakiyesi mikro-dolar; eski TL değerleri `conversion` hareketinde ve eski sütunlarda durur. Ayrıntı: docs/BILLING.md "Currency", "Taxes", "The changeover".
 - **Platform tohumları:** AI fiyat tablosunu `messora migrate` sahip rolüyle tohumlar; işaret `platform_settings.ai_prices_seeded`'dadır (00029).
 - **CI kontrolü:** `TestEveryTableIsTenantScoped` yeni bir tablonun kiracıya bağlanmadan eklenmesini engeller.
 
@@ -322,6 +322,27 @@ webhook_deliveries (
 - Event, değişikliği yapan transaction'da yazılır (yalnızca aktif bir abone varsa) ve outbox'a `webhook:fanout` task'i bırakır. Fan-out her abone endpoint için bir teslimat satırı açar; `UNIQUE (event_id, endpoint_id)` tekrar eden relay'de çift teslimatı engeller.
 - Retry planı Redis'te değil, `next_attempt_at` ve gecikmeli bir outbox satırında durur. `locked_until`, çalışırken ölen bir worker'ın teslimatını lease süresi sonunda başka worker'ın almasını sağlar.
 - `webhook_deliveries` için ayrı `payload` yok: gövde event'ten okunur, böylece yeniden gönderim aynı event'i (aynı `id`) taşır.
+
+## 8.1 Eklentiler (migrasyon 00098)
+
+```sql
+-- platform (yalnızca messora_platform yazar; çalışma alanları okur)
+extension_versions (key, version PK, kind, runtime, categories text[], content_hash,
+  manifest jsonb, privacy jsonb, privacy_version bigint, content jsonb, locales jsonb, guides jsonb,
+  icon text (≤ 32 KiB SVG), state draft|live|disabled, published_at, state_changed_at, state_changed_by)
+extension_settings (key PK, featured bool, rollout all|workspaces, workspace_ids uuid[], updated_at, updated_by)
+-- kiracı (RLS tenant_isolation)
+extension_installations (id, tenant_id, extension_key, version → extension_versions RESTRICT,
+  status, language, settings jsonb, installed_by, installed_at, updated_at)  UNIQUE (tenant_id, extension_key)
+extension_installed_items (id, tenant_id, installation_id → CASCADE, kind tag|group|segment|template_draft|automation,
+  item_key, item_id, name, created bool, fingerprint, created_at)  UNIQUE (tenant_id, installation_id, kind, item_key)
+extension_consents (id, tenant_id, extension_key, version, privacy_version, language, text_hash,
+  user_id, ip inet, user_agent, accepted_at)
+```
+
+- Sürümler değişmezdir: aynı anahtar ve sürüm farklı hash ile yeniden yayımlanmaz (`messora-extensions` reddeder).
+- `extension_installed_items.created = false`: çalışma alanında aynı adla zaten olan etiket, grup veya segment kullanıldı; kaldırmada asla silinmez. `fingerprint` öğenin kurulumdaki durumudur (etiket adı, `updated_at`, otomasyonun sürümü); değişmişse kaldırma öğeyi bırakır.
+- `messora_platform` kurulumları yalnızca okur (`platform_read` politikası; yönetim panelindeki kurulum sayıları). İzin: `extensions.manage` (owner, admin).
 
 ## 9. Saklama ve temizlik
 

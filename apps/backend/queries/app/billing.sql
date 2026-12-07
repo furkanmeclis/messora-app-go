@@ -319,7 +319,7 @@ WHERE tenant_id = app_tenant_id()
 RETURNING *;
 
 -- name: ConvertMessageWallet :exec
--- Converts the wallet's lira that is not converted yet (migration 00098).
+-- Converts the wallet's lira that is not converted yet (migration 00099).
 SELECT message_wallet_convert((@rate::text)::numeric);
 
 -- name: InsertMessageCharge :one

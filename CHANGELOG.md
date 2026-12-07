@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Market and the first extension.** Workspaces get a Market (panel, and
+  the app under More): a catalogue of the extensions the platform put live,
+  a detail page with the guide, what the extension adds and its privacy
+  declaration, a one-step install that records the acceptance (version, text
+  hash, member, time, address) and an Installed tab with uninstall, which
+  removes only what is unchanged and unused and lists what stayed. The first
+  extension, **E-commerce starter pack** (`extensions/ecommerce-starter`),
+  adds tags, a test group, segments, six WhatsApp template drafts (never
+  submitted to Meta) and three disabled automations in the workspace
+  language; nothing is sent to anyone. New permission `extensions.manage`
+  (owner, admin). The admin panel's **Extensions** page switches versions
+  between draft, live and disabled, features them and limits them to chosen
+  workspaces, with install counts. The new optional `messora-extensions`
+  service (own image, Compose profile `extensions`) validates the registry
+  and publishes it into the database (migration 00098); CI validates every
+  registry folder. `docs/EXTENSIONS.md`.
 - **Google figures stored every night.** The worker keeps the website's
   Search Console and Analytics figures per day in the database (migration
   00097): at 00:00 UTC it fetches the last days again and fills the history

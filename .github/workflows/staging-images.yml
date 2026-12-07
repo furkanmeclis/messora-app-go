@@ -46,6 +46,13 @@ jobs:
           - { name: messora-docs, context: ./apps/docs, cache: docs }
           - { name: messora-caddy, context: ./deployments/caddy, cache: caddy }
           - { name: messora-backup, context: ./deployments/backup, cache: backup }
+          # The registry service builds from the repository root; its content
+          # is the backend, the registry and its Dockerfile.
+          - name: messora-extensions
+            context: .
+            file: ./deployments/extensions/Dockerfile
+            paths: apps/backend extensions deployments/extensions
+            cache: extensions
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,11 +67,17 @@ jobs:
         name: Image tags, and whether this content was built before
         env:
           CONTEXT: ${{ matrix.image.context }}
+          PATHS: ${{ matrix.image.paths }}
           IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.image.name }}
           REBUILD: ${{ inputs.rebuild || false }}
           SHA: ${{ github.sha }}
         run: |
-          tree=$(git rev-parse "HEAD:${CONTEXT#./}")
+          if [ -n "$PATHS" ]; then
+            # Several folders: the hash of their Git trees.
+            tree=$(for p in $PATHS; do git rev-parse "HEAD:$p"; done | sha256sum | cut -c1-40)
+          else
+            tree=$(git rev-parse "HEAD:${CONTEXT#./}")
+          fi
           content="$IMAGE:content-${tree::12}"
           short="main-${SHA::7}"
           {
@@ -82,6 +95,7 @@ jobs:
         if: steps.tag.outputs.build == 'true'
         with:
           context: ${{ matrix.image.context }}
+          file: ${{ matrix.image.file }}
           platforms: linux/amd64
           push: true
           tags: |

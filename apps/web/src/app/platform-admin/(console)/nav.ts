@@ -33,6 +33,7 @@ import {
     MessagesSquare,
     Palette,
     Plug,
+    Puzzle,
     ReceiptText,
     Repeat,
     SearchCheck,
@@ -251,6 +252,11 @@ export const NAV: NavGroup[] = [
                 icon: Coins,
             },
             { href: '/ai-prices', label: 'platform.nav.aiPrices', icon: Cpu },
+            {
+                href: '/extensions',
+                label: 'market.admin.nav',
+                icon: Puzzle,
+            },
         ],
     },
     {

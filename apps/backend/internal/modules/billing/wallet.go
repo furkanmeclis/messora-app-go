@@ -26,7 +26,7 @@ import (
 // nothing is debited and nothing is checked.
 //
 // A balance of before the change to dollars is in message_wallets.
-// balance_micros (lira). Migration 00099 converted it at the rate messages
+// balance_micros (lira). Migration 00100 converted it at the rate messages
 // were charged at; what the previous release still books there while both
 // run is converted at the same rate when the wallet is next written, and
 // counted in every read before that.

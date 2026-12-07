@@ -1,0 +1,13 @@
+{
+  "name": "E-ticaret başlangıç paketi",
+  "summary": "Online mağazalar için hazır etiketler, kitleler, sipariş ve sepet şablonları ve gelen kutusu otomasyonları, tek tıkla.",
+  "description": "Bir online mağazanın WhatsApp'taki ilk gününde ihtiyaç duyduğu her şey: yedi müşteri etiketi (yeni, düzenli, VIP, sepette bıraktı, ödeme bekleniyor, kargoya verildi, iade talebi), üç hazır kitle, bir kampanya test listesi; sipariş, ödeme, kargo, değerlendirme, sepet hatırlatma ve stok bildirimi için altı mesaj şablonu ve karşılama, iade ve sipariş soruları için üç gelen kutusu otomasyonu. Şablonlar, inceleyip Meta'ya kendiniz göndermeniz için taslak olarak eklenir; otomasyonlar kapalı başlar. Paketi kurduğunuzda kimseye mesaj gönderilmez.",
+  "privacy.role": "Bu paket Messora çalışma alanınıza yalnızca öğe ekler: etiketler, bir grup, segmentler, şablon taslakları ve otomasyonlar. Başka hiçbir servise bağlanmaz ve kurulduktan sonra verilerinize erişmez.",
+  "privacy.purpose.items": "Paketin eklediği öğeler: bunları kullanabilmeniz ve paketi kaldırdığınızda değiştirilmemiş olanları silebilmeniz için.",
+  "privacy.not.share": "Hiçbir veri Messora dışına çıkmaz: paket Messora'nın tedarikçilerine ya da üçüncü taraflara hiçbir şey göndermez.",
+  "privacy.not.send": "Paketi kurmak hiçbir kişiye mesaj göndermez.",
+  "privacy.not.submit": "Şablonlar Meta'ya gönderilmez; inceleyip kendiniz gönderirsiniz.",
+  "privacy.not.enable": "Otomasyonlar açılmaz; inceleyip kendiniz açarsınız.",
+  "privacy.not.contacts": "Paket kişilerinizi ve konuşmalarınızı okumaz, değiştirmez.",
+  "privacy.responsibility": "Bir öğeyi düzenlediğiniz, gönderdiğiniz ya da açtığınız anda o öğe Messora'da oluşturduğunuz her şey gibi sizindir. Gönderdiğiniz metinlerin mağazanıza ve müşterilerinizin izinlerine uygun olduğundan emin olun."
+}

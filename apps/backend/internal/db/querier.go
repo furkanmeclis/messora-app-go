@@ -191,7 +191,7 @@ type Querier interface {
 	// app: Messora's app id, no app secret, the business token.
 	ConvertAccountToTechProvider(ctx context.Context, arg ConvertAccountToTechProviderParams) (WhatsappAccount, error)
 	ConvertFeedbackItem(ctx context.Context, arg ConvertFeedbackItemParams) (FeedbackItem, error)
-	// Converts the wallet's lira that is not converted yet (migration 00098).
+	// Converts the wallet's lira that is not converted yet (migration 00099).
 	ConvertMessageWallet(ctx context.Context, rate string) error
 	// Handoffs from the AI to people between @from_at and @to_at.
 	CountAIEscalations(ctx context.Context, arg CountAIEscalationsParams) (int64, error)
@@ -200,11 +200,13 @@ type Querier interface {
 	CountActiveMembersForPlan(ctx context.Context) (int64, error)
 	CountActiveOwners(ctx context.Context) (int64, error)
 	CountAssistantThreads(ctx context.Context, userID uuid.UUID) (int64, error)
+	CountAutomationRuns(ctx context.Context, automationID uuid.UUID) (int64, error)
 	// Billable messages of the same account, category and market sent earlier
 	// in the calendar month: the volume that selects a rate tier.
 	CountBillableInMonth(ctx context.Context, arg CountBillableInMonthParams) (int64, error)
 	CountBillingEvents(ctx context.Context, kind string) (int64, error)
 	CountCampaignsForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
+	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
 	CountContactQuota(ctx context.Context, periodStart time.Time) (int64, error)
 	CountContactsForPlan(ctx context.Context) (int64, error)
 	// AI reply and suggestion requests of a conversation in the last hour (the
@@ -214,6 +216,10 @@ type Querier interface {
 	CountConversationClassifications(ctx context.Context, conversationID *uuid.UUID) (int64, error)
 	CountDataRequestDownload(ctx context.Context, id uuid.UUID) error
 	CountDeferred(ctx context.Context, campaignID *uuid.UUID) (int64, error)
+	// Installations per version in every workspace (platform role, read-only
+	// policy).
+	CountExtensionInstallations(ctx context.Context) ([]CountExtensionInstallationsRow, error)
+	CountGroupMembers(ctx context.Context, groupID uuid.UUID) (int64, error)
 	CountHeld(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountInFlight(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	CountLiveTechProviderAccounts(ctx context.Context) (int64, error)
@@ -247,6 +253,7 @@ type Querier interface {
 	CountSessionsFrom(ctx context.Context, arg CountSessionsFromParams) (CountSessionsFromRow, error)
 	// Mail of @from_email since @since that became a ticket or a reply.
 	CountSupportInboundFromSender(ctx context.Context, arg CountSupportInboundFromSenderParams) (int64, error)
+	CountTagContacts(ctx context.Context, tagID uuid.UUID) (int64, error)
 	CountTemplateDrafts(ctx context.Context) (int64, error)
 	// ── Redemptions ─────────────────────────────────────────────────────────────
 	CountTenantCodeRedemptions(ctx context.Context, codeID uuid.UUID) (int64, error)
@@ -321,6 +328,7 @@ type Querier interface {
 	DeleteExpiredOAuthTokens(ctx context.Context, grantID uuid.UUID) error
 	DeleteExpiredPlatformSessions(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
+	DeleteExtensionInstallation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
@@ -386,6 +394,7 @@ type Querier interface {
 	DueResumes(ctx context.Context) ([]uuid.UUID, error)
 	DueScheduledCampaigns(ctx context.Context) ([]uuid.UUID, error)
 	EndSupportGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
+	EnsureExtensionSettings(ctx context.Context, key string) error
 	// The Google section of the platform admin panel (migration 00092,
 	// docs/GOOGLE.md): the stored index status of the website's pages.
 	EnsureGoogleIndexState(ctx context.Context, site string) error
@@ -408,6 +417,7 @@ type Querier interface {
 	// (contacts.ExpireImports). Running and queued imports are left alone.
 	ExpiredContactImports(ctx context.Context, arg ExpiredContactImportsParams) ([]ExpiredContactImportsRow, error)
 	ExpiredDataExports(ctx context.Context, now *time.Time) ([]DataRequest, error)
+	ExtensionRolloutTenants(ctx context.Context, ids []uuid.UUID) ([]ExtensionRolloutTenantsRow, error)
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
 	FailDataRequest(ctx context.Context, arg FailDataRequestParams) (DataRequest, error)
 	FailMetaOnboarding(ctx context.Context, arg FailMetaOnboardingParams) (MetaOnboarding, error)
@@ -419,10 +429,15 @@ type Querier interface {
 	// The recipient's unread notification of the same kind and object updated
 	// within the window, locked: a repeated event folds into it.
 	FindCoalescibleNotification(ctx context.Context, arg FindCoalescibleNotificationParams) (Notification, error)
+	FindContactGroupByName(ctx context.Context, name string) (ContactGroup, error)
 	FindPhoneNumberByDisplay(ctx context.Context, arg FindPhoneNumberByDisplayParams) (PhoneNumber, error)
+	FindSegmentByName(ctx context.Context, name string) (Segment, error)
 	// The ticket of a thread one of @ids (Message-IDs of In-Reply-To and
 	// References) belongs to, the latest message first.
 	FindSupportTicketByEmailMessageID(ctx context.Context, ids []string) (uuid.UUID, error)
+	// Items of a content pack reuse a workspace's own tag, group or segment of
+	// the same name (names are unique regardless of case).
+	FindTagByName(ctx context.Context, name string) (Tag, error)
 	FinishAutomationRun(ctx context.Context, arg FinishAutomationRunParams) error
 	FinishCampaignExport(ctx context.Context, arg FinishCampaignExportParams) error
 	FinishContactImport(ctx context.Context, arg FinishContactImportParams) error
@@ -480,6 +495,11 @@ type Querier interface {
 	GetDefaultCard(ctx context.Context) (SavedCard, error)
 	GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error)
 	GetEmailVerification(ctx context.Context, tokenHash []byte) (GetEmailVerificationRow, error)
+	GetExtensionInstallation(ctx context.Context, extensionKey string) (ExtensionInstallation, error)
+	GetExtensionSettings(ctx context.Context, key string) (ExtensionSetting, error)
+	// The Messora Market (migration 00098, docs/EXTENSIONS.md): one published
+	// version of an extension.
+	GetExtensionVersion(ctx context.Context, arg GetExtensionVersionParams) (ExtensionVersion, error)
 	GetFeedbackIDByTicket(ctx context.Context, ticketID *uuid.UUID) (uuid.UUID, error)
 	GetFeedbackItem(ctx context.Context, id uuid.UUID) (FeedbackItem, error)
 	GetGoogleIndexState(ctx context.Context, site string) (GoogleIndexState, error)
@@ -724,6 +744,11 @@ type Querier interface {
 	// ── Inbound e-mail ─────────────────────────────────────────────────────────
 	// Platform role: e-mail tickets have no company.
 	InsertEmailSupportTicket(ctx context.Context, arg InsertEmailSupportTicketParams) (SupportTicket, error)
+	InsertExtensionConsent(ctx context.Context, arg InsertExtensionConsentParams) error
+	InsertExtensionInstallation(ctx context.Context, arg InsertExtensionInstallationParams) (ExtensionInstallation, error)
+	InsertExtensionInstalledItem(ctx context.Context, arg InsertExtensionInstalledItemParams) error
+	// The messora-extensions service publishes a registry folder (platform role).
+	InsertExtensionVersion(ctx context.Context, arg InsertExtensionVersionParams) error
 	// ── Rewards ─────────────────────────────────────────────────────────────────
 	InsertFeatureGrant(ctx context.Context, arg InsertFeatureGrantParams) (TenantFeatureGrant, error)
 	// ── Feedback ───────────────────────────────────────────────────────────────
@@ -992,6 +1017,11 @@ type Querier interface {
 	ListDuePartnerCustomers(ctx context.Context, arg ListDuePartnerCustomersParams) ([]uuid.UUID, error)
 	// Referrals whose hold ended.
 	ListDueReferrals(ctx context.Context, arg ListDueReferralsParams) ([]uuid.UUID, error)
+	ListExtensionInstallations(ctx context.Context) ([]ExtensionInstallation, error)
+	ListExtensionInstalledItems(ctx context.Context, installationID uuid.UUID) ([]ExtensionInstalledItem, error)
+	ListExtensionSettings(ctx context.Context) ([]ExtensionSetting, error)
+	// Every published version, newest first per extension (the admin panel).
+	ListExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)
 	ListFXRates(ctx context.Context, arg ListFXRatesParams) ([]ListFXRatesRow, error)
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
 	ListGooglePages(ctx context.Context, site string) ([]GoogleUrlInspection, error)
@@ -1007,6 +1037,9 @@ type Querier interface {
 	ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRow, error)
 	// The usable previews of a page of messages.
 	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)
+	// The versions in the market; the workspace sees the newest one its rollout
+	// includes.
+	ListLiveExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)
 	ListMarketCountries(ctx context.Context, market string) ([]string, error)
 	ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams) ([]MediaAsset, error)
 	// Files by id regardless of the viewer: the media of sent messages.
@@ -1547,6 +1580,7 @@ type Querier interface {
 	SetConversationStatus(ctx context.Context, arg SetConversationStatusParams) (Conversation, error)
 	SetDefaultCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
 	SetDefaultPhoneNumber(ctx context.Context, id uuid.UUID) (int64, error)
+	SetExtensionVersionState(ctx context.Context, arg SetExtensionVersionStateParams) (ExtensionVersion, error)
 	// Apple: the person stopped (or resumed) the forwarding of their relay
 	// address.
 	SetIdentityEmailDisabled(ctx context.Context, arg SetIdentityEmailDisabledParams) (int64, error)
@@ -1733,6 +1767,7 @@ type Querier interface {
 	UpdateCoalescedNotification(ctx context.Context, arg UpdateCoalescedNotificationParams) (Notification, error)
 	UpdateContact(ctx context.Context, arg UpdateContactParams) (Contact, error)
 	UpdateContactGroup(ctx context.Context, arg UpdateContactGroupParams) (ContactGroup, error)
+	UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)
 	UpdateMobileDevice(ctx context.Context, arg UpdateMobileDeviceParams) (MobileDevice, error)

@@ -87,6 +87,9 @@ tags:
   - name: privacy
     x-displayName: Data and privacy
     description: "The company's data requests: export, anonymization and deletion (the panel)."
+  - name: extensions
+    x-displayName: Market
+    description: "Extensions the workspace installs from the market: content packs of ready items (the panel and the app)."
   - name: support
     x-displayName: Support
     description: Support tickets and feedback of the workspace (the panel).
@@ -12190,6 +12193,187 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformAssistantUsageListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Market (docs/EXTENSIONS.md) ─────────────────────────────────────────────
+  # The extensions a workspace may install: content packs today, integrations
+  # later. Only versions the platform set live (and rolled out to the
+  # workspace) are visible.
+  /extensions:
+    get:
+      operationId: listExtensions
+      x-mobile: true
+      tags: [extensions]
+      summary: The market's extensions
+      description: >-
+        Every extension live for this workspace, featured first, with its texts in `lang`
+        (default the workspace language; languages an extension lacks fall back to English) and
+        whether it is installed.
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      responses:
+        "200":
+          description: Extensions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    get:
+      operationId: getExtension
+      x-mobile: true
+      tags: [extensions]
+      summary: An extension with its guide, privacy declaration and items
+      description: >-
+        The guide (Markdown), the privacy declaration the workspace accepts before installing it
+        and, for a content pack, the items it adds, all in `lang`. Includes the installation when
+        the extension is installed.
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      responses:
+        "200":
+          description: The extension
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionDetailResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/installation:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    post:
+      operationId: installExtension
+      x-mobile: true
+      tags: [extensions]
+      summary: Install an extension
+      description: >-
+        Records the acceptance of the privacy declaration (its version, the text's hash, the member,
+        the time and address) and installs the extension in one transaction. A content pack creates
+        its items in the workspace language: tags, groups and segments that already exist under the
+        same name are used instead; WhatsApp templates become drafts (never submitted to Meta);
+        automations are created disabled. Nothing is sent to anyone. Installing an installed
+        extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when
+        `privacy_version` is not the current declaration's.
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InstallExtensionRequest" }
+      responses:
+        "200":
+          description: Already installed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstalledExtensionResponse" }
+        "201":
+          description: Installed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstalledExtensionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: uninstallExtension
+      x-mobile: true
+      tags: [extensions]
+      summary: Remove an extension
+      description: >-
+        Removes the installation and the items it created that are unchanged and unused since:
+        tags no contact carries, empty groups, segments not edited and used by no campaign, template
+        drafts not submitted, automations still disabled and unchanged. Every other item is kept and
+        listed with the reason. Templates submitted to Meta are never touched.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: What was removed and what was kept
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UninstallExtensionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extension-installations:
+    get:
+      operationId: listExtensionInstallations
+      x-mobile: true
+      tags: [extensions]
+      summary: The workspace's installed extensions
+      security: [{ session: [extensions.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      responses:
+        "200":
+          description: Installations, newest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstalledExtensionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/extensions:
+    get:
+      operationId: listPlatformExtensions
+      tags: [platform]
+      summary: Every published extension with its versions and installations
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Extensions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/extensions/{extensionKey}:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    patch:
+      operationId: updatePlatformExtension
+      tags: [platform]
+      summary: Feature an extension or change its rollout
+      description: >-
+        `rollout` all shows the live version to every workspace; workspaces only to
+        `workspace_ids`. Fields left out keep their value.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdatePlatformExtensionRequest" }
+      responses:
+        "200":
+          description: The extension
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/extensions/{extensionKey}/versions/{extensionVersion}/state:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { $ref: "#/components/parameters/ExtensionVersion" }
+    put:
+      operationId: setPlatformExtensionVersionState
+      tags: [platform]
+      summary: Set a version draft, live or disabled
+      description: >-
+        live puts the version in the market (the newest live version wins); draft and disabled
+        hide it and refuse new installations. Installations already made stay.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SetExtensionVersionStateRequest" }
+      responses:
+        "200":
+          description: The extension
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformExtensionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /privacy/data-requests/options:
     get:
       operationId: getDataRequestOptions
@@ -12588,6 +12772,22 @@ components:
       description: Platform admin session (admin host only), accepted only together with the panel secret.
 
   parameters:
+    ExtensionKey:
+      name: extensionKey
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[a-z0-9][a-z0-9-]{1,39}$" }
+    ExtensionVersion:
+      name: extensionVersion
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", maxLength: 64 }
+    ExtensionLang:
+      name: lang
+      in: query
+      required: false
+      description: Language of the texts (default the workspace language).
+      schema: { $ref: "#/components/schemas/Locale" }
     DataRequestId:
       name: dataRequestId
       in: path
@@ -13171,6 +13371,229 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/DataRequest" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    # ── Market (docs/EXTENSIONS.md) ──────────────────────────────────────────
+    ExtensionKind:
+      type: string
+      enum: [integration, content, addon, service]
+      description: "content: a pack of ready items (no code, no connection); the others connect to a third party (later)."
+    ExtensionItemKind:
+      type: string
+      enum: [tag, group, segment, template_draft, automation]
+    Extension:
+      type: object
+      required: [key, version, kind, categories, name, summary, icon_svg, featured, free, installed]
+      properties:
+        key: { type: string }
+        version: { type: string }
+        kind: { $ref: "#/components/schemas/ExtensionKind" }
+        categories: { type: array, items: { type: string } }
+        name: { type: string }
+        summary: { type: string }
+        icon_svg: { type: string, description: "The icon's SVG source (empty: none); show it as an image, never inline." }
+        featured: { type: boolean }
+        free: { type: boolean, description: Installing costs nothing. }
+        installed: { type: boolean }
+        installed_version: { type: string, description: "The installed version, when installed." }
+    ExtensionItem:
+      type: object
+      required: [kind, key, name]
+      description: An item a content pack adds, in the requested language.
+      properties:
+        kind: { $ref: "#/components/schemas/ExtensionItemKind" }
+        key: { type: string, description: The item's id in the pack. }
+        name: { type: string }
+        description: { type: string }
+        category: { type: string, enum: [UTILITY, MARKETING], description: Template drafts only. }
+    ExtensionPrivacyFlow:
+      type: object
+      required: [id, direction, data, purpose, optional]
+      properties:
+        id: { type: string }
+        direction: { type: string, enum: [messora_to_third_party, third_party_to_messora] }
+        data: { type: array, items: { type: string } }
+        purpose: { type: string }
+        destination: { type: string }
+        optional: { type: boolean }
+    ExtensionPrivacyStored:
+      type: object
+      required: [data, form, retention]
+      properties:
+        data: { type: array, items: { type: string } }
+        form: { type: string, enum: [encrypted, plain, hashed] }
+        retention: { type: string, enum: [until_uninstalled, 30_days, 90_days, 1_year] }
+        purpose: { type: string }
+    ExtensionPrivacy:
+      type: object
+      required: [version, text_hash, role, flows, stored, not_done, responsibility, subprocessor]
+      description: The privacy declaration in the requested language; installing accepts this version.
+      properties:
+        version: { type: integer, format: int64 }
+        text_hash: { type: string, description: SHA-256 of the declaration's text in this language (stored with the acceptance). }
+        role: { type: string }
+        flows: { type: array, items: { $ref: "#/components/schemas/ExtensionPrivacyFlow" } }
+        stored: { type: array, items: { $ref: "#/components/schemas/ExtensionPrivacyStored" } }
+        not_done: { type: array, items: { type: string } }
+        responsibility: { type: string }
+        subprocessor: { type: boolean }
+    ExtensionDetail:
+      type: object
+      required: [key, version, kind, categories, name, summary, description, icon_svg, featured, free, installed, guide, privacy, items]
+      properties:
+        key: { type: string }
+        version: { type: string }
+        kind: { $ref: "#/components/schemas/ExtensionKind" }
+        categories: { type: array, items: { type: string } }
+        name: { type: string }
+        summary: { type: string }
+        description: { type: string }
+        icon_svg: { type: string }
+        featured: { type: boolean }
+        free: { type: boolean }
+        installed: { type: boolean }
+        guide: { type: string, description: The guide in Markdown. }
+        privacy: { $ref: "#/components/schemas/ExtensionPrivacy" }
+        items: { type: array, items: { $ref: "#/components/schemas/ExtensionItem" } }
+        installation: { $ref: "#/components/schemas/InstalledExtension" }
+    InstalledExtensionItem:
+      type: object
+      required: [kind, key, name, item_id, created, exists]
+      properties:
+        kind: { $ref: "#/components/schemas/ExtensionItemKind" }
+        key: { type: string }
+        name: { type: string, description: The name the item got. }
+        item_id: { type: string, format: uuid }
+        created: { type: boolean, description: "false: the workspace already had an item of this name, which is used instead (never removed)." }
+        exists: { type: boolean, description: The item is still in the workspace. }
+    InstalledExtension:
+      type: object
+      required: [key, version, name, icon_svg, language, installed_at, items]
+      properties:
+        key: { type: string }
+        version: { type: string }
+        name: { type: string }
+        icon_svg: { type: string }
+        language: { $ref: "#/components/schemas/Locale" }
+        installed_at: { type: string, format: date-time }
+        installed_by: { type: string, format: uuid }
+        items: { type: array, items: { $ref: "#/components/schemas/InstalledExtensionItem" } }
+    InstallExtensionRequest:
+      type: object
+      description: >-
+        lang is the language the privacy declaration was shown in (the hash of that text is stored
+        with the acceptance); the items are created in the workspace language.
+      required: [accept_privacy, privacy_version]
+      additionalProperties: false
+      properties:
+        accept_privacy: { type: boolean, description: "Must be true: the member accepts the privacy declaration shown." }
+        privacy_version: { type: integer, format: int64, minimum: 1, description: The declaration's version that was shown. }
+        lang: { $ref: "#/components/schemas/Locale" }
+    UninstallKeptItem:
+      type: object
+      required: [item, reason]
+      properties:
+        item: { $ref: "#/components/schemas/InstalledExtensionItem" }
+        reason:
+          type: string
+          enum: [existed, modified, has_contacts, has_members, in_use, enabled, has_runs]
+          description: >-
+            existed: the workspace had it before; modified: changed since installing; has_contacts:
+            a contact carries the tag; has_members: the group has members; in_use: a campaign uses
+            the segment; enabled: the automation is switched on; has_runs: the automation ran.
+    UninstallExtensionResult:
+      type: object
+      required: [removed, kept]
+      properties:
+        removed: { type: array, items: { $ref: "#/components/schemas/InstalledExtensionItem" } }
+        kept: { type: array, items: { $ref: "#/components/schemas/UninstallKeptItem" } }
+    ExtensionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/Extension" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionDetailResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionDetail" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    InstalledExtensionResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/InstalledExtension" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    InstalledExtensionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/InstalledExtension" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    UninstallExtensionResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/UninstallExtensionResult" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionVersionState:
+      type: string
+      enum: [draft, live, disabled]
+      description: "draft: published, hidden; live: in the market; disabled: hidden, no new installations."
+    PlatformExtensionVersion:
+      type: object
+      required: [version, state, content_hash, published_at, installs]
+      properties:
+        version: { type: string }
+        state: { $ref: "#/components/schemas/ExtensionVersionState" }
+        content_hash: { type: string }
+        published_at: { type: string, format: date-time }
+        state_changed_at: { type: string, format: date-time }
+        installs: { type: integer, format: int64 }
+    PlatformExtensionWorkspace:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    PlatformExtension:
+      type: object
+      required: [key, name, kind, runtime, featured, rollout, workspaces, installs, versions]
+      properties:
+        key: { type: string }
+        name: { type: string, description: The newest version's name in English. }
+        kind: { $ref: "#/components/schemas/ExtensionKind" }
+        runtime: { type: string, enum: [service, none] }
+        icon_svg: { type: string }
+        featured: { type: boolean }
+        rollout: { type: string, enum: [all, workspaces] }
+        workspaces: { type: array, items: { $ref: "#/components/schemas/PlatformExtensionWorkspace" } }
+        installs: { type: integer, format: int64 }
+        versions: { type: array, items: { $ref: "#/components/schemas/PlatformExtensionVersion" } }
+    UpdatePlatformExtensionRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        featured: { type: boolean }
+        rollout: { type: string, enum: [all, workspaces] }
+        workspace_ids: { type: array, maxItems: 1000, items: { type: string, format: uuid } }
+    SetExtensionVersionStateRequest:
+      type: object
+      required: [state]
+      additionalProperties: false
+      properties:
+        state: { $ref: "#/components/schemas/ExtensionVersionState" }
+    PlatformExtensionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformExtension" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformExtensionResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/PlatformExtension" }
         meta: { $ref: "#/components/schemas/Meta" }
     # ── Partner API (docs/PARTNERS.md) ─────────────────────────────────────
     PartnerCustomerStatus:

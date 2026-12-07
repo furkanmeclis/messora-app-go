@@ -26,6 +26,7 @@ import team from './team';
 import aiApps from './aiApps';
 import channels from './channels';
 import audit from './audit';
+import market from './market';
 import ui from './ui';
 
 export const tr: Messages = {
@@ -56,5 +57,6 @@ export const tr: Messages = {
     aiApps,
     channels,
     audit,
+    market,
     ui,
 };

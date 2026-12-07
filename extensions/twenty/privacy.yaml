@@ -1,0 +1,41 @@
+# The data declaration the customer accepts before installing Twenty.
+# Texts are locale keys (locales/*.json). Wording of role, responsibility and
+# not_done needs the lawyer before publishing.
+version: 1
+role: privacy.role
+flows:
+  - id: contacts_to_twenty
+    direction: messora_to_third_party
+    data: [contact.name, contact.phone, contact.email, contact.tags, contact.attributes.mapped, consent.marketing, consent.service]
+    purpose: privacy.purpose.contacts_to_twenty
+    trigger: on_change
+    destination: { party: customer_chosen, location: privacy.location.customer_instance }
+  - id: twenty_to_contacts
+    direction: third_party_to_messora
+    data: [person.name, person.phones, person.emails, company.name, company.domain, opportunity.stage, opportunity.amount, owner.name]
+    purpose: privacy.purpose.twenty_to_contacts
+    trigger: on_change
+  - id: conversation_summary
+    direction: messora_to_third_party
+    data: [conversation.summary]
+    purpose: privacy.purpose.conversation_summary
+    optional: true
+    setting: timeline_summary
+  - id: conversation_full
+    direction: messora_to_third_party
+    data: [message.text, message.time, message.direction]
+    purpose: privacy.purpose.conversation_full
+    optional: true
+    setting: timeline_full
+  - id: audience_lists
+    direction: third_party_to_messora
+    data: [view.name, view.members]
+    purpose: privacy.purpose.audience_lists
+    trigger: on_request
+stored_by_messora:
+  - { data: [credentials.base_url, credentials.api_key], form: encrypted, retention: until_uninstalled }
+  - { data: [view.name, view.size], form: plain, retention: until_uninstalled }
+  - { data: [company.name, opportunity.stage, owner.name], form: plain, retention: until_uninstalled, purpose: privacy.purpose.cards }
+not_done: [privacy.not.sell, privacy.not.train, privacy.not.share_other, privacy.not.marketing_without_consent]
+responsibility: privacy.responsibility
+subprocessor: false        # data goes to the customer's own Twenty workspace, not to Messora's suppliers

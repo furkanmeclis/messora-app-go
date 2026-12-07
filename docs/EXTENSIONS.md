@@ -1,0 +1,484 @@
+# Extensions
+
+Design for the Messora Market's technical base: how an extension is
+described, shipped, run, isolated, monitored and surfaced inside the main
+app. Product context: the market proposal (sector packs, Twenty CRM,
+open-source integrations, application programme, badges, reviews).
+
+**Status.** Built: the registry format and its CI check, content packs
+(§12), the `messora-extensions` service and image (§3.1, §3.2), migration
+00098 (§8), the market API, the panel's Market (catalogue, detail, install,
+installed, uninstall), the admin panel's Extensions page and the app's
+Market screens. The first extension is a code-free content pack,
+[`ecommerce-starter`](../extensions/ecommerce-starter/). Integrations
+(Twenty CRM, then Google Sheets) come next and are still the design below:
+credentials, installation tokens, extension points, queues and health
+(§3.3–§3.5, §6, §7) are not built. The connection model they will use is in
+§13.
+
+Decisions in one paragraph: every extension is a folder in the repository's
+`extensions/` **registry** (manifest, privacy declaration, guides, locale
+files, assets). Extension code runs in a **separate service and image,
+`messora-extensions`**, never in the API's request path. The service
+publishes the registry into Postgres at start, so the API and the panel read
+extensions from the database and need no files. An installed extension acts
+in a workspace only through the public API, with a token **limited to the
+permissions its manifest declares**, so the privacy declaration and the
+enforced access are the same list. Extensions appear inside the main app
+through a fixed set of **extension points** (a campaign audience from Twenty,
+a CRM card next to a conversation, automation steps …), declared in the
+manifest and rendered by the panel, so the platform controls every surface.
+
+## 1. Goals
+
+1. One place in the repo per extension, readable without code: what it
+   connects to, what it can change, what data leaves Messora, in six
+   languages.
+2. The main flow (API, inbox, sending, campaigns) never waits for or fails
+   because of a third party.
+3. Per extension and per installation: status, error list, uptime.
+4. An explicit, versioned privacy declaration per extension that the
+   customer accepts before installing.
+5. Extensions feel native: they add choices to existing screens instead of
+   being separate apps.
+6. The platform admin manages everything: versions, rollout, global kill
+   switch, installations, errors.
+7. Self-hosting and Dokploy keep working with one more optional service.
+
+## 2. Repository layout
+
+```
+extensions/
+  README.md                      the format (this document's section 4, short)
+  schema/
+    extension.schema.json        JSON Schema of extension.yaml
+    privacy.schema.json          JSON Schema of privacy.yaml
+  twenty/
+    extension.yaml               manifest
+    privacy.yaml                 data declaration
+    CHANGELOG.md
+    locales/
+      tr.json en.json de.json fr.json it.json es.json
+    docs/
+      tr/guide.md en/guide.md …  the long guide (where it connects, what it changes)
+    assets/
+      logo.svg  cover.png  screenshots/…
+  woocommerce/ …
+apps/backend/internal/extensions/
+  runtime/                       the runner, scheduling, health, tokens
+  sdk/                           the interface an extension implements
+  twenty/                        Twenty's Go code (key = folder name)
+apps/backend/cmd/extensions/     the binary of the messora-extensions image
+```
+
+Why code is not inside `extensions/twenty/`: Go's `internal` rule only lets
+packages under `apps/backend` use the shared internals (database, crypto,
+queue, logging). Declarative files sit in `extensions/<key>/`, Go code in
+`apps/backend/internal/extensions/<key>/`, linked by the key. A CI check
+fails when a manifest with `runtime: service` has no registered Go package
+or the other way round. Content-only extensions (sector packs) have no Go
+code at all.
+
+## 3. Runtime: the `messora-extensions` service and image
+
+### 3.1 Why a separate service and image
+
+| Concern | Separate service gives |
+|---|---|
+| Main flow | A slow or failing third party fills only the extensions queue and pool; API, inbox and sending are untouched. |
+| Releases | An extension fix ships as a new `messora-extensions` image without redeploying the API. |
+| Resources | Own CPU/memory limits, own Postgres pool and Redis queues, own rate limits per third party. |
+| Dependencies | Third-party SDKs never enter the main binary. |
+| Self-hosting | Optional: without the service the market shows extensions as unavailable; everything else works. |
+| Inbound webhooks | Third-party webhooks hit the extensions service (Caddy route `/ext/hooks/…`), so a flood never reaches the API. |
+
+The main image keeps its convention (one binary, roles). The extensions
+image is a second binary from the same Go module:
+
+```
+# deployments/extensions/Dockerfile (context: repository root)
+build:  go build ./apps/backend/cmd/extensions
+image:  /usr/local/bin/messora-extensions
+        /usr/share/messora/extensions/   ← the registry folder, validated at build
+```
+
+**Built as:** a separate binary, `apps/backend/cmd/extensions`, not a role
+of `cmd/messora`. It shares the Go module and `internal/app` (the same
+configuration, logging, pools and health server), so it costs no second
+code base; being its own binary and image means a registry change (a new
+pack, a text fix) ships by rebuilding only this image, and the API image
+never contains the registry. `deployments/extensions/Dockerfile` builds from
+the repository root (`Dockerfile.dockerignore` next to it keeps the context
+to `apps/backend` and `extensions/`), runs `messora-extensions validate` on
+the copied registry during the build, so an invalid registry never becomes
+an image, and ships distroless and non-root like the backend.
+
+`staging-images.yml` builds it as `messora-extensions` (`:main`,
+`:main-<sha>`, `:content-<hash>`, where the hash covers `apps/backend`,
+`extensions` and `deployments/extensions`); CI's images job builds it too.
+Compose and the Dokploy template have an optional service,
+`messora-extensions`, under the profile `extensions`
+(`COMPOSE_PROFILES=backup,extensions`). Today it needs only the application
+role's database password (from the secrets volume, like the other
+services); Redis and the encryption key come with integrations.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `EXTENSIONS_REGISTRY_DIR` | `/usr/share/messora/extensions` | the registry inside the image |
+| `EXTENSIONS_INITIAL_STATE` | `draft` | state of newly published versions (`draft` or `live`) |
+| `INTERNAL_ADDR` | `:9100` | `/healthz`, `/readyz` (Postgres), `/metrics` |
+
+Commands: `messora-extensions serve` (default), `validate [dir]`,
+`healthcheck <url>`, `version`; `make extensions-check` validates the
+repository's registry locally.
+
+### 3.2 Publishing the registry
+
+At start the service validates every folder (the JSON schemas in
+`extensions/schema/`, then the registry's own rules: the key is the folder
+name, every referenced locale key exists in `tr` and `en`, other languages
+hold only keys English has, `docs/tr|en/guide.md` exist, the icon is an SVG
+under 32 KiB without scripts or external references, a content pack's ids,
+tag references and template rules hold) and inserts every version that is
+not stored yet into `extension_versions`: key, version, kind, runtime,
+categories, content hash (SHA-256 of every file's path and bytes), manifest,
+privacy declaration, locales, guides per language, content and the icon's
+SVG. New versions start as `draft` (or `EXTENSIONS_INITIAL_STATE`). A stored
+version is immutable: the same key and version with another hash is logged
+as an error and the stored version stays (the service keeps running); raise
+the version instead. An invalid registry stops the service. Extensions with
+`runtime: service` whose Go code is not in the build (Twenty today) are
+validated but not published. The API and the panel read only these tables.
+The icon is stored inline (small SVG) instead of a bucket, so the service
+needs no storage credentials.
+
+CI: `internal/extensions/registry` tests load every folder of the
+repository's registry, and `internal/modules/extensions` tests build every
+content pack's items in every language through the editors' validation
+(segments, automations), so a broken folder fails the Go tests. A manifest may declare `requires_messora: ">=
+0.20"`; the service refuses to publish a version the running API cannot
+serve.
+
+Database schema changes for extensions stay in the main `migrations/`
+folder: one migration pipeline, one order.
+
+### 3.3 Talking to the main app
+
+- **Extension → Messora:** over the internal network to the API, as the
+  installation, with an **installation token** (like MCP's connection
+  tokens: opaque, hashed, rotating). The token carries only the manifest's
+  `permissions`. Everything therefore goes through the API guard:
+  permissions, plan features, validation, rate limits, idempotency, audit
+  (`via = 'extension'`, `via_client = <key>`). The extension cannot do what
+  it did not declare.
+- **Messora → extension:** never a synchronous call from an API request.
+  The API enqueues a task on the Redis queue `extensions` (asynq) and, where
+  a screen needs an answer, shows a pending state the panel polls or
+  receives over the realtime channel.
+- **Third party → extension:** inbound webhooks at
+  `/ext/hooks/<installation-id>/<path>`, verified (signature or secret per
+  manifest), recorded, then processed from the queue.
+- **Extension → third party:** only from the service, with per-installation
+  and per-provider rate limits and the SSRF-safe HTTP client (`safehttp`)
+  for self-hosted targets.
+
+### 3.4 Credentials
+
+`extension_credentials`: per installation and field, sealed with the
+existing `Sealer` (`APP_ENCRYPTION_KEY`, key rotation as today), associated
+data `extension.<key>.<installation>.<field>`. Never returned to clients
+(the panel sees "set" / "not set" and the last four characters where
+useful). OAuth tokens are refreshed by the service. Removing an
+installation deletes its credentials in the same transaction.
+
+### 3.5 Isolation inside the service
+
+- One asynq queue per priority (`extensions:critical` for campaign audience
+  resolution, `extensions:default`, `extensions:sync`), concurrency per
+  extension key, so one extension cannot starve the others.
+- Timeouts on every outbound call; a circuit breaker per provider and
+  installation (open after N consecutive failures, half-open probe).
+- Panics recovered per task and recorded as errors of that extension.
+
+## 4. The manifest: `extension.yaml`
+
+Illustrative; `extensions/twenty/extension.yaml` is the full example.
+
+```yaml
+key: twenty                    # folder name, stable, [a-z0-9-]
+version: 1.0.0                 # semver; immutable once published
+kind: integration              # integration | content | addon | service
+publisher: messora             # only "messora" for now
+partner: { name: Twenty, url: https://twenty.com }   # the other company, if any
+categories: [crm]
+requires_messora: ">=0.20.0"
+runtime: service               # service (Go code) | none (content only)
+name: name                     # locale keys; strings live in locales/*.json
+summary: summary
+links: { docs: docs/{lang}/guide.md, support: https://messora.tech/help, status: https://status.twenty.com }
+plans: { visible: [starter, growth, pro, enterprise], included: [pro, enterprise] }
+pricing: [{ id: monthly, model: subscription, interval: month }]   # amounts in the admin, not the repo
+connection:
+  auth: api_key                # api_key | oauth2 | basic | none
+  fields:
+    - { key: base_url, type: url, label: field.base_url, default: https://api.twenty.com, self_hosted: true }
+    - { key: api_key, type: secret, label: field.api_key }
+  test: test_connection        # runtime handler that proves the credentials
+permissions:                   # what the installation token may do in Messora
+  - contacts.read
+  - contacts.write
+  - contacts.tags.write
+  - conversations.read
+  - messages.send
+contributes:                   # extension points (section 6)
+  audience_sources: [...]
+  contact_cards: [...]
+  automation_triggers: [...]
+  automation_actions: [...]
+  timeline: [...]
+  settings: [...]
+webhooks_in:
+  - { path: events, verify: hmac_sha256, header: X-Twenty-Webhook-Signature }
+health:
+  probe: probe                 # runtime handler, every 5 minutes per installation
+  global_status_url: https://status.twenty.com
+limits: { requests_per_minute: 100 }
+```
+
+Rules checked by CI: every locale key exists in `en.json` and `tr.json`
+(the other four may fall back to English, marked in the admin); every
+`permissions` entry is a known Messora scope; every `contributes` entry
+names a known extension point; `privacy.yaml` exists and covers every data
+category the permissions can reach.
+
+## 5. The privacy declaration: `privacy.yaml`
+
+Each extension states, separately and in plain words, what it does with
+data. The customer sees it before installing and accepts it; the acceptance
+(version, text hash, member, time, IP) is stored like cookie consent. A new
+version that widens the declaration asks again before it is enabled for
+that workspace.
+
+```yaml
+version: 1
+role: |                        # Messora's role for this data flow (locale key)
+  privacy.role
+flows:
+  - id: contacts_to_crm
+    direction: messora_to_third_party
+    data: [contact.name, contact.phone, contact.email, contact.tags, consent.marketing]
+    purpose: privacy.purpose.sync_contacts
+    trigger: on_change
+    destination: { party: customer_chosen, location: privacy.location.customer_instance }
+  - id: conversation_summary
+    direction: messora_to_third_party
+    data: [conversation.summary, message.text.optional]
+    purpose: privacy.purpose.timeline
+    optional: true             # off by default, the customer switches it on
+stored_by_messora:
+  - { data: [credentials.api_key], form: encrypted, retention: until_uninstalled }
+  - { data: [crm.list_names], form: plain, retention: until_uninstalled }
+not_done: [privacy.not.sell, privacy.not.train, privacy.not.share_other]
+responsibility: privacy.responsibility   # the third party's own processing is its responsibility
+subprocessor: false            # true if Messora itself sends data to the partner's servers
+```
+
+The website shows the declaration on the extension's page in every
+language; the privacy policy links the extensions' declarations instead of
+listing every flow. **The wording of `role`, `responsibility` and the
+standard `not_done` items needs the lawyer.**
+
+## 6. Extension points (how extensions live inside the main app)
+
+The panel renders these; an extension only fills them with data. A new kind
+of surface means a new extension point in Messora, reviewed once, not
+custom UI per extension.
+
+| Point | Where it appears | What the extension provides |
+|---|---|---|
+| `audience_sources` | Campaign wizard, next to segment / group / tag | A list of selectable sources (e.g. Twenty views, WooCommerce customer groups) and, at start, the contacts in it |
+| `contact_cards` | Conversation sidebar and contact page | A small card from the third party (company, deal stage, last order), read from synced data |
+| `timeline` | Contact and conversation timeline | Events from the third party ("deal moved to Won", "order shipped") |
+| `automation_triggers` | Automation editor, trigger list | Events that can start an automation ("Twenty: opportunity stage changed") |
+| `automation_actions` | Automation editor, step list | Steps that act in the third party ("Twenty: create task") |
+| `template_variables` | Template and campaign variables | Fields from the third party usable as `{{twenty.company.name}}` |
+| `settings` | The installation's settings page | A declarative form (fields, field mapping, toggles) |
+| `admin_metrics` | Platform admin, extension detail | Counters the extension reports (synced records, failures) |
+
+### 6.1 Example: a campaign audience from Twenty
+
+1. The customer installs Twenty. The service syncs Twenty's people and the
+   lists the customer can pick (views or filters on people/companies) into
+   `extension_resources` (installation, type `audience`, external id, name,
+   size, synced at).
+2. In the campaign wizard the audience step shows "Segment · Group · Tag ·
+   **Twenty**". Choosing Twenty lists the stored resources instantly (no call
+   to Twenty while the page opens); a "refresh" button enqueues a resync.
+3. The campaign stores `audience: { extension: { installation_id, resource_id } }`.
+4. Preflight and start enqueue `resolve_audience` on `extensions:critical`.
+   The service reads the list from Twenty, upserts the people as contacts
+   (phone match, consent untouched), and writes the result as a frozen
+   recipient list for that campaign. The campaign waits in a `preparing`
+   state; sending starts from the frozen list exactly like a segment.
+5. If Twenty is down, preflight says so with the extension's status, and
+   the campaign does not start. No other campaign is affected.
+
+### 6.2 Example: Twenty card in the inbox
+
+The conversation sidebar asks the API for the contact's extension cards.
+The API answers from `extension_records` (synced company, deal stage,
+owner), never from Twenty live. Stale data shows its sync time.
+
+## 7. Health, errors and uptime
+
+- `extension_events`: every failure of an installation (class, code,
+  message without personal data, count, first and last seen, sample task
+  id), grouped like the platform error inbox. Classes: `auth`
+  (credentials revoked), `rate_limited`, `unreachable`, `remote_error`,
+  `invalid_data`, `bug` (our code).
+- `extension_checks`: the health probe's result per installation every 5
+  minutes, plus a global probe per extension (the provider's status URL or
+  a canary installation). Uptime = successful checks / all checks over 24 h,
+  30 d, 90 d.
+- **Status per installation:** `active`, `degraded` (errors in the last
+  hour), `failing` (circuit open or auth error), `paused` (by the customer),
+  `disabled` (by the platform). Shown on the installation card, the
+  extension's page and in the platform admin.
+- The customer is notified (in-app and e-mail, existing notification
+  module) when an installation turns `failing`, once per incident.
+- Platform admin → Extensions: per extension the versions, installations,
+  error list, uptime chart, incidents; a **kill switch** per extension and
+  per version (stops tasks, hides the extension points, keeps data).
+
+## 8. Database
+
+Migration 00098 created the first five; the others come with integrations.
+Platform tables are written only by `messora_platform` (the admin panel,
+the extensions service); workspaces read them. Tenant tables have RLS; the
+platform role may read installations (install counts).
+
+| Table | Scope | Purpose |
+|---|---|---|
+| `extension_versions` | platform | built: the published registry (manifest, privacy, locales, guides, content, icon, hash, state draft/live/disabled) |
+| `extension_settings` | platform | built: featured, rollout (all / list of workspaces) |
+| `extension_installations` | tenant (RLS) | built: key, version, status, language, installed by/at |
+| `extension_installed_items` | tenant (RLS) | built: what a content pack created or reused, with a fingerprint for safe removal |
+| `extension_consents` | tenant (RLS) | built: declaration version, text hash, language, member, time, IP, user agent |
+
+Planned (outline):
+
+
+| Table | Scope | Purpose |
+|---|---|---|
+| `extension_versions` | platform | the published registry (manifest, privacy, locales, guides, hash, published_at, state) |
+| `extension_settings` | platform | admin overrides: enabled, rollout (all / list of workspaces / percentage), featured, prices |
+| `extension_credentials` | tenant (RLS) | sealed secrets per installation and field |
+| `extension_tokens` | tenant (RLS) | installation tokens (hashed), scopes = manifest permissions |
+| `extension_resources` | tenant (RLS) | selectable third-party objects (audience lists, pipelines) |
+| `extension_records` | tenant (RLS) | synced third-party data linked to contacts (cards, variables) |
+| `extension_events` | tenant (RLS) + platform view | errors per installation, grouped |
+| `extension_checks` | tenant (RLS) + platform view | health probe results (rolled up daily after 30 days) |
+| `extension_reviews` | platform | reviews, display consent, moderation state (market proposal, section 11) |
+
+## 9. Lifecycle
+
+1. **Develop:** folder in `extensions/`, Go package if `runtime: service`,
+   tests against a fake of the third party (like `googlefake`).
+2. **Publish:** merge to main → image `messora-extensions:main-<sha>` →
+   deploy → the service publishes the new version as `draft`.
+3. **Roll out:** the platform admin sets the version `live` for chosen
+   workspaces, then for all; installations move to it on their next task.
+   Widened permissions or privacy flows ask the customer first.
+4. **Retire:** `deprecated` (no new installs, banner), then `removed`
+   (tasks stop, credentials deleted after notice).
+
+## 10. Security checklist
+
+- Installation tokens limited to declared permissions; no platform scope.
+- No extension runs inside the API process; no third-party code is loaded
+  at runtime (all code is ours, reviewed, in the image).
+- Inbound webhooks verified; replay window; body size cap.
+- Outbound calls through `safehttp` for customer-provided addresses.
+- Secrets sealed, never logged, never in events.
+- Audit for install, settings change, credential change, uninstall,
+  version change, kill switch.
+- Data deletion: uninstall and workspace deletion remove credentials,
+  tokens, resources, records; the privacy declaration says what stays in the
+  third party.
+
+## 11. Order of work
+
+1. Done: registry format, schemas, CI validation, Twenty's folder.
+2. Done: tables, the `messora-extensions` binary and image, publishing,
+   content packs and their installation, the market in the panel, the admin
+   panel and the app.
+3. Next: the generic connection flow (§13), credentials, installation
+   tokens, health and errors.
+4. Twenty runtime (sync, audience, cards, automation trigger/action), then
+   Google Sheets.
+5. Extension points: settings, contact cards, timeline, audience sources;
+   the website's market pages.
+
+## 12. Content packs
+
+A content pack (`kind: content`, `runtime: none`) is data only: no code, no
+connection, no third party. `extension.yaml` names its items file
+(`content: content.yaml`, schema `extensions/schema/content.schema.json`):
+
+| Section | Created as | Notes |
+|---|---|---|
+| `tags` | tags (`id`, `name` per language, `color`) | a tag of the same name (any case) is used instead |
+| `groups` | empty contact groups | same-name reuse |
+| `segments` | segments; `definition` is the segment editor's JSON | `"$tag:<id>"` becomes the pack's tag name; same-name reuse |
+| `templates` | WhatsApp **template drafts** (`template_drafts`, source `extension:<key>`) | never submitted to Meta; Meta's rules are checked (variables 1…n with examples, no variable at the start or end, body ≤ 1024, header/footer ≤ 60, buttons ≤ 25 characters) |
+| `automations` | automations, **disabled** | the editor's trigger and steps; texts per language, `"$tag:<id>"` |
+
+Texts are `{tr, en}` at least; de, fr, it and es fall back to English. Any
+object whose keys are only languages (with `en`) is a text per language, so
+a trigger's `keywords` can differ per language. Install creates everything
+in the **workspace language** (Settings → Workspace), English when the pack
+lacks it. Workspace quick replies do not exist yet, so packs have no
+`quick_replies` section; it comes when the feature does.
+
+**Install** (`POST /extensions/{key}/installation`, permission
+`extensions.manage`, owner and admin): only a version that is live and
+rolled out to the workspace (and visible to its plan, `plans.visible`);
+`accept_privacy: true` and the declaration's `privacy_version` are required
+(409 `PRIVACY_DECLARATION_CHANGED` when it changed). One transaction records
+the acceptance (`extension_consents`: version, SHA-256 of the declaration's
+text in the language shown, member, time, IP, user agent), the installation,
+every item (`extension_installed_items`: created or reused, with a
+fingerprint of its state) and the audit entry `extension.install`. Nothing
+is sent to anyone. Installing an installed extension answers 200 with the
+installation as it is.
+
+**Uninstall** (`DELETE …/installation`) deletes an item only when the
+installation created it and it is unchanged and unused: a tag no contact
+carries and not renamed, an empty unchanged group, an unchanged segment no
+campaign uses, an unchanged template draft, an automation still disabled,
+unchanged and never run. Everything else stays and is reported with the
+reason (`existed`, `modified`, `has_contacts`, `has_members`, `in_use`,
+`enabled`, `has_runs`); templates already submitted to Meta are never
+touched. Audit: `extension.uninstall`.
+
+**Admin panel → Extensions** lists every extension with its versions, state
+switch (draft, live, disabled), install counts, featured flag and rollout
+(every workspace or a list); audit `platform.extension_state` and
+`platform.extension_settings`. The newest live version is the one a
+workspace sees.
+
+## 13. Connections (design notes, not built)
+
+Integrations (Twenty first, then Google Sheets) will share **one generic
+connect flow** instead of a screen per extension: the manifest's
+`connection` (`api_key` with its fields, or `oauth2` with its scopes) drives
+the same dialog in the panel and the app. API keys are tested by the
+extensions service and sealed (`extension_credentials`); OAuth goes through
+a **single callback** for every provider.
+
+Network: the only public endpoints of the extensions service are on
+**`extensions.messora.tech`**: inbound **third-party webhooks**
+(`/hooks/<installation-id>/<path>`, verified per manifest) and that one
+**OAuth callback**. Everything else is internal: the service talks to the
+API over the private network with installation tokens, the API enqueues
+work for it on Redis, and nothing of the API is exposed through it.

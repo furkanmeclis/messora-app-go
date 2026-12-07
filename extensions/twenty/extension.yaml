@@ -1,0 +1,130 @@
+# Twenty CRM ↔ Messora. Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# Status: design. Items marked VERIFY must be checked against Twenty's developer
+# docs and a test instance before the runtime is written.
+key: twenty
+version: 0.1.0
+kind: integration
+publisher: messora
+partner:
+  name: Twenty
+  url: https://twenty.com
+  open_source: true          # AGPL-3.0 core; we connect through its API only
+categories: [crm]
+sectors: [saas_b2b, real_estate, ecommerce, education]
+requires_messora: ">=0.20.0"
+runtime: service
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+  partner_docs: https://twenty.com/user-guide/section/integrations/api-webhooks
+
+assets:
+  logo: assets/logo.svg      # needs Twenty's permission to use their logo
+  cover: assets/cover.png
+  screenshots: []            # added with the runtime
+
+plans:
+  visible: [starter, growth, pro, enterprise]
+  included: [pro, enterprise]   # open decision (market proposal, section 15)
+pricing:
+  - { id: monthly, model: subscription, interval: month }
+  - { id: yearly, model: subscription, interval: year }
+
+connection:
+  auth: api_key
+  fields:
+    - key: base_url
+      type: url
+      label: field.base_url
+      help: field.base_url_help
+      default: https://api.twenty.com     # VERIFY the cloud API host
+      self_hosted: true                   # any https address, checked through safehttp
+    - key: api_key
+      type: secret
+      label: field.api_key
+      help: field.api_key_help            # Twenty: Settings → API & Webhooks
+  test: test_connection
+
+# What the installation token may do in Messora. Nothing else is possible.
+permissions:
+  - contacts.read
+  - contacts.write
+  - contacts.tags.write
+  - groups.write
+  - conversations.read
+  - campaigns.audience          # provide audiences to the campaign wizard
+  - automations.extend          # add triggers and actions
+  - messages.send               # only through the "send template" automation action
+
+settings:
+  - key: direction
+    type: select
+    label: setting.direction
+    options: [two_way, twenty_to_messora, messora_to_twenty]
+    default: two_way
+  - key: conflict
+    type: select
+    label: setting.conflict
+    options: [last_change_wins, twenty_wins, messora_wins]
+    default: last_change_wins
+  - key: field_map
+    type: field_mapping
+    label: setting.field_map
+    source: twenty.people.fields        # read through Twenty's metadata API
+    target: messora.contact.fields
+  - key: timeline_summary
+    type: toggle
+    label: setting.timeline_summary
+    default: false                      # privacy flow conversation_summary is optional
+  - key: timeline_full
+    type: toggle
+    label: setting.timeline_full
+    default: false
+
+contributes:
+  audience_sources:
+    - id: people_view
+      label: point.audience.people_view
+      resource: view                     # VERIFY how views/filters are exposed in the API
+  contact_cards:
+    - id: crm_card
+      label: point.card.title
+      fields: [company.name, company.domain, opportunity.stage, opportunity.amount, owner.name]
+  timeline:
+    - { id: opportunity_stage, label: point.timeline.opportunity_stage }
+    - { id: task_created, label: point.timeline.task_created }
+    - { id: note_created, label: point.timeline.note_created }
+  automation_triggers:
+    - { id: person_created, label: point.trigger.person_created }
+    - { id: opportunity_stage_changed, label: point.trigger.opportunity_stage_changed, params: [stage] }
+  automation_actions:
+    - { id: create_task, label: point.action.create_task, params: [title, due_in_days, assignee] }
+    - { id: move_opportunity, label: point.action.move_opportunity, params: [stage] }
+    - { id: add_note, label: point.action.add_note, params: [text] }
+  template_variables:
+    - { id: company_name, path: company.name, label: point.var.company_name }
+    - { id: owner_name, path: owner.name, label: point.var.owner_name }
+
+webhooks_in:
+  - path: events
+    verify: hmac_sha256              # VERIFY Twenty's webhook signing (header, algorithm)
+    header: X-Twenty-Webhook-Signature
+    replay_window_seconds: 300
+
+sync:
+  initial: full                      # people and companies, paged
+  live: webhooks
+  reconcile: daily                   # catches missed webhooks
+  match: [phone_e164, email]
+
+health:
+  probe: probe                       # authenticated lightweight request every 5 minutes
+  global_status_url: https://status.twenty.com   # VERIFY
+
+limits:
+  requests_per_minute: 100           # VERIFY Twenty's limits; ours stays below them
+  concurrency_per_installation: 2

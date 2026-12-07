@@ -17,6 +17,7 @@ const nav = {
     agents: 'AI agents',
     channels: 'Phone numbers',
     audit: 'Audit log',
+    market: 'Market',
     analytics: 'Analytics',
     team: 'Team',
     support: 'Help and support',

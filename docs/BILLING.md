@@ -7,7 +7,7 @@ bank transfer or by card through PayTR** (stored cards and automatic
 renewal included). Documents of before the change stay in TL ("The
 changeover"). Code:
 `apps/backend/internal/modules/billing` (`invoicing/`, `payments/`, `paytr/` with the
-fake `paytr/paytrfake`, `tcmb/`), migrations `00035`, `00042`, `00098` and `00099`, API tags
+fake `paytr/paytrfake`, `tcmb/`), migrations `00035`, `00042`, `00099` and `00100`, API tags
 `billing` (workspace) and `platform` (`/platform/billing/*`).
 
 ## Who is who
@@ -204,8 +204,8 @@ contain the tax.
 
 ## The changeover
 
-Migrations 00098 (new columns and tables, nothing read by the old release
-changes) and 00099 (the one-time conversion). What was issued in TL stays in
+Migrations 00099 (new columns and tables, nothing read by the old release
+changes) and 00100 (the one-time conversion). What was issued in TL stays in
 TL, and nothing is ever charged as the other currency.
 
 - **List prices** (plans, contact tiers, credit packs, top-ups) were

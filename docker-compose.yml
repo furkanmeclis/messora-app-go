@@ -316,6 +316,55 @@ services:
         condition: service_healthy
     networks: [internal]
 
+  # The extensions registry (docs/EXTENSIONS.md, optional: profile
+  # "extensions"): publishes the extensions/ folder baked into its image
+  # into the database for the market, then only answers health checks.
+  # New versions start as drafts; the admin panel ("Extensions") puts them
+  # live. Without it the market is empty and nothing else changes.
+  messora-extensions:
+    profiles: [extensions]
+    deploy:
+      resources:
+        limits:
+          memory: "${MEM_MESSORA_EXTENSIONS:-96m}"
+          cpus: "0.25"
+    image: ${MESSORA_EXTENSIONS_IMAGE:-messora/messora-extensions}:${MESSORA_VERSION:-dev}
+    pull_policy: ${MESSORA_INIT_PULL:-build}
+    build:
+      context: .
+      dockerfile: deployments/extensions/Dockerfile
+    command: ["serve"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MESSORA_SECRETS_FILE: /run/messora-secrets/secrets.env
+      POSTGRES_HOST: postgres
+      APP_ENV: ${APP_ENV:-production}
+      EXTENSIONS_INITIAL_STATE: ${EXTENSIONS_INITIAL_STATE:-draft}
+    volumes:
+      - type: volume
+        source: messora-secrets
+        target: /run/messora-secrets
+        read_only: true
+        volume:
+          subpath: app
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/messora-extensions", "healthcheck", "http://127.0.0.1:9100/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    depends_on:
+      messora-migrate:
+        condition: service_completed_successfully
+    networks: [internal]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logging
+
   messora-web:
     deploy:
       # Node renders the panel on one core; on a host with spare cores a

@@ -289,6 +289,9 @@ const errors: Messages['errors'] = {
     TENANT_NOT_FOUND: 'Bu adreste bir Messora çalışma alanı yok.',
     TENANT_NOT_SUSPENDED: 'Firma askıda değil.',
     TENANT_SUSPENDED: 'Bu çalışma alanı askıya alındı.',
+    PRIVACY_DECLARATION_CHANGED:
+        'Gizlilik beyanı değişti; kurmadan önce yeniden okuyun.',
+    ALREADY_INSTALLING: 'Eklenti şu anda kuruluyor; birazdan yeniden deneyin.',
     TOO_MANY_DRAFTS: 'Önce bazı şablon taslaklarını silin (en fazla 200).',
     UNEXPECTED_RESPONSE:
         'Sunucudan beklenmeyen bir yanıt geldi. Tekrar deneyin.',

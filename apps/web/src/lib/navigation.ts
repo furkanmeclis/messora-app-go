@@ -11,6 +11,7 @@ import {
     LifeBuoy,
     Megaphone,
     Phone,
+    Puzzle,
     ScrollText,
     ServerCrash,
     Settings,
@@ -103,6 +104,15 @@ export const NAV: NavItem[] = [
         label: 'nav.automations',
         icon: Workflow,
         permission: 'automations.read',
+        group: 'workspace',
+    },
+    {
+        // The extensions market (docs/EXTENSIONS.md): content packs today.
+        id: 'market',
+        href: '/market',
+        label: 'nav.market',
+        icon: Puzzle,
+        permission: 'extensions.manage',
         group: 'workspace',
     },
     {

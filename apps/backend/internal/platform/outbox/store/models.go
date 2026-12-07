@@ -879,6 +879,75 @@ type ErrorEvent struct {
 	LastSeen      pgtype.Timestamptz
 }
 
+type ExtensionConsent struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	ExtensionKey   string
+	Version        string
+	PrivacyVersion int64
+	Language       string
+	TextHash       string
+	UserID         pgtype.UUID
+	Ip             *netip.Addr
+	UserAgent      string
+	AcceptedAt     pgtype.Timestamptz
+}
+
+type ExtensionInstallation struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ExtensionKey string
+	Version      string
+	Status       string
+	Language     string
+	Settings     []byte
+	InstalledBy  pgtype.UUID
+	InstalledAt  pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type ExtensionInstalledItem struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	InstallationID pgtype.UUID
+	Kind           string
+	ItemKey        string
+	ItemID         pgtype.UUID
+	Name           string
+	Created        bool
+	Fingerprint    string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type ExtensionSetting struct {
+	Key          string
+	Featured     bool
+	Rollout      string
+	WorkspaceIds []pgtype.UUID
+	UpdatedAt    pgtype.Timestamptz
+	UpdatedBy    pgtype.UUID
+}
+
+type ExtensionVersion struct {
+	Key            string
+	Version        string
+	Kind           string
+	Runtime        string
+	Categories     []string
+	ContentHash    string
+	Manifest       []byte
+	Privacy        []byte
+	PrivacyVersion int64
+	Content        []byte
+	Locales        []byte
+	Guides         []byte
+	Icon           string
+	State          string
+	PublishedAt    pgtype.Timestamptz
+	StateChangedAt pgtype.Timestamptz
+	StateChangedBy pgtype.UUID
+}
+
 type FeedbackItem struct {
 	ID        pgtype.UUID
 	TenantID  pgtype.UUID

@@ -8673,6 +8673,153 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/extensions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The market's extensions
+         * @description Every extension live for this workspace, featured first, with its texts in `lang` (default the workspace language; languages an extension lacks fall back to English) and whether it is installed.
+         */
+        get: operations['listExtensions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        /**
+         * An extension with its guide, privacy declaration and items
+         * @description The guide (Markdown), the privacy declaration the workspace accepts before installing it and, for a content pack, the items it adds, all in `lang`. Includes the installation when the extension is installed.
+         */
+        get: operations['getExtension'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/installation': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install an extension
+         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in the workspace language: tags, groups and segments that already exist under the same name are used instead; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
+         */
+        post: operations['installExtension'];
+        /**
+         * Remove an extension
+         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are never touched.
+         */
+        delete: operations['uninstallExtension'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extension-installations': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's installed extensions */
+        get: operations['listExtensionInstallations'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/extensions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every published extension with its versions and installations */
+        get: operations['listPlatformExtensions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/extensions/{extensionKey}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Feature an extension or change its rollout
+         * @description `rollout` all shows the live version to every workspace; workspaces only to `workspace_ids`. Fields left out keep their value.
+         */
+        patch: operations['updatePlatformExtension'];
+        trace?: never;
+    };
+    '/platform/extensions/{extensionKey}/versions/{extensionVersion}/state': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                extensionVersion: components['parameters']['ExtensionVersion'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a version draft, live or disabled
+         * @description live puts the version in the market (the newest live version wins); draft and disabled hide it and refuse new installations. Installations already made stay.
+         */
+        put: operations['setPlatformExtensionVersionState'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/privacy/data-requests/options': {
         parameters: {
             query?: never;
@@ -9184,6 +9331,219 @@ export interface components {
         };
         DataRequestListResponse: {
             data: components['schemas']['DataRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description content: a pack of ready items (no code, no connection); the others connect to a third party (later).
+         * @enum {string}
+         */
+        ExtensionKind: 'integration' | 'content' | 'addon' | 'service';
+        /** @enum {string} */
+        ExtensionItemKind:
+            'tag' | 'group' | 'segment' | 'template_draft' | 'automation';
+        Extension: {
+            key: string;
+            version: string;
+            kind: components['schemas']['ExtensionKind'];
+            categories: string[];
+            name: string;
+            summary: string;
+            /** @description The icon's SVG source (empty: none); show it as an image, never inline. */
+            icon_svg: string;
+            featured: boolean;
+            /** @description Installing costs nothing. */
+            free: boolean;
+            installed: boolean;
+            /** @description The installed version, when installed. */
+            installed_version?: string;
+        };
+        /** @description An item a content pack adds, in the requested language. */
+        ExtensionItem: {
+            kind: components['schemas']['ExtensionItemKind'];
+            /** @description The item's id in the pack. */
+            key: string;
+            name: string;
+            description?: string;
+            /**
+             * @description Template drafts only.
+             * @enum {string}
+             */
+            category?: 'UTILITY' | 'MARKETING';
+        };
+        ExtensionPrivacyFlow: {
+            id: string;
+            /** @enum {string} */
+            direction: 'messora_to_third_party' | 'third_party_to_messora';
+            data: string[];
+            purpose: string;
+            destination?: string;
+            optional: boolean;
+        };
+        ExtensionPrivacyStored: {
+            data: string[];
+            /** @enum {string} */
+            form: 'encrypted' | 'plain' | 'hashed';
+            /** @enum {string} */
+            retention: 'until_uninstalled' | '30_days' | '90_days' | '1_year';
+            purpose?: string;
+        };
+        /** @description The privacy declaration in the requested language; installing accepts this version. */
+        ExtensionPrivacy: {
+            /** Format: int64 */
+            version: number;
+            /** @description SHA-256 of the declaration's text in this language (stored with the acceptance). */
+            text_hash: string;
+            role: string;
+            flows: components['schemas']['ExtensionPrivacyFlow'][];
+            stored: components['schemas']['ExtensionPrivacyStored'][];
+            not_done: string[];
+            responsibility: string;
+            subprocessor: boolean;
+        };
+        ExtensionDetail: {
+            key: string;
+            version: string;
+            kind: components['schemas']['ExtensionKind'];
+            categories: string[];
+            name: string;
+            summary: string;
+            description: string;
+            icon_svg: string;
+            featured: boolean;
+            free: boolean;
+            installed: boolean;
+            /** @description The guide in Markdown. */
+            guide: string;
+            privacy: components['schemas']['ExtensionPrivacy'];
+            items: components['schemas']['ExtensionItem'][];
+            installation?: components['schemas']['InstalledExtension'];
+        };
+        InstalledExtensionItem: {
+            kind: components['schemas']['ExtensionItemKind'];
+            key: string;
+            /** @description The name the item got. */
+            name: string;
+            /** Format: uuid */
+            item_id: string;
+            /** @description false: the workspace already had an item of this name, which is used instead (never removed). */
+            created: boolean;
+            /** @description The item is still in the workspace. */
+            exists: boolean;
+        };
+        InstalledExtension: {
+            key: string;
+            version: string;
+            name: string;
+            icon_svg: string;
+            language: components['schemas']['Locale'];
+            /** Format: date-time */
+            installed_at: string;
+            /** Format: uuid */
+            installed_by?: string;
+            items: components['schemas']['InstalledExtensionItem'][];
+        };
+        /** @description lang is the language the privacy declaration was shown in (the hash of that text is stored with the acceptance); the items are created in the workspace language. */
+        InstallExtensionRequest: {
+            /** @description Must be true: the member accepts the privacy declaration shown. */
+            accept_privacy: boolean;
+            /**
+             * Format: int64
+             * @description The declaration's version that was shown.
+             */
+            privacy_version: number;
+            lang?: components['schemas']['Locale'];
+        };
+        UninstallKeptItem: {
+            item: components['schemas']['InstalledExtensionItem'];
+            /**
+             * @description existed: the workspace had it before; modified: changed since installing; has_contacts: a contact carries the tag; has_members: the group has members; in_use: a campaign uses the segment; enabled: the automation is switched on; has_runs: the automation ran.
+             * @enum {string}
+             */
+            reason:
+                | 'existed'
+                | 'modified'
+                | 'has_contacts'
+                | 'has_members'
+                | 'in_use'
+                | 'enabled'
+                | 'has_runs';
+        };
+        UninstallExtensionResult: {
+            removed: components['schemas']['InstalledExtensionItem'][];
+            kept: components['schemas']['UninstallKeptItem'][];
+        };
+        ExtensionListResponse: {
+            data: components['schemas']['Extension'][];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionDetailResponse: {
+            data: components['schemas']['ExtensionDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        InstalledExtensionResponse: {
+            data: components['schemas']['InstalledExtension'];
+            meta: components['schemas']['Meta'];
+        };
+        InstalledExtensionListResponse: {
+            data: components['schemas']['InstalledExtension'][];
+            meta: components['schemas']['Meta'];
+        };
+        UninstallExtensionResponse: {
+            data: components['schemas']['UninstallExtensionResult'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description draft: published, hidden; live: in the market; disabled: hidden, no new installations.
+         * @enum {string}
+         */
+        ExtensionVersionState: 'draft' | 'live' | 'disabled';
+        PlatformExtensionVersion: {
+            version: string;
+            state: components['schemas']['ExtensionVersionState'];
+            content_hash: string;
+            /** Format: date-time */
+            published_at: string;
+            /** Format: date-time */
+            state_changed_at?: string;
+            /** Format: int64 */
+            installs: number;
+        };
+        PlatformExtensionWorkspace: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        PlatformExtension: {
+            key: string;
+            /** @description The newest version's name in English. */
+            name: string;
+            kind: components['schemas']['ExtensionKind'];
+            /** @enum {string} */
+            runtime: 'service' | 'none';
+            icon_svg?: string;
+            featured: boolean;
+            /** @enum {string} */
+            rollout: 'all' | 'workspaces';
+            workspaces: components['schemas']['PlatformExtensionWorkspace'][];
+            /** Format: int64 */
+            installs: number;
+            versions: components['schemas']['PlatformExtensionVersion'][];
+        };
+        UpdatePlatformExtensionRequest: {
+            featured?: boolean;
+            /** @enum {string} */
+            rollout?: 'all' | 'workspaces';
+            workspace_ids?: string[];
+        };
+        SetExtensionVersionStateRequest: {
+            state: components['schemas']['ExtensionVersionState'];
+        };
+        PlatformExtensionListResponse: {
+            data: components['schemas']['PlatformExtension'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformExtensionResponse: {
+            data: components['schemas']['PlatformExtension'];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -23225,6 +23585,10 @@ export interface components {
         };
     };
     parameters: {
+        ExtensionKey: string;
+        ExtensionVersion: string;
+        /** @description Language of the texts (default the workspace language). */
+        ExtensionLang: components['schemas']['Locale'];
         DataRequestId: string;
         PartnerApplicationId: string;
         /** @description The sub-customer's id (not its external_id). */
@@ -37544,6 +37908,215 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformAssistantUsageListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listExtensions: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getExtension: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The extension */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    installExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['InstallExtensionRequest'];
+            };
+        };
+        responses: {
+            /** @description Already installed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['InstalledExtensionResponse'];
+                };
+            };
+            /** @description Installed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['InstalledExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    uninstallExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was removed and what was kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['UninstallExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listExtensionInstallations: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Installations, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['InstalledExtensionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformExtensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformExtensionRequest'];
+            };
+        };
+        responses: {
+            /** @description The extension */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setPlatformExtensionVersionState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                extensionVersion: components['parameters']['ExtensionVersion'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetExtensionVersionStateRequest'];
+            };
+        };
+        responses: {
+            /** @description The extension */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionResponse'];
                 };
             };
             default: components['responses']['Error'];

@@ -70,6 +70,8 @@ const apiKeys: Messages['apiKeys'] = {
         'conversations.read': 'Kendisine atanan ve atanmamış konuşmaları görme',
         'conversations.read_all': 'Tüm konuşmaları görme',
         'conversations.reply': 'Konuşmalarda mesaj gönderme',
+        'extensions.manage':
+            'Market eklentilerini çalışma alanına kurma ve kaldırma',
         'library.manage':
             'Kütüphanedeki tüm ekip dosyalarını düzenleme, paylaşma ve silme',
         'library.read': 'Medya kütüphanesini görme ve kullanma',

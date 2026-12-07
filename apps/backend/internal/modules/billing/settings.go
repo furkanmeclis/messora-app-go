@@ -26,7 +26,7 @@ const (
 	SellerKey  = "billing_seller"
 	PricingKey = "billing_pricing_usd"
 	// ChangeoverKey records the rates the lira prices and balances were
-	// converted at (migration 00099).
+	// converted at (migration 00100).
 	ChangeoverKey = "billing_changeover"
 )
 
