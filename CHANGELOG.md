@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **The website's film and posters come from Amazon CloudFront**
+  (`cdn.messora.tech/site`) instead of bunny.net; the cookie policy, privacy
+  policy, KVKK notice and sub-processor list name Amazon CloudFront (AWS)
+  instead of BunnyWay in all six languages.
+
 ### Added
 
 - **Market and the first extension.** Workspaces get a Market (panel, and

@@ -1,8 +1,8 @@
 ---
 title: "Subencargados del tratamiento"
 description: "Subencargados que Messora utiliza para prestar el servicio: alojamiento, correo, IA y pagos, dónde se encuentran y cómo se notifican los cambios en la lista."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-07
+version: "1.4"
 ---
 
 Esta página enumera los proveedores de servicios terceros que tratan datos personales mientras {{unvan}} («**{{marka}}**») presta el Servicio. La lista se publica conforme a la cláusula 8 del [Contrato de encargo del tratamiento](/es/legal/dpa).
@@ -49,7 +49,7 @@ PayTR también puede actuar como responsable del tratamiento por derecho propio 
 
 | Proveedor | Ubicación | Servicio | Cuándo |
 |---|---|---|---|
-| BunnyWay d.o.o. (bunny.net) | Eslovenia; los archivos se entregan desde servidores cercanos al visitante | Entrega del vídeo del producto y de su imagen en la página de inicio de {{web}} | Cuando se abre la página de inicio. No utiliza cookies. No se utiliza en el panel ni para los Datos del Cliente. |
+| Amazon Web Services EMEA SARL (Amazon CloudFront) | Europa y Norteamérica; los archivos se entregan desde servidores cercanos al visitante | Entrega del vídeo del producto y de su imagen en la página de inicio de {{web}} | Cuando se abre la página de inicio. No utiliza cookies. No se utiliza en el panel ni para los Datos del Cliente. |
 | Google LLC — Google Analytics, Google Ads, Google Tag Manager | Estados Unidos de América | Medición del uso y de las conversiones publicitarias en el sitio web {{web}} | Solo para los visitantes que aceptan las cookies. No se utiliza en el panel ni para los Datos del Cliente. Más información: [Política de cookies](/es/legal/cookie-policy) |
 
 ## 6. Transferencias internacionales
