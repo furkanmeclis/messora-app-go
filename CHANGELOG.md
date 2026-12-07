@@ -144,6 +144,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **CI runs only what a pull request needs.** A first `changes` job maps the
+  pull request's files to areas (backend, OpenAPI, web, website, API
+  reference, mobile, extensions, deployment, CI) and skips the jobs none of
+  them needs: a website-only change no longer runs the Go suite, the images
+  or the browser journeys. Pushes to `main`, manual runs and changes to CI
+  itself run everything. The new `CI · every needed job passed` (`ci-ok`)
+  check fails only when a job failed or was cancelled. CodeQL analyses only
+  the changed languages on pull requests. `docs/TESTING.md`, "Changes gate".
 - **Mobile: API keys and webhooks are only in the web panel.** Their
   operations left the mobile API subset, so older app versions answer "not
   available in the app" on those screens.
