@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PLATFORM, signInAdmin, workspaceUrl } from './platform';
+import { escapeRegExp } from './regexp';
 
 /**
  * The platform admin panel on its own host (admin.<base>): a company is
@@ -61,7 +62,7 @@ test('a company is opened, visited through support access, suspended and restore
         page.getByRole('button', { name: 'Open panel' }).click(),
     ]);
     await support.waitForURL(
-        new RegExp(`^${PLATFORM.platformUrl.replace(/\./g, '\\.')}/$`),
+        new RegExp(`^${escapeRegExp(PLATFORM.platformUrl)}/$`),
     );
     const banner = support.getByTestId('support-banner');
     await expect(banner).toBeVisible();
@@ -122,7 +123,9 @@ test('a company is opened, visited through support access, suspended and restore
     await expect(page.getByTestId('suspended-reason')).toHaveCount(0);
     await visitor.reload();
     await expect(
-        visitor.getByRole('heading', { name: /^Sign in to|paneline giriş$/ }),
+        visitor.getByRole('heading', {
+            name: /^(?:Sign in to.*|.*paneline giriş)$/,
+        }),
     ).toBeVisible();
     await visitor.close();
 

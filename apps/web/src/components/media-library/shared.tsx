@@ -12,6 +12,7 @@ import {
 } from '@/lib/media-library';
 import type { MediaAsset, MediaLibrarySummary } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { safeMediaSrc } from '@/lib/media-url';
 
 export const KIND_ICON = {
     image: ImageIcon,
@@ -125,7 +126,14 @@ export function measureMedia(
             clearTimeout(timer);
             done({});
         };
-        el.src = url;
+        // An object URL always passes; the check keeps src to media URLs.
+        const src = safeMediaSrc(url);
+        if (src) {
+            el.src = src;
+        } else {
+            clearTimeout(timer);
+            done({});
+        }
     });
 }
 

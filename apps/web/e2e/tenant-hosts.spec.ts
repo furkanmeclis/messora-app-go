@@ -1,5 +1,6 @@
 import { request as httpRequest } from 'node:http';
 import { expect, test } from '@playwright/test';
+import { escapeRegExp } from './regexp';
 
 /**
  * Companies on their own sub-domains, through the edge exactly as in
@@ -82,9 +83,7 @@ test('a session belongs to the company address that issued it', async ({
     await expect(
         page.getByRole('heading', { name: 'Welcome, Ari' }),
     ).toBeVisible();
-    await expect(page).toHaveURL(
-        new RegExp(`^http://${A.replace(/\./g, '\\.')}/`),
-    );
+    await expect(page).toHaveURL(new RegExp(`^http://${escapeRegExp(A)}/`));
 
     // The other company's address knows nobody: its sign-in page names it.
     await page.goto(`http://${B}/`);
@@ -175,8 +174,6 @@ test('the platform admin host is served', async ({ page }) => {
     test.skip(!admin, 'no platform admin host on this stack');
     const res = await page.goto(admin + '/login');
     expect(res?.ok()).toBe(true);
-    await expect(page).toHaveURL(
-        new RegExp(`^${admin!.replace(/\./g, '\\.')}/login`),
-    );
+    await expect(page).toHaveURL(new RegExp(`^${escapeRegExp(admin!)}/login`));
     await expect(page.getByLabel('E-mail')).toBeVisible();
 });

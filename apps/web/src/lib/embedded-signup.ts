@@ -45,10 +45,11 @@ export function isMetaOrigin(origin: string): boolean {
     } catch {
         return false;
     }
-    return (
-        u.protocol === 'https:' &&
-        (u.hostname === 'facebook.com' || u.hostname.endsWith('.facebook.com'))
-    );
+    const metaHost =
+        u.hostname === 'facebook.com' || u.hostname.endsWith('.facebook.com');
+    // A browser origin is exactly scheme://host[:port]: anything else (a
+    // port, a trailing slash, a path) is not a message from Meta's popup.
+    return metaHost && origin === `https://${u.hostname}`;
 }
 
 export type SignupEvent =

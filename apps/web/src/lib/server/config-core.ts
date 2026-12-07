@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-
 /**
  * Server-side configuration for the BFF. Secrets are read from the process
  * environment or from the file `messora init` writes (MESSORA_SECRETS_FILE),
@@ -22,46 +20,40 @@ export type ServerConfig = {
 
 let cached: ServerConfig | undefined;
 
-function parseDotenv(text: string): Record<string, string> {
-    const out: Record<string, string> = {};
-    for (const raw of text.split('\n')) {
-        const line = raw.trim();
-        if (!line || line.startsWith('#')) continue;
-        const eq = line.indexOf('=');
-        if (eq < 1) continue;
-        const key = line
-            .slice(0, eq)
-            .trim()
-            .replace(/^export\s+/, '');
-        let value = line.slice(eq + 1).trim();
-        if (
-            value.length >= 2 &&
-            (value[0] === '"' || value[0] === "'") &&
-            value.endsWith(value[0])
-        ) {
-            value = value.slice(1, -1);
-        }
-        out[key] = value;
+/** The settings the BFF reads; the secrets file may supply any of them. */
+const KEYS = [
+    'BFF_SHARED_SECRET',
+    'MESSORA_API_INTERNAL_URL',
+    'PUBLIC_APP_URL',
+    'TURNSTILE_SITEKEY',
+] as const;
+
+/**
+ * Loads the secrets file into the process environment with Node's own
+ * dotenv loader, so the BFF reads every setting from one place. Values set
+ * in the environment win. A variable that is set but empty counts as unset
+ * and the file fills it (Node keeps any variable that exists, even an empty
+ * one, hence the delete).
+ */
+function loadSecretsFile(path: string) {
+    for (const key of KEYS) {
+        if (!process.env[key]?.trim()) delete process.env[key];
     }
-    return out;
+    try {
+        process.loadEnvFile(path);
+    } catch (err) {
+        throw new Error(
+            `Cannot read MESSORA_SECRETS_FILE: ${(err as NodeJS.ErrnoException).code ?? 'unknown error'}`,
+        );
+    }
 }
 
 export function serverConfig(): ServerConfig {
     if (cached) return cached;
 
-    let file: Record<string, string> = {};
     const path = process.env.MESSORA_SECRETS_FILE;
-    if (path) {
-        try {
-            file = parseDotenv(readFileSync(path, 'utf8'));
-        } catch (err) {
-            throw new Error(
-                `Cannot read MESSORA_SECRETS_FILE: ${(err as NodeJS.ErrnoException).code ?? 'unknown error'}`,
-            );
-        }
-    }
-    const pick = (key: string) =>
-        process.env[key]?.trim() || file[key]?.trim() || '';
+    if (path) loadSecretsFile(path);
+    const pick = (key: (typeof KEYS)[number]) => process.env[key]?.trim() || '';
 
     const bffSharedSecret = pick('BFF_SHARED_SECRET');
     if (bffSharedSecret.length < 32) {
