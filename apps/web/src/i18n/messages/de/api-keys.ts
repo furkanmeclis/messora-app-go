@@ -73,6 +73,8 @@ const apiKeys: Messages['apiKeys'] = {
             'Eigene oder nicht zugewiesene Unterhaltungen ansehen',
         'conversations.read_all': 'Alle Unterhaltungen ansehen',
         'conversations.reply': 'Nachrichten in Unterhaltungen senden',
+        'extensions.manage':
+            'Erweiterungen aus dem Markt im Arbeitsbereich installieren und entfernen',
         'library.manage':
             'Alle Teamdateien der Mediathek bearbeiten, teilen und löschen',
         'library.read': 'Mediathek ansehen und nutzen',

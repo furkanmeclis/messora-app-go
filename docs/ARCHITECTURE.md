@@ -51,6 +51,7 @@
 | `postgres` | `postgres:18` | Kalıcı veri |
 | `redis` | `redis:8` | AOF açık, `noeviction` |
 | `centrifugo` | `centrifugo/centrifugo:v6.10.3` | WebSocket |
+| `messora-extensions` | ayrı binary (`cmd/extensions`), distroless, non-root; isteğe bağlı (Compose profili `extensions`) | Eklenti kaydını (`extensions/`, imaja kopyalanır) doğrular, `extension_versions` tablosuna yayımlar (yeni sürümler taslak), sonra yalnızca `/healthz` ve `/readyz` sunar. Yalnızca `messora_app` rolüyle bağlanır. Ayrıntı: `docs/EXTENSIONS.md` |
 
 > **caddy**, **init** ve **migrate** neden ayrı servis: Caddy olmadan Meta webhook'u (HTTPS zorunlu), Centrifugo WebSocket'i ve panel aynı origin altında toplanamaz. Ayrıca bir self-host kullanıcısına ayrı bir reverse proxy kurdurmak "tek komutla kurulum" hedefini bozar. Kullanıcının kendi proxy'si varsa `caddy` servisi Compose profiliyle kapatılabilir.
 
@@ -510,3 +511,4 @@ Tüm sürümler `go.mod`, `package.json`, lockfile'lar ve Dockerfile/Compose ima
 | D16 | Secret'lar servis başına ayrı dosyada (Compose `volume.subpath`), her dosya yalnızca tüketicisinin UID'si tarafından okunabilir | **Uygulandı (P1)** |
 | D17 | Ağlar ayrıldı: `internal` (internet yok; postgres, redis) ve `edge` | **Uygulandı (P1)** |
 | D18 | Phase 1'deki kurulum durumu sayfası kimlik doğrulama olmadan açık | **Geçici.** Yalnızca bileşen sağlığını gösteriyor, secret göstermiyor. Phase 2'de ilk kurulum ve login akışının arkasına alınacak. |
+| D19 | Eklenti kaydı ayrı servis ve imajda (`messora-extensions`, ayrı binary, aynı Go modülü); API kaydı dosyadan değil veritabanından okur | **Uygulandı (00098).** Kayıt değişikliği yalnızca bu imajı yeniden derler; API imajı kaydı içermez. `docs/EXTENSIONS.md` §3 |

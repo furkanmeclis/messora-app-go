@@ -1,0 +1,14 @@
+# The data declaration the customer accepts before installing the e-commerce
+# starter pack. Texts are locale keys (locales/*.json). The pack has no data
+# flows: it only adds items to the workspace.
+version: 1
+role: privacy.role
+flows: []
+stored_by_messora:
+  - data: [workspace.tags, workspace.groups, workspace.segments, workspace.template_drafts, workspace.automations]
+    form: plain
+    retention: until_uninstalled
+    purpose: privacy.purpose.items
+not_done: [privacy.not.share, privacy.not.send, privacy.not.submit, privacy.not.enable, privacy.not.contacts]
+responsibility: privacy.responsibility
+subprocessor: false

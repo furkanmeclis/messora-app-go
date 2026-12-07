@@ -36,6 +36,10 @@ const (
 	RoleWorker    Role = "worker"
 	RoleScheduler Role = "scheduler"
 	RoleMigrate   Role = "migrate"
+	// RoleExtensions is messora-extensions: it publishes the extensions
+	// registry into the database (docs/EXTENSIONS.md) and needs nothing but
+	// the application role's connection.
+	RoleExtensions Role = "extensions"
 )
 
 // Secret is a string that never prints its value.
@@ -589,7 +593,7 @@ func (c *Config) Validate(role Role) error {
 		// Only migrations connect as the owner.
 		req(c.Database.URL.IsSet() || c.Database.Password.IsSet(), "DATABASE_URL or POSTGRES_PASSWORD")
 	}
-	if role == RoleAPI || role == RoleWorker {
+	if role == RoleAPI || role == RoleWorker || role == RoleExtensions {
 		// The services never connect as the owner.
 		req(c.Database.App.IsSet(), "POSTGRES_APP_PASSWORD (or DATABASE_APP_URL)")
 	}
@@ -597,7 +601,7 @@ func (c *Config) Validate(role Role) error {
 		req(c.Database.System.IsSet(), "POSTGRES_SYSTEM_PASSWORD (or DATABASE_SYSTEM_URL)")
 	}
 
-	if role != RoleMigrate {
+	if role != RoleMigrate && role != RoleExtensions {
 		req(c.Redis.URL.IsSet() || c.Redis.Addr != "", "REDIS_URL or REDIS_ADDR")
 		req(len(c.EncryptionKey) == 32, "APP_ENCRYPTION_KEY")
 		if c.Worker.Concurrency < 1 {

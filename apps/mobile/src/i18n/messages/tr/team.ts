@@ -44,6 +44,7 @@ const team: Messages['team'] = {
         channels: 'WhatsApp hesapları',
         contacts: 'Kişiler',
         conversations: 'Konuşmalar',
+        extensions: 'Market',
         library: 'Kütüphane',
         messages: 'Mesajlar',
         partner: 'Partner API',
@@ -82,6 +83,8 @@ const team: Messages['team'] = {
         conversations_read: 'Kendisine atanan ve atanmamış konuşmaları görme',
         conversations_read_all: 'Tüm konuşmaları görme',
         conversations_reply: 'Konuşmalarda mesaj gönderme',
+        extensions_manage:
+            'Market eklentilerini çalışma alanına kurma ve kaldırma',
         library_manage:
             'Kütüphanedeki tüm ekip dosyalarını düzenleme, paylaşma ve silme',
         library_read: 'Medya kütüphanesini görme ve kullanma',

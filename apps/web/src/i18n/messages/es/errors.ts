@@ -329,6 +329,10 @@ const errors: Messages['errors'] = {
         'No hay ningún espacio de trabajo de Messora en esta dirección.',
     TENANT_NOT_SUSPENDED: 'La empresa no está suspendida.',
     TENANT_SUSPENDED: 'Este espacio de trabajo está suspendido.',
+    PRIVACY_DECLARATION_CHANGED:
+        'La declaración de privacidad ha cambiado; vuelve a leerla antes de instalar.',
+    ALREADY_INSTALLING:
+        'La extensión se está instalando; inténtalo de nuevo en un momento.',
     TOO_MANY_DRAFTS:
         'Elimine primero algunos borradores de plantilla (200 como máximo).',
     UNEXPECTED_RESPONSE:

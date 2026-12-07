@@ -140,6 +140,11 @@
           "items": {
             "type": "string"
           }
+        },
+        "icon": {
+          "type": "string",
+          "pattern": "^assets/[a-z0-9_.-]+\\.svg$",
+          "description": "Square SVG icon shown on the market card (at most 32 KiB)."
         }
       }
     },
@@ -523,6 +528,11 @@
           "maximum": 8
         }
       }
+    },
+    "content": {
+      "type": "string",
+      "pattern": "^[a-z0-9_-]+\\.yaml$",
+      "description": "Content packs: the file listing the items the pack adds (schema/content.schema.json)."
     }
   },
   "allOf": [
@@ -539,6 +549,25 @@
           "connection",
           "health"
         ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "kind": {
+            "const": "content"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "content"
+        ],
+        "properties": {
+          "runtime": {
+            "const": "none"
+          }
+        }
       }
     }
   ]

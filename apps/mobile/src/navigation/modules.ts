@@ -12,6 +12,7 @@ import {
     LifeBuoy,
     Megaphone,
     Phone,
+    Puzzle,
     ScrollText,
     Search,
     Settings,
@@ -48,6 +49,7 @@ export type ModuleKey =
     | 'team'
     | 'ai-apps'
     | 'audit'
+    | 'market'
     | 'support'
     | 'settings';
 
@@ -147,6 +149,14 @@ export const modules: readonly AppModule[] = [
         feature: 'ai_assistant',
         icon: Sparkles,
         title: 'nav.assistant',
+        group: 'tools',
+    },
+    {
+        // The extensions market (docs/EXTENSIONS.md): content packs.
+        key: 'market',
+        permissions: ['extensions.manage'],
+        icon: Puzzle,
+        title: 'nav.market',
         group: 'tools',
     },
     {

@@ -10,6 +10,7 @@ const nav = {
     library: 'Library',
     channels: 'Channels',
     automations: 'Automations',
+    market: 'Market',
     users: 'Users',
     partner: 'My customers',
     apiKeys: 'API keys',

@@ -1,0 +1,96 @@
+-- name: GetExtensionVersion :one
+-- The Messora Market (migration 00098, docs/EXTENSIONS.md): one published
+-- version of an extension.
+SELECT * FROM extension_versions WHERE key = @key AND version = @version;
+
+-- name: InsertExtensionVersion :exec
+-- The messora-extensions service publishes a registry folder (platform role).
+INSERT INTO extension_versions (key, version, kind, runtime, categories, content_hash, manifest, privacy, privacy_version,
+                                content, locales, guides, icon, state)
+VALUES (@key, @version, @kind, @runtime, @categories::text[], @content_hash, @manifest, @privacy, @privacy_version,
+        @content, @locales, @guides, @icon, @state);
+
+-- name: EnsureExtensionSettings :exec
+INSERT INTO extension_settings (key) VALUES (@key) ON CONFLICT (key) DO NOTHING;
+
+-- name: ListExtensionVersions :many
+-- Every published version, newest first per extension (the admin panel).
+SELECT * FROM extension_versions ORDER BY key, published_at DESC;
+
+-- name: ListLiveExtensionVersions :many
+-- The versions in the market; the workspace sees the newest one its rollout
+-- includes.
+SELECT * FROM extension_versions WHERE state = 'live' ORDER BY key, published_at DESC;
+
+-- name: ListExtensionSettings :many
+SELECT * FROM extension_settings ORDER BY key;
+
+-- name: GetExtensionSettings :one
+SELECT * FROM extension_settings WHERE key = @key;
+
+-- name: SetExtensionVersionState :one
+UPDATE extension_versions SET state = @state, state_changed_at = now(), state_changed_by = sqlc.narg(changed_by)
+WHERE key = @key AND version = @version
+RETURNING *;
+
+-- name: UpdateExtensionSettings :one
+UPDATE extension_settings
+SET featured = @featured, rollout = @rollout, workspace_ids = @workspace_ids::uuid[], updated_at = now(), updated_by = sqlc.narg(updated_by)
+WHERE key = @key
+RETURNING *;
+
+-- name: CountExtensionInstallations :many
+-- Installations per version in every workspace (platform role, read-only
+-- policy).
+SELECT extension_key, version, count(*)::bigint AS installs FROM extension_installations GROUP BY extension_key, version;
+
+-- name: ExtensionRolloutTenants :many
+SELECT id, name FROM tenants WHERE id = ANY (@ids::uuid[]) ORDER BY name;
+
+-- name: ListExtensionInstallations :many
+SELECT * FROM extension_installations ORDER BY installed_at DESC, id DESC;
+
+-- name: GetExtensionInstallation :one
+SELECT * FROM extension_installations WHERE extension_key = @extension_key;
+
+-- name: InsertExtensionInstallation :one
+INSERT INTO extension_installations (extension_key, version, language, installed_by)
+VALUES (@extension_key, @version, @language, sqlc.narg(installed_by))
+RETURNING *;
+
+-- name: DeleteExtensionInstallation :execrows
+DELETE FROM extension_installations WHERE id = @id;
+
+-- name: InsertExtensionInstalledItem :exec
+INSERT INTO extension_installed_items (installation_id, kind, item_key, item_id, name, created, fingerprint)
+VALUES (@installation_id, @kind, @item_key, @item_id, @name, @created, @fingerprint);
+
+-- name: ListExtensionInstalledItems :many
+SELECT * FROM extension_installed_items WHERE installation_id = @installation_id ORDER BY id;
+
+-- name: InsertExtensionConsent :exec
+INSERT INTO extension_consents (extension_key, version, privacy_version, language, text_hash, user_id, ip, user_agent)
+VALUES (@extension_key, @version, @privacy_version, @language, @text_hash, sqlc.narg(user_id), sqlc.narg(ip), @user_agent);
+
+-- name: FindTagByName :one
+-- Items of a content pack reuse a workspace's own tag, group or segment of
+-- the same name (names are unique regardless of case).
+SELECT * FROM tags WHERE lower(name) = lower(@name);
+
+-- name: FindContactGroupByName :one
+SELECT * FROM contact_groups WHERE lower(name) = lower(@name);
+
+-- name: FindSegmentByName :one
+SELECT * FROM segments WHERE lower(name) = lower(@name);
+
+-- name: CountTagContacts :one
+SELECT count(*) FROM contact_tags WHERE tag_id = @tag_id;
+
+-- name: CountGroupMembers :one
+SELECT count(*) FROM contact_group_members WHERE group_id = @group_id;
+
+-- name: CountCampaignsWithSegment :one
+SELECT count(*) FROM campaigns WHERE audience ->> 'segment_id' = @segment_id::text;
+
+-- name: CountAutomationRuns :one
+SELECT count(*) FROM automation_runs WHERE automation_id = @automation_id;

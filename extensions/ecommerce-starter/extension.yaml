@@ -1,0 +1,29 @@
+# E-commerce starter pack. Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# A content pack: no code, no connection, nothing leaves Messora. Installing it
+# creates ready-made items in the workspace (content.yaml); templates are
+# drafts the business submits to Meta itself, automations start disabled.
+key: ecommerce-starter
+version: 1.0.0
+kind: content
+publisher: messora
+categories: [ecommerce, content]
+sectors: [ecommerce]
+runtime: none
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+
+assets:
+  icon: assets/icon.svg
+
+pricing:
+  - { id: free, model: free }
+
+# A content pack acts on nothing after installing: no token, no permissions.
+permissions: []
+
+content: content.yaml

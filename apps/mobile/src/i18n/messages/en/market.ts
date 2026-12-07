@@ -1,0 +1,82 @@
+const market = {
+    title: 'Market',
+    description:
+        'Ready-made packs and integrations for your workspace. Installing one never sends a message to anyone.',
+    empty: 'No extension is available for this workspace yet.',
+    installedEmpty: 'No extension is installed yet.',
+    installedBadge: 'Installed',
+    free: 'Free',
+    version: 'Version {version}',
+    installedOn: 'Installed on {date}',
+    kinds: {
+        content: 'Content pack',
+        integration: 'Integration',
+        addon: 'Add-on',
+        service: 'Service',
+    },
+    detail: {
+        guide: 'Guide',
+        adds: 'What it adds',
+        addsHint:
+            'Created in the workspace language. Tags, groups and segments that already exist under the same name are used instead.',
+        privacy: 'Privacy declaration',
+        privacyVersion: 'Declaration version {version}',
+    },
+    items: {
+        tag: 'Tags',
+        group: 'Contact groups',
+        segment: 'Segments',
+        template_draft: 'WhatsApp template drafts',
+        automation: 'Automations (disabled)',
+    },
+    privacy: {
+        role: 'Who processes the data',
+        flows: 'Data that leaves Messora',
+        noFlows: 'No data leaves Messora.',
+        stored: 'What Messora stores',
+        notDone: 'What it never does',
+        responsibility: 'Your responsibility',
+        subprocessor: 'A third party processes data on Messora’s behalf.',
+        noSubprocessor: 'No third party processes data.',
+        optional: 'optional',
+    },
+    install: {
+        button: 'Install',
+        title: 'Install {name}',
+        intro: 'The items below are added to the workspace. Nothing is sent to anyone and no template is submitted to Meta.',
+        accept: 'I have read the privacy declaration (version {version}) and accept it for this workspace.',
+        confirm: 'Install',
+        done: '{name} installed.',
+        afterTitle: 'Installed',
+        afterTemplates:
+            'The WhatsApp templates are drafts: open each one, check it and submit it to Meta yourself. The automations are disabled until you switch them on.',
+        openItem: 'Open',
+        missing: 'Removed',
+        reused: 'existing',
+    },
+    uninstall: {
+        button: 'Remove',
+        title: 'Remove {name}?',
+        description:
+            'Items it created and nobody changed or used since are deleted. Everything else stays in the workspace and is listed after removal.',
+        confirm: 'Remove',
+        done: '{name} removed.',
+        keptTitle: 'Kept in the workspace',
+        removedTitle: 'Removed',
+        nothingRemoved: 'Nothing was removed.',
+        reasons: {
+            existed: 'it existed before the installation',
+            modified: 'changed since the installation',
+            has_contacts: 'contacts carry this tag',
+            has_members: 'the group has members',
+            in_use: 'a campaign uses it',
+            enabled: 'the automation is switched on',
+            has_runs: 'the automation has run',
+        },
+    },
+    tabs: {
+        catalogue: 'Catalogue',
+        installed: 'Installed',
+    },
+};
+export default market;

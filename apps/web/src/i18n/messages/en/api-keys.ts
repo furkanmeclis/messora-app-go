@@ -65,6 +65,8 @@ const apiKeys = {
             'View conversations assigned to oneself or unassigned',
         'conversations.read_all': 'View every conversation',
         'conversations.reply': 'Send messages in conversations',
+        'extensions.manage':
+            'Install and remove market extensions in the workspace',
         'library.manage':
             'Edit, share and delete every team file of the library',
         'library.read': 'View and use the media library',

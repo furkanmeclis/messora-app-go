@@ -878,6 +878,75 @@ type ErrorEvent struct {
 	LastSeen      time.Time
 }
 
+type ExtensionConsent struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	ExtensionKey   string
+	Version        string
+	PrivacyVersion int64
+	Language       string
+	TextHash       string
+	UserID         *uuid.UUID
+	Ip             *netip.Addr
+	UserAgent      string
+	AcceptedAt     time.Time
+}
+
+type ExtensionInstallation struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ExtensionKey string
+	Version      string
+	Status       string
+	Language     string
+	Settings     []byte
+	InstalledBy  *uuid.UUID
+	InstalledAt  time.Time
+	UpdatedAt    time.Time
+}
+
+type ExtensionInstalledItem struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	InstallationID uuid.UUID
+	Kind           string
+	ItemKey        string
+	ItemID         uuid.UUID
+	Name           string
+	Created        bool
+	Fingerprint    string
+	CreatedAt      time.Time
+}
+
+type ExtensionSetting struct {
+	Key          string
+	Featured     bool
+	Rollout      string
+	WorkspaceIds []uuid.UUID
+	UpdatedAt    time.Time
+	UpdatedBy    *uuid.UUID
+}
+
+type ExtensionVersion struct {
+	Key            string
+	Version        string
+	Kind           string
+	Runtime        string
+	Categories     []string
+	ContentHash    string
+	Manifest       []byte
+	Privacy        []byte
+	PrivacyVersion int64
+	Content        []byte
+	Locales        []byte
+	Guides         []byte
+	Icon           string
+	State          string
+	PublishedAt    time.Time
+	StateChangedAt *time.Time
+	StateChangedBy *uuid.UUID
+}
+
 type FeedbackItem struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID

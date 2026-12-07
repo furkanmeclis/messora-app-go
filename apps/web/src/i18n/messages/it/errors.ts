@@ -309,6 +309,10 @@ const errors: Messages['errors'] = {
         'Non esiste uno spazio di lavoro Messora a questo indirizzo.',
     TENANT_NOT_SUSPENDED: 'L’azienda non è sospesa.',
     TENANT_SUSPENDED: 'Questo spazio di lavoro è sospeso.',
+    PRIVACY_DECLARATION_CHANGED:
+        'La dichiarazione sulla privacy è cambiata; rileggila prima di installare.',
+    ALREADY_INSTALLING:
+        'L’estensione è in fase di installazione; riprova tra un momento.',
     TOO_MANY_DRAFTS: 'Elimini prima alcune bozze di modelli (massimo 200).',
     UNEXPECTED_RESPONSE: 'Il server ha inviato una risposta inattesa. Riprovi.',
     WEB_PUSH_DISABLED: 'Le notifiche push web non sono disponibili.',

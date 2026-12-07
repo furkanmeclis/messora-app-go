@@ -322,6 +322,27 @@ webhook_deliveries (
 - Retry planı Redis'te değil, `next_attempt_at` ve gecikmeli bir outbox satırında durur. `locked_until`, çalışırken ölen bir worker'ın teslimatını lease süresi sonunda başka worker'ın almasını sağlar.
 - `webhook_deliveries` için ayrı `payload` yok: gövde event'ten okunur, böylece yeniden gönderim aynı event'i (aynı `id`) taşır.
 
+## 8.1 Eklentiler (migrasyon 00098)
+
+```sql
+-- platform (yalnızca messora_platform yazar; çalışma alanları okur)
+extension_versions (key, version PK, kind, runtime, categories text[], content_hash,
+  manifest jsonb, privacy jsonb, privacy_version bigint, content jsonb, locales jsonb, guides jsonb,
+  icon text (≤ 32 KiB SVG), state draft|live|disabled, published_at, state_changed_at, state_changed_by)
+extension_settings (key PK, featured bool, rollout all|workspaces, workspace_ids uuid[], updated_at, updated_by)
+-- kiracı (RLS tenant_isolation)
+extension_installations (id, tenant_id, extension_key, version → extension_versions RESTRICT,
+  status, language, settings jsonb, installed_by, installed_at, updated_at)  UNIQUE (tenant_id, extension_key)
+extension_installed_items (id, tenant_id, installation_id → CASCADE, kind tag|group|segment|template_draft|automation,
+  item_key, item_id, name, created bool, fingerprint, created_at)  UNIQUE (tenant_id, installation_id, kind, item_key)
+extension_consents (id, tenant_id, extension_key, version, privacy_version, language, text_hash,
+  user_id, ip inet, user_agent, accepted_at)
+```
+
+- Sürümler değişmezdir: aynı anahtar ve sürüm farklı hash ile yeniden yayımlanmaz (`messora-extensions` reddeder).
+- `extension_installed_items.created = false`: çalışma alanında aynı adla zaten olan etiket, grup veya segment kullanıldı; kaldırmada asla silinmez. `fingerprint` öğenin kurulumdaki durumudur (etiket adı, `updated_at`, otomasyonun sürümü); değişmişse kaldırma öğeyi bırakır.
+- `messora_platform` kurulumları yalnızca okur (`platform_read` politikası; yönetim panelindeki kurulum sayıları). İzin: `extensions.manage` (owner, admin).
+
 ## 9. Saklama ve temizlik
 
 | Veri | Varsayılan saklama | Ayar |

@@ -42,6 +42,7 @@ const team = {
         channels: 'WhatsApp accounts',
         contacts: 'Contacts',
         conversations: 'Conversations',
+        extensions: 'Market',
         library: 'Library',
         messages: 'Messages',
         partner: 'Partner API',
@@ -81,6 +82,8 @@ const team = {
             'View conversations assigned to oneself or unassigned',
         conversations_read_all: 'View every conversation',
         conversations_reply: 'Send messages in conversations',
+        extensions_manage:
+            'Install and remove market extensions in the workspace',
         library_manage: 'Edit, share and delete every team file of the library',
         library_read: 'View and use the media library',
         library_upload: 'Upload to the media library and edit one’s own files',

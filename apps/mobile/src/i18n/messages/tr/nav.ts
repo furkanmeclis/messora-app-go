@@ -19,6 +19,7 @@ const nav: Messages['nav'] = {
     agents: 'AI ajanları',
     channels: 'Telefon numaraları',
     audit: 'Denetim kaydı',
+    market: 'Market',
     analytics: 'Analitik',
     team: 'Ekip',
     support: 'Yardım ve destek',

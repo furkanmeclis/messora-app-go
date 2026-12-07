@@ -340,6 +340,10 @@ const errors: Messages['errors'] = {
     TENANT_NOT_FOUND: 'Unter dieser Adresse gibt es keinen Messora-Workspace.',
     TENANT_NOT_SUSPENDED: 'Das Unternehmen ist nicht gesperrt.',
     TENANT_SUSPENDED: 'Dieser Workspace ist gesperrt.',
+    PRIVACY_DECLARATION_CHANGED:
+        'Die Datenschutzerklärung hat sich geändert; lesen Sie sie vor der Installation erneut.',
+    ALREADY_INSTALLING:
+        'Die Erweiterung wird gerade installiert; versuchen Sie es gleich noch einmal.',
     TOO_MANY_DRAFTS:
         'Löschen Sie zuerst einige Vorlagenentwürfe (höchstens 200).',
     UNEXPECTED_RESPONSE:

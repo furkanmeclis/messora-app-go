@@ -19,6 +19,7 @@ const nav: Messages['nav'] = {
     agents: 'KI-Agenten',
     channels: 'Telefonnummern',
     audit: 'Audit-Log',
+    market: 'Markt',
     analytics: 'Analysen',
     team: 'Team',
     support: 'Hilfe und Support',

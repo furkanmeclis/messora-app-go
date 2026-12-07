@@ -12,6 +12,7 @@ const nav: Messages['nav'] = {
     library: 'Libreria',
     channels: 'Canali',
     automations: 'Automazioni',
+    market: 'Market',
     users: 'Utenti',
     partner: 'I miei clienti',
     apiKeys: 'Chiavi API',

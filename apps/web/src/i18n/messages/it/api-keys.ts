@@ -70,6 +70,8 @@ const apiKeys: Messages['apiKeys'] = {
             'Visualizzare le conversazioni assegnate a sé o non assegnate',
         'conversations.read_all': 'Visualizzare tutte le conversazioni',
         'conversations.reply': 'Inviare messaggi nelle conversazioni',
+        'extensions.manage':
+            'Installare e rimuovere le estensioni del market nello spazio di lavoro',
         'library.manage':
             'Modificare, condividere ed eliminare tutti i file del team nella libreria',
         'library.read': 'Visualizzare e usare la libreria multimediale',

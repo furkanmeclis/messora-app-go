@@ -1,0 +1,208 @@
+# What the e-commerce starter pack adds to a workspace. Schema:
+# ../schema/content.schema.json, rules: ../README.md "Content packs".
+#
+# Every text is {tr, en} (de, fr, it, es optional; they fall back to en). The
+# workspace's language picks the text at install time. "$tag:<id>" stands for
+# the name of this pack's tag <id> in that language.
+
+tags:
+  - id: new_customer
+    color: green
+    name: { tr: Yeni müşteri, en: New customer }
+  - id: repeat_customer
+    color: teal
+    name: { tr: Düzenli müşteri, en: Repeat customer }
+  - id: vip
+    color: violet
+    name: { tr: VIP, en: VIP }
+  - id: abandoned_cart
+    color: amber
+    name: { tr: Sepette bıraktı, en: Abandoned cart }
+  - id: awaiting_payment
+    color: orange
+    name: { tr: Ödeme bekleniyor, en: Awaiting payment }
+  - id: shipped
+    color: blue
+    name: { tr: Kargoya verildi, en: Shipped }
+  - id: return_request
+    color: red
+    name: { tr: İade talebi, en: Return request }
+
+groups:
+  - id: campaign_test
+    name: { tr: Kampanya test listesi, en: Campaign test list }
+    description:
+      tr: Kampanyaları herkese göndermeden önce denemek için kendinizi ve ekip arkadaşlarınızı bu gruba ekleyin.
+      en: Add yourself and your teammates here to try a campaign before it goes to everyone.
+
+segments:
+  - id: loyal_customers
+    name: { tr: Düzenli ve VIP müşteriler, en: Repeat and VIP customers }
+    description:
+      tr: Düzenli müşteri ya da VIP etiketli, pazarlama mesajlarını kabul eden kişiler. Yeni ürün ve özel indirim duyuruları için.
+      en: Contacts tagged repeat customer or VIP who accept marketing messages. For new products and special offers.
+    definition:
+      op: and
+      rules:
+        - { field: tag, operator: has_any, value: ["$tag:repeat_customer", "$tag:vip"] }
+        - { field: opted_out, operator: is_false }
+  - id: cart_recovery
+    name: { tr: Sepet hatırlatması alacaklar, en: Cart reminder audience }
+    description:
+      tr: Sepette bıraktı etiketli, pazarlama mesajlarını kabul eden kişiler. Sepet hatırlatma şablonuyla kullanın.
+      en: Contacts tagged abandoned cart who accept marketing messages. Use it with the cart reminder template.
+    definition:
+      op: and
+      rules:
+        - { field: tag, operator: has, value: "$tag:abandoned_cart" }
+        - { field: opted_out, operator: is_false }
+  - id: win_back
+    name: { tr: Geri kazanılacak müşteriler, en: Customers to win back }
+    description:
+      tr: 90 gündür size yazmamış düzenli ve VIP müşteriler (pazarlama iznini geri çekenler hariç).
+      en: Repeat and VIP customers who have not written to you for 90 days (except those who opted out of marketing).
+    definition:
+      op: and
+      rules:
+        - { field: tag, operator: has_any, value: ["$tag:repeat_customer", "$tag:vip"] }
+        - { not: true, op: and, rules: [{ field: last_inbound_at, operator: within_days, value: 90 }] }
+        - { field: opted_out, operator: is_false }
+
+# WhatsApp templates are created as drafts only. Meta must approve each one
+# before it can be sent; the business reviews and submits them in Templates.
+# Variables are {{1}}, {{2}} …; examples has one sample per variable (Meta
+# asks for them). A body never starts or ends with a variable (Meta's rule).
+templates:
+  - id: order_confirmation
+    category: UTILITY
+    name: { tr: siparis_onayi, en: order_confirmation }
+    body:
+      tr: "Merhaba {{1}}, {{2}} numaralı siparişinizi aldık. Toplam tutar: {{3}}. Siparişiniz hazırlanıp kargoya verildiğinde size buradan haber vereceğiz."
+      en: "Hello {{1}}, we have received your order {{2}}. Order total: {{3}}. We will let you know here as soon as it ships."
+    examples:
+      tr: [Ayşe, "100245", "1.249,90 TL"]
+      en: [Emma, "100245", "€84.90"]
+
+  - id: payment_reminder
+    category: UTILITY
+    name: { tr: odeme_hatirlatma, en: payment_reminder }
+    body:
+      tr: "Merhaba {{1}}, {{2}} numaralı siparişinizin ödemesi henüz tamamlanmadı. Ödemeyi {{3}} tarihine kadar tamamlarsanız siparişinizi hemen hazırlamaya başlayacağız."
+      en: "Hello {{1}}, the payment for your order {{2}} has not been completed yet. Complete it by {{3}} and we will start preparing your order right away."
+    examples:
+      tr: [Ayşe, "100245", 12 Aralık]
+      en: [Emma, "100245", 12 December]
+    buttons:
+      - { tr: Ödeme yardımı istiyorum, en: I need help paying }
+
+  - id: order_shipped
+    category: UTILITY
+    name: { tr: kargoya_verildi, en: order_shipped }
+    body:
+      tr: "Merhaba {{1}}, {{2}} numaralı siparişiniz kargoya verildi. Kargo firması: {{3}}, takip numarası: {{4}}. Gönderinizi kargo firmasının sitesinden takip edebilirsiniz."
+      en: "Hello {{1}}, your order {{2}} is on its way. Carrier: {{3}}, tracking number: {{4}}. You can follow your parcel on the carrier's website."
+    examples:
+      tr: [Ayşe, "100245", Yurtiçi Kargo, "YK123456789"]
+      en: [Emma, "100245", DHL, "JD014600006281"]
+    buttons:
+      - { tr: Teslimatla ilgili soru, en: Delivery question }
+
+  - id: order_delivered_review
+    category: MARKETING
+    name: { tr: teslimat_degerlendirme, en: delivery_review_request }
+    body:
+      tr: "Merhaba {{1}}, {{2}} numaralı siparişiniz teslim edildi. Ürünlerinizi beğendiniz mi? Deneyiminizi bizimle paylaşırsanız çok seviniriz."
+      en: "Hello {{1}}, your order {{2}} has been delivered. Are you happy with it? We would love to hear about your experience."
+    footer: { tr: Mesaj almak istemiyorsanız DUR yazın., en: Reply STOP to opt out. }
+    examples:
+      tr: [Ayşe, "100245"]
+      en: [Emma, "100245"]
+    buttons:
+      - { tr: Çok memnunum, en: I love it }
+      - { tr: Bir sorun var, en: Something is wrong }
+
+  - id: abandoned_cart
+    category: MARKETING
+    name: { tr: sepet_hatirlatma, en: abandoned_cart_reminder }
+    body:
+      tr: "Merhaba {{1}}, sepetinize eklediğiniz ürünler sizi bekliyor. Stoklar tükenmeden siparişinizi {{2}} adresinden tamamlayabilirsiniz."
+      en: "Hello {{1}}, the items in your cart are still waiting for you. You can complete your order at {{2}} before they sell out."
+    footer: { tr: Mesaj almak istemiyorsanız DUR yazın., en: Reply STOP to opt out. }
+    examples:
+      tr: [Ayşe, "https://magazaniz.com/sepet"]
+      en: [Emma, "https://yourstore.com/cart"]
+    buttons:
+      - { tr: Yardım istiyorum, en: I need help }
+
+  - id: back_in_stock
+    category: MARKETING
+    name: { tr: stoga_geri_geldi, en: back_in_stock }
+    body:
+      tr: "Müjde {{1}}! Beklediğiniz {{2}} yeniden stokta. Tükenmeden almak için {{3}} adresini ziyaret edebilirsiniz."
+      en: "Good news, {{1}}! The {{2}} you were waiting for is back in stock. Visit {{3}} to get yours before it sells out."
+    footer: { tr: Mesaj almak istemiyorsanız DUR yazın., en: Reply STOP to opt out. }
+    examples:
+      tr: [Ayşe, Keten gömlek, "https://magazaniz.com/keten-gomlek"]
+      en: [Emma, linen shirt, "https://yourstore.com/linen-shirt"]
+
+# Automations are created disabled; the business reviews and switches them on.
+# trigger and steps follow the automation editor's format (docs/AUTOMATIONS.md).
+automations:
+  - id: new_customer_welcome
+    name: { tr: Yeni müşteriyi karşıla, en: Welcome new customers }
+    description:
+      tr: İlk kez yazan kişiyi yeni müşteri olarak etiketler ve kısa bir karşılama mesajı gönderir.
+      en: Tags a first-time contact as a new customer and sends a short welcome message.
+    trigger_type: new_contact
+    trigger: {}
+    steps:
+      - { id: welcome_tag, type: add_tag, tag: "$tag:new_customer" }
+      - id: welcome_reply
+        type: reply
+        text:
+          tr: "Merhaba {{first_name}}, mağazamıza hoş geldiniz! Sipariş, kargo, iade ya da ürünlerimizle ilgili sorularınızı buradan yazabilirsiniz; ekibimiz size yardımcı olacak."
+          en: "Hello {{first_name}}, welcome to our store! Ask us anything about orders, delivery, returns or our products here and our team will help you."
+
+  - id: return_request
+    name: { tr: İade ve değişim talebi, en: Return and exchange request }
+    description:
+      tr: Mesajda iade ya da değişim geçtiğinde kişiyi etiketler, sipariş numarasını ister ve ekibe iç not bırakır.
+      en: When a message mentions a return or exchange, tags the contact, asks for the order number and leaves the team an internal note.
+    trigger_type: message_received
+    trigger:
+      match: contains
+      keywords:
+        tr: [iade, değişim, geri göndermek, return, refund]
+        en: [return, refund, exchange, send back]
+      cooldown_seconds: 86400
+    steps:
+      - { id: return_tag, type: add_tag, tag: "$tag:return_request" }
+      - id: return_reply
+        type: reply
+        text:
+          tr: "Merhaba {{first_name}}, iade ve değişim talebinizi aldık. Hızlıca yardımcı olabilmemiz için sipariş numaranızı ve iade etmek istediğiniz ürünü yazar mısınız? Ekibimiz en kısa sürede size dönecek."
+          en: "Hello {{first_name}}, we have received your return or exchange request. To help you quickly, please send us your order number and the item you would like to return. Our team will get back to you shortly."
+      - id: return_note
+        type: add_internal_note
+        text:
+          tr: "İade/değişim talebi: \"{{message}}\". Sipariş numarasını kontrol edip iade sürecini başlatın."
+          en: "Return or exchange request: \"{{message}}\". Check the order number and start the return."
+
+  - id: order_status_question
+    name: { tr: Sipariş durumu sorusu, en: Order status question }
+    description:
+      tr: '"Kargom nerede?" gibi sorulara sipariş numarasını isteyen bir yanıt verir; ekip numarayla siparişi kontrol eder.'
+      en: Answers questions like "where is my order?" by asking for the order number, so the team can look the order up.
+    trigger_type: message_received
+    trigger:
+      match: contains
+      keywords:
+        tr: [kargom, siparişim nerede, sipariş durumu, kargo takip, ne zaman gelir]
+        en: [where is my order, order status, tracking, when will it arrive]
+      cooldown_seconds: 21600
+    steps:
+      - id: status_reply
+        type: reply
+        text:
+          tr: "Merhaba {{first_name}}, siparişinizin durumunu kontrol edebilmemiz için sipariş numaranızı yazar mısınız? Kargoya verilen siparişlerin takip numarasını size buradan da iletiyoruz."
+          en: "Hello {{first_name}}, please send us your order number and we will check its status. We also send tracking numbers here as soon as an order ships."

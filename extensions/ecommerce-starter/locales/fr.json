@@ -1,0 +1,13 @@
+{
+  "name": "Pack de démarrage e-commerce",
+  "summary": "Étiquettes, audiences, modèles de commande et de panier et automatisations de la boîte de réception prêts pour les boutiques en ligne, en un clic.",
+  "description": "Tout ce dont une boutique en ligne a besoin dès son premier jour sur WhatsApp : sept étiquettes clients (nouveau, fidèle, VIP, panier abandonné, paiement en attente, expédié, demande de retour), trois audiences prêtes, une liste de test pour les campagnes, six modèles de message pour les commandes, les paiements, l'expédition, les avis, les relances de panier et le retour en stock, et trois automatisations de la boîte de réception pour l'accueil, les retours et les questions sur les commandes. Les modèles sont ajoutés comme brouillons, que vous vérifiez et soumettez vous-même à Meta ; les automatisations démarrent désactivées. L'installation n'envoie aucun message à personne.",
+  "privacy.role": "Ce pack ajoute seulement des éléments à votre espace Messora : des étiquettes, un groupe, des segments, des brouillons de modèles et des automatisations. Il ne se connecte à aucun autre service et n'accède plus à vos données une fois installé.",
+  "privacy.purpose.items": "Les éléments ajoutés par le pack, pour que vous puissiez les utiliser et retirer ceux qui n'ont pas été modifiés en désinstallant le pack.",
+  "privacy.not.share": "Aucune donnée ne quitte Messora : le pack n'envoie rien aux fournisseurs de Messora ni à des tiers.",
+  "privacy.not.send": "L'installation du pack n'envoie aucun message à vos contacts.",
+  "privacy.not.submit": "Les modèles ne sont pas soumis à Meta ; vous les vérifiez et les soumettez vous-même.",
+  "privacy.not.enable": "Les automatisations ne sont pas activées ; vous les vérifiez et les activez vous-même.",
+  "privacy.not.contacts": "Le pack ne lit et ne modifie aucun de vos contacts ni aucune conversation.",
+  "privacy.responsibility": "Dès que vous modifiez, soumettez ou activez un élément, il vous appartient comme tout ce que vous créez dans Messora. Vérifiez que les textes envoyés conviennent à votre boutique et au consentement de vos clients."
+}

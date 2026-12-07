@@ -66,6 +66,7 @@ const users: Messages['users'] = {
         contacts: 'Contactos',
         library: 'Biblioteca multimedia',
         conversations: 'Bandeja de entrada',
+        extensions: 'Mercado',
         messages: 'Mensajes',
         search: 'Búsqueda',
         segments: 'Segmentos',

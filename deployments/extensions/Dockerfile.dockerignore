@@ -1,0 +1,12 @@
+# The build context is the repository root; only the backend's code and the
+# extensions registry go in (deployments/extensions/Dockerfile).
+*
+!apps/backend/go.mod
+!apps/backend/go.sum
+!apps/backend/cmd/
+!apps/backend/internal/
+!apps/backend/migrations/
+!apps/backend/status/
+!extensions/
+apps/backend/**/*_test.go
+apps/backend/internal/testutil/
