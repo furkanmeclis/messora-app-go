@@ -23,6 +23,11 @@ const google: Messages['google'] = {
         lastDays: '{count} Tage',
         before: '{value} in den {count} Tagen davor',
         noBefore: 'Nichts in den {count} Tagen davor',
+        synced: 'Gespeicherte Zahlen, abgeglichen {time}',
+        notSynced: 'Gespeicherte Zahlen, noch nicht abgeglichen',
+        syncNow: 'Jetzt mit Google abgleichen',
+        syncRequested: 'Der Abgleich beginnt innerhalb einer Minute.',
+        allTime: 'Alle',
     },
     notConnected: {
         title: 'Noch nicht mit Google verbunden',
@@ -72,6 +77,16 @@ const google: Messages['google'] = {
         event: 'Ereignis',
         count: 'Anzahl',
         keyEvent: 'Schlüsselereignis',
+        channels: 'Kanäle',
+        channel: 'Kanal',
+        landingPages: 'Einstiegsseiten',
+        landingPage: 'Einstiegsseite',
+        countries: 'Länder',
+        country: 'Land',
+        devices: 'Geräte',
+        device: 'Gerät',
+        visitorsSummed:
+            'Die Besucher jedes Tages zusammengezählt: Wer an zwei Tagen kam, zählt doppelt.',
         empty: {
             title: 'Die Verbindung funktioniert, aber für diesen Zeitraum gibt es keine Daten',
             description:
@@ -119,6 +134,38 @@ const google: Messages['google'] = {
             title: 'In diesem Zeitraum nicht in der Google-Suche gesehen',
             description:
                 'Google meldet nach ein bis zwei Tagen. Wählen Sie einen längeren Zeitraum oder prüfen Sie unter Indexierungsstatus, ob die Seiten indexiert sind.',
+        },
+        countries: 'Länder',
+        country: 'Land',
+        devices: 'Geräte',
+        device: 'Gerät',
+        deviceNames: {
+            desktop: 'Desktop',
+            mobile: 'Mobil',
+            tablet: 'Tablet',
+        },
+        openDetail: 'Verlauf anzeigen',
+        openPage: 'Seite öffnen',
+        detail: {
+            query: 'Suchanfrage',
+            page: 'Seite in der Suche',
+            back: 'Suchergebnisse',
+            queryDescription:
+                'Wie „{query}“ in der Google-Suche abschnitt, aus den gespeicherten Tagen.',
+            pageDescription:
+                'Wie {page} in der Google-Suche abschnitt, aus den gespeicherten Tagen.',
+            rankingPages: 'Seiten, die dafür erscheinen',
+            queries: 'Anfragen, für die sie erscheint',
+            notStored: {
+                title: 'Noch nichts gespeichert',
+                description:
+                    'Die Suchzahlen werden jede Nacht um 00:00 UTC gespeichert; der erste Abgleich beginnt innerhalb einer Minute nach dem Verbinden. Schauen Sie in ein paar Minuten wieder vorbei.',
+            },
+            empty: {
+                title: 'Keine Impressionen in diesem Zeitraum',
+                description:
+                    'Wählen Sie einen längeren Zeitraum oder „Alle“ für alle gespeicherten Tage.',
+            },
         },
         sitemaps: {
             title: 'Sitemaps',

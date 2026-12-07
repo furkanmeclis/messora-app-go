@@ -23,6 +23,11 @@ const google: Messages['google'] = {
         lastDays: '{count} giorni',
         before: '{value} nei {count} giorni precedenti',
         noBefore: 'Nulla nei {count} giorni precedenti',
+        synced: 'Dati salvati, sincronizzati {time}',
+        notSynced: 'Dati salvati, non ancora sincronizzati',
+        syncNow: 'Sincronizza ora con Google',
+        syncRequested: 'La sincronizzazione inizia entro un minuto.',
+        allTime: 'Tutto',
     },
     notConnected: {
         title: 'Non ancora collegato a Google',
@@ -72,6 +77,16 @@ const google: Messages['google'] = {
         event: 'Evento',
         count: 'Conteggio',
         keyEvent: 'Evento chiave',
+        channels: 'Canali',
+        channel: 'Canale',
+        landingPages: 'Pagine di destinazione',
+        landingPage: 'Pagina di destinazione',
+        countries: 'Paesi',
+        country: 'Paese',
+        devices: 'Dispositivi',
+        device: 'Dispositivo',
+        visitorsSummed:
+            'I visitatori di ogni giorno sommati: chi è venuto in due giorni conta due volte.',
         empty: {
             title: 'La connessione funziona, ma non ci sono dati per questo periodo',
             description:
@@ -119,6 +134,38 @@ const google: Messages['google'] = {
             title: 'Non visto nella Ricerca Google in questo periodo',
             description:
                 'Google riporta i dati dopo uno o due giorni. Scelga un periodo più lungo oppure controlli in Stato dell’indicizzazione se le pagine sono indicizzate.',
+        },
+        countries: 'Paesi',
+        country: 'Paese',
+        devices: 'Dispositivi',
+        device: 'Dispositivo',
+        deviceNames: {
+            desktop: 'Computer',
+            mobile: 'Mobile',
+            tablet: 'Tablet',
+        },
+        openDetail: 'Mostra la cronologia',
+        openPage: 'Apri la pagina',
+        detail: {
+            query: 'Query di ricerca',
+            page: 'Pagina nella ricerca',
+            back: 'Risultati di ricerca',
+            queryDescription:
+                'Come è andata «{query}» nella ricerca Google, dai giorni salvati.',
+            pageDescription:
+                'Come è andata {page} nella ricerca Google, dai giorni salvati.',
+            rankingPages: 'Pagine mostrate per questa query',
+            queries: 'Query per cui viene mostrata',
+            notStored: {
+                title: 'Ancora niente di salvato',
+                description:
+                    'I dati di ricerca vengono salvati ogni notte alle 00:00 UTC; la prima sincronizzazione inizia entro un minuto dal collegamento. Riprova tra qualche minuto.',
+            },
+            empty: {
+                title: 'Nessuna impressione in questo periodo',
+                description:
+                    'Scegli un periodo più lungo, o «Tutto» per tutti i giorni salvati.',
+            },
         },
         sitemaps: {
             title: 'Sitemap',

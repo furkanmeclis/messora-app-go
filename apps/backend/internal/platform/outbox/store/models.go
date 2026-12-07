@@ -907,6 +907,22 @@ type FxRate struct {
 	CreatedAt       pgtype.Timestamptz
 }
 
+type GoogleAnalyticsDaily struct {
+	Property        string
+	Report          string
+	Day             pgtype.Date
+	Name            string
+	Users           int64
+	NewUsers        int64
+	Sessions        int64
+	EngagedSessions int64
+	Views           int64
+	EventCount      int64
+	KeyEvents       float64
+	SessionSeconds  float64
+	SyncedAt        pgtype.Timestamptz
+}
+
 type GoogleIndexState struct {
 	Site        string
 	RequestedAt pgtype.Timestamptz
@@ -916,6 +932,43 @@ type GoogleIndexState struct {
 	LastError   string
 	QuotaDay    pgtype.Date
 	QuotaUsed   int64
+}
+
+type GoogleSearchDaily struct {
+	Site        string
+	Grain       string
+	Day         pgtype.Date
+	Query       string
+	Page        string
+	Country     string
+	Device      string
+	Clicks      int64
+	Impressions int64
+	PositionSum float64
+	SyncedAt    pgtype.Timestamptz
+}
+
+type GoogleSyncState struct {
+	Source         string
+	Property       string
+	RequestedAt    pgtype.Timestamptz
+	StartedAt      pgtype.Timestamptz
+	FinishedAt     pgtype.Timestamptz
+	NextRunAt      pgtype.Timestamptz
+	More           bool
+	LastSuccessAt  pgtype.Timestamptz
+	LastError      string
+	OldestDay      pgtype.Date
+	NewestDay      pgtype.Date
+	BackfillTo     pgtype.Date
+	BackfillDone   bool
+	IncompleteFrom pgtype.Date
+	TimeZone       string
+	KeyEvents      []string
+	Thresholded    bool
+	CallsDay       pgtype.Date
+	CallsUsed      int64
+	RowsStored     int64
 }
 
 type GoogleUrlInspection struct {

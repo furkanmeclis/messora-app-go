@@ -5716,7 +5716,7 @@ export interface paths {
         };
         /**
          * Website visitors from Google Analytics 4
-         * @description Totals with the previous period, days, sources, campaigns, pages and events of the range (inclusive, in the property's time zone; default the last 28 days). Cached for ten minutes.
+         * @description Totals with the previous period, days, sources, campaigns, pages and events of the range (inclusive, in the property's time zone; default the last 28 days). Read from the stored days (source stored; today's figures come from Google, cached for ten minutes) once the nightly sync has stored the range; until then from Google (source live), cached for ten minutes.
          */
         get: operations['getPlatformGoogleAnalytics'];
         put?: never;
@@ -5756,11 +5756,75 @@ export interface paths {
         };
         /**
          * Google search results of the website (Search Console)
-         * @description Totals with the previous period, days, and the top queries and pages of the range (inclusive; default the last 28 days). Cached for 30 minutes.
+         * @description Totals with the previous period, days, and the top queries and pages of the range (inclusive; default the last 28 days). Read from the stored days (source stored, with countries and devices) once the nightly sync has stored the range; until then from Google (source live), cached for 30 minutes.
          */
         get: operations['getPlatformGoogleSearch'];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/search/query': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One search query's history (stored Search Console days)
+         * @description Clicks, impressions, click rate and position of one query per day, with the previous period, the pages that rank for it, countries and devices. Reads the stored days only (never Google); the range may reach back to the first stored day (history_from).
+         */
+        get: operations['getPlatformGoogleSearchQuery'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/search/page': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page's history in search (stored Search Console days)
+         * @description Clicks, impressions, click rate and position of one page of the website per day, with the previous period, the queries it ranks for, countries and devices. Reads the stored days only (never Google).
+         */
+        get: operations['getPlatformGoogleSearchPage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/sync': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * State of the stored Search Console and Analytics figures
+         * @description Per connected source: the last nightly sync (00:00 UTC), the stored days, the backfill's progress and the last error.
+         */
+        get: operations['getPlatformGoogleSync'];
+        put?: never;
+        /**
+         * Ask the worker to sync the stored figures now
+         * @description Fetches the last days of every connected source again (Search Console 5, Analytics 4) and goes on with the backfill. Starts within a minute; audited.
+         */
+        post: operations['syncPlatformGoogle'];
         delete?: never;
         options?: never;
         head?: never;
@@ -20846,6 +20910,11 @@ export interface components {
             /** @description Marked as a key event in Analytics. */
             key_event: boolean;
         };
+        /**
+         * @description stored: read from the days the nightly sync stored; live: asked from Google (nothing stored for the range yet).
+         * @enum {string}
+         */
+        PlatformGoogleDataSource: 'stored' | 'live';
         PlatformGoogleAnalytics: {
             /** Format: date */
             from: string;
@@ -20868,6 +20937,27 @@ export interface components {
             events: components['schemas']['PlatformGoogleAnalyticsEvent'][];
             /** Format: date-time */
             fetched_at: string;
+            source: components['schemas']['PlatformGoogleDataSource'];
+            /**
+             * Format: date-time
+             * @description When the stored days were last synced (source stored).
+             */
+            synced_at?: string;
+            /**
+             * Format: date
+             * @description The first stored day.
+             */
+            history_from?: string;
+            /** @description Default channel group (source stored only). */
+            channels?: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            /** @description Where sessions began (source stored only). */
+            landing_pages?: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            /** @description Source stored only. */
+            countries?: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            /** @description Device category (source stored only). */
+            devices?: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            /** @description Visitors are the days' visitors added up (source stored): a person who came on two days counts twice. */
+            visitors_summed?: boolean;
         };
         PlatformGoogleRealtimeItem: {
             name: string;
@@ -20927,6 +21017,103 @@ export interface components {
             incomplete_from?: string;
             /** Format: date-time */
             fetched_at: string;
+            source: components['schemas']['PlatformGoogleDataSource'];
+            /**
+             * Format: date-time
+             * @description When the stored days were last synced (source stored).
+             */
+            synced_at?: string;
+            /**
+             * Format: date
+             * @description The first stored day.
+             */
+            history_from?: string;
+            /** @description Search Console's ISO 3166-1 alpha-3 codes, lower case (source stored only). */
+            countries?: components['schemas']['PlatformGoogleSearchRow'][];
+            /** @description DESKTOP, MOBILE, TABLET (source stored only). */
+            devices?: components['schemas']['PlatformGoogleSearchRow'][];
+        };
+        PlatformGoogleSearchDetail: {
+            /** @enum {string} */
+            kind: 'query' | 'page';
+            /** @description The query or the page's address. */
+            key: string;
+            site: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description No impression in the range. */
+            empty: boolean;
+            totals: components['schemas']['PlatformGoogleSearchRow'];
+            previous: components['schemas']['PlatformGoogleSearchRow'];
+            days: components['schemas']['PlatformGoogleSearchRow'][];
+            /** @description The pages that rank for the query (kind query; empty for a page). */
+            pages: components['schemas']['PlatformGoogleSearchRow'][];
+            /** @description The queries the page ranks for (kind page; empty for a query). */
+            queries: components['schemas']['PlatformGoogleSearchRow'][];
+            countries: components['schemas']['PlatformGoogleSearchRow'][];
+            devices: components['schemas']['PlatformGoogleSearchRow'][];
+            /**
+             * Format: date
+             * @description Figures from this day on may still change.
+             */
+            incomplete_from?: string;
+            /**
+             * Format: date-time
+             * @description When the stored days were last synced; missing before the first sync.
+             */
+            synced_at?: string;
+            /**
+             * Format: date
+             * @description The first stored day.
+             */
+            history_from?: string;
+        };
+        PlatformGoogleSyncSource: {
+            service: components['schemas']['PlatformGoogleService'];
+            /** @description The GA4 property or the Search Console property. */
+            property: string;
+            /**
+             * @description queued: a run starts within a minute; backfilling: older days are fetched part by part.
+             * @enum {string}
+             */
+            state: 'queued' | 'running' | 'backfilling' | 'idle';
+            /** Format: date-time */
+            last_success_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+            /**
+             * Format: date-time
+             * @description The next nightly run.
+             */
+            next_run_at?: string;
+            /** Format: date */
+            oldest_day?: string;
+            /** Format: date */
+            newest_day?: string;
+            /**
+             * Format: date
+             * @description How far back the backfill goes.
+             */
+            backfill_to?: string;
+            backfill_done: boolean;
+            /** @description Why the last run stopped. */
+            error?: string;
+            /**
+             * Format: int64
+             * @description Rows written since the first run (re-fetched days count again).
+             */
+            rows_stored: number;
+            /**
+             * Format: int64
+             * @description Calls to Google today (Pacific time).
+             */
+            calls_used: number;
+        };
+        PlatformGoogleSync: {
+            /** @description The connected sources only. */
+            sources: components['schemas']['PlatformGoogleSyncSource'][];
         };
         PlatformGoogleSitemap: {
             url: string;
@@ -21114,6 +21301,14 @@ export interface components {
         };
         PlatformGoogleSearchResponse: {
             data: components['schemas']['PlatformGoogleSearch'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleSearchDetailResponse: {
+            data: components['schemas']['PlatformGoogleSearchDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleSyncResponse: {
+            data: components['schemas']['PlatformGoogleSync'];
             meta: components['schemas']['Meta'];
         };
         PlatformGoogleSitemapsResponse: {
@@ -32463,6 +32658,98 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformGoogleSearchResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleSearchQuery: {
+        parameters: {
+            query: {
+                query: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The query's figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSearchDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleSearchPage: {
+        parameters: {
+            query: {
+                url: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page's figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSearchDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sync state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSyncResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    syncPlatformGoogle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSyncResponse'];
                 };
             };
             default: components['responses']['Error'];
