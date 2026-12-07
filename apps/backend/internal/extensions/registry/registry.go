@@ -99,7 +99,7 @@ func compileSchemas(fsys fs.FS) (schemas, error) {
 		if err != nil {
 			return out, fmt.Errorf("registry: %s: %w", s.file, err)
 		}
-		url := "https://messora.tech/schemas/" + s.file
+		url := "urn:messora:extensions:schema:" + s.file
 		if err := c.AddResource(url, doc); err != nil {
 			return out, fmt.Errorf("registry: %s: %w", s.file, err)
 		}
