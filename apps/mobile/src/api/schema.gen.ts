@@ -7730,7 +7730,7 @@ export interface components {
             /** @description The icon's SVG source (empty: none); show it as an image, never inline. */
             icon_svg: string;
             installed: boolean;
-            /** @description The installed version */
+            /** @description The installed version, when installed. */
             installed_version?: string;
             key: string;
             kind: components["schemas"]["ExtensionKind"];

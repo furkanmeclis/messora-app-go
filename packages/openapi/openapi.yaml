@@ -13316,7 +13316,7 @@ components:
         featured: { type: boolean }
         free: { type: boolean, description: Installing costs nothing. }
         installed: { type: boolean }
-        installed_version: { type: string, description: The installed version, when installed. }
+        installed_version: { type: string, description: "The installed version, when installed." }
     ExtensionItem:
       type: object
       required: [kind, key, name]

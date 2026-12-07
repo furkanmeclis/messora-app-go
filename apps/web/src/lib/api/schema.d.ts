@@ -9304,7 +9304,7 @@ export interface components {
             /** @description Installing costs nothing. */
             free: boolean;
             installed: boolean;
-            /** @description The installed version */
+            /** @description The installed version, when installed. */
             installed_version?: string;
         };
         /** @description An item a content pack adds, in the requested language. */

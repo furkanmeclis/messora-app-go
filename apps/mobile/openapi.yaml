@@ -7342,9 +7342,8 @@ components:
         installed:
           type: boolean
         installed_version:
-          description: The installed version
+          description: The installed version, when installed.
           type: string
-          when installed.: null
         key:
           type: string
         kind:
