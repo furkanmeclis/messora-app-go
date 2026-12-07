@@ -11,8 +11,51 @@ permissions:
   contents: read
 
 jobs:
+  # Pull requests analyse only the languages whose files they change; pushes
+  # to main and the weekly run analyse all three. A change to .github/** or
+  # a pull request of 3,000 files or more analyses all three too.
+  languages:
+    name: Languages · which analyses this run needs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read # the pull request's file list
+    outputs:
+      list: ${{ steps.pick.outputs.list }}
+    steps:
+      - id: pick
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          go=false js=false actions=false
+          if [ "$EVENT" != pull_request ]; then
+            go=true js=true actions=true
+          else
+            gh api "repos/$REPO/pulls/$PR/files" --paginate \
+              --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/files.txt"
+            if [ "$(wc -l < "$RUNNER_TEMP/files.txt")" -ge 3000 ]; then go=true js=true actions=true; fi
+            while IFS= read -r f; do
+              case "$f" in
+                .github/*) go=true js=true actions=true ;;
+                apps/backend/*|*.go|*/go.mod|*/go.sum) go=true ;;
+                apps/web/*|apps/website/*|apps/docs/*|apps/mobile/*|apps/promo-video/*|packages/*|loadtest/*) js=true ;;
+                *.js|*.mjs|*.cjs|*.jsx|*.ts|*.mts|*.cts|*.tsx|*.vue|*.astro|*.html|*.htm) js=true ;;
+              esac
+            done < "$RUNNER_TEMP/files.txt"
+          fi
+          list=$(jq -cn --argjson go "$go" --argjson js "$js" --argjson actions "$actions" \
+            '[if $go then "go" else empty end, if $js then "javascript-typescript" else empty end, if $actions then "actions" else empty end]')
+          echo "languages: $list"
+          echo "list=$list" >> "$GITHUB_OUTPUT"
+
   analyze:
     name: Analyze (${{ matrix.language }})
+    needs: languages
+    if: needs.languages.outputs.list != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -21,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [go, javascript-typescript, actions]
+        language: ${{ fromJSON(needs.languages.outputs.list) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
