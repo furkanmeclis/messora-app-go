@@ -39,6 +39,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Links open the mobile app.** E-mail buttons, push taps and copied panel
+  links on `app.messora.tech` open the exact screen in the iOS and Android
+  app when it is installed, and the panel page otherwise. A conversation, a
+  campaign report or a support ticket opens directly. An invitation, a
+  password reset or a verification link opens the page in the app, then the
+  sign-in for that workspace. The app picks the link's workspace, and a link
+  that needs a sign-in waits for it. Billing, developer settings and the
+  sign-in pages stay in the browser. The panel serves
+  `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`
+  from `MOBILE_ANDROID_CERT_SHA256`, `MOBILE_ANDROID_PACKAGE` and
+  `MOBILE_APPLE_APP_IDS` (404 while they are unset). The app declares the
+  associated domain and verified intent filters. docs/DEEP_LINKS.md
+  describes the design and recommends keeping Resend's click tracking off.
+
 - **Market previews.** An extension's detail page (panel and app) can show
   what a content pack creates in full before installing: its automations on
   a read-only flow canvas, its WhatsApp template drafts in the WhatsApp

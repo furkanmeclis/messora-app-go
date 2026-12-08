@@ -28,6 +28,7 @@ import channels from './channels';
 import audit from './audit';
 import market from './market';
 import ui from './ui';
+import links from './links';
 
 export const fr: Messages = {
     common,
@@ -59,4 +60,5 @@ export const fr: Messages = {
     audit,
     market,
     ui,
+    links,
 };

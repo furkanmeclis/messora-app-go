@@ -1,0 +1,27 @@
+{
+    "$comment": "Paths of app.<base> that open the mobile app (docs/DEEP_LINKS.md). apps/mobile/src/navigation/app-links.json is a copy; tests in both apps compare them.",
+    "exact": ["/"],
+    "prefixes": [
+        "/inbox",
+        "/contacts",
+        "/campaigns",
+        "/automations",
+        "/templates",
+        "/offers",
+        "/library",
+        "/assistant",
+        "/ai-profiles",
+        "/support",
+        "/notifications",
+        "/search",
+        "/account/notifications",
+        "/account/security",
+        "/settings/team",
+        "/settings/phone-numbers",
+        "/settings/meta",
+        "/settings/connected-apps",
+        "/settings/audit-log",
+        "/settings/library"
+    ],
+    "tokens": ["/verify-email", "/reset-password", "/invite", "/confirm-email"]
+}
