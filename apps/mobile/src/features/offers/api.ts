@@ -137,3 +137,29 @@ export function useDeleteOffer() {
             qc.invalidateQueries({ queryKey: offerKeys.all(ws.id) }),
     });
 }
+
+/**
+ * The guided "New offer" screen: the offer and (with body.template) its
+ * limited-time offer template in one request.
+ */
+export function useCreateGuidedOffer() {
+    const { api, ws } = useApi();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (body: Schemas['OfferInput']) =>
+            (
+                await unwrap(
+                    api.POST('/offers', {
+                        params: {
+                            header: { 'Idempotency-Key': Crypto.randomUUID() },
+                        },
+                        body,
+                    }),
+                )
+            ).data,
+        onSuccess: () => {
+            void qc.invalidateQueries({ queryKey: offerKeys.all(ws.id) });
+            void qc.invalidateQueries({ queryKey: offerKeys.templates(ws.id) });
+        },
+    });
+}

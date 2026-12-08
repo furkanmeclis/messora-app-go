@@ -4,15 +4,28 @@ import {
     useOpenFromQuery,
     useOpenRecordFromQuery,
 } from '@/hooks/use-open-from-query';
-import { useEffect, useMemo, useState, useTransition } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useState,
+    useTransition,
+} from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
     CalendarClock,
     CircleCheck,
     CircleDashed,
     CircleSlash,
+    CircleX,
     Clock,
+    FileText,
+    Hourglass,
+    AlertCircle,
     Gift,
     Info,
+    Megaphone,
     Pencil,
     Plus,
     TimerOff,
@@ -30,7 +43,7 @@ import { MediaLibraryPicker } from '@/components/media-library/picker';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { DateTimePicker } from '@/components/ui/date-picker';
 import {
@@ -72,6 +85,7 @@ import {
     type OfferForm,
 } from './actions';
 import { HelpLink } from '@/components/help-link';
+import { approvalOf, type Approval } from './new/guide';
 
 const STATUS: Record<
     OfferStatus,
@@ -110,6 +124,35 @@ export function OfferStatusBadge({ status }: { status: OfferStatus }) {
     return (
         <Badge variant={s.variant} data-status={status}>
             <Icon className={s.tone} /> {t(`offers.statuses.${status}`)}
+        </Badge>
+    );
+}
+
+const APPROVAL_ICON: Record<Approval, typeof Clock> = {
+    approved: CircleCheck,
+    pending: Hourglass,
+    rejected: CircleX,
+    paused: AlertCircle,
+    none: FileText,
+};
+
+/** The linked template's Meta review as a badge. */
+export function ApprovalBadge({ template }: { template?: Template | null }) {
+    const t = useT();
+    const a = approvalOf(template ?? undefined);
+    const Icon = APPROVAL_ICON[a];
+    return (
+        <Badge
+            variant={a === 'rejected' ? 'destructive' : 'outline'}
+            data-approval={a}
+        >
+            <Icon
+                className={cn(
+                    a === 'approved' && 'text-emerald-600',
+                    a === 'pending' && 'text-amber-600',
+                )}
+            />
+            {t(`offers.approval.${a}`)}
         </Badge>
     );
 }
@@ -522,21 +565,22 @@ function OfferCard({
     );
 }
 
-export function NewOfferButton({ templates }: { templates: Template[] }) {
+/**
+ * "New offer" opens the offer screen (one guided form that makes the offer
+ * and its template); ?new=1 (the command palette) goes there too.
+ */
+export function NewOfferButton() {
     const t = useT();
-    const [open, setOpen] = useState(false);
-    useOpenFromQuery(setOpen);
+    const router = useRouter();
+    const go = useCallback(
+        (o: boolean) => o && router.push('/templates/offers/new'),
+        [router],
+    );
+    useOpenFromQuery(go);
     return (
-        <>
-            <Button shortcut="n" onClick={() => setOpen(true)}>
-                <Plus /> {t('offers.new')}
-            </Button>
-            <OfferDialog
-                templates={templates}
-                open={open}
-                onOpenChange={setOpen}
-            />
-        </>
+        <Button shortcut="n" onClick={() => go(true)} data-testid="new-offer">
+            <Plus /> {t('offers.new')}
+        </Button>
     );
 }
 
@@ -544,10 +588,13 @@ export function OffersTable({
     offers,
     templates,
     manage,
+    canStart = false,
 }: {
     offers: Offer[];
     templates: Template[];
     manage: boolean;
+    /** May start campaigns (campaigns.create): "Start a campaign". */
+    canStart?: boolean;
 }) {
     const t = useT();
     const formatDateTime = useFormatDateTime();
@@ -689,17 +736,22 @@ export function OffersTable({
                                     </span>
                                 );
                             return (
-                                <span className="font-mono text-xs">
-                                    {x.name}
-                                    {shapeOf(x).lto && (
-                                        <Badge
-                                            variant="secondary"
-                                            className="ml-1"
-                                        >
-                                            {t('offers.ltoTag')}
-                                        </Badge>
-                                    )}
-                                </span>
+                                <div className="space-y-1">
+                                    <span className="font-mono text-xs">
+                                        {x.name}
+                                        {shapeOf(x).lto && (
+                                            <Badge
+                                                variant="secondary"
+                                                className="ml-1"
+                                            >
+                                                {t('offers.ltoTag')}
+                                            </Badge>
+                                        )}
+                                    </span>
+                                    <div>
+                                        <ApprovalBadge template={x} />
+                                    </div>
+                                </div>
                             );
                         },
                     },
@@ -708,6 +760,29 @@ export function OffersTable({
                     manage
                         ? (o) => (
                               <span className="whitespace-nowrap">
+                                  {canStart &&
+                                      o.status !== 'expired' &&
+                                      o.template_id &&
+                                      names.get(o.template_id)?.status ===
+                                          'APPROVED' && (
+                                          <Link
+                                              href={`/campaigns/new?offer=${o.id}`}
+                                              aria-label={t(
+                                                  'offers.startCampaignLabel',
+                                                  { title: o.title },
+                                              )}
+                                              title={t('offers.startCampaign')}
+                                              onClick={(e) =>
+                                                  e.stopPropagation()
+                                              }
+                                              className={buttonVariants({
+                                                  size: 'icon-sm',
+                                                  variant: 'ghost',
+                                              })}
+                                          >
+                                              <Megaphone />
+                                          </Link>
+                                      )}
                                   {o.status !== 'expired' && (
                                       <>
                                           <Button

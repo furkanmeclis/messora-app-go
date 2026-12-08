@@ -510,6 +510,20 @@ export function TemplateBuilder({
                             </RadioCard>
                         ))}
                     </RadioCards>
+                    {d.kind === 'lto' && (
+                        <Alert data-testid="lto-offer-hint">
+                            <Clock />
+                            <AlertDescription>
+                                {t('offers.guide.fromBuilder')}{' '}
+                                <Link
+                                    href="/templates/offers/new"
+                                    className="font-medium text-primary underline-offset-4 hover:underline"
+                                >
+                                    {t('offers.guide.openGuide')}
+                                </Link>
+                            </AlertDescription>
+                        </Alert>
+                    )}
                     <div className="grid gap-4 sm:grid-cols-2">
                         <FieldRow
                             id="tpl-account_id"

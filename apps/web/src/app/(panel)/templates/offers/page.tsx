@@ -24,13 +24,14 @@ export default async function OffersPage() {
             <PageHeading
                 title={t('offers.title')}
                 description={t('offers.description')}
-                actions={manage && <NewOfferButton templates={templates} />}
+                actions={manage && <NewOfferButton />}
             />
             {can(me, 'campaigns.read') && <OffersLive />}
             <OffersTable
                 offers={offers}
                 templates={templates}
                 manage={manage}
+                canStart={can(me, 'campaigns.create')}
             />
         </>
     );
