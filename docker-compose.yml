@@ -390,6 +390,10 @@ services:
       # Cloudflare Turnstile site key (public) for the sign-up / reset widget;
       # the matching TURNSTILE_SECRET goes to the API through .env.
       TURNSTILE_SITEKEY: ${TURNSTILE_SITEKEY:-}
+      # The CDN in front of the public bucket (the API's variable): public
+      # files may be addressed there, so the pages' CSP allows its origin
+      # for images and media.
+      PUBLIC_ASSET_BASE_URL: ${PUBLIC_ASSET_BASE_URL:-}
     volumes:
       - type: volume
         source: messora-secrets

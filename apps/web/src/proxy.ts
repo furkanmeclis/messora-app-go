@@ -18,6 +18,8 @@ import {
     paytrFrameOrigin,
 } from '@/lib/paytr';
 import { hostStatus } from '@/lib/server/host-status';
+import { serverConfig } from '@/lib/server/config-core';
+import { panelCsp } from '@/lib/csp';
 import { preferredLang, unknownWorkspacePage } from '@/lib/unknown-workspace';
 import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
 
@@ -216,23 +218,19 @@ export async function proxy(req: NextRequest) {
     const turnstile = isTurnstilePage(pathname) ? TURNSTILE_ORIGIN : '';
     // Template previews may show a header image from any https host.
     const remoteImages = allowsRemoteImages(pathname);
-    const csp = [
-        `default-src 'self'`,
-        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${meta ? ' ' + SDK_CSP.script : ''}${turnstile ? ' ' + turnstile : ''}${dev ? " 'unsafe-eval'" : ''}`,
-        `style-src 'self' 'unsafe-inline'`,
-        `img-src 'self' data: blob:${remoteImages ? ' https:' : ''}${logos ? ' ' + logos : ''}${meta ? ' ' + SDK_CSP.img : ''}`,
-        `font-src 'self'`,
-        `connect-src 'self'${socket ? ' ' + socket : ''}${meta ? ' ' + SDK_CSP.connect : ''}${dev ? ' ws: wss:' : ''}`,
-        // The push-only service worker (public/push-sw.js).
-        `worker-src 'self'`,
-        `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}${paytr ? ' ' + paytr : ''}${turnstile ? ' ' + turnstile : ''}`,
-        `object-src 'none'`,
-        `base-uri 'self'`,
-        `form-action 'self'`,
-        // Nothing frames the panel, not even its own pages; only the card
-        // payment's frame-exit page may be opened in the payment frame.
-        framedBySelf ? `frame-ancestors 'self'` : `frame-ancestors 'none'`,
-    ].join('; ');
+    const csp = panelCsp({
+        nonce,
+        dev,
+        socket,
+        logos,
+        meta: meta ? SDK_CSP : null,
+        turnstile,
+        paytr,
+        remoteImages,
+        framedBySelf,
+        // Public files may be addressed on the CDN (PUBLIC_ASSET_BASE_URL).
+        assetOrigin: serverConfig().publicAssetOrigin,
+    });
 
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-nonce', nonce);

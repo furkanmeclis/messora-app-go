@@ -4,6 +4,8 @@
  * and never reach client bundles: import it through config.ts (`server-only`),
  * except from the edge proxy.
  */
+import { assetOrigin } from '@/lib/csp';
+
 export type ServerConfig = {
     apiInternalUrl: string;
     bffSharedSecret: string;
@@ -16,9 +18,32 @@ export type ServerConfig = {
      * TURNSTILE_SECRET. Public, so it is safe to send to the browser.
      */
     turnstileSitekey: string;
+    /**
+     * Origin of the CDN in front of the public bucket (the API's
+     * PUBLIC_ASSET_BASE_URL, same variable), or ''. The pages' CSP lets
+     * images and media load from it.
+     */
+    publicAssetOrigin: string;
 };
 
 let cached: ServerConfig | undefined;
+
+/**
+ * PUBLIC_ASSET_BASE_URL as an origin for the CSP. A value that is not an
+ * absolute URL (https when the panel runs on https) is left out with an
+ * error in the log: the pages keep working and the CDN's files simply do
+ * not load, as before the variable was set.
+ */
+function publicAssetOrigin(raw: string, secure: boolean): string {
+    const origin = assetOrigin(raw, secure);
+    if (origin === null) {
+        console.error(
+            `PUBLIC_ASSET_BASE_URL is ignored by the panel: it must be an absolute ${secure ? 'https ' : ''}URL such as https://cdn.example.com`,
+        );
+        return '';
+    }
+    return origin;
+}
 
 /** The settings the BFF reads; the secrets file may supply any of them. */
 const KEYS = [
@@ -26,6 +51,7 @@ const KEYS = [
     'MESSORA_API_INTERNAL_URL',
     'PUBLIC_APP_URL',
     'TURNSTILE_SITEKEY',
+    'PUBLIC_ASSET_BASE_URL',
 ] as const;
 
 /**
@@ -73,6 +99,10 @@ export function serverConfig(): ServerConfig {
         publicAppUrl,
         secureCookies: publicAppUrl.startsWith('https://'),
         turnstileSitekey: pick('TURNSTILE_SITEKEY'),
+        publicAssetOrigin: publicAssetOrigin(
+            pick('PUBLIC_ASSET_BASE_URL'),
+            publicAppUrl.startsWith('https://'),
+        ),
     };
     return cached;
 }
