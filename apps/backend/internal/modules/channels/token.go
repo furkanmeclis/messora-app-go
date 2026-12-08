@@ -319,6 +319,12 @@ func (s *Service) UploadTemplateSample(ctx context.Context, accountID uuid.UUID,
 		if err != nil {
 			return "", "", 0, err
 		}
+		if img.MIME == "" { // unreadable: as it is, within WhatsApp's 5 MB
+			if len(data) > imageprep.MaxBytes {
+				return "", "", 0, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", imageprep.MaxBytes>>20))
+			}
+			img.MIME = mimeType
+		}
 		data, mimeType = img.Data, img.MIME
 		if prepared {
 			name = strings.TrimSuffix(name, filepath.Ext(name)) + "." + img.Ext

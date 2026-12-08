@@ -43,6 +43,7 @@ var slots = make(chan struct{}, 2)
 // Code names why an image cannot be prepared.
 type Code string
 
+// The refusals.
 const (
 	AnimatedGIF  Code = "animated_gif"
 	AnimatedWebP Code = "animated_webp"
@@ -59,6 +60,7 @@ type Error struct {
 	Msg  string
 }
 
+// Error returns the message for the user.
 func (e *Error) Error() string { return e.Msg }
 
 func refuse(c Code, msg string) error { return &Error{Code: c, Msg: msg} }
@@ -236,10 +238,10 @@ func fit(img image.Image, edge int) *image.RGBA {
 	tw, th := b.Dx(), b.Dy()
 	if tw > edge || th > edge {
 		if tw >= th {
-			th = max(1, int(math.Round(float64(th)*float64(edge)/float64(tw))))
+			th = max(1, th*edge/tw)
 			tw = edge
 		} else {
-			tw = max(1, int(math.Round(float64(tw)*float64(edge)/float64(th))))
+			tw = max(1, tw*edge/th)
 			th = edge
 		}
 	}
@@ -307,10 +309,19 @@ func Upright(img *image.RGBA, orientation int) *image.RGBA { return orient(img, 
 // an inbox attachment) reads to prepare: a big phone photo fits.
 const MaxDirectInput = 50 << 20
 
+// Readable reports whether a header told the image's format and size:
+// only such an image is prepared on a direct upload; other bytes go to
+// Meta as they are, within WhatsApp's 5 MB.
+func Readable(in Info) bool { return in.Format != "" && in.Width > 0 && in.Height > 0 }
+
 // ForWhatsApp returns an image as WhatsApp gets it: the bytes as they are
-// when Ready (prepared false), else the copy Prepare makes.
+// when Ready or not Readable (prepared false; the caller holds those to
+// 5 MB), else the copy Prepare makes.
 func ForWhatsApp(ctx context.Context, data []byte) (r Result, prepared bool, err error) {
 	in := Inspect(data)
+	if !Readable(in) {
+		return Result{Data: data}, false, nil
+	}
 	if Ready(in, int64(len(data))) {
 		return Result{Data: data, MIME: "image/" + in.Format, Ext: map[string]string{"jpeg": "jpg", "png": "png"}[in.Format],
 			Width: in.Width, Height: in.Height}, false, nil

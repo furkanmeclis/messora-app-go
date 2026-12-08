@@ -459,6 +459,9 @@ func CheckWhatsApp(a db.MediaAsset, use string) error {
 	if a.SizeBytes > l.max {
 		return apperr.Validation("asset_id", fmt.Sprintf("%q is %.1f MB; WhatsApp accepts %s.", a.Name, float64(a.SizeBytes)/(1<<20), l.label))
 	}
+	if use == "image" && ((a.Width != nil && *a.Width > maxImageEdge) || (a.Height != nil && *a.Height > maxImageEdge)) {
+		return apperr.Validation("asset_id", fmt.Sprintf("%q is larger than %d pixels on an edge, which WhatsApp refuses.", a.Name, maxImageEdge))
+	}
 	return nil
 }
 

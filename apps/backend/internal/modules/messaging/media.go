@@ -258,6 +258,12 @@ func (s *Service) Upload(ctx context.Context, phoneNumberID *uuid.UUID, filename
 		if err != nil {
 			return UploadedMedia{}, err
 		}
+		if img.MIME == "" { // unreadable: as it is, within WhatsApp's 5 MB
+			if len(data) > imageprep.MaxBytes {
+				return UploadedMedia{}, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", imageprep.MaxBytes>>20))
+			}
+			img.MIME = mimeType
+		}
 		body, mimeType, limit = bytes.NewReader(img.Data), img.MIME, imageprep.MaxBytes
 		if prepared {
 			filename = strings.TrimSuffix(filename, filepath.Ext(filename)) + "." + img.Ext

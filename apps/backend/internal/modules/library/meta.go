@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -65,7 +64,7 @@ func (s *Service) whatsAppFile(ctx context.Context, a db.MediaAsset) (name, mime
 	out, err := imageprep.Prepare(ctx, data)
 	if err != nil {
 		if e := imageprep.Refusal(err); e != nil {
-			return "", "", 0, nil, apperr.Validation("asset_id", fmt.Sprintf("%q could not be prepared for WhatsApp: %s", a.Name, e.Msg))
+			return "", "", 0, nil, apperr.Validation("asset_id", e.Msg)
 		}
 		return "", "", 0, nil, err
 	}

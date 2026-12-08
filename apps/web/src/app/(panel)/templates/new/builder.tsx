@@ -26,7 +26,11 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { MediaLibraryPicker } from '@/components/media-library/picker';
+import {
+    MediaLibraryPicker,
+    type PickerOutcome,
+} from '@/components/media-library/picker';
+import { sendFile, type SendOptions } from '@/lib/send-file';
 import { Input } from '@/components/ui/input';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { Segmented } from '@/components/ui/segmented';
@@ -190,24 +194,24 @@ async function uploadSample(
     t: Translate,
     account: string,
     file: File,
-): Promise<{ handle: string } | { error: string }> {
+    opts: SendOptions = {},
+): Promise<{ handle: string } | { error: string } | { aborted: true }> {
     const q = new URLSearchParams({ account_id: account, filename: file.name });
-    const res = await fetch(`/bff/template-sample?${q}`, {
-        method: 'POST',
-        body: file,
-        headers: { 'Content-Type': file.type || 'application/octet-stream' },
-    });
-    const out = (await res.json().catch(() => null)) as {
-        data?: { handle: string };
-        error?: { message?: string };
-    } | null;
-    if (!res.ok || !out?.data?.handle)
-        return { error: out?.error?.message ?? t('common.somethingWentWrong') };
-    return { handle: out.data.handle };
+    const r = await sendFile<{ handle: string }>(
+        `/bff/template-sample?${q}`,
+        file,
+        opts,
+    );
+    if (!r.ok && r.aborted) return { aborted: true };
+    if (!r.ok || !r.data.handle)
+        return {
+            error: (!r.ok && r.message) || t('common.somethingWentWrong'),
+        };
+    return { handle: r.data.handle };
 }
 
 const SAMPLE_ACCEPT = {
-    IMAGE: 'image/jpeg,image/png',
+    IMAGE: 'image/jpeg,image/png,image/webp',
     VIDEO: 'video/mp4',
     DOCUMENT: 'application/pdf',
 } as const;
@@ -292,31 +296,30 @@ export function TemplateBuilder({
     const sample = async (
         file: File | MediaAsset | null,
         target: 'header' | number,
-    ): Promise<void> => {
+        opts: SendOptions = {},
+    ): Promise<PickerOutcome> => {
         if (!file) return;
         const field = target === 'header' ? 'header' : `card-${target}-media`;
         if (!d.account_id) {
-            setErrors((e) => ({
-                ...e,
-                [field]: t('templates.validation.chooseAccount'),
-            }));
-            return;
+            const error = t('templates.validation.chooseAccount');
+            setErrors((e) => ({ ...e, [field]: error }));
+            return { error };
         }
         setUploading(field);
         try {
             const r =
                 file instanceof File
-                    ? await uploadSample(t, d.account_id, file)
+                    ? await uploadSample(t, d.account_id, file, opts)
                     : await sampleFromLibrary(t, d.account_id, file.id);
-            if ('error' in r) {
-                setErrors((e) => ({ ...e, [field]: r.error }));
-                return;
-            }
+            if ('aborted' in r) return;
+            // The picker shows why the file was not taken, with "Try
+            // again"; the field keeps no stale error.
             setErrors((e) => {
                 const next = { ...e };
                 delete next[field];
                 return next;
             });
+            if ('error' in r) return { error: r.error };
             const preview =
                 file instanceof File
                     ? file.type.startsWith('image/')
@@ -368,6 +371,10 @@ export function TemplateBuilder({
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const found = validateDraft(t, d);
+        // A header or card example still uploading is not missing: say so.
+        if (uploading && found[uploading]) {
+            found[uploading] = t('templates.validation.sampleUploading');
+        }
         setErrors(found);
         setServer(null);
         if (Object.keys(found).length > 0) {
@@ -709,26 +716,18 @@ export function TemplateBuilder({
                                 <MediaLibraryPicker
                                     kinds={[SAMPLE_KIND[d.headerKind]]}
                                     accept={SAMPLE_ACCEPT[d.headerKind]}
-                                    disabled={uploading === 'header'}
-                                    onFile={(f) => sample(f, 'header')}
+                                    onFile={(f, o) => sample(f, 'header', o)}
                                     onAsset={(a) => sample(a, 'header')}
                                     testId="tpl-header-picker"
                                     hint={
-                                        uploading === 'header' ? (
-                                            <>
-                                                <Spinner />{' '}
-                                                {t('params.media.uploading')}
-                                            </>
-                                        ) : d.headerFile ? (
-                                            t(
-                                                'templates.create.sampleUploaded',
-                                                {
-                                                    name: d.headerFile,
-                                                },
-                                            )
-                                        ) : (
-                                            t('templates.create.sampleHint')
-                                        )
+                                        d.headerFile
+                                            ? t(
+                                                  'templates.create.sampleUploaded',
+                                                  {
+                                                      name: d.headerFile,
+                                                  },
+                                              )
+                                            : t('templates.create.sampleHint')
                                     }
                                 />
                             </FieldRow>
@@ -1090,8 +1089,7 @@ export function TemplateBuilder({
                         d={d}
                         setD={setD}
                         errors={errors}
-                        uploading={uploading}
-                        onSample={(f, k) => void sample(f, k)}
+                        onSample={(f, k, o) => sample(f, k, o)}
                         nextKey={nextKey}
                         named={named}
                     />
@@ -1329,7 +1327,6 @@ function CarouselSection({
     d,
     setD,
     errors,
-    uploading,
     onSample,
     nextKey,
     named,
@@ -1338,8 +1335,11 @@ function CarouselSection({
     d: Draft;
     setD: React.Dispatch<React.SetStateAction<Draft>>;
     errors: Record<string, string>;
-    uploading: string | null;
-    onSample: (f: File | MediaAsset | null, card: number) => void;
+    onSample: (
+        f: File | MediaAsset | null,
+        card: number,
+        opts?: SendOptions,
+    ) => Promise<PickerOutcome>;
     nextKey: () => number;
     named: boolean;
 }) {
@@ -1524,24 +1524,16 @@ function CarouselSection({
                                     testId={`tpl-card-${k}-picker`}
                                     onAsset={(a) => onSample(a, k)}
                                     accept={SAMPLE_ACCEPT[d.cardHeader]}
-                                    disabled={uploading === f('media')}
-                                    onFile={(file) => onSample(file, k)}
+                                    onFile={(file, o) => onSample(file, k, o)}
                                     hint={
-                                        uploading === f('media') ? (
-                                            <>
-                                                <Spinner />{' '}
-                                                {t('params.media.uploading')}
-                                            </>
-                                        ) : c.file ? (
-                                            t(
-                                                'templates.create.sampleUploaded',
-                                                {
-                                                    name: c.file,
-                                                },
-                                            )
-                                        ) : (
-                                            t('templates.create.sampleHint')
-                                        )
+                                        c.file
+                                            ? t(
+                                                  'templates.create.sampleUploaded',
+                                                  {
+                                                      name: c.file,
+                                                  },
+                                              )
+                                            : t('templates.create.sampleHint')
                                     }
                                 />
                             </FieldRow>

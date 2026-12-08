@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"errors"
 	"hash/crc32"
 	"image"
 	"image/color"
@@ -149,7 +150,7 @@ func TestTransparentPNGOnWhite(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := decoded(t, r)
-	if r.Width != MaxEdge || r.Height != 82 {
+	if r.Width != MaxEdge || r.Height != 81 {
 		t.Fatalf("prepared copy is %dx%d", r.Width, r.Height)
 	}
 	near(t, got, 2000, 40, color.RGBA{255, 255, 255, 255})
@@ -346,7 +347,7 @@ func TestPrepareWaitsForASlot(t *testing.T) {
 	}()
 	c, cancel := context.WithCancel(ctx)
 	cancel()
-	if _, err := Prepare(c, read(t, "progressive.jpg")); err != context.Canceled {
+	if _, err := Prepare(c, read(t, "progressive.jpg")); !errors.Is(err, context.Canceled) {
 		t.Fatalf("got %v, want the context's error", err)
 	}
 }
@@ -401,5 +402,11 @@ func TestForWhatsApp(t *testing.T) {
 	}
 	if _, _, err := ForWhatsApp(ctx, read(t, "anim.gif")); Refusal(err) == nil {
 		t.Fatalf("an animated GIF: %v", err)
+	}
+	// Bytes whose header tells nothing go on as they are.
+	junk := []byte("\x89PNG\r\n\x1a\nfake image bytes")
+	r, prepared, err = ForWhatsApp(ctx, junk)
+	if err != nil || prepared || !bytes.Equal(r.Data, junk) || r.MIME != "" {
+		t.Fatalf("unreadable bytes: prepared=%v %q %v", prepared, r.MIME, err)
 	}
 }
