@@ -719,7 +719,7 @@ jobs:
           cache: false
       - name: Repeat the two Go tests
         working-directory: apps/backend
-        run: go test -race -tags=integration -count=50 -timeout 55m -run 'TestKeyedWebhookPerTenant$|TestRealtimeCampaignTicksStayInTheirThread$|TestConcurrentFirstTemplateSyncs$' ./internal/app/ -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|ok|FAIL|PASS)|_test.go:[0-9]+:' | tee /tmp/go.txt; grep -c -- '--- PASS' /tmp/go.txt; ! grep -q -- '--- FAIL' /tmp/go.txt
+        run: go test -race -tags=integration -count=50 -timeout 55m -run 'TestKeyedWebhookPerTenant$|TestRealtimeCampaignTicksStayInTheirThread$|TestAILeadCaptureBuildsProfileOfUnknownNumber$|TestConcurrentFirstTemplateSyncs$' ./internal/app/ -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|ok|FAIL|PASS)|_test.go:[0-9]+:' | tee /tmp/go.txt; grep -c -- '--- PASS' /tmp/go.txt; ! grep -q -- '--- FAIL' /tmp/go.txt
 
   flake-proof-e2e:
     name: Flake proof · library.spec.ts:145 x20
