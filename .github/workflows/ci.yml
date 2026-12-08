@@ -748,6 +748,15 @@ jobs:
           E2E_PROJECT: messora-e2e
           E2E_BASE_DOMAIN: e2e.localhost
         run: npx playwright test --no-deps --repeat-each=20 e2e/library.spec.ts -g "an image uploaded in the campaign form is saved, shared and reused"
+      - name: Stack logs on failure
+        if: failure()
+        run: docker compose -p messora-e2e logs --no-color > apps/web/test-results/stack.log 2>&1 || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: flake-proof-e2e-results
+          path: apps/web/test-results
+          retention-days: 3
 
   ci-ok:
     # The one check to require for merging: it fails when any job failed or
