@@ -8,6 +8,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Tag colours in the app match the panel.** The app used a tag's colour
+  word (`amber`, `teal`, …) as a raw colour, so an "amber" tag (the
+  E-commerce starter pack's "Abandoned cart") had no dot and the other
+  colours looked different from the panel. The app now maps the word to the
+  panel's shades in both themes, and an unknown word shows the muted colour,
+  in the tag picker, contact tags, the inbox's label sheet and marketplace
+  previews.
+
 - **A file picked for a template header uploads at once.** The media picker
   (panel) waited for a second click on "Upload" after a file was chosen, so
   a customer who picked an image for a template header and submitted got
