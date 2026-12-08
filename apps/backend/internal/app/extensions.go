@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/runtime"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/sdk"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/woocommerce"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
@@ -170,7 +171,7 @@ func RunExtensions(ctx context.Context) error {
 }
 
 // extensionRuntimes are the extensions whose code this build has.
-func extensionRuntimes() []sdk.Runtime { return nil }
+func extensionRuntimes() []sdk.Runtime { return []sdk.Runtime{woocommerce.New()} }
 
 // extensionsConcurrency is EXTENSIONS_CONCURRENCY (default 8).
 func extensionsConcurrency() int {
