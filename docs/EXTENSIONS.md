@@ -626,6 +626,15 @@ trace). Event variables are `{{event:<key>}}` in texts and template
 variables and `event.data.<key>` in conditions. Both are validated against
 the installed manifest when an automation is saved.
 
+In the panel, the trigger picker lists Messora's triggers and then one group
+per installed extension with its events and its icon (the Market logo); an
+event is picked directly and `extension_event` is never shown as a type of
+its own. The palette offers each installed action by name. A label that
+starts with the extension's name ("WooCommerce: order created") is shown
+with the name once ("WooCommerce: Order created"). When the trigger is an
+extension event, its values are offered in every placeholder menu and as a
+choice for template variables.
+
 ### 13.6 Health and removal
 
 Every five minutes the service checks each connection (`Probe`; a failing

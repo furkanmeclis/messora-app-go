@@ -586,6 +586,22 @@ const automations: Messages['automations'] = {
         conditionVarHint:
             'Eine Variable, die ein KI-Schritt früher in dieser Ausführung geschrieben hat (z. B. intent, sentiment).',
     },
+    picker: {
+        change: 'Ändern',
+        title: 'Was startet diese Automatisierung?',
+        description:
+            'Wählen Sie ein Messora-Ereignis oder ein Ereignis einer installierten Erweiterung.',
+        search: 'Auslöser suchen',
+        builtin: 'Messora',
+        empty: 'Kein Auslöser passt zu „{query}“.',
+        noExtensions:
+            'Installieren Sie eine Integration wie WooCommerce aus dem Market, um Automatisierungen mit ihren Ereignissen zu starten.',
+        openMarket: 'Market öffnen',
+        notInstalled:
+            'Die Erweiterung dieses Ereignisses ist nicht mehr installiert. Wählen Sie einen anderen Auslöser oder installieren Sie die Erweiterung erneut.',
+        chooseEvent: 'Wählen Sie das Ereignis.',
+        eventOptions: 'Optionen des Ereignisses',
+    },
     inputs: {
         insert: 'Einfügen',
         insertInto: 'Platzhalter in {label} einfügen',

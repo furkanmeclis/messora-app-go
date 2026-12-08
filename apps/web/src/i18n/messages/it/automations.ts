@@ -586,6 +586,22 @@ const automations: Messages['automations'] = {
         conditionVarHint:
             'Una variabile scritta da un passaggio IA in precedenza in questa esecuzione (es. intent, sentiment).',
     },
+    picker: {
+        change: 'Cambia',
+        title: 'Cosa avvia questa automazione?',
+        description:
+            'Scegli un evento di Messora o di un’estensione installata.',
+        search: 'Cerca trigger',
+        builtin: 'Messora',
+        empty: 'Nessun trigger corrisponde a «{query}».',
+        noExtensions:
+            'Installa un’integrazione come WooCommerce dal Market per avviare automazioni con i suoi eventi.',
+        openMarket: 'Apri il Market',
+        notInstalled:
+            'L’estensione di questo evento non è più installata. Scegli un altro trigger o reinstalla l’estensione.',
+        chooseEvent: 'Scegli l’evento.',
+        eventOptions: 'Opzioni dell’evento',
+    },
     inputs: {
         insert: 'Inserisci',
         insertInto: 'Inserisci segnaposto in {label}',
