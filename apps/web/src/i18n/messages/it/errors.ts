@@ -107,6 +107,8 @@ const errors: Messages['errors'] = {
     WEBHOOK_LIMIT: 'È stato raggiunto il limite di webhook.',
     PLAN_LIMIT_REACHED: 'Ha raggiunto il limite del Suo piano.',
     FEATURE_NOT_IN_PLAN: 'Il Suo piano non include questa funzionalità.',
+    PLAN_UNAVAILABLE:
+        'Al momento non è possibile leggere il piano dell’area di lavoro. Riprovi tra poco.',
     TENANT_HOST_NOT_IN_PLAN:
         'Questo indirizzo è riservato agli spazi di lavoro con piano Enterprise. Usi invece l’indirizzo condiviso.',
     PLAN_REQUEST_OPEN: 'È già aperta una richiesta di cambio piano.',
