@@ -6,6 +6,7 @@ import {
 import { emptyValues } from '@/features/templates/params';
 import {
     approvalOf,
+    defaultAccount,
     defaultEnd,
     emptyGuide,
     fieldOfServer,
@@ -188,4 +189,21 @@ test('a campaign from an offer: no countdown or coupon to fill, offer_id sent', 
         wizardProblems({ ...s, offer: undefined }).map((p) => p.reason),
     ).toEqual(['values', 'values']);
     expect(createBody(s).offer_id).toBe('o1');
+});
+
+test("a new offer goes to the newest template's account", () => {
+    const tpl = (account_id: string, synced_at: string) =>
+        ({ account_id, synced_at }) as Parameters<
+            typeof defaultAccount
+        >[1][number];
+    const accounts = [{ id: 'a1' }, { id: 'a2' }];
+    expect(
+        defaultAccount(accounts, [
+            tpl('a1', '2026-12-01T00:00:00Z'),
+            tpl('a2', '2026-12-05T00:00:00Z'),
+            tpl('gone', '2026-12-07T00:00:00Z'),
+        ]),
+    ).toBe('a2');
+    expect(defaultAccount(accounts, [])).toBe('a1');
+    expect(defaultAccount([], [])).toBe('');
 });

@@ -2,12 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     approvalOf,
+    defaultAccount,
     defaultEnd,
     emptyGuide,
     endPresets,
     fieldOfServer,
     guideBody,
     guideProblems,
+    hasAdvancedError,
     previewComponents,
     recentCoupons,
     reusableTemplates,
@@ -190,4 +192,27 @@ test('approval and reusable templates', () => {
         ]).map((x) => x.id),
         ['d', 'a'],
     );
+});
+
+test("a new offer goes to the newest template's account, so none is required", () => {
+    const accounts = [{ id: 'a1' }, { id: 'a2' }];
+    const tpl = (account_id: string, synced_at: string) =>
+        ({ account_id, synced_at }) as Template;
+    assert.equal(
+        defaultAccount(accounts, [
+            tpl('a1', '2026-12-01T00:00:00Z'),
+            tpl('a2', '2026-12-05T00:00:00Z'),
+            tpl('gone', '2026-12-07T00:00:00Z'),
+        ]),
+        'a2',
+    );
+    assert.equal(defaultAccount(accounts, []), 'a1');
+    assert.equal(defaultAccount([], []), '');
+    // With the default chosen the form has no account problem.
+    assert.deepEqual(guideProblems(form({ account_id: 'a1' }), NOW, 2), {});
+});
+
+test('an error under "Advanced options" opens it', () => {
+    assert.equal(hasAdvancedError({ account_id: 'x' }), true);
+    assert.equal(hasAdvancedError({ title: 'x' }), false);
 });

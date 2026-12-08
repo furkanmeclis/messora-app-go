@@ -36,6 +36,7 @@ import { useCreateGuidedOffer, useOfferList, useOfferTemplates } from './api';
 import type { Offer } from './form';
 import {
     GUIDE_LIMITS,
+    defaultAccount,
     emptyGuide,
     guideBody,
     guideProblems,
@@ -116,10 +117,10 @@ export function OfferGuideScreen({
     const set = <K extends keyof GuideForm>(k: K, v: GuideForm[K]) =>
         setF((p) => ({ ...p, [k]: v }));
     // Defaults arrive after the first render: the workspace's language and
-    // its only account, unless already chosen.
+    // the newest template's account, unless already chosen.
     const accountList = accounts.data ?? [];
     const account =
-        f.account_id || (accountList.length === 1 ? accountList[0]!.id : '');
+        f.account_id || defaultAccount(accountList, templates.data ?? []);
     const language = f.language || defaults.data?.language || 'tr';
     const form: GuideForm = { ...f, account_id: account, language };
     const reusable = useMemo(

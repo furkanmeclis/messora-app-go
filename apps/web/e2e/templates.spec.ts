@@ -221,6 +221,7 @@ test('the offer screen: a new offer and its template in one form', async ({
 
     // The account lives under Advanced when there are several.
     await guide.getByText('Advanced options').click();
+    await expect(guide.getByLabel('Template name')).toBeVisible();
     const account = guide.getByRole('combobox', { name: 'WhatsApp account' });
     if (await account.isVisible()) {
         await account.click();

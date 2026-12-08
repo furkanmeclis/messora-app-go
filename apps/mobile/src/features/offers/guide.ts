@@ -92,6 +92,24 @@ export function recentCoupons(offers: Offer[], limit = 4): string[] {
 }
 
 /** Approved limited-time offer templates, newest first. */
+/**
+ * The WhatsApp account a new offer's template goes to unless one is
+ * chosen: the account of the newest template when it is still connected,
+ * otherwise the first one (as in the panel).
+ */
+export function defaultAccount(
+    accounts: { id: string }[],
+    templates: Template[],
+): string {
+    const ids = new Set(accounts.map((a) => a.id));
+    const newest = [...templates]
+        .filter((x) => ids.has(x.account_id))
+        .sort((a, b) =>
+            (b.synced_at ?? '').localeCompare(a.synced_at ?? ''),
+        )[0];
+    return newest?.account_id ?? accounts[0]?.id ?? '';
+}
+
 export function reusableTemplates(templates: Template[]): Template[] {
     return templates
         .filter((x) => x.status === 'APPROVED' && shapeOf(x).lto)

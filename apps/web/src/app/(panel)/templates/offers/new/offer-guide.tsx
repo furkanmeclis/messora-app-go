@@ -62,6 +62,8 @@ import {
     fieldOfServer,
     guideBody,
     guideProblems,
+    hasAdvancedError,
+    defaultAccount,
     previewComponents,
     recentCoupons,
     reusableTemplates,
@@ -186,7 +188,7 @@ export function OfferGuide({
     const [f, setF] = useState<GuideForm>(() =>
         emptyGuide(now, {
             language,
-            account_id: accounts.length === 1 ? accounts[0]!.id : '',
+            account_id: defaultAccount(accounts, templates),
             body: t('offers.guide.defaultBody'),
             button_text: t('offers.guide.defaultButton'),
         }),
@@ -194,6 +196,7 @@ export function OfferGuide({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [failure, setFailure] = useState<string | null>(null);
     const [confirm, setConfirm] = useState(false);
+    const [advanced, setAdvanced] = useState(false);
     const [imageName, setImageName] = useState('');
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
@@ -228,6 +231,12 @@ export function OfferGuide({
                 mode === 'reuse' ? p.template_id || reusable[0]?.id || '' : '',
         }));
 
+    // After the render that opens "Advanced options" for an error there.
+    const focusField = (k: string) =>
+        requestAnimationFrame(() =>
+            document.getElementById(`offer-${k}`)?.focus(),
+        );
+
     const validate = (): boolean => {
         const found = guideProblems(f, new Date(), accounts.length);
         const msgs = Object.fromEntries(
@@ -237,8 +246,9 @@ export function OfferGuide({
             ]),
         );
         setErrors(msgs);
+        if (hasAdvancedError(msgs)) setAdvanced(true);
         if (Object.keys(msgs).length > 0) {
-            document.getElementById(`offer-${Object.keys(msgs)[0]}`)?.focus();
+            focusField(Object.keys(msgs)[0]!);
             toast.error(t('offers.guide.fix'));
             return false;
         }
@@ -266,9 +276,10 @@ export function OfferGuide({
                 ]),
             );
             setErrors(fields);
+            if (hasAdvancedError(fields)) setAdvanced(true);
             setFailure(r.message);
             const first = Object.keys(fields)[0];
-            if (first) document.getElementById(`offer-${first}`)?.focus();
+            if (first) focusField(first);
         });
     };
 
@@ -669,15 +680,8 @@ export function OfferGuide({
                 <details
                     className="group rounded-lg border px-4 py-3"
                     data-testid="offer-advanced"
-                    open={Object.keys(errors).some((k) =>
-                        [
-                            'account_id',
-                            'name',
-                            'language',
-                            'header_text',
-                            'starts_at',
-                        ].includes(k),
-                    )}
+                    open={advanced}
+                    onToggle={(e) => setAdvanced(e.currentTarget.open)}
                 >
                     <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium">
                         <Settings2 className="size-4 text-muted-foreground" />

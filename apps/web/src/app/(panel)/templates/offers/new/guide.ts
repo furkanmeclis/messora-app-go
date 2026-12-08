@@ -154,6 +154,36 @@ export function reusableTemplates(templates: Template[]): Template[] {
         .sort((a, b) => (b.synced_at ?? '').localeCompare(a.synced_at ?? ''));
 }
 
+/**
+ * The WhatsApp account a new offer's template goes to unless one is
+ * chosen: the account of the newest template when it is still connected,
+ * otherwise the first one; none without accounts.
+ */
+export function defaultAccount(
+    accounts: { id: string }[],
+    templates: Template[],
+): string {
+    const ids = new Set(accounts.map((a) => a.id));
+    const newest = [...templates]
+        .filter((x) => ids.has(x.account_id))
+        .sort((a, b) =>
+            (b.synced_at ?? '').localeCompare(a.synced_at ?? ''),
+        )[0];
+    return newest?.account_id ?? accounts[0]?.id ?? '';
+}
+
+/** The fields under "Advanced options"; an error there opens it. */
+export const ADVANCED_FIELDS = [
+    'account_id',
+    'name',
+    'language',
+    'header_text',
+    'starts_at',
+] as const;
+
+export const hasAdvancedError = (errors: Record<string, unknown>) =>
+    ADVANCED_FIELDS.some((k) => k in errors);
+
 /** The components the server will submit (for the live preview). */
 export function previewComponents(f: GuideForm): Record<string, unknown>[] {
     const out: Record<string, unknown>[] = [];
