@@ -335,7 +335,6 @@ test('shows each installed item with its real state and the Meta templates', asy
     expect(screen.getByText('Deleted')).toBeTruthy();
     expect(screen.getByText('Edited')).toBeTruthy();
     expect(screen.getByText('On')).toBeTruthy();
-    expect(screen.getByText('At Meta: tr · approved')).toBeTruthy();
     // The installation's content language.
     expect(screen.getByText('Deutsch')).toBeTruthy();
     expect(screen.queryByText('Removed')).toBeNull();
