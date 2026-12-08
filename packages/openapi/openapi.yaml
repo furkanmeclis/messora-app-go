@@ -23490,7 +23490,7 @@ components:
             - { type: "null" }
           description: The rate in effect; null = none, nothing is sold in TL.
         scheduled: { type: array, items: { $ref: "#/components/schemas/TryPriceRate" } }
-        history: { type: array, items: { $ref: "#/components/schemas/TryPriceRate" }, description: Rates that were in effect before, newest first. }
+        history: { type: array, items: { $ref: "#/components/schemas/TryPriceRate" }, description: "Rates that were in effect before, newest first." }
         tcmb:
           type: [object, "null"]
           required: [day, forex_buying, bulletin]

@@ -20776,7 +20776,7 @@ export interface components {
             /** @description The rate in effect; null = none, nothing is sold in TL. */
             current: components['schemas']['TryPriceRate'] | null;
             scheduled: components['schemas']['TryPriceRate'][];
-            /** @description Rates that were in effect before */
+            /** @description Rates that were in effect before, newest first. */
             history: components['schemas']['TryPriceRate'][];
             /** @description TCMB's latest stored bulletin (the hourly job), to prefill from. */
             tcmb: {
