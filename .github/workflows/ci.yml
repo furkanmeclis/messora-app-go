@@ -702,53 +702,6 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
-  # TEMPORARY (removed before merge): repeats the three tests that failed
-  # at random, to show they hold.
-  flake-proof-e2e:
-    name: Flake proof · library.spec.ts:150 x60
-    needs: [changes, images]
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 26
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: images
-      - name: Load the images
-        run: gunzip -c images.tar.gz | docker load && rm images.tar.gz
-      - name: Install the test runner
-        working-directory: apps/web
-        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
-      - name: Stack and identity.spec.ts
-        run: scripts/e2e.sh identity.spec.ts
-        env:
-          KEEP_STACK: "1"
-          MESSORA_VERSION: dev
-          E2E_BUILD: never
-      - name: Repeat the library journey
-        working-directory: apps/web
-        env:
-          E2E_BASE_URL: http://localhost:8090
-          E2E_PROJECT: messora-e2e
-          E2E_BASE_DOMAIN: e2e.localhost
-        run: npx playwright test --no-deps --repeat-each=60 e2e/library.spec.ts -g "an image uploaded in the campaign form is saved, shared and reused"
-      - name: Stack logs on failure
-        if: failure()
-        run: docker compose -p messora-e2e logs --no-color > apps/web/test-results/stack.log 2>&1 || true
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
-        with:
-          name: flake-proof-e2e-results
-          path: apps/web/test-results
-          retention-days: 3
-
   ci-ok:
     # The one check to require for merging: it fails when any job failed or
     # was cancelled and passes when the changes job skipped jobs on purpose.
