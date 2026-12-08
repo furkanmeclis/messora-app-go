@@ -7366,6 +7366,33 @@ components:
         - free
         - installed
       type: object
+    ExtensionAutomationPreview:
+      description: An automation as installing would create it (disabled), for a read-only
+        canvas.
+      properties:
+        description:
+          type: string
+        key:
+          description: The item's id in the pack.
+          type: string
+        name:
+          type: string
+        steps:
+          items:
+            $ref: '#/components/schemas/AutomationStep'
+          type: array
+        trigger:
+          $ref: '#/components/schemas/AutomationTrigger'
+        trigger_type:
+          $ref: '#/components/schemas/AutomationTriggerType'
+      required:
+        - key
+        - name
+        - description
+        - trigger_type
+        - trigger
+        - steps
+      type: object
     ExtensionDetail:
       properties:
         categories:
@@ -7397,6 +7424,8 @@ components:
           $ref: '#/components/schemas/ExtensionKind'
         name:
           type: string
+        previews:
+          $ref: '#/components/schemas/ExtensionPreviews'
         privacy:
           $ref: '#/components/schemas/ExtensionPrivacy'
         summary:
@@ -7480,6 +7509,29 @@ components:
       required:
         - data
         - meta
+      type: object
+    ExtensionPreviews:
+      description: A content pack's items in full, in the requested language, for
+        the Market to show before installing. Only the sections the manifest opts
+        into (extension.yaml `previews`) are present; reading them installs nothing
+        and calls no one (Meta included).
+      properties:
+        automations:
+          items:
+            $ref: '#/components/schemas/ExtensionAutomationPreview'
+          type: array
+        segments:
+          items:
+            $ref: '#/components/schemas/ExtensionSegmentPreview'
+          type: array
+        tags:
+          items:
+            $ref: '#/components/schemas/ExtensionTagPreview'
+          type: array
+        templates:
+          items:
+            $ref: '#/components/schemas/ExtensionTemplatePreview'
+          type: array
       type: object
     ExtensionPrivacy:
       description: The privacy declaration in the requested language; installing accepts
@@ -7571,6 +7623,64 @@ components:
         - data
         - form
         - retention
+      type: object
+    ExtensionSegmentPreview:
+      properties:
+        definition:
+          $ref: '#/components/schemas/SegmentDefinition'
+        description:
+          type: string
+        key:
+          type: string
+        name:
+          type: string
+      required:
+        - key
+        - name
+        - description
+        - definition
+      type: object
+    ExtensionTagPreview:
+      properties:
+        color:
+          type: string
+        key:
+          type: string
+        name:
+          type: string
+      required:
+        - key
+        - name
+        - color
+      type: object
+    ExtensionTemplatePreview:
+      description: A template draft as installing would create it (never submitted
+        to Meta).
+      properties:
+        category:
+          enum:
+            - UTILITY
+            - MARKETING
+          type: string
+        components:
+          description: The template editor's components (HEADER, BODY with examples,
+            FOOTER, BUTTONS).
+          items:
+            additionalProperties: true
+            type: object
+          type: array
+        key:
+          type: string
+        language:
+          $ref: '#/components/schemas/Locale'
+        name:
+          type: string
+      required:
+        - key
+        - name
+        - category
+        - language
+        - components
       type: object
     FailedJob:
       properties:

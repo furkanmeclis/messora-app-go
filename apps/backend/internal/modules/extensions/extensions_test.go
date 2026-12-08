@@ -87,6 +87,56 @@ func TestEcommerceStarterTexts(t *testing.T) {
 	}
 }
 
+// The starter pack opts into every preview; each builds in every language
+// with the pack's tag names in place of "$tag:" references.
+func TestEcommerceStarterPreviews(t *testing.T) {
+	v := versionOf(t, "ecommerce-starter")
+	for _, l := range registry.Languages {
+		p, err := v.previews(l)
+		if err != nil || p == nil {
+			t.Fatalf("%s: %v %v", l, p, err)
+		}
+		if p.Automations == nil || len(*p.Automations) != len(v.content.Automations) ||
+			p.Templates == nil || len(*p.Templates) != len(v.content.Templates) ||
+			p.Tags == nil || len(*p.Tags) != len(v.content.Tags) ||
+			p.Segments == nil || len(*p.Segments) != len(v.content.Segments) {
+			t.Fatalf("%s: %+v", l, p)
+		}
+		raw, _ := json.Marshal(p)
+		if strings.Contains(string(raw), registry.TagRef) {
+			t.Errorf("%s: an unresolved tag reference: %s", l, raw)
+		}
+		for _, a := range *p.Automations {
+			if len(a.Steps) == 0 || a.Steps[0].Type == "" || a.TriggerType == "" {
+				t.Errorf("%s: automation %s: %+v", l, a.Key, a)
+			}
+		}
+		for _, tpl := range *p.Templates {
+			if len(tpl.Components) == 0 || string(tpl.Language) != l {
+				t.Errorf("%s: template %s: %+v", l, tpl.Key, tpl)
+			}
+		}
+	}
+	tr, _ := v.previews("tr")
+	if (*tr.Automations)[0].Steps[0].AdditionalProperties["tag"] != "Yeni müşteri" {
+		t.Errorf("tag reference: %+v", (*tr.Automations)[0].Steps[0])
+	}
+}
+
+// Without previews in the manifest (the default) the detail has none.
+func TestPreviewsAreOptIn(t *testing.T) {
+	v := versionOf(t, "ecommerce-starter")
+	v.row.Manifest = json.RawMessage(`{"key":"ecommerce-starter"}`)
+	if p, err := v.previews("en"); p != nil || err != nil {
+		t.Fatalf("previews %+v %v, want none", p, err)
+	}
+	v.row.Manifest = json.RawMessage(`{"previews":["tags"]}`)
+	p, err := v.previews("en")
+	if err != nil || p.Tags == nil || p.Automations != nil || p.Templates != nil || p.Segments != nil {
+		t.Fatalf("only tags: %+v %v", p, err)
+	}
+}
+
 func TestComponents(t *testing.T) {
 	v := versionOf(t, "ecommerce-starter")
 	for _, tpl := range v.content.Templates {

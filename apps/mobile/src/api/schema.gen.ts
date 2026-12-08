@@ -7738,6 +7738,16 @@ export interface components {
             summary: string;
             version: string;
         };
+        /** @description An automation as installing would create it (disabled), for a read-only canvas. */
+        ExtensionAutomationPreview: {
+            description: string;
+            /** @description The item's id in the pack. */
+            key: string;
+            name: string;
+            steps: components["schemas"]["AutomationStep"][];
+            trigger: components["schemas"]["AutomationTrigger"];
+            trigger_type: components["schemas"]["AutomationTriggerType"];
+        };
         ExtensionDetail: {
             categories: string[];
             description: string;
@@ -7752,6 +7762,7 @@ export interface components {
             key: string;
             kind: components["schemas"]["ExtensionKind"];
             name: string;
+            previews?: components["schemas"]["ExtensionPreviews"];
             privacy: components["schemas"]["ExtensionPrivacy"];
             summary: string;
             version: string;
@@ -7784,6 +7795,13 @@ export interface components {
             data: components["schemas"]["Extension"][];
             meta: components["schemas"]["Meta"];
         };
+        /** @description A content pack's items in full, in the requested language, for the Market to show before installing. Only the sections the manifest opts into (extension.yaml `previews`) are present; reading them installs nothing and calls no one (Meta included). */
+        ExtensionPreviews: {
+            automations?: components["schemas"]["ExtensionAutomationPreview"][];
+            segments?: components["schemas"]["ExtensionSegmentPreview"][];
+            tags?: components["schemas"]["ExtensionTagPreview"][];
+            templates?: components["schemas"]["ExtensionTemplatePreview"][];
+        };
         /** @description The privacy declaration in the requested language; installing accepts this version. */
         ExtensionPrivacy: {
             flows: components["schemas"]["ExtensionPrivacyFlow"][];
@@ -7813,6 +7831,29 @@ export interface components {
             purpose?: string;
             /** @enum {string} */
             retention: "until_uninstalled" | "30_days" | "90_days" | "1_year";
+        };
+        ExtensionSegmentPreview: {
+            definition: components["schemas"]["SegmentDefinition"];
+            description: string;
+            key: string;
+            name: string;
+        };
+        ExtensionTagPreview: {
+            color: string;
+            key: string;
+            name: string;
+        };
+        /** @description A template draft as installing would create it (never submitted to Meta). */
+        ExtensionTemplatePreview: {
+            /** @enum {string} */
+            category: "UTILITY" | "MARKETING";
+            /** @description The template editor's components (HEADER, BODY with examples, FOOTER, BUTTONS). */
+            components: {
+                [key: string]: unknown;
+            }[];
+            key: string;
+            language: components["schemas"]["Locale"];
+            name: string;
         };
         FailedJob: {
             /** Format: date-time */
