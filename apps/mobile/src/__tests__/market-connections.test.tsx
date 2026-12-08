@@ -34,6 +34,19 @@ import { WorkspaceProvider } from '@/workspace/workspaces';
 jest.mock('expo-web-browser', () => ({
     openBrowserAsync: jest.fn(() => Promise.resolve({ type: 'dismiss' })),
 }));
+// The detail screen's previews show template media (native players).
+jest.mock('expo-audio', () => ({
+    useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn() }),
+    useAudioPlayerStatus: () => ({
+        playing: false,
+        duration: 3,
+        currentTime: 0,
+    }),
+}));
+jest.mock('expo-video', () => ({
+    useVideoPlayer: () => ({}),
+    VideoView: () => null,
+}));
 
 const WS = 'app.messora.tech~t1';
 
