@@ -42,6 +42,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Choosing what starts an automation is its own picker** (panel:
+  Automations → trigger). The long "When" list is replaced by a searchable
+  dialog: Messora's triggers first, then one group per installed extension
+  with its events, each with its icon (the extension's Market logo). An
+  extension's event is picked directly ("WooCommerce → Order created")
+  instead of choosing "Extension event" and then the event; its store and
+  options (the status of "Order status changed" …) follow in an "Event
+  options" box. Names read "WooCommerce: Order created" everywhere (trigger
+  node, list, summaries, action select) instead of repeating the extension's
+  name. The palette (and the small-screen "Add step" menu) offers each
+  installed extension's actions by name and logo, already set to that
+  action. An extension event's values (`{{event:order_number}}` …) are now
+  offered in every text that takes placeholders, first in the Insert menu
+  with their names, in HTTP header values, and as a choice for every
+  template variable next to the contact's fields.
+
 - **Creating an offer is one guided screen** (panel: Templates → Offers →
   New offer; app: More → Offers → New). Offer title and end (a week ahead by
   default, quick choices), coupon (recently used codes offered) and link,

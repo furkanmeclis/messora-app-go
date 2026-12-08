@@ -45,11 +45,13 @@ import {
     Zap,
 } from 'lucide-react';
 import type { Translate } from '@/i18n/translate';
+import { ExtensionIcon } from '@/components/extension-icon';
 import { cn } from '@/lib/utils';
 import type { FlowEdge, Output, StepNode, TriggerNode } from './graph';
 import {
     type Category,
     type ExtensionPoints,
+    findPoint,
     isAIStep,
     mk,
     type SetupItem,
@@ -150,6 +152,8 @@ export type CanvasContextValue = {
     problems: Record<string, string[]>;
     triggerLabel: string;
     triggerSummary: string;
+    /** The extension's logo of an extension event trigger. */
+    triggerIconSvg?: string;
     lookup: {
         groups: Map<string, string>;
         users: Map<string, string>;
@@ -229,11 +233,14 @@ function Shell({
     summary,
     children,
     testType,
+    bareIcon,
 }: {
     id: string;
     selected: boolean;
     category: Category;
     icon: React.ReactNode;
+    /** The icon is a logo with its own background (no category chip). */
+    bareIcon?: boolean;
     kicker: string;
     title: string;
     summary: string;
@@ -278,14 +285,18 @@ function Shell({
                 )}
             />
             <div className="flex items-start gap-3 p-3 pl-4">
-                <span
-                    className={cn(
-                        'flex size-9 shrink-0 items-center justify-center rounded-lg',
-                        style.chip,
-                    )}
-                >
-                    {icon}
-                </span>
+                {bareIcon ? (
+                    icon
+                ) : (
+                    <span
+                        className={cn(
+                            'flex size-9 shrink-0 items-center justify-center rounded-lg',
+                            style.chip,
+                        )}
+                    >
+                        {icon}
+                    </span>
+                )}
                 <div className="min-w-0 flex-1">
                     <div className="text-[10px] font-medium tracking-wider text-muted-foreground uppercase">
                         {kicker}
@@ -321,14 +332,25 @@ export const TriggerNodeView = memo(function TriggerNodeView({
     id,
     selected,
 }: NodeProps<TriggerNode>) {
-    const { t, triggerLabel, triggerSummary, readOnly } = useCanvas();
+    const { t, triggerLabel, triggerSummary, triggerIconSvg, readOnly } =
+        useCanvas();
     return (
         <>
             <Shell
                 id={id}
                 selected={!!selected}
                 category="trigger"
-                icon={<Zap className="size-4" />}
+                icon={
+                    triggerIconSvg ? (
+                        <ExtensionIcon
+                            svg={triggerIconSvg}
+                            className="size-9 rounded-lg"
+                        />
+                    ) : (
+                        <Zap className="size-4" />
+                    )
+                }
+                bareIcon={!!triggerIconSvg}
                 kicker={t('automations.node.trigger')}
                 title={triggerLabel}
                 summary={triggerSummary}
@@ -412,6 +434,15 @@ export const StepNodeView = memo(function StepNodeView({
     const step = data.step;
     const category = stepCategory(step.type);
     const isCondition = step.type === 'condition';
+    const point =
+        step.type === 'extension_action'
+            ? findPoint(
+                  lookup.extensions,
+                  'actions',
+                  step.extension,
+                  step.action,
+              )
+            : undefined;
     return (
         <>
             <Handle
@@ -425,7 +456,17 @@ export const StepNodeView = memo(function StepNodeView({
                 id={id}
                 selected={!!selected}
                 category={category}
-                icon={<StepIcon type={step.type} className="size-4" />}
+                icon={
+                    point ? (
+                        <ExtensionIcon
+                            svg={point.ext.icon_svg}
+                            className="size-9 rounded-lg"
+                        />
+                    ) : (
+                        <StepIcon type={step.type} className="size-4" />
+                    )
+                }
+                bareIcon={!!point}
                 kicker={t(mk(`automations.categories.${category}`))}
                 title={stepLabel(step.type, t)}
                 summary={summarizeStep(step, t, lookup)}
