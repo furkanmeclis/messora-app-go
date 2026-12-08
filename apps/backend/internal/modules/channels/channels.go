@@ -460,6 +460,15 @@ func (s *Service) SyncTemplates(ctx context.Context, id uuid.UUID) (int, error) 
 		return 0, err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
+	// One sync of an account at a time: the import that follows connecting
+	// an account runs in the background while the person may press Sync.
+	// Two first syncs inserting the same new templates would otherwise
+	// collide on (account_id, meta_template_id), which the upsert's
+	// ON CONFLICT (account_id, name, language) does not cover; the second
+	// now waits and updates what the first stored.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('template-sync:' || $1::text, 0))`, acc.ID); err != nil {
+		return 0, err
+	}
 	q := db.New(tx)
 	// A status the sync finds changed (a missed Meta webhook) is reported
 	// like Meta's own update (template.status).

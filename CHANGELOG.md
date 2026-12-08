@@ -117,6 +117,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Sync right after connecting an account no longer fails now and then.**
+  The template import that follows connecting an account runs in the
+  background; a Sync pressed meanwhile inserted the same new templates at
+  the same moment and could fail with a 500 (a duplicate on the template's
+  Meta ID, which the upsert does not cover). Template syncs of one account
+  now run one after the other.
+- **The media picker keeps its save and share defaults** for a file chosen
+  before the library summary arrives: "Save to library" and "Share with the
+  team" follow the summary until changed, and Upload waits for it.
 - **The panel allows the public files' CDN.** `PUBLIC_ASSET_BASE_URL` now
   goes to `messora-web` too (docker-compose.yml): every page's CSP adds its
   origin (scheme and host only; https unless the panel runs on plain http;
