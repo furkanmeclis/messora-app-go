@@ -111,6 +111,57 @@ const market: Messages['market'] = {
             has_runs: 'die Automatisierung ist gelaufen',
         },
     },
+    connections: {
+        title: 'Verbindungen',
+        hint: 'Verbinden Sie Ihr {name}-Konto.',
+        hintMultiple:
+            'Verbinden Sie ein oder mehrere {name}-Konten (zum Beispiel mehrere Shops). Automationen können eines oder alle nutzen.',
+        empty: 'Noch nichts verbunden.',
+        add: 'Verbinden',
+        name: 'Name',
+        optional: 'optional',
+        save: 'Speichern',
+        check: 'Prüfen',
+        rename: 'Umbenennen',
+        remove: 'Entfernen',
+        removeTitle: '{name} entfernen?',
+        removeBody:
+            'Messora entfernt seine Webhooks aus dem Konto und löscht die gespeicherten Schlüssel. Automationen mit dieser Verbindung überspringen ihre Schritte.',
+        created: 'Verbindung hinzugefügt; Messora prüft sie.',
+        renamed: 'Verbindung umbenannt.',
+        checking: 'Die Verbindung wird geprüft.',
+        removed: 'Die Verbindung wird entfernt.',
+        oauthHint:
+            'Geben Sie die Adresse ein und bestätigen Sie den Zugriff auf der nächsten Seite. Messora sieht Ihr Passwort nie.',
+        keysHint:
+            'Fügen Sie die erstellten Schlüssel ein. Sie werden verschlüsselt gespeichert; nur die letzten Zeichen werden wieder angezeigt.',
+        useKeys: 'Stattdessen Schlüssel manuell eingeben',
+        useOAuth: 'Stattdessen Zugriff bestätigen (empfohlen)',
+        continue: 'Weiter zur Bestätigung',
+        connect: 'Verbinden',
+        authorize: 'Zugriff bestätigen',
+        lastOk: 'Letzte erfolgreiche Prüfung',
+        webhooks: 'Webhooks',
+        webhookCounts: '{processed} verarbeitet, {failed} fehlgeschlagen',
+        lastWebhook: 'Letzter Webhook',
+        status: {
+            pending: 'Wartet auf Bestätigung',
+            connecting: 'Wird verbunden',
+            active: 'Verbunden',
+            failing: 'Problem',
+            removing: 'Wird entfernt',
+        },
+        errors: {
+            auth: 'Die Schlüssel wurden abgelehnt.',
+            forbidden:
+                'Die Schlüssel dürfen das nicht; geben Sie Lese- und Schreibzugriff.',
+            unreachable: 'Die Adresse ist nicht erreichbar.',
+            remote_error: 'Der Dienst hat mit einem Fehler geantwortet.',
+            invalid: 'Die Antwort konnte nicht gelesen werden.',
+            rate_limited:
+                'Zu viele Anfragen; Messora versucht es später erneut.',
+        },
+    },
     admin: {
         nav: 'Erweiterungen',
         title: 'Erweiterungen',

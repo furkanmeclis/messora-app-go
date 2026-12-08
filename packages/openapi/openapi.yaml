@@ -15749,7 +15749,7 @@ components:
 
     QueueName:
       type: string
-      enum: [critical, campaigns, ai, default, bulk]
+      enum: [critical, campaigns, ai, default, bulk, extensions]
 
     FailedJob:
       type: object
