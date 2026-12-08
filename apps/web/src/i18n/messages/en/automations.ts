@@ -566,6 +566,22 @@ const automations = {
         conditionVarHint:
             'A variable an AI step wrote earlier in this run (e.g. intent, sentiment).',
     },
+    picker: {
+        change: 'Change',
+        title: 'What starts this automation?',
+        description:
+            'Pick one of Messora’s events or an event of an installed extension.',
+        search: 'Search triggers',
+        builtin: 'Messora',
+        empty: 'No trigger matches “{query}”.',
+        noExtensions:
+            'Install an integration such as WooCommerce from the Market to start automations from its events.',
+        openMarket: 'Open the Market',
+        notInstalled:
+            'This event’s extension is no longer installed. Choose another trigger or install the extension again.',
+        chooseEvent: 'Choose the event.',
+        eventOptions: 'Event options',
+    },
     inputs: {
         insert: 'Insert',
         insertInto: 'Insert placeholder into {label}',

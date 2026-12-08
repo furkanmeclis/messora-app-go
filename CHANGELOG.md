@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A store's webhooks are processed one at a time.** WooCommerce sends an
+  order's `order.created` and `order.updated` within milliseconds; processed
+  side by side, both read the order's last status before either saved it, so
+  an unpaid order got two payment checks (the reminder still went once) and
+  a status change could be missed. Each connection's deliveries now take a
+  database lock while they are processed.
 - **A slow first read of a workspace's plan no longer changes or breaks
   what it guards.** The plan was read with a fixed 2 s limit even when no
   earlier plan was at hand; past it, invitation and e-mail links quietly
@@ -41,6 +47,22 @@ All notable changes to this project are documented here. The format follows
   library's own upload (checks, duplicate notice, limits, preview).
 
 ### Changed
+
+- **Choosing what starts an automation is its own picker** (panel:
+  Automations → trigger). The long "When" list is replaced by a searchable
+  dialog: Messora's triggers first, then one group per installed extension
+  with its events, each with its icon (the extension's Market logo). An
+  extension's event is picked directly ("WooCommerce → Order created")
+  instead of choosing "Extension event" and then the event; its store and
+  options (the status of "Order status changed" …) follow in an "Event
+  options" box. Names read "WooCommerce: Order created" everywhere (trigger
+  node, list, summaries, action select) instead of repeating the extension's
+  name. The palette (and the small-screen "Add step" menu) offers each
+  installed extension's actions by name and logo, already set to that
+  action. An extension event's values (`{{event:order_number}}` …) are now
+  offered in every text that takes placeholders, first in the Insert menu
+  with their names, in HTTP header values, and as a choice for every
+  template variable next to the contact's fields.
 
 - **Creating an offer is one guided screen** (panel: Templates → Offers →
   New offer; app: More → Offers → New). Offer title and end (a week ahead by
