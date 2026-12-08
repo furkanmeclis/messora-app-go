@@ -63,7 +63,4 @@ regexes = [
   '''key-1234567890abcdef''',
   # Internal service address of the API (host:port), not a credential.
   '''9100/internal/(tls/allow|edge/traefik)''',
-  # Made-up API key of the extension connection tests (on the WooCommerce
-  # branches; gitleaks reads every branch, so it must be allowed here).
-  '''key-1234567890abcdef''',
 ]
