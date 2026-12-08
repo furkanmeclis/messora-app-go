@@ -761,7 +761,7 @@ type Querier interface {
 	// ── Inbound e-mail ─────────────────────────────────────────────────────────
 	// Platform role: e-mail tickets have no company.
 	InsertEmailSupportTicket(ctx context.Context, arg InsertEmailSupportTicketParams) (SupportTicket, error)
-	// Connections of installed integrations (migration 00099, docs/EXTENSIONS.md §13).
+	// Connections of installed integrations (migration 00100, docs/EXTENSIONS.md §13).
 	InsertExtensionConnection(ctx context.Context, arg InsertExtensionConnectionParams) (ExtensionConnection, error)
 	InsertExtensionConsent(ctx context.Context, arg InsertExtensionConsentParams) error
 	// An inbound webhook, once per dedup key: no row when it was seen already.

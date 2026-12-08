@@ -298,7 +298,7 @@ type InsertExtensionConnectionParams struct {
 	CreatedBy        *uuid.UUID
 }
 
-// Connections of installed integrations (migration 00099, docs/EXTENSIONS.md §13).
+// Connections of installed integrations (migration 00100, docs/EXTENSIONS.md §13).
 func (q *Queries) InsertExtensionConnection(ctx context.Context, arg InsertExtensionConnectionParams) (ExtensionConnection, error) {
 	row := q.db.QueryRow(ctx, insertExtensionConnection,
 		arg.InstallationID,

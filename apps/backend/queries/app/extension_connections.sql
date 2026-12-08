@@ -1,5 +1,5 @@
 -- name: InsertExtensionConnection :one
--- Connections of installed integrations (migration 00099, docs/EXTENSIONS.md §13).
+-- Connections of installed integrations (migration 00100, docs/EXTENSIONS.md §13).
 INSERT INTO extension_connections (installation_id, extension_key, name, external_url, method, status,
                                    connect_state_hash, connect_expires_at, created_by)
 VALUES (@installation_id, @extension_key, @name, @external_url, @method, @status,

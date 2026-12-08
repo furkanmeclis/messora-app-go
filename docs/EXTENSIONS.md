@@ -639,7 +639,7 @@ whatever the third party answers, and a connection stuck in `removing` for
 two days is deleted. Keys that only the third party can revoke (WooCommerce
 REST keys) are named in the guide.
 
-### 13.7 Tables (migration 00099)
+### 13.7 Tables (migration 00100)
 
 `extension_connections`, `extension_credentials`, `extension_deliveries`,
 `extension_records`, every one tenant-scoped with row-level security.
