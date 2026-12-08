@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **extensions.messora.tech reaches messora-extensions.** Caddy ran the
+  host's `respond "Not found" 404` before its `reverse_proxy` (directive
+  order), so `/oauth/callback` and `/hooks/*` answered 404 and connecting a
+  WooCommerce store failed with "unable to send the consumer data". The
+  handler is now a `route`, which keeps the written order.
 - **Tag colours in the app match the panel.** The app used a tag's colour
   word (`amber`, `teal`, …) as a raw colour, so an "amber" tag (the
   E-commerce starter pack's "Abandoned cart") had no dot and the other
