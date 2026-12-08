@@ -129,6 +129,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The app's Market shows the truth about installed items too.** An
+  installed extension's detail screen in the app lists each item with its
+  real state, as the panel does: in the workspace, edited, on, submitted to
+  Meta (with its Meta templates and their review status) or deleted; a
+  submitted draft no longer reads "Removed". A deleted or edited automation
+  or template draft restores on a tap, and "Restore all" brings back every
+  one, after a confirmation that names the installation's language and
+  lists the edited items whose changes are overwritten. Installing a
+  content pack asks for the content language (the workspace language
+  first), the installation shows it, and removing an extension whose drafts
+  were submitted offers to delete those templates at Meta after a second
+  confirmation that lists them and warns it cannot be undone. API:
+  `POST /extensions/{key}/installation/restore` joins the app's API subset.
 - **The Market reads like a catalogue, and an installation shows the truth
   about its items.** The home page opens with a search and filter chips
   (all, installed, free, each kind and category with counts); cards show the

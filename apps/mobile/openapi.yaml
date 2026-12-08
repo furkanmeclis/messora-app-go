@@ -12878,6 +12878,30 @@ components:
       required:
         - type
       type: object
+    RestoreExtensionItemsRequest:
+      additionalProperties: false
+      description: The items to restore (automations and template drafts); none =
+        every missing or changed one.
+      properties:
+        items:
+          items:
+            additionalProperties: false
+            properties:
+              key:
+                pattern: ^[a-z][a-z0-9_]{1,39}$
+                type: string
+              kind:
+                enum:
+                  - automation
+                  - template_draft
+                type: string
+            required:
+              - kind
+              - key
+            type: object
+          maxItems: 100
+          type: array
+      type: object
     RetryTechProviderOnboardingRequest:
       additionalProperties: false
       properties:
@@ -20394,6 +20418,40 @@ paths:
         - session:
             - extensions.manage
       summary: Install an extension
+      tags:
+        - extensions
+      x-mobile: true
+  /extensions/{extensionKey}/installation/restore:
+    parameters:
+      - $ref: '#/components/parameters/ExtensionKey'
+    post:
+      description: 'Puts the pack''s automations and template drafts back as installing
+        created them, in the installation''s language: a deleted one is created again
+        (a template that was submitted to Meta gets a new draft; the Meta template
+        stays), an edited one is overwritten in place (same id, so links and run history
+        stay) and an automation is switched off, as after installing. Without `items`
+        every automation and template draft of the installation that is missing or
+        changed is restored. Nothing is sent to anyone.'
+      operationId: restoreExtensionItems
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RestoreExtensionItemsRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InstalledExtensionResponse'
+          description: The installation after restoring
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - extensions.manage
+      summary: Restore an installed pack's automations and templates
       tags:
         - extensions
       x-mobile: true
