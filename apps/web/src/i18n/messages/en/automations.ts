@@ -174,6 +174,11 @@ const automations = {
             label: 'AI escalation',
             description: 'The AI hands a conversation to a person.',
         },
+        extension_event: {
+            label: 'Extension event',
+            description:
+                'An installed extension reports an event, such as a new or updated order in a connected store.',
+        },
     },
     trigger: {
         when: 'When',
@@ -287,6 +292,10 @@ const automations = {
         aiEscalation: 'When the AI hands a conversation to a person',
         aiEscalationFor:
             'When the AI hands a conversation to a person ({reasons})',
+        extensionEvent: 'When {extension}: {event}',
+        withParams: ' ({params})',
+        onConnection: ' on {connection}',
+        oneConnection: ' on one connection',
     },
     duration: {
         seconds: '{count} second|{count} seconds',
@@ -388,6 +397,10 @@ const automations = {
             label: 'AI: build customer profile',
             hint: 'Keeps a short profile of the customer on the contact.',
         },
+        extension_action: {
+            label: 'Extension action',
+            hint: 'An installed extension acts in the connected app, such as adding a note to an order.',
+        },
     },
     contactFields: { name: 'Name', email: 'E-mail' },
     conditionFields: {
@@ -407,6 +420,8 @@ const automations = {
         event_reason: 'Escalation reason (trigger)',
         runVar: 'Run variable {name}',
         runVarOption: 'Run variable (AI result)',
+        eventData: 'Event value {name}',
+        eventVar: '{label} (event)',
     },
     operators: {
         contains: 'contains',
@@ -559,6 +574,7 @@ const automations = {
         unitOf: '{label} unit',
         keywordPlaceholder: 'Type a word, press Enter',
         removeKeyword: 'Remove keyword {keyword}',
+        eventValues: 'Event values',
     },
     problems: {
         noSteps: 'Add at least one step and connect it to the trigger.',
@@ -591,6 +607,40 @@ const automations = {
             'Choose 1 to 20 fields: name, e-mail, var1–var5 or attr:<key>.',
         segment: 'Give 1 to 20 tags or groups to choose from (not both).',
         attribute: 'The attribute key is letters, digits, _ . - (up to 64).',
+        extensionEvent: 'Choose the event.',
+        extensionAction: 'Choose the action.',
+        paramRequired: 'This option is required.',
+        paramTooLong: 'At most {max} characters.',
+        paramPlaceholders: 'This option takes no placeholders.',
+    },
+    extension: {
+        event: 'Event',
+        chooseEvent: 'Choose an event',
+        noEvents: 'No installed extension reports events',
+        action: 'Action',
+        chooseAction: 'Choose an action',
+        noActions: 'No installed extension offers actions',
+        connection: 'Connection',
+        anyConnection: 'Any connection',
+        triggeringConnection: 'The connection of the triggering event',
+        connectionHint: 'Limit to one connection, e.g. one of several stores.',
+        actionConnectionHint:
+            'Without a choice the action uses the connection the triggering event came from; choose one when the automation starts with another trigger.',
+        unknownConnection: 'Another connection',
+        unknownPoint: '{extension}: {id} (not installed)',
+        notInstalled:
+            'This extension or action is no longer installed; its options are kept as they are.',
+        noConnections:
+            'This extension has no connection yet. Connect it under Extensions first.',
+        any: 'Any',
+        notSet: 'Not set',
+        yes: 'Yes',
+        no: 'No',
+        variables: 'Values of this event',
+        variablesHint:
+            'Insert them into texts and template variables as {{event:…}} (Insert menu), or compare them in a condition (“… (event)”).',
+        actionResultHint:
+            'The run continues without waiting for the result; the result is written to the log.',
     },
     setup: {
         title: 'Finish the setup to turn this automation on:',

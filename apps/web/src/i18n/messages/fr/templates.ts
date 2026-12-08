@@ -325,6 +325,7 @@ const templates: Messages['templates'] = {
     validation: {
         headerText: 'Saisissez le texte d’en-tête.',
         headerSample: 'Importez un fichier d’exemple pour l’en-tête.',
+        sampleUploading: 'Attendez la fin de l’envoi du fichier d’exemple.',
         chooseAccount: 'Choisissez un compte.',
         name: 'Utilisez des lettres minuscules (a–z), des chiffres et des tirets bas.',
         language: 'Code de langue, par ex. en_US.',

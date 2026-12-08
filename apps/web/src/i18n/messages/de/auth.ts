@@ -77,6 +77,8 @@ const auth: Messages['auth'] = {
         remember: 'Angemeldet bleiben',
         passwordChanged:
             'Ihr Passwort wurde geändert. Melden Sie sich mit dem neuen an.',
+        accountDeleted:
+            'Ihr Konto ist zur Löschung vorgemerkt und Sie wurden überall abgemeldet. Melden Sie sich vor dem Datum in der E-Mail erneut an, um die Löschung aufzuheben.',
         expired:
             'Der Anmeldeversuch ist abgelaufen. Bitte melden Sie sich erneut an.',
         verified:

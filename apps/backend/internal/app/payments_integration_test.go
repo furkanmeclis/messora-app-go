@@ -266,9 +266,9 @@ func TestCardPaymentsPaytr(t *testing.T) {
 	})
 
 	t.Run("a failed processing is retried by PayTR and re-processed by the admin", func(t *testing.T) {
-		// A top-up proforma paid on the page while its order's amount is
+		// An AI credit pack proforma paid on the page while its order's amount is
 		// tampered with: processing fails (not OK, PayTR repeats it).
-		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "1000.00"}})
+		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
 		hc.expect(r, 201, "")
 		topID := r.data()["id"].(string)
 		co := hc.do(call{method: "POST", path: "/api/v1/billing/proformas/" + topID + "/card-checkout", token: owner, body: map[string]any{}})
@@ -282,14 +282,14 @@ func TestCardPaymentsPaytr(t *testing.T) {
 			t.Fatalf("failed callbacks: %v", failed)
 		}
 		if hc.proforma(owner, topID)["status"] != "open" {
-			t.Fatal("a short payment paid the top-up")
+			t.Fatal("a short payment paid the pack")
 		}
 		// PayTR's correct callback then arrives.
-		if code, body := h.postCallback(signedCallback(topOID, "success", "120000")); code != 200 || body != "OK" {
+		if code, body := h.postCallback(signedCallback(topOID, "success", "70800")); code != 200 || body != "OK" {
 			t.Fatalf("callback answered %d %q", code, body)
 		}
 		if hc.proforma(owner, topID)["status"] != "paid" {
-			t.Fatal("top-up not paid")
+			t.Fatal("pack not paid")
 		}
 		r = h.adminDo(call{method: "POST", path: "/billing/paytr/callbacks/" + failed[0].(map[string]any)["id"].(string) + "/reprocess"})
 		h.expect(r, 200, "")
@@ -537,7 +537,7 @@ func TestTCMBExchangeRate(t *testing.T) {
 	}
 	_, pricing, err := billing.ReadSettings(h.ctx(), h.svc.queries)
 	if err != nil || pricing.FX.String() != "42.3833" {
-		t.Fatalf("message balance rate %v %v", pricing.FX, err)
+		t.Fatalf("rate in effect %v %v", pricing.FX, err)
 	}
 	// Weekends and holidays: today.xml keeps the last bulletin; nothing new.
 	if o := fetch(); len(o["history"].([]any)) != 2 || o["usd_try"] != "42.3833" {

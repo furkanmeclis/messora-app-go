@@ -304,6 +304,7 @@ func (s *Service) mobileSession(ctx context.Context, u db.User, dev mobileDevice
 		return api.MobileSession{}, err
 	}
 	s.alertNewSignIn(ctx, alert)
+	s.signedIn(ctx, u.ID)
 	return s.mobileView(ctx, u.ID, sess, access, refresh, refreshExp)
 }
 

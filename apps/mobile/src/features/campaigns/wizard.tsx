@@ -108,9 +108,12 @@ function startValues(t: Template): ParamValues {
 export function CampaignWizard({
     onDone,
     onCancel,
+    initial,
 }: {
     onDone: (c: Campaign) => void;
     onCancel: () => void;
+    /** A start: "Start a campaign" on an offer gives its name, template and offer. */
+    initial?: Partial<Pick<WizardState, 'name' | 'template' | 'offer'>>;
 }) {
     const { t, intl } = useI18n();
     const { spacing } = useTheme();
@@ -126,6 +129,7 @@ export function CampaignWizard({
         name: '',
         classes: [],
         values: emptyValues(),
+        ...initial,
     });
     const [later, setLater] = useState(false);
     const [when, setWhen] = useState<string | null>(null);
@@ -424,6 +428,13 @@ export function CampaignWizard({
                         />
                     ) : null}
 
+                    {step === 'template' && s.offer ? (
+                        <Notice
+                            testID="wizard-offer"
+                            title={t('offers.linked', { title: s.offer.title })}
+                            body={t('offers.linkedHint')}
+                        />
+                    ) : null}
                     {step === 'template' ? (
                         <FieldFrame
                             {...errors.field('template')}

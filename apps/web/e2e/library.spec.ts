@@ -163,14 +163,10 @@ test('an image uploaded in the campaign form is saved, shared and reused', async
     await page.getByRole('option', { name: new RegExp(TEMPLATE) }).click();
     await page.getByRole('button', { name: 'Next' }).click();
 
-    // A new file: "Save to library" and "Share with the team" start on
-    // for an image (the workspace shares by default).
+    // "Save to library" and "Share with the team" are chosen before the
+    // file (it uploads as soon as it is picked): both start on for an
+    // image (the workspace shares by default).
     const media = page.getByTestId('param-media');
-    await media.locator('input[type="file"]').setInputFiles({
-        name: file,
-        mimeType: 'image/png',
-        buffer: png(640, 360, 40),
-    });
     const save = media.getByTestId('param-media-picker-save');
     const share = media.getByTestId('param-media-picker-share');
     await expect(save).toHaveAttribute('data-state', 'checked');
@@ -182,8 +178,17 @@ test('an image uploaded in the campaign form is saved, shared and reused', async
     await save.click();
     await expect(share).toHaveAttribute('data-state', 'checked');
     await shoot(page, 'picker-upload');
-    await media.getByTestId('param-media-picker-upload').click();
+    // Picking the file is enough: no second click.
+    await media.locator('input[type="file"]').setInputFiles({
+        name: file,
+        mimeType: 'image/png',
+        buffer: png(640, 360, 40),
+    });
+    await expect(media.getByTestId('param-media-picker-done')).toContainText(
+        file,
+    );
     await expect(media).toContainText(`From the library: ${file}`);
+    await expect(media.getByTestId('param-media-picker-upload')).toHaveCount(0);
 
     await page.getByRole('combobox', { name: 'Body {{1}}' }).click();
     await page.getByRole('option', { name: 'Full name' }).click();
@@ -381,8 +386,50 @@ test('the template builder picks its example from the library', async ({
     );
     await item.click();
     await sent;
-    await expect(page.locator('#tpl-header-error')).toContainText(
+    await expect(picker.getByRole('alert')).toContainText(/App ID|disabled/i);
+    noErrors();
+});
+
+test('an image picked for a template header uploads at once', async ({
+    page,
+}) => {
+    // The customer's case: an image picked on the Upload tab of the header
+    // picker ("image (14).png", 792 KB). Before, the file waited for a
+    // second click on "Upload" and submitting said "Upload an example file
+    // for the header" (templates.validation.headerSample).
+    const noErrors = watchErrors(page);
+    await signIn(page, LALE);
+    await page.goto('/templates/new');
+    const builder = page.getByTestId('template-builder');
+    await builder
+        .getByTestId('section-header')
+        .getByRole('radio', { name: 'Image' })
+        .click();
+    await builder.getByRole('combobox', { name: 'Account' }).click();
+    await page.getByRole('option', { name: ACCOUNT }).click();
+    const picker = builder.getByTestId('tpl-header-picker');
+    const stored = page.waitForResponse(
+        (r) =>
+            r.request().method() === 'POST' &&
+            r.url().includes('/bff/library-upload'),
+    );
+    const sample = page.waitForRequest(
+        (r) => r.method() === 'POST' && r.url().includes('/templates/new'),
+    );
+    await picker.locator('input[type="file"]').setInputFiles({
+        name: `image (14) ${TAG}.png`,
+        mimeType: 'image/png',
+        buffer: png(1080, 1080, 200),
+    });
+    // Stored in the library and sent on as the example, with no click.
+    expect((await stored).status()).toBe(201);
+    await sample;
+    await expect(picker.getByTestId('tpl-header-picker-upload')).toHaveCount(0);
+    // The seeded account has no App ID: the picker says so, with "Try
+    // again".
+    await expect(picker.getByTestId('tpl-header-picker-failed')).toContainText(
         /App ID|disabled/i,
     );
+    await expect(picker.getByTestId('tpl-header-picker-retry')).toBeVisible();
     noErrors();
 });

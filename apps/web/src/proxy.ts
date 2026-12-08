@@ -256,7 +256,10 @@ export const config = {
         // stream files of up to 100 MB (a proxy would buffer the body and
         // cut it at 10 MB); they check the session themselves. The AI
         // clients' logos (public/mcp-clients) are served on every host, the
-        // admin host too (its rewrite would otherwise miss them).
-        '/((?!_next/static|_next/image|favicon.ico|robots.txt|bff/contact-imports|bff/media-upload|bff/library-upload|bff/template-sample|bff/support-upload|mcp-clients/|sw\\.js|push-sw\\.js).*)',
+        // admin host too (its rewrite would otherwise miss them). The
+        // mobile app's association files are served on every host as they
+        // are: no sign-in redirect, no workspace host rules, never a
+        // redirect (Apple and Google refuse one; docs/DEEP_LINKS.md).
+        '/((?!_next/static|_next/image|favicon.ico|robots.txt|bff/contact-imports|bff/media-upload|bff/library-upload|bff/template-sample|bff/support-upload|mcp-clients/|sw\\.js|push-sw\\.js|\\.well-known/assetlinks\\.json|\\.well-known/apple-app-site-association).*)',
     ],
 };

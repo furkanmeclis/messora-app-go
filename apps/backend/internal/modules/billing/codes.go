@@ -59,9 +59,11 @@ import (
 
 // Code kinds.
 const (
-	PromoPercent        = "percent"
-	PromoFixed          = "fixed"
-	PromoAICredits      = rewards.AICredits
+	PromoPercent   = "percent"
+	PromoFixed     = "fixed"
+	PromoAICredits = rewards.AICredits
+	// PromoMessageBalance is retired (rewards.MessageBalance): earlier
+	// codes keep the kind, none is made or redeemed any more.
 	PromoMessageBalance = rewards.MessageBalance
 	PromoTrialDays      = rewards.TrialDays
 	PromoFeature        = rewards.Feature
@@ -468,7 +470,7 @@ func (s *Service) release(ctx context.Context, q *db.Queries, red db.PromoRedemp
 // rewardsFor is the rewards service inside a billing transaction (its
 // trial changes report to fx).
 func (s *Service) rewardsFor(fx *effects) *rewards.Service {
-	r := rewards.New(rewards.Options{Credits: s.o.Credits, Wallet: walletAdapter{s}, Trial: trialAdapter{s: s, fx: fx},
+	r := rewards.New(rewards.Options{Credits: s.o.Credits, Trial: trialAdapter{s: s, fx: fx},
 		Period: periodAdapter{s: s, fx: fx},
 		CreditValidityMonths: func(ctx context.Context) int {
 			_, pricing, err := s.settings(ctx)
@@ -499,13 +501,6 @@ func (s *Service) GrantReward(ctx context.Context, id uuid.UUID, r rewards.Rewar
 		return audit.Record(ctx, q, audit.Entry{Action: "tenant.reward", EntityType: "tenant", EntityID: &id, Tenant: &id, Changes: ch})
 	})
 	return out, err
-}
-
-type walletAdapter struct{ s *Service }
-
-// AddBalance implements rewards.Wallet.
-func (w walletAdapter) AddBalance(ctx context.Context, q *db.Queries, kurus int64, note string, by *uuid.UUID) error {
-	return w.s.topUp(ctx, q, kurus*MicrosPerKurus, nil, truncate(note, 500), by)
 }
 
 type trialAdapter struct {
@@ -581,7 +576,7 @@ func (a trialAdapter) ExtendTrial(ctx context.Context, q *db.Queries, id uuid.UU
 
 // rewardOf is the reward of a bonus code.
 func rewardOf(c db.PromoCode) rewards.Reward {
-	r := rewards.Reward{Kind: c.Kind, Credits: deref64(c.Credits), BalanceKurus: deref64(c.AmountKurus), Days: int(deref64(c.Days))}
+	r := rewards.Reward{Kind: c.Kind, Credits: deref64(c.Credits), Days: int(deref64(c.Days))}
 	if c.Feature != nil {
 		r.Feature = entitlements.Feature(*c.Feature)
 	}
@@ -589,6 +584,9 @@ func rewardOf(c db.PromoCode) rewards.Reward {
 }
 
 func rewardErr(err error) error {
+	if errors.Is(err, rewards.ErrRetired) {
+		return apperr.Conflict(CodeInactive, "This code is no longer valid.")
+	}
 	if errors.Is(err, rewards.ErrNotApplicable) {
 		msg := "This code cannot be used by this workspace now."
 		if strings.Contains(err.Error(), "trial") {

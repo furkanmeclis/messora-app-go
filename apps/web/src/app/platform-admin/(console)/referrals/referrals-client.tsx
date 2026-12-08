@@ -775,15 +775,13 @@ function CodeTable({ codes, search }: { codes: Code[]; search: string }) {
 }
 
 type Tier = Schemas['ReferralTier'];
-type Kind = Schemas['ReferralRewardKind'];
+type Kind = (typeof REFERRAL_REWARD_KINDS)[number];
 
 /** The reward of kind with a default value. */
 function rewardOf(kind: Kind, feature: string): Tier['reward'] {
     switch (kind) {
         case 'ai_credits':
             return { kind, credits: 500 };
-        case 'message_balance':
-            return { kind, balance: '100.00' };
         case 'trial_days':
             return { kind, days: 14 };
         case 'feature':
@@ -1035,18 +1033,6 @@ function TierRow({
                         min={1}
                         value={r.credits ?? 1}
                         onValueChange={(n) => set({ ...r, credits: n ?? 1 })}
-                    />
-                </Field>
-            )}
-            {r.kind === 'message_balance' && (
-                <Field className="w-36">
-                    <FieldLabel>
-                        {t('referrals.admin.settings.value')}
-                    </FieldLabel>
-                    <Input
-                        inputMode="decimal"
-                        value={r.balance ?? ''}
-                        onChange={(e) => set({ ...r, balance: e.target.value })}
                     />
                 </Field>
             )}

@@ -170,5 +170,32 @@ const privacy: Messages['privacy'] = {
             saved: 'Einstellungen gespeichert.',
         },
     },
+    accounts: {
+        nav: 'Kontolöschungen',
+        title: 'Kontolöschungen',
+        description:
+            'Personen, die ihr Konto löschen lassen möchten: Wartefrist, Entscheidungen zu Arbeitsbereichen und Löschung.',
+        empty: 'Keine Kontolöschungen.',
+        card: 'Kontolöschung',
+        erased: 'Gelöschtes Konto',
+        requested: 'Angefragt',
+        scheduledFor: 'Gelöscht am',
+        client: 'Angefragt über',
+        cancelled: 'Aufgehoben',
+        completed: 'Gelöscht',
+        error: 'Fehlgeschlagene Versuche: {attempts}.',
+        statuses: {
+            scheduled: 'Geplant',
+            running: 'Wird gelöscht',
+            cancelled: 'Aufgehoben',
+            completed: 'Gelöscht',
+            failed: 'Fehlgeschlagen',
+        },
+        cancelledBy: {
+            signed_in: 'erneut angemeldet',
+            user: 'durch die Person',
+            admin: 'durch einen Admin',
+        },
+    },
 };
 export default privacy;

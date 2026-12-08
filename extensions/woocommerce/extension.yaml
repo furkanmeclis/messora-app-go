@@ -1,0 +1,160 @@
+# WooCommerce ↔ Messora. Format: docs/EXTENSIONS.md, schema: ../schema/extension.schema.json
+# An integration with code (internal/extensions/woocommerce): stores connect
+# through WooCommerce's own key approval (wc-auth) or with REST API keys
+# pasted by hand; their order and customer webhooks start automations and
+# automation steps write order notes and statuses back.
+key: woocommerce
+version: 1.0.0
+kind: integration
+publisher: messora
+partner:
+  name: WooCommerce
+  url: https://woocommerce.com
+  open_source: true          # GPL; Messora talks to the store's REST API only
+categories: [ecommerce, automation]
+sectors: [ecommerce]
+runtime: service
+
+name: name
+summary: summary
+description: description
+links:
+  docs: docs/{lang}/guide.md
+  support: https://messora.tech/help
+  partner_docs: https://woocommerce.github.io/woocommerce-rest-api-docs/
+
+assets:
+  icon: assets/icon.svg
+
+pricing:
+  - { id: free, model: free }
+
+connection:
+  auth: oauth2
+  multiple: true             # several stores per workspace
+  address_field: store_url   # one connection per store
+  manual: true               # or paste REST API keys (WooCommerce → Settings → Advanced → REST API)
+  fields:
+    - key: store_url
+      type: url
+      label: field.store_url
+      help: field.store_url_help
+      placeholder: https://shop.example.com
+    - key: consumer_key
+      type: secret
+      label: field.consumer_key
+      help: field.consumer_key_help
+    - key: consumer_secret
+      type: secret
+      label: field.consumer_secret
+      help: field.consumer_secret_help
+  oauth:
+    flow: wc_auth
+    authorize_url: "{store_url}/wc-auth/v1/authorize"
+    params: { scope: read_write }
+    fields: [store_url]
+  test: probe
+
+# What the extension may do in Messora. Nothing else is possible.
+# Ready-made items installing adds (content.yaml): order message template
+# drafts (never sent to Meta) and disabled automations on the store's events.
+content: content.yaml
+previews: [automations, templates]
+
+permissions:
+  - contacts.write             # the order's customer becomes (or is matched to) a contact
+  - automations.extend         # order and customer events start automations; order steps
+
+contributes:
+  automation_triggers:
+    - id: order_created
+      label: point.trigger.order_created
+      description: point.trigger.order_created_help
+      variables: &order_vars
+        - { key: order_id, label: var.order_id }
+        - { key: order_number, label: var.order_number }
+        - { key: status, label: var.status }
+        - { key: total, label: var.total }
+        - { key: currency, label: var.currency }
+        - { key: payment_method, label: var.payment_method }
+        - { key: items, label: var.items }
+        - { key: item_count, label: var.item_count }
+        - { key: first_name, label: var.first_name }
+        - { key: last_name, label: var.last_name }
+        - { key: email, label: var.email }
+        - { key: payment_url, label: var.payment_url }
+        - { key: tracking_number, label: var.tracking_number }
+        - { key: tracking_url, label: var.tracking_url }
+        - { key: store_name, label: var.store_name }
+    - id: order_status_changed
+      label: point.trigger.order_status_changed
+      description: point.trigger.order_status_changed_help
+      params:
+        - key: status
+          type: select
+          label: param.status
+          help: param.status_help
+          options: &statuses
+            - { value: pending, label: status.pending }
+            - { value: processing, label: status.processing }
+            - { value: on-hold, label: status.on_hold }
+            - { value: completed, label: status.completed }
+            - { value: cancelled, label: status.cancelled }
+            - { value: refunded, label: status.refunded }
+            - { value: failed, label: status.failed }
+            - { value: shipped, label: status.shipped }
+            - { value: delivered, label: status.delivered }
+      variables:
+        - { key: order_id, label: var.order_id }
+        - { key: order_number, label: var.order_number }
+        - { key: status, label: var.status }
+        - { key: previous_status, label: var.previous_status }
+        - { key: total, label: var.total }
+        - { key: currency, label: var.currency }
+        - { key: payment_method, label: var.payment_method }
+        - { key: items, label: var.items }
+        - { key: item_count, label: var.item_count }
+        - { key: first_name, label: var.first_name }
+        - { key: last_name, label: var.last_name }
+        - { key: email, label: var.email }
+        - { key: payment_url, label: var.payment_url }
+        - { key: tracking_number, label: var.tracking_number }
+        - { key: tracking_url, label: var.tracking_url }
+        - { key: store_name, label: var.store_name }
+    - id: payment_pending
+      label: point.trigger.payment_pending
+      description: point.trigger.payment_pending_help
+      variables: *order_vars
+    - id: customer_created
+      label: point.trigger.customer_created
+      description: point.trigger.customer_created_help
+      variables:
+        - { key: customer_id, label: var.customer_id }
+        - { key: first_name, label: var.first_name }
+        - { key: last_name, label: var.last_name }
+        - { key: email, label: var.email }
+        - { key: store_name, label: var.store_name }
+  automation_actions:
+    - id: add_order_note
+      label: point.action.add_order_note
+      description: point.action.add_order_note_help
+      params:
+        - { key: note, type: textarea, label: param.note, required: true, placeholders: true, max: 1000 }
+        - { key: customer_note, type: toggle, label: param.customer_note, help: param.customer_note_help, default: "false" }
+    - id: update_order_status
+      label: point.action.update_order_status
+      description: point.action.update_order_status_help
+      params:
+        - { key: status, type: select, label: param.new_status, required: true, options: *statuses }
+
+webhooks_in:
+  - path: events
+    verify: hmac_sha256
+    header: X-WC-Webhook-Signature   # base64 HMAC-SHA256 of the body with the webhook's secret
+
+health:
+  probe: probe                       # GET /wp-json/wc/v3/orders?per_page=1 every 5 minutes
+
+limits:
+  requests_per_minute: 60
+  concurrency_per_installation: 2

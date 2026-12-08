@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"maps"
 	"math/rand/v2"
+	"strings"
 	"time"
 
 	"github.com/hibiken/asynq"
@@ -25,10 +26,23 @@ const (
 	AI        = "ai"
 	Default   = "default"
 	Bulk      = "bulk"
+	// Extensions is processed only by messora-extensions
+	// (docs/EXTENSIONS.md §3.5): the API and the worker put work for
+	// installed extensions there, never run it. Every task type starting
+	// with ExtensionsPrefix goes to it.
+	Extensions = "extensions"
 )
 
+// ExtensionsPrefix starts the task types of the Extensions queue.
+const ExtensionsPrefix = "extensions:"
+
+// extensionsMaxRetry is the retry budget of extension tasks: third parties
+// fail for minutes at a time, so they are retried with the usual backoff
+// for about a day.
+const extensionsMaxRetry = 12
+
 // AllQueues lists every queue the application uses.
-var AllQueues = []string{Critical, Campaigns, AI, Default, Bulk}
+var AllQueues = []string{Critical, Campaigns, AI, Default, Bulk, Extensions}
 
 // Platform maintenance task types.
 const (
@@ -136,6 +150,9 @@ var campaignAware = map[string]bool{"whatsapp:send": true}
 func PolicyFor(taskType string) Policy {
 	if p, ok := policies[taskType]; ok {
 		return p
+	}
+	if strings.HasPrefix(taskType, ExtensionsPrefix) {
+		return Policy{Queue: Extensions, MaxRetry: extensionsMaxRetry}
 	}
 	return Policy{Queue: Default, MaxRetry: DefaultMaxRetry}
 }

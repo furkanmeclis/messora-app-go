@@ -224,8 +224,8 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	return f, nil
 }
 
-// Purchase creates a proforma for an AI credit pack or a message balance
-// top-up.
+// Purchase creates a proforma for an AI credit pack (Messora sells no
+// message balance: every company pays Meta itself).
 func (s *Service) Purchase(ctx context.Context, actor *principal.Principal, req api.CreateBillingProformaRequest) (db.Proforma, error) {
 	id := tenant.ID(ctx)
 	var out db.Proforma
@@ -249,19 +249,8 @@ func (s *Service) Purchase(ctx context.Context, actor *principal.Principal, req 
 			d.lines = []line{{DescriptionTR: fmt.Sprintf("AI kredisi paketi · %d kredi (%d ay geçerli)", pack.Credits, pricing.API.AiCreditValidityMonths),
 				DescriptionEN: fmt.Sprintf("AI credit pack · %d credits (valid %d months)", pack.Credits, pricing.API.AiCreditValidityMonths),
 				Quantity:      1, UnitKurus: pack.Price, NetKurus: pack.Price}}
-		case api.CreateBillingProformaRequestKindMessageBalance:
-			if req.Amount == nil {
-				return apperr.Validation("amount", "Enter the top-up amount.")
-			}
-			k, err := ParseKurus(*req.Amount)
-			if err != nil || k < pricing.MinTopUp || k > 100_000_000_00 {
-				return apperr.Validation("amount", fmt.Sprintf("The minimum top-up is %s TL (VAT excluded).", FormatKurus(pricing.MinTopUp)))
-			}
-			d.messageAmount, d.net = &k, k
-			d.lines = []line{{DescriptionTR: "Mesaj bakiyesi yüklemesi (WhatsApp / Meta mesaj ücretleri)",
-				DescriptionEN: "Message balance top-up (WhatsApp / Meta message fees)", Quantity: 1, UnitKurus: k, NetKurus: k}}
 		default:
-			return apperr.Validation("kind", "Choose ai_credits or message_balance.")
+			return apperr.Validation("kind", "Choose ai_credits.")
 		}
 		out, err = s.issue(ctx, q, &sub, fx, d)
 		return err
@@ -369,6 +358,9 @@ func (s *Service) applyCredit(ctx context.Context, q *db.Queries, sub *db.Subscr
 	for _, f := range open {
 		if credit <= 0 {
 			break
+		}
+		if f.Kind == KindMessageBalance {
+			continue // a retired top-up would only turn the credit back into credit
 		}
 		left, err := s.pay(ctx, q, sub, f, credit, "account_credit", nil, s.now(), nil, fx)
 		if err != nil {

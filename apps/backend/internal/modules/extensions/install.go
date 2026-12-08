@@ -14,6 +14,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
@@ -333,6 +334,21 @@ func (s *Service) Uninstall(ctx context.Context, key string) (api.UninstallExten
 				}
 			}
 		}
+		// Connections: their clean-up at the third party (webhooks) runs in
+		// messora-extensions, which then deletes them and their
+		// credentials; the installation's removal leaves them without it.
+		conns, err := q.ListInstallationConnections(ctx, &inst.ID)
+		if err != nil {
+			return err
+		}
+		for _, c := range conns {
+			if c.Status == connect.StatusRemoving {
+				continue
+			}
+			if _, err := removeConnection(ctx, tx, q, c.ID); err != nil {
+				return err
+			}
+		}
 		if _, err := q.DeleteExtensionInstallation(ctx, inst.ID); err != nil {
 			return err
 		}
@@ -341,7 +357,8 @@ func (s *Service) Uninstall(ctx context.Context, key string) (api.UninstallExten
 			kept[string(k.Item.Kind)+":"+k.Item.Key] = string(k.Reason)
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "extension.uninstall", EntityType: "extension_installation", EntityID: &inst.ID,
-			Changes: map[string]any{"extension": inst.ExtensionKey, "version": inst.Version, "removed": len(out.Removed), "kept": kept}})
+			Changes: map[string]any{"extension": inst.ExtensionKey, "version": inst.Version, "removed": len(out.Removed), "kept": kept,
+				"connections": len(conns)}})
 	})
 	for i := range out.Removed {
 		out.Removed[i].Exists = false

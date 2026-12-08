@@ -1,8 +1,8 @@
 ---
 title: "Privacy Policy"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").
@@ -104,7 +104,7 @@ Where the GDPR applies:
 
 ## 10. Your rights and requests
 
-You can find your rights under Article 11 of the KVKK and the methods of submitting a request in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice). You may submit your request through the form at {{basvuruUrl}}, to the KEP (registered electronic mail) address {{kep}}, or from your e-mail address registered in our system to {{kvkkEposta}}.
+You can find your rights under Article 11 of the KVKK and the methods of submitting a request in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice). You may submit your request through the form at {{basvuruUrl}}, to the KEP (registered electronic mail) address {{kep}}, or from your e-mail address registered in our system to {{kvkkEposta}}. You can delete your Messora account yourself in the web panel or the mobile app; the steps and what is erased and kept are on the [Delete your account](/en/delete-account) page.
 
 ## 11. Children's privacy
 

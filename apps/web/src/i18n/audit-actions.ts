@@ -7,6 +7,17 @@ import type { Locale } from './config';
  */
 const ACTIONS: [string, string, string][] = [
     [
+        'account_deletion.cancelled',
+        'Account deletion cancelled',
+        'Hesap silme iptal edildi',
+    ],
+    ['account_deletion.completed', 'Account deleted', 'Hesap silindi'],
+    [
+        'account_deletion.requested',
+        'Account deletion requested',
+        'Hesap silme istendi',
+    ],
+    [
         'acquisition.export',
         'Sign-up sources exported',
         'Kayıt kaynakları dışa aktarıldı',
@@ -374,6 +385,17 @@ const ACTIONS: [string, string, string][] = [
     ['domain.remove', 'Domain removed', 'Alan adı kaldırıldı'],
     ['domain.verify', 'Domain verified', 'Alan adı doğrulandı'],
     ['error_group.update', 'Error group changed', 'Hata grubu değiştirildi'],
+    ['extension.connect', 'Extension connected', 'Eklenti bağlandı'],
+    [
+        'extension.connection_rename',
+        'Extension connection renamed',
+        'Eklenti bağlantısı yeniden adlandırıldı',
+    ],
+    [
+        'extension.disconnect',
+        'Extension disconnected',
+        'Eklenti bağlantısı kaldırıldı',
+    ],
     ['extension.install', 'Extension installed', 'Eklenti kuruldu'],
     ['extension.uninstall', 'Extension removed', 'Eklenti kaldırıldı'],
     ['failed_job.delete', 'Failed job deleted', 'Başarısız iş silindi'],
@@ -1003,6 +1025,11 @@ const ACTIONS: [string, string, string][] = [
         'Giriş hesabının bağlantısı kaldırıldı',
     ],
     ['user.login', 'Signed in', 'Giriş yapıldı'],
+    [
+        'user.owner_transferred',
+        'Workspace ownership transferred',
+        'Çalışma alanı sahipliği devredildi',
+    ],
     ['user.login_failed', 'Sign-in failed', 'Giriş başarısız oldu'],
     ['user.logout', 'Signed out', 'Çıkış yapıldı'],
     [

@@ -52,14 +52,9 @@ const billing: Messages['billing'] = {
         aiUnlimited: 'Unbegrenzt',
         aiResets:
             'Tarif-Credits erneuern sich am {date}; gekaufte Pakete gelten 12 Monate.',
-        message: 'Nachrichten-Guthaben',
-        messageNotUsed:
-            'Ihre WhatsApp-Nummer nutzt Ihre eigene Meta-App: Meta stellt Ihnen die Nachrichtengebühren direkt in Rechnung, daher ist kein Nachrichten-Guthaben nötig.',
-        messageRates:
-            'Marketing: Meta × {markup} · andere Kategorien: Meta + ${usd} pro Nachricht · Kurs {fx} TL/USD. Kostenlose Servicenachrichten kosten nichts.',
-        low: 'Niedrig',
-        exhausted:
-            'Aufgebraucht: Vorlagennachrichten und Kampagnen sind pausiert.',
+        metaFees: 'WhatsApp-Nachrichtengebühren',
+        metaFeesHint:
+            'Meta stellt seine WhatsApp-Gesprächs- und Nachrichtengebühren direkt Ihrem WhatsApp Business-Konto in Rechnung, über die Zahlungsmethode, die Sie bei Meta hinterlegen (WhatsApp Manager → Zahlungsmethode hinzufügen). Messora berechnet, kassiert oder verrechnet diese Gebühren nicht; hier werden nur Ihr Tarif und Ihre KI-Credits abgerechnet.',
     },
     choose: {
         title: 'Tarife',
@@ -78,17 +73,11 @@ const billing: Messages['billing'] = {
             'Gespeichert: Die Änderung gilt ab der nächsten Verlängerung.',
     },
     buy: {
-        title: 'KI-Credits und Nachrichten-Guthaben',
+        title: 'KI-Credits',
         packs: 'KI-Credit-Pakete',
         credits: '{credits} KI-Credits',
         buy: 'Kaufen',
-        topup: 'Nachrichten-Guthaben aufladen',
-        topupHint:
-            'Für die Nachrichtengebühren von Meta (Tech-Provider-Nummern). Mindestens {min} + MwSt.',
-        custom: 'Anderer Betrag (TL, ohne MwSt.)',
-        topupButton: 'Proforma-Rechnung erstellen',
         created: 'Proforma-Rechnung {number} erstellt.',
-        minimum: 'Die Mindestaufladung beträgt {min}.',
     },
     proforma: {
         open: 'Offene Proforma-Rechnungen',
@@ -118,7 +107,7 @@ const billing: Messages['billing'] = {
             subscription: 'Abonnement',
             upgrade: 'Tarif-Upgrade',
             ai_credits: 'KI-Credit-Paket',
-            message_balance: 'Nachrichten-Guthaben',
+            message_balance: 'Nachrichtenguthaben (eingestellt)',
         },
         state: {
             open: 'Zahlung ausstehend',
@@ -171,8 +160,6 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'Die Verlängerung ist noch nicht bezahlt.',
         trial: 'Ihre Testphase endet in {days} Tagen.',
         trialToday: 'Ihre Testphase endet heute.',
-        balance:
-            'Das Nachrichten-Guthaben ist aufgebraucht: Vorlagennachrichten und Kampagnen sind pausiert.',
         link: 'Zur Abrechnung',
     },
     admin: {
@@ -315,16 +302,11 @@ const billing: Messages['billing'] = {
             vat: 'MwSt. (%)',
             fx: 'USD → TL-Kurs',
             fxUpdated: 'Aktualisiert {date}',
-            marketingMarkup: 'Marketing-Aufschlag (× Meta)',
-            otherMarkup: 'Andere Kategorien (+ USD pro Nachricht)',
             packs: 'KI-Credit-Pakete',
             packKey: 'Schlüssel',
             packCredits: 'Credits',
             packPrice: 'Preis (TL, ohne MwSt.)',
             addPack: 'Paket hinzufügen',
-            topups: 'Aufladebeträge (TL, kommagetrennt)',
-            minTopup: 'Mindestaufladung (TL)',
-            lowThreshold: 'Warnung bei niedrigem Guthaben (TL)',
             leadDays: 'Verlängerungs-Proforma (Tage vor Ende)',
             dueDays: 'Zahlungsfrist (Tage)',
             graceDays: 'Kulanzfrist (Tage)',
@@ -351,7 +333,6 @@ const billing: Messages['billing'] = {
                 set_cycle: 'Zyklus ändern',
                 set_status: 'Status festlegen',
                 set_custom_price: 'Unternehmenspreis festlegen',
-                adjust_message_balance: 'Nachrichten-Guthaben anpassen',
                 adjust_account_credit: 'Kontoguthaben anpassen',
             },
             source: {

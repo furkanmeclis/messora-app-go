@@ -93,3 +93,87 @@ func (h *Handler) UninstallExtension(w http.ResponseWriter, r *http.Request, key
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }
+
+// ListExtensionConnections implements api.ServerInterface.
+func (h *Handler) ListExtensionConnections(w http.ResponseWriter, r *http.Request, key api.ExtensionKey) {
+	out, err := h.svc.Connections(r.Context(), key)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// CreateExtensionConnection implements api.ServerInterface.
+func (h *Handler) CreateExtensionConnection(w http.ResponseWriter, r *http.Request, key api.ExtensionKey) {
+	var req api.CreateExtensionConnectionRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	in := CreateConnection{Method: string(req.Method), Fields: req.Fields}
+	if req.Name != nil {
+		in.Name = *req.Name
+	}
+	out, err := h.svc.Connect(r.Context(), key, in)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusCreated, out)
+}
+
+// GetExtensionConnection implements api.ServerInterface.
+func (h *Handler) GetExtensionConnection(w http.ResponseWriter, r *http.Request, key api.ExtensionKey, id api.ExtensionConnectionId) {
+	out, err := h.svc.Connection(r.Context(), key, id)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// UpdateExtensionConnection implements api.ServerInterface.
+func (h *Handler) UpdateExtensionConnection(w http.ResponseWriter, r *http.Request, key api.ExtensionKey, id api.ExtensionConnectionId) {
+	var req api.UpdateExtensionConnectionRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	out, err := h.svc.RenameConnection(r.Context(), key, id, req.Name)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// DeleteExtensionConnection implements api.ServerInterface.
+func (h *Handler) DeleteExtensionConnection(w http.ResponseWriter, r *http.Request, key api.ExtensionKey, id api.ExtensionConnectionId) {
+	out, err := h.svc.Disconnect(r.Context(), key, id)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// CheckExtensionConnection implements api.ServerInterface.
+func (h *Handler) CheckExtensionConnection(w http.ResponseWriter, r *http.Request, key api.ExtensionKey, id api.ExtensionConnectionId) {
+	out, err := h.svc.CheckConnection(r.Context(), key, id)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusAccepted, out)
+}
+
+// ListExtensionAutomationPoints implements api.ServerInterface.
+func (h *Handler) ListExtensionAutomationPoints(w http.ResponseWriter, r *http.Request, p api.ListExtensionAutomationPointsParams) {
+	out, err := h.svc.AutomationPoints(r.Context(), h.langOf(r, p.Lang))
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}

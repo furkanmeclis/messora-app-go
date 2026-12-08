@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -103,6 +104,8 @@ type Service struct {
 	readOnly func(ctx context.Context) bool
 	// quiet reports the workspace's quiet hours (nil: none).
 	quiet func(ctx context.Context) (time.Time, bool)
+	// points checks extension triggers and actions (nil: refused).
+	points ExtensionPoints
 }
 
 // SetPlans installs the plan provider.
@@ -272,7 +275,28 @@ func (rc runCtx) textVars() map[string]string {
 	for k, x := range rc.vars {
 		v["var:"+k] = x
 	}
+	for k, x := range rc.ev.Data {
+		v["event:"+k] = x
+	}
 	return v
+}
+
+// templateParams are a template step's values with the run's variables
+// ({{var:<name>}}) and the extension event's values ({{event:<key>}})
+// filled from the run: they take the place of the step's fallbacks for
+// those keys.
+func (rc runCtx) templateParams(t TemplateRef) campaigns.Params {
+	p := t.Params()
+	vars := rc.textVars()
+	fb := make(map[string]string, len(p.Fallback)+len(vars))
+	maps.Copy(fb, p.Fallback)
+	for k, v := range vars {
+		if strings.TrimSpace(v) != "" && (strings.HasPrefix(k, "var:") || strings.HasPrefix(k, "event:")) {
+			fb[k] = v
+		}
+	}
+	p.Fallback = fb
+	return p
 }
 
 func (rc runCtx) fill(s string) string { return campaigns.FillText(s, rc.contact, rc.textVars()) }
@@ -612,13 +636,15 @@ func (s *Service) exec(ctx context.Context, tx pgx.Tx, q *db.Queries, in Instr, 
 			if err != nil {
 				return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "template_params", "message": err.Error()}}
 			}
-			tpl, missing := campaigns.Render(sh, st.Template.Params(), c, st.Template.Name, st.Template.Language)
+			tpl, missing := campaigns.Render(sh, rc.templateParams(*st.Template), c, st.Template.Name, st.Template.Language)
 			if missing != "" {
 				return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "missing_" + missing}}
 			}
 			in.Type, in.Template = "template", &tpl
 		}
 		return s.sendOnce(ctx, tx, q, rc, in)
+	case ExtensionAction:
+		return extensionAction(ctx, tx, q, st, rc, next)
 	case "add_tag":
 		t, err := q.UpsertTag(ctx, db.UpsertTagParams{Name: strings.TrimSpace(st.Tag), Color: "gray"})
 		if err == nil {
@@ -884,6 +910,8 @@ func (s *Service) evalCondition(ctx context.Context, q *db.Queries, cnd Conditio
 	default:
 		if name, ok := strings.CutPrefix(cnd.Field, "var."); ok {
 			v = rc.vars[name]
+		} else if k, ok := strings.CutPrefix(cnd.Field, "event.data."); ok {
+			v = ev.Data[k]
 		}
 	}
 	isSet := strings.TrimSpace(v) != ""

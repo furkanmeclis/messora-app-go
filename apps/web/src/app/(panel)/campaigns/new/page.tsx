@@ -29,6 +29,8 @@ export default async function NewCampaignPage({
                 .slice(0, 100),
         ),
     ];
+    // "Start a campaign with this offer" from the offer screen.
+    const offer = UUID_RE.test(sp.offer ?? '') ? sp.offer : undefined;
     const [data, t] = await Promise.all([loadWizardData(me), getT()]);
     return (
         <>
@@ -40,6 +42,7 @@ export default async function NewCampaignPage({
                 data={data}
                 initialTemplate={template}
                 initialContacts={contacts}
+                initialOffer={offer}
             />
         </>
     );

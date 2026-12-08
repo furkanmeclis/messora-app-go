@@ -565,6 +565,12 @@ func (s *Service) templateAccount(ctx context.Context, id *uuid.UUID) (uuid.UUID
 	return uuid.Nil, apperr.Validation("account_id", "This workspace has several WhatsApp accounts: choose one.")
 }
 
+// TemplateAccount is the account a template is created on: id, or the
+// workspace's only connected account when id is nil.
+func (s *Service) TemplateAccount(ctx context.Context, id *uuid.UUID) (uuid.UUID, error) {
+	return s.templateAccount(ctx, id)
+}
+
 // CreateTemplate submits a template for Meta review and stores it as PENDING.
 func (s *Service) CreateTemplate(ctx context.Context, in TemplateInput) (db.MessageTemplate, error) {
 	switch {

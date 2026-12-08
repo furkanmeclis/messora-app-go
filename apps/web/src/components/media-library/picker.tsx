@@ -2,7 +2,14 @@
 
 import { inSentence } from '@/i18n/text';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Images, Search, Upload } from 'lucide-react';
+import {
+    CheckCircle2,
+    Images,
+    RotateCcw,
+    Search,
+    Upload,
+    X,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -13,17 +20,20 @@ import { Spinner } from '@/components/ui/spinner';
 import { useT } from '@/i18n/client';
 import { listLibraryAction } from '@/app/(panel)/library/actions';
 import {
-    initialChoice,
+    choiceFor,
     kindOfMime,
+    pickerChoice,
+    pickProblem,
     setSave,
     setShare,
-    CONVERTIBLE_IMAGES,
+    uploadPercent,
     resizedForWhatsapp,
     whatsappProblem,
     WHATSAPP_LIMITS,
     type AssetKind,
     type UploadChoice,
 } from '@/lib/media-library';
+import type { SendOptions } from '@/lib/send-file';
 import type { MediaAsset } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
@@ -36,11 +46,34 @@ import {
 export type PickerTab = 'upload' | 'library';
 
 /**
- * Chooses a file for a WhatsApp send (template header, inbox attachment,
- * offer image, template example). Two tabs: "Upload" and "Library". A new
- * file can be saved to the library (default on for images and videos) and
- * shared with the team (default: the workspace setting), so it is stored
- * once and reused; with saving off the caller's own upload runs (`onFile`,
+ * What a caller's handler reports: nothing (or a resolved promise) when the
+ * file was taken, `{ error }` when it was not (the picker shows the message
+ * with "Try again").
+ */
+export type PickerOutcome = void | { error: string };
+
+/** Progress and cancelling of a caller's own upload. */
+export type FileUploadOptions = SendOptions;
+
+type Phase =
+    | { at: 'idle' }
+    | { at: 'uploading'; file: File; percent: number; finishing: boolean }
+    | { at: 'done'; name: string; choice: UploadChoice }
+    | { at: 'failed'; file: File; message: string; retry: boolean };
+
+/**
+ * Chooses a file for a WhatsApp send (template header and carousel cards,
+ * inbox attachment, campaign and automation media, offer image). Two tabs:
+ * "Upload" and "Library".
+ *
+ * A picked or dropped file uploads at once, with progress, cancel and
+ * "Try again"; there is no separate upload step. "Save to library"
+ * (default on for images and videos) and "Share with the team" (default:
+ * the workspace setting) are chosen before the file, above the drop area;
+ * left untouched, the file's own type decides (a PDF in the inbox is not
+ * saved). A saved file goes through the library like an upload on the
+ * library page (same checks, the "already in the library" notice, WhatsApp's
+ * limits, preview); with saving off the caller's own upload runs (`onFile`,
  * e.g. straight to Meta). Library files are checked against WhatsApp's
  * limits for `kinds` when picked.
  */
@@ -59,12 +92,15 @@ export function MediaLibraryPicker({
     kinds: AssetKind[];
     accept?: string;
     /** A library file was chosen or a new file saved to the library. */
-    onAsset: (a: MediaAsset) => void | Promise<void>;
+    onAsset: (a: MediaAsset) => PickerOutcome | Promise<PickerOutcome>;
     /**
      * The caller's upload of a file not saved to the library; without it
      * new files always go to the library.
      */
-    onFile?: (f: File) => Promise<void> | void;
+    onFile?: (
+        f: File,
+        opts: FileUploadOptions,
+    ) => PickerOutcome | Promise<PickerOutcome>;
     disabled?: boolean;
     /** Why the caller cannot upload a file outside the library now. */
     uploadBlocked?: string;
@@ -81,13 +117,10 @@ export function MediaLibraryPicker({
     const tab = tabProp ?? ownTab;
     const [access, setAccess] = useState<boolean | null>(null);
     const [shareDefault, setShareDefault] = useState(true);
-    const [file, setFile] = useState<File | null>(null);
-    // The person's own choice for the file; until they make one the
-    // defaults follow the library summary, which may still be loading
-    // when the file is chosen.
-    const [picked, setPicked] = useState<UploadChoice | null>(null);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    // The user's own choice; null while untouched (the file's type decides).
+    const [chosen, setChosen] = useState<UploadChoice | null>(null);
+    const [phase, setPhase] = useState<Phase>({ at: 'idle' });
+    const abort = useRef<AbortController | null>(null);
 
     useEffect(() => {
         let live = true;
@@ -98,65 +131,82 @@ export function MediaLibraryPicker({
         });
         return () => {
             live = false;
+            abort.current?.abort();
         };
     }, []);
 
     const canSave = access === true;
-    const defaultChoice = (f: File | null): UploadChoice => {
-        if (!f) return { save: false, share: false };
-        const c = initialChoice(f.type, shareDefault, canSave);
-        // Without a caller upload the file can only go to the library.
-        return onFile ? c : setSave(c, canSave, shareDefault);
-    };
-    const choice = picked ?? defaultChoice(file);
-    const choose = (f: File | null) => {
-        setFile(f);
-        setPicked(null);
-        setError(null);
-    };
+    const mustSave = !onFile;
+    const shown =
+        chosen ?? pickerChoice(kinds, shareDefault, canSave, mustSave);
+    const busy = phase.at === 'uploading';
 
     const kindFor = (f: File) => {
         const k = kindOfMime(f.type);
         return (k && kinds.includes(k) ? k : kinds[0]) as AssetKind;
     };
-    const fileProblem = (f: File): string | null => {
-        const k = kindOfMime(f.type);
-        const use = kindFor(f);
-        // A JPEG, PNG or WebP image saved to the library is measured there
-        // and, beyond WhatsApp's limits, sent as a prepared copy: checked
-        // once stored.
-        if (
-            choice.save &&
-            use === 'image' &&
-            CONVERTIBLE_IMAGES.includes(f.type.toLowerCase())
-        )
-            return null;
-        const p = whatsappProblem(
-            {
-                name: f.name,
-                kind: (k || 'document') as AssetKind,
-                mime_type: f.type,
-                size_bytes: f.size,
-            },
-            use,
-        );
-        return p ? limitMessage(t, p) : null;
-    };
 
-    const send = async () => {
-        if (!file) return;
-        const problem = fileProblem(file);
+    const fail = (file: File, message: string, retry = true) =>
+        setPhase({ at: 'failed', file, message, retry });
+
+    const start = async (file: File) => {
+        const choice = choiceFor(
+            file.type,
+            chosen,
+            shareDefault,
+            canSave,
+            mustSave,
+        );
+        const use = kindFor(file);
+        const problem = pickProblem(file, use, choice.save);
         if (problem) {
-            setError(problem);
+            fail(file, limitMessage(t, problem), false);
             return;
         }
-        setBusy(true);
-        setError(null);
+        if (!choice.save && uploadBlocked) {
+            fail(file, uploadBlocked, false);
+            return;
+        }
+        if (!choice.save && !onFile) {
+            fail(file, t('library.picker.noAccess'), false);
+            return;
+        }
+        abort.current?.abort();
+        const ctl = new AbortController();
+        abort.current = ctl;
+        const live = () => abort.current === ctl && !ctl.signal.aborted;
+        setPhase({ at: 'uploading', file, percent: 0, finishing: false });
+        const onProgress = (fraction: number) => {
+            if (!live()) return;
+            setPhase({
+                at: 'uploading',
+                file,
+                percent: uploadPercent(fraction),
+                finishing: fraction >= 1,
+            });
+        };
+        const finishing = () => {
+            if (live())
+                setPhase({
+                    at: 'uploading',
+                    file,
+                    percent: 99,
+                    finishing: true,
+                });
+        };
         try {
+            let outcome: PickerOutcome;
             if (choice.save) {
-                const r = await uploadToLibrary(file, choice);
+                const r = await uploadToLibrary(
+                    file,
+                    choice,
+                    {},
+                    { signal: ctl.signal, onProgress },
+                );
+                if (!live()) return;
                 if (!r.ok) {
-                    setError(r.message);
+                    if (r.aborted) return;
+                    fail(file, r.message || t('common.somethingWentWrong'));
                     return;
                 }
                 if (r.deduplicated) {
@@ -164,23 +214,46 @@ export function MediaLibraryPicker({
                         t('library.alreadyThere', { name: r.asset.name }),
                     );
                 }
-                const p = whatsappProblem(r.asset, kindFor(file));
+                const p = whatsappProblem(r.asset, use);
                 if (p) {
-                    setError(limitMessage(t, p));
+                    fail(file, limitMessage(t, p), false);
                     return;
                 }
-                await onAsset(r.asset);
-            } else if (onFile) {
-                await onFile(file);
+                finishing();
+                outcome = await onAsset(r.asset);
+            } else {
+                outcome = await onFile!(file, {
+                    signal: ctl.signal,
+                    onProgress,
+                });
             }
-            setFile(null);
-            setPicked(null);
+            if (!live()) return;
+            if (outcome && 'error' in outcome) {
+                fail(file, outcome.error);
+                return;
+            }
+            setPhase({ at: 'done', name: file.name, choice });
+        } catch (e) {
+            if (!live()) return;
+            fail(
+                file,
+                e instanceof Error && e.message
+                    ? e.message
+                    : t('common.somethingWentWrong'),
+            );
         } finally {
-            setBusy(false);
+            if (abort.current === ctl) abort.current = null;
         }
     };
 
-    const blocked = !choice.save && !!uploadBlocked;
+    const cancel = () => {
+        abort.current?.abort();
+        abort.current = null;
+        setPhase({ at: 'idle' });
+        toast.info(t('library.picker.cancelled'));
+    };
+
+    const blocked = !shown.save && !!uploadBlocked;
     return (
         <div className="space-y-3" data-testid={testId}>
             {!tabProp && (
@@ -204,109 +277,85 @@ export function MediaLibraryPicker({
             )}
             {tab === 'upload' ? (
                 <div className="space-y-2">
-                    <FileDrop
-                        compact
-                        accept={accept}
-                        file={file}
-                        disabled={disabled || busy}
-                        onFile={choose}
-                        hint={
-                            busy ? (
-                                <>
-                                    <Spinner /> {t('params.media.uploading')}
-                                </>
-                            ) : (
-                                hint
-                            )
-                        }
-                    />
-                    {file && (
+                    {canSave && (
                         <div
                             className="space-y-2 rounded-md border bg-muted/30 p-2.5"
                             data-testid={`${testId}-choice`}
                         >
-                            {canSave && (
-                                <>
-                                    <label className="flex items-start gap-2 text-sm">
-                                        <Checkbox
-                                            checked={choice.save}
-                                            disabled={busy || !onFile}
-                                            onCheckedChange={(v) =>
-                                                setPicked(
-                                                    setSave(
-                                                        choice,
-                                                        v === true,
-                                                        shareDefault,
-                                                    ),
-                                                )
-                                            }
-                                            data-testid={`${testId}-save`}
-                                        />
-                                        <span>
-                                            <span className="font-medium">
-                                                {t(
-                                                    'library.picker.saveToLibrary',
-                                                )}
-                                            </span>
-                                            <span className="block text-xs text-muted-foreground">
-                                                {t('library.picker.saveHint')}
-                                            </span>
-                                        </span>
-                                    </label>
-                                    <label
-                                        className={cn(
-                                            'ml-6 flex items-start gap-2 text-sm',
-                                            !choice.save && 'opacity-50',
-                                        )}
-                                    >
-                                        <Checkbox
-                                            checked={choice.share}
-                                            disabled={busy || !choice.save}
-                                            onCheckedChange={(v) =>
-                                                setPicked(
-                                                    setShare(
-                                                        choice,
-                                                        v === true,
-                                                    ),
-                                                )
-                                            }
-                                            data-testid={`${testId}-share`}
-                                        />
-                                        <span>
-                                            <span className="font-medium">
-                                                {t(
-                                                    'library.picker.shareWithTeam',
-                                                )}
-                                            </span>
-                                            <span className="block text-xs text-muted-foreground">
-                                                {t('library.picker.shareHint')}
-                                            </span>
-                                        </span>
-                                    </label>
-                                </>
-                            )}
-                            {blocked && (
-                                <p className="text-xs text-muted-foreground">
-                                    {uploadBlocked}
-                                </p>
-                            )}
-                            <Button
-                                type="button"
-                                size="sm"
-                                disabled={
-                                    disabled ||
-                                    busy ||
-                                    blocked ||
-                                    access === null
-                                }
-                                onClick={send}
-                                data-testid={`${testId}-upload`}
+                            <label className="flex items-start gap-2 text-sm">
+                                <Checkbox
+                                    checked={shown.save}
+                                    disabled={busy || disabled || mustSave}
+                                    onCheckedChange={(v) =>
+                                        setChosen(
+                                            setSave(
+                                                shown,
+                                                v === true,
+                                                shareDefault,
+                                            ),
+                                        )
+                                    }
+                                    data-testid={`${testId}-save`}
+                                />
+                                <span>
+                                    <span className="font-medium">
+                                        {t('library.picker.saveToLibrary')}
+                                    </span>
+                                    <span className="block text-xs text-muted-foreground">
+                                        {t('library.picker.saveHint')}
+                                    </span>
+                                </span>
+                            </label>
+                            <label
+                                className={cn(
+                                    'ml-6 flex items-start gap-2 text-sm',
+                                    !shown.save && 'opacity-50',
+                                )}
                             >
-                                {busy ? <Spinner /> : <Upload />}
-                                {t('params.media.upload')}
-                            </Button>
+                                <Checkbox
+                                    checked={shown.share}
+                                    disabled={busy || disabled || !shown.save}
+                                    onCheckedChange={(v) =>
+                                        setChosen(setShare(shown, v === true))
+                                    }
+                                    data-testid={`${testId}-share`}
+                                />
+                                <span>
+                                    <span className="font-medium">
+                                        {t('library.picker.shareWithTeam')}
+                                    </span>
+                                    <span className="block text-xs text-muted-foreground">
+                                        {t('library.picker.shareHint')}
+                                    </span>
+                                </span>
+                            </label>
+                            <p className="text-xs text-muted-foreground">
+                                {t('library.picker.decideFirst')}
+                            </p>
                         </div>
                     )}
+                    {blocked && (
+                        <p className="text-xs text-muted-foreground">
+                            {uploadBlocked}
+                        </p>
+                    )}
+                    <FileDrop
+                        compact
+                        accept={accept}
+                        file={null}
+                        disabled={disabled || busy || blocked}
+                        onFile={(f) => {
+                            if (f) void start(f);
+                        }}
+                        hint={hint ?? t('library.picker.autoHint')}
+                    />
+                    <UploadStatus
+                        phase={phase}
+                        testId={testId}
+                        onCancel={cancel}
+                        onRetry={(f) => void start(f)}
+                        onDismiss={() => setPhase({ at: 'idle' })}
+                    />
                 </div>
             ) : (
                 <LibraryGrid
@@ -314,17 +363,132 @@ export function MediaLibraryPicker({
                     access={access}
                     disabled={disabled}
                     onPick={async (a) => {
-                        await onAsset(a);
+                        const outcome = await onAsset(a);
+                        if (outcome && 'error' in outcome) return outcome;
                         setTab('upload');
+                        setPhase({ at: 'idle' });
                     }}
                     testId={testId}
                 />
             )}
-            {error && (
-                <p className="text-sm text-destructive" role="alert">
-                    {error}
-                </p>
-            )}
+        </div>
+    );
+}
+
+/** The state of the picked file: progress, done, or why it failed. */
+function UploadStatus({
+    phase,
+    testId,
+    onCancel,
+    onRetry,
+    onDismiss,
+}: {
+    phase: Phase;
+    testId: string;
+    onCancel: () => void;
+    onRetry: (f: File) => void;
+    onDismiss: () => void;
+}) {
+    const t = useT();
+    if (phase.at === 'idle') return null;
+    if (phase.at === 'uploading') {
+        return (
+            <div
+                className="space-y-1.5 rounded-md border p-2.5"
+                data-testid={`${testId}-progress`}
+                aria-live="polite"
+            >
+                <div className="flex items-center gap-2 text-sm">
+                    <Spinner />
+                    <span className="min-w-0 flex-1 truncate">
+                        {phase.finishing
+                            ? t('library.picker.finishing', {
+                                  name: phase.file.name,
+                              })
+                            : t('library.picker.uploadingFile', {
+                                  name: phase.file.name,
+                                  percent: phase.percent,
+                              })}
+                    </span>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={onCancel}
+                        data-testid={`${testId}-cancel`}
+                    >
+                        <X /> {t('library.picker.cancel')}
+                    </Button>
+                </div>
+                <div
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={phase.percent}
+                    aria-label={phase.file.name}
+                    className="h-1.5 overflow-hidden rounded-full bg-muted"
+                >
+                    <div
+                        className={cn(
+                            'h-full bg-primary transition-[width]',
+                            phase.finishing && 'animate-pulse',
+                        )}
+                        style={{ width: `${Math.max(phase.percent, 3)}%` }}
+                    />
+                </div>
+            </div>
+        );
+    }
+    if (phase.at === 'done') {
+        return (
+            <p
+                className="flex items-center gap-2 rounded-md bg-emerald-500/10 px-2.5 py-1.5 text-sm text-emerald-800 dark:text-emerald-300"
+                data-testid={`${testId}-done`}
+                role="status"
+            >
+                <CheckCircle2 className="size-4 shrink-0" />
+                <span className="min-w-0 flex-1 truncate">
+                    {t(
+                        phase.choice.share
+                            ? 'library.picker.doneShared'
+                            : phase.choice.save
+                              ? 'library.picker.doneSaved'
+                              : 'library.picker.doneOnly',
+                        { name: phase.name },
+                    )}
+                </span>
+            </p>
+        );
+    }
+    return (
+        <div
+            className="space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-2.5"
+            data-testid={`${testId}-failed`}
+        >
+            <p className="text-sm text-destructive" role="alert">
+                {phase.message}
+            </p>
+            <div className="flex flex-wrap gap-2">
+                {phase.retry && (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => onRetry(phase.file)}
+                        data-testid={`${testId}-retry`}
+                    >
+                        <RotateCcw /> {t('library.picker.retry')}
+                    </Button>
+                )}
+                <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={onDismiss}
+                >
+                    {t('library.picker.another')}
+                </Button>
+            </div>
         </div>
     );
 }
@@ -340,7 +504,7 @@ function LibraryGrid({
     kinds: AssetKind[];
     access: boolean | null;
     disabled?: boolean;
-    onPick: (a: MediaAsset) => void | Promise<void>;
+    onPick: (a: MediaAsset) => PickerOutcome | Promise<PickerOutcome>;
     testId: string;
 }) {
     const t = useT();
@@ -386,7 +550,19 @@ function LibraryGrid({
             return;
         }
         setProblem(null);
-        await onPick(a);
+        try {
+            const outcome = await onPick(a);
+            if (outcome && 'error' in outcome)
+                setProblem({ id: a.id, text: outcome.error });
+        } catch (e) {
+            setProblem({
+                id: a.id,
+                text:
+                    e instanceof Error && e.message
+                        ? e.message
+                        : t('common.somethingWentWrong'),
+            });
+        }
     };
     return (
         <div className="space-y-2" data-testid={`${testId}-library`}>

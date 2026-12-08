@@ -1,9 +1,11 @@
 import 'server-only';
 
 import { notFound } from 'next/navigation';
+import { getLocale } from '@/i18n/server';
 import { api, ApiError } from '@/lib/server/api';
 import { can } from '@/lib/server/auth';
 import type { Automation, Me, Schemas, Template, User } from '@/lib/types';
+import type { ExtensionPoints } from './model';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -43,6 +45,8 @@ export type EditorOptions = {
      * the user cannot read the AI settings.
      */
     aiEnabled: boolean | null;
+    /** Installed extensions' automation triggers and actions. */
+    extensions: ExtensionPoints[];
 };
 
 function optional<T>(
@@ -53,9 +57,12 @@ function optional<T>(
     return allowed ? load().catch(() => fallback) : Promise.resolve(fallback);
 }
 
-/** Names for trigger summaries (phone numbers and campaigns). */
+/**
+ * Names for trigger summaries (phone numbers, campaigns and the installed
+ * extensions' triggers and actions, in the user's language).
+ */
 export async function loadNames(me: Me) {
-    const [phones, campaigns] = await Promise.all([
+    const [phones, campaigns, extensions] = await Promise.all([
         optional(
             can(me, 'channels.read'),
             async () =>
@@ -77,8 +84,18 @@ export async function loadNames(me: Me) {
                 ).data.map((c) => ({ id: c.id, label: c.name })),
             [] as Option[],
         ),
+        optional(
+            can(me, 'automations.read'),
+            async () =>
+                (
+                    await api<ExtensionPoints[]>(
+                        `/extension-automation-points?lang=${encodeURIComponent(await getLocale())}`,
+                    )
+                ).data,
+            [] as ExtensionPoints[],
+        ),
     ]);
-    return { phones, campaigns };
+    return { phones, campaigns, extensions };
 }
 
 export async function loadEditorOptions(me: Me): Promise<EditorOptions> {

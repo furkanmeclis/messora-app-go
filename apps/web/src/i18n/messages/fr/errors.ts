@@ -2,6 +2,12 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN:
+        'La suppression de votre compte est déjà programmée.',
+    PLATFORM_ADMIN:
+        'Les administrateurs de la plateforme ne peuvent pas supprimer leur propre compte. Retirez d’abord l’accès administrateur.',
+    MEMBER_UNAVAILABLE:
+        'Le membre choisi ne peut plus devenir propriétaire. Rechargez la page et choisissez à nouveau.',
     ACCOUNT_DISABLED: 'Ce compte est désactivé.',
     ACCOUNT_EXISTS: 'Ce compte WhatsApp est déjà connecté.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -116,8 +122,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Les crédits IA de ce mois sont épuisés.',
     SUBSCRIPTION_READ_ONLY:
         'L’espace de travail est en lecture seule jusqu’au paiement de son abonnement : la consultation et les exports fonctionnent, l’envoi et la création non.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Le solde de messages est épuisé ; rechargez-le dans Facturation pour envoyer à nouveau des modèles.',
     BILLING_PROFILE_REQUIRED:
         'Saisissez d’abord les informations de facturation.',
     BILLING_NOT_CONFIGURED: 'Les paiements ne sont pas encore configurés.',
@@ -332,6 +336,14 @@ const errors: Messages['errors'] = {
         'La déclaration de confidentialité a changé ; relisez-la avant d’installer.',
     ALREADY_INSTALLING:
         'L’extension est en cours d’installation ; réessayez dans un instant.',
+    NOT_INSTALLED: "Installez d'abord l'extension.",
+    CONNECTIONS_UNAVAILABLE:
+        'Les connexions ne sont pas disponibles sur cette installation.',
+    CONNECTION_EXISTS: 'Cette adresse est déjà connectée.',
+    SINGLE_CONNECTION:
+        "Cette extension connecte un seul compte ; supprimez d'abord la connexion actuelle.",
+    CONNECTION_PENDING:
+        "La connexion attend l'approbation sur l'autre service.",
     TOO_MANY_DRAFTS:
         'Supprimez d’abord quelques brouillons de modèles (200 au maximum).',
     UNEXPECTED_RESPONSE:

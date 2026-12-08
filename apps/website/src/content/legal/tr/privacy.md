@@ -1,8 +1,8 @@
 ---
 title: "Gizlilik Politikası"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile resmi WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
@@ -102,7 +102,7 @@ GDPR'nin uygulandığı hâllerde:
 
 ## 10. Haklarınız ve başvuru
 
-KVKK'nın 11. maddesi kapsamındaki haklarınızı ve başvuru yöntemlerini [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde bulabilirsiniz. Başvurunuzu {{basvuruUrl}} adresindeki form, {{kep}} KEP adresi veya sistemimizde kayıtlı e-posta adresinizden {{kvkkEposta}} adresine iletebilirsiniz.
+KVKK'nın 11. maddesi kapsamındaki haklarınızı ve başvuru yöntemlerini [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde bulabilirsiniz. Başvurunuzu {{basvuruUrl}} adresindeki form, {{kep}} KEP adresi veya sistemimizde kayıtlı e-posta adresinizden {{kvkkEposta}} adresine iletebilirsiniz. Messora hesabınızı web panelinden ya da mobil uygulamadan kendiniz silebilirsiniz; adımlar, silinen ve saklanan veriler [Hesabı silme](/delete-account) sayfasında yer alır.
 
 ## 11. Çocukların gizliliği
 

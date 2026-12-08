@@ -1,8 +1,8 @@
 ---
 title: "Conditions d’annulation, de remboursement et de rétractation"
 description: "Remboursement chez Messora : essai gratuit, annulation des offres mensuelles et annuelles, rétractation, crédits, frais Meta et façon de faire une demande."
-updated: 2026-12-04
-version: "1.1"
+updated: 2026-12-08
+version: "1.2"
 ---
 
 Cette page explique les conditions d’annulation, de remboursement et de rétractation du service logiciel {{marka}} fourni par {{unvan}} (« **{{marka}}** »). Ces conditions font partie intégrante des [Conditions d’utilisation](/fr/legal/terms) et du [Contrat de vente à distance](/fr/legal/distance-sales-agreement). Pour les acheteurs ayant la qualité de consommateur, les dispositions impératives de la loi n° 6502 relative à la protection des consommateurs (Tüketicinin Korunması Hakkında Kanun) et des règlements correspondants demeurent réservées dans tous les cas.
@@ -38,7 +38,7 @@ La période d’essai de 14 jours est gratuite et aucune donnée de carte n’es
 
 ## 5. Crédits supplémentaires et soldes
 
-S’ils sont proposés à l’avenir, pour les packs de crédits IA, les soldes de messages ou les droits d’utilisation prépayés similaires achetés en complément d’une offre :
+S’ils sont proposés à l’avenir, pour les packs de crédits IA ou les droits d’utilisation prépayés similaires achetés en complément d’une offre :
 
 - La partie utilisée n’est pas remboursée.
 - La partie non utilisée n’est remboursée que si {{marka}} met fin au Service.
@@ -46,7 +46,7 @@ S’ils sont proposés à l’avenir, pour les packs de crédits IA, les soldes 
 
 ## 6. Frais Meta
 
-Les frais facturés par Meta pour les messages WhatsApp sont perçus par Meta directement sur votre compte Meta. Ces frais n’étant pas perçus par {{marka}}, ils ne peuvent être remboursés par {{marka}}. Les contestations relatives aux frais Meta se font selon les propres procédures de Meta. Lorsqu’il a été convenu séparément, dans le cadre de l’offre Enterprise, que les frais Meta sont répercutés par l’intermédiaire de {{marka}}, les montants non remboursés par Meta ne sont pas non plus remboursés par {{marka}}.
+Les frais facturés par Meta pour les messages WhatsApp sont perçus par Meta directement sur votre compte Meta. Ces frais n’étant pas perçus par {{marka}}, ils ne peuvent être remboursés par {{marka}}. Les contestations relatives aux frais Meta se font selon les propres procédures de Meta. Dans aucune offre {{marka}} ne paie les frais Meta en votre nom, ne les déduit d’un solde ni ne vous les refacture ; pour que les frais puissent être payés, vous ajoutez votre propre moyen de paiement à votre compte WhatsApp Business chez Meta.
 
 ## 7. Suspension et résiliation par {{marka}}
 

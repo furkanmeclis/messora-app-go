@@ -172,5 +172,32 @@ const privacy: Messages['privacy'] = {
             saved: 'Configuración guardada.',
         },
     },
+    accounts: {
+        nav: 'Eliminaciones de cuenta',
+        title: 'Eliminaciones de cuenta',
+        description:
+            'Personas que pidieron eliminar su cuenta: periodo de gracia, decisiones sobre los espacios de trabajo y borrado.',
+        empty: 'No hay eliminaciones de cuenta.',
+        card: 'Eliminación de la cuenta',
+        erased: 'Cuenta borrada',
+        requested: 'Solicitada',
+        scheduledFor: 'Borrada el',
+        client: 'Solicitada desde',
+        cancelled: 'Cancelada',
+        completed: 'Borrada',
+        error: 'Intentos fallidos: {attempts}.',
+        statuses: {
+            scheduled: 'Programada',
+            running: 'Borrando',
+            cancelled: 'Cancelada',
+            completed: 'Borrada',
+            failed: 'Fallida',
+        },
+        cancelledBy: {
+            signed_in: 'volvió a iniciar sesión',
+            user: 'por la persona',
+            admin: 'por un admin',
+        },
+    },
 };
 export default privacy;

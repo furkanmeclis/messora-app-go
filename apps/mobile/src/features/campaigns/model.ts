@@ -4,6 +4,7 @@ import {
     issuesOf,
     paramsFromValues,
     shapeOf,
+    type OfferFills,
     type ParamValues,
     type TemplateShape,
 } from '@/features/templates/params';
@@ -325,7 +326,26 @@ export type WizardState = {
     values: ParamValues;
     /** Start now, or at this time. */
     scheduledAt?: Date;
+    /**
+     * The offer the campaign promotes ("Start a campaign" on an offer): it
+     * fills the countdown, the coupon and an image, and pauses the
+     * campaign when it ends.
+     */
+    offer?: Schemas['Offer'];
 };
+
+/** What a linked offer fills in, so the wizard does not ask for it. */
+export function offerFills(o: Schemas['Offer'] | undefined): OfferFills {
+    return o
+        ? {
+              expiration: true,
+              coupon: Boolean(o.coupon_code),
+              media: Boolean(
+                  o.image_url || o.image_media_id || o.image_asset_id,
+              ),
+          }
+        : {};
+}
 
 export function audienceOf(s: WizardState): Audience | undefined {
     if (s.audienceKind === 'all') return { all: true };
@@ -422,7 +442,7 @@ export function wizardProblems(
         if (s.template.status.toUpperCase() !== 'APPROVED')
             add('template', 'notApproved', 'template');
         const shape = shapeOf(s.template);
-        for (const x of issuesOf(s.values, shape)) {
+        for (const x of issuesOf(s.values, shape, offerFills(s.offer))) {
             if (x.kind === 'media') add('variables', 'file', 'media');
             else if (x.kind === 'cardMedia')
                 add('variables', 'file', `card:${x.card}:media`);
@@ -454,6 +474,7 @@ export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
         template_name: s.template.name,
         template_language: s.template.language,
         ...(Object.keys(params).length ? { template_params: params } : {}),
+        ...(s.offer ? { offer_id: s.offer.id } : {}),
     };
 }
 
@@ -479,6 +500,8 @@ const PAUSE_REASONS = [
     'spam_protection',
     'quiet_hours',
     'subscription_read_only',
+    // Legacy: the message balance is retired (companies pay Meta themselves),
+    // but campaigns it paused before the retirement still carry this reason.
     'message_balance',
 ] as const;
 

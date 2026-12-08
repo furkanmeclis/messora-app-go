@@ -53,6 +53,7 @@ export default async function AutomationsPage() {
                 automations={list.data}
                 phones={names.phones}
                 campaigns={names.campaigns}
+                extensions={names.extensions}
                 canManage={canManage}
             />
         </>

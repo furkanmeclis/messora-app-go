@@ -56,6 +56,7 @@ const automations: Messages['automations'] = {
         campaign_reply: 'Kampanya cevabı',
         reaction: 'Tepki',
         ai_escalation: 'AI devri',
+        extension_event: 'Eklenti olayı',
     },
     triggerDetail: {
         keywords: 'İçerir: {keywords}',
@@ -93,6 +94,7 @@ const automations: Messages['automations'] = {
         ai_auto_reply: 'AI: otomatik cevap',
         ai_route_to_agent: 'AI: temsilciye yönlendir',
         ai_build_profile: 'AI: müşteri profili oluştur',
+        extension_action: 'Eklenti eylemi',
         unknown: 'Adım ({type})',
     },
     runs: {

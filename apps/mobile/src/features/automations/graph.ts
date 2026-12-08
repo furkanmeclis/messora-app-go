@@ -308,6 +308,12 @@ export function stepDetail(step: Step): string {
         case 'ai_detect_intent':
             s = Array.isArray(step.intents) ? step.intents.join(', ') : '';
             break;
+        case 'extension_action':
+            // The extension and its action ("woocommerce · add_order_note").
+            s = [str(step.extension), str(step.action)]
+                .filter(Boolean)
+                .join(' · ');
+            break;
         default:
             s = '';
     }

@@ -213,7 +213,8 @@ const campaigns: Messages['campaigns'] = {
             quiet_hours: 'horas de silencio (se reanuda cuando terminen)',
             subscription_read_only:
                 'factura impagada (el espacio de trabajo es de solo lectura)',
-            message_balance: 'saldo de mensajes agotado',
+            message_balance:
+                'la antigua comprobación del saldo de mensajes (puede reanudarla)',
         },
         contactDeleted: 'Contacto eliminado',
         pauses: 'Historial de pausas',

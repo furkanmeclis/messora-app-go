@@ -10,6 +10,7 @@ const failedJobs = {
         ai: 'AI',
         default: 'Default',
         bulk: 'Bulk',
+        extensions: 'Extensions',
     },
     columns: {
         type: 'Job',

@@ -13,37 +13,6 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
-const accountConnectionMethod = `-- name: AccountConnectionMethod :one
-SELECT a.connection_method FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id WHERE p.id = $1
-`
-
-func (q *Queries) AccountConnectionMethod(ctx context.Context, phoneNumberID uuid.UUID) (string, error) {
-	row := q.db.QueryRow(ctx, accountConnectionMethod, phoneNumberID)
-	var connection_method string
-	err := row.Scan(&connection_method)
-	return connection_method, err
-}
-
-const addMessageWalletBalance = `-- name: AddMessageWalletBalance :one
-UPDATE message_wallets SET balance_micros = balance_micros + $1, updated_at = now()
-WHERE tenant_id = app_tenant_id()
-RETURNING tenant_id, balance_micros, low_notified_at, created_at, updated_at
-`
-
-// Concurrent debits and top-ups queue on the wallet row: no update is lost.
-func (q *Queries) AddMessageWalletBalance(ctx context.Context, amount int64) (MessageWallet, error) {
-	row := q.db.QueryRow(ctx, addMessageWalletBalance, amount)
-	var i MessageWallet
-	err := row.Scan(
-		&i.TenantID,
-		&i.BalanceMicros,
-		&i.LowNotifiedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
-	)
-	return i, err
-}
-
 const addProformaPayment = `-- name: AddProformaPayment :one
 UPDATE proformas SET paid_kurus = paid_kurus + $1,
     status = CASE WHEN paid_kurus + $1 >= total_kurus THEN 'paid' ELSE 'partially_paid' END,
@@ -100,15 +69,6 @@ func (q *Queries) AddProformaPayment(ctx context.Context, arg AddProformaPayment
 	return i, err
 }
 
-const clearWalletLowNotified = `-- name: ClearWalletLowNotified :exec
-UPDATE message_wallets SET low_notified_at = NULL WHERE tenant_id = app_tenant_id()
-`
-
-func (q *Queries) ClearWalletLowNotified(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, clearWalletLowNotified)
-	return err
-}
-
 const collectedBetween = `-- name: CollectedBetween :one
 SELECT coalesce(sum(amount_kurus), 0)::bigint FROM bank_transfers
 WHERE status = 'matched' AND received_on >= $1 AND received_on < $2
@@ -158,17 +118,6 @@ func (q *Queries) CountUnmatchedTransfers(ctx context.Context) (int64, error) {
 	var count int64
 	err := row.Scan(&count)
 	return count, err
-}
-
-const ensureMessageWallet = `-- name: EnsureMessageWallet :exec
-
-INSERT INTO message_wallets (tenant_id) VALUES (app_tenant_id()) ON CONFLICT (tenant_id) DO NOTHING
-`
-
-// ── Message balance ─────────────────────────────────────────────────────────
-func (q *Queries) EnsureMessageWallet(ctx context.Context) error {
-	_, err := q.db.Exec(ctx, ensureMessageWallet)
-	return err
 }
 
 const getBankTransfer = `-- name: GetBankTransfer :one
@@ -291,23 +240,6 @@ func (q *Queries) GetInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DiscountKurus,
-	)
-	return i, err
-}
-
-const getMessageWallet = `-- name: GetMessageWallet :one
-SELECT tenant_id, balance_micros, low_notified_at, created_at, updated_at FROM message_wallets WHERE tenant_id = app_tenant_id()
-`
-
-func (q *Queries) GetMessageWallet(ctx context.Context) (MessageWallet, error) {
-	row := q.db.QueryRow(ctx, getMessageWallet)
-	var i MessageWallet
-	err := row.Scan(
-		&i.TenantID,
-		&i.BalanceMicros,
-		&i.LowNotifiedAt,
-		&i.CreatedAt,
-		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -1014,78 +946,6 @@ func (q *Queries) InsertInvoice(ctx context.Context, arg InsertInvoiceParams) (I
 	return i, err
 }
 
-const insertMessageCharge = `-- name: InsertMessageCharge :one
-INSERT INTO message_wallet_entries (kind, amount_micros, balance_after, message_id, category, meta_usd_micros, fx_rate)
-VALUES ('charge', $1, 0, $2, $3, $4, ($5::text)::numeric(14, 6))
-ON CONFLICT (tenant_id, message_id) WHERE kind = 'charge' DO NOTHING
-RETURNING id
-`
-
-type InsertMessageChargeParams struct {
-	AmountMicros  int64
-	MessageID     *uuid.UUID
-	Category      *string
-	MetaUsdMicros *int64
-	FxRate        string
-}
-
-// A message's charge, once (a repeated pricing webhook inserts nothing).
-func (q *Queries) InsertMessageCharge(ctx context.Context, arg InsertMessageChargeParams) (uuid.UUID, error) {
-	row := q.db.QueryRow(ctx, insertMessageCharge,
-		arg.AmountMicros,
-		arg.MessageID,
-		arg.Category,
-		arg.MetaUsdMicros,
-		arg.FxRate,
-	)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
-}
-
-const insertMessageWalletEntry = `-- name: InsertMessageWalletEntry :one
-INSERT INTO message_wallet_entries (kind, amount_micros, balance_after, proforma_id, note, created_by)
-VALUES ($1, $2, $3, $4, $5, $6)
-RETURNING id, tenant_id, kind, amount_micros, balance_after, message_id, proforma_id, category, meta_usd_micros, fx_rate, note, created_by, created_at
-`
-
-type InsertMessageWalletEntryParams struct {
-	Kind         string
-	AmountMicros int64
-	BalanceAfter int64
-	ProformaID   *uuid.UUID
-	Note         string
-	CreatedBy    *uuid.UUID
-}
-
-func (q *Queries) InsertMessageWalletEntry(ctx context.Context, arg InsertMessageWalletEntryParams) (MessageWalletEntry, error) {
-	row := q.db.QueryRow(ctx, insertMessageWalletEntry,
-		arg.Kind,
-		arg.AmountMicros,
-		arg.BalanceAfter,
-		arg.ProformaID,
-		arg.Note,
-		arg.CreatedBy,
-	)
-	var i MessageWalletEntry
-	err := row.Scan(
-		&i.ID,
-		&i.TenantID,
-		&i.Kind,
-		&i.AmountMicros,
-		&i.BalanceAfter,
-		&i.MessageID,
-		&i.ProformaID,
-		&i.Category,
-		&i.MetaUsdMicros,
-		&i.FxRate,
-		&i.Note,
-		&i.CreatedBy,
-		&i.CreatedAt,
-	)
-	return i, err
-}
-
 const insertProforma = `-- name: InsertProforma :one
 INSERT INTO proformas (number, reference, kind, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
                        plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus,
@@ -1561,44 +1421,6 @@ func (q *Queries) ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRo
 	return items, nil
 }
 
-const listMessageWalletEntries = `-- name: ListMessageWalletEntries :many
-SELECT id, tenant_id, kind, amount_micros, balance_after, message_id, proforma_id, category, meta_usd_micros, fx_rate, note, created_by, created_at FROM message_wallet_entries ORDER BY created_at DESC LIMIT $1
-`
-
-func (q *Queries) ListMessageWalletEntries(ctx context.Context, lim int32) ([]MessageWalletEntry, error) {
-	rows, err := q.db.Query(ctx, listMessageWalletEntries, lim)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []MessageWalletEntry{}
-	for rows.Next() {
-		var i MessageWalletEntry
-		if err := rows.Scan(
-			&i.ID,
-			&i.TenantID,
-			&i.Kind,
-			&i.AmountMicros,
-			&i.BalanceAfter,
-			&i.MessageID,
-			&i.ProformaID,
-			&i.Category,
-			&i.MetaUsdMicros,
-			&i.FxRate,
-			&i.Note,
-			&i.CreatedBy,
-			&i.CreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listPlatformInvoices = `-- name: ListPlatformInvoices :many
 SELECT i.id, i.tenant_id, i.proforma_id, i.issuer, i.status, i.official_number, i.issued_on, i.pdf_key, i.net_kurus, i.vat_kurus, i.total_kurus, i.buyer, i.seller, i.issued_by, i.created_at, i.updated_at, i.discount_kurus, f.number AS proforma_number, f.kind AS proforma_kind, t.slug AS tenant_slug, t.name AS tenant_name
 FROM invoices i
@@ -2011,18 +1833,6 @@ func (q *Queries) MarkProformaFulfilled(ctx context.Context, id uuid.UUID) error
 	return err
 }
 
-const markWalletLowNotified = `-- name: MarkWalletLowNotified :execrows
-UPDATE message_wallets SET low_notified_at = now() WHERE tenant_id = app_tenant_id() AND low_notified_at IS NULL
-`
-
-func (q *Queries) MarkWalletLowNotified(ctx context.Context) (int64, error) {
-	result, err := q.db.Exec(ctx, markWalletLowNotified)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
-}
-
 const matchBankTransfer = `-- name: MatchBankTransfer :one
 UPDATE bank_transfers SET status = 'matched', tenant_id = $1, proforma_id = $2,
     match_method = $3, matched_by = $4, matched_at = now(),
@@ -2319,20 +2129,6 @@ func (q *Queries) SetTenantSubscriptionStatus(ctx context.Context, arg SetTenant
 	return i, err
 }
 
-const setWalletEntryBalance = `-- name: SetWalletEntryBalance :exec
-UPDATE message_wallet_entries SET balance_after = $1 WHERE id = $2
-`
-
-type SetWalletEntryBalanceParams struct {
-	BalanceAfter int64
-	ID           uuid.UUID
-}
-
-func (q *Queries) SetWalletEntryBalance(ctx context.Context, arg SetWalletEntryBalanceParams) error {
-	_, err := q.db.Exec(ctx, setWalletEntryBalance, arg.BalanceAfter, arg.ID)
-	return err
-}
-
 const updateSubscription = `-- name: UpdateSubscription :one
 UPDATE subscriptions SET
     billing_cycle = $1, period_start = $2, period_end = $3,
@@ -2458,9 +2254,11 @@ func (q *Queries) UpsertBillingProfile(ctx context.Context, arg UpsertBillingPro
 }
 
 const usesTechProvider = `-- name: UsesTechProvider :one
+
 SELECT EXISTS (SELECT 1 FROM whatsapp_accounts WHERE connection_method = 'tech_provider' AND status <> 'disabled')
 `
 
+// ── Tech Provider ───────────────────────────────────────────────────────────
 func (q *Queries) UsesTechProvider(ctx context.Context) (bool, error) {
 	row := q.db.QueryRow(ctx, usesTechProvider)
 	var exists bool

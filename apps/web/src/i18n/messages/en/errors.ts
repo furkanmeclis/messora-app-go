@@ -1,5 +1,10 @@
 /** Messages for API error codes. */
 const errors = {
+    ACCOUNT_DELETION_OPEN: 'Your account is already scheduled for deletion.',
+    PLATFORM_ADMIN:
+        'Platform administrators cannot delete their own account. Remove the admin access first.',
+    MEMBER_UNAVAILABLE:
+        'The chosen member can no longer become owner. Reload and choose again.',
     ACCOUNT_DISABLED: 'This account is disabled.',
     ACCOUNT_EXISTS: 'This WhatsApp account is already connected.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -98,8 +103,6 @@ const errors = {
     AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
     SUBSCRIPTION_READ_ONLY:
         'The workspace is read-only until its subscription is paid: reading and exports work, sending and creating do not.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'The message balance is used up; top it up in Billing to send templates again.',
     BILLING_PROFILE_REQUIRED: 'Enter the invoice details first.',
     BILLING_NOT_CONFIGURED: 'Payments are not set up yet.',
     PLAN_NOT_SELF_SERVE:
@@ -289,6 +292,14 @@ const errors = {
         'The privacy declaration changed; read it again before installing.',
     ALREADY_INSTALLING:
         'The extension is being installed; try again in a moment.',
+    NOT_INSTALLED: 'Install the extension first.',
+    CONNECTIONS_UNAVAILABLE:
+        'Connections are not available on this installation.',
+    CONNECTION_EXISTS: 'This address is connected already.',
+    SINGLE_CONNECTION:
+        'This extension connects one account; remove the current one first.',
+    CONNECTION_PENDING:
+        'The connection is waiting for approval on the other service.',
     TOO_MANY_DRAFTS: 'Delete some template drafts first (at most 200).',
     UNEXPECTED_RESPONSE: 'The server sent an unexpected answer. Try again.',
     WEB_PUSH_DISABLED: 'Web push is not available.',

@@ -62,7 +62,11 @@ production every link must be https.
 The platform sends through **Resend** over SMTP: host `smtp.resend.com`, port
 `465`, TLS `tls`, user `resend`, password = the Resend API key, and a From
 address on a domain verified in Resend (SPF/DKIM). The templates do not depend
-on the transport. `settings.Mail` decides per message (Phase 17 WP8):
+on the transport. Keep Resend's **click tracking off** for this domain (and no
+tracking subdomain): tracked links point at Resend's host, so e-mail buttons
+would no longer open the mobile app, and the one-time tokens of reset,
+verification and invitation links would pass through a third party
+(docs/DEEP_LINKS.md). `settings.Mail` decides per message (Phase 17 WP8):
 
 - **The platform sender** is the one set in the platform admin panel
   (E-mail sender page, `GET/PUT /platform/email`, password sealed, test send,
@@ -99,12 +103,12 @@ triggered them, once each (`billing_events`). Links go to the workspace's
 
 | Kind | Sent when | Notes |
 | --- | --- | --- |
-| `invoice_issued` | a proforma is issued (a renewal 10 days before the period ends, a plan choice, an upgrade, an AI credit pack, a message balance top-up) | `InvoiceNo` is the proforma number; `PeriodStart`/`PeriodEnd` (Istanbul days) are written in the recipient's language ("1 – 31 Aralık 2026", "1 – 31 December 2026"); the bank block carries the first IBAN and the payment reference |
+| `invoice_issued` | a proforma is issued (a renewal 10 days before the period ends, a plan choice, an upgrade, an AI credit pack) | `InvoiceNo` is the proforma number; `PeriodStart`/`PeriodEnd` (Istanbul days) are written in the recipient's language ("1 – 31 Aralık 2026", "1 – 31 December 2026"); the bank block carries the first IBAN and the payment reference |
 | `payment_reminder` | 7 and 3 days before a renewal's due date and on the due day; `Overdue` with `GraceEndsAt` when the period ended unpaid | |
 | `payment_received` | a proforma is paid in full (matched transfer, account credit or card) | `Method`: `templates.MethodBankTransfer` ("Havale / EFT", "Bank transfer") or `templates.MethodCard` ("Kredi / banka kartı", "Card") |
 | `card_payment_failed` | an automatic renewal charge of the saved card failed (Phase 18 P1) | the card ("Visa •••• 4358"), the bank's reason, the due date, `NextAttempt` (zero after the last retry: pay by hand) and the bank transfer block |
 | `subscription_suspended` | the workspace turns read-only (trial ended, grace ended) | the unpaid renewal and its open amount when there is one |
-| `credit_low` | the message balance of a Tech Provider workspace falls below the threshold (once until a top-up re-arms it) | `CreditType` `message`, amounts in whole TL; queued as the outbox task `billing:notify` |
+| `credit_low` | nothing at present: its only sender, the low message balance notice, was retired with the message balance (docs/BILLING.md → Meta message fees); the template is kept | `CreditType` `message` or `ai`, amounts in whole TL; legacy `billing:notify` tasks still queued are dropped |
 
 WP9 needed no new kind; Phase 18 P1 added `card_payment_failed`.
 
@@ -164,6 +168,7 @@ and `Attachments` (multipart/mixed, at most 15 MB together).
 | `support_email_received` | "We received your request" to the sender of an e-mail ticket: number, category, answer period (no button) | no |
 | `notification` | One notification at once (Phase 18 P6, `apps/backend/internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
 | `notification_digest` | The hourly or daily summary of a person's notifications (20 listed, "and N more"), and immediate e-mails held back by quiet hours | yes |
+| `account_deletion_update` | The person's account deletion (`docs/ACCOUNT_DELETION.md`): scheduled (date, workspaces deleted with it, sign-in button to cancel), cancelled, or completed (no link) | no |
 | `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/email`), in the asker's language (`identity.SMTPTestMessage`) | no |
 
 Every kind has a typed data struct (`VerifyEmailData`, …) that embeds

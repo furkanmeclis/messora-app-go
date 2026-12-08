@@ -120,5 +120,50 @@ const settings = {
         Indian: 'Indian Ocean',
         Pacific: 'Pacific',
     },
+    deletion: {
+        title: 'Delete account',
+        intro: 'Your account is deleted {days} days after you ask. Until then, signing in again cancels the deletion. After that it cannot be undone.',
+        cancelled:
+            'You signed in again on {date}, so your account deletion was cancelled. Your account stays as it is.',
+        whatSessions: 'You are signed out on every device right away.',
+        whatErase:
+            'After {days} days your profile, sign-in methods, passkeys, devices, notification settings and the API keys you created are erased.',
+        whatWorkspaces:
+            'Workspaces you share with another owner carry on without you. For a workspace you own alone, you choose: hand it to another member or delete it with your account.',
+        whatKept:
+            'Invoices and other billing records the law requires are kept without your contact details. Audit records keep only an anonymous ID. Backups are overwritten within {backupDays} days.',
+        notAllowed:
+            'Platform administrators cannot delete their account here. Ask another administrator to remove your admin access first.',
+        workspaces: 'Your workspaces',
+        workspacesHint: 'Decide what happens to each workspace you own alone.',
+        actions: {
+            leave: 'Leave',
+            transfer: 'Hand over',
+            delete: 'Delete the workspace',
+        },
+        actionHints: {
+            leave: 'You leave this workspace; it carries on with its other owners.',
+            transfer:
+                'The member you choose becomes owner now. This stays if you cancel the deletion.',
+            delete: 'Deleted with your account: WhatsApp numbers are disconnected, campaigns and automations stop, the subscription ends and the workspace data is erased.',
+        },
+        password: 'Password',
+        code: 'Authenticator or recovery code',
+        codeHint: 'Two-factor authentication is on for your account.',
+        reason: 'Why are you leaving? (optional)',
+        confirm:
+            'I understand that my account will be deleted permanently in {days} days unless I sign in again before then.',
+        confirmWithWorkspaces:
+            'I understand that my account and the workspaces {workspaces} will be deleted permanently in {days} days unless I sign in again before then.',
+        submit: 'Delete my account',
+        wrongPassword: 'The password is incorrect.',
+        entry: 'Delete account',
+        entryHint: 'Erase your account and personal data',
+        alertTitle: 'Delete your account?',
+        alertBody:
+            'You are signed out everywhere. The account is erased in {days} days unless you sign in again before then.',
+        done: 'Your account will be deleted on {date}. Signing in again before then cancels it.',
+        chooseOwner: 'Choose a member',
+    },
 };
 export default settings;
