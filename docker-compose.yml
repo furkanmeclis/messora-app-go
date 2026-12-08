@@ -404,6 +404,12 @@ services:
       # files may be addressed there, so the pages' CSP allows its origin
       # for images and media.
       PUBLIC_ASSET_BASE_URL: ${PUBLIC_ASSET_BASE_URL:-}
+      # The mobile app's link association files (docs/DEEP_LINKS.md):
+      # /.well-known/assetlinks.json and apple-app-site-association. Empty
+      # answers 404 (no app links).
+      MOBILE_ANDROID_PACKAGE: ${MOBILE_ANDROID_PACKAGE:-}
+      MOBILE_ANDROID_CERT_SHA256: ${MOBILE_ANDROID_CERT_SHA256:-}
+      MOBILE_APPLE_APP_IDS: ${MOBILE_APPLE_APP_IDS:-}
     volumes:
       - type: volume
         source: messora-secrets
