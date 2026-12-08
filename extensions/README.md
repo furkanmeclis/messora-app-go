@@ -28,7 +28,9 @@ items a workspace installs in one step, no code and no connection. Sections:
 (created as WhatsApp template **drafts**, never submitted to Meta) and
 `automations` (created **disabled**). Texts are `{tr, en, …}` objects
 (missing languages fall back to `en`); `"$tag:<id>"` refers to one of the
-pack's tags by id. Details, install and uninstall rules:
+pack's tags by id. `previews: [automations, templates, tags, segments]` in
+`extension.yaml` (opt-in, default none) lets the Market show those items in
+full before installing. Details, previews, install and uninstall rules:
 [docs/EXTENSIONS.md §12](../docs/EXTENSIONS.md#12-content-packs).
 
 ## Checks
@@ -40,5 +42,5 @@ image build validates the registry it copies.
 
 | Extension | Kind | Status |
 |---|---|---|
-| [ecommerce-starter](ecommerce-starter/) | content pack (e-commerce) | 1.0.0, free |
+| [ecommerce-starter](ecommerce-starter/) | content pack (e-commerce) | 1.1.0, free |
 | [twenty](twenty/) | integration (CRM) | design (not published: no runtime yet) |
