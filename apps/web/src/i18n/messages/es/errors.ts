@@ -125,8 +125,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Se han agotado los créditos de IA de este mes.',
     SUBSCRIPTION_READ_ONLY:
         'El espacio de trabajo está en solo lectura hasta que se pague su suscripción: la consulta y las exportaciones funcionan; los envíos y la creación, no.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Se ha agotado el saldo de mensajes; recárguelo en Facturación para volver a enviar plantillas.',
     BILLING_PROFILE_REQUIRED: 'Introduzca primero los datos de facturación.',
     BILLING_NOT_CONFIGURED: 'Los pagos aún no están configurados.',
     PLAN_NOT_SELF_SERVE:

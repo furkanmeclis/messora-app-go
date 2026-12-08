@@ -32,7 +32,6 @@ type Querier interface {
 	APIKeyTenantByHash(ctx context.Context, keyHash []byte) (uuid.UUID, error)
 	AcceptConversationHandoff(ctx context.Context, arg AcceptConversationHandoffParams) (ConversationHandoff, error)
 	AcceptInvitation(ctx context.Context, id uuid.UUID) (int64, error)
-	AccountConnectionMethod(ctx context.Context, phoneNumberID uuid.UUID) (string, error)
 	// Who can take over a workspace: its other active members.
 	AccountDeletionCandidates(ctx context.Context, arg AccountDeletionCandidatesParams) ([]AccountDeletionCandidatesRow, error)
 	// The person's workspaces (not deleted ones) with what the rules need:
@@ -56,8 +55,6 @@ type Querier interface {
 	AddContactTag(ctx context.Context, arg AddContactTagParams) error
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
-	// Concurrent debits and top-ups queue on the wallet row: no update is lost.
-	AddMessageWalletBalance(ctx context.Context, amount int64) (MessageWallet, error)
 	AddProformaPayment(ctx context.Context, arg AddProformaPaymentParams) (Proforma, error)
 	AddPromoRedemptionCount(ctx context.Context, arg AddPromoRedemptionCountParams) (int64, error)
 	AdvanceAutomationRun(ctx context.Context, arg AdvanceAutomationRunParams) error
@@ -168,7 +165,6 @@ type Querier interface {
 	// A push token belongs to one installation: another person's device row
 	// of this workspace that still holds it (a handed-over phone) lets go.
 	ClearPushTokenElsewhere(ctx context.Context, arg ClearPushTokenElsewhereParams) error
-	ClearWalletLowNotified(ctx context.Context) error
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
 	// A rate is valid until the next effective date of the same currency,
@@ -409,8 +405,6 @@ type Querier interface {
 	// The stored Search Console and Analytics figures of the platform admin
 	// panel's Google section (migration 00097, docs/GOOGLE.md "Stored figures").
 	EnsureGoogleSyncState(ctx context.Context, arg EnsureGoogleSyncStateParams) error
-	// ── Message balance ─────────────────────────────────────────────────────────
-	EnsureMessageWallet(ctx context.Context) error
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
 	EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditLotParams) error
 	ExistingContactPhones(ctx context.Context, phones []string) ([]string, error)
@@ -536,7 +530,6 @@ type Querier interface {
 	GetMessage(ctx context.Context, id uuid.UUID) (Message, error)
 	GetMessageByWAMID(ctx context.Context, wamid *string) (Message, error)
 	GetMessageCost(ctx context.Context, id uuid.UUID) (GetMessageCostRow, error)
-	GetMessageWallet(ctx context.Context) (MessageWallet, error)
 	// ── Meta connection ────────────────────────────────────────────────────────
 	GetMetaConnection(ctx context.Context) (MetaConnection, error)
 	GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
@@ -779,9 +772,6 @@ type Querier interface {
 	InsertMediaAssetUse(ctx context.Context, arg InsertMediaAssetUseParams) (int64, error)
 	// ── Media ───────────────────────────────────────────────────────────────────
 	InsertMediaFile(ctx context.Context, arg InsertMediaFileParams) (MediaFile, error)
-	// A message's charge, once (a repeated pricing webhook inserts nothing).
-	InsertMessageCharge(ctx context.Context, arg InsertMessageChargeParams) (uuid.UUID, error)
-	InsertMessageWalletEntry(ctx context.Context, arg InsertMessageWalletEntryParams) (MessageWalletEntry, error)
 	// Returns no row when another request created the tenant's row first.
 	InsertMetaConnection(ctx context.Context, arg InsertMetaConnectionParams) (MetaConnection, error)
 	InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboardingParams) (MetaOnboarding, error)
@@ -1061,7 +1051,6 @@ type Querier interface {
 	ListMembershipsOfUser(ctx context.Context, userID uuid.UUID) ([]ListMembershipsOfUserRow, error)
 	// Active members who can read conversations, for @mentions in notes.
 	ListMentionCandidates(ctx context.Context) ([]ListMentionCandidatesRow, error)
-	ListMessageWalletEntries(ctx context.Context, lim int32) ([]MessageWalletEntry, error)
 	ListMessagesByContact(ctx context.Context, arg ListMessagesByContactParams) ([]Message, error)
 	// The unfinished onboardings and the most recent finished ones.
 	ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, error)
@@ -1280,7 +1269,6 @@ type Querier interface {
 	MarkSupportTicketAlerted(ctx context.Context, id uuid.UUID) error
 	MarkSupportTicketSeen(ctx context.Context, id uuid.UUID) error
 	MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error
-	MarkWalletLowNotified(ctx context.Context) (int64, error)
 	MarkWebhookAttempt(ctx context.Context, arg MarkWebhookAttemptParams) error
 	MarkWebhookProcessed(ctx context.Context, id uuid.UUID) error
 	MarkWhatsAppAccountError(ctx context.Context, arg MarkWhatsAppAccountErrorParams) error
@@ -1663,7 +1651,6 @@ type Querier interface {
 	SetTenantTrialEnd(ctx context.Context, arg SetTenantTrialEndParams) (Tenant, error)
 	SetTotpSecret(ctx context.Context, arg SetTotpSecretParams) error
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) error
-	SetWalletEntryBalance(ctx context.Context, arg SetWalletEntryBalanceParams) error
 	// Rotation: with a grace period the current secret becomes the previous
 	// one (deliveries carry both signatures until it expires); without one the
 	// previous secret is dropped at once.
@@ -1870,6 +1857,7 @@ type Querier interface {
 	UseOAuthRefreshToken(ctx context.Context, id uuid.UUID) error
 	UseRecoveryCode(ctx context.Context, arg UseRecoveryCodeParams) (int64, error)
 	UserPermissions(ctx context.Context, userID uuid.UUID) ([]string, error)
+	// ── Tech Provider ───────────────────────────────────────────────────────────
 	UsesTechProvider(ctx context.Context) (bool, error)
 	VerifyContactFieldSources(ctx context.Context, arg VerifyContactFieldSourcesParams) ([]string, error)
 	// Only an unpaid proforma can be voided (money received stays applied).

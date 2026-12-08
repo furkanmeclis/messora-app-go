@@ -9027,9 +9027,6 @@ components:
             - "null"
         key:
           type: string
-        message_balance_exhausted:
-          description: A Tech Provider workspace's message balance is used up.
-          type: boolean
         name_en:
           type: string
         name_tr:
@@ -9055,7 +9052,6 @@ components:
         - read_only
         - trial_ends_at
         - grace_ends_at
-        - message_balance_exhausted
       type: object
     MeResponse:
       properties:

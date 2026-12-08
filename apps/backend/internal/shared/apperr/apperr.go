@@ -67,7 +67,7 @@ func RateLimited(code, message string, retryAfter time.Duration) *Error {
 }
 
 // PaymentRequired is refused until something is paid (402), e.g. a
-// read-only subscription or a used-up message balance.
+// read-only subscription.
 func PaymentRequired(code, message string) *Error {
 	return &Error{Status: http.StatusPaymentRequired, Code: code, Message: message}
 }

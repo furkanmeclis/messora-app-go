@@ -18,14 +18,12 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// The exchange rate (docs/BILLING.md "Exchange rate"). The
-// message balance converts Meta's USD prices at the rate in effect,
-// pricing.fx_usd_try. With the daily rate on (the default) a platform job
+// The exchange rate (docs/BILLING.md "Exchange rate"): the USD → TL rate
+// in effect, pricing.fx_usd_try. With the daily rate on (the default) a platform job
 // fetches TCMB's bulletin (today.xml) every hour, stores each bulletin
 // once (USD and EUR, every field) and applies the new bulletin's USD rate.
-// The field is TCMB's ForexSelling (döviz satış) by default: Messora
-// buys the dollars it pays Meta with by transfer, so the forex selling
-// rate is its cost; BanknoteSelling (cash) may be chosen. TCMB publishes
+// The field is TCMB's ForexSelling (döviz satış) by default;
+// BanknoteSelling (cash) may be chosen. TCMB publishes
 // on business days only (around 15:30): on weekends and holidays today.xml
 // keeps the last bulletin, which is already stored, so nothing changes;
 // when the fetch fails the last rate stays in effect. A platform admin can

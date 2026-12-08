@@ -1,8 +1,8 @@
 ---
 title: "İptal, İade ve Cayma Koşulları"
 description: "Messora deneme süresi, aylık ve yıllık plan iptali, cayma hakkı, ek krediler ve Meta ücretleri için iade koşulları ile iade talebinin nasıl yapılacağı."
-updated: 2026-12-04
-version: "1.1"
+updated: 2026-12-08
+version: "1.2"
 ---
 
 Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hizmetinin iptal, iade ve cayma koşullarını açıklar. Bu koşullar [Kullanım Koşulları](/legal/terms) ve [Mesafeli Satış Sözleşmesi](/legal/distance-sales-agreement)'nin ayrılmaz parçasıdır. Tüketici sıfatına sahip alıcılar bakımından 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve ilgili yönetmeliklerin emredici hükümleri her durumda saklıdır.
@@ -36,7 +36,7 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hi
 
 ## 5. Ek krediler ve bakiyeler
 
-İleride sunulması hâlinde plana ek olarak satın alınan AI kredisi paketleri, mesaj bakiyesi veya benzeri ön ödemeli kullanım hakları için:
+İleride sunulması hâlinde plana ek olarak satın alınan AI kredisi paketleri veya benzeri ön ödemeli kullanım hakları için:
 
 - Kullanılan kısım iade edilmez.
 - Kullanılmayan kısım, yalnızca Hizmet'in {{marka}} tarafından sona erdirilmesi hâlinde iade edilir.
@@ -44,7 +44,7 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hi
 
 ## 6. Meta ücretleri
 
-WhatsApp mesajları için Meta'nın uyguladığı ücretler Meta tarafından doğrudan sizin Meta hesabınızdan tahsil edilir. Bu ücretler {{marka}} tarafından tahsil edilmediğinden {{marka}} tarafından iade edilemez. Meta ücretlerine ilişkin itirazlar Meta'nın kendi süreçleri üzerinden yapılır. Kurumsal planda Meta ücretlerinin {{marka}} üzerinden yansıtılması ayrıca kararlaştırılmışsa, Meta'nın iade etmediği tutarlar {{marka}} tarafından da iade edilmez.
+WhatsApp mesajları için Meta'nın uyguladığı ücretler Meta tarafından doğrudan sizin Meta hesabınızdan tahsil edilir. Bu ücretler {{marka}} tarafından tahsil edilmediğinden {{marka}} tarafından iade edilemez. Meta ücretlerine ilişkin itirazlar Meta'nın kendi süreçleri üzerinden yapılır. {{marka}} hiçbir planda Meta ücretlerini sizin adınıza ödemez, bakiyenizden düşmez veya size yeniden faturalamaz; ücretlerin ödenebilmesi için WhatsApp Business hesabınıza Meta'da kendi ödeme yönteminizi eklemeniz gerekir.
 
 ## 7. {{marka}} tarafından askıya alma ve fesih
 

@@ -4,13 +4,13 @@
 // proformas paid by bank transfer with a unique reference, the platform
 // admin's payments inbox that matches incoming transfers, invoice records
 // for the official e-Fatura/e-Arşiv invoice (invoicing.Issuer), the AI
-// credit packs (credits.Grant, source purchase) and the TL message balance
-// of companies that send through Messora's Tech Provider connection.
+// credit packs (credits.Grant, source purchase). Meta's WhatsApp message
+// fees are not Messora's: every company pays Meta itself, so nothing here
+// charges, reserves or checks them (docs/BILLING.md "Meta message fees").
 //
 // Every write happens in a platform transaction scoped to the company
 // (app.tenant_id set locally): the application role only reads billing
-// rows (migration 00035), except the message wallet, which the pricing
-// webhook debits under row-level security.
+// rows (migration 00035).
 package billing
 
 import (
@@ -47,30 +47,25 @@ const (
 
 // Proforma kinds.
 const (
-	KindSubscription   = "subscription"
-	KindUpgrade        = "upgrade"
-	KindAICredits      = "ai_credits"
+	KindSubscription = "subscription"
+	KindUpgrade      = "upgrade"
+	KindAICredits    = "ai_credits"
+	// KindMessageBalance is a retired message balance top-up: none is
+	// issued any more; one paid now becomes account credit (fulfil).
 	KindMessageBalance = "message_balance"
 )
 
 // Error codes.
 const (
-	CodeReadOnly         = "SUBSCRIPTION_READ_ONLY"
-	CodeBalanceExhausted = "MESSAGE_BALANCE_EXHAUSTED"
-	CodeProfileRequired  = "BILLING_PROFILE_REQUIRED"
-	CodeNotConfigured    = "BILLING_NOT_CONFIGURED"
+	CodeReadOnly        = "SUBSCRIPTION_READ_ONLY"
+	CodeProfileRequired = "BILLING_PROFILE_REQUIRED"
+	CodeNotConfigured   = "BILLING_NOT_CONFIGURED"
 )
 
 // ErrReadOnly is the API answer while the subscription is read-only.
 func ErrReadOnly() *apperr.Error {
 	return apperr.PaymentRequired(CodeReadOnly,
 		"The workspace is read-only until its subscription is paid: reading and exports work, sending and creating do not.")
-}
-
-// ErrBalanceExhausted is the answer to a template send through Messora's
-// Tech Provider connection when the message balance is used up.
-func ErrBalanceExhausted() *apperr.Error {
-	return apperr.PaymentRequired(CodeBalanceExhausted, "The message balance is used up; top it up in Billing to send templates again.")
 }
 
 // Options wires the service.

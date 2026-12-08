@@ -132,8 +132,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
     SUBSCRIPTION_READ_ONLY:
         'Çalışma alanı abonelik ödenene kadar salt okunur: görüntüleme ve dışa aktarma çalışır, gönderim ve yeni kayıt oluşturma çalışmaz.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Mesaj bakiyesi bitti; şablon göndermek için Faturalama’dan bakiye yükleyin.',
     BILLING_PROFILE_REQUIRED: 'Önce fatura bilgilerini girin.',
     BILLING_NOT_CONFIGURED: 'Ödeme altyapısı henüz hazır değil.',
     PLAN_NOT_SELF_SERVE:

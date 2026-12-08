@@ -52,14 +52,9 @@ const billing: Messages['billing'] = {
         aiUnlimited: 'Illimité',
         aiResets:
             'Les crédits du forfait se renouvellent le {date} ; les packs achetés sont valables 12 mois.',
-        message: 'Solde de messages',
-        messageNotUsed:
-            'Votre numéro WhatsApp utilise votre propre application Meta : Meta vous facture directement les frais de messages, aucun solde de messages n’est donc nécessaire.',
-        messageRates:
-            'Marketing : Meta × {markup} · autres catégories : Meta + {usd} $ par message · taux {fx} TL/USD. Les messages de service gratuits ne coûtent rien.',
-        low: 'Faible',
-        exhausted:
-            'Épuisé : les messages modèles et les campagnes sont suspendus.',
+        metaFees: 'Frais des messages WhatsApp',
+        metaFeesHint:
+            'Meta facture ses frais de conversations et de messages WhatsApp directement à votre compte WhatsApp Business, sur le moyen de paiement que vous ajoutez chez Meta (WhatsApp Manager → Ajouter un moyen de paiement). Messora ne facture, n’encaisse ni ne refacture ces frais ; seuls votre forfait et vos crédits IA sont facturés ici.',
     },
     choose: {
         title: 'Forfaits',
@@ -78,17 +73,11 @@ const billing: Messages['billing'] = {
             'Enregistré : le changement s’applique au prochain renouvellement.',
     },
     buy: {
-        title: 'Crédits IA et solde de messages',
+        title: 'Crédits IA',
         packs: 'Packs de crédits IA',
         credits: '{credits} crédits IA',
         buy: 'Acheter',
-        topup: 'Recharger le solde de messages',
-        topupHint:
-            'Pour les frais de messages de Meta (numéros Tech Provider). Minimum {min} HT.',
-        custom: 'Autre montant (TL, hors TVA)',
-        topupButton: 'Créer la facture proforma',
         created: 'Facture proforma {number} créée.',
-        minimum: 'La recharge minimale est de {min}.',
     },
     proforma: {
         open: 'Factures proforma en attente',
@@ -118,7 +107,7 @@ const billing: Messages['billing'] = {
             subscription: 'Abonnement',
             upgrade: 'Passage à un forfait supérieur',
             ai_credits: 'Pack de crédits IA',
-            message_balance: 'Solde de messages',
+            message_balance: 'Solde de messages (supprimé)',
         },
         state: {
             open: 'En attente de paiement',
@@ -171,8 +160,6 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'Le renouvellement n’est pas encore payé.',
         trial: 'Votre essai se termine dans {days} jours.',
         trialToday: 'Votre essai se termine aujourd’hui.',
-        balance:
-            'Le solde de messages est épuisé : les messages modèles et les campagnes sont suspendus.',
         link: 'Aller à la facturation',
     },
     admin: {
@@ -316,16 +303,11 @@ const billing: Messages['billing'] = {
             vat: 'TVA (%)',
             fx: 'Taux USD → TL',
             fxUpdated: 'Mis à jour {date}',
-            marketingMarkup: 'Majoration marketing (× Meta)',
-            otherMarkup: 'Autres catégories (+ USD par message)',
             packs: 'Packs de crédits IA',
             packKey: 'Clé',
             packCredits: 'Crédits',
             packPrice: 'Prix (TL, HT)',
             addPack: 'Ajouter un pack',
-            topups: 'Montants de recharge (TL, séparés par des virgules)',
-            minTopup: 'Recharge minimale (TL)',
-            lowThreshold: 'Alerte de solde faible (TL)',
             leadDays: 'Proforma de renouvellement (jours avant la fin)',
             dueDays: 'Délai de paiement (jours)',
             graceDays: 'Délai de grâce (jours)',
@@ -352,7 +334,6 @@ const billing: Messages['billing'] = {
                 set_cycle: 'Changer le cycle',
                 set_status: 'Définir le statut',
                 set_custom_price: 'Définir un prix spécifique',
-                adjust_message_balance: 'Ajuster le solde de messages',
                 adjust_account_credit: 'Ajuster l’avoir du compte',
             },
             source: {

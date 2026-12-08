@@ -84,10 +84,9 @@ answers `409 PLAN_LIMIT_REACHED` (`{"field": "limit", "code":
 While a workspace's subscription is unpaid past its grace period it is
 read-only: reads and exports keep working, but sending, starting campaigns
 and creating or changing things answer `402 SUBSCRIPTION_READ_ONLY` until it
-is paid (deleting is always allowed). A workspace that sends through
-Messora's Tech Provider connection pays Meta's fees from its message
-balance: a template sent while it is used up answers `402
-MESSAGE_BALANCE_EXHAUSTED`.
+is paid (deleting is always allowed). Meta's WhatsApp message fees are
+never charged by Messora: every workspace pays Meta itself, with the payment
+method in its WhatsApp Business Account, however its number is connected.
 
 ## Idempotency
 

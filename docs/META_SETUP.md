@@ -122,7 +122,7 @@ Meta uygulaması, App ID, App secret ya da token gerekmez; webhook adresi de gir
 3. **İki adımlı doğrulama PIN'i:** numaranızın zaten bir PIN'i varsa "Kendi PIN'imi kullanayım" deyip onu girin. Yoksa Messora bir PIN seçer ve bağlantı bitince **bir kez** gösterir; güvenli bir yere kaydedin (numarayı başka bir sağlayıcıya taşırken gerekir).
 4. **Meta ile bağlan:** Meta'nın penceresi açılır (açılır pencere engelleyicisine izin verin). Facebook ile giriş yapın, işletmenizi, WhatsApp Business hesabınızı ve numaranızı seçin ya da oluşturun, numarayı SMS/sesli kodla doğrulayın, **Finish** deyin.
 5. Messora adımları sırayla yapar ve ilerlemeyi gösterir: Meta'nın verdiği izinler kontrol edilir, hesap bu çalışma alanına ayrılır, webhook aboneliği yapılır, numara kaydedilir, hesap etkinleştirilir. Bitince hesap Kanallar'da "aktif" görünür.
-6. WhatsApp Manager'da **ödeme yöntemi** ekleyin (Overview → Add payment method); yoksa ücretli şablon mesajları gönderilemez.
+6. WhatsApp Manager'da **ödeme yöntemi** ekleyin (Overview → Add payment method); yoksa ücretli şablon mesajları gönderilemez. Meta mesaj ücretlerini her zaman doğrudan bu WABA'ya faturalar; Messora bu ücretleri ödemez, tahsil etmez ve hiçbir bakiyeden düşmez (Messora'nın Meta ile bağlan / Tech Provider bağlantısında da aynısı geçerlidir).
 
 **Bir adım başarısız olursa** bağlantı o adımda bekler; kart nedenini ve "Tekrar dene"yi gösterir. Meta'nın penceresinden gelen kod 5 dakika geçerli ve tek kullanımlıktır: süresi dolduysa "Meta ile yeniden bağlan" yeterlidir, önceki adımlar tekrarlanmaz. Numara kaydı PIN yüzünden reddedildiyse doğru PIN'i girip tekrar deneyin. "Vazgeç" yarım bağlantıyı geri alır.
 

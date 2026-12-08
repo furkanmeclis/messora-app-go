@@ -141,7 +141,7 @@ const cards: Messages['cards'] = {
             refund: 'Reembolsar',
             refundTitle: 'Reembolsar a través de PayTR',
             refundBody:
-                'El dinero se devuelve a la tarjeta. Lo que aportó el pago (periodo, créditos, saldo) no se deshace: ajústelo en la facturación de la empresa.',
+                'El dinero vuelve a la tarjeta. Lo que aportó el pago (periodo, créditos) no se deshace: ajústelo en la facturación de la empresa.',
             refundAmount: 'Importe (TL)',
             refundReason: 'Motivo',
             refunded_ok: 'Reembolso enviado a PayTR.',
@@ -154,7 +154,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Tipo de cambio',
             description:
-                'El tipo USD → TL que usan los cargos del saldo de mensajes. Con el tipo diario activado, el boletín del TCMB (today.xml) se descarga cada hora y se aplica el tipo de cada boletín nuevo.',
+                'El tipo USD → TL vigente. Con el tipo diario activado, el boletín del TCMB (today.xml) se consulta cada hora y se aplica el tipo de un boletín nuevo.',
             current: 'Tipo vigente',
             updated: 'Actualizado el {date}',
             lastBulletin: 'Último boletín del TCMB: {date}',

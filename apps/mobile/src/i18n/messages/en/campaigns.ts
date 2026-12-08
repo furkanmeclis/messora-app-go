@@ -66,7 +66,8 @@ const campaigns = {
             'Paused by campaign protection (spam and quality signals).',
         quiet_hours: 'Waiting for the quiet hours to end; resumes by itself.',
         subscription_read_only: 'The workspace is read-only.',
-        message_balance: 'The message balance is used up.',
+        message_balance:
+            'Paused by the former message balance check; you can resume it.',
         other: 'Paused: {reason}',
     },
     resumesAt: 'Resumes {when}',

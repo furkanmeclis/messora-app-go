@@ -317,6 +317,9 @@ const channels: Messages['channels'] = {
                     'leggere il portfolio business scelto nella finestra, limitatamente alle risorse condivise',
             },
             revoke: 'Può revocare l’accesso di Messora in qualsiasi momento: qui con Scollega, oppure in Impostazioni del business di Meta → Integrazioni.',
+            billingTitle: 'Meta Le fattura i messaggi',
+            billingHint:
+                'I costi di conversazioni e messaggi WhatsApp sono addebitati da Meta al Suo account WhatsApp Business, non da Messora, anche quando si connette tramite Messora. Nella finestra di Meta o subito dopo, aggiunga il Suo metodo di pagamento in WhatsApp Manager (Aggiungi metodo di pagamento): senza, Meta non consegna i messaggi a pagamento come i modelli di marketing e di servizio.',
             pinTitle: 'PIN di verifica in due passaggi',
             pinHint:
                 'Meta registra il numero con un PIN di 6 cifre. Se il numero ne ha già uno, lo inserisca.',
@@ -349,6 +352,8 @@ const channels: Messages['channels'] = {
                 finish: 'Attivazione dell’account',
             },
             success: '{name} è collegato.',
+            paymentMethod:
+                'Ultimo passaggio: aggiunga il Suo metodo di pagamento in WhatsApp Manager (Aggiungi metodo di pagamento). Meta addebita i costi dei messaggi al Suo account WhatsApp Business, non Messora.',
             failed: 'Il collegamento si è fermato a "{step}".',
             retry: 'Riprova',
             retryWithMeta: 'Collega di nuovo con Meta',

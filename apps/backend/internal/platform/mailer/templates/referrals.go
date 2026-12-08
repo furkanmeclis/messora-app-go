@@ -17,7 +17,6 @@ const (
 // Reward kinds of ReferralUpdateData (rewards.Reward kinds).
 const (
 	RewardAICredits       = "ai_credits"
-	RewardMessageBalance  = "message_balance"
 	RewardTrialDays       = "trial_days"
 	RewardFeature         = "feature"
 	RewardPeriodExtension = "period_extension"
@@ -36,13 +35,11 @@ type ReferralUpdateData struct {
 	// (rewarded).
 	Referrals int
 	// RewardKind and its values describe the reward (rewarded): Credits
-	// AI credits, Balance message balance, Days trial or feature days or
-	// free days, Months free months, Feature the plan feature's name;
-	// Until is when the credits expire, the feature ends or the extended
-	// period (or trial) ends.
+	// AI credits, Days trial or feature days or free days, Months free
+	// months, Feature the plan feature's name; Until is when the credits
+	// expire, the feature ends or the extended period (or trial) ends.
 	RewardKind string
 	Credits    int64
-	Balance    Money
 	Days       int
 	Months     int
 	Feature    string
@@ -65,10 +62,6 @@ func (d ReferralUpdateData) validate(v *validator) {
 		case RewardAICredits:
 			if d.Credits < 1 {
 				v.fail("Credits must be at least 1")
-			}
-		case RewardMessageBalance:
-			if d.Balance.Minor < 1 {
-				v.fail("Balance must be positive")
 			}
 		case RewardTrialDays:
 			if d.Days < 1 {

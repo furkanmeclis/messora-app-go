@@ -125,8 +125,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
     SUBSCRIPTION_READ_ONLY:
         'Der Workspace ist schreibgeschützt, bis das Abonnement bezahlt ist: Lesen und Exporte funktionieren, Senden und Erstellen nicht.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Das Nachrichten-Guthaben ist aufgebraucht; laden Sie es unter Abrechnung auf, um wieder Vorlagen zu senden.',
     BILLING_PROFILE_REQUIRED: 'Geben Sie zuerst die Rechnungsdaten ein.',
     BILLING_NOT_CONFIGURED: 'Zahlungen sind noch nicht eingerichtet.',
     PLAN_NOT_SELF_SERVE:

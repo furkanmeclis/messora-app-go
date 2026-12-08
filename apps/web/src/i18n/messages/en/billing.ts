@@ -50,13 +50,9 @@ const billing = {
         aiUnlimited: 'Unlimited',
         aiResets:
             'Plan credits renew on {date}; purchased packs last 12 months.',
-        message: 'Message balance',
-        messageNotUsed:
-            'Your WhatsApp number uses your own Meta app: Meta bills its message fees to you directly, so no message balance is needed.',
-        messageRates:
-            'Marketing: Meta × {markup} · other categories: Meta + ${usd} per message · rate {fx} TL/USD. Free service messages cost nothing.',
-        low: 'Low',
-        exhausted: 'Used up: template messages and campaigns are paused.',
+        metaFees: 'WhatsApp message fees',
+        metaFeesHint:
+            'Meta bills its WhatsApp conversation and message fees directly to your WhatsApp Business Account, to the payment method you add in Meta (WhatsApp Manager → Add payment method). Messora does not charge, collect or pass on these fees; your plan and AI credits are billed here.',
     },
     choose: {
         title: 'Plans',
@@ -74,17 +70,11 @@ const billing = {
         scheduled: 'Saved: the change applies at the next renewal.',
     },
     buy: {
-        title: 'AI credits and message balance',
+        title: 'AI credits',
         packs: 'AI credit packs',
         credits: '{credits} AI credits',
         buy: 'Buy',
-        topup: 'Top up the message balance',
-        topupHint:
-            'For Meta’s message fees (Tech Provider numbers). Minimum {min} + VAT.',
-        custom: 'Other amount (TL, VAT excluded)',
-        topupButton: 'Create proforma',
         created: 'Proforma {number} created.',
-        minimum: 'The minimum top-up is {min}.',
     },
     proforma: {
         open: 'Open proformas',
@@ -114,7 +104,7 @@ const billing = {
             subscription: 'Subscription',
             upgrade: 'Plan upgrade',
             ai_credits: 'AI credit pack',
-            message_balance: 'Message balance',
+            message_balance: 'Message balance (retired)',
         },
         state: {
             open: 'Awaiting payment',
@@ -165,8 +155,6 @@ const billing = {
         pastDueNoDate: 'The renewal is not paid yet.',
         trial: 'Your trial ends in {days} days.',
         trialToday: 'Your trial ends today.',
-        balance:
-            'The message balance is used up: template messages and campaigns are paused.',
         link: 'Go to Billing',
     },
     admin: {
@@ -306,16 +294,11 @@ const billing = {
             vat: 'VAT (%)',
             fx: 'USD → TL rate',
             fxUpdated: 'Updated {date}',
-            marketingMarkup: 'Marketing markup (× Meta)',
-            otherMarkup: 'Other categories (+ USD per message)',
             packs: 'AI credit packs',
             packKey: 'Key',
             packCredits: 'Credits',
             packPrice: 'Price (TL, VAT excl.)',
             addPack: 'Add pack',
-            topups: 'Top-up amounts (TL, comma separated)',
-            minTopup: 'Minimum top-up (TL)',
-            lowThreshold: 'Low balance alert (TL)',
             leadDays: 'Renewal proforma (days before the end)',
             dueDays: 'Payment term (days)',
             graceDays: 'Grace period (days)',
@@ -342,7 +325,6 @@ const billing = {
                 set_cycle: 'Change the cycle',
                 set_status: 'Set the status',
                 set_custom_price: 'Set a company price',
-                adjust_message_balance: 'Adjust the message balance',
                 adjust_account_credit: 'Adjust the account credit',
             },
             source: {

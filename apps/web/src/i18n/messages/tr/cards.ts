@@ -136,7 +136,7 @@ const cards: Messages['cards'] = {
             refund: 'İade et',
             refundTitle: 'PayTR üzerinden iade',
             refundBody:
-                'Tutar karta geri döner. Ödemenin sağladıkları (dönem, kredi, bakiye) geri alınmaz: firmanın faturalamasından düzeltin.',
+                'Tutar karta geri döner. Ödemenin sağladıkları (dönem, kredi) geri alınmaz: firmanın faturalamasından düzeltin.',
             refundAmount: 'Tutar (TL)',
             refundReason: 'Gerekçe',
             refunded_ok: 'İade PayTR’ye gönderildi.',
@@ -149,7 +149,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Döviz kuru',
             description:
-                'Mesaj bakiyesi ücretlerinde kullanılan USD → TL kuru. Günlük kur açıkken TCMB bülteni (today.xml) saatte bir alınır ve yeni bültenin kuru uygulanır.',
+                'Geçerli USD → TL kuru. Günlük kur açıkken TCMB bülteni (today.xml) saatte bir alınır ve yeni bültenin kuru uygulanır.',
             current: 'Geçerli kur',
             updated: '{date} tarihinde güncellendi',
             lastBulletin: 'Son TCMB bülteni: {date}',

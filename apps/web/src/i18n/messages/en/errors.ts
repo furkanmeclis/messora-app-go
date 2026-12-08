@@ -103,8 +103,6 @@ const errors = {
     AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
     SUBSCRIPTION_READ_ONLY:
         'The workspace is read-only until its subscription is paid: reading and exports work, sending and creating do not.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'The message balance is used up; top it up in Billing to send templates again.',
     BILLING_PROFILE_REQUIRED: 'Enter the invoice details first.',
     BILLING_NOT_CONFIGURED: 'Payments are not set up yet.',
     PLAN_NOT_SELF_SERVE:

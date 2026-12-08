@@ -4,7 +4,7 @@ seoTitle: "Messora settings: groups and pages"
 description: "The groups of the Messora settings area, what you can change on each page, locked plan modules, the sticky save bar and the unsaved-changes warning."
 category: "workspace"
 order: 1
-updated: 2026-11-29
+updated: 2026-12-08
 faq:
   - q: "Why can't I see some settings pages?"
     a: "The settings menu only shows the pages your role is allowed to open. For example, Team and roles is open to roles that can manage users, and API keys to roles that can manage API keys."
@@ -34,7 +34,7 @@ The menu lists only the pages your role can open. If you have access to none of 
 | **Language and time** | Defaults for new members: language, time zone, date and time formats. Everyone can change them in their own profile. |
 | **Team and roles** | Invite users, change their roles, disable them and see what each role covers. |
 | **Plan and usage** | What your plan includes and how much of it is used. |
-| **Billing** | Subscription, payments, proformas, invoices and the message balance. Details: [Billing and plans](/en/help/billing-and-plans). |
+| **Billing** | Subscription, payments, proformas, invoices and AI credits. Details: [Billing and plans](/en/help/billing-and-plans). |
 
 ### Channels
 

@@ -399,9 +399,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// AI field steps store values with their provenance (never over a
 	// person's or verified value).
 	auto.SetFieldWriter(inbox)
-	// Billing: a read-only subscription stops sending,
-	// AI replies and automations; a Tech Provider number's templates need
-	// message balance, debited when Meta prices each message.
+	// Billing: a read-only subscription stops sending, AI replies and
+	// automations. Meta's message fees are paid by each company to Meta.
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
 		Store: stores.Private, Logger: log, Sealer: sealer, LinkOrigin: idsvc.LinkOrigin,
 		// Card payments (PayTR) and the TCMB rate; the merchant and every
@@ -874,28 +873,16 @@ func (o offerTemplates) Sample(ctx context.Context, accountID, assetID uuid.UUID
 }
 
 // wireBilling connects billing to the engines that send: every queued
-// message and campaign tick asks it first, and Meta's pricing webhook
-// debits the message balance.
+// message and campaign tick asks it first (a read-only subscription stops
+// them). Meta's message fees are not Messora's: every company pays Meta
+// itself, so nothing is checked or debited for them.
 func wireBilling(bill *billing.Service, msg *messaging.Service, camp *campaigns.Service, auto *automation.Service, inbox *conversations.Service) {
-	msg.SetSendGate(func(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, template bool) error {
-		if err := bill.CheckWritable(ctx); err != nil {
-			return err
-		}
-		if !template {
-			return nil // replies in the customer service window are free
-		}
-		return bill.CheckMessageBalance(ctx, q, phoneNumberID)
-	})
-	msg.SetMessageCharge(bill.ChargeMessage)
-	camp.SetSendGate(func(ctx context.Context, q *db.Queries, c db.Campaign) (string, error) {
+	msg.SetSendGate(bill.CheckWritable)
+	camp.SetSendGate(func(ctx context.Context, _ *db.Queries, _ db.Campaign) (string, error) {
 		if err := bill.CheckWritable(ctx); err != nil {
 			return campaigns.PauseReasonReadOnly, err
 		}
-		err := bill.CheckMessageBalance(ctx, q, c.PhoneNumberID)
-		if e, ok := apperr.As(err); ok && e.Code == billing.CodeBalanceExhausted {
-			return campaigns.PauseReasonMessageBalance, err
-		}
-		return "", err
+		return "", nil
 	})
 	auto.SetReadOnly(bill.ReadOnly)
 	inbox.SetReadOnly(bill.ReadOnly)

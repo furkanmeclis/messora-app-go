@@ -500,6 +500,8 @@ const PAUSE_REASONS = [
     'spam_protection',
     'quiet_hours',
     'subscription_read_only',
+    // Legacy: the message balance is retired (companies pay Meta themselves),
+    // but campaigns it paused before the retirement still carry this reason.
     'message_balance',
 ] as const;
 

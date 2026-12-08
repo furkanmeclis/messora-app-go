@@ -220,7 +220,6 @@ const referrals = {
             feature: 'Feature',
             kinds: {
                 ai_credits: 'AI credits',
-                message_balance: 'Message balance (TL)',
                 trial_days: 'Trial days',
                 feature: 'Feature for some days',
                 period_extension: 'Free period (extension)',

@@ -208,7 +208,8 @@ const campaigns = {
             quiet_hours: 'quiet hours (resumes when they end)',
             subscription_read_only:
                 'unpaid invoice (the workspace is read-only)',
-            message_balance: 'message balance used up',
+            message_balance:
+                'the former message balance check (you can resume it)',
         },
         contactDeleted: 'Contact deleted',
         pauses: 'Pause history',

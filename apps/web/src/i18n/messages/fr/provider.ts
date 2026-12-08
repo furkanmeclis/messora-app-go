@@ -17,7 +17,7 @@ const provider: Messages['provider'] = {
         unlimited: 'Illimité',
         estimated: 'Estimation',
         estimatedHint:
-            'Il s’agit de l’estimation de Messora par message (catégorie tarifaire de Meta × grille tarifaire importée). Qui vous facture dépend de la façon dont le numéro est connecté : Meta, s’il utilise votre propre application Meta ; votre solde de messages, s’il est connecté via Messora.',
+            'Il s’agit de l’estimation de Messora par message (catégorie tarifaire de Meta × grille tarifaire importée). Meta facture ces frais à votre propre compte WhatsApp Business, sur le moyen de paiement ajouté chez Meta, quelle que soit la façon dont le numéro est connecté ; Messora ne les facture pas.',
         unpriced: '1 envoi sans prix connu|{count} envois sans prix connu',
         loadError:
             'Les données n’ont pas pu être chargées. Réessayez dans un instant.',
