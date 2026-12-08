@@ -8,8 +8,8 @@ open-source integrations, application programme, badges, reviews).
 **Status.** Built: the registry format and its CI check, content packs
 (§12), the `messora-extensions` service and image (§3.1, §3.2), migration
 00098 (§8), the market API, the panel's Market (catalogue, detail, install,
-installed, uninstall), the admin panel's Extensions page and the app's
-Market screens. The first extension is a code-free content pack,
+installed, uninstall, opt-in previews of a pack's items), the admin
+panel's Extensions page and the app's Market screens. The first extension is a code-free content pack,
 [`ecommerce-starter`](../extensions/ecommerce-starter/). Integrations
 (Twenty CRM, then Google Sheets) come next and are still the design below:
 credentials, installation tokens, extension points, queues and health
@@ -243,6 +243,8 @@ health:
   probe: probe                 # runtime handler, every 5 minutes per installation
   global_status_url: https://status.twenty.com
 limits: { requests_per_minute: 100 }
+# Content packs only (content: content.yaml), opt-in, default none:
+# previews: [automations, templates, tags, segments]
 ```
 
 Rules checked by CI: every locale key exists in `en.json` and `tr.json`
@@ -439,6 +441,22 @@ a trigger's `keywords` can differ per language. Install creates everything
 in the **workspace language** (Settings → Workspace), English when the pack
 lacks it. Workspace quick replies do not exist yet, so packs have no
 `quick_replies` section; it comes when the feature does.
+
+**Previews.** A pack may let the Market show its items in full before
+installing with `previews` in `extension.yaml` (any of `automations`,
+`templates`, `tags`, `segments`; without the field, the default, the detail
+page lists names only). The registry refuses a previewed section the content
+has no items in, and `previews` without `content`. `GET /extensions/{key}`
+then adds `previews` with those sections only, built from the stored version
+in the requested language exactly as installing would create them:
+automations with their trigger and steps (`$tag:` references resolved),
+drawn by the panel and the app on the automation editor's canvas, read-only;
+template drafts as the template editor's components with Meta's examples,
+shown in the WhatsApp preview; tags with their colours; segments with their
+definitions (the panel spells out the rules, the app shows the
+description). A preview installs nothing, writes nothing and calls no one:
+no Meta request, no template submission. `ecommerce-starter` opts into all
+four (1.1.0).
 
 **Install** (`POST /extensions/{key}/installation`, permission
 `extensions.manage`, owner and admin): only a version that is live and

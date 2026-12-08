@@ -3,7 +3,7 @@
 # creates ready-made items in the workspace (content.yaml); templates are
 # drafts the business submits to Meta itself, automations start disabled.
 key: ecommerce-starter
-version: 1.0.0
+version: 1.1.0
 kind: content
 publisher: messora
 categories: [ecommerce, content]
@@ -27,3 +27,9 @@ pricing:
 permissions: []
 
 content: content.yaml
+
+# The Market may show these items in full before installing (opt-in, default
+# none): the automations as a read-only flow, the templates as a WhatsApp
+# preview, the tags with their colours and the segments with their rules.
+# A preview installs nothing and calls no one.
+previews: [automations, templates, tags, segments]

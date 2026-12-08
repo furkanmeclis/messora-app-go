@@ -533,7 +533,25 @@
       "type": "string",
       "pattern": "^[a-z0-9_-]+\\.yaml$",
       "description": "Content packs: the file listing the items the pack adds (schema/content.schema.json)."
+    },
+    "previews": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "automations",
+          "templates",
+          "tags",
+          "segments"
+        ]
+      },
+      "description": "Opt-in, default none: the content pack's items the Market may show in full before installing (automations as a read-only flow, templates as a WhatsApp preview, tags with their colours, segments with their rules). Each one needs items of that section in the content file."
     }
+  },
+  "dependentRequired": {
+    "previews": [
+      "content"
+    ]
   },
   "allOf": [
     {

@@ -46,6 +46,21 @@ const market = {
         privacy: 'Privacy declaration',
         privacyVersion: 'Declaration version {version}',
     },
+    preview: {
+        title: 'Preview',
+        hint: 'What installing creates, exactly as it will look. Looking installs nothing and sends nothing; templates are not submitted to Meta.',
+        tabs: {
+            automations: 'Automations',
+            templates: 'Templates',
+            tags: 'Tags',
+            segments: 'Segments',
+        },
+        disabled: 'Created disabled',
+        draft: 'Draft, not submitted',
+        segmentAll: 'Contacts matching all of these:',
+        segmentAny: 'Contacts matching any of these:',
+        segmentNone: 'Except contacts matching:',
+    },
     items: {
         tag: 'Tags',
         group: 'Contact groups',
