@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    choiceFor,
     initialChoice,
+    pickerChoice,
+    pickProblem,
+    uploadPercent,
     kindOfMime,
     matchesFilter,
     parseTags,
@@ -227,4 +231,99 @@ test('tags, filters and in-use details', () => {
         ]),
         [{ kind: 'campaign', id: 'c1', label: 'Winter' }],
     );
+});
+
+// The customer's file: picked in the template header, an image of 792 KB.
+const customer = { name: 'image (14).png', type: 'image/png', size: 792_000 };
+
+test('a picked file is checked before it uploads', () => {
+    assert.equal(pickProblem(customer, 'image', true), null);
+    assert.equal(pickProblem(customer, 'image', false), null);
+    // A 9 MB phone photo or a WebP goes: the server prepares it.
+    const photo = { name: 'p.jpg', type: 'image/jpeg', size: 9 * MB };
+    assert.equal(pickProblem(photo, 'image', false), null);
+    const webp = { name: 'w.webp', type: 'image/webp', size: MB };
+    assert.equal(pickProblem(webp, 'image', true), null);
+    assert.deepEqual(pickProblem(webp, 'image', false), {
+        code: 'type',
+        want: 'image',
+    });
+    // Beyond the upload limits.
+    assert.deepEqual(pickProblem({ ...photo, size: 60 * MB }, 'image', false), {
+        code: 'size',
+        want: 'image',
+        maxMb: 50,
+        sizeMb: 60,
+    });
+    assert.deepEqual(pickProblem({ ...photo, size: 120 * MB }, 'image', true), {
+        code: 'size',
+        want: 'image',
+        maxMb: 100,
+        sizeMb: 120,
+    });
+    // GIFs have their own message; a PDF is not a header image.
+    assert.deepEqual(
+        pickProblem(
+            { name: 'a.gif', type: 'image/gif', size: 10 },
+            'image',
+            true,
+        ),
+        { code: 'gif' },
+    );
+    assert.deepEqual(
+        pickProblem(
+            { name: 'a.pdf', type: 'application/pdf', size: 10 },
+            'image',
+            true,
+        ),
+        { code: 'kind', want: 'image', have: 'document' },
+    );
+    // Other kinds keep WhatsApp's limits.
+    assert.deepEqual(
+        pickProblem(
+            { name: 'v.mp4', type: 'video/mp4', size: 17 * MB },
+            'video',
+            false,
+        ),
+        { code: 'size', want: 'video', maxMb: 16, sizeMb: 17 },
+    );
+});
+
+test('the upload choice is made before the file is picked', () => {
+    // An image header: saved and shared by default, before any file.
+    assert.deepEqual(pickerChoice(['image'], true, true, false), {
+        save: true,
+        share: true,
+    });
+    assert.deepEqual(pickerChoice(['document'], true, true, false), {
+        save: false,
+        share: false,
+    });
+    // Without a caller upload a file can only go to the library.
+    assert.deepEqual(pickerChoice(['document'], false, true, true), {
+        save: true,
+        share: false,
+    });
+    assert.deepEqual(pickerChoice(['image'], true, false, false), {
+        save: false,
+        share: false,
+    });
+    // The user's own choice wins; untouched, the file's type decides.
+    const mine = { save: false, share: false };
+    assert.equal(choiceFor('image/png', mine, true, true, false), mine);
+    assert.deepEqual(choiceFor('application/pdf', null, true, true, false), {
+        save: false,
+        share: false,
+    });
+    assert.deepEqual(choiceFor('image/png', null, false, true, false), {
+        save: true,
+        share: false,
+    });
+});
+
+test('upload progress is a whole percent below 100 until done', () => {
+    assert.equal(uploadPercent(0), 0);
+    assert.equal(uploadPercent(Number.NaN), 0);
+    assert.equal(uploadPercent(0.456), 45);
+    assert.equal(uploadPercent(1), 99);
 });

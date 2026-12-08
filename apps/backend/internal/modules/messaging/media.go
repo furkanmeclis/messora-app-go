@@ -2,6 +2,7 @@ package messaging
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -20,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/imageprep"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -213,12 +215,18 @@ type UploadedMedia struct {
 
 // Upload sends a file to Meta through the given (or default) number and
 // returns its media ID. The type and size are checked against Meta's limits
-// before anything is sent.
+// before anything is sent. A JPEG or PNG photo WhatsApp would refuse as it
+// is (over 5 MB or 4096 px, CMYK, 16-bit, rotated by EXIF) is sent as the
+// copy imageprep prepares, as a library file would be; nothing is cropped.
 func (s *Service) Upload(ctx context.Context, phoneNumberID *uuid.UUID, filename, mimeType string, size int64, body io.Reader) (UploadedMedia, error) {
 	mimeType = strings.ToLower(strings.TrimSpace(strings.SplitN(mimeType, ";", 2)[0]))
 	limit, ok := uploadLimits[mimeType]
 	if !ok {
 		return UploadedMedia{}, apperr.Validation("content_type", "WhatsApp does not accept this file type.")
+	}
+	photo := mimeType == "image/jpeg" || mimeType == "image/png"
+	if photo {
+		limit = imageprep.MaxDirectInput
 	}
 	if size > limit {
 		return UploadedMedia{}, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", limit>>20))
@@ -234,6 +242,32 @@ func (s *Service) Upload(ctx context.Context, phoneNumberID *uuid.UUID, filename
 	sender, err := s.ch.SenderFor(ctx, pn.ID)
 	if err != nil {
 		return UploadedMedia{}, err
+	}
+	if photo {
+		data, err := io.ReadAll(io.LimitReader(body, limit+1))
+		if err != nil {
+			return UploadedMedia{}, err
+		}
+		if int64(len(data)) > limit {
+			return UploadedMedia{}, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", limit>>20))
+		}
+		img, prepared, err := imageprep.ForWhatsApp(ctx, data)
+		if e := imageprep.Refusal(err); e != nil {
+			return UploadedMedia{}, apperr.Validation("file", e.Msg)
+		}
+		if err != nil {
+			return UploadedMedia{}, err
+		}
+		if img.MIME == "" { // unreadable: as it is, within WhatsApp's 5 MB
+			if len(data) > imageprep.MaxBytes {
+				return UploadedMedia{}, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", imageprep.MaxBytes>>20))
+			}
+			img.MIME = mimeType
+		}
+		body, mimeType, limit = bytes.NewReader(img.Data), img.MIME, imageprep.MaxBytes
+		if prepared {
+			filename = strings.TrimSuffix(filename, filepath.Ext(filename)) + "." + img.Ext
+		}
 	}
 	counted := &countingReader{r: io.LimitReader(body, limit+1)}
 	id, err := s.ch.Client().UploadMedia(ctx, sender.PhoneNumber.PhoneNumberID, sender.Token, filename, mimeType, counted)

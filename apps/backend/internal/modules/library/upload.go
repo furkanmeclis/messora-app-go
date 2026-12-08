@@ -29,6 +29,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/imageprep"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -40,7 +41,7 @@ const MaxUpload = 100 << 20
 const thumbEdge = 480
 
 // maxThumbPixels bounds the images a preview is decoded from.
-const maxThumbPixels = 40_000_000
+const maxThumbPixels = imageprep.MaxPixels
 
 // kinds maps every accepted content type to its kind. Markup (HTML, SVG)
 // is never accepted: library files are served to browsers.
@@ -347,12 +348,18 @@ func (s *Service) measure(ctx context.Context, f *os.File) (w, h *int32, thumb [
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
 		return w, h, nil
 	}
+	head := make([]byte, 64<<10)
+	n, _ := io.ReadFull(f, head)
+	orientation := imageprep.Inspect(head[:n]).Orientation
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return w, h, nil
+	}
 	img, _, err := image.Decode(bufio.NewReader(f))
 	if err != nil {
 		s.log.DebugContext(ctx, "library preview", "err", err)
 		return w, h, nil
 	}
-	thumb, err = Thumbnail(img, thumbEdge)
+	thumb, err = thumbnail(img, thumbEdge, orientation)
 	if err != nil {
 		return w, h, nil
 	}
@@ -361,11 +368,15 @@ func (s *Service) measure(ctx context.Context, f *os.File) (w, h *int32, thumb [
 
 // Thumbnail scales img to fit edge×edge (never up) as a JPEG on white
 // (transparent PNGs keep a light background).
-func Thumbnail(img image.Image, edge int) ([]byte, error) {
+func Thumbnail(img image.Image, edge int) ([]byte, error) { return thumbnail(img, edge, 1) }
+
+// thumbnail is Thumbnail turned upright for an EXIF orientation.
+func thumbnail(img image.Image, edge, orientation int) ([]byte, error) {
 	dst, err := onWhite(img, edge)
 	if err != nil {
 		return nil, err
 	}
+	dst = imageprep.Upright(dst, orientation)
 	var buf bytes.Buffer
 	if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: 80}); err != nil {
 		return nil, err
@@ -415,19 +426,32 @@ var waLimits = map[string]waLimit{
 }
 
 // maxImageEdge is Meta's longest image edge.
-const maxImageEdge = 4096
+const maxImageEdge = imageprep.MaxEdge
+
+// gifRefusal is why a GIF is never sent as a WhatsApp image.
+const gifRefusal = "%q is a GIF: WhatsApp does not take GIF images (an animated one would show a single still frame). Send it as an MP4 video, or save it as a JPEG or PNG."
 
 // CheckWhatsApp reports whether a can be sent as use (image, video, audio,
 // document) on WhatsApp, with a message naming the limit. An image beyond
 // WhatsApp's image limits that PrepareImage can convert is accepted: it
-// is sent as a prepared JPEG copy.
+// is sent as a prepared copy.
 func CheckWhatsApp(a db.MediaAsset, use string) error {
 	l, ok := waLimits[use]
 	if !ok {
 		return apperr.Validation("asset_id", "This kind of media cannot come from the library.")
 	}
+	if use == "image" && a.MimeType == "image/gif" {
+		return apperr.Validation("asset_id", fmt.Sprintf(gifRefusal, a.Name))
+	}
 	if use == "image" && needsPreparing(a) && convertible(a) {
 		return nil
+	}
+	if use == "image" && needsPreparing(a) && preparable[a.MimeType] && (a.Width == nil || a.Height == nil || *a.Width <= 0 || *a.Height <= 0) {
+		return apperr.Validation("asset_id", fmt.Sprintf("%q could not be read as an image when it was uploaded, so it cannot be prepared for WhatsApp.", a.Name))
+	}
+	if use == "image" && needsPreparing(a) && preparable[a.MimeType] && !convertible(a) {
+		return apperr.Validation("asset_id", fmt.Sprintf("%q is %d×%d pixels; images of up to %d megapixels are prepared for WhatsApp.",
+			a.Name, *a.Width, *a.Height, imageprep.MaxPixels/1_000_000))
 	}
 	if !l.mimes[a.MimeType] {
 		return apperr.Validation("asset_id", fmt.Sprintf("%q cannot be sent as WhatsApp %s: WhatsApp accepts %s.", a.Name, use, l.label))
@@ -446,7 +470,9 @@ func CheckWhatsApp(a db.MediaAsset, use string) error {
 var preparable = map[string]bool{"image/jpeg": true, "image/png": true, "image/webp": true}
 
 // needsPreparing reports whether image a breaks WhatsApp's image limits
-// (type, size or edge) as it is stored.
+// (type, size or edge) as it is stored. Rules the stored fields do not
+// tell (8-bit RGB, EXIF orientation) are checked on the file when it is
+// sent (whatsAppFile).
 func needsPreparing(a db.MediaAsset) bool {
 	l := waLimits["image"]
 	return !l.mimes[a.MimeType] || a.SizeBytes > l.max ||
@@ -457,60 +483,27 @@ func needsPreparing(a db.MediaAsset) bool {
 // a JPEG, PNG or WebP image measured at upload and small enough to decode.
 func convertible(a db.MediaAsset) bool {
 	return preparable[a.MimeType] && a.Width != nil && a.Height != nil && *a.Width > 0 && *a.Height > 0 &&
-		int64(*a.Width)*int64(*a.Height) <= maxThumbPixels
+		int64(*a.Width)*int64(*a.Height) <= imageprep.MaxPixels
 }
 
 // PrepareImage makes the copy of a JPEG, PNG or WebP image that WhatsApp
-// accepts: scaled to fit 4096×4096 on white, a JPEG of at most 5 MB.
-func PrepareImage(r io.Reader) ([]byte, error) {
-	return prepareImage(r, maxImageEdge, waLimits["image"].max)
+// accepts (imageprep.Prepare): upright, on white, scaled to fit
+// 4096×4096 without cropping, a JPEG or PNG of at most 5 MB. The original
+// is not changed.
+func PrepareImage(ctx context.Context, r io.Reader) (imageprep.Result, error) {
+	data, err := io.ReadAll(io.LimitReader(r, imageprep.MaxInput+1))
+	if err != nil {
+		return imageprep.Result{}, err
+	}
+	return imageprep.Prepare(ctx, data)
 }
 
-// prepareImage scales the image to fit edge×edge and encodes it as a JPEG
-// of at most limit bytes: lower quality first, then smaller.
-func prepareImage(r io.Reader, edge int, limit int64) ([]byte, error) {
-	data, err := io.ReadAll(io.LimitReader(r, MaxUpload+1))
-	if err != nil {
-		return nil, err
-	}
-	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
-	if err != nil {
-		return nil, errors.New("the image does not decode")
-	}
-	if format != "jpeg" && format != "png" && format != "webp" {
-		return nil, fmt.Errorf("%s images are not converted", format)
-	}
-	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > maxThumbPixels {
-		return nil, errors.New("the image is too large to convert")
-	}
-	img, _, err := image.Decode(bytes.NewReader(data))
-	if err != nil {
-		return nil, err
-	}
-	for e := edge; e >= 64; e = e * 3 / 4 {
-		dst, err := onWhite(img, e)
-		if err != nil {
-			return nil, err
-		}
-		var buf bytes.Buffer
-		for q := 85; q >= 55; q -= 10 {
-			buf.Reset()
-			if err := jpeg.Encode(&buf, dst, &jpeg.Options{Quality: q}); err != nil {
-				return nil, err
-			}
-			if int64(buf.Len()) <= limit {
-				return buf.Bytes(), nil
-			}
-		}
-	}
-	return nil, errors.New("the image does not fit WhatsApp's size limit")
-}
-
-// jpegName names the prepared copy of a file: its name with .jpg.
-func jpegName(name string) string {
+// preparedName names the prepared copy of a file: its name with the
+// copy's extension.
+func preparedName(name, ext string) string {
 	base := strings.TrimSuffix(name, filepath.Ext(name))
 	if strings.TrimSpace(base) == "" {
 		base = "image"
 	}
-	return base + ".jpg"
+	return base + "." + ext
 }

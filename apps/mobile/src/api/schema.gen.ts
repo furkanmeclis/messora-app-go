@@ -3999,7 +3999,7 @@ export interface paths {
         put?: never;
         /**
          * Upload the example file of a media-header template
-         * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG) up to 5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB. Meta accepts only such an uploaded handle as a header example, not a link. API keys need the `templates.manage` scope.
+         * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG, WebP) up to 50 MB: one WhatsApp would refuse as it is (over 5 MB or 4096 px, WebP, CMYK, 16-bit, rotated by EXIF) is sent as a prepared copy (upright, on white, scaled to fit, never cropped). Video (MP4) up to 16 MB, documents (PDF) up to 100 MB. Meta accepts only such an uploaded handle as a header example, not a link. API keys need the `templates.manage` scope.
          */
         post: operations["uploadTemplateSample"];
         delete?: never;

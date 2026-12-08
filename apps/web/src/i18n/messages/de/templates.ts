@@ -326,6 +326,7 @@ const templates: Messages['templates'] = {
     validation: {
         headerText: 'Geben Sie den Kopfzeilentext ein.',
         headerSample: 'Laden Sie eine Beispieldatei für die Kopfzeile hoch.',
+        sampleUploading: 'Warten Sie, bis die Beispieldatei hochgeladen ist.',
         chooseAccount: 'Wählen Sie ein Konto.',
         name: 'Verwenden Sie Kleinbuchstaben (a–z), Ziffern und Unterstriche.',
         language: 'Sprachcode, z. B. en_US.',
