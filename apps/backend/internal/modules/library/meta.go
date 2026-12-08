@@ -193,3 +193,36 @@ func (x sending) ForgetMetaMedia(ctx context.Context, id, pn uuid.UUID) {
 }
 
 func (x sending) MarkUsed(ctx context.Context, id uuid.UUID) { x.s.MarkUsed(ctx, id, "", nil, "") }
+
+// SampleUploader uploads a template example to Meta (channels.Service).
+type SampleUploader interface {
+	UploadTemplateSample(ctx context.Context, accountID uuid.UUID, filename, mimeType string, body io.Reader) (string, string, int64, error)
+}
+
+// TemplateSample uploads library file assetID as a template example of
+// account accountID (Meta's header_handle) and returns the handle with the
+// type and size Meta got: the template builder's "from the library" and the
+// offer screen's image header.
+func (s *Service) TemplateSample(ctx context.Context, up SampleUploader, accountID, assetID uuid.UUID) (handle, mime string, size int64, err error) {
+	a, err := s.Get(ctx, assetID)
+	if err != nil {
+		return "", "", 0, err
+	}
+	if a.Kind == "audio" {
+		return "", "", 0, apperr.Validation("asset_id", "Template examples are images, videos or documents.")
+	}
+	if err := CheckWhatsApp(a, a.Kind); err != nil {
+		return "", "", 0, err
+	}
+	name, mime, _, rc, err := s.whatsAppFile(ctx, a)
+	if err != nil {
+		return "", "", 0, err
+	}
+	defer func() { _ = rc.Close() }()
+	handle, mime, size, err = up.UploadTemplateSample(ctx, accountID, name, mime, rc)
+	if err != nil {
+		return "", "", 0, err
+	}
+	s.MarkUsed(ctx, a.ID, "", nil, "")
+	return handle, mime, size, nil
+}

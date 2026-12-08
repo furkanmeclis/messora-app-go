@@ -418,6 +418,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return inbox.TemplateAsset(ctx, principal.From(ctx), conversationID, assetID)
 	})
 	wireLibrary(lib, camp, auto, offs)
+	offs.SetTemplates(offerTemplates{ch: ch, lib: lib})
 	// Notifications: in-app, web push (platform VAPID key) and e-mail as
 	// the workspace (identity's branding and sender).
 	notes := notify.New(pool, notify.Options{Mail: idsvc, Sealer: sealer, PlatformTx: idsvc.PlatformTx,
@@ -845,6 +846,27 @@ func wireLibrary(lib *library.Service, camp *campaigns.Service, auto *automation
 	camp.SetLibrary(lib)
 	auto.SetLibrary(lib)
 	offs.SetLibrary(lib)
+}
+
+// offerTemplates creates the limited-time offer template of an offer made
+// on the offer screen: channels submits it, the library uploads the
+// offer's image as its header example.
+type offerTemplates struct {
+	ch  *channels.Service
+	lib *library.Service
+}
+
+func (o offerTemplates) TemplateAccount(ctx context.Context, id *uuid.UUID) (uuid.UUID, error) {
+	return o.ch.TemplateAccount(ctx, id)
+}
+
+func (o offerTemplates) CreateTemplate(ctx context.Context, in channels.TemplateInput) (db.MessageTemplate, error) {
+	return o.ch.CreateTemplate(ctx, in)
+}
+
+func (o offerTemplates) Sample(ctx context.Context, accountID, assetID uuid.UUID) (string, error) {
+	handle, _, _, err := o.lib.TemplateSample(ctx, o.ch, accountID, assetID)
+	return handle, err
 }
 
 // wireBilling connects billing to the engines that send: every queued

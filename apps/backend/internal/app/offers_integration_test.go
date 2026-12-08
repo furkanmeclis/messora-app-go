@@ -319,3 +319,57 @@ func TestOfferSchedulerActivatesAndExpires(t *testing.T) {
 	h.expect(h.do(call{method: "DELETE", path: "/api/v1/offers/" + draft["id"].(string), token: token}), 204, "")
 	h.expect(h.do(call{method: "GET", path: "/api/v1/offers/" + draft["id"].(string), token: token}), 404, "NOT_FOUND")
 }
+
+// The offer screen: one request makes the offer and its limited-time
+// offer template, built from the offer's own fields.
+func TestOfferWithItsTemplate(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	ends := time.Now().Add(48 * time.Hour).UTC().Truncate(time.Second)
+	body := func(title string) map[string]any {
+		return map[string]any{"title": title, "coupon_code": "WINTER25", "cta_url": "https://shop.test/winter",
+			"starts_at": time.Now().Add(-time.Minute), "ends_at": ends, "status": "scheduled",
+			"template": map[string]any{"language": "en", "body": "Hi {{1}}, 25% off all coats.", "body_examples": []string{"Ece"},
+				"button_text": "Visit website"}}
+	}
+
+	// Invalid for a limited-time offer (title over 16): nothing reaches Meta.
+	before := len(h.meta.CreatedTemplates())
+	r := h.do(call{method: "POST", path: "/api/v1/offers", token: token, body: body("Our big winter sale")})
+	h.expect(r, 422, "VALIDATION_ERROR")
+	if !strings.Contains(string(r.raw), `"title"`) || len(h.meta.CreatedTemplates()) != before {
+		t.Fatalf("refused offer: %s", r.raw)
+	}
+
+	offer := h.createOffer(token, body("Winter sale"))
+	if offer["status"] != "active" || offer["template_id"] == nil {
+		t.Fatalf("offer %v", offer)
+	}
+	got := h.meta.CreatedTemplates()
+	var sent struct {
+		Name, Category string
+		Components     json.RawMessage `json:"components"`
+	}
+	if err := json.Unmarshal(got[len(got)-1], &sent); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.HasPrefix(sent.Name, "offer_winter_sale_") || sent.Category != "MARKETING" {
+		t.Fatalf("Meta got %s", got[len(got)-1])
+	}
+	want := `[{"type":"LIMITED_TIME_OFFER","limited_time_offer":{"text":"Winter sale","has_expiration":true}},
+	  {"type":"BODY","text":"Hi {{1}}, 25% off all coats.","example":{"body_text":[["Ece"]]}},
+	  {"type":"BUTTONS","buttons":[{"type":"COPY_CODE","example":"WINTER25"},{"type":"URL","text":"Visit website","url":"https://shop.test/winter"}]}]`
+	if !jsonEqual(t, sent.Components, []byte(want)) {
+		t.Fatalf("components:\n%s", sent.Components)
+	}
+	// The linked template waits for Meta's review.
+	r = h.do(call{method: "GET", path: "/api/v1/templates/" + offer["template_id"].(string), token: token})
+	h.expect(r, 200, "")
+	if r.data()["status"] != "PENDING" || r.data()["name"] != sent.Name {
+		t.Fatalf("template %s", r.raw)
+	}
+	// template and template_id together are refused.
+	b := body("Winter sale")
+	b["template_id"] = offer["template_id"]
+	h.expect(h.do(call{method: "POST", path: "/api/v1/offers", token: token, body: b}), 422, "VALIDATION_ERROR")
+}
