@@ -333,6 +333,13 @@ const errors: Messages['errors'] = {
         'La declaración de privacidad ha cambiado; vuelve a leerla antes de instalar.',
     ALREADY_INSTALLING:
         'La extensión se está instalando; inténtalo de nuevo en un momento.',
+    NOT_INSTALLED: 'Instala primero la extensión.',
+    CONNECTIONS_UNAVAILABLE:
+        'Las conexiones no están disponibles en esta instalación.',
+    CONNECTION_EXISTS: 'Esta dirección ya está conectada.',
+    SINGLE_CONNECTION:
+        'Esta extensión conecta una sola cuenta; elimina primero la conexión actual.',
+    CONNECTION_PENDING: 'La conexión espera la aprobación en el otro servicio.',
     TOO_MANY_DRAFTS:
         'Elimine primero algunos borradores de plantilla (200 como máximo).',
     UNEXPECTED_RESPONSE:

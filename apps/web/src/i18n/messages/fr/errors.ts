@@ -332,6 +332,14 @@ const errors: Messages['errors'] = {
         'La déclaration de confidentialité a changé ; relisez-la avant d’installer.',
     ALREADY_INSTALLING:
         'L’extension est en cours d’installation ; réessayez dans un instant.',
+    NOT_INSTALLED: "Installez d'abord l'extension.",
+    CONNECTIONS_UNAVAILABLE:
+        'Les connexions ne sont pas disponibles sur cette installation.',
+    CONNECTION_EXISTS: 'Cette adresse est déjà connectée.',
+    SINGLE_CONNECTION:
+        "Cette extension connecte un seul compte ; supprimez d'abord la connexion actuelle.",
+    CONNECTION_PENDING:
+        "La connexion attend l'approbation sur l'autre service.",
     TOO_MANY_DRAFTS:
         'Supprimez d’abord quelques brouillons de modèles (200 au maximum).',
     UNEXPECTED_RESPONSE:

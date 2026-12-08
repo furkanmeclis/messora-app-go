@@ -89,10 +89,12 @@ import {
     validateGraph,
 } from './graph';
 import { useHistory } from './history';
-import { FieldMessage } from './inputs';
+import { EventVariablesContext, FieldMessage } from './inputs';
 import {
+    availableStepTypes,
     cloneStep,
     describeTrigger,
+    findPoint,
     isAIStep,
     MAX_STEPS,
     mapErrors,
@@ -103,7 +105,6 @@ import {
     type StepError,
     stepLabel,
     stepProblems,
-    STEP_TYPES,
     type StepType,
     type TriggerForm,
     triggerFromApi,
@@ -263,7 +264,13 @@ function Editor({
 
     // ── Problems (client checks plus the last save's API errors) ───────────
     const problems = useMemo(() => {
-        const p = validateGraph(nodes, edges, t, openFields);
+        const p = validateGraph(
+            nodes,
+            edges,
+            t,
+            openFields,
+            options.extensions,
+        );
         for (const [id, e] of Object.entries(server.steps)) {
             if (nodes.some((n) => n.id === id)) {
                 const list = (p.nodes[id] ??= []);
@@ -271,7 +278,7 @@ function Editor({
             }
         }
         return p;
-    }, [nodes, edges, t, server.steps, openFields]);
+    }, [nodes, edges, t, server.steps, openFields, options.extensions]);
 
     // ── Editing ────────────────────────────────────────────────────────────
     const { set, checkpoint, undo, redo } = history;
@@ -602,9 +609,20 @@ function Editor({
     };
 
     const save = () => {
-        const local = validateGraph(nodes, edges, t, openFields);
+        const local = validateGraph(
+            nodes,
+            edges,
+            t,
+            openFields,
+            options.extensions,
+        );
         const firstBad = Object.keys(local.nodes)[0];
-        const badTrigger = triggerProblems(triggerType, trigger, t)[0];
+        const badTrigger = triggerProblems(
+            triggerType,
+            trigger,
+            t,
+            options.extensions,
+        )[0];
         if (badTrigger) {
             toast.error(badTrigger.message);
             select(TRIGGER_ID);
@@ -721,12 +739,14 @@ function Editor({
                 campaigns: new Map(
                     options.campaigns.map((c) => [c.id, c.label]),
                 ),
+                extensions: options.extensions,
             }),
             lookup: {
                 groups: new Map(options.groups.map((g) => [g.id, g.label])),
                 users: new Map(
                     (options.users ?? [options.me]).map((u) => [u.id, u.label]),
                 ),
+                extensions: options.extensions,
             },
             readOnly,
             onDeleteEdge: (id) => remove([], [id]),
@@ -749,6 +769,19 @@ function Editor({
 
     const selectedNodes = nodes.filter((n) => n.selected);
     const selected = selectedNodes.length === 1 ? selectedNodes[0] : undefined;
+    // Values of the extension event, offered in texts and conditions.
+    const eventVariables = useMemo(
+        () =>
+            triggerType === 'extension_event'
+                ? (findPoint(
+                      options.extensions,
+                      'triggers',
+                      trigger.extension,
+                      trigger.event,
+                  )?.point.variables ?? [])
+                : [],
+        [triggerType, trigger.extension, trigger.event, options.extensions],
+    );
     const triggerErrors = Object.keys(server.other).some(
         (k) => k === 'trigger_type' || k.startsWith('trigger'),
     );
@@ -879,15 +912,17 @@ function Editor({
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="start">
-                                    {STEP_TYPES.map(({ type }) => (
-                                        <DropdownMenuItem
-                                            key={type}
-                                            onSelect={() => addStep(type)}
-                                        >
-                                            <StepIcon type={type} />
-                                            {stepLabel(type, t)}
-                                        </DropdownMenuItem>
-                                    ))}
+                                    {availableStepTypes(options.extensions).map(
+                                        ({ type }) => (
+                                            <DropdownMenuItem
+                                                key={type}
+                                                onSelect={() => addStep(type)}
+                                            >
+                                                <StepIcon type={type} />
+                                                {stepLabel(type, t)}
+                                            </DropdownMenuItem>
+                                        ),
+                                    )}
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </>
@@ -952,7 +987,10 @@ function Editor({
                 <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                     {!readOnly && (
                         <aside className="hidden w-52 shrink-0 border-r bg-background/40 md:block">
-                            <Palette onAdd={(type) => addStep(type)} />
+                            <Palette
+                                onAdd={(type) => addStep(type)}
+                                extensions={options.extensions}
+                            />
                         </aside>
                     )}
                     <div
@@ -1030,7 +1068,10 @@ function Editor({
                                     type={triggerType}
                                     trigger={trigger}
                                     onType={(v) =>
-                                        set((d) => ({ ...d, triggerType: v }))
+                                        set((d) => ({
+                                            ...d,
+                                            triggerType: v,
+                                        }))
                                     }
                                     onChange={(patch, group) =>
                                         set(
@@ -1106,6 +1147,7 @@ function Editor({
                                     problems={problems.nodes[selected.id] ?? []}
                                     open={openFields.get(selected.id)}
                                     setupItems={setupMap.get(selected.id)}
+                                    eventVariables={eventVariables}
                                     options={options}
                                     readOnly={readOnly}
                                     t={t}
@@ -1376,6 +1418,7 @@ function StepInspector({
     problems,
     open,
     setupItems,
+    eventVariables,
     options,
     readOnly,
     t,
@@ -1386,6 +1429,7 @@ function StepInspector({
     problems: string[];
     open?: ReadonlySet<string>;
     setupItems?: { field: string; label: string }[];
+    eventVariables: readonly { key: string; label: string }[];
     options: EditorOptions;
     readOnly: boolean;
     t: Translate;
@@ -1393,7 +1437,7 @@ function StepInspector({
     const step = node.data.step;
     const fieldErrors: StepError[] = [
         ...(serverError ? [serverError] : []),
-        ...stepProblems(step, t, open),
+        ...stepProblems(step, t, open, options.extensions),
     ];
     // Problems no field shows (not connected, nesting, no branch …).
     const shownByFields = new Set(fieldErrors.map((e) => e.message));
@@ -1439,13 +1483,15 @@ function StepInspector({
                     </AlertDescription>
                 </Alert>
             )}
-            <StepFields
-                step={step}
-                edit={edit}
-                errors={fieldErrors}
-                options={options}
-                readOnly={readOnly}
-            />
+            <EventVariablesContext value={eventVariables}>
+                <StepFields
+                    step={step}
+                    edit={edit}
+                    errors={fieldErrors}
+                    options={options}
+                    readOnly={readOnly}
+                />
+            </EventVariablesContext>
         </div>
     );
 }
