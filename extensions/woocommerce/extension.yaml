@@ -56,6 +56,11 @@ connection:
   test: probe
 
 # What the extension may do in Messora. Nothing else is possible.
+# Ready-made items installing adds (content.yaml): order message template
+# drafts (never sent to Meta) and disabled automations on the store's events.
+content: content.yaml
+previews: [automations, templates]
+
 permissions:
   - contacts.write             # the order's customer becomes (or is matched to) a contact
   - automations.extend         # order and customer events start automations; order steps

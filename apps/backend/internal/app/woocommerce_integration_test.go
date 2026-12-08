@@ -74,6 +74,22 @@ func TestWooCommerce(t *testing.T) {
 	h.expect(h.do(call{method: "POST", path: "/api/v1/extensions/woocommerce/installation", token: tok,
 		body: map[string]any{"accept_privacy": true, "privacy_version": pv}}), 201, "")
 
+	// The pack: order message drafts (never sent to Meta) and disabled
+	// automations on the store's events; switching one on passes the
+	// editor's check of extension triggers and actions.
+	if n := h.count(`SELECT count(*) FROM template_drafts WHERE name LIKE 'woo\_%'`); n != 4 {
+		t.Fatalf("%d template drafts", n)
+	}
+	if n := h.count(`SELECT count(*) FROM automations WHERE trigger_type = 'extension_event' AND NOT active`); n != 4 {
+		t.Fatalf("%d disabled automations", n)
+	}
+	var packAutomation string
+	if err := h.pool.QueryRow(h.ctx(), `SELECT id::text FROM automations WHERE trigger->>'event' = 'order_created'`).Scan(&packAutomation); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/automations/" + packAutomation, token: tok,
+		body: map[string]any{"active": true}}), 200, "")
+
 	// wc-auth: the member is sent to the store's approval page.
 	r := h.do(call{method: "POST", path: "/api/v1/extensions/woocommerce/connections", token: tok,
 		body: map[string]any{"name": "Main shop", "method": "oauth2", "fields": map[string]string{"store_url": "https://Shop.Example.com/"}}})

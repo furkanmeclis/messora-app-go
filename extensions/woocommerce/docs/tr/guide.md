@@ -45,6 +45,23 @@ Siparişin bilgilerini mesajlarda ve şablon değişkenlerinde kullanın: `{{eve
 
 Adımın sonucu Messora'da kaydedilir; çalışma sonucu beklemez.
 
+## Hazır mesajlar
+
+Kurulum, dört WhatsApp şablonu **taslağı** ve bunları kullanan dört otomasyon ekler. Otomasyonlar **kapalı** olarak gelir:
+
+| Otomasyon | Ne zaman başlar | Ne gönderir |
+|---|---|---|
+| Sipariş onayı | yeni bir sipariş | `woo_siparis_onayi`, ardından siparişe not ekler |
+| Kargoya verildi | "Kargoya verildi" durumu | takip numarasıyla `woo_kargoya_verildi` |
+| Teslim edildi | "Teslim edildi" durumu | `woo_teslim_edildi` |
+| Ödeme hatırlatması | bir saat sonra hâlâ ödenmemiş sipariş | ödeme bağlantısıyla `woo_odeme_hatirlatma` |
+
+Kurulumda Messora Meta'ya hiçbir şey göndermez. Her taslağı **Şablonlar** sayfasında inceleyin, isterseniz değiştirin ve onaya gönderin; gönderilebilmesi için Meta'nın onaylaması gerekir. Şablon onaylanınca otomasyonunu açın ve etkinleştirin.
+
+"Kargoya verildi" ve "Teslim edildi" WooCommerce'in kendi durumları değildir. Bunları bir kargo ya da sipariş durumu eklentisi ekler. Mağazanız başka durumlar kullanıyorsa otomasyonun tetikleyicisinde onları seçin. Kargo mesajı takip numarasını Shipment Tracking eklentisinden alır; eklenti yoksa numaranın kısa süre içinde paylaşılacağını yazar.
+
+Her otomasyon bağlı tüm mağazalar için çalışır. Yalnızca bir mağaza için kullanmak isterseniz tetikleyicide o mağazayı seçin. Eklentiyi kaldırmak, değiştirmediğiniz taslakları ve hiç değiştirmediğiniz, açmadığınız ya da çalışmamış otomasyonları siler; diğerleri kalır.
+
 ## Sağlık ve sorunlar
 
 Messora her mağazayı beş dakikada bir kontrol eder. Anahtarlar çalışmazsa (iptal edildiyse ya da kullanıcı yetkisini kaybettiyse), mağazaya ulaşılamazsa ya da mağaza hata döndürürse bağlantı nedeniyle birlikte **Sorun var** gösterir. **Kontrol et** hemen yeniden dener ve eksik webhook'ları yeniden oluşturur. WooCommerce çok sayıda başarısız teslimden sonra webhook'u kapatır; kontrol onu yeniden oluşturur.

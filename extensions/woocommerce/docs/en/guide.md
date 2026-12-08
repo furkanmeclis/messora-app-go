@@ -45,6 +45,23 @@ Use the order's details in messages and template variables: `{{event:order_numbe
 
 The step's result is logged by Messora; the run does not wait for it.
 
+## Ready-made messages
+
+Installing adds four WhatsApp template **drafts** and four automations that use them. The automations start **disabled**:
+
+| Automation | Starts on | Sends |
+|---|---|---|
+| Order confirmation | a new order | `woo_order_confirmation`, then adds a note to the order |
+| Order shipped | status "Shipped" | `woo_order_shipped` with the tracking number |
+| Order delivered | status "Delivered" | `woo_order_delivered` |
+| Payment reminder | an order still unpaid an hour later | `woo_payment_reminder` with the payment link |
+
+Messora sends nothing to Meta when you install. Review each draft in **Templates**, change it if you like and submit it; Meta approves it before it can be sent. Once a template is approved, open its automation and switch it on.
+
+"Shipped" and "Delivered" are not WooCommerce's own statuses. A shipping or order status plugin adds them. If your store uses other statuses, choose them in the automation's trigger. The shipped message fills the tracking number from the Shipment Tracking plugin; without one it says the number follows shortly.
+
+Each automation runs for every connected store. To use one for a single store, choose the store in its trigger. Removing the extension deletes the drafts you have not changed and the automations you have not changed, switched on or run; the others stay.
+
 ## Health and problems
 
 Messora checks every store every five minutes. The connection shows **Problem** with the reason when the keys stop working (revoked or the user lost rights), the store cannot be reached, or the store answers with errors. **Check** retries at once and recreates missing webhooks. WooCommerce disables a webhook after many failed deliveries; a check recreates it.

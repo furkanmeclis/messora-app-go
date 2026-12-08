@@ -10,11 +10,13 @@ open-source integrations, application programme, badges, reviews).
 00098 (§8), the market API, the panel's Market (catalogue, detail, install,
 installed, uninstall, opt-in previews of a pack's items), the admin
 panel's Extensions page and the app's Market screens. The first extension is a code-free content pack,
-[`ecommerce-starter`](../extensions/ecommerce-starter/). Integrations
-(Twenty CRM, then Google Sheets) come next and are still the design below:
-credentials, installation tokens, extension points, queues and health
-(§3.3–§3.5, §6, §7) are not built. The connection model they will use is in
-§13.
+[`ecommerce-starter`](../extensions/ecommerce-starter/). Connections are
+built too (§13): the generic connect flow (`api_key`, `oauth2`), encrypted
+credentials, webhooks, the `extensions` queue, health checks and the
+`extension_event` / `extension_action` automation nodes. The first
+integration on them is WooCommerce (§14). Installation tokens and the other
+extension points of §3.3–§3.5 and §6 are still the design below; Twenty CRM
+and Google Sheets come next.
 
 Decisions in one paragraph: every extension is a folder in the repository's
 `extensions/` **registry** (manifest, privacy declaration, guides, locale
@@ -645,3 +647,33 @@ Functions `extension_connection_tenant(uuid)`,
 `extension_connect_state_tenant(bytea)` (only a pending, unexpired
 authorization) and `extension_connection_tenants()` (the minute tick) are
 SECURITY DEFINER and return tenant ids only.
+
+## 14. WooCommerce
+
+The first integration with a runtime
+([`extensions/woocommerce`](../extensions/woocommerce/), runtime
+`internal/extensions/woocommerce`). It uses everything in §13 and also
+carries its own content (§12).
+
+| | |
+|---|---|
+| Connect | `oauth2` through WooCommerce's own approval (`{store_url}/wc-auth/v1/authorize`, scope `read_write`; the store posts the keys to `/oauth/callback`), or `api_key` with a consumer key and secret entered by hand. Several stores per workspace; the address is the connection's identity. |
+| API | REST v3 under `/wp-json/wc/v3` with HTTP Basic over https. Hosts that strip the Authorization header get the key in the query, once. 429 waits for Retry-After and 5xx is retried; 401, 403 and an answer that is not the REST API (plain permalinks, a firewall page) are permanent and fail the connection. |
+| Webhooks | `order.created`, `order.updated`, `customer.created`, registered on connect at `/hooks/<connection>/events` with a secret of their own. A check recreates disabled or missing ones. Signature `X-WC-Webhook-Signature` (base64 HMAC-SHA256 of the body). The creation ping is ignored. Dedup key: topic, id, status, `date_modified_gmt`. |
+| Events | `order_created`; `order_status_changed` (only for an order seen before whose status differs; `previous_status` included; `status` param); `payment_pending` (a pending or on-hold order still unpaid an hour later, once); `customer_created`. An order without a valid phone starts nothing. |
+| Actions | `add_order_note` (`note`, `customer_note`) and `update_order_status` (`status`), on the order of the event that started the run. At least once: a retried note can appear twice. |
+| Records | `extension_records` kind `order`: last status per order (status changes, payment check). |
+| Content | four UTILITY template drafts `woo_*` (order confirmation, shipped, delivered, payment reminder) and four disabled automations on the events above; `previews: [automations, templates]`. Template values come from `{{event:<key>}}` with per-language fallbacks. |
+| Removal | Webhooks deleted; credentials, deliveries and records removed with the connection. WooCommerce has no API for an app to revoke its own key: the guide tells the owner where to delete it. |
+
+Tests: unit tests against a fake store (`woocommerce/wctest`: orders, notes,
+webhooks, signed deliveries, failure and header-stripping switches) and
+`TestWooCommerce` in `internal/app` (install with its content, wc-auth
+connect, two stores, a replayed callback refused, webhooks, an automation
+that writes a note, deduplication, a forged signature refused, uninstall
+leaving no webhooks or credentials).
+
+Known limits: orders placed before connecting start status automations only
+from their next change; "shipped" and "delivered" need a plugin status; the
+payment check waits a fixed hour; an action's result is logged and the run
+does not wait for it.
