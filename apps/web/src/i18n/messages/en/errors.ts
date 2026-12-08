@@ -97,6 +97,8 @@ const errors = {
     WEBHOOK_LIMIT: 'The webhook limit has been reached.',
     PLAN_LIMIT_REACHED: 'You have reached the limit of your plan.',
     FEATURE_NOT_IN_PLAN: 'Your plan does not include this feature.',
+    PLAN_UNAVAILABLE:
+        "The workspace's plan cannot be read right now. Try again in a moment.",
     TENANT_HOST_NOT_IN_PLAN:
         'This address is for workspaces on the Enterprise plan. Use the shared address instead.',
     PLAN_REQUEST_OPEN: 'A plan change request is already open.',

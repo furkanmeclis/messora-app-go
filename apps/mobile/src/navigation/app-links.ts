@@ -152,6 +152,11 @@ export function nativeIntentPath(path: string): string {
         return path;
     // A link the app wrote itself (messora://open?url=…).
     if (u.scheme === APP_SCHEME && u.host === 'open') return path;
+    // A bare `messora://` (or `messora:///`) is how the system starts the
+    // app with no link at all, e.g. from TestFlight: the app's own start
+    // (the inbox), not a link to the overview.
+    if (u.scheme === APP_SCHEME && u.host === '' && u.path === '/' && !u.query)
+        return '/';
     return `/open?url=${encodeURIComponent(path)}`;
 }
 

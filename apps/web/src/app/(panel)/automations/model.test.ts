@@ -4,7 +4,15 @@ import {
     availableStepTypes,
     availableTriggerTypes,
     describeTrigger,
+    eventVariablesOf,
+    extensionActions,
+    extensionIconSvg,
     type ExtensionPoints,
+    newExtensionAction,
+    pointName,
+    pointTitle,
+    triggerGroups,
+    triggerTitle,
     newStep,
     pendingSetup,
     stepFromApi,
@@ -395,4 +403,130 @@ test('extension nodes are offered only when an extension has them', () => {
             'extension_event',
         ),
     );
+});
+
+// The manifest's labels carry the extension's name ("WooCommerce: order
+// created"); the panel shows it once.
+const woo: ExtensionPoints = {
+    ...shop,
+    icon_svg: '<svg/>',
+    triggers: [
+        {
+            ...shop.triggers[0]!,
+            id: 'order_created',
+            label: 'WooCommerce: sipariş oluşturuldu',
+            params: [],
+            variables: [
+                { key: 'order_number', label: 'Sipariş numarası' },
+                { key: 'first_name', label: 'Ad' },
+            ],
+        },
+        shop.triggers[0]!,
+    ],
+    actions: [{ ...shop.actions[0]!, label: 'woocommerce: add order note' }],
+};
+
+test('extension points are named once, the extension first', () => {
+    const ev = woo.triggers[0]!;
+    assert.equal(pointName(woo, ev.label), 'sipariş oluşturuldu');
+    assert.equal(pointName(woo, ev.label, true), 'Sipariş oluşturuldu');
+    assert.equal(pointTitle(woo, ev), 'WooCommerce: Sipariş oluşturuldu');
+    // The key as prefix, in any case, is dropped too.
+    assert.equal(
+        pointTitle(woo, woo.actions[0]!),
+        'WooCommerce: Add order note',
+    );
+    // A label without a prefix stays as it is.
+    assert.equal(
+        pointTitle(woo, woo.triggers[1]!),
+        'WooCommerce: Order status changed',
+    );
+    // A label that is only the prefix is kept rather than emptied.
+    assert.equal(pointName(woo, 'WooCommerce:'), 'WooCommerce:');
+    assert.equal(
+        triggerTitle(
+            'extension_event',
+            { extension: 'woocommerce', event: 'order_created' },
+            t,
+            [woo],
+        ),
+        'WooCommerce: Sipariş oluşturuldu',
+    );
+    assert.equal(
+        triggerTitle(
+            'extension_event',
+            { extension: 'woocommerce', event: 'gone' },
+            t,
+            [woo],
+        ),
+        'woocommerce: gone',
+    );
+    assert.equal(
+        triggerTitle('tag_added', {}, t, [woo]),
+        'automations.triggers.tag_added.label',
+    );
+    assert.equal(
+        describeTrigger(
+            'extension_event',
+            { extension: 'woocommerce', event: 'order_created' },
+            tv,
+            { extensions: [woo] },
+        ),
+        'automations.summary.extensionEvent(WooCommerce|sipariş oluşturuldu)',
+    );
+});
+
+test('the trigger picker groups built-in triggers, then each extension', () => {
+    const groups = triggerGroups([woo, { ...shop, triggers: [] }]);
+    assert.equal(groups.length, 2);
+    const [builtin, ext] = groups;
+    assert.ok(
+        builtin!.kind === 'builtin' &&
+            !builtin!.types.includes('extension_event') &&
+            builtin!.types.includes('message_received'),
+    );
+    assert.ok(
+        ext!.kind === 'extension' &&
+            ext!.ext.extension === 'woocommerce' &&
+            ext!.events.length === 2,
+    );
+    assert.equal(triggerGroups(undefined).length, 1);
+    assert.equal(extensionIconSvg('woocommerce', [woo]), '<svg/>');
+    assert.equal(extensionIconSvg('other', [woo]), undefined);
+});
+
+test('event values are offered for every text of an extension event', () => {
+    const trig = { extension: 'woocommerce', event: 'order_created' };
+    assert.deepEqual(
+        eventVariablesOf('extension_event', trig, [woo]).map((v) => v.key),
+        ['order_number', 'first_name'],
+    );
+    assert.deepEqual(eventVariablesOf('message_received', trig, [woo]), []);
+    assert.deepEqual(eventVariablesOf('extension_event', trig, []), []);
+});
+
+test('palette actions are concrete and start with their defaults', () => {
+    assert.deepEqual(
+        extensionActions([woo]).map((a) => a.key),
+        ['woocommerce/add_order_note'],
+    );
+    const s = newExtensionAction('woocommerce/add_order_note', [woo]);
+    assert.equal(s.type, 'extension_action');
+    assert.equal(s.extension, 'woocommerce');
+    assert.equal(s.action, 'add_order_note');
+    assert.deepEqual(s.params, {});
+    const withDefault = newExtensionAction('woocommerce/add_order_note', [
+        {
+            ...woo,
+            actions: [
+                {
+                    ...woo.actions[0]!,
+                    params: [
+                        { ...woo.actions[0]!.params[1]!, default: 'completed' },
+                    ],
+                },
+            ],
+        },
+    ]);
+    assert.deepEqual(withDefault.params, { status: 'completed' });
 });

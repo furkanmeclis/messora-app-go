@@ -29,6 +29,59 @@ export function byKind<T extends { kind: ItemKind }>(
     ).filter(([, list]) => list.length > 0);
 }
 
+export type InstalledItem = Schemas['InstalledExtensionItem'];
+export type MetaTemplate = Schemas['ExtensionMetaTemplate'];
+export type ItemStatus =
+    'missing' | 'submitted' | 'modified' | 'active' | 'present';
+
+/**
+ * What the detail screen says about an installed item, most important
+ * first (as the panel does): deleted, submitted to Meta, edited, on, or
+ * simply in the workspace.
+ */
+export function itemStatus(
+    it: Pick<InstalledItem, 'kind' | 'state' | 'modified' | 'active'>,
+): ItemStatus {
+    if (it.state !== 'present') return it.state;
+    if (it.modified) return 'modified';
+    if (it.kind === 'automation' && it.active) return 'active';
+    return 'present';
+}
+
+/** Restoring brings back automations and template drafts only. */
+export function canRestore(it: Pick<InstalledItem, 'kind'>): boolean {
+    return it.kind === 'automation' || it.kind === 'template_draft';
+}
+
+/** The items restoring changes: deleted or edited, restorable ones. */
+export function needsRestore<
+    T extends Pick<InstalledItem, 'kind' | 'state' | 'modified'>,
+>(items: readonly T[]): T[] {
+    return items.filter(
+        (it) => canRestore(it) && (it.state !== 'present' || it.modified),
+    );
+}
+
+/** The Meta templates of an installation's drafts, once each. */
+export function metaTemplatesOf(
+    items: readonly Pick<InstalledItem, 'meta_templates'>[],
+): MetaTemplate[] {
+    const seen = new Set<string>();
+    const out: MetaTemplate[] = [];
+    for (const it of items) {
+        for (const m of it.meta_templates ?? []) {
+            if (seen.has(m.id)) continue;
+            seen.add(m.id);
+            out.push(m);
+        }
+    }
+    return out;
+}
+
+/** "tr · approved, en · pending": the Meta templates of an item. */
+export const metaList = (list: readonly MetaTemplate[]) =>
+    list.map((m) => `${m.language} · ${m.status.toLowerCase()}`).join(', ');
+
 export const marketKeys = {
     all: (ws: string) => wsKey(ws, 'market'),
     list: (ws: string, lang: string) => wsKey(ws, 'market', 'list', lang),
@@ -101,7 +154,12 @@ export function useInstallExtension() {
     const { locale } = useI18n();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: async (v: { key: string; privacyVersion: number }) =>
+        mutationFn: async (v: {
+            key: string;
+            privacyVersion: number;
+            /** The language the pack's items are created in. */
+            contentLanguage?: Lang;
+        }) =>
             (
                 await unwrap(
                     api.POST('/extensions/{extensionKey}/installation', {
@@ -110,6 +168,9 @@ export function useInstallExtension() {
                             accept_privacy: true,
                             privacy_version: v.privacyVersion,
                             lang: locale as Lang,
+                            ...(v.contentLanguage
+                                ? { content_language: v.contentLanguage }
+                                : {}),
                         },
                     }),
                 )
@@ -119,17 +180,61 @@ export function useInstallExtension() {
     });
 }
 
-/** Removes an installation; the answer says what was kept and why. */
+/**
+ * Removes an installation; the answer says what was kept and why. With
+ * deleteMeta the pack's templates are deleted at Meta too (irreversible).
+ */
 export function useUninstallExtension() {
     const { api, ws } = useApi();
     const qc = useQueryClient();
     return useMutation({
-        mutationFn: async (key: string) =>
+        mutationFn: async (v: { key: string; deleteMeta?: boolean }) =>
             (
                 await unwrap(
                     api.DELETE('/extensions/{extensionKey}/installation', {
-                        params: { path: { extensionKey: key } },
+                        params: {
+                            path: { extensionKey: v.key },
+                            ...(v.deleteMeta
+                                ? { query: { delete_meta_templates: true } }
+                                : {}),
+                        },
                     }),
+                )
+            ).data,
+        onSettled: () =>
+            qc.invalidateQueries({ queryKey: marketKeys.all(ws.id) }),
+    });
+}
+
+/**
+ * Puts automations and template drafts back as installing created them:
+ * the items given, or every deleted or edited one without items.
+ */
+export function useRestoreExtensionItems() {
+    const { api, ws } = useApi();
+    const qc = useQueryClient();
+    return useMutation({
+        mutationFn: async (v: {
+            key: string;
+            items?: Pick<InstalledItem, 'kind' | 'key'>[];
+        }) =>
+            (
+                await unwrap(
+                    api.POST(
+                        '/extensions/{extensionKey}/installation/restore',
+                        {
+                            params: { path: { extensionKey: v.key } },
+                            body: v.items
+                                ? {
+                                      items: v.items.map((it) => ({
+                                          kind: it.kind as
+                                              'automation' | 'template_draft',
+                                          key: it.key,
+                                      })),
+                                  }
+                                : {},
+                        },
+                    ),
                 )
             ).data,
         onSettled: () =>

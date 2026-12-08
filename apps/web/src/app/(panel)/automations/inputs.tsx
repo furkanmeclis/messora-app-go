@@ -62,6 +62,82 @@ function describedBy(id: string, error?: string, hint?: string) {
 }
 
 /**
+ * The "Insert" menu of a text that takes placeholders: the trigger's event
+ * values first (when it is an extension event), then the contact's
+ * placeholders. `onInsert` gets the token ({{attr:key}} for attributes).
+ */
+export function PlaceholderMenu({
+    label,
+    onInsert,
+    compact,
+}: {
+    label: string;
+    onInsert: (token: string) => void;
+    /** An icon-only button (next to a small input). */
+    compact?: boolean;
+}) {
+    const t = useT();
+    const eventVars = use(EventVariablesContext);
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size={compact ? 'icon' : 'xs'}
+                    aria-label={t('automations.inputs.insertInto', { label })}
+                    data-testid="insert-placeholder"
+                    className="shrink-0 font-mono text-muted-foreground"
+                >
+                    <Braces />
+                    {!compact && ` ${t('automations.inputs.insert')}`}
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+                align="end"
+                className="max-h-[min(28rem,var(--radix-dropdown-menu-content-available-height))] w-72 overflow-y-auto"
+                onCloseAutoFocus={(e) => e.preventDefault()}
+            >
+                {eventVars.length > 0 && (
+                    <>
+                        <DropdownMenuLabel>
+                            {t('automations.inputs.eventValues')}
+                        </DropdownMenuLabel>
+                        {eventVars.map((v) => (
+                            <DropdownMenuItem
+                                key={v.key}
+                                data-testid="insert-event-value"
+                                onSelect={() => onInsert(`{{event:${v.key}}}`)}
+                                className="flex items-center justify-between gap-2"
+                            >
+                                <span className="truncate">{v.label}</span>
+                                <code className="shrink-0 rounded bg-muted px-1 font-mono text-[11px] text-muted-foreground">
+                                    {`event:${v.key}`}
+                                </code>
+                            </DropdownMenuItem>
+                        ))}
+                    </>
+                )}
+                <DropdownMenuLabel>
+                    {t('automations.inputs.placeholders')}
+                </DropdownMenuLabel>
+                <div className="flex flex-wrap gap-1 p-1">
+                    {PLACEHOLDERS.map((ph) => (
+                        <DropdownMenuItem
+                            key={ph}
+                            onSelect={() => onInsert(ph)}
+                            className="rounded-md border bg-muted px-1.5 py-0.5 font-mono text-xs"
+                        >
+                            {ph === '{{attr:key}}' ? '{{attr:…}}' : ph}
+                        </DropdownMenuItem>
+                    ))}
+                </div>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    );
+}
+
+/**
  * Text input (or textarea) with an "Insert placeholder" menu of chips that
  * insert {{name}}, {{var1}} … at the cursor.
  */
@@ -88,8 +164,6 @@ export function PlaceholderText({
     maxLength?: number;
     readOnly?: boolean;
 }) {
-    const t = useT();
-    const eventVars = use(EventVariablesContext);
     const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
     const insert = (ph: string) => {
         const el = ref.current;
@@ -121,64 +195,7 @@ export function PlaceholderText({
             <div className="flex items-center justify-between gap-2">
                 <FieldLabel htmlFor={id}>{label}</FieldLabel>
                 {!readOnly && (
-                    <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="xs"
-                                aria-label={t('automations.inputs.insertInto', {
-                                    label,
-                                })}
-                                className="font-mono text-muted-foreground"
-                            >
-                                <Braces /> {t('automations.inputs.insert')}
-                            </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent
-                            align="end"
-                            className="w-56"
-                            onCloseAutoFocus={(e) => e.preventDefault()}
-                        >
-                            <DropdownMenuLabel>
-                                {t('automations.inputs.placeholders')}
-                            </DropdownMenuLabel>
-                            <div className="flex flex-wrap gap-1 p-1">
-                                {PLACEHOLDERS.map((ph) => (
-                                    <DropdownMenuItem
-                                        key={ph}
-                                        onSelect={() => insert(ph)}
-                                        className="rounded-md border bg-muted px-1.5 py-0.5 font-mono text-xs"
-                                    >
-                                        {ph === '{{attr:key}}'
-                                            ? '{{attr:…}}'
-                                            : ph}
-                                    </DropdownMenuItem>
-                                ))}
-                            </div>
-                            {eventVars.length > 0 && (
-                                <>
-                                    <DropdownMenuLabel>
-                                        {t('automations.inputs.eventValues')}
-                                    </DropdownMenuLabel>
-                                    <div className="flex flex-wrap gap-1 p-1">
-                                        {eventVars.map((v) => (
-                                            <DropdownMenuItem
-                                                key={v.key}
-                                                title={v.label}
-                                                onSelect={() =>
-                                                    insert(`{{event:${v.key}}}`)
-                                                }
-                                                className="rounded-md border bg-muted px-1.5 py-0.5 font-mono text-xs"
-                                            >
-                                                {`{{event:${v.key}}}`}
-                                            </DropdownMenuItem>
-                                        ))}
-                                    </div>
-                                </>
-                            )}
-                        </DropdownMenuContent>
-                    </DropdownMenu>
+                    <PlaceholderMenu label={label} onInsert={insert} />
                 )}
             </div>
             {multiline ? (
@@ -215,7 +232,12 @@ export function SelectField({
     label: string;
     value: string;
     onChange: (v: string) => void;
-    options: readonly { value: string; label: string }[];
+    /** An option may carry an icon (an extension's logo …). */
+    options: readonly {
+        value: string;
+        label: string;
+        icon?: React.ReactNode;
+    }[];
     error?: string;
     hint?: string;
     placeholder?: string;
@@ -240,6 +262,7 @@ export function SelectField({
                 <SelectContent>
                     {options.map((o) => (
                         <SelectItem key={o.value} value={o.value}>
+                            {o.icon}
                             {o.label}
                         </SelectItem>
                     ))}

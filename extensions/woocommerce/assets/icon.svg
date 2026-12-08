@@ -1,7 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Online store connection">
-  <rect width="64" height="64" rx="14" fill="#1F2A44"/>
-  <path d="M13 21l3-7h32l3 7" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
-  <path d="M13 21h38v4a5 5 0 0 1-9.5 2.2A5 5 0 0 1 32 27.2a5 5 0 0 1-9.5 0A5 5 0 0 1 13 25Z" fill="#FFFFFF"/>
-  <path d="M16 31v17h18" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M38 34h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 4v-4h-1a3 3 0 0 1-3-3v-8a3 3 0 0 1 3-3Z" fill="#2DD4A7"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="WooCommerce">
+  <defs>
+    <linearGradient id="woo-bubble" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9166C6"/>
+      <stop offset="1" stop-color="#7F54B3"/>
+    </linearGradient>
+  </defs>
+  <path d="M14 12h36a10 10 0 0 1 10 10v14a10 10 0 0 1-10 10H28l-12 8.5L17.5 46H14A10 10 0 0 1 4 36V22a10 10 0 0 1 10-10Z" fill="url(#woo-bubble)"/>
+  <g fill="none" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8.4 23.5l3.5 13 3.5-9 3.5 9 3.5-13"/>
+    <circle cx="34.1" cy="30" r="4.6"/>
+    <circle cx="50.7" cy="30" r="4.6"/>
+  </g>
 </svg>

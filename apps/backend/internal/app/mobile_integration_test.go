@@ -281,7 +281,7 @@ func TestMobileWorkspacesAndHosts(t *testing.T) {
 	r := hb.do(call{method: "POST", path: "/api/v1/invitations", token: ownerB, body: map[string]any{"email": "ada@alpha.test", "role": "agent"}})
 	hb.expect(r, 201, "")
 	link := r.data()["accept_url"].(string)
-	tok, _, _ := strings.Cut(link[strings.Index(link, "token=")+6:], "&")
+	tok := linkToken(link)
 	hb.expect(hb.do(hb.hint(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": tok, "password": ownerPassword}})), 201, "")
 	contactA := ha.created(ownerA, "/api/v1/contacts", map[string]any{"phone": "+905551112233", "name": "Alpha customer"})
 	const inst = "install-0002-bbbbbbbb"

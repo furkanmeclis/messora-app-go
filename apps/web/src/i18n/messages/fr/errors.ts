@@ -116,6 +116,8 @@ const errors: Messages['errors'] = {
     WEBHOOK_LIMIT: 'La limite de webhooks est atteinte.',
     PLAN_LIMIT_REACHED: 'Vous avez atteint la limite de votre forfait.',
     FEATURE_NOT_IN_PLAN: 'Votre forfait n’inclut pas cette fonctionnalité.',
+    PLAN_UNAVAILABLE:
+        'Le forfait de l’espace de travail ne peut pas être lu pour le moment. Réessayez dans un instant.',
     TENANT_HOST_NOT_IN_PLAN:
         'Cette adresse est réservée aux espaces de travail du forfait Enterprise. Utilisez plutôt l’adresse partagée.',
     PLAN_REQUEST_OPEN: 'Une demande de changement de forfait est déjà ouverte.',

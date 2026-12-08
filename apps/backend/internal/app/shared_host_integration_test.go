@@ -83,7 +83,7 @@ func (h *harness) sharedOwner(email string) string {
 	if !strings.HasPrefix(inv.AcceptUrl, "https://"+sharedHost+"/invite?") || !strings.Contains(inv.AcceptUrl, "workspace="+h.tenantID.String()) {
 		h.t.Fatalf("owner invitation link %s", inv.AcceptUrl)
 	}
-	tok := inv.AcceptUrl[strings.Index(inv.AcceptUrl, "token=")+6:]
+	tok := linkToken(inv.AcceptUrl)
 	tok, _, _ = strings.Cut(tok, "&")
 	// The token lives in the company named by the link: without the
 	// workspace the shared host finds no workspace at all.

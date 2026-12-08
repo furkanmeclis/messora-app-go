@@ -45,3 +45,25 @@ func CreateDisabled(ctx context.Context, q *db.Queries, d Draft) (db.Automation,
 		Description: truncateRunes(d.Description, 500), Active: false, TriggerType: d.TriggerType, Trigger: def.trigger,
 		Steps: def.steps, Program: def.program, Layout: []byte("{}"), CreatedBy: d.CreatedBy, Setup: def.setup})
 }
+
+// RestoreDisabled puts an automation back to the draft in place (same id,
+// so its run history and links stay) and switches it off, the state
+// installing left it in. Runs in progress follow the old program; they are
+// stopped.
+func RestoreDisabled(ctx context.Context, q *db.Queries, id uuid.UUID, d Draft) (db.Automation, error) {
+	def, err := d.compile()
+	if err != nil {
+		return db.Automation{}, err
+	}
+	name, desc, off := truncateRunes(strings.TrimSpace(d.Name), 120), truncateRunes(d.Description, 500), false
+	a, err := q.UpdateAutomation(ctx, db.UpdateAutomationParams{ID: id, Name: &name, Description: &desc, Active: &off,
+		TriggerType: &d.TriggerType, Trigger: def.trigger, Steps: def.steps, Program: def.program, Layout: []byte("{}"),
+		Setup: def.setup})
+	if err != nil {
+		return db.Automation{}, err
+	}
+	if _, err := q.CancelRunsOfAutomation(ctx, id); err != nil {
+		return db.Automation{}, err
+	}
+	return a, nil
+}

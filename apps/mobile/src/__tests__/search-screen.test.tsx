@@ -253,11 +253,15 @@ test('opens contacts and modules natively', async () => {
         expect(screen.getByTestId('search-results')).toBeTruthy(),
     );
     await fireEvent.press(screen.getByTestId('search-hit-contacts'));
-    expect(mockPush).toHaveBeenCalledWith(`/contacts/${C}`);
+    expect(mockPush).toHaveBeenCalledWith(`/contacts/${C}`, {
+        withAnchor: true,
+    });
     await fireEvent.press(screen.getByTestId('search-action-message'));
-    expect(mockPush).toHaveBeenCalledWith(`/inbox/new?contact=${C}`);
+    expect(mockPush).toHaveBeenCalledWith(`/inbox/new?contact=${C}`, {
+        withAnchor: true,
+    });
     await fireEvent.press(screen.getByTestId('search-hit-templates'));
-    expect(mockPush).toHaveBeenCalledWith('/templates');
+    expect(mockPush).toHaveBeenCalledWith('/templates', { withAnchor: true });
     // The search is remembered once it led somewhere.
     await fireEvent.press(screen.getByTestId('search-clear'));
     await waitFor(() =>

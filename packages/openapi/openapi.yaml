@@ -12341,11 +12341,12 @@ paths:
       description: >-
         Records the acceptance of the privacy declaration (its version, the text's hash, the member,
         the time and address) and installs the extension in one transaction. A content pack creates
-        its items in the workspace language: tags, groups and segments that already exist under the
-        same name are used instead; WhatsApp templates become drafts (never submitted to Meta);
-        automations are created disabled. Nothing is sent to anyone. Installing an installed
-        extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when
-        `privacy_version` is not the current declaration's.
+        its items in `content_language` (default the workspace language): tags, groups and segments
+        that already exist under the same name are used instead, and so are the pack's own template
+        drafts and automations an earlier installation left in the workspace; WhatsApp templates
+        become drafts (never submitted to Meta); automations are created disabled. Nothing is sent
+        to anyone. Installing an installed extension answers 200 with the installation as it is.
+        409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
       security: [{ session: [extensions.manage] }]
       requestBody:
         required: true
@@ -12373,14 +12374,52 @@ paths:
         Removes the installation and the items it created that are unchanged and unused since:
         tags no contact carries, empty groups, segments not edited and used by no campaign, template
         drafts not submitted, automations still disabled and unchanged. Every other item is kept and
-        listed with the reason. Templates submitted to Meta are never touched.
+        listed with the reason. Templates submitted to Meta are touched only with
+        `delete_meta_templates=true`: then every Meta template of the pack's drafts (the item's
+        `meta_templates`, any status, approved ones too) is deleted at Meta and in Messora first;
+        one Meta refuses is listed in `meta_failed` and the removal goes on. Deleting at Meta
+        cannot be undone, and Meta blocks the name for a while.
       security: [{ session: [extensions.manage] }]
+      parameters:
+        - name: delete_meta_templates
+          in: query
+          required: false
+          description: Also delete the pack's templates at Meta (irreversible).
+          schema: { type: boolean, default: false }
       responses:
         "200":
           description: What was removed and what was kept
           content:
             application/json:
               schema: { $ref: "#/components/schemas/UninstallExtensionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/installation/restore:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    post:
+      operationId: restoreExtensionItems
+      x-mobile: true
+      tags: [extensions]
+      summary: Restore an installed pack's automations and templates
+      description: >-
+        Puts the pack's automations and template drafts back as installing created them, in the
+        installation's language: a deleted one is created again (a template that was submitted to
+        Meta gets a new draft; the Meta template stays), an edited one is overwritten in place
+        (same id, so links and run history stay) and an automation is switched off, as after
+        installing. Without `items` every automation and template draft of the installation that
+        is missing or changed is restored. Nothing is sent to anyone.
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RestoreExtensionItemsRequest" }
+      responses:
+        "200":
+          description: The installation after restoring
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/InstalledExtensionResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /extension-installations:
@@ -13883,16 +13922,38 @@ components:
         previews: { $ref: "#/components/schemas/ExtensionPreviews" }
         installation: { $ref: "#/components/schemas/InstalledExtension" }
         connection: { $ref: "#/components/schemas/ExtensionConnectionSpec" }
+        workspace_language: { $ref: "#/components/schemas/Locale" }
+    ExtensionMetaTemplate:
+      type: object
+      required: [id, name, language, status]
+      description: A Meta template with the name of an installed template draft (it was submitted).
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        language: { type: string }
+        status: { type: string, description: "Meta's review status (APPROVED, PENDING, REJECTED …)." }
     InstalledExtensionItem:
       type: object
-      required: [kind, key, name, item_id, created, exists]
+      required: [kind, key, name, item_id, created, exists, state, modified, active]
       properties:
         kind: { $ref: "#/components/schemas/ExtensionItemKind" }
         key: { type: string }
-        name: { type: string, description: The name the item got. }
+        name: { type: string, description: The name the item has now (the installed name when it is gone). }
         item_id: { type: string, format: uuid }
         created: { type: boolean, description: "false: the workspace already had an item of this name, which is used instead (never removed)." }
         exists: { type: boolean, description: The item is still in the workspace. }
+        state:
+          type: string
+          enum: [present, submitted, missing]
+          description: >-
+            present: in the workspace; submitted: a template draft that is gone because it was
+            submitted to Meta (see meta_templates); missing: deleted.
+        modified: { type: boolean, description: Changed since installing (or restoring). }
+        active: { type: boolean, description: An automation that is switched on. }
+        meta_templates:
+          type: array
+          description: Template drafts only, the Meta templates of this name and language.
+          items: { $ref: "#/components/schemas/ExtensionMetaTemplate" }
     InstalledExtension:
       type: object
       required: [key, version, name, icon_svg, language, installed_at, items]
@@ -13909,13 +13970,30 @@ components:
       type: object
       description: >-
         lang is the language the privacy declaration was shown in (the hash of that text is stored
-        with the acceptance); the items are created in the workspace language.
+        with the acceptance); the items are created in content_language, default the workspace
+        language (a pack's texts missing in it are English).
       required: [accept_privacy, privacy_version]
       additionalProperties: false
       properties:
         accept_privacy: { type: boolean, description: "Must be true: the member accepts the privacy declaration shown." }
         privacy_version: { type: integer, format: int64, minimum: 1, description: The declaration's version that was shown. }
         lang: { $ref: "#/components/schemas/Locale" }
+        content_language: { $ref: "#/components/schemas/Locale" }
+    RestoreExtensionItemsRequest:
+      type: object
+      additionalProperties: false
+      description: The items to restore (automations and template drafts); none = every missing or changed one.
+      properties:
+        items:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [kind, key]
+            additionalProperties: false
+            properties:
+              kind: { type: string, enum: [automation, template_draft] }
+              key: { type: string, pattern: "^[a-z][a-z0-9_]{1,39}$" }
     UninstallKeptItem:
       type: object
       required: [item, reason]
@@ -13930,10 +14008,24 @@ components:
             the segment; enabled: the automation is switched on; has_runs: the automation ran.
     UninstallExtensionResult:
       type: object
-      required: [removed, kept]
+      required: [removed, kept, meta_deleted, meta_failed]
       properties:
         removed: { type: array, items: { $ref: "#/components/schemas/InstalledExtensionItem" } }
         kept: { type: array, items: { $ref: "#/components/schemas/UninstallKeptItem" } }
+        meta_deleted:
+          type: array
+          description: Templates deleted at Meta (delete_meta_templates=true).
+          items: { $ref: "#/components/schemas/ExtensionMetaTemplate" }
+        meta_failed:
+          type: array
+          description: Templates Meta did not delete; they stay.
+          items: { $ref: "#/components/schemas/UninstallMetaFailure" }
+    UninstallMetaFailure:
+      type: object
+      required: [template, message]
+      properties:
+        template: { $ref: "#/components/schemas/ExtensionMetaTemplate" }
+        message: { type: string, description: Why Meta refused. }
     ExtensionListResponse:
       type: object
       required: [data, meta]

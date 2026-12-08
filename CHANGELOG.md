@@ -8,6 +8,39 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The app starts in the inbox again, and More always shows its list.** A
+  plain start from TestFlight or the home screen hands the app a bare
+  `messora://`; the link handler read it as a link to the root and opened
+  the overview as the first screen of the More tab, with no module list
+  under it, so tapping More stayed on the overview. A bare scheme is a
+  normal start now, and every screen opened from a link, a notification or
+  search gets the More list underneath (`withAnchor`).
+- **A store's webhooks are processed one at a time.** WooCommerce sends an
+  order's `order.created` and `order.updated` within milliseconds; processed
+  side by side, both read the order's last status before either saved it, so
+  an unpaid order got two payment checks (the reminder still went once) and
+  a status change could be missed. Each connection's deliveries now take a
+  database lock while they are processed.
+- **A slow first read of a workspace's plan no longer changes or breaks
+  what it guards.** The plan was read with a fixed 2 s limit even when no
+  earlier plan was at hand; past it, invitation and e-mail links quietly
+  fell back to the shared app address and plan checks failed with a 500. A
+  first read now waits as long as the request does (up to 15 s), the 2 s
+  limit stays for re-reads, which fall back to the last known plan, and a
+  plan that cannot be read at all answers 503 `PLAN_UNAVAILABLE` to retry.
+- **extensions.messora.tech reaches messora-extensions.** Caddy ran the
+  host's `respond "Not found" 404` before its `reverse_proxy` (directive
+  order), so `/oauth/callback` and `/hooks/*` answered 404 and connecting a
+  WooCommerce store failed with "unable to send the consumer data". The
+  handler is now a `route`, which keeps the written order.
+- **Tag colours in the app match the panel.** The app used a tag's colour
+  word (`amber`, `teal`, …) as a raw colour, so an "amber" tag (the
+  E-commerce starter pack's "Abandoned cart") had no dot and the other
+  colours looked different from the panel. The app now maps the word to the
+  panel's shades in both themes, and an unknown word shows the muted colour,
+  in the tag picker, contact tags, the inbox's label sheet and marketplace
+  previews.
+
 - **A file picked for a template header uploads at once.** The media picker
   (panel) waited for a second click on "Upload" after a file was chosen, so
   a customer who picked an image for a template header and submitted got
@@ -38,6 +71,22 @@ All notable changes to this project are documented here. The format follows
   pages and dollars in every other language. Terms of Service clause 8.1
   (version 1.3) says so in all six languages. Migration 00104; see
   docs/BILLING.md "Currency", "Taxes", "The changeover".
+- **Choosing what starts an automation is its own picker** (panel:
+  Automations → trigger). The long "When" list is replaced by a searchable
+  dialog: Messora's triggers first, then one group per installed extension
+  with its events, each with its icon (the extension's Market logo). An
+  extension's event is picked directly ("WooCommerce → Order created")
+  instead of choosing "Extension event" and then the event; its store and
+  options (the status of "Order status changed" …) follow in an "Event
+  options" box. Names read "WooCommerce: Order created" everywhere (trigger
+  node, list, summaries, action select) instead of repeating the extension's
+  name. The palette (and the small-screen "Add step" menu) offers each
+  installed extension's actions by name and logo, already set to that
+  action. An extension event's values (`{{event:order_number}}` …) are now
+  offered in every text that takes placeholders, first in the Insert menu
+  with their names, in HTTP header values, and as a choice for every
+  template variable next to the contact's fields.
+
 - **Creating an offer is one guided screen** (panel: Templates → Offers →
   New offer; app: More → Offers → New). Offer title and end (a week ahead by
   default, quick choices), coupon (recently used codes offered) and link,
@@ -95,6 +144,42 @@ All notable changes to this project are documented here. The format follows
 
 
 ### Added
+
+- **The app's Market shows the truth about installed items too.** An
+  installed extension's detail screen in the app lists each item with its
+  real state, as the panel does: in the workspace, edited, on, submitted to
+  Meta (with its Meta templates and their review status) or deleted; a
+  submitted draft no longer reads "Removed". A deleted or edited automation
+  or template draft restores on a tap, and "Restore all" brings back every
+  one, after a confirmation that names the installation's language and
+  lists the edited items whose changes are overwritten. Installing a
+  content pack asks for the content language (the workspace language
+  first), the installation shows it, and removing an extension whose drafts
+  were submitted offers to delete those templates at Meta after a second
+  confirmation that lists them and warns it cannot be undone. API:
+  `POST /extensions/{key}/installation/restore` joins the app's API subset.
+- **The Market reads like a catalogue, and an installation shows the truth
+  about its items.** The home page opens with a search and filter chips
+  (all, installed, free, each kind and category with counts); cards show the
+  icon large, the summary, free or paid and whether it is installed, and
+  open the extension with one click, in light and dark themes and on phones.
+  Installing asks for the content language (Turkish, English, German,
+  French, Italian or Spanish; the workspace language first). The detail
+  page shows each item's real state: in the workspace, edited, switched on,
+  submitted to Meta (a draft the panel deleted when it was submitted, with
+  its Meta templates and their review status) or deleted; before, a
+  submitted draft read "Removed". Automations and template drafts can be
+  restored one by one or all at once, after a confirmation that lists the
+  edited ones whose changes are overwritten (same id, automation switched
+  off; a deleted one is created again). Removing an extension can also
+  delete its templates at Meta, approved ones too: a checkbox that appears
+  only when there are any, lists them and warns that it cannot be undone.
+  Reinstalling links the pack's leftover drafts and automations instead of
+  doubling them. WooCommerce 1.0.1 has a new icon, the purple "Woo" speech
+  bubble. API: `content_language` on install, `delete_meta_templates` on
+  uninstall, `POST /extensions/{key}/installation/restore`, `state`,
+  `modified`, `active` and `meta_templates` on installed items,
+  `workspace_language` on the detail.
 
 - **Self-service account deletion.** People delete their own account on
   the web panel's profile page or in the app (Settings → Delete account):
@@ -237,6 +322,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Sync right after connecting an account no longer fails now and then.**
+  The template import that follows connecting an account runs in the
+  background; a Sync pressed meanwhile inserted the same new templates at
+  the same moment and could fail with a 500 (a duplicate on the template's
+  Meta ID, which the upsert does not cover). Template syncs of one account
+  now run one after the other.
 - **The panel allows the public files' CDN.** `PUBLIC_ASSET_BASE_URL` now
   goes to `messora-web` too (docker-compose.yml): every page's CSP adds its
   origin (scheme and host only; https unless the panel runs on plain http;

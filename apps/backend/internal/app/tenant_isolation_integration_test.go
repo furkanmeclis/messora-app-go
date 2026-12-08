@@ -297,7 +297,7 @@ func TestTenantIsolationMatrix(t *testing.T) {
 	r = h.adminDo(call{method: "POST", path: "/tenants/" + h.tenantID.String() + "/support-sessions", body: map[string]any{"reason": "Isolation check"}})
 	h.expect(r, 201, "")
 	supportLink := r.data()["redirect_url"].(string)
-	supportTok := supportLink[strings.Index(supportLink, "token=")+6:]
+	supportTok := linkToken(supportLink)
 	h.expect(hb.do(call{method: "POST", path: "/api/v1/auth/handoff", body: map[string]any{"token": supportTok}}), 401, "HANDOFF_INVALID")
 	if r := hb.do(call{method: "GET", path: "/api/v1/support-access", token: ownerB}); len(r.list()) != 0 {
 		t.Errorf("B sees A's support grants: %s", r.raw)

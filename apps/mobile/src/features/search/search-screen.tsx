@@ -492,7 +492,8 @@ export function SearchScreen() {
 
     const open = (target: Target) => {
         if (active) recent.remember(query);
-        if (target.kind === 'native') router.push(target.href as never);
+        if (target.kind === 'native')
+            router.push(target.href as never, { withAnchor: true });
         else void WebBrowser.openBrowserAsync(webUrl(ws.origin, target.path));
     };
     const pick = (q: string) => {

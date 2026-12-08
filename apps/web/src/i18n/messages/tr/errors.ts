@@ -95,6 +95,8 @@ const errors: Messages['errors'] = {
     WEBHOOK_LIMIT: 'Webhook sınırına ulaşıldı.',
     PLAN_LIMIT_REACHED: 'Planınızın sınırına ulaşıldı.',
     FEATURE_NOT_IN_PLAN: 'Bu özellik planınızda yok.',
+    PLAN_UNAVAILABLE:
+        'Çalışma alanının planı şu anda okunamıyor. Biraz sonra tekrar deneyin.',
     TENANT_HOST_NOT_IN_PLAN:
         'Bu adres Kurumsal plandaki çalışma alanları içindir. Ortak adresi kullanın.',
     QUOTA_EXCEEDED: 'Çalışma alanının aylık API kotası doldu.',

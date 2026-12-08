@@ -23,7 +23,8 @@ type Provider interface {
 or API key) and whenever the webhook module creates an endpoint, fans out an
 event or sends a delivery. Implementations must therefore be cheap
 (in-process cache) and safe for concurrent use. An error fails the request
-(500 in the API guard); prefer returning the last known plan over an error.
+(`entitlements.ErrPlanUnavailable` is a 503 `PLAN_UNAVAILABLE` to retry,
+anything else a 500); prefer returning the last known plan over an error.
 
 `entitlements.For(ctx, provider)` returns the plan of the context's tenant
 and the built-in default for platform work (no tenant: the admin panel and
@@ -100,8 +101,12 @@ object; the keys present replace the plan's — the enterprise plan's custom
 limits). Plans are cached per tenant for 30 seconds; the platform panel
 invalidates this replica's cache at once when it assigns a plan
 (`Invalidate(id)`) or edits a catalogue plan (`InvalidateAll()`), other
-replicas follow within the 30 seconds. A failed read keeps the last known
-plan; without one the call fails (500 in the guard). `Describe` also
+replicas follow within the 30 seconds. A re-read gets 2 seconds; failed or
+slower, it keeps the last known plan. A first read has nothing to fall back
+on: it waits as long as the caller does (at most 15 seconds) and, failing,
+answers 503 `PLAN_UNAVAILABLE` (a slow database delays a request; it never
+refuses it or changes what the plan allows, such as the address of its
+links). `Describe` also
 returns what the panel shows (key, names, overrides, subscription status).
 
 A tenant **without a plan** (`plan_key` NULL: only tenants inserted by hand,

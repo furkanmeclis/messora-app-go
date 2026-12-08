@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5"
 
@@ -174,7 +175,12 @@ func (s *Service) handleDelivery(ctx context.Context, t *asynq.Task) error {
 	if err != nil {
 		return err
 	}
-	perr := l.rt.Process(ctx, l.conn, s.host(l), sdk.Delivery{ID: d.ID, Topic: d.Topic, DedupKey: d.DedupKey, Payload: d.Payload})
+	var perr error
+	if err := s.serially(ctx, l.row.ID, func() {
+		perr = l.rt.Process(ctx, l.conn, s.host(l), sdk.Delivery{ID: d.ID, Topic: d.Topic, DedupKey: d.DedupKey, Payload: d.Payload})
+	}); err != nil {
+		return err
+	}
 	switch {
 	case perr == nil:
 		return s.q.FinishExtensionDelivery(ctx, db.FinishExtensionDeliveryParams{ID: d.ID, Status: "processed"})
@@ -314,4 +320,33 @@ func (s *Service) probe(ctx context.Context, c db.ExtensionConnection) {
 	if _, err := s.q.SetExtensionConnectionStatus(ctx, p); err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		s.log.ErrorContext(ctx, "extensions: record health", "connection", c.ID, "err", err)
 	}
+}
+
+// serially runs fn while holding the connection's delivery lock, so a
+// connection's webhooks are processed one at a time. A store sends related
+// webhooks together (WooCommerce: order.created and order.updated of one
+// order within milliseconds); processed side by side, both read the same
+// record before either writes it, and a status change is missed or a task
+// is scheduled twice.
+func (s *Service) serially(ctx context.Context, connection uuid.UUID, fn func()) error {
+	c, err := s.o.Pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer c.Release()
+	key := "messora.extension_deliveries:" + connection.String()
+	if _, err := c.Exec(ctx, "SELECT pg_advisory_lock(hashtextextended($1, 0))", key); err != nil {
+		return err
+	}
+	defer func() {
+		// A context cancelled by now must not keep the lock held on a pooled
+		// connection.
+		uctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		if _, err := c.Exec(uctx, "SELECT pg_advisory_unlock(hashtextextended($1, 0))", key); err != nil {
+			c.Conn().Close(uctx) //nolint:errcheck // closing drops the session's locks
+		}
+	}()
+	fn()
+	return nil
 }

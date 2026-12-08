@@ -69,3 +69,110 @@ export function byKind<T extends { kind: ItemKind }>(
 export function iconSrc(svg: string | null | undefined): string | null {
     return svg ? `data:image/svg+xml;utf8,${encodeURIComponent(svg)}` : null;
 }
+
+/** Text for searching: lower case, without accents ("Sipariş" ~ "siparis"). */
+export function foldText(s: string): string {
+    return s
+        .replace(/[İIı]/g, 'i')
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .toLowerCase();
+}
+
+type Listed = Pick<
+    Schemas['Extension'],
+    'name' | 'summary' | 'kind' | 'categories' | 'installed' | 'free'
+>;
+
+/**
+ * A filter of the catalogue: everything, installed, free, one kind
+ * ("kind:integration") or one category ("cat:ecommerce").
+ */
+export type Facet =
+    'all' | 'installed' | 'free' | `kind:${string}` | `cat:${string}`;
+
+/** The kinds and categories the catalogue has, with their counts. */
+export function facetsOf(list: Listed[]): { facet: Facet; count: number }[] {
+    const kinds = new Map<string, number>();
+    const cats = new Map<string, number>();
+    for (const e of list) {
+        kinds.set(e.kind, (kinds.get(e.kind) ?? 0) + 1);
+        for (const c of new Set(e.categories)) {
+            if (c !== e.kind) cats.set(c, (cats.get(c) ?? 0) + 1);
+        }
+    }
+    return [
+        ...[...kinds].map(([k, count]) => ({
+            facet: `kind:${k}` as Facet,
+            count,
+        })),
+        ...[...cats]
+            .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+            .map(([c, count]) => ({ facet: `cat:${c}` as Facet, count })),
+    ];
+}
+
+/** The extensions matching a search text and a facet, in their order. */
+export function filterCatalogue<T extends Listed>(
+    list: T[],
+    query: string,
+    facet: Facet,
+): T[] {
+    const words = foldText(query).split(/\s+/).filter(Boolean);
+    return list.filter((e) => {
+        if (facet === 'installed' && !e.installed) return false;
+        if (facet === 'free' && !e.free) return false;
+        if (facet.startsWith('kind:') && e.kind !== facet.slice(5))
+            return false;
+        if (facet.startsWith('cat:') && !e.categories.includes(facet.slice(4)))
+            return false;
+        if (words.length === 0) return true;
+        const text = foldText(`${e.name} ${e.summary}`);
+        return words.every((w) => text.includes(w));
+    });
+}
+
+type ItemState = Pick<
+    Schemas['InstalledExtensionItem'],
+    'kind' | 'state' | 'modified' | 'active'
+>;
+
+/** What the detail page says about an installed item, most important first. */
+export function itemStatus(
+    it: ItemState,
+): 'missing' | 'submitted' | 'modified' | 'active' | 'present' {
+    if (it.state !== 'present') return it.state;
+    if (it.modified) return 'modified';
+    if (it.kind === 'automation' && it.active) return 'active';
+    return 'present';
+}
+
+/** Restoring brings back automations and template drafts only. */
+export function canRestore(
+    it: Pick<Schemas['InstalledExtensionItem'], 'kind'>,
+): boolean {
+    return it.kind === 'automation' || it.kind === 'template_draft';
+}
+
+/** The items "Restore all" changes: deleted or edited, restorable ones. */
+export function needsRestore<T extends ItemState>(items: T[]): T[] {
+    return items.filter(
+        (it) => canRestore(it) && (it.state !== 'present' || it.modified),
+    );
+}
+
+/** The Meta templates of an installation's drafts, once each. */
+export function metaTemplatesOf(
+    items: Pick<Schemas['InstalledExtensionItem'], 'meta_templates'>[],
+): Schemas['ExtensionMetaTemplate'][] {
+    const seen = new Set<string>();
+    const out: Schemas['ExtensionMetaTemplate'][] = [];
+    for (const it of items) {
+        for (const t of it.meta_templates ?? []) {
+            if (seen.has(t.id)) continue;
+            seen.add(t.id);
+            out.push(t);
+        }
+    }
+    return out;
+}

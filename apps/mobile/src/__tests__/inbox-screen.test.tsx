@@ -645,7 +645,9 @@ test('search in the inbox finds conversations and messages in place', async () =
     const url = new URL(requests.find((r) => r.url.includes('/search?'))!.url);
     expect(url.searchParams.get('types')).toBe('conversations,messages');
     await fireEvent.press(screen.getByTestId('search-hit-messages'));
-    expect(mockPush).toHaveBeenCalledWith(`/inbox/${CID}`);
+    expect(mockPush).toHaveBeenCalledWith(`/inbox/${CID}`, {
+        withAnchor: true,
+    });
 
     // The engine is down: the list itself, by name and number.
     engine = 'database';

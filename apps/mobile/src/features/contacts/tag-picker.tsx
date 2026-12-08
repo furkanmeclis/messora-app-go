@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
+import { tagColor } from '@/design/tag-colors';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import {
@@ -26,14 +27,14 @@ const TAG_NAME_MAX = 50;
 
 /** A coloured dot for a tag. */
 export function TagDot({ color }: { color?: string | null }) {
-    const { colors } = useTheme();
+    const { colors, scheme } = useTheme();
     return (
         <View
             style={{
                 width: 12,
                 height: 12,
                 borderRadius: 6,
-                backgroundColor: color || colors.textMuted,
+                backgroundColor: tagColor(color, scheme, colors.textMuted),
             }}
         />
     );
@@ -118,7 +119,7 @@ export function TagPicker({
     allowNew?: boolean;
 }) {
     const t = useT();
-    const { colors, spacing } = useTheme();
+    const { colors, scheme, spacing } = useTheme();
     const [q, setQ] = useState('');
     const typed = q.trim();
     const all = tags ?? [];
@@ -223,7 +224,11 @@ export function TagPicker({
                                 }}
                             >
                                 <TagIcon
-                                    color={tag.color || colors.textMuted}
+                                    color={tagColor(
+                                        tag.color,
+                                        scheme,
+                                        colors.textMuted,
+                                    )}
                                     size={18}
                                 />
                             </View>

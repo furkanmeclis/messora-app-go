@@ -14,6 +14,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
 // Plan keys of the launch catalogue (migration 00034). The catalogue is
@@ -67,6 +68,10 @@ type DBProvider struct {
 	fallback Provider
 	ttl      time.Duration
 	now      func() time.Time
+	// staleWait bounds a re-read while an expired plan is at hand: past it
+	// the expired plan answers. A first read has nothing to fall back on:
+	// it waits as long as the caller does, up to coldWait.
+	staleWait, coldWait time.Duration
 
 	mu    sync.Mutex
 	cache map[uuid.UUID]dbEntry
@@ -77,6 +82,19 @@ type DBProvider struct {
 
 // DBProviderTTL is how long a tenant's plan is used before it is read again.
 const DBProviderTTL = 30 * time.Second
+
+// staleReadWait is how long a re-read may take before the expired plan
+// answers instead; coldReadWait bounds a first read (a database that hangs
+// must not hold requests for ever).
+const (
+	staleReadWait = 2 * time.Second
+	coldReadWait  = 15 * time.Second
+)
+
+// ErrPlanUnavailable is the answer when a tenant's plan cannot be read and
+// no earlier plan is known (the database is slow or down): a 503 the
+// caller may retry, never a refusal of what it asked for.
+var ErrPlanUnavailable = apperr.Unavailable("PLAN_UNAVAILABLE", "The workspace's plan cannot be read right now; try again")
 
 // NewDBProvider reads plans through pool (platform tables, readable
 // without a tenant). fallback answers tenants without a plan (nil =
@@ -89,7 +107,7 @@ func newDBProvider(q db.Querier, fallback Provider) *DBProvider {
 	if fallback == nil {
 		fallback = Static(Default())
 	}
-	return &DBProvider{q: q, fallback: fallback, ttl: DBProviderTTL, now: time.Now, cache: map[uuid.UUID]dbEntry{}}
+	return &DBProvider{q: q, fallback: fallback, ttl: DBProviderTTL, now: time.Now, staleWait: staleReadWait, coldWait: coldReadWait, cache: map[uuid.UUID]dbEntry{}}
 }
 
 // Limits implements Provider.
@@ -99,8 +117,10 @@ func (p *DBProvider) Limits(ctx context.Context, id uuid.UUID) (Plan, error) {
 }
 
 // Describe returns the tenant's plan and what the panel shows about it.
-// A failed read keeps the last known plan (stale) and, without one, fails:
-// a database hiccup never loosens or tightens anyone's limits silently.
+// A failed or slow re-read keeps the last known plan (stale); a first read
+// waits as long as the caller does and, failing, answers
+// ErrPlanUnavailable: a database hiccup never loosens or tightens anyone's
+// limits silently, nor reads as a refusal.
 func (p *DBProvider) Describe(ctx context.Context, id uuid.UUID) (Plan, Info, error) {
 	p.mu.Lock()
 	now := p.now()
@@ -110,7 +130,17 @@ func (p *DBProvider) Describe(ctx context.Context, id uuid.UUID) (Plan, Info, er
 	if ok && now.Before(e.expires) {
 		return e.plan, e.info, nil
 	}
-	pl, info, until, err := p.read(ctx, id, now)
+	var (
+		rctx   context.Context
+		cancel context.CancelFunc
+	)
+	if ok {
+		rctx, cancel = context.WithTimeout(context.WithoutCancel(ctx), p.staleWait)
+	} else {
+		rctx, cancel = context.WithTimeout(ctx, p.coldWait)
+	}
+	defer cancel()
+	pl, info, until, err := p.read(rctx, id, now)
 	if err != nil {
 		if ok {
 			return e.plan, e.info, nil
@@ -172,11 +202,12 @@ func (p *DBProvider) read(ctx context.Context, id uuid.UUID, now time.Time) (Pla
 // withGrants switches on the features granted to the tenant at now
 // (rewards: tenant_feature_grants) on top of its plan and overrides.
 func (p *DBProvider) withGrants(ctx context.Context, id uuid.UUID, pl Plan, now time.Time) (Plan, *time.Time, error) {
-	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-	defer cancel()
-	grants, err := p.q.ListActiveFeatureGrants(tenant.WithID(rctx, id), now)
-	if err != nil || len(grants) == 0 {
-		return pl, nil, err
+	grants, err := p.q.ListActiveFeatureGrants(tenant.WithID(ctx, id), now)
+	if err != nil {
+		return pl, nil, unavailable(err)
+	}
+	if len(grants) == 0 {
+		return pl, nil, nil
 	}
 	// The plan's map may be shared (the default plan): copy it.
 	f := make(map[Feature]bool, len(pl.Features)+len(grants))
@@ -196,14 +227,12 @@ func (p *DBProvider) withGrants(ctx context.Context, id uuid.UUID, pl Plan, now 
 }
 
 func (p *DBProvider) readPlan(ctx context.Context, id uuid.UUID) (Plan, Info, error) {
-	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
-	defer cancel()
-	row, err := p.q.GetTenantPlan(tenant.System(rctx), id)
+	row, err := p.q.GetTenantPlan(tenant.System(ctx), id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return Plan{}, Info{}, ErrUnknownTenant
 	}
 	if err != nil {
-		return Plan{}, Info{}, err
+		return Plan{}, Info{}, unavailable(err)
 	}
 	base, err := p.fallback.Limits(ctx, id)
 	if err != nil {
@@ -229,9 +258,9 @@ func (p *DBProvider) readPlan(ctx context.Context, id uuid.UUID) (Plan, Info, er
 			return Plan{}, Info{}, fmt.Errorf("entitlements: plan %s: %w", *row.PlanKey, err)
 		}
 		if len(tiers) > 0 {
-			key, err := p.q.GetSubscriptionContactTier(tenant.WithID(rctx, id))
+			key, err := p.q.GetSubscriptionContactTier(tenant.WithID(ctx, id))
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-				return Plan{}, Info{}, err
+				return Plan{}, Info{}, unavailable(err)
 			}
 			t, _, _ := FindTier(tiers, key)
 			pl = WithTier(pl, t)
@@ -246,6 +275,12 @@ func (p *DBProvider) readPlan(ctx context.Context, id uuid.UUID) (Plan, Info, er
 		pl.Key = key
 	}
 	return pl, info, nil
+}
+
+// unavailable marks a failed read of the plan tables as ErrPlanUnavailable
+// (keeping err for errors.Is and the log).
+func unavailable(err error) error {
+	return fmt.Errorf("entitlements: read plan: %w: %w", ErrPlanUnavailable, err)
 }
 
 // FromCatalogue builds a catalogue plan: limits (a JSON object with the

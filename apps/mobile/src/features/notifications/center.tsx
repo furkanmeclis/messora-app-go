@@ -154,7 +154,8 @@ export function NotificationCenter() {
         if (!n.read) one.mutate(n.id);
         if (!n.link || isBillingLink(n.link)) return;
         const route = routeForPath(n.link);
-        if (route.native) router.push(route.href as never);
+        if (route.native)
+            router.push(route.href as never, { withAnchor: true });
         else
             void WebBrowser.openBrowserAsync(
                 `${ws.origin}${n.link.startsWith('/') ? n.link : '/notifications'}`,
