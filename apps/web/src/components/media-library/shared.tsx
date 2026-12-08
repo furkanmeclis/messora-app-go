@@ -13,6 +13,7 @@ import {
 import type { MediaAsset, MediaLibrarySummary } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { safeMediaSrc } from '@/lib/media-url';
+import { sendFile, type SendOptions } from '@/lib/send-file';
 
 export const KIND_ICON = {
     image: ImageIcon,
@@ -70,6 +71,8 @@ export function limitMessage(t: Translate, p: LimitProblem): string {
             });
         case 'edge':
             return t('library.limits.edge', { max: p.max });
+        case 'gif':
+            return t('library.limits.gif');
     }
 }
 
@@ -139,34 +142,36 @@ export function measureMedia(
 
 export type UploadOutcome =
     | { ok: true; asset: MediaAsset; deduplicated: boolean }
-    | { ok: false; message: string };
+    | { ok: false; message: string; aborted?: boolean };
 
-/** Uploads a file to the library with the user's choice. */
+/**
+ * Uploads a file to the library with the user's choice, reporting progress
+ * and stopping on `signal` (the library page and every picker use this,
+ * so a file is checked, deduplicated and measured the same everywhere).
+ */
 export async function uploadToLibrary(
     file: File,
     choice: UploadChoice,
     extra: { folder?: string; tags?: string[] } = {},
+    opts: SendOptions = {},
 ): Promise<UploadOutcome> {
     const dims = await measureMedia(file);
     const q = uploadQuery(file.name, choice, { ...extra, ...dims });
-    const res = await fetch(`/bff/library-upload?${q}`, {
-        method: 'POST',
-        body: file,
-        headers: { 'Content-Type': file.type || 'application/octet-stream' },
-    });
-    const body = (await res.json().catch(() => null)) as {
-        data?: MediaAsset;
-        error?: { message?: string };
-    } | null;
-    if (!res.ok || !body?.data) {
+    const r = await sendFile<MediaAsset>(
+        `/bff/library-upload?${q}`,
+        file,
+        opts,
+    );
+    if (!r.ok) {
         return {
             ok: false,
-            message: body?.error?.message ?? `HTTP ${res.status}`,
+            aborted: r.aborted,
+            message: r.message ?? (r.status ? `HTTP ${r.status}` : ''),
         };
     }
     return {
         ok: true,
-        asset: body.data,
-        deduplicated: body.data.deduplicated === true,
+        asset: r.data,
+        deduplicated: r.data.deduplicated === true,
     };
 }

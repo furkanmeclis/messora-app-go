@@ -85,12 +85,12 @@ func TestCheckWhatsApp(t *testing.T) {
 		use  string
 		want string
 	}{
-		{a("image/jpeg", 5<<20+1), "image", "5 MB"}, // size unknown: not decodable
-		{a("image/webp", 100), "image", "JPEG or PNG"},
-		{a("image/gif", 100), "image", "JPEG or PNG"},
-		{sized(a("image/gif", 100), 800, 600), "image", "JPEG or PNG"},
-		{sized(a("image/gif", 9<<20), 800, 600), "image", "JPEG or PNG"},
-		{sized(a("image/jpeg", 9<<20), 8000, 6000), "image", "5 MB"}, // 48M pixels
+		{a("image/jpeg", 5<<20+1), "image", "could not be read"}, // size unknown: not decodable
+		{a("image/webp", 100), "image", "could not be read"},
+		{a("image/gif", 100), "image", "MP4 video"},
+		{sized(a("image/gif", 100), 800, 600), "image", "MP4 video"},
+		{sized(a("image/gif", 9<<20), 800, 600), "image", "MP4 video"},
+		{sized(a("image/jpeg", 9<<20), 8000, 6000), "image", "40 megapixels"}, // 48M pixels
 		{sized(a("image/webp", 100), 800, 600), "sticker", "cannot come"},
 		{a("video/quicktime", 100), "video", "MP4"},
 		{a("video/mp4", 16<<20+1), "video", "16 MB"},
@@ -105,12 +105,12 @@ func TestCheckWhatsApp(t *testing.T) {
 	}
 	big := a("image/png", 100)
 	big.Width, big.Height = i32(9000), i32(5000)
-	if err := CheckWhatsApp(big, "image"); err == nil || !strings.Contains(err.Error(), "4096") {
+	if err := CheckWhatsApp(big, "image"); err == nil || !strings.Contains(err.Error(), "megapixels") {
 		t.Errorf("huge image: %v", err)
 	}
 	wide := a("image/png", 100)
 	wide.Width = i32(4097)
-	if err := CheckWhatsApp(wide, "image"); err == nil || !strings.Contains(err.Error(), "4096") {
+	if err := CheckWhatsApp(wide, "image"); err == nil || !strings.Contains(err.Error(), "could not be read") {
 		t.Errorf("wide image of unknown height: %v", err)
 	}
 }

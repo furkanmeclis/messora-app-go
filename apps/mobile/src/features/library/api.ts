@@ -211,7 +211,15 @@ export type LocalFile = {
 export async function uploadLibraryAsset(
     ws: Workspace,
     file: LocalFile,
-    opts: { visibility?: Visibility; folder?: string; tags?: string[] } = {},
+    opts: {
+        visibility?: Visibility;
+        folder?: string;
+        tags?: string[];
+        /** Bytes sent of the total, as the native uploader reports them. */
+        onProgress?: (sent: number, total: number) => void;
+        /** Cancels the upload (the promise rejects with UploadCancelled). */
+        signal?: AbortSignal;
+    } = {},
 ): Promise<MediaAsset> {
     const q = new URLSearchParams({ filename: file.filename.slice(0, 240) });
     if (opts.visibility) q.set('visibility', opts.visibility);
@@ -223,9 +231,9 @@ export async function uploadLibraryAsset(
         q.set('duration_ms', String(Math.round(file.durationMs)));
     const url = `${apiBaseUrl(ws.origin)}/library/assets?${q}`;
     const local = new File(file.uri);
-    const send = async (token: string | null) =>
-        local.upload(url, {
-            httpMethod: 'POST',
+    const send = async (token: string | null) => {
+        const options = {
+            httpMethod: 'POST' as const,
             uploadType: UploadType.BINARY_CONTENT,
             mimeType: file.mimeType,
             headers: {
@@ -233,7 +241,31 @@ export async function uploadLibraryAsset(
                 'Content-Type': file.mimeType,
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
-        });
+        };
+        if (opts.signal?.aborted) throw new UploadCancelled();
+        // With progress or cancelling, an upload task; otherwise one call.
+        if (
+            (opts.onProgress || opts.signal) &&
+            typeof local.createUploadTask === 'function'
+        ) {
+            const task = local.createUploadTask(url, {
+                ...options,
+                onProgress: ({ bytesSent, totalBytes }) =>
+                    opts.onProgress?.(bytesSent, totalBytes),
+            });
+            const cancel = () => task.cancel();
+            opts.signal?.addEventListener('abort', cancel);
+            try {
+                return await task.uploadAsync();
+            } catch (e) {
+                if (opts.signal?.aborted) throw new UploadCancelled();
+                throw e;
+            } finally {
+                opts.signal?.removeEventListener('abort', cancel);
+            }
+        }
+        return local.upload(url, options);
+    };
     let token = await sessions.accessToken(ws.id);
     let res = await send(token);
     if (res.status === 401 && token) {
@@ -253,6 +285,14 @@ export async function uploadLibraryAsset(
     return data;
 }
 
+/** An upload the user cancelled. */
+export class UploadCancelled extends Error {
+    constructor() {
+        super('Upload cancelled');
+        this.name = 'UploadCancelled';
+    }
+}
+
 /** Upload with cache invalidation, for screens. */
 export function useUploadAsset() {
     const { ws } = useApi();
@@ -263,6 +303,8 @@ export function useUploadAsset() {
             visibility?: Visibility;
             folder?: string;
             tags?: string[];
+            onProgress?: (sent: number, total: number) => void;
+            signal?: AbortSignal;
         }) => uploadLibraryAsset(ws, args.file, args),
         onSuccess: () =>
             qc.invalidateQueries({ queryKey: libraryKeys.all(ws.id) }),

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"time"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/imageprep"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -39,26 +39,36 @@ func (s *Service) open(ctx context.Context, key string) (io.ReadCloser, storage.
 }
 
 // whatsAppFile opens what WhatsApp gets of a: the stored file, or for an
-// image beyond WhatsApp's image limits a JPEG copy made by PrepareImage
-// (the stored file stays as it is). It returns the name, type and size to
-// send the body with.
+// image WhatsApp would refuse as it is (type, size, edge, not 8-bit RGB,
+// rotated by EXIF) a copy made by PrepareImage (the stored file stays as
+// it is). It returns the name, type and size to send the body with.
 func (s *Service) whatsAppFile(ctx context.Context, a db.MediaAsset) (name, mime string, size int64, body io.ReadCloser, err error) {
 	rc, _, err := s.open(ctx, a.StorageKey)
 	if err != nil {
 		return "", "", 0, nil, err
 	}
-	if a.Kind != "image" || !needsPreparing(a) {
+	if a.Kind != "image" {
 		return a.Name, a.MimeType, a.SizeBytes, rc, nil
 	}
 	defer func() { _ = rc.Close() }()
-	if !convertible(a) {
-		return "", "", 0, nil, CheckWhatsApp(a, "image")
+	if err := CheckWhatsApp(a, "image"); err != nil {
+		return "", "", 0, nil, err
 	}
-	data, err := PrepareImage(rc)
+	data, err := io.ReadAll(io.LimitReader(rc, imageprep.MaxInput+1))
 	if err != nil {
-		return "", "", 0, nil, apperr.Validation("asset_id", fmt.Sprintf("%q could not be prepared for WhatsApp: %v.", a.Name, err))
+		return "", "", 0, nil, err
 	}
-	return jpegName(a.Name), "image/jpeg", int64(len(data)), io.NopCloser(bytes.NewReader(data)), nil
+	if !needsPreparing(a) && imageprep.Ready(imageprep.Inspect(data), int64(len(data))) {
+		return a.Name, a.MimeType, int64(len(data)), io.NopCloser(bytes.NewReader(data)), nil
+	}
+	out, err := imageprep.Prepare(ctx, data)
+	if err != nil {
+		if e := imageprep.Refusal(err); e != nil {
+			return "", "", 0, nil, apperr.Validation("asset_id", e.Msg)
+		}
+		return "", "", 0, nil, err
+	}
+	return preparedName(a.Name, out.Ext), out.MIME, int64(len(out.Data)), io.NopCloser(bytes.NewReader(out.Data)), nil
 }
 
 // Open returns an asset the viewer sees and its stored file (or preview).

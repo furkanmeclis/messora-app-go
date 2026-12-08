@@ -90,6 +90,26 @@ const apiTexts: ApiTexts = {
             '«{1}» ocupa {2} MB; WhatsApp acepta {3}.',
         '%q is larger than %d pixels on an edge, which WhatsApp refuses.':
             '«{1}» supera los {2} píxeles en uno de sus lados, y WhatsApp lo rechaza.',
+        '%q is a GIF: WhatsApp does not take GIF images (an animated one would show a single still frame). Send it as an MP4 video, or save it as a JPEG or PNG.':
+            '«{1}» es un GIF: WhatsApp no acepta imágenes GIF (uno animado mostraría un solo fotograma fijo). Envíalo como vídeo MP4 o guárdalo como JPEG o PNG.',
+        '%q could not be read as an image when it was uploaded, so it cannot be prepared for WhatsApp.':
+            '«{1}» no se pudo leer como imagen al subirlo, así que no se puede preparar para WhatsApp.',
+        '%q is %d×%d pixels; images of up to %d megapixels are prepared for WhatsApp.':
+            '«{1}» mide {2}×{3} píxeles; para WhatsApp se preparan imágenes de hasta {4} megapíxeles.',
+        'Animated GIFs cannot be sent as WhatsApp images (WhatsApp would show one still frame). Send it as an MP4 video, or save it as a JPEG or PNG.':
+            'Los GIF animados no se pueden enviar como imágenes de WhatsApp (WhatsApp mostraría un solo fotograma fijo). Envíalo como vídeo MP4 o guárdalo como JPEG o PNG.',
+        'GIF images cannot be sent as WhatsApp images. Save it as a JPEG or PNG.':
+            'Las imágenes GIF no se pueden enviar como imágenes de WhatsApp. Guárdala como JPEG o PNG.',
+        'Animated WebP images cannot be sent as WhatsApp images. Send it as an MP4 video, or save it as a JPEG or PNG.':
+            'Las imágenes WebP animadas no se pueden enviar como imágenes de WhatsApp. Envíala como vídeo MP4 o guárdala como JPEG o PNG.',
+        'This file is not a JPEG, PNG or WebP image.':
+            'Este archivo no es una imagen JPEG, PNG o WebP.',
+        'The image could not be read.': 'No se pudo leer la imagen.',
+        'The image is %d×%d pixels; images of up to %d megapixels are converted for WhatsApp.':
+            'La imagen mide {1}×{2} píxeles; para WhatsApp se convierten imágenes de hasta {3} megapíxeles.',
+        'The image is larger than 100 MB.': 'La imagen supera los 100 MB.',
+        'The image could not be made small enough for WhatsApp.':
+            'No se pudo reducir la imagen lo suficiente para WhatsApp.',
         'Template examples are images, videos or documents.':
             'Los ejemplos de plantilla son imágenes, vídeos o documentos.',
         'A name of 1 to 240 characters is required.':
@@ -523,8 +543,8 @@ const apiTexts: ApiTexts = {
             'Indique de 1 a {1} aplicaciones de Android (nombre del paquete y hash de la firma).',
         "Zero-tap needs Meta's zero-tap terms to be accepted.":
             'Zero-tap requiere aceptar las condiciones de zero-tap de Meta.',
-        'Template examples are JPEG or PNG images, MP4 videos or PDF documents.':
-            'Los ejemplos de plantilla son imágenes JPEG o PNG, vídeos MP4 o documentos PDF.',
+        'Template examples are JPEG, PNG or WebP images, MP4 videos or PDF documents.':
+            'Los ejemplos de plantilla son imágenes JPEG, PNG o WebP, vídeos MP4 o documentos PDF.',
         'Add the App ID to this WhatsApp account (Channels → Edit) to create media templates.':
             'Añada el App ID a esta cuenta de WhatsApp (Canales → Editar) para crear plantillas multimedia.',
         'Meta rejected the file: ': 'Meta ha rechazado el archivo: ',

@@ -6,8 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A file picked for a template header uploads at once.** The media picker
+  (panel) waited for a second click on "Upload" after a file was chosen, so
+  a customer who picked an image for a template header and submitted got
+  "Upload an example file for the header." Picking or dropping a file now
+  starts the upload straight away, with progress, Cancel and "Try again";
+  "Save to library" and "Share with the team" are chosen before the file.
+  The same picker serves template headers and carousel cards, campaign and
+  automation media, the inbox and offers; the app's picker gains the same
+  share choice, progress, Cancel, "Try again", the "already in the library"
+  notice and WhatsApp's limits. Uploads from those places go through the
+  library's own upload (checks, duplicate notice, limits, preview).
+
 ### Changed
 
+- **Images are prepared for WhatsApp without cropping.** A new image engine
+  (`internal/platform/imageprep`) sends a copy of any image WhatsApp would
+  refuse as it is — over 5 MB or 4096 px, a WebP, CMYK, grayscale or 16-bit,
+  or rotated by its EXIF orientation: upright, transparent areas white,
+  scaled to fit (never cropped), a lossless PNG when that fits or a JPEG
+  stepping its quality down before it is made smaller. The original is kept.
+  It serves library files and direct template-example and inbox uploads
+  (images up to 50 MB). Animated GIFs and WebPs are refused with a message
+  that says to send an MP4 video or a JPEG/PNG; decoding is bounded by the
+  pixel count read from the header and two decodes at a time.
+  `docs/LIBRARY.md` "WhatsApp limits".
 - **Every company pays Meta for its WhatsApp messages itself** (owner
   decision, 2026-12-08). Meta bills conversation and message fees to the
   company's own WhatsApp Business Account through the payment method added
@@ -18,6 +43,10 @@ All notable changes to this project are documented here. The format follows
   saying so. Sends and campaigns are gated only by the subscription. Help
   articles, the refund terms (version 1.2, six languages; the Enterprise
   pass-through sentence is gone), the partner guides and docs follow.
+- **The website's film and posters come from Amazon CloudFront**
+  (`cdn.messora.tech/site`) instead of bunny.net; the cookie policy, privacy
+  policy, KVKK notice and sub-processor list name Amazon CloudFront (AWS)
+  instead of BunnyWay in all six languages.
 
 ### Removed
 
@@ -32,10 +61,6 @@ All notable changes to this project are documented here. The format follows
   account credit; campaigns paused for the balance keep a legacy reason and
   can be resumed.
 
-- **The website's film and posters come from Amazon CloudFront**
-  (`cdn.messora.tech/site`) instead of bunny.net; the cookie policy, privacy
-  policy, KVKK notice and sub-processor list name Amazon CloudFront (AWS)
-  instead of BunnyWay in all six languages.
 
 ### Added
 

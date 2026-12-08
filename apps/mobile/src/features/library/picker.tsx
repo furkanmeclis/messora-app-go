@@ -7,7 +7,7 @@ import {
     Search,
     type LucideIcon,
 } from 'lucide-react-native';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
@@ -25,16 +25,22 @@ import {
     TextField,
     StateView,
     systemType,
+    useToast,
 } from '@/ui/kit';
 
 import {
     assetContentUrl,
     kindOfMime,
+    UploadCancelled,
+    useLibrary,
     useLibraryAssets,
     useUploadAsset,
+    type LocalFile,
     type MediaAsset,
     type MediaKind,
 } from './api';
+import { limitText } from './limit-text';
+import { uploadPercent, whatsappProblem } from './limits';
 import { pickLocalFile, type FileSource } from './pick-file';
 
 const KIND_ICON: Record<MediaKind, LucideIcon> = {
@@ -126,6 +132,16 @@ export function LibraryPicker({
     );
     const list = useLibraryAssets({ q, kind }, visible);
     const upload = useUploadAsset();
+    const toast = useToast();
+    const summary = useLibrary();
+    // "Share with the team" is chosen before the file (it uploads as soon
+    // as it is picked); untouched, the workspace setting decides.
+    const [share, setShare] = useState<boolean | null>(null);
+    const shared = share ?? summary.data?.settings?.share_by_default ?? true;
+    const [percent, setPercent] = useState<number | null>(null);
+    const [failed, setFailed] = useState<LocalFile | null>(null);
+    const abort = useRef<AbortController | null>(null);
+    useEffect(() => () => abort.current?.abort(), []);
     const assets = (list.data?.pages.flatMap((p) => p.data) ?? []).filter((a) =>
         allowed.includes(a.kind),
     );
@@ -135,8 +151,56 @@ export function LibraryPicker({
     const tile = inner ? Math.floor((inner - gap * (cols - 1)) / cols) : 96;
     const media = allowed.some((k) => k === 'image' || k === 'video');
 
+    const kindFor = (k: MediaKind): MediaKind =>
+        allowed.includes(k) ? k : (allowed[0] ?? k);
+
+    /** Uploads a picked file at once, like the library's own upload. */
+    const send = (file: LocalFile) => {
+        setProblem(null);
+        setFailed(null);
+        abort.current?.abort();
+        const ctl = new AbortController();
+        abort.current = ctl;
+        setPercent(0);
+        upload.mutate(
+            {
+                file,
+                visibility: shared ? 'team' : 'private',
+                signal: ctl.signal,
+                onProgress: (sent, total) =>
+                    setPercent(uploadPercent(sent, total)),
+            },
+            {
+                onSuccess: (asset) => {
+                    setPercent(null);
+                    if (asset.deduplicated)
+                        toast.show(
+                            t('library.deduplicated', { name: asset.name }),
+                        );
+                    const p = whatsappProblem(asset, kindFor(asset.kind));
+                    if (p) {
+                        setProblem(limitText(t, p));
+                        return;
+                    }
+                    onPick(asset);
+                    onClose();
+                },
+                onError: (err) => {
+                    setPercent(null);
+                    if (err instanceof UploadCancelled) {
+                        toast.show(t('library.uploadCancelled'));
+                        return;
+                    }
+                    setProblem(errorMessage(t, err));
+                    setFailed(file);
+                },
+            },
+        );
+    };
+
     const add = async (source: FileSource) => {
         setProblem(null);
+        setFailed(null);
         const res = await pickLocalFile(source, {
             images: allowed.includes('image'),
             videos: allowed.includes('video'),
@@ -146,20 +210,19 @@ export function LibraryPicker({
             return;
         }
         if (res.kind !== 'file') return;
-        if (!allowed.includes(kindOfMime(res.file.mimeType))) {
+        const kind = kindOfMime(res.file.mimeType);
+        if (!allowed.includes(kind)) {
             setProblem(t('library.wrongKind'));
             return;
         }
-        upload.mutate(
-            { file: res.file },
-            {
-                onSuccess: (asset) => {
-                    onPick(asset);
-                    onClose();
-                },
-                onError: (err) => setProblem(errorMessage(t, err)),
-            },
-        );
+        if (
+            kind === 'image' &&
+            res.file.mimeType.toLowerCase() === 'image/gif'
+        ) {
+            setProblem(limitText(t, { code: 'gif' }));
+            return;
+        }
+        send(res.file);
     };
 
     return (
@@ -211,6 +274,14 @@ export function LibraryPicker({
                 ) : null}
                 {can('library.upload') ? (
                     <ChipBar label={t('library.uploadFrom')}>
+                        <FilterChip
+                            testID="library-picker-share"
+                            label={t('library.shareWithTeam')}
+                            selected={shared}
+                            onPress={() =>
+                                upload.isPending ? undefined : setShare(!shared)
+                            }
+                        />
                         {media ? (
                             <>
                                 <FilterChip
@@ -244,6 +315,7 @@ export function LibraryPicker({
                 ) : null}
                 {upload.isPending ? (
                     <View
+                        testID="library-picker-progress"
                         accessibilityLiveRegion="polite"
                         style={{
                             flexDirection: 'row',
@@ -258,12 +330,27 @@ export function LibraryPicker({
                             maxFontSizeMultiplier={MAX_FONT_SCALE}
                             style={[
                                 systemType.subhead,
-                                { color: colors.textMuted },
+                                { color: colors.textMuted, flex: 1 },
                             ]}
                         >
-                            {t('library.uploading')}
+                            {percent
+                                ? t('library.uploadingPercent', { percent })
+                                : t('library.uploading')}
                         </Text>
+                        <FilterChip
+                            testID="library-picker-cancel"
+                            label={t('library.cancelUpload')}
+                            onPress={() => abort.current?.abort()}
+                        />
                     </View>
+                ) : failed ? (
+                    <SheetButton
+                        plain
+                        testID="library-picker-retry"
+                        label={t('library.retryUpload')}
+                        onPress={() => send(failed)}
+                        style={{ marginBottom: spacing.sm }}
+                    />
                 ) : null}
                 {list.isPending ? (
                     <ActivityIndicator

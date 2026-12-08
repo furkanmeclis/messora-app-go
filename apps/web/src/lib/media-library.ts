@@ -95,6 +95,7 @@ export function resizedForWhatsapp(a: AssetLike, use: AssetKind): boolean {
 /** Why a file cannot be used, as a message key of `library.limits`. */
 export type LimitProblem =
     | { code: 'kind'; want: AssetKind; have: AssetKind }
+    | { code: 'gif' }
     | { code: 'type'; want: AssetKind }
     | { code: 'size'; want: AssetKind; maxMb: number; sizeMb: number }
     | { code: 'edge'; max: number };
@@ -149,6 +150,100 @@ export function kindOfMime(mime: string): AssetKind | '' {
         return 'document';
     }
     return '';
+}
+
+/**
+ * The largest JPEG or PNG a direct upload (not saved to the library: a
+ * template example, an inbox or campaign file) takes; the server prepares
+ * the copy WhatsApp accepts, as it does for library images.
+ */
+export const MAX_DIRECT_IMAGE_BYTES = 50 * MB;
+
+/** The largest library file. */
+export const MAX_LIBRARY_BYTES = 100 * MB;
+
+/**
+ * Why a newly picked file cannot be uploaded for `use`, checked before
+ * anything is sent; null when it can. Images WhatsApp would refuse as
+ * they are (over 5 MB or 4096 px, a WebP for the library) are prepared by
+ * the server, so only their type and the upload limit are checked here;
+ * GIFs are refused with their own message.
+ */
+export function pickProblem(
+    f: { name: string; type: string; size: number },
+    use: AssetKind,
+    save: boolean,
+): LimitProblem | null {
+    const mime = (f.type.toLowerCase().split(';')[0] ?? '').trim();
+    const k = kindOfMime(mime);
+    if (k && k !== use) return { code: 'kind', want: use, have: k };
+    if (use === 'image') {
+        if (mime === 'image/gif') return { code: 'gif' };
+        const convertible = save
+            ? CONVERTIBLE_IMAGES
+            : WHATSAPP_LIMITS.image.mimes;
+        if (!convertible.includes(mime)) return { code: 'type', want: use };
+        const max = save ? MAX_LIBRARY_BYTES : MAX_DIRECT_IMAGE_BYTES;
+        if (f.size > max) {
+            return {
+                code: 'size',
+                want: use,
+                maxMb: max / MB,
+                sizeMb: Math.round((f.size / MB) * 10) / 10,
+            };
+        }
+        return null;
+    }
+    return whatsappProblem(
+        {
+            name: f.name,
+            kind: (k || 'document') as AssetKind,
+            mime_type: mime,
+            size_bytes: f.size,
+        },
+        use,
+    );
+}
+
+/**
+ * The upload choice shown before a file is picked: the default for the
+ * picker's first kind (images and videos saved, shared by the workspace
+ * setting). The picker uploads as soon as a file is picked, so the choice
+ * is made first; a picker that cannot upload outside the library always
+ * saves.
+ */
+export function pickerChoice(
+    kinds: AssetKind[],
+    shareByDefault: boolean,
+    canSave: boolean,
+    mustSave: boolean,
+): UploadChoice {
+    const first = kinds[0] ?? 'document';
+    const c = initialChoice(`${first}/x`, shareByDefault, canSave);
+    return mustSave ? setSave(c, canSave, shareByDefault) : c;
+}
+
+/**
+ * The choice a picked file is uploaded with: the user's when they changed
+ * it, otherwise the default for the file's own type (a PDF in the inbox is
+ * not saved unless asked).
+ */
+export function choiceFor(
+    mime: string,
+    chosen: UploadChoice | null,
+    shareByDefault: boolean,
+    canSave: boolean,
+    mustSave: boolean,
+): UploadChoice {
+    if (chosen) return chosen;
+    const c = initialChoice(mime, shareByDefault, canSave);
+    return mustSave ? setSave(c, canSave, shareByDefault) : c;
+}
+
+/** An upload's progress as a whole percent, 99 until it is done. */
+export function uploadPercent(fraction: number): number {
+    if (!Number.isFinite(fraction) || fraction <= 0) return 0;
+    return Math.min(99, Math.floor(fraction * 100));
 }
 
 /** What the picker does with a newly uploaded file. */
