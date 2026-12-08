@@ -711,28 +711,7 @@ jobs:
           cache: false
       - name: Repeat the two Go tests
         working-directory: apps/backend
-        run: go test -race -tags=integration -count=50 -timeout 55m -run 'TestKeyedWebhookPerTenant$|TestRealtimeCampaignTicksStayInTheirThread$' ./internal/app/ -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|ok|FAIL|PASS)|_test.go:[0-9]+:' | tee /tmp/go.txt; grep -c -- '--- PASS' /tmp/go.txt; ! grep -q -- '--- FAIL' /tmp/go.txt
-
-  flake-hunt-go:
-    name: Flake proof · app shard ${{ matrix.index }}/4 run ${{ matrix.rep }}
-    needs: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        index: [1, 2, 3, 4]
-        rep: [1, 2, 3]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: apps/backend/go.mod
-          cache: false
-      - name: The shard, as go-test runs it
-        run: scripts/go-shard.sh run ${{ matrix.index }} 4
+        run: go test -race -tags=integration -count=50 -timeout 55m -run 'TestKeyedWebhookPerTenant$|TestRealtimeCampaignTicksStayInTheirThread$|TestConcurrentFirstTemplateSyncs$' ./internal/app/ -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|ok|FAIL|PASS)|_test.go:[0-9]+:' | tee /tmp/go.txt; grep -c -- '--- PASS' /tmp/go.txt; ! grep -q -- '--- FAIL' /tmp/go.txt
 
   flake-proof-e2e:
     name: Flake proof · library.spec.ts:145 x20
