@@ -39,7 +39,7 @@ func DefaultPricing() api.BillingPricing {
 	return api.BillingPricing{PricesIncludeTax: false,
 		AiCreditPacks: []api.AICreditPack{{Key: "c1000", Credits: 1000, Price: "14.00"}, {Key: "c5000", Credits: 5000, Price: "59.00"},
 			{Key: "c20000", Credits: 20000, Price: "189.00"}},
-		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12}
+		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12, TryRounding: ptrTo(api.Lira)}
 }
 
 // DefaultSeller is empty: proformas need the platform admin to set the
@@ -53,6 +53,8 @@ type Pricing struct {
 	API api.BillingPricing
 	// TaxRates are every tax rate (TaxFor picks one).
 	TaxRates []db.TaxRate
+	// TryRates are every TL price rate, newest first (TryRateAt picks one).
+	TryRates []db.ListTryPriceRatesRow
 	Packs    []Pack
 }
 
@@ -89,6 +91,9 @@ func ParsePricing(in api.BillingPricing) (Pricing, error) {
 	}
 	if in.RenewalLeadDays < 7 || in.RenewalLeadDays > 60 {
 		return p, fieldErr("pricing.renewal_lead_days", "Between 7 and 60 days (the first reminder goes 7 days before the due date).")
+	}
+	if r := in.TryRounding; r != nil && *r != api.Kurus && *r != api.Lira && *r != api.TenLira {
+		return p, fieldErr("pricing.try_rounding", "Choose kurus, lira or ten_lira.")
 	}
 	if in.DueDays < 1 || in.DueDays > 60 || in.GraceDays < 0 || in.GraceDays > 60 || in.AiCreditValidityMonths < 1 || in.AiCreditValidityMonths > 60 {
 		return p, fieldErr("pricing", "Due days 1–60, grace days 0–60, AI credit validity 1–60 months.")
@@ -190,22 +195,22 @@ func BankCurrency(b api.BankAccount) string {
 	return TRY
 }
 
-// Configured reports whether proformas can be issued: a seller that can be
-// paid in dollars, to a USD account or by card.
-func Configured(s api.BillingSeller, cards bool) bool {
+// Configured reports whether proformas in currency can be issued: a seller
+// that can be paid in it, to an account in that currency or by card.
+func Configured(s api.BillingSeller, cards bool, currency string) bool {
 	if s.CompanyName == "" {
 		return false
 	}
-	return cards || slices.ContainsFunc(s.BankAccounts, func(b api.BankAccount) bool { return BankCurrency(b) == USD })
+	return cards || slices.ContainsFunc(s.BankAccounts, func(b api.BankAccount) bool { return BankCurrency(b) == currency })
 }
 
 // configured is Configured with the current card settings.
-func (s *Service) configured(ctx context.Context, seller api.BillingSeller) bool {
-	if Configured(seller, false) {
+func (s *Service) configured(ctx context.Context, seller api.BillingSeller, currency string) bool {
+	if Configured(seller, false, currency) {
 		return true
 	}
 	c, err := s.Paytr(ctx)
-	return err == nil && Configured(seller, c.On())
+	return err == nil && Configured(seller, c.On(), currency)
 }
 
 // settingsTTL is how long the settings are used before they are read again
@@ -253,6 +258,9 @@ func ReadSettings(ctx context.Context, q db.Querier) (api.BillingSeller, Pricing
 		p, _ = ParsePricing(DefaultPricing())
 	}
 	if p.TaxRates, err = q.ListTaxRates(tenant.System(ctx)); err != nil {
+		return seller, p, err
+	}
+	if p.TryRates, err = q.ListTryPriceRates(tenant.System(ctx)); err != nil {
 		return seller, p, err
 	}
 	return seller, p, nil

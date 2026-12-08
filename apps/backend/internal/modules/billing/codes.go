@@ -188,16 +188,32 @@ func CodeCovers(c db.PromoCode, plan, cycle string) bool {
 	return (len(c.PlanKeys) == 0 || slices.Contains(c.PlanKeys, plan)) && (len(c.Cycles) == 0 || slices.Contains(c.Cycles, cycle))
 }
 
+// codeAmount is a code's dollar value in pr's currency: the TL value it
+// was made with (codes of before the change to dollars), else the dollar
+// value at the TL price rate to the kuruş.
+func codeAmount(pr Prices, cents, kurus *int64) *int64 {
+	if pr.Currency == TRY {
+		if kurus != nil {
+			return kurus
+		}
+		if cents != nil {
+			v := pr.Exact(*cents)
+			return &v
+		}
+	}
+	return cents
+}
+
 // discountOn is the discount c gives a period of plan and cycle priced
-// net, or why it gives none.
-func discountOn(c db.PromoCode, plan, cycle string, net int64) (int64, error) {
+// net in pr's currency, or why it gives none.
+func discountOn(c db.PromoCode, plan, cycle string, net int64, pr Prices) (int64, error) {
 	if !CodeCovers(c, plan, cycle) {
 		return 0, errNotApplicable("This code is not valid for this plan or billing cycle.")
 	}
-	if c.MinAmountCents != nil && net < *c.MinAmountCents {
-		return 0, errNotApplicable(fmt.Sprintf("This code needs a purchase of at least %s.", Money(*c.MinAmountCents, USD)))
+	if m := codeAmount(pr, c.MinAmountCents, c.MinAmountKurus); m != nil && net < *m {
+		return 0, errNotApplicable(fmt.Sprintf("This code needs a purchase of at least %s.", Money(*m, pr.Currency)))
 	}
-	d := DiscountCents(net, c.Kind, deref64(c.PercentBp), deref64(c.AmountCents))
+	d := DiscountCents(net, c.Kind, deref64(c.PercentBp), deref64(codeAmount(pr, c.AmountCents, c.AmountKurus)))
 	if d <= 0 {
 		return 0, errNotApplicable("This code takes nothing off this price.")
 	}
@@ -255,7 +271,7 @@ func (s *Service) findCode(ctx context.Context, q *db.Queries, raw string, lock 
 }
 
 func promoOf(r db.GetPromoCodeByCodeRow) db.PromoCode {
-	return db.PromoCode{ID: r.ID, Code: r.Code, BatchID: r.BatchID, Kind: r.Kind, PercentBp: r.PercentBp, AmountCents: r.AmountCents,
+	return db.PromoCode{ID: r.ID, Code: r.Code, BatchID: r.BatchID, Kind: r.Kind, PercentBp: r.PercentBp, AmountCents: r.AmountCents, AmountKurus: r.AmountKurus, MinAmountKurus: r.MinAmountKurus,
 		Credits: r.Credits, Days: r.Days, Feature: r.Feature, Duration: r.Duration, DurationPeriods: r.DurationPeriods, PlanKeys: r.PlanKeys,
 		Cycles: r.Cycles, StartsAt: r.StartsAt, EndsAt: r.EndsAt, MaxRedemptions: r.MaxRedemptions, PerCompanyLimit: r.PerCompanyLimit,
 		FirstPurchaseOnly: r.FirstPurchaseOnly, MinAmountCents: r.MinAmountCents, RedemptionCount: r.RedemptionCount, Active: r.Active,
@@ -324,7 +340,7 @@ func (s *Service) auditRedemption(ctx context.Context, q *db.Queries, action str
 
 // reserveDiscount checks code raw for a period of plan and cycle priced
 // net and reserves it for the proforma about to be issued.
-func (s *Service) reserveDiscount(ctx context.Context, q *db.Queries, actor *principal.Principal, raw, plan, cycle string, net int64) (*codeUse, error) {
+func (s *Service) reserveDiscount(ctx context.Context, q *db.Queries, actor *principal.Principal, raw, plan, cycle string, net int64, pr Prices) (*codeUse, error) {
 	c, err := s.findCode(ctx, q, raw, true)
 	if err != nil {
 		return nil, err
@@ -335,7 +351,7 @@ func (s *Service) reserveDiscount(ctx context.Context, q *db.Queries, actor *pri
 	if err := s.checkCompany(ctx, q, c); err != nil {
 		return nil, err
 	}
-	if _, err := discountOn(c, plan, cycle, net); err != nil {
+	if _, err := discountOn(c, plan, cycle, net, pr); err != nil {
 		return nil, err
 	}
 	red, err := s.record(ctx, q, c, RedemptionReserved, actor)
@@ -379,7 +395,7 @@ func (s *Service) discountDraft(ctx context.Context, q *db.Queries, d *draft) er
 		}
 		use = &codeUse{code: c, red: red}
 	}
-	amount, err := discountOn(use.code, *d.planKey, *d.cycle, d.net)
+	amount, err := discountOn(use.code, *d.planKey, *d.cycle, d.net, d.prices)
 	if err != nil {
 		if d.promo != nil {
 			return err
@@ -622,7 +638,15 @@ func (s *Service) Preview(ctx context.Context, req api.PromoCodePreviewRequest) 
 		if err := s.checkCompany(ctx, q, c); err != nil {
 			return err
 		}
-		out = previewOf(c)
+		_, pricing, err := s.settings(ctx)
+		if err != nil {
+			return err
+		}
+		pr, rated, err := s.viewPrices(ctx, q, pricing)
+		if err != nil {
+			return err
+		}
+		out = previewOf(c, pr)
 		if !isDiscount(c.Kind) {
 			return rewardErr(s.rewardsFor(fx).Check(ctx, q, id, rewardOf(c)))
 		}
@@ -630,11 +654,7 @@ func (s *Service) Preview(ctx context.Context, req api.PromoCodePreviewRequest) 
 		if req.BillingCycle != nil {
 			cycle = string(*req.BillingCycle)
 		}
-		_, pricing, err := s.settings(ctx)
-		if err != nil {
-			return err
-		}
-		if req.Plans == nil {
+		if req.Plans == nil || !rated {
 			return nil
 		}
 		tax, err := buyerTax(ctx, q, pricing, s.now())
@@ -653,14 +673,14 @@ func (s *Service) Preview(ctx context.Context, req api.PromoCodePreviewRequest) 
 			if err != nil {
 				return err
 			}
-			pp, tp, ok := TermsPrice(p, tier, cycle, nil)
+			pp, tp, ok := TermsPriceIn(pr, p, tier, cycle, nil)
 			if !ok || pp <= 0 || p.CustomPricing {
 				continue
 			}
 			price := pp + tp
 			qt := api.PromoQuote{PlanKey: p.Key, ContactTier: tierKey(tier), BillingCycle: api.BillingCycle(cycle), Price: FormatKurus(price),
 				Discount: FormatKurus(0)}
-			d, derr := discountOn(c, p.Key, cycle, price)
+			d, derr := discountOn(c, p.Key, cycle, price, pr)
 			if derr != nil {
 				code := CodeNotApplicable
 				qt.Reason = &code
@@ -678,9 +698,14 @@ func (s *Service) Preview(ctx context.Context, req api.PromoCodePreviewRequest) 
 	return out, nil
 }
 
-func previewOf(c db.PromoCode) api.PromoCodePreview {
-	return api.PromoCodePreview{Code: c.Code, Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(c.AmountCents),
-		Credits: c.Credits, Days: intPtr(c.Days), Feature: c.Feature, Duration: durationPtr(c.Duration), DurationPeriods: intPtr(c.DurationPeriods),
+func previewOf(c db.PromoCode, pr Prices) api.PromoCodePreview {
+	amount := c.AmountCents
+	if pr.Currency == TRY && !pr.Rate.IsZero() {
+		amount = codeAmount(pr, c.AmountCents, c.AmountKurus)
+	}
+	return api.PromoCodePreview{Code: c.Code, Kind: api.PromoCodeKind(c.Kind), Percent: percentPtr(c.PercentBp), Amount: amountPtr(amount),
+		Currency: api.BillingCurrency(pr.Currency),
+		Credits:  c.Credits, Days: intPtr(c.Days), Feature: c.Feature, Duration: durationPtr(c.Duration), DurationPeriods: intPtr(c.DurationPeriods),
 		Quotes: []api.PromoQuote{}}
 }
 
@@ -774,14 +799,18 @@ func (s *Service) redeemForRenewals(ctx context.Context, q *db.Queries, actor *p
 	if sub.PeriodEnd == nil || !now.Before(*sub.PeriodEnd) || (t.SubscriptionStatus != StatusActive && t.SubscriptionStatus != StatusPastDue) {
 		return db.PromoRedemption{}, errNotApplicable("Choose a plan under Billing and enter the discount code there.")
 	}
-	tm, err := s.renewalTerms(ctx, q, sub, t)
+	pr, err := s.buyerPrices(ctx, q)
+	if err != nil {
+		return db.PromoRedemption{}, err
+	}
+	tm, err := s.renewalTerms(ctx, q, pr, sub, t)
 	if err != nil {
 		return db.PromoRedemption{}, err
 	}
 	if !tm.priced {
 		return db.PromoRedemption{}, errNotApplicable("This workspace's plan has no list price; a code cannot apply to it.")
 	}
-	if _, err := discountOn(c, tm.plan.Key, tm.cycle, tm.price()); err != nil {
+	if _, err := discountOn(c, tm.plan.Key, tm.cycle, tm.price(), pr); err != nil {
 		return db.PromoRedemption{}, err
 	}
 	red, err := s.record(ctx, q, c, RedemptionActive, actor)

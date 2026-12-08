@@ -6195,8 +6195,9 @@ paths:
       summary: The plans a workspace can compare and request
       description: >-
         Public, active plans of the catalogue with their limits, features and
-        list prices in US dollars, marking the workspace's own. The same
-        catalogue without a workspace is public at `GET /plans`.
+        list prices in the workspace's currency (TL in Türkiye, US dollars
+        elsewhere), marking the workspace's own. The same catalogue without a
+        workspace is public at `GET /plans`.
       security: [{ session: [settings.read] }]
       responses:
         "200":
@@ -6214,8 +6215,10 @@ paths:
       description: >-
         The plans Messora offers, as the platform admin set them up: names and
         descriptions in Turkish and English, monthly and yearly list prices
-        in US dollars, the default tax (`tax_rate`, `tax_name`) and whether
-        the prices contain it (`tax_included`), the limits that matter when choosing a plan and the included features, in display
+        in US dollars for buyers abroad with their tax (`tax_rate`,
+        `tax_name`) and in TL for buyers in Türkiye (`*_try`, `tax_rate_try`;
+        null before a TL price rate is set), whether the prices contain the
+        tax (`tax_included`), the limits that matter when choosing a plan and the included features, in display
         order. Only active, public plans are listed. No authentication is
         needed and any host answers, so a website can fetch it straight from
         the browser (`Access-Control-Allow-Origin: *`).
@@ -9894,6 +9897,61 @@ paths:
         "204": { description: Deleted }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/billing/try-price-rates:
+    get:
+      operationId: getPlatformTryPriceRates
+      tags: [platform]
+      summary: The TL price rate
+      description: >-
+        The rate the TL price list is made with (lira per dollar, kept for a
+        period), the scheduled ones, the history and TCMB's latest forex
+        buying rate to prefill from.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Rates
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TryPriceRatesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createPlatformTryPriceRate
+      tags: [platform]
+      summary: Set the TL price rate
+      description: >-
+        Sets a new rate from valid_from (now by default). Proformas issued
+        before keep their amounts. 409 TCMB_RATE_MISSING with from_tcmb when
+        no TCMB bulletin is stored yet.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TryPriceRateInput" }
+      responses:
+        "201":
+          description: Set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TryPriceRatesResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/billing/try-price-rates/{rateId}:
+    parameters:
+      - { name: rateId, in: path, required: true, schema: { type: string, format: uuid } }
+    delete:
+      operationId: deletePlatformTryPriceRate
+      tags: [platform]
+      summary: Delete a scheduled TL price rate
+      description: 409 TRY_RATE_IN_EFFECT for a rate that has taken effect (rates in effect are history).
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "204": { description: Deleted }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/billing/fx:
     get:
       operationId: getPlatformFX
@@ -9901,7 +9959,8 @@ paths:
       summary: The reference USD → TL rate, its settings and history
       description: >-
         A reference only (e.g. for the TL equivalent of an official invoice):
-        prices and message charges are in US dollars and use no rate.
+        no price uses it. TL prices use the TL price rate
+        (`/platform/billing/try-price-rates`).
       security: [{ platform: [] }]
       x-messora-host: platform
       responses:
@@ -22294,7 +22353,7 @@ components:
     Price:
       type: [string, "null"]
       pattern: '^[0-9]{1,10}(\.[0-9]{1,2})?$'
-      description: A list price in US dollars as a decimal string; null = not shown.
+      description: A list price as a decimal string (US dollars unless the object names another currency); null = not shown.
     CatalogPlan:
       type: object
       required: [key, name_tr, name_en, description_tr, description_en, sort_order, limits, features, currency, price_monthly, price_yearly, custom_pricing, current, contact_tiers]
@@ -22307,7 +22366,7 @@ components:
         sort_order: { type: integer, format: int64 }
         limits: { $ref: "#/components/schemas/PlanLimits" }
         features: { $ref: "#/components/schemas/PlanFeatures" }
-        currency: { type: string, enum: [USD], description: Every list price is in US dollars. }
+        currency: { type: string, enum: [USD, TRY], description: "The currency of the prices: TL for a workspace whose invoice details are in Türkiye (without them, a member whose language is Turkish), US dollars otherwise. TL prices are the dollar list at the TL price rate; without a rate they are null." }
         price_monthly: { $ref: "#/components/schemas/Price" }
         price_yearly: { $ref: "#/components/schemas/Price" }
         custom_pricing: { type: boolean, description: "Priced per offer; price_monthly is the starting price." }
@@ -22340,35 +22399,45 @@ components:
         data_controller_contact: { type: [string, "null"] }
     PublicPlanCatalog:
       type: object
-      required: [data, updated_at]
+      required: [data, updated_at, try_prices_from]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/PublicPlan" } }
         updated_at:
           type: [string, "null"]
           format: date-time
           description: When a plan was last changed (null without plans).
+        try_prices_from:
+          type: [string, "null"]
+          format: date-time
+          description: >-
+            Since when the TL prices (`*_try`) apply: they are the dollar list
+            at a TL price rate the platform sets for a period. null = no TL
+            prices yet.
       example:
         data:
           - key: starter
             name: { tr: "Başlangıç", en: "Starter" }
             description: { tr: "Tek numara ve küçük ekipler için gelen kutusu, kampanya ve otomasyon.", en: "Inbox, campaigns and automations for one number and a small team." }
-            prices: { monthly_usd: 29, yearly_usd: 290, tax_rate: 0.2, tax_name: KDV, tax_included: false, currency: USD, custom_pricing: false }
+            prices: { monthly_usd: 29, yearly_usd: 290, tax_rate: 0, tax_name: KDV, tax_included: false, currency: USD, custom_pricing: false,
+                      monthly_try: 1229, yearly_try: 12290, tax_rate_try: 0.2, tax_name_try: KDV }
             limits: { phone_numbers: 1, users: 2, ai_agents: 1, automation_flows: 3, ai_credits_per_month: 300, api_calls_per_month: 0,
                       webhook_endpoints: 3, storage_bytes: 5368709120, campaign_messages_per_second: 20 }
             features: { custom_smtp: false, byo_ai_keys: false, custom_domain: false, public_api: false, webhooks: true, ai_agents: true }
             contact_tiers:
-              - { key: c1k, min_contacts: 0, max_contacts: 1000, monthly_usd: 0, yearly_usd: 0 }
-              - { key: c5k, min_contacts: 1001, max_contacts: 5000, monthly_usd: 12, yearly_usd: 120 }
-              - { key: c20k, min_contacts: 5001, max_contacts: null, monthly_usd: 39, yearly_usd: 390 }
+              - { key: c1k, min_contacts: 0, max_contacts: 1000, monthly_usd: 0, yearly_usd: 0, monthly_try: 0, yearly_try: 0 }
+              - { key: c5k, min_contacts: 1001, max_contacts: 5000, monthly_usd: 12, yearly_usd: 120, monthly_try: 509, yearly_try: 5090 }
+              - { key: c20k, min_contacts: 5001, max_contacts: null, monthly_usd: 39, yearly_usd: 390, monthly_try: 1653, yearly_try: 16530 }
           - key: enterprise
             name: { tr: "Kurumsal", en: "Enterprise" }
             description: { tr: "Özel limitler, kendi alan adınız, SMTP sunucunuz ve AI anahtarlarınız; teklifle.", en: "Custom limits, your own domain, SMTP server and AI keys; priced per offer." }
-            prices: { monthly_usd: 349, yearly_usd: null, tax_rate: 0.2, tax_name: KDV, tax_included: false, currency: USD, custom_pricing: true }
+            prices: { monthly_usd: 349, yearly_usd: null, tax_rate: 0, tax_name: KDV, tax_included: false, currency: USD, custom_pricing: true,
+                      monthly_try: 14791, yearly_try: null, tax_rate_try: 0.2, tax_name_try: KDV }
             limits: { phone_numbers: null, users: null, ai_agents: null, automation_flows: null, ai_credits_per_month: 20000, api_calls_per_month: null,
                       webhook_endpoints: 50, storage_bytes: null, campaign_messages_per_second: null }
             features: { custom_smtp: true, byo_ai_keys: true, custom_domain: true, public_api: true, webhooks: true, ai_agents: true }
             contact_tiers: []
         updated_at: "2026-11-28T09:00:00Z"
+        try_prices_from: "2026-12-01T09:00:00Z"
     PublicPlan:
       type: object
       required: [key, name, description, prices, limits, features, contact_tiers]
@@ -22387,18 +22456,26 @@ components:
         features: { $ref: "#/components/schemas/PlanFeatures" }
     PublicPlanPrices:
       type: object
-      required: [monthly_usd, yearly_usd, tax_rate, tax_name, tax_included, currency, custom_pricing]
+      required: [monthly_usd, yearly_usd, tax_rate, tax_name, tax_included, currency, custom_pricing, monthly_try, yearly_try, tax_rate_try, tax_name_try]
+      description: >-
+        Buyers outside Türkiye are sold in US dollars (`*_usd`, `tax_rate`);
+        buyers in Türkiye in TL (`*_try`, `tax_rate_try`): the dollar list at
+        the platform's TL price rate, rounded.
       properties:
         monthly_usd: { type: [number, "null"], format: double, description: "Monthly list price in US dollars; null = not shown." }
         yearly_usd: { type: [number, "null"], format: double, description: "Yearly list price in US dollars; null = not shown." }
         tax_rate:
           type: number
           format: double
-          description: "The default tax (0.2 = 20%). A buyer's own rate depends on the country of its invoice details."
-        tax_name: { type: string, description: "The default tax's name, e.g. `KDV`." }
-        tax_included: { type: boolean, description: "Whether the list prices contain the tax; otherwise it is added to them." }
-        currency: { type: string, enum: [USD], description: "ISO 4217 code of the prices." }
-        custom_pricing: { type: boolean, description: "Priced per offer; monthly_usd is the starting price." }
+          description: "The tax of the dollar prices: the rate of buyers outside Türkiye (0 = exempt, a service export)."
+        tax_name: { type: string, description: "That tax's name, e.g. `KDV`." }
+        tax_included: { type: boolean, description: "Whether the list prices (both currencies) contain the tax; otherwise it is added to them." }
+        currency: { type: string, enum: [USD], description: "ISO 4217 code of the `*_usd` prices." }
+        custom_pricing: { type: boolean, description: "Priced per offer; monthly_usd (monthly_try) is the starting price." }
+        monthly_try: { type: [number, "null"], format: double, description: "Monthly list price in TL for buyers in Türkiye; null = not shown or no TL price rate." }
+        yearly_try: { type: [number, "null"], format: double, description: "Yearly list price in TL; null = not shown or no TL price rate." }
+        tax_rate_try: { type: number, format: double, description: "The tax of the TL prices: the rate of buyers in Türkiye (0.2 = 20 %)." }
+        tax_name_try: { type: string, description: "That tax's name (KDV)." }
     PublicPlanLimits:
       type: object
       description: "null = no limit (or set per offer); 0 = not included."
@@ -23076,21 +23153,22 @@ components:
       pattern: '^-?[0-9]{1,13}\.[0-9]{2}$'
       description: >-
         Money as a decimal string with two decimals, e.g. "69.00". US dollars
-        unless the object names another `currency` (documents and payments of
-        before the change to dollars are in TL) or the field's name ends in
-        `_try`.
+        unless the object names another `currency` (buyers in Türkiye are
+        priced and invoiced in TL) or the field's name ends in `_try`.
     BillingCurrency:
       type: string
       enum: [TRY, USD]
     Tax:
       type: object
-      required: [country, name, rate_percent, included]
+      required: [country, name, rate_percent, included, exemption_code, exemption_note]
       description: The tax that applies to a buyer.
       properties:
         country: { type: [string, "null"], description: The country the rate belongs to (null = the rate of every other country). }
         name: { type: string }
         rate_percent: { type: string }
         included: { type: boolean, description: The prices contain the tax; otherwise it is added to them. }
+        exemption_code: { type: [string, "null"], description: "The exemption's code on the e-invoice (302 = service export), null = none." }
+        exemption_note: { type: string, description: The exemption's note printed on documents ("" = none). }
     TaxRateInput:
       type: object
       additionalProperties: false
@@ -23102,14 +23180,21 @@ components:
         valid_from: { type: [string, "null"], format: date, description: First day (Istanbul calendar); null = always. }
         valid_to: { type: [string, "null"], format: date, description: Last day; null = open. }
         is_default: { type: boolean, description: Used while the buyer's country is unknown (the website) and where no other rate applies. }
+        exemption_code:
+          type: [string, "null"]
+          pattern: '^[0-9]{3}$'
+          description: "An exemption's code on the e-invoice, e.g. 302 (service export, KDV Kanunu 11/1-a); null = none. Only with a 0 % rate."
+        exemption_note: { type: string, maxLength: 200, description: "The exemption's note printed on documents." }
     TaxRate:
       type: object
-      required: [id, country, name, rate_percent, valid_from, valid_to, is_default, active, created_at]
+      required: [id, country, name, rate_percent, valid_from, valid_to, is_default, active, created_at, exemption_code, exemption_note]
       properties:
         id: { type: string, format: uuid }
         country: { type: [string, "null"] }
         name: { type: string }
         rate_percent: { type: string }
+        exemption_code: { type: [string, "null"] }
+        exemption_note: { type: string }
         valid_from: { type: [string, "null"], format: date }
         valid_to: { type: [string, "null"], format: date }
         is_default: { type: boolean }
@@ -23156,9 +23241,9 @@ components:
           oneOf:
             - { $ref: "#/components/schemas/BillingCycle" }
             - { type: "null" }
-        currency: { $ref: "#/components/schemas/BillingCurrency", description: The currency of price, custom_price and account_credit (USD). }
-        account_credit: { $ref: "#/components/schemas/Amount" }
-        account_credit_try: { $ref: "#/components/schemas/Amount", description: "TL credit of before the change to dollars; it pays TL proformas only." }
+        currency: { $ref: "#/components/schemas/BillingCurrency", description: "The company's currency, of price and custom_price: TRY when its invoice details are in Türkiye, else USD." }
+        account_credit: { $ref: "#/components/schemas/Amount", description: Dollar credit; it pays dollar proformas only. }
+        account_credit_try: { $ref: "#/components/schemas/Amount", description: "TL credit; it pays TL proformas only." }
         custom_price:
           oneOf:
             - { $ref: "#/components/schemas/Amount" }
@@ -23265,6 +23350,75 @@ components:
         due_days: { type: integer, minimum: 1, maximum: 60 }
         grace_days: { type: integer, minimum: 0, maximum: 60 }
         ai_credit_validity_months: { type: integer, minimum: 1, maximum: 60 }
+        try_rounding: { $ref: "#/components/schemas/TryRounding" }
+    TryRounding:
+      type: string
+      enum: [kurus, lira, ten_lira]
+      description: >-
+        How a TL list price (dollar price × TL price rate) is rounded, half
+        up: to the kuruş, to whole lira (the default) or to ten lira. A
+        yearly price of ten monthly prices stays ten rounded monthly prices.
+    TryPriceRate:
+      type: object
+      required: [id, rate, source, tcmb_buying, tcmb_day, margin_percent, valid_from, next_update_on, note, created_at, state]
+      description: A TL price rate (lira per dollar) of the TL price list.
+      properties:
+        id: { type: string, format: uuid }
+        rate: { type: string, description: "Lira per dollar, up to six decimals, e.g. 43.6114." }
+        source: { type: string, enum: [manual, tcmb], description: "tcmb: prefilled from TCMB's forex buying rate plus the margin." }
+        tcmb_buying: { type: [string, "null"], description: TCMB's forex buying rate (döviz alış) it was prefilled from. }
+        tcmb_day: { type: [string, "null"], format: date, description: That bulletin's day. }
+        margin_percent: { type: string, description: The safety margin added to TCMB's rate. }
+        valid_from: { type: string, format: date-time, description: When it takes (took) effect. }
+        next_update_on: { type: [string, "null"], format: date, description: When the next rate is planned. }
+        note: { type: string }
+        created_at: { type: string, format: date-time, description: When it was set. }
+        state: { type: string, enum: [scheduled, current, past] }
+    TryPriceRateInput:
+      type: object
+      additionalProperties: false
+      required: [next_update_on]
+      description: >-
+        Either `rate` (typed by hand) or `from_tcmb` (TCMB's latest stored
+        forex buying rate plus `margin_percent`).
+      properties:
+        rate: { type: string, pattern: '^[0-9]{1,6}([.,][0-9]{1,6})?$', description: Lira per dollar. }
+        from_tcmb: { type: boolean, default: false }
+        margin_percent: { type: string, pattern: '^[0-9]{1,2}([.,][0-9]{1,2})?$', description: "With from_tcmb: added to TCMB's rate (0–50 %)." }
+        valid_from: { type: [string, "null"], format: date-time, description: "When it takes effect; null = now. Never in the past." }
+        next_update_on: { type: string, format: date, description: When the next rate is planned (every 15 days or monthly). }
+        note: { type: string, maxLength: 500 }
+    TryPriceRates:
+      type: object
+      required: [current, scheduled, history, tcmb, rounding, example]
+      properties:
+        current:
+          oneOf:
+            - { $ref: "#/components/schemas/TryPriceRate" }
+            - { type: "null" }
+          description: The rate in effect; null = none, nothing is sold in TL.
+        scheduled: { type: array, items: { $ref: "#/components/schemas/TryPriceRate" } }
+        history: { type: array, items: { $ref: "#/components/schemas/TryPriceRate" }, description: Rates that were in effect before, newest first. }
+        tcmb:
+          type: [object, "null"]
+          required: [day, forex_buying, bulletin]
+          description: TCMB's latest stored bulletin (the hourly job), to prefill from.
+          properties:
+            day: { type: string, format: date }
+            forex_buying: { type: string }
+            bulletin: { type: string }
+        rounding: { $ref: "#/components/schemas/TryRounding" }
+        example:
+          type: [object, "null"]
+          required: [usd, try]
+          description: What the current rate makes of a $29.00 price (null without a rate).
+          properties:
+            usd: { $ref: "#/components/schemas/Amount" }
+            try: { $ref: "#/components/schemas/Amount" }
+    TryPriceRatesResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/TryPriceRates" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformBillingSettings:
       type: object
       required: [seller, pricing]
@@ -23295,8 +23449,10 @@ components:
       type: object
       required: [id, number, reference, reference_display, kind, status, renewal, lines, net, vat_rate_percent, vat, tax_name, tax_country, prices_include_tax, total, paid, due, currency,
                  plan_key, billing_cycle, period_start, period_end, ai_credits, message_amount, buyer, seller, due_at, paid_at, voided_at,
-                 void_reason, created_at, contact_tier, discount]
+                 void_reason, created_at, contact_tier, discount, tax_exemption_code, tax_exemption_note]
       properties:
+        tax_exemption_code: { type: [string, "null"], description: "The tax exemption's code (302 = service export) copied from the rate; null = none." }
+        tax_exemption_note: { type: string, description: The exemption note printed on the document. }
         discount: { $ref: "#/components/schemas/Amount", description: "The code discount (0.00 without one), in the lines' terms: without tax unless prices_include_tax." }
         id: { type: string, format: uuid }
         number: { type: string, description: "Document number, e.g. PF-2026-000112." }
@@ -23318,7 +23474,7 @@ components:
         total: { $ref: "#/components/schemas/Amount" }
         paid: { $ref: "#/components/schemas/Amount" }
         due: { $ref: "#/components/schemas/Amount" }
-        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        currency: { $ref: "#/components/schemas/BillingCurrency", description: "One currency per document: TRY for buyers in Türkiye, USD abroad. A TL document never shows a dollar amount." }
         plan_key: { type: [string, "null"] }
         billing_cycle:
           oneOf:
@@ -23354,8 +23510,10 @@ components:
     Invoice:
       type: object
       required: [id, proforma_id, proforma_number, proforma_kind, issuer, status, official_number, issued_on, has_pdf, net, vat, total, created_at,
-                 discount, currency, tax_name, tax_rate_percent, tax_country, prices_include_tax, try_equivalent]
+                 discount, currency, tax_name, tax_rate_percent, tax_country, prices_include_tax, try_equivalent, tax_exemption_code, tax_exemption_note]
       properties:
+        tax_exemption_code: { type: [string, "null"], description: "The tax exemption's code (302 = service export); null = none." }
+        tax_exemption_note: { type: string }
         discount: { $ref: "#/components/schemas/Amount", description: "The code discount already taken off (0.00 without one)." }
         id: { type: string, format: uuid }
         proforma_id: { type: string, format: uuid }
@@ -23375,7 +23533,7 @@ components:
         tax_country: { type: string }
         prices_include_tax: { type: boolean }
         try_equivalent:
-          description: The TL equivalent the platform admin recorded with the official invoice.
+          description: The TL equivalent the platform admin recorded with the official invoice (dollar invoices only; a TL invoice never carries a dollar equivalent).
           oneOf:
             - { $ref: "#/components/schemas/InvoiceTryEquivalent" }
             - { type: "null" }
@@ -23409,9 +23567,15 @@ components:
         try_rate_on: { type: string, format: date, description: The day of try_rate (default issued_on). }
     BillingOffer:
       type: object
-      required: [tax, ai_credit_packs, plans]
-      description: What a workspace can buy, in US dollars.
+      required: [tax, ai_credit_packs, plans, currency, available]
+      description: >-
+        What a workspace can buy, in its currency: TL for invoice details in
+        Türkiye, US dollars elsewhere (without invoice details: by the
+        member's language, tr = TL). Every amount of the offer, the packs and
+        the contact tiers included, is in `currency`.
       properties:
+        currency: { $ref: "#/components/schemas/BillingCurrency" }
+        available: { type: boolean, description: "false: TL prices cannot be quoted yet (no TL price rate); nothing can be bought in TL." }
         tax: { $ref: "#/components/schemas/Tax", description: The workspace's tax (by the country of its invoice details). }
         ai_credit_packs: { type: array, items: { $ref: "#/components/schemas/AICreditPack" } }
         plans: { type: array, items: { $ref: "#/components/schemas/BillingOfferPlan" } }
@@ -23751,8 +23915,9 @@ components:
         total: { $ref: "#/components/schemas/Amount" }
     PromoCodePreview:
       type: object
-      required: [code, kind, percent, amount, credits, days, feature, duration, duration_periods, quotes]
+      required: [code, kind, percent, amount, credits, days, feature, duration, duration_periods, quotes, currency]
       properties:
+        currency: { $ref: "#/components/schemas/BillingCurrency", description: "The currency of amount and the quotes: the workspace's." }
         code: { type: string }
         kind: { $ref: "#/components/schemas/PromoCodeKind" }
         percent: { type: [string, "null"] }
@@ -24210,7 +24375,7 @@ components:
     PlatformSubscription:
       type: object
       required: [tenant, status, plan_key, plan_name_tr, plan_name_en, billing_cycle, period_end, grace_ends_at, read_only_since, trial_ends_at,
-                 status_reason, open_amount, open_amount_try, account_credit, account_credit_try, monthly_value]
+                 status_reason, open_amount, open_amount_try, account_credit, account_credit_try, monthly_value, currency]
       properties:
         tenant: { $ref: "#/components/schemas/TenantRef" }
         status: { $ref: "#/components/schemas/SubscriptionStatus" }
@@ -24227,10 +24392,11 @@ components:
         trial_ends_at: { type: [string, "null"], format: date-time }
         status_reason: { type: string }
         open_amount: { $ref: "#/components/schemas/Amount" }
-        open_amount_try: { $ref: "#/components/schemas/Amount", description: Open TL proformas of before the change. }
+        open_amount_try: { $ref: "#/components/schemas/Amount", description: Open TL proformas. }
         account_credit: { $ref: "#/components/schemas/Amount" }
         account_credit_try: { $ref: "#/components/schemas/Amount" }
-        monthly_value: { $ref: "#/components/schemas/Amount" }
+        monthly_value: { $ref: "#/components/schemas/Amount", description: "In currency, without tax." }
+        currency: { $ref: "#/components/schemas/BillingCurrency", description: "The company's currency (TRY: invoice details in Türkiye)." }
     PlatformSubscriptionListResponse:
       type: object
       required: [data, meta]
@@ -24240,11 +24406,13 @@ components:
     PlatformBillingOverview:
       type: object
       required: [mrr, arr, counts, collected_this_month, collected_last_month, open_amount, collected_this_month_try, collected_last_month_try,
-                 open_amount_try, unmatched_transfers, pending_invoices]
-      description: US dollars without tax (mrr, arr) and as collected or owed; what is still in TL is counted apart (_try), never added.
+                 open_amount_try, unmatched_transfers, pending_invoices, mrr_try, arr_try]
+      description: Dollars and TL are counted apart (_try), never added. MRR and ARR are without tax.
       properties:
         mrr: { $ref: "#/components/schemas/Amount" }
         arr: { $ref: "#/components/schemas/Amount" }
+        mrr_try: { $ref: "#/components/schemas/Amount", description: Monthly recurring value of the companies billed in TL. }
+        arr_try: { $ref: "#/components/schemas/Amount" }
         counts:
           type: object
           required: [trial, active, past_due, read_only, canceled]
@@ -24293,19 +24461,19 @@ components:
           type: string
           enum: [extend_days, comp_months, set_cycle, set_status, set_custom_price, adjust_account_credit, convert_account_credit]
           description: >-
-            convert_account_credit turns the whole TL account credit of before
-            the change into US dollars at rate.
+            convert_account_credit turns the whole TL account credit into US
+            dollars at rate (a company that moved abroad).
         days: { type: integer, minimum: 1, maximum: 3660, description: extend_days }
         months: { type: integer, minimum: 1, maximum: 120, description: comp_months }
         cycle: { $ref: "#/components/schemas/BillingCycle" }
         status: { type: string, enum: [active, read_only, canceled], description: set_status }
         price:
-          description: set_custom_price (US dollars, per cycle, with or without tax as the list prices are); null returns to the list price.
+          description: "set_custom_price (per cycle, with or without tax as the list prices are, in `currency`: default the company's, TL in Türkiye); null returns to the list price."
           oneOf:
             - { $ref: "#/components/schemas/Amount" }
             - { type: "null" }
         amount: { $ref: "#/components/schemas/Amount" }
-        currency: { $ref: "#/components/schemas/BillingCurrency", description: "adjust_account_credit: which credit (default USD)." }
+        currency: { $ref: "#/components/schemas/BillingCurrency", description: "adjust_account_credit: which credit (default USD); set_custom_price: the price's currency (default the company's)." }
         rate: { type: string, pattern: '^[0-9]{1,6}(\.[0-9]{1,6})?$', description: "convert_account_credit: TL per US dollar." }
         reason: { type: string, minLength: 3, maxLength: 500 }
 
@@ -25720,7 +25888,7 @@ components:
     ContactTier:
       type: object
       required: [key, min_contacts, max_contacts, monthly_price, yearly_price]
-      description: A contact range of a plan; its price is added to the plan's (US dollars).
+      description: A contact range of a plan; its price is added to the plan's, in the currency of the plan or offer it belongs to.
       properties:
         key: { type: string }
         min_contacts: { type: integer, format: int64 }
@@ -25742,13 +25910,15 @@ components:
             - { type: "null" }
     PublicContactTier:
       type: object
-      required: [key, min_contacts, max_contacts, monthly_usd, yearly_usd]
+      required: [key, min_contacts, max_contacts, monthly_usd, yearly_usd, monthly_try, yearly_try]
       properties:
         key: { type: string }
         min_contacts: { type: integer, format: int64 }
         max_contacts: { type: [integer, "null"], format: int64, description: null = no limit. }
         monthly_usd: { type: number, format: double, description: "Added to the plan's monthly price (US dollars)." }
         yearly_usd: { type: number, format: double, description: "Added to the plan's yearly price (US dollars)." }
+        monthly_try: { type: [number, "null"], format: double, description: "Added to the plan's monthly TL price; null without a TL price rate." }
+        yearly_try: { type: [number, "null"], format: double, description: "Added to the plan's yearly TL price; null without a TL price rate." }
     CardCheckoutRequest:
       type: object
       additionalProperties: false

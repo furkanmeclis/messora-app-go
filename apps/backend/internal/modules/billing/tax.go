@@ -38,6 +38,10 @@ type Tax struct {
 	RateBP  int64
 	// Included: the prices contain it.
 	Included bool
+	// ExemptionCode and ExemptionNote are an exemption's code on the
+	// e-invoice (302: service export) and the note printed on documents.
+	ExemptionCode *string
+	ExemptionNote string
 }
 
 // validOn reports whether the rate is in effect on day (both ends are
@@ -73,7 +77,8 @@ func (p Pricing) TaxFor(country string, now time.Time) (Tax, bool) {
 	if rank == 0 {
 		return Tax{Included: p.API.PricesIncludeTax}, false
 	}
-	return Tax{Country: best.Country, Name: best.Name, RateBP: best.RateBp, Included: p.API.PricesIncludeTax}, true
+	return Tax{Country: best.Country, Name: best.Name, RateBP: best.RateBp, Included: p.API.PricesIncludeTax, ExemptionCode: best.ExemptionCode,
+		ExemptionNote: best.ExemptionNote}, true
 }
 
 func hasTax(p Pricing, now time.Time) bool {
@@ -92,7 +97,8 @@ func errNoTax() error {
 }
 
 func taxToAPI(t Tax) api.Tax {
-	return api.Tax{Country: t.Country, Name: t.Name, RatePercent: FormatRateBP(t.RateBP), Included: t.Included}
+	return api.Tax{Country: t.Country, Name: t.Name, RatePercent: FormatRateBP(t.RateBP), Included: t.Included, ExemptionCode: t.ExemptionCode,
+		ExemptionNote: t.ExemptionNote}
 }
 
 // buyerTax is the context tenant's tax (the default without invoice
@@ -113,7 +119,8 @@ func buyerTax(ctx context.Context, q *db.Queries, p Pricing, now time.Time) (Tax
 
 func taxRateToAPI(r db.TaxRate, now time.Time) api.TaxRate {
 	return api.TaxRate{Id: r.ID, Country: r.Country, Name: r.Name, RatePercent: FormatRateBP(r.RateBp), ValidFrom: datePtr(r.ValidFrom),
-		ValidTo: datePtr(r.ValidTo), IsDefault: r.IsDefault, Active: validOn(r, pgDate(now).Time), CreatedAt: r.CreatedAt}
+		ValidTo: datePtr(r.ValidTo), IsDefault: r.IsDefault, Active: validOn(r, pgDate(now).Time), CreatedAt: r.CreatedAt,
+		ExemptionCode: r.ExemptionCode, ExemptionNote: r.ExemptionNote}
 }
 
 // TaxRates lists every rate.
@@ -138,7 +145,10 @@ func ValidCountry(c string) bool {
 	return err == nil && r.IsCountry() && r.Canonicalize().String() == c
 }
 
-var countryShape = regexp.MustCompile(`^[A-Z]{2}$`)
+var (
+	countryShape  = regexp.MustCompile(`^[A-Z]{2}$`)
+	exemptionCode = regexp.MustCompile(`^[0-9]{3}$`)
+)
 
 func optionalDate(d *openapi_types.Date) pgtype.Date {
 	if d == nil {
@@ -166,6 +176,19 @@ func taxRateOf(in api.TaxRateInput) (db.TaxRate, error) {
 	}
 	if r.ValidFrom.Valid && r.ValidTo.Valid && r.ValidTo.Time.Before(r.ValidFrom.Time) {
 		return r, apperr.Validation("valid_to", "The last day is before the first one.")
+	}
+	if c := strings.TrimSpace(deref(in.ExemptionCode, "")); c != "" {
+		if !exemptionCode.MatchString(c) {
+			return r, apperr.Validation("exemption_code", "An exemption code has three digits, e.g. 302 (service export).")
+		}
+		if r.RateBp != 0 {
+			return r, apperr.Validation("exemption_code", "An exempt rate is 0 %.")
+		}
+		r.ExemptionCode = &c
+	}
+	r.ExemptionNote = strings.TrimSpace(deref(in.ExemptionNote, ""))
+	if len([]rune(r.ExemptionNote)) > 200 {
+		return r, apperr.Validation("exemption_note", "At most 200 characters.")
 	}
 	return r, nil
 }
@@ -237,7 +260,7 @@ func (s *Service) CreateTaxRate(ctx context.Context, in api.TaxRateInput) (api.T
 			return r, err
 		}
 		return q.InsertTaxRate(ctx, db.InsertTaxRateParams{Country: r.Country, Name: r.Name, RateBp: r.RateBp, ValidFrom: r.ValidFrom, ValidTo: r.ValidTo,
-			IsDefault: r.IsDefault, CreatedBy: actorID(principal.From(ctx))})
+			IsDefault: r.IsDefault, CreatedBy: actorID(principal.From(ctx)), ExemptionCode: r.ExemptionCode, ExemptionNote: r.ExemptionNote})
 	})
 }
 
@@ -253,7 +276,7 @@ func (s *Service) UpdateTaxRate(ctx context.Context, id uuid.UUID, in api.TaxRat
 			return r, err
 		}
 		out, err := q.UpdateTaxRate(ctx, db.UpdateTaxRateParams{ID: id, Country: r.Country, Name: r.Name, RateBp: r.RateBp, ValidFrom: r.ValidFrom,
-			ValidTo: r.ValidTo, IsDefault: r.IsDefault})
+			ValidTo: r.ValidTo, IsDefault: r.IsDefault, ExemptionCode: r.ExemptionCode, ExemptionNote: r.ExemptionNote})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return out, apperr.NotFound("Tax rate not found.")
 		}
@@ -339,3 +362,8 @@ func CheckTaxNumber(country, kind, number string) error {
 	}
 	return nil
 }
+
+// ForeignTax is the tax of a buyer abroad without a rate of its own country
+// (the website's dollar prices): the rate of "other countries", else the
+// default.
+func (p Pricing) ForeignTax(now time.Time) (Tax, bool) { return p.TaxFor("ZZ", now) }

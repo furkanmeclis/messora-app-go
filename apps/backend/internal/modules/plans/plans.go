@@ -161,12 +161,26 @@ func cents(field string, p *api.Price) (*int64, error) {
 	return &k, nil
 }
 
-func catalogToAPI(r db.Plan, current string) api.CatalogPlan {
+// catalogToAPI renders a plan of the comparison in pr's currency; rated
+// false (TL without a TL price rate) shows no prices.
+func catalogToAPI(r db.Plan, current string, pr billing.Prices, rated bool) api.CatalogPlan {
 	p := catalogue(r.Limits, r.Features)
-	return api.CatalogPlan{Key: r.Key, NameTr: r.NameTr, NameEn: r.NameEn, DescriptionTr: r.DescriptionTr, DescriptionEn: r.DescriptionEn,
-		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: "USD", PriceMonthly: price(r.PriceMonthlyCents),
-		PriceYearly: price(r.PriceYearlyCents), CustomPricing: r.CustomPricing, Current: r.Key == current,
-		ContactTiers: billing.ContactTiersToAPI(billing.PlanTiers(r))}
+	out := api.CatalogPlan{Key: r.Key, NameTr: r.NameTr, NameEn: r.NameEn, DescriptionTr: r.DescriptionTr, DescriptionEn: r.DescriptionEn,
+		SortOrder: r.SortOrder, Limits: limitsToAPI(p), Features: featuresToAPI(p), Currency: api.CatalogPlanCurrency(pr.Currency),
+		CustomPricing: r.CustomPricing, Current: r.Key == current, ContactTiers: []api.ContactTier{}}
+	if !rated {
+		return out
+	}
+	list := func(cents *int64) *int64 {
+		if cents == nil {
+			return nil
+		}
+		v := pr.List(*cents)
+		return &v
+	}
+	out.PriceMonthly, out.PriceYearly = price(list(r.PriceMonthlyCents)), price(list(r.PriceYearlyCents))
+	out.ContactTiers = billing.ContactTiersToAPIIn(pr, billing.PlanTiers(r))
+	return out
 }
 
 func platformPlanToAPI(r db.ListPlansRow) api.PlatformPlan {
@@ -348,9 +362,17 @@ func (s *Service) Catalog(ctx context.Context) ([]api.CatalogPlan, error) {
 			current = info.Key
 		}
 	}
+	_, pricing, err := billing.ReadSettings(ctx, s.q)
+	if err != nil {
+		return nil, err
+	}
+	pr, rated, err := billing.ViewPrices(ctx, s.q, pricing, s.now())
+	if err != nil {
+		return nil, err
+	}
 	out := make([]api.CatalogPlan, len(rows))
 	for i, r := range rows {
-		out[i] = catalogToAPI(r, current)
+		out[i] = catalogToAPI(r, current, pr, rated)
 	}
 	return out, nil
 }

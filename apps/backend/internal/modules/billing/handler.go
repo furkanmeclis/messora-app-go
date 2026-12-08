@@ -289,6 +289,31 @@ func (h *Handler) DeletePlatformTaxRate(w http.ResponseWriter, r *http.Request, 
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// GetPlatformTryPriceRates implements api.ServerInterface.
+func (h *Handler) GetPlatformTryPriceRates(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.TryPriceRates(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// CreatePlatformTryPriceRate implements api.ServerInterface.
+func (h *Handler) CreatePlatformTryPriceRate(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.TryPriceRateInput](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.SetTryPriceRate(r.Context(), req)
+	respond(h, w, r, http.StatusCreated, v, err)
+}
+
+// DeletePlatformTryPriceRate implements api.ServerInterface.
+func (h *Handler) DeletePlatformTryPriceRate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	if err := h.svc.DeleteTryPriceRate(r.Context(), id); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // transferView renders a transfer with its suggestion and, when the amount
 // alone is ambiguous, the candidates.
 func (h *Handler) transferView(ctx context.Context, t db.BankTransfer, slug, name *string) api.BankTransfer {

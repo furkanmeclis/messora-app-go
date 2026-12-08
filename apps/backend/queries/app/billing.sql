@@ -63,7 +63,7 @@ SELECT t.id, t.slug, t.name, t.status, t.subscription_status, t.trial_ends_at, t
        p.price_monthly_cents AS plan_price_monthly, p.price_yearly_cents AS plan_price_yearly,
        s.billing_cycle, s.period_start, s.period_end, s.grace_ends_at, s.read_only_since, s.status_reason,
        coalesce((SELECT b.country FROM billing_profiles b WHERE b.tenant_id = t.id), '')::text AS buyer_country,
-       s.custom_price_cents, s.account_credit_cents, s.account_credit_kurus, s.pending_plan_key, s.pending_cycle,
+       s.custom_price_cents, s.custom_price_kurus, s.account_credit_cents, s.account_credit_kurus, s.pending_plan_key, s.pending_cycle,
        (SELECT coalesce(sum(f.total_kurus - f.paid_kurus), 0) FROM proformas f
         WHERE f.tenant_id = t.id AND f.currency = 'USD' AND f.status IN ('open', 'partially_paid'))::bigint AS open_cents,
        (SELECT coalesce(sum(f.total_kurus - f.paid_kurus), 0) FROM proformas f
@@ -100,12 +100,12 @@ SELECT nextval('proforma_number_seq')::bigint;
 INSERT INTO proformas (number, reference, kind, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
                        plan_key, billing_cycle, period_start, period_end, ai_credits, pack_key, message_amount_kurus,
                        buyer, seller, due_at, created_by, contact_tier, discount_kurus, promo_redemption_id,
-                       currency, tax_name, tax_country, prices_include_tax)
+                       currency, tax_name, tax_country, prices_include_tax, tax_exemption_code, tax_exemption_note)
 VALUES (@number, @reference, @kind, @renewal, @lines, @net_kurus, @vat_rate_bp, @vat_kurus, @total_kurus,
         sqlc.narg(plan_key), sqlc.narg(billing_cycle), sqlc.narg(period_start), sqlc.narg(period_end),
         sqlc.narg(ai_credits), sqlc.narg(pack_key), sqlc.narg(message_amount_kurus),
         @buyer, @seller, @due_at, sqlc.narg(created_by), sqlc.narg(contact_tier), @discount_kurus, sqlc.narg(promo_redemption_id),
-        @currency, @tax_name, @tax_country, @prices_include_tax)
+        @currency, @tax_name, @tax_country, @prices_include_tax, sqlc.narg(tax_exemption_code), @tax_exemption_note)
 RETURNING *;
 
 -- name: GetProforma :one
@@ -208,9 +208,9 @@ WHERE status = 'matched' AND currency = @currency AND received_on >= @from_day A
 
 -- name: InsertInvoice :one
 INSERT INTO invoices (proforma_id, issuer, status, official_number, issued_on, net_kurus, vat_kurus, total_kurus, buyer, seller, discount_kurus,
-                      currency, tax_name, tax_country, tax_rate_bp, prices_include_tax)
+                      currency, tax_name, tax_country, tax_rate_bp, prices_include_tax, tax_exemption_code, tax_exemption_note)
 VALUES (@proforma_id, @issuer, @status, sqlc.narg(official_number), sqlc.narg(issued_on), @net_kurus, @vat_kurus, @total_kurus, @buyer, @seller,
-        @discount_kurus, @currency, @tax_name, @tax_country, @tax_rate_bp, @prices_include_tax)
+        @discount_kurus, @currency, @tax_name, @tax_country, @tax_rate_bp, @prices_include_tax, sqlc.narg(tax_exemption_code), @tax_exemption_note)
 ON CONFLICT (tenant_id, proforma_id) DO NOTHING
 RETURNING *;
 
@@ -319,15 +319,36 @@ SELECT * FROM tax_rates ORDER BY country NULLS LAST, valid_from DESC NULLS LAST,
 SELECT pg_advisory_xact_lock(hashtext('tax_rates'));
 
 -- name: InsertTaxRate :one
-INSERT INTO tax_rates (country, name, rate_bp, valid_from, valid_to, is_default, created_by)
-VALUES (sqlc.narg(country), @name, @rate_bp, sqlc.narg(valid_from), sqlc.narg(valid_to), @is_default, sqlc.narg(created_by))
+INSERT INTO tax_rates (country, name, rate_bp, valid_from, valid_to, is_default, created_by, exemption_code, exemption_note)
+VALUES (sqlc.narg(country), @name, @rate_bp, sqlc.narg(valid_from), sqlc.narg(valid_to), @is_default, sqlc.narg(created_by),
+        sqlc.narg(exemption_code), @exemption_note)
 RETURNING *;
 
 -- name: UpdateTaxRate :one
 UPDATE tax_rates SET country = sqlc.narg(country), name = @name, rate_bp = @rate_bp, valid_from = sqlc.narg(valid_from),
-    valid_to = sqlc.narg(valid_to), is_default = @is_default, updated_at = now()
+    valid_to = sqlc.narg(valid_to), is_default = @is_default, exemption_code = sqlc.narg(exemption_code),
+    exemption_note = @exemption_note, updated_at = now()
 WHERE id = @id
 RETURNING *;
 
 -- name: DeleteTaxRate :one
 DELETE FROM tax_rates WHERE id = @id RETURNING *;
+
+-- ── The TL price rate ───────────────────────────────────────────────────────
+
+-- name: ListTryPriceRates :many
+-- Every rate, newest first (about two a month: read whole).
+SELECT id, rate::text AS rate, source, coalesce(tcmb_buying::text, '')::text AS tcmb_buying, tcmb_day, margin_bp, valid_from, next_update_on, note,
+       created_by, created_at
+FROM try_price_rates
+ORDER BY valid_from DESC, created_at DESC;
+
+-- name: InsertTryPriceRate :one
+INSERT INTO try_price_rates (rate, source, tcmb_buying, tcmb_day, margin_bp, valid_from, next_update_on, note, created_by)
+VALUES ((@rate::text)::numeric, @source, (sqlc.narg(tcmb_buying)::text)::numeric, sqlc.narg(tcmb_day), @margin_bp, @valid_from,
+        sqlc.narg(next_update_on), @note, sqlc.narg(created_by))
+RETURNING id;
+
+-- name: DeleteTryPriceRate :execrows
+-- Only a rate that has not taken effect yet.
+DELETE FROM try_price_rates WHERE id = @id AND valid_from > now();

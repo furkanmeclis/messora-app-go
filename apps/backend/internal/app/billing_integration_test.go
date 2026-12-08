@@ -56,6 +56,29 @@ func (h *harness) setupSeller() {
 		"bank_accounts": []any{map[string]any{"bank_name": "Örnek Bank", "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR33 0006 1005 1978 6457 8413 26"},
 			map[string]any{"bank_name": "Örnek Bank", "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR33 0006 1005 1978 6457 8413 26", "currency": "USD"}}}}})
 	h.expect(r, 200, "")
+	h.tryPriceRate("1")
+}
+
+// tryPriceRate makes rate the only TL price rate, in effect since 2000 (at
+// 1 the TL amounts of a buyer in Türkiye read like the dollar list).
+func (h *harness) tryPriceRate(rate string) {
+	h.t.Helper()
+	if _, err := h.owner.Exec(context.Background(), `DELETE FROM try_price_rates`); err != nil {
+		h.t.Fatal(err)
+	}
+	if _, err := h.owner.Exec(context.Background(), `INSERT INTO try_price_rates (rate, source, valid_from, next_update_on, note)
+		VALUES ($1::numeric, 'manual', '2000-01-01T00:00:00Z', '2000-01-16', 'test')`, rate); err != nil {
+		h.t.Fatal(err)
+	}
+	h.svc.billing.InvalidateSettings()
+}
+
+// foreignProfile enters invoice details abroad (Germany): dollar prices.
+func (h *harness) foreignProfile(token string) {
+	h.t.Helper()
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/billing/profile", token: token, body: map[string]any{"kind": "company",
+		"title": "Beispiel GmbH (" + h.host + ")", "country": "DE", "tax_number": "DE 123456789", "address": "Musterstr. 1",
+		"city": "Berlin", "email": "rechnung@" + h.host}}), 200, "")
 }
 
 // billingProfile enters the workspace's invoice details.
@@ -113,7 +136,13 @@ func (h *harness) mailsWith(part string) int {
 // transfer records an incoming transfer in the payments inbox.
 func (h *harness) transfer(amount, description string) map[string]any {
 	h.t.Helper()
-	r := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": amount, "currency": "USD",
+	return h.transferIn("TRY", amount, description)
+}
+
+// transferIn records an incoming transfer in currency.
+func (h *harness) transferIn(currency, amount, description string) map[string]any {
+	h.t.Helper()
+	r := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": amount, "currency": currency,
 		"received_on": time.Now().Format(time.DateOnly), "sender_name": "ACME GIDA", "description": description}})
 	h.expect(r, 201, "")
 	return r.data()
@@ -187,7 +216,7 @@ func TestBillingSubscriptions(t *testing.T) {
 		}
 		trialProforma = r.data()["proforma"].(map[string]any)
 		f := trialProforma
-		if f["kind"] != "subscription" || f["net"] != "69.00" || f["vat"] != "13.80" || f["total"] != "82.80" || f["vat_rate_percent"] != "20" || f["currency"] != "USD" || f["tax_name"] != "KDV" || f["prices_include_tax"] != false ||
+		if f["kind"] != "subscription" || f["net"] != "69.00" || f["vat"] != "13.80" || f["total"] != "82.80" || f["vat_rate_percent"] != "20" || f["currency"] != "TRY" || f["tax_name"] != "KDV" || f["prices_include_tax"] != false ||
 			f["status"] != "open" || f["due"] != "82.80" {
 			t.Fatalf("proforma: %v", f)
 		}
@@ -569,7 +598,7 @@ func TestBillingSubscriptions(t *testing.T) {
 		csv := "Tarih;Tutar;Açıklama;Gönderen\n28.11.2026;3,60;" + f["reference_display"].(string) + " AI paketi;ACME GIDA\n" +
 			"28.11.2026;-50,00;masraf;BANKA\n28.11.2026;12,00;faiz;BANKA\n28.11.2026;12,00;faiz;BANKA\n"
 		import1 := func() map[string]any {
-			code, body, _ := h.uploadAt(adminHost, h.platformSession(), "POST", "/api/v1/platform/billing/transfers/import?currency=USD", "text/csv", []byte(csv))
+			code, body, _ := h.uploadAt(adminHost, h.platformSession(), "POST", "/api/v1/platform/billing/transfers/import?currency=TRY", "text/csv", []byte(csv))
 			if code != 200 {
 				t.Fatalf("import: %d %s", code, body)
 			}
@@ -628,7 +657,7 @@ func TestBillingSubscriptions(t *testing.T) {
 		clk.set(time.Now()) // collections are counted by calendar month
 		o := h.adminDo(call{method: "GET", path: "/billing/overview"})
 		h.expect(o, 200, "")
-		if o.data()["mrr"] == "0.00" || o.data()["collected_this_month"] == "0.00" || o.data()["pending_invoices"].(float64) < 1 {
+		if o.data()["mrr_try"] == "0.00" || o.data()["collected_this_month_try"] == "0.00" || o.data()["pending_invoices"].(float64) < 1 {
 			t.Fatalf("overview: %s", o.raw)
 		}
 		l := h.adminDo(call{method: "GET", path: "/billing/subscriptions?status=active"})

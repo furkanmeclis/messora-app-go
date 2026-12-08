@@ -19,7 +19,8 @@ import (
 // changeover: 2,990 TL + 20 %.
 func (h *harness) liraProforma(id string) {
 	h.t.Helper()
-	tag, err := h.owner.Exec(context.Background(), `UPDATE proformas SET currency = 'TRY', net_kurus = 299000, vat_kurus = 59800, total_kurus = 358800 WHERE id = $1`, id)
+	tag, err := h.owner.Exec(context.Background(), `UPDATE proformas SET currency = 'TRY', net_kurus = 299000, vat_rate_bp = 2000, vat_kurus = 59800, total_kurus = 358800,
+		tax_exemption_code = NULL, tax_exemption_note = '' WHERE id = $1`, id)
 	if err != nil || tag.RowsAffected() != 1 {
 		h.t.Fatalf("lira proforma: %v %v", tag, err)
 	}
@@ -61,7 +62,7 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 	owner := hc.setupOwnerAs("owner@changeco.test")
 	trialEnd := start.Add(3 * 24 * time.Hour)
 	hc.setSubscription("trial", &trialEnd, "growth")
-	hc.billingProfile(owner)
+	hc.foreignProfile(owner)
 
 	t.Run("a lira proforma is paid in lira, with the card that renews it", func(t *testing.T) {
 		f := hc.choosePlan(owner, "growth")
@@ -94,14 +95,14 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		for i, want := range []struct {
 			currency string
 			minor    int64
-		}{{"TL", 358800}, {"USD", 8280}} {
+		}{{"TL", 358800}, {"USD", 6900}} {
 			end := subPeriodEnd(t, hc, owner)
 			clk.set(end.AddDate(0, 0, -10))
 			if res := hc.billingTick(); len(res.Issued) != 1 {
 				t.Fatalf("renewal %d: %+v", i, res)
 			}
 			open := hc.billingOverview(owner)["open_proformas"].([]any)[0].(map[string]any)
-			if open["currency"] != "USD" || open["total"] != "82.80" {
+			if open["currency"] != "USD" || open["total"] != "69.00" || open["tax_exemption_code"] != "302" {
 				t.Fatalf("renewal %d issued after the changeover: %v", i, open)
 			}
 			if i == 0 { // as if it had been issued the day before
@@ -134,7 +135,7 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		clk.set(ps.AddDate(0, 0, 12))
 		f := hc.choosePlan(owner, "pro")
 		want := billing.Prorate(14900-6900, clk.Now(), ps, pe)
-		if f["currency"] != "USD" || f["net"] != billing.FormatKurus(want) || f["total"] != billing.FormatKurus(billing.Taxed(want, 2000, false).Total) {
+		if f["currency"] != "USD" || f["net"] != billing.FormatKurus(want) || f["total"] != billing.FormatKurus(billing.Taxed(want, 0, false).Total) {
 			t.Fatalf("upgrade: %v, want %d", f, want)
 		}
 		hc.expect(hc.do(call{method: "POST", path: "/api/v1/billing/proformas/" + f["id"].(string) + "/cancel", token: owner}), 200, "")
@@ -145,8 +146,8 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		hc.expect(r, 201, "")
 		id := r.data()["id"].(string)
 		oid, iframe := hc.cardCheckout(owner, id, map[string]any{})
-		// 16.80 TL is not 16.80 USD; PayTR's hash does not cover the currency.
-		for _, f := range []url.Values{callbackIn("TL", oid, "1680"), callbackIn("", oid, "1680"), callbackIn("EUR", oid, "1680"), callbackIn("USD", oid, "1679")} {
+		// 14.00 TL is not 14.00 USD; PayTR's hash does not cover the currency.
+		for _, f := range []url.Values{callbackIn("TL", oid, "1400"), callbackIn("", oid, "1400"), callbackIn("EUR", oid, "1400"), callbackIn("USD", oid, "1399")} {
 			if code, body := h.postCallback(f); code != 500 || body == "OK" {
 				t.Fatalf("%v answered %d %q", f, code, body)
 			}
@@ -159,7 +160,7 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		}
 		payOnFakePage(t, iframe, "success", false)
 		for range 2 {
-			if code, body := h.postCallback(callbackIn("USD", oid, "1680")); code != 200 || body != "OK" {
+			if code, body := h.postCallback(callbackIn("USD", oid, "1400")); code != 200 || body != "OK" {
 				t.Fatalf("answered %d %q", code, body)
 			}
 		}
@@ -175,11 +176,11 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 			if p["merchant_oid"] != oid {
 				continue
 			}
-			if p["currency"] != "USD" || p["amount"] != "16.80" {
+			if p["currency"] != "USD" || p["amount"] != "14.00" {
 				t.Fatalf("card payment: %v", p)
 			}
 			path := "/billing/card-payments/" + p["id"].(string) + "/refund"
-			h.expect(h.adminDo(call{method: "POST", path: path, body: map[string]any{"amount": "16.81", "reason": "too much"}}), 422, "VALIDATION_ERROR")
+			h.expect(h.adminDo(call{method: "POST", path: path, body: map[string]any{"amount": "14.01", "reason": "too much"}}), 422, "VALIDATION_ERROR")
 			r := h.adminDo(call{method: "POST", path: path, body: map[string]any{"amount": "12.34", "reason": "goodwill"}})
 			h.expect(r, 200, "")
 			if o, _ := fake.Order(oid); r.data()["refunded"] != "12.34" || o.Refunded != 1234 {
@@ -218,11 +219,11 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
 		hc.expect(r, 201, "")
 		id := r.data()["id"].(string)
-		if r.data()["due"] != "16.80" {
+		if r.data()["due"] != "14.00" {
 			t.Fatalf("lira credit paid a dollar proforma: %s", r.raw)
 		}
 		// A lira transfer cannot pay it either.
-		tr := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": "16.80", "currency": "TRY",
+		tr := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": "14.00", "currency": "TRY",
 			"received_on": time.Now().Format(time.DateOnly), "description": r.data()["reference"]}})
 		h.expect(tr, 201, "")
 		h.expect(h.adminDo(call{method: "POST", path: "/billing/transfers/" + tr.data()["id"].(string) + "/match", body: map[string]any{"proforma_id": id}}), 409, "CURRENCY_MISMATCH")
@@ -245,14 +246,14 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 
 	t.Run("a dollar invoice can carry its lira equivalent", func(t *testing.T) {
 		var id string
-		if err := h.owner.QueryRow(context.Background(), `SELECT i.id FROM invoices i WHERE i.tenant_id = $1 AND i.currency = 'USD' AND i.total_kurus = 8280 LIMIT 1`, hc.tenantID).Scan(&id); err != nil {
+		if err := h.owner.QueryRow(context.Background(), `SELECT i.id FROM invoices i WHERE i.tenant_id = $1 AND i.currency = 'USD' AND i.total_kurus = 6900 LIMIT 1`, hc.tenantID).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		body := map[string]any{"official_number": "ABC2026000000001", "issued_on": "2026-12-04", "try_rate": "42.3833", "try_rate_on": "2026-12-03"}
 		r := h.adminDo(call{method: "PATCH", path: "/billing/invoices/" + id, body: body})
 		h.expect(r, 200, "")
-		// 82.80 × 42.3833 = 3,509.33724
-		if e := r.data()["try_equivalent"].(map[string]any); e["total"] != "3509.34" || e["rate"] != "42.3833" || e["rate_on"] != "2026-12-03" {
+		// 69.00 × 42.3833 = 2,924.44770
+		if e := r.data()["try_equivalent"].(map[string]any); e["total"] != "2924.45" || e["rate"] != "42.3833" || e["rate_on"] != "2026-12-03" {
 			t.Fatalf("equivalent: %v", e)
 		}
 	})
@@ -274,11 +275,23 @@ func TestTaxRates(t *testing.T) {
 	in := func(country any, name, pct string, def bool) map[string]any {
 		return map[string]any{"country": country, "name": name, "rate_percent": pct, "valid_from": nil, "valid_to": nil, "is_default": def}
 	}
+	// Seeded: KDV 20 % in Türkiye (the default) and 0 % for every other
+	// country, exempt as a service export (code 302).
+	var tr string
 	first := rates()
-	if len(first) != 1 || first[0].(map[string]any)["country"] != "TR" || first[0].(map[string]any)["is_default"] != true {
+	for _, x := range first {
+		r := x.(map[string]any)
+		switch {
+		case r["country"] == "TR" && r["is_default"] == true && r["rate_percent"] == "20" && r["exemption_code"] == nil:
+			tr = r["id"].(string)
+		case r["country"] == nil && r["is_default"] == false && r["rate_percent"] == "0" && r["exemption_code"] == "302" && r["name"] == "KDV":
+		default:
+			t.Fatalf("seeded rate: %v", r)
+		}
+	}
+	if len(first) != 2 || tr == "" {
 		t.Fatalf("seeded rates: %v", first)
 	}
-	tr := first[0].(map[string]any)["id"].(string)
 
 	// The last default cannot go, two rates of a country cannot overlap.
 	h.expect(h.adminDo(call{method: "DELETE", path: "/billing/tax-rates/" + tr}), 409, billing.CodeTaxRequired)
@@ -334,30 +347,213 @@ func TestTaxRates(t *testing.T) {
 	if code, pdf, _ := ht.uploadAt(ht.host, owner, "GET", "/api/v1/billing/proformas/"+f["id"].(string)+"/pdf", "", nil); code != 200 || !strings.HasPrefix(string(pdf), "%PDF") {
 		t.Fatalf("pdf %d", code)
 	}
-	tx := h.transfer("69.00", f["reference"].(string))
+	tx := h.transferIn("USD", "69.00", f["reference"].(string))
 	h.match(tx["id"].(string), f["id"].(string))
 	if f = ht.proforma(owner, f["id"].(string)); f["status"] != "paid" {
 		t.Fatalf("paid: %v", f)
 	}
-	// Without a rate of its own a country gets the default.
+	// Without a rate of its own a country gets every other country's rate:
+	// exempt, with the exemption on the document.
 	profile("FR", "", 200)
 	pack := ht.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
 	ht.expect(pack, 201, "")
-	if x := pack.data(); x["tax_name"] != "KDV" || x["total"] != "14.00" || x["net"] != "11.67" || x["vat"] != "2.33" {
-		t.Fatalf("default rate: %v", x)
+	if x := pack.data(); x["tax_name"] != "KDV" || x["total"] != "14.00" || x["net"] != "14.00" || x["vat"] != "0.00" || x["currency"] != "USD" ||
+		x["tax_exemption_code"] != "302" || !strings.Contains(x["tax_exemption_note"].(string), "11/1-a") {
+		t.Fatalf("other countries: %v", x)
 	}
-	tx = h.transfer("14.00", pack.data()["reference"].(string))
+	tx = h.transferIn("USD", "14.00", pack.data()["reference"].(string))
 	h.match(tx["id"].(string), pack.data()["id"].(string))
 	if x := ht.proforma(owner, pack.data()["id"].(string)); x["status"] != "paid" {
 		t.Fatalf("pack: %v", x)
 	}
 	// The website shows the same.
 	p := h.do(call{method: "GET", path: "/api/v1/plans"}).list()[0].(map[string]any)["prices"].(map[string]any)
-	if p["tax_included"] != true || p["tax_name"] != "KDV" || p["currency"] != "USD" {
+	if p["tax_included"] != true || p["tax_name"] != "KDV" || p["tax_rate"] != 0.0 || p["tax_rate_try"] != 0.2 || p["currency"] != "USD" {
 		t.Fatalf("public prices: %v", p)
 	}
 	h.expect(h.adminDo(call{method: "DELETE", path: "/billing/tax-rates/" + de.data()["id"].(string)}), 204, "")
-	if len(rates()) != 1 {
+	if len(rates()) != 2 {
 		t.Fatal("not deleted")
 	}
+}
+
+// Buyers in Türkiye are priced, charged and invoiced in TL at the TL price
+// rate; buyers abroad in dollars, exempt as a service export (docs/BILLING.md
+// "Currency").
+func TestTwoCurrencies(t *testing.T) {
+	h := newHarness(t)
+	h.setupSeller()
+	start := time.Now().UTC().Truncate(time.Second)
+	h.useBillingClock(start)
+	ctx := context.Background()
+	if _, err := h.owner.Exec(ctx, `DELETE FROM try_price_rates`); err != nil {
+		t.Fatal(err)
+	}
+	h.svc.billing.InvalidateSettings()
+	next := start.AddDate(0, 0, 15).Format(time.DateOnly)
+	rates := func(body map[string]any, status int, code string) map[string]any {
+		t.Helper()
+		r := h.adminDo(call{method: "POST", path: "/billing/try-price-rates", body: body})
+		h.expect(r, status, code)
+		return r.data()
+	}
+	growthOf := func(o map[string]any) map[string]any {
+		for _, p := range o["plans"].([]any) {
+			if p.(map[string]any)["key"] == "growth" {
+				return p.(map[string]any)
+			}
+		}
+		return nil
+	}
+	public := func() (map[string]any, map[string]any) {
+		r := h.do(call{method: "GET", path: "/api/v1/plans"})
+		h.expect(r, 200, "")
+		for _, p := range r.list() {
+			if p.(map[string]any)["key"] == "growth" {
+				return r.body, p.(map[string]any)["prices"].(map[string]any)
+			}
+		}
+		t.Fatal("no growth plan")
+		return nil, nil
+	}
+
+	tr := h.tenant("lirasco")
+	trOwner := tr.setupOwnerAs("owner@lirasco.test")
+	tr.setSubscription("trial", ptrTime(start.Add(72*time.Hour)), "growth")
+	tr.billingProfile(trOwner)
+
+	t.Run("without a TL price rate nothing is sold in TL", func(t *testing.T) {
+		o := tr.billingOverview(trOwner)["offer"].(map[string]any)
+		if o["currency"] != "TRY" || o["available"] != false || len(o["plans"].([]any)) != 0 {
+			t.Fatalf("offer: %v", o)
+		}
+		r := tr.do(call{method: "POST", path: "/api/v1/billing/plan-change", token: trOwner, body: map[string]any{"plan_key": "growth", "billing_cycle": "monthly"}})
+		tr.expect(r, 409, billing.CodeTryRateRequired)
+		if body, p := public(); body["try_prices_from"] != nil || p["monthly_try"] != nil || p["monthly_usd"] != 69.0 {
+			t.Fatalf("public: %v %v", body["try_prices_from"], p)
+		}
+	})
+
+	t.Run("the platform sets the rate from TCMB's buying rate and a margin", func(t *testing.T) {
+		in := map[string]any{"from_tcmb": true, "margin_percent": "2", "next_update_on": next, "valid_from": nil}
+		rates(in, 409, billing.CodeTCMBRateMissing)
+		if _, err := h.owner.Exec(ctx, `INSERT INTO fx_rates (day, currency, source, forex_buying, forex_selling, rate, bulletin)
+			VALUES (current_date, 'USD', 'tcmb', 41.6667, 41.7417, 41.6667, '2026/240')`); err != nil {
+			t.Fatal(err)
+		}
+		for name, bad := range map[string]map[string]any{
+			"started":       {"rate": "42", "next_update_on": next, "valid_from": start.Add(-time.Hour).Format(time.RFC3339)},
+			"next too soon": {"rate": "42", "next_update_on": start.Format(time.DateOnly), "valid_from": nil},
+			"next too late": {"rate": "42", "next_update_on": start.AddDate(0, 4, 0).Format(time.DateOnly), "valid_from": nil},
+			"a typo":        {"rate": "42500", "next_update_on": next, "valid_from": nil},
+			"no rate":       {"next_update_on": next, "valid_from": nil},
+			"big margin":    {"from_tcmb": true, "margin_percent": "51", "next_update_on": next, "valid_from": nil},
+		} {
+			if r := h.adminDo(call{method: "POST", path: "/billing/try-price-rates", body: bad}); r.status != 422 {
+				t.Errorf("%s: %d %s", name, r.status, r.raw)
+			}
+		}
+		// 41.6667 × 1.02 = 42.500034, kept to four decimals.
+		d := rates(in, 201, "")
+		cur, _ := d["current"].(map[string]any)
+		if cur == nil || cur["rate"] != "42.5" || cur["source"] != "tcmb" || cur["tcmb_buying"] != "41.6667" || cur["margin_percent"] != "2" ||
+			cur["next_update_on"] != next || cur["state"] != "current" {
+			t.Fatalf("current: %v", d)
+		}
+		// $29 at 42.5 = 1,232.50 TL, whole lira by default.
+		if ex := d["example"].(map[string]any); ex["usd"] != "29.00" || ex["try"] != "1233.00" || d["rounding"] != "lira" {
+			t.Fatalf("example: %v", d)
+		}
+		h.expect(h.adminDo(call{method: "DELETE", path: "/billing/try-price-rates/" + cur["id"].(string)}), 409, billing.CodeTryRateInEffect)
+		// The next one may be scheduled, and deleted before it starts.
+		d = rates(map[string]any{"rate": "44", "valid_from": start.Add(48 * time.Hour).Format(time.RFC3339),
+			"next_update_on": start.AddDate(0, 0, 17).Format(time.DateOnly)}, 201, "")
+		s := d["scheduled"].([]any)
+		if len(s) != 1 || s[0].(map[string]any)["state"] != "scheduled" || d["current"].(map[string]any)["rate"] != "42.5" {
+			t.Fatalf("scheduled: %v", d)
+		}
+		h.expect(h.adminDo(call{method: "DELETE", path: "/billing/try-price-rates/" + s[0].(map[string]any)["id"].(string)}), 204, "")
+		if h.ownerCount(`SELECT count(*) FROM platform_audit_logs WHERE action IN ('platform.try_price_rate', 'platform.try_price_rate_delete')`) != 3 {
+			t.Fatal("rate changes are not audited")
+		}
+		// Companies neither reach nor write it.
+		if r := tr.do(call{method: "GET", path: "/api/v1/platform/billing/try-price-rates", token: trOwner}); r.status != 404 {
+			t.Fatalf("on a workspace host: %d", r.status)
+		}
+		if _, err := h.pool.Exec(tr.ctx(), `INSERT INTO try_price_rates (rate, source) VALUES (1, 'manual')`); err == nil || !strings.Contains(err.Error(), "permission denied") {
+			t.Fatalf("a company wrote a rate: %v", err)
+		}
+	})
+
+	t.Run("a buyer in Türkiye is priced, charged and invoiced in TL", func(t *testing.T) {
+		o := tr.billingOverview(trOwner)["offer"].(map[string]any)
+		// $69 at 42.5 = 2,932.50 TL → 2,933 TL.
+		if g := growthOf(o); o["currency"] != "TRY" || o["available"] != true || g == nil || g["monthly"] != "2933.00" {
+			t.Fatalf("offer: %v", o)
+		}
+		body, p := public()
+		if body["try_prices_from"] == nil || p["monthly_try"] != 2933.0 || p["monthly_usd"] != 69.0 || p["tax_rate_try"] != 0.2 || p["tax_rate"] != 0.0 {
+			t.Fatalf("public: %v %v", body["try_prices_from"], p)
+		}
+		f := tr.choosePlan(trOwner, "growth")
+		if f["currency"] != "TRY" || f["net"] != "2933.00" || f["vat"] != "586.60" || f["total"] != "3519.60" || f["vat_rate_percent"] != "20" ||
+			f["tax_exemption_code"] != nil || f["tax_exemption_note"] != "" {
+			t.Fatalf("proforma: %v", f)
+		}
+		if banks := f["seller"].(map[string]any)["bank_accounts"].([]any); len(banks) != 1 || banks[0].(map[string]any)["currency"] == "USD" {
+			t.Fatalf("banks: %v", banks)
+		}
+		// A dollar transfer does not pay a lira proforma.
+		usd := h.transferIn("USD", "3519.60", f["reference"].(string))
+		h.expect(h.adminDo(call{method: "POST", path: "/billing/transfers/" + usd["id"].(string) + "/match", body: map[string]any{"proforma_id": f["id"]}}), 409, "CURRENCY_MISMATCH")
+		// A new rate changes no proforma issued before.
+		rates(map[string]any{"rate": "50", "next_update_on": next, "valid_from": nil}, 201, "")
+		if again := tr.proforma(trOwner, f["id"].(string)); again["total"] != "3519.60" {
+			t.Fatalf("an issued proforma changed: %v", again)
+		}
+		tx := h.transfer("3519.60", f["reference"].(string))
+		h.match(tx["id"].(string), f["id"].(string))
+		inv := tr.do(call{method: "GET", path: "/api/v1/billing/invoices", token: trOwner}).list()[0].(map[string]any)
+		if inv["currency"] != "TRY" || inv["total"] != "3519.60" || inv["try_equivalent"] != nil || inv["tax_exemption_code"] != nil {
+			t.Fatalf("invoice: %v", inv)
+		}
+		// A lira invoice never carries a "lira equivalent" of a dollar figure.
+		rec := map[string]any{"official_number": "ABC2026000000002", "issued_on": "2026-12-04", "try_rate": "42.5"}
+		h.expect(h.adminDo(call{method: "PATCH", path: "/billing/invoices/" + inv["id"].(string), body: rec}), 422, "VALIDATION_ERROR")
+		// Rounding to ten lira: $69 at 50 = 3,450 TL.
+		st := h.adminDo(call{method: "GET", path: "/billing/settings"}).data()["pricing"].(map[string]any)
+		st["try_rounding"] = "ten_lira"
+		h.expect(h.adminDo(call{method: "PUT", path: "/billing/settings", body: map[string]any{"pricing": st}}), 200, "")
+		if g := growthOf(tr.billingOverview(trOwner)["offer"].(map[string]any)); g["monthly"] != "3450.00" {
+			t.Fatalf("ten lira: %v", g)
+		}
+	})
+
+	t.Run("a buyer abroad pays dollars without VAT, exemption 302", func(t *testing.T) {
+		ab := h.tenant("abroadco")
+		abOwner := ab.setupOwnerAs("owner@abroadco.test")
+		ab.setSubscription("trial", ptrTime(start.Add(72*time.Hour)), "growth")
+		ab.foreignProfile(abOwner)
+		o := ab.billingOverview(abOwner)["offer"].(map[string]any)
+		if g := growthOf(o); o["currency"] != "USD" || g["monthly"] != "69.00" || o["tax"].(map[string]any)["exemption_code"] != "302" {
+			t.Fatalf("offer: %v", o)
+		}
+		f := ab.choosePlan(abOwner, "growth")
+		if f["currency"] != "USD" || f["net"] != "69.00" || f["vat"] != "0.00" || f["total"] != "69.00" || f["vat_rate_percent"] != "0" ||
+			f["tax_exemption_code"] != "302" || !strings.Contains(f["tax_exemption_note"].(string), "11/1-a") {
+			t.Fatalf("proforma: %v", f)
+		}
+		if banks := f["seller"].(map[string]any)["bank_accounts"].([]any); len(banks) != 1 || banks[0].(map[string]any)["currency"] != "USD" {
+			t.Fatalf("banks: %v", banks)
+		}
+		if code, pdf, _ := ab.uploadAt(ab.host, abOwner, "GET", "/api/v1/billing/proformas/"+f["id"].(string)+"/pdf", "", nil); code != 200 || !strings.HasPrefix(string(pdf), "%PDF") {
+			t.Fatalf("pdf %d", code)
+		}
+		tx := h.transferIn("USD", "69.00", f["reference"].(string))
+		h.match(tx["id"].(string), f["id"].(string))
+		inv := ab.do(call{method: "GET", path: "/api/v1/billing/invoices", token: abOwner}).list()[0].(map[string]any)
+		if inv["currency"] != "USD" || inv["total"] != "69.00" || inv["tax_exemption_code"] != "302" {
+			t.Fatalf("invoice: %v", inv)
+		}
+	})
 }

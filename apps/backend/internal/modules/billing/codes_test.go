@@ -124,13 +124,13 @@ func TestCodeStateAndCovers(t *testing.T) {
 	if !CodeCovers(db.PromoCode{}, "anything", CycleMonthly) {
 		t.Fatal("empty lists cover everything")
 	}
-	if _, err := discountOn(d, "growth", CycleYearly, 99999); err == nil {
+	if _, err := discountOn(d, "growth", CycleYearly, 99999, USDPrices); err == nil {
 		t.Fatal("below the minimum amount")
 	}
-	if v, err := discountOn(d, "growth", CycleYearly, 2990000); err != nil || v != 299000 {
+	if v, err := discountOn(d, "growth", CycleYearly, 2990000, USDPrices); err != nil || v != 299000 {
 		t.Fatalf("10 %% of 29,900: %d %v", v, err)
 	}
-	if _, err := discountOn(d, "starter", CycleYearly, 2990000); err == nil {
+	if _, err := discountOn(d, "starter", CycleYearly, 2990000, USDPrices); err == nil {
 		t.Fatal("another plan")
 	} else if e, _ := apperr.As(err); e.Code != CodeNotApplicable {
 		t.Fatalf("code %v", err)

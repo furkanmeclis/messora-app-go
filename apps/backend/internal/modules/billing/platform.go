@@ -159,11 +159,25 @@ func (s *Service) UpdatePlatformSettings(ctx context.Context, req api.UpdatePlat
 
 // ── Lists and numbers ──────────────────────────────────────────────────────
 
-// rowMonthly is a row's monthly recurring value in cents without tax (at
-// the buyer's rate when the prices contain it).
+// rowCurrency is a row's currency (TL for invoice details in Türkiye).
+func rowCurrency(r db.ListBillingSubscriptionsRow) string {
+	if c := CurrencyOf(r.BuyerCountry); c != "" {
+		return c
+	}
+	return TRY // no invoice details: the default country's
+}
+
+// rowMonthly is a row's monthly recurring value in its currency's minor
+// units without tax (at the buyer's rate when the prices contain it), at
+// today's TL price rate for TL.
 func rowMonthly(r db.ListBillingSubscriptionsRow, p Pricing, now time.Time) int64 {
 	cycle := deref(r.BillingCycle, CycleMonthly)
-	price, ok := PlanPrice(db.Plan{PriceMonthlyCents: r.PlanPriceMonthly, PriceYearlyCents: r.PlanPriceYearly}, cycle, r.CustomPriceCents)
+	pr, ok := p.PricesIn(rowCurrency(r), now)
+	if !ok {
+		return 0
+	}
+	price, ok := PlanPriceIn(pr, db.Plan{PriceMonthlyCents: r.PlanPriceMonthly, PriceYearlyCents: r.PlanPriceYearly}, cycle,
+		pr.custom(db.Subscription{CustomPriceCents: r.CustomPriceCents, CustomPriceKurus: r.CustomPriceKurus}))
 	if !ok {
 		return 0
 	}
@@ -181,7 +195,8 @@ func subscriptionRowToAPI(r db.ListBillingSubscriptionsRow, p Pricing, now time.
 	out := api.PlatformSubscription{Tenant: api.TenantRef{Id: r.ID, Slug: r.Slug, Name: r.Name}, Status: api.SubscriptionStatus(r.SubscriptionStatus),
 		PlanKey: r.PlanKey, PlanNameTr: r.PlanNameTr, PlanNameEn: r.PlanNameEn, BillingCycle: cyclePtr(r.BillingCycle), PeriodEnd: r.PeriodEnd,
 		GraceEndsAt: r.GraceEndsAt, ReadOnlySince: r.ReadOnlySince, TrialEndsAt: r.TrialEndsAt, StatusReason: deref(r.StatusReason, ""),
-		OpenAmount: FormatKurus(r.OpenCents), OpenAmountTry: FormatKurus(r.OpenKurus), AccountCredit: FormatKurus(0), AccountCreditTry: FormatKurus(0), MonthlyValue: FormatKurus(0)}
+		OpenAmount: FormatKurus(r.OpenCents), OpenAmountTry: FormatKurus(r.OpenKurus), AccountCredit: FormatKurus(0), AccountCreditTry: FormatKurus(0), MonthlyValue: FormatKurus(0),
+		Currency: api.BillingCurrency(rowCurrency(r))}
 	if r.AccountCreditKurus != nil {
 		out.AccountCreditTry = FormatKurus(*r.AccountCreditKurus)
 	}
@@ -227,7 +242,7 @@ func (s *Service) PlatformOverview(ctx context.Context) (api.PlatformBillingOver
 	if err != nil {
 		return api.PlatformBillingOverview{}, err
 	}
-	var mrr, open, openTRY int64
+	var mrr, mrrTRY, open, openTRY int64
 	var out api.PlatformBillingOverview
 	for _, r := range rows {
 		switch r.SubscriptionStatus {
@@ -243,7 +258,11 @@ func (s *Service) PlatformOverview(ctx context.Context) (api.PlatformBillingOver
 			out.Counts.Canceled++
 		}
 		if paying(r) {
-			mrr += rowMonthly(r, pricing, s.now())
+			if rowCurrency(r) == TRY {
+				mrrTRY += rowMonthly(r, pricing, s.now())
+			} else {
+				mrr += rowMonthly(r, pricing, s.now())
+			}
 		}
 		open += r.OpenCents
 		openTRY += r.OpenKurus
@@ -269,6 +288,7 @@ func (s *Service) PlatformOverview(ctx context.Context) (api.PlatformBillingOver
 		return out, err
 	}
 	out.Mrr, out.Arr = FormatKurus(mrr), FormatKurus(mrr*12)
+	out.MrrTry, out.ArrTry = FormatKurus(mrrTRY), FormatKurus(mrrTRY*12)
 	out.OpenAmount, out.OpenAmountTry = FormatKurus(open), FormatKurus(openTRY)
 	return out, nil
 }
@@ -288,7 +308,7 @@ func (s *Service) PlatformProformas(ctx context.Context, status *string, tenantI
 			DiscountKurus: r.DiscountKurus, ContactTier: r.ContactTier, PlanKey: r.PlanKey, BillingCycle: r.BillingCycle, PeriodStart: r.PeriodStart,
 			PeriodEnd: r.PeriodEnd, AiCredits: r.AiCredits, PackKey: r.PackKey, MessageAmountKurus: r.MessageAmountKurus, Buyer: r.Buyer,
 			Seller: r.Seller, DueAt: r.DueAt, PaidAt: r.PaidAt, FulfilledAt: r.FulfilledAt, VoidedAt: r.VoidedAt, VoidReason: r.VoidReason,
-			CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt})
+			CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, TaxExemptionCode: r.TaxExemptionCode, TaxExemptionNote: r.TaxExemptionNote})
 		v.Tenant = &api.TenantRef{Id: r.TenantID, Slug: r.TenantSlug, Name: r.TenantName}
 		out[i] = v
 	}
@@ -329,7 +349,7 @@ func (s *Service) PlatformInvoices(ctx context.Context, status *string, tenantID
 			OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
 			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus, Currency: r.Currency, TaxName: r.TaxName,
 			TaxCountry: r.TaxCountry, TaxRateBp: r.TaxRateBp, PricesIncludeTax: r.PricesIncludeTax, TryRate: r.TryRate, TryRateOn: r.TryRateOn,
-			TryTotalKurus: r.TryTotalKurus}, r.ProformaNumber, r.ProformaKind)
+			TryTotalKurus: r.TryTotalKurus, TaxExemptionCode: r.TaxExemptionCode, TaxExemptionNote: r.TaxExemptionNote}, r.ProformaNumber, r.ProformaKind)
 		v.Tenant = &api.TenantRef{Id: r.TenantID, Slug: r.TenantSlug, Name: r.TenantName}
 		out[i] = v
 	}
@@ -514,7 +534,7 @@ func (s *Service) TenantBilling(ctx context.Context, id uuid.UUID) (api.Platform
 				Status: r.Status, OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
 				TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus, Currency: r.Currency, TaxName: r.TaxName,
 				TaxCountry: r.TaxCountry, TaxRateBp: r.TaxRateBp, PricesIncludeTax: r.PricesIncludeTax, TryRate: r.TryRate, TryRateOn: r.TryRateOn,
-				TryTotalKurus: r.TryTotalKurus}, r.ProformaNumber, r.ProformaKind))
+				TryTotalKurus: r.TryTotalKurus, TaxExemptionCode: r.TaxExemptionCode, TaxExemptionNote: r.TaxExemptionNote}, r.ProformaNumber, r.ProformaKind))
 		}
 		pays, err := q.ListBillingPayments(ctx, 100)
 		if err != nil {
@@ -634,12 +654,30 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			if req.Price != nil {
 				v, err := ParseKurus(*req.Price)
 				if err != nil || v < 0 {
-					return apperr.Validation("price", "Enter a dollar amount.")
+					return apperr.Validation("price", "Enter an amount.")
 				}
 				k = &v
 			}
-			ch["custom_price"] = []any{amountPtr(sub.CustomPriceCents), amountPtr(k)}
-			sub.CustomPriceCents = k
+			// The company's currency unless named: a company in Türkiye
+			// agrees a TL price (Decree No. 32).
+			cur := USD
+			if req.Currency != nil {
+				cur = string(*req.Currency)
+			} else if p, err := q.GetBillingProfile(ctx); err == nil {
+				cur = CurrencyOf(p.Country)
+			} else if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			} else {
+				cur = TRY
+			}
+			ch["currency"] = cur
+			if cur == TRY {
+				ch["custom_price"] = []any{amountPtr(sub.CustomPriceKurus), amountPtr(k)}
+				sub.CustomPriceKurus = k
+			} else {
+				ch["custom_price"] = []any{amountPtr(sub.CustomPriceCents), amountPtr(k)}
+				sub.CustomPriceCents = k
+			}
 			if err := s.save(ctx, q, &sub); err != nil {
 				return err
 			}

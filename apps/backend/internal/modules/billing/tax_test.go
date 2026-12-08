@@ -1,6 +1,7 @@
 package billing
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -118,10 +119,22 @@ func TestTaxRateInput(t *testing.T) {
 		"no name":         {Name: " ", RatePercent: "19"},
 		"above 100":       {Name: "VAT", RatePercent: "100.01"},
 		"not a number":    {Name: "VAT", RatePercent: "x"},
+		"exempt with tax": {Name: "KDV", RatePercent: "20", ExemptionCode: ps("302")},
+		"code of 2":       {Name: "KDV", RatePercent: "0", ExemptionCode: ps("30")},
+		"code letters":    {Name: "KDV", RatePercent: "0", ExemptionCode: ps("30a")},
+		"long note":       {Name: "KDV", RatePercent: "0", ExemptionNote: ps(strings.Repeat("x", 201))},
 	} {
 		if _, err := taxRateOf(bad); err == nil {
 			t.Errorf("%s accepted", name)
 		}
+	}
+	// Service export: 0 % with exemption code 302 and a note for documents.
+	r, err = taxRateOf(api.TaxRateInput{Name: "KDV", RatePercent: "0", ExemptionCode: ps(" 302 "), ExemptionNote: ps(" KDV Kanunu 11/1-a ")})
+	if err != nil || r.ExemptionCode == nil || *r.ExemptionCode != "302" || r.ExemptionNote != "KDV Kanunu 11/1-a" || r.Country != nil {
+		t.Fatalf("%+v %v", r, err)
+	}
+	if r, err = taxRateOf(api.TaxRateInput{Name: "KDV", RatePercent: "20"}); err != nil || r.ExemptionCode != nil {
+		t.Fatalf("%+v %v", r, err)
 	}
 }
 
@@ -177,24 +190,28 @@ func TestCollectionCheck(t *testing.T) {
 	}
 }
 
-// Proformas are sold in dollars: a seller must be payable in them, and its
-// accounts of before are lira.
-func TestConfiguredNeedsDollars(t *testing.T) {
+// A proforma's currency needs an account in it or card payments; accounts
+// of before are lira.
+func TestConfiguredPerCurrency(t *testing.T) {
 	u := api.BillingCurrencyUSD
 	old := api.BankAccount{BankName: "B", AccountHolder: "M", Iban: "TR330006100519786457841326"}
 	dollar := old
 	dollar.Currency = &u
 	for name, c := range map[string]struct {
-		s     api.BillingSeller
-		cards bool
-		want  bool
+		s        api.BillingSeller
+		cards    bool
+		currency string
+		want     bool
 	}{
-		"nothing":       {api.BillingSeller{}, true, false},
-		"only lira":     {api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{old}}, false, false},
-		"lira and card": {api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{old}}, true, true},
-		"dollars":       {api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{old, dollar}}, false, true},
+		"nothing":              {api.BillingSeller{}, true, USD, false},
+		"only lira, dollars":   {api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{old}}, false, USD, false},
+		"only lira, lira":      {api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{old}}, false, TRY, true},
+		"only dollars, lira":   {api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{dollar}}, false, TRY, false},
+		"lira and card":        {api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{old}}, true, USD, true},
+		"both, dollars":        {api.BillingSeller{CompanyName: "M", BankAccounts: []api.BankAccount{old, dollar}}, false, USD, true},
+		"no accounts, by card": {api.BillingSeller{CompanyName: "M"}, true, TRY, true},
 	} {
-		if got := Configured(c.s, c.cards); got != c.want {
+		if got := Configured(c.s, c.cards, c.currency); got != c.want {
 			t.Errorf("%s: %v", name, got)
 		}
 	}

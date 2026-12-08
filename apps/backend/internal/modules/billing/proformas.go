@@ -129,6 +129,9 @@ type draft struct {
 	promo      *codeUse
 	discount   int64
 	redemption *uuid.UUID
+	// prices are the buyer's currency and the prices the lines were made
+	// with (buyerPrices).
+	prices Prices
 }
 
 func buyerOf(p db.BillingProfile) party {
@@ -154,16 +157,20 @@ func sellerOf(s api.BillingSeller, currency string) party {
 
 // issue creates a proforma for the tenant q is scoped to: the buyer (the
 // invoice details), the seller and the tax (the buyer's country's today) are
-// snapshots, the currency is US dollars, the reference is the
-// company code + its next proforma counter + a check character, and the
+// snapshots, the currency is the buyer's (d.prices: TL in Türkiye, else US
+// dollars), the reference is the company code + its next proforma counter + a check character, and the
 // company's account credit is applied to it at once.
 func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription, fx *effects, d draft) (db.Proforma, error) {
 	seller, pricing, err := s.settings(ctx)
 	if err != nil {
 		return db.Proforma{}, err
 	}
-	if !s.configured(ctx, seller) {
-		return db.Proforma{}, apperr.Conflict(CodeNotConfigured, "Billing is not set up yet: Messora has no way to be paid in US dollars (a USD bank account or card payments).")
+	currency := d.prices.Currency
+	if currency != USD && currency != TRY {
+		return db.Proforma{}, errors.New("billing: a draft without its currency")
+	}
+	if !s.configured(ctx, seller, currency) {
+		return db.Proforma{}, apperr.Conflict(CodeNotConfigured, "Billing is not set up yet: Messora has no way to be paid in "+currencyName(currency)+" (a bank account in it or card payments).")
 	}
 	profile, err := q.GetBillingProfile(ctx)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -173,6 +180,9 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 		return db.Proforma{}, err
 	}
 	now := s.now()
+	if CurrencyOf(profile.Country) != currency {
+		return db.Proforma{}, errors.New("billing: the draft's currency is not the buyer's")
+	}
 	tax, ok := pricing.TaxFor(profile.Country, now)
 	if !ok {
 		return db.Proforma{}, errNoTax()
@@ -199,13 +209,14 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, sub *db.Subscription
 	tot := Taxed(d.net, tax.RateBP, tax.Included)
 	lines, _ := json.Marshal(d.lines)
 	buyer, _ := json.Marshal(buyerOf(profile))
-	sel, _ := json.Marshal(sellerOf(seller, USD))
+	sel, _ := json.Marshal(sellerOf(seller, currency))
 	f, err := q.InsertProforma(ctx, db.InsertProformaParams{Number: fmt.Sprintf("PF-%d-%06d", now.In(istanbul).Year(), n), Reference: ref,
 		Kind: d.kind, Renewal: d.renewal, Lines: lines, NetKurus: tot.Net, VatRateBp: tot.RateBP, VatKurus: tot.VAT, TotalKurus: tot.Total,
 		PlanKey: d.planKey, BillingCycle: d.cycle, PeriodStart: d.periodStart, PeriodEnd: d.periodEnd, AiCredits: d.aiCredits,
 		PackKey: d.packKey, MessageAmountKurus: d.messageAmount, Buyer: buyer, Seller: sel, DueAt: due, CreatedBy: d.createdBy,
 		ContactTier: d.contactTier, DiscountKurus: d.discount, PromoRedemptionID: d.redemption,
-		Currency: USD, TaxName: tax.Name, TaxCountry: profile.Country, PricesIncludeTax: tax.Included})
+		Currency: currency, TaxName: tax.Name, TaxCountry: profile.Country, PricesIncludeTax: tax.Included,
+		TaxExemptionCode: tax.ExemptionCode, TaxExemptionNote: tax.ExemptionNote})
 	if err != nil {
 		return db.Proforma{}, err
 	}
@@ -248,17 +259,22 @@ func (s *Service) Purchase(ctx context.Context, actor *principal.Principal, req 
 		if err != nil {
 			return err
 		}
-		d := draft{kind: string(req.Kind), createdBy: actorID(actor)}
+		pr, err := s.buyerPrices(ctx, q)
+		if err != nil {
+			return err
+		}
+		d := draft{kind: string(req.Kind), createdBy: actorID(actor), prices: pr}
 		switch req.Kind {
 		case api.CreateBillingProformaRequestKindAiCredits:
 			pack, ok := pricing.Pack(deref(req.PackKey, ""))
 			if !ok {
 				return apperr.Validation("pack_key", "Choose one of the AI credit packs.")
 			}
-			d.aiCredits, d.packKey, d.net = &pack.Credits, &pack.Key, pack.Price
+			price := pr.List(pack.Price)
+			d.aiCredits, d.packKey, d.net = &pack.Credits, &pack.Key, price
 			d.lines = []line{{DescriptionTR: fmt.Sprintf("AI kredisi paketi · %d kredi (%d ay geçerli)", pack.Credits, pricing.API.AiCreditValidityMonths),
 				DescriptionEN: fmt.Sprintf("AI credit pack · %d credits (valid %d months)", pack.Credits, pricing.API.AiCreditValidityMonths),
-				Quantity:      1, UnitKurus: pack.Price, NetKurus: pack.Price}}
+				Quantity:      1, UnitKurus: price, NetKurus: price}}
 		default:
 			return apperr.Validation("kind", "Choose ai_credits.")
 		}
@@ -484,7 +500,8 @@ func (s *Service) invoice(ctx context.Context, q *db.Queries, f db.Proforma) err
 	}
 	p := db.InsertInvoiceParams{ProformaID: f.ID, Issuer: s.o.Issuer.Name(), Status: "pending", NetKurus: f.NetKurus, VatKurus: f.VatKurus,
 		TotalKurus: f.TotalKurus, Buyer: f.Buyer, Seller: f.Seller, DiscountKurus: f.DiscountKurus,
-		Currency: f.Currency, TaxName: f.TaxName, TaxCountry: f.TaxCountry, TaxRateBp: &f.VatRateBp, PricesIncludeTax: f.PricesIncludeTax}
+		Currency: f.Currency, TaxName: f.TaxName, TaxCountry: f.TaxCountry, TaxRateBp: &f.VatRateBp, PricesIncludeTax: f.PricesIncludeTax,
+		TaxExemptionCode: f.TaxExemptionCode, TaxExemptionNote: f.TaxExemptionNote}
 	if res.Issued && res.Number != "" {
 		p.Status, p.OfficialNumber, p.IssuedOn = "issued", &res.Number, pgDate(res.IssuedOn)
 	}

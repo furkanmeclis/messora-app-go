@@ -655,6 +655,27 @@ func (q *Queries) LatestAppliedRate(ctx context.Context, currency string) (Lates
 	return i, err
 }
 
+const latestTCMBBuying = `-- name: LatestTCMBBuying :one
+SELECT day, forex_buying::text AS forex_buying, bulletin FROM fx_rates
+WHERE currency = 'USD' AND source = 'tcmb' AND forex_buying > 0
+ORDER BY day DESC LIMIT 1
+`
+
+type LatestTCMBBuyingRow struct {
+	Day         pgtype.Date
+	ForexBuying string
+	Bulletin    string
+}
+
+// TCMB's newest stored forex buying rate of the dollar (döviz alış): what
+// the TL price rate is prefilled from.
+func (q *Queries) LatestTCMBBuying(ctx context.Context) (LatestTCMBBuyingRow, error) {
+	row := q.db.QueryRow(ctx, latestTCMBBuying)
+	var i LatestTCMBBuyingRow
+	err := row.Scan(&i.Day, &i.ForexBuying, &i.Bulletin)
+	return i, err
+}
+
 const listCardPayments = `-- name: ListCardPayments :many
 SELECT id, tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, collected_kurus, refunded_kurus, store_card, card_id, attempt, next_attempt_at, failed_reason_code, failed_reason, test_mode, created_by, paid_at, failed_at, created_at, updated_at, currency FROM card_payments WHERE tenant_id = app_tenant_id() ORDER BY created_at DESC LIMIT $1
 `

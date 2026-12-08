@@ -38,25 +38,51 @@ func (s *Service) PublicCatalog(r *http.Request) (api.PublicPlanCatalog, error) 
 	if err != nil {
 		return api.PublicPlanCatalog{}, err
 	}
-	tax, _ := pricing.TaxFor("", time.Now())
-	return publicCatalog(rows, updated, tax), nil
+	now := time.Now()
+	q := publicQuote{}
+	q.usdTax, _ = pricing.ForeignTax(now)
+	q.tryTax, _ = pricing.TaxFor(billing.HomeCountry, now)
+	q.try, q.tryOK = pricing.PricesIn(billing.TRY, now)
+	return publicCatalog(rows, updated, q), nil
+}
+
+// publicQuote is what the public prices are quoted with: the tax of buyers
+// abroad (dollar prices), the tax of buyers in Türkiye (TL prices) and the
+// TL prices (tryOK false: no TL price rate yet, no TL prices).
+type publicQuote struct {
+	usdTax, tryTax billing.Tax
+	try            billing.Prices
+	tryOK          bool
+}
+
+// lira is a dollar list price as a number of lira at the TL price rate
+// (null without the price or the rate).
+func (q publicQuote) lira(cents *int64) *float64 {
+	if cents == nil || !q.tryOK {
+		return nil
+	}
+	return ptr(float64(q.try.List(*cents)) / 100)
 }
 
 // publicCatalog maps catalogue rows to the public shape: only what a
 // prospective customer needs, never overrides, tenants or internal flags.
-func publicCatalog(rows []db.Plan, updated time.Time, tax billing.Tax) api.PublicPlanCatalog {
+func publicCatalog(rows []db.Plan, updated time.Time, q publicQuote) api.PublicPlanCatalog {
 	out := api.PublicPlanCatalog{Data: make([]api.PublicPlan, 0, len(rows))}
 	if updated.After(time.Unix(0, 0)) {
 		u := updated.UTC().Truncate(time.Second)
 		out.UpdatedAt = &u
 	}
+	if q.tryOK {
+		f := q.try.From.UTC().Truncate(time.Second)
+		out.TryPricesFrom = &f
+	}
 	for _, r := range rows {
-		out.Data = append(out.Data, publicPlanToAPI(r, tax))
+		out.Data = append(out.Data, publicPlanToAPI(r, q))
 	}
 	return out
 }
 
-func publicPlanToAPI(r db.Plan, tax billing.Tax) api.PublicPlan {
+func publicPlanToAPI(r db.Plan, q publicQuote) api.PublicPlan {
 	p := catalogue(r.Limits, r.Features)
 	// null = no limit (custom per offer on a custom-priced plan); 0 = the
 	// plan lacks the feature the limit belongs to.
@@ -74,7 +100,9 @@ func publicPlanToAPI(r db.Plan, tax billing.Tax) api.PublicPlan {
 		Name:        api.LocalizedText{Tr: r.NameTr, En: r.NameEn},
 		Description: api.LocalizedText{Tr: r.DescriptionTr, En: r.DescriptionEn},
 		Prices: api.PublicPlanPrices{MonthlyUsd: amount(r.PriceMonthlyCents), YearlyUsd: amount(r.PriceYearlyCents),
-			TaxRate: float64(tax.RateBP) / 10000, TaxName: tax.Name, TaxIncluded: tax.Included, Currency: "USD", CustomPricing: r.CustomPricing},
+			MonthlyTry: q.lira(r.PriceMonthlyCents), YearlyTry: q.lira(r.PriceYearlyCents),
+			TaxRate: float64(q.usdTax.RateBP) / 10000, TaxName: q.usdTax.Name, TaxRateTry: float64(q.tryTax.RateBP) / 10000, TaxNameTry: q.tryTax.Name,
+			TaxIncluded: q.usdTax.Included, Currency: "USD", CustomPricing: r.CustomPricing},
 		Limits: api.PublicPlanLimits{
 			PhoneNumbers:              limit(int64(p.PhoneNumbers), ""),
 			Users:                     limit(int64(p.Users), ""),
@@ -87,19 +115,24 @@ func publicPlanToAPI(r db.Plan, tax billing.Tax) api.PublicPlan {
 			CampaignMessagesPerSecond: limit(int64(p.CampaignMessagesPerSecond), ""),
 		},
 		Features:     featuresToAPI(p),
-		ContactTiers: publicTiers(r),
+		ContactTiers: publicTiers(r, q),
 	}
 }
 
 // publicTiers are a plan's contact tiers for the website (prices as
 // numbers; max null = no limit).
-func publicTiers(r db.Plan) []api.PublicContactTier {
+func publicTiers(r db.Plan, q publicQuote) []api.PublicContactTier {
 	tiers := billing.PlanTiers(r)
 	out := make([]api.PublicContactTier, len(tiers))
 	for i, t := range tiers {
 		m, _ := billing.TierPrice(t, billing.CycleMonthly)
 		y, _ := billing.TierPrice(t, billing.CycleYearly)
 		out[i] = api.PublicContactTier{Key: t.Key, MinContacts: entitlements.TierMin(tiers, i), MonthlyUsd: float64(m) / 100, YearlyUsd: float64(y) / 100}
+		if q.tryOK {
+			m, _ := billing.TierPriceIn(q.try, t, billing.CycleMonthly)
+			y, _ := billing.TierPriceIn(q.try, t, billing.CycleYearly)
+			out[i].MonthlyTry, out[i].YearlyTry = ptr(float64(m)/100), ptr(float64(y)/100)
+		}
 		if t.MaxContacts != entitlements.Unlimited {
 			out[i].MaxContacts = ptr(t.MaxContacts)
 		}

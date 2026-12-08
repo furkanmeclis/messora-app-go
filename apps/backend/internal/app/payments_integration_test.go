@@ -71,7 +71,7 @@ func (h *harness) postCallback(form url.Values) (int, string) {
 }
 
 func signedCallback(oid, status string, kurus string) url.Values {
-	return url.Values{"merchant_oid": {oid}, "status": {status}, "total_amount": {kurus}, "payment_amount": {kurus}, "currency": {"USD"},
+	return url.Values{"merchant_oid": {oid}, "status": {status}, "total_amount": {kurus}, "payment_amount": {kurus}, "currency": {"TL"},
 		"hash": {paytr.CallbackHash(paytrKey, paytrSalt, oid, status, kurus)}}
 }
 
@@ -157,7 +157,7 @@ func TestCardPaymentsPaytr(t *testing.T) {
 			t.Fatalf("checkout: %s", r.raw)
 		}
 		o, ok := fake.Order(oid)
-		if !ok || o.Kurus != 8280 || o.Currency != "USD" || !o.StoreCard || !strings.Contains(o.OKURL, billing.PaymentReturnPath+"?") || !strings.Contains(o.OKURL, "status=success") ||
+		if !ok || o.Kurus != 8280 || o.Currency != "TL" || !o.StoreCard || !strings.Contains(o.OKURL, billing.PaymentReturnPath+"?") || !strings.Contains(o.OKURL, "status=success") ||
 			!strings.Contains(o.FailURL, "status=failed") || !strings.Contains(o.OKURL, "workspace="+hc.tenantID.String()) {
 			t.Fatalf("PayTR order: %+v", o)
 		}

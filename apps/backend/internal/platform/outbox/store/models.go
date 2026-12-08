@@ -1177,6 +1177,8 @@ type Invoice struct {
 	TryRate          pgtype.Numeric
 	TryRateOn        pgtype.Date
 	TryTotalKurus    *int64
+	TaxExemptionCode *string
+	TaxExemptionNote string
 }
 
 type LinkPreview struct {
@@ -1983,6 +1985,8 @@ type Proforma struct {
 	TaxName            string
 	TaxCountry         string
 	PricesIncludeTax   bool
+	TaxExemptionCode   *string
+	TaxExemptionNote   string
 }
 
 type PromoBatch struct {
@@ -2371,16 +2375,18 @@ type Tag struct {
 }
 
 type TaxRate struct {
-	ID        pgtype.UUID
-	Country   *string
-	Name      string
-	RateBp    int64
-	ValidFrom pgtype.Date
-	ValidTo   pgtype.Date
-	IsDefault bool
-	CreatedBy pgtype.UUID
-	CreatedAt pgtype.Timestamptz
-	UpdatedAt pgtype.Timestamptz
+	ID            pgtype.UUID
+	Country       *string
+	Name          string
+	RateBp        int64
+	ValidFrom     pgtype.Date
+	ValidTo       pgtype.Date
+	IsDefault     bool
+	CreatedBy     pgtype.UUID
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+	ExemptionCode *string
+	ExemptionNote string
 }
 
 type TemplateDraft struct {
@@ -2486,6 +2492,20 @@ type TenantMembership struct {
 	InvitedBy pgtype.UUID
 	CreatedAt pgtype.Timestamptz
 	UpdatedAt pgtype.Timestamptz
+}
+
+type TryPriceRate struct {
+	ID           pgtype.UUID
+	Rate         pgtype.Numeric
+	Source       string
+	TcmbBuying   pgtype.Numeric
+	TcmbDay      pgtype.Date
+	MarginBp     int64
+	ValidFrom    pgtype.Timestamptz
+	NextUpdateOn pgtype.Date
+	Note         string
+	CreatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
 }
 
 type User struct {

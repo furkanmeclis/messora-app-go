@@ -240,6 +240,13 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 	color(muted)
 	note := "Bu belge bir ödeme talebidir (proforma), mali değeri yoktur. Resmî e-Fatura / e-Arşiv faturanız ödeme tahsil edildiği gün düzenlenir. " +
 		"This is a request for payment, not a tax invoice; the official invoice is issued on the day the payment is received."
+	if f.TaxExemptionCode != nil || f.TaxExemptionNote != "" {
+		ex := strings.TrimSpace(f.TaxExemptionNote)
+		if f.TaxExemptionCode != nil && !strings.Contains(ex, *f.TaxExemptionCode) {
+			ex = strings.TrimSpace(ex + " (istisna kodu / exemption code " + *f.TaxExemptionCode + ")")
+		}
+		note = f.TaxName + " istisnası / tax exemption: " + ex + ". " + note
+	}
 	if seller.Note != "" {
 		note += " " + seller.Note
 	}

@@ -184,7 +184,91 @@ func TestMigrationDollarsOnAFreshInstall(t *testing.T) {
 	if err := owner.QueryRow(ctx, `SELECT value ->> 'wallet_usd_try' FROM platform_settings WHERE key = 'billing_changeover'`).Scan(&rate); err != nil || rate != "42.00" {
 		t.Fatalf("wallet rate %q %v", rate, err)
 	}
-	if err := owner.QueryRow(ctx, `SELECT count(*) FROM tax_rates WHERE country = 'TR' AND rate_bp = 2000 AND is_default`).Scan(&n); err != nil || n != 1 {
+	if err := owner.QueryRow(ctx, `SELECT count(*) FROM tax_rates WHERE country = 'TR' AND rate_bp = 2000 AND is_default AND exemption_code IS NULL`).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("tax rates %d %v", n, err)
+	}
+	// Every other country: no VAT, a service export (exemption code 302).
+	if err := owner.QueryRow(ctx, `SELECT count(*) FROM tax_rates WHERE country IS NULL AND rate_bp = 0 AND NOT is_default AND exemption_code = '302'
+		AND exemption_note LIKE '%11/1-a%'`).Scan(&n); err != nil || n != 1 {
+		t.Fatalf("the rate of other countries %d %v", n, err)
+	}
+}
+
+// 00104: the first TL price rate is TCMB's latest stored forex buying rate
+// without a margin, buyers abroad get the exempt rate unless a rate of
+// every other country exists, and going down removes it all.
+func TestMigrationTwoCurrencies(t *testing.T) {
+	ctx := context.Background()
+	owner := testutil.Postgres(t)
+	sqlDB := stdlib.OpenDBFromPool(owner)
+	defer sqlDB.Close()
+	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.UpTo(ctx, 102); err != nil {
+		t.Fatal(err)
+	}
+	exec := func(q string) {
+		t.Helper()
+		if _, err := owner.Exec(ctx, q); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+	}
+	count := func(q string) int {
+		t.Helper()
+		var n int
+		if err := owner.QueryRow(ctx, q).Scan(&n); err != nil {
+			t.Fatalf("%s: %v", q, err)
+		}
+		return n
+	}
+	exec(`DELETE FROM fx_rates`)
+	exec(`INSERT INTO fx_rates (day, currency, source, forex_buying, forex_selling, rate) VALUES
+		('2026-12-07', 'USD', 'tcmb', 42.1000, 42.2000, 42.1000), ('2026-12-08', 'USD', 'tcmb', 42.3833, 42.4597, 42.3833),
+		('2026-12-08', 'EUR', 'tcmb', 49.0000, 49.1000, 49.0000), ('2026-12-09', 'USD', 'manual', NULL, NULL, 45.0000)`)
+	if _, err := p.UpTo(ctx, 104); err != nil {
+		t.Fatal(err)
+	}
+	var rate, source, day string
+	var margin int64
+	if err := owner.QueryRow(ctx, `SELECT rate::text, source, tcmb_day::text, margin_bp FROM try_price_rates`).Scan(&rate, &source, &day, &margin); err != nil ||
+		rate != "42.383300" || source != "tcmb" || day != "2026-12-08" || margin != 0 {
+		t.Fatalf("first rate %s %s %s %d %v", rate, source, day, margin, err)
+	}
+	if n := count(`SELECT count(*) FROM try_price_rates WHERE next_update_on > current_date`); n != 1 {
+		t.Fatalf("next update planned: %d", n)
+	}
+	if n := count(`SELECT count(*) FROM tax_rates WHERE country IS NULL AND rate_bp = 0 AND exemption_code = '302'`); n != 1 {
+		t.Fatalf("the rate of other countries: %d", n)
+	}
+	// An exemption is a 0 % rate with a three-digit code.
+	for _, q := range []string{
+		`INSERT INTO tax_rates (country, name, rate_bp, exemption_code) VALUES ('DE', 'VAT', 1900, '302')`,
+		`INSERT INTO tax_rates (country, name, rate_bp, exemption_code) VALUES ('DE', 'VAT', 0, '3020')`,
+	} {
+		if _, err := owner.Exec(ctx, q); err == nil {
+			t.Errorf("accepted: %s", q)
+		}
+	}
+	if n := count(`SELECT count(*) FROM proformas WHERE tax_exemption_code IS NOT NULL`) + count(`SELECT count(*) FROM invoices WHERE tax_exemption_note <> ''`); n != 0 {
+		t.Fatalf("documents of before got an exemption: %d", n)
+	}
+
+	if _, err := p.DownTo(ctx, 102); err != nil {
+		t.Fatal(err)
+	}
+	if n := count(`SELECT count(*) FROM information_schema.tables WHERE table_name = 'try_price_rates'`) +
+		count(`SELECT count(*) FROM information_schema.columns WHERE column_name IN ('exemption_code', 'tax_exemption_code', 'tax_exemption_note')`) +
+		count(`SELECT count(*) FROM tax_rates WHERE country IS NULL`); n != 0 {
+		t.Fatalf("down left %d things", n)
+	}
+	// A rate of every other country that exists is kept as it is.
+	exec(`INSERT INTO tax_rates (country, name, rate_bp) VALUES (NULL, 'Export', 0)`)
+	if _, err := p.UpTo(ctx, 104); err != nil {
+		t.Fatalf("up again: %v", err)
+	}
+	if n := count(`SELECT count(*) FROM tax_rates WHERE country IS NULL`); n != 1 || count(`SELECT count(*) FROM tax_rates WHERE country IS NULL AND name = 'Export'`) != 1 {
+		t.Fatalf("an existing rate of other countries was replaced: %d", n)
 	}
 }

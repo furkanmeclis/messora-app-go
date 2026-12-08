@@ -31,26 +31,32 @@ func TestPublicCatalogMapping(t *testing.T) {
 			Features: []byte(`{"custom_smtp": true, "byo_ai_keys": true, "custom_domain": true, "public_api": true, "webhooks": true, "ai_agents": true}`),
 			Currency: "TRY", PriceMonthlyCents: ptr[int64](34900), CustomPricing: true, Active: true, Public: true},
 	}
-	kdv := billing.Tax{Name: "KDV", RateBP: 2000}
-	b, err := json.Marshal(publicCatalog(rows, updated, kdv))
+	rate, err := billing.ParseRate("42.5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	from := time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	q := publicQuote{usdTax: billing.Tax{Name: "KDV", RateBP: 0}, tryTax: billing.Tax{Name: "KDV", RateBP: 2000},
+		try: billing.Prices{Currency: billing.TRY, Rate: rate, Rounding: billing.RoundLira, From: from}, tryOK: true}
+	b, err := json.Marshal(publicCatalog(rows, updated, q))
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := `{"data":[` +
-		`{"contact_tiers":[{"key":"t1","max_contacts":1000,"min_contacts":0,"monthly_usd":0,"yearly_usd":0},` +
-		`{"key":"t2","max_contacts":5000,"min_contacts":1001,"monthly_usd":12,"yearly_usd":110},` +
-		`{"key":"t3","max_contacts":null,"min_contacts":5001,"monthly_usd":24.5,"yearly_usd":245}],` +
+		`{"contact_tiers":[{"key":"t1","max_contacts":1000,"min_contacts":0,"monthly_try":0,"monthly_usd":0,"yearly_try":0,"yearly_usd":0},` +
+		`{"key":"t2","max_contacts":5000,"min_contacts":1001,"monthly_try":510,"monthly_usd":12,"yearly_try":4675,"yearly_usd":110},` +
+		`{"key":"t3","max_contacts":null,"min_contacts":5001,"monthly_try":1041,"monthly_usd":24.5,"yearly_try":10410,"yearly_usd":245}],` +
 		`"description":{"en":"en","tr":"tr"},"features":{"ai_agents":true,"ai_assistant":false,"byo_ai_keys":false,"custom_domain":false,"custom_smtp":false,` +
 		`"mcp_automations":false,"mcp_campaigns":false,"mcp_contacts":false,"mcp_inbox":false,"mcp_insights":false,"mcp_library":false,"mcp_messaging":false,"mcp_server":false,"mcp_templates":false,"mcp_webhooks":false,"partner":false,"public_api":false,"webhooks":true},` +
 		`"key":"starter","limits":{"ai_agents":1,"ai_credits_per_month":300,"api_calls_per_month":0,"automation_flows":3,"campaign_messages_per_second":20,` +
 		`"phone_numbers":1,"storage_bytes":5368709120,"users":2,"webhook_endpoints":3},"name":{"en":"Starter","tr":"Başlangıç"},` +
-		`"prices":{"currency":"USD","custom_pricing":false,"monthly_usd":29,"tax_included":false,"tax_name":"KDV","tax_rate":0.2,"yearly_usd":290.5}},` +
+		`"prices":{"currency":"USD","custom_pricing":false,"monthly_try":1233,"monthly_usd":29,"tax_included":false,"tax_name":"KDV","tax_name_try":"KDV","tax_rate":0,"tax_rate_try":0.2,"yearly_try":12346,"yearly_usd":290.5}},` +
 		`{"contact_tiers":[],"description":{"en":"","tr":""},"features":{"ai_agents":true,"ai_assistant":false,"byo_ai_keys":true,"custom_domain":true,"custom_smtp":true,` +
 		`"mcp_automations":false,"mcp_campaigns":false,"mcp_contacts":false,"mcp_inbox":false,"mcp_insights":false,"mcp_library":false,"mcp_messaging":false,"mcp_server":false,"mcp_templates":false,"mcp_webhooks":false,"partner":false,"public_api":true,"webhooks":true},` +
 		`"key":"enterprise","limits":{"ai_agents":null,"ai_credits_per_month":20000,"api_calls_per_month":null,"automation_flows":null,"campaign_messages_per_second":null,` +
 		`"phone_numbers":null,"storage_bytes":null,"users":null,"webhook_endpoints":50},"name":{"en":"Enterprise","tr":"Kurumsal"},` +
-		`"prices":{"currency":"USD","custom_pricing":true,"monthly_usd":349,"tax_included":false,"tax_name":"KDV","tax_rate":0.2,"yearly_usd":null}}],` +
-		`"updated_at":"2026-11-28T09:00:00Z"}`
+		`"prices":{"currency":"USD","custom_pricing":true,"monthly_try":14833,"monthly_usd":349,"tax_included":false,"tax_name":"KDV","tax_name_try":"KDV","tax_rate":0,"tax_rate_try":0.2,"yearly_try":null,"yearly_usd":null}}],` +
+		`"try_prices_from":"2026-12-01T09:00:00Z","updated_at":"2026-11-28T09:00:00Z"}`
 	if string(b) != want {
 		t.Fatalf("got\n%s\nwant\n%s", b, want)
 	}
@@ -60,7 +66,13 @@ func TestPublicCatalogMapping(t *testing.T) {
 		}
 	}
 	// No plans: an empty list and no date.
-	if b, _ := json.Marshal(publicCatalog(nil, time.Unix(0, 0), kdv)); string(b) != `{"data":[],"updated_at":null}` {
+	// No TL price rate yet: no TL prices, the dollar ones stay.
+	norate := publicCatalog(rows[:1], updated, publicQuote{usdTax: q.usdTax, tryTax: q.tryTax})
+	if p := norate.Data[0]; norate.TryPricesFrom != nil || p.Prices.MonthlyTry != nil || p.Prices.YearlyTry != nil ||
+		p.ContactTiers[1].MonthlyTry != nil || *p.Prices.MonthlyUsd != 29 {
+		t.Fatalf("without a rate: %+v", p.Prices)
+	}
+	if b, _ := json.Marshal(publicCatalog(nil, time.Unix(0, 0), publicQuote{})); string(b) != `{"data":[],"try_prices_from":null,"updated_at":null}` {
 		t.Fatalf("empty: %s", b)
 	}
 }
