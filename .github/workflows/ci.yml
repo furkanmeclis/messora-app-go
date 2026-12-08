@@ -564,6 +564,14 @@ jobs:
       - name: Start the stack as the README instructs (with the images built above)
         run: |
           cp .env.example .env
+          # A hosted runner now and then has something of its own on port
+          # 443, so Caddy cannot bind it. These checks speak HTTP on port 80
+          # only: name the holder and move HTTPS out of its way.
+          if sudo ss -Hltnp 'sport = :443' | grep -q .; then
+            sudo ss -ltnp 'sport = :443'
+            echo "::warning::port 443 is taken on this runner; HTTPS goes to 8443"
+            sed -i 's/^HTTPS_PORT=.*/HTTPS_PORT=8443/' .env
+          fi
           docker compose up -d --wait --wait-timeout 300
       - name: Every component healthy, edge routing and BFF boundary enforced
         run: ./scripts/stack-smoke.sh http://localhost
