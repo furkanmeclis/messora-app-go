@@ -84,7 +84,7 @@ func TestRegistryRefusesBrokenFolders(t *testing.T) {
 		want   string
 	}{
 		"key differs from folder": {edit(dir+"extension.yaml", "key: ecommerce-starter", "key: ecommerce-other"), "not the folder name"},
-		"bad version":             {edit(dir+"extension.yaml", "version: 1.0.0", "version: one"), "extension.yaml"},
+		"bad version":             {edit(dir+"extension.yaml", "version: 1.1.0", "version: one"), "extension.yaml"},
 		"missing locale key":      {edit(dir+"locales/tr.json", `"privacy.not.send"`, `"privacy.not.sent"`), "privacy.not.send"},
 		"unknown locale key":      {edit(dir+"locales/de.json", `"privacy.not.send"`, `"privacy.not.sent"`), "not in en.json"},
 		"no turkish guide":        {func(m fstest.MapFS) { delete(m, dir+"docs/tr/guide.md") }, "docs/tr/guide.md"},
@@ -93,6 +93,7 @@ func TestRegistryRefusesBrokenFolders(t *testing.T) {
 		"long button":             {edit(dir+"content.yaml", "{ tr: Bir sorun var, en: Something is wrong }", "{ tr: Bir sorun var, en: Something is wrong with my order }"), "longer than 25"},
 		"script in the icon":      {edit(dir+"assets/icon.svg", "<rect", `<script>alert(1)</script><rect`), "scripts"},
 		"content pack with code":  {edit(dir+"extension.yaml", "runtime: none", "runtime: service"), "extension.yaml"},
+		"unknown preview":         {edit(dir+"extension.yaml", "previews: [automations,", "previews: [contacts, automations,"), "extension.yaml"},
 	}
 	for name, tc := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -106,6 +107,22 @@ func TestRegistryRefusesBrokenFolders(t *testing.T) {
 	}
 	if _, err := Load(copyRegistry(t)); err != nil {
 		t.Fatalf("the unchanged copy: %v", err)
+	}
+}
+
+func TestPreviews(t *testing.T) {
+	content := json.RawMessage(`{"tags":[{"id":"vip","name":{"tr":"VIP","en":"VIP"},"color":"violet"}]}`)
+	if err := checkPreviews([]string{PreviewTags}, content); err != nil {
+		t.Errorf("tags with tags: %v", err)
+	}
+	if err := checkPreviews([]string{PreviewTags, PreviewAutomations}, content); err == nil || !strings.Contains(err.Error(), `"automations"`) {
+		t.Errorf("automations without automations: %v", err)
+	}
+	if got := Previews(json.RawMessage(`{"key":"x"}`)); len(got) != 0 {
+		t.Errorf("default %v, want none", got)
+	}
+	if got := Previews(json.RawMessage(`{"previews":["templates"]}`)); len(got) != 1 || got[0] != PreviewTemplates {
+		t.Errorf("previews %v", got)
 	}
 }
 
