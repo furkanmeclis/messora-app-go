@@ -13,6 +13,7 @@ import {
     Smartphone,
     Sun,
     type LucideIcon,
+    UserRoundX,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, View } from 'react-native';
@@ -307,6 +308,23 @@ export function SettingsHome() {
                         }
                         trailing={busy('all', colors.danger)}
                         onPress={leaving ? undefined : () => leave(true)}
+                    />
+                </FormSection>
+
+                <FormSection footer={t('settings.deletion.entryHint')}>
+                    <FormItem
+                        testID="settings-delete-account"
+                        title={t('settings.deletion.entry')}
+                        tone="destructive"
+                        leading={
+                            <View style={{ width: 32, alignItems: 'center' }}>
+                                <UserRoundX color={colors.danger} size={20} />
+                            </View>
+                        }
+                        chevron
+                        onPress={() =>
+                            router.push('/settings/delete-account' as never)
+                        }
                     />
                 </FormSection>
             </Form>
