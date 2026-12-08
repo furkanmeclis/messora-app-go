@@ -407,7 +407,7 @@ function OfferFormView({
                     ) : (
                         <MediaLibraryPicker
                             kinds={['image']}
-                            accept="image/jpeg,image/png"
+                            accept="image/jpeg,image/png,image/webp"
                             testId="offer-image-picker"
                             onAsset={(a) => {
                                 setAssetName(a.name);
