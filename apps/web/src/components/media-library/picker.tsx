@@ -82,10 +82,10 @@ export function MediaLibraryPicker({
     const [access, setAccess] = useState<boolean | null>(null);
     const [shareDefault, setShareDefault] = useState(true);
     const [file, setFile] = useState<File | null>(null);
-    const [choice, setChoice] = useState<UploadChoice>({
-        save: false,
-        share: false,
-    });
+    // The person's own choice for the file; until they make one the
+    // defaults follow the library summary, which may still be loading
+    // when the file is chosen.
+    const [picked, setPicked] = useState<UploadChoice | null>(null);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -102,14 +102,17 @@ export function MediaLibraryPicker({
     }, []);
 
     const canSave = access === true;
+    const defaultChoice = (f: File | null): UploadChoice => {
+        if (!f) return { save: false, share: false };
+        const c = initialChoice(f.type, shareDefault, canSave);
+        // Without a caller upload the file can only go to the library.
+        return onFile ? c : setSave(c, canSave, shareDefault);
+    };
+    const choice = picked ?? defaultChoice(file);
     const choose = (f: File | null) => {
         setFile(f);
+        setPicked(null);
         setError(null);
-        if (f) {
-            const c = initialChoice(f.type, shareDefault, canSave);
-            // Without a caller upload the file can only go to the library.
-            setChoice(onFile ? c : setSave(c, canSave, shareDefault));
-        }
     };
 
     const kindFor = (f: File) => {
@@ -171,6 +174,7 @@ export function MediaLibraryPicker({
                 await onFile(file);
             }
             setFile(null);
+            setPicked(null);
         } finally {
             setBusy(false);
         }
@@ -228,9 +232,9 @@ export function MediaLibraryPicker({
                                             checked={choice.save}
                                             disabled={busy || !onFile}
                                             onCheckedChange={(v) =>
-                                                setChoice((c) =>
+                                                setPicked(
                                                     setSave(
-                                                        c,
+                                                        choice,
                                                         v === true,
                                                         shareDefault,
                                                     ),
@@ -259,8 +263,11 @@ export function MediaLibraryPicker({
                                             checked={choice.share}
                                             disabled={busy || !choice.save}
                                             onCheckedChange={(v) =>
-                                                setChoice((c) =>
-                                                    setShare(c, v === true),
+                                                setPicked(
+                                                    setShare(
+                                                        choice,
+                                                        v === true,
+                                                    ),
                                                 )
                                             }
                                             data-testid={`${testId}-share`}
@@ -286,7 +293,12 @@ export function MediaLibraryPicker({
                             <Button
                                 type="button"
                                 size="sm"
-                                disabled={disabled || busy || blocked}
+                                disabled={
+                                    disabled ||
+                                    busy ||
+                                    blocked ||
+                                    access === null
+                                }
                                 onClick={send}
                                 data-testid={`${testId}-upload`}
                             >

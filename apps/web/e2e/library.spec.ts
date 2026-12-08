@@ -164,7 +164,7 @@ test('an image uploaded in the campaign form is saved, shared and reused', async
     await media.locator('input[type="file"]').setInputFiles({
         name: file,
         mimeType: 'image/png',
-        buffer: png(640, 360, 40),
+        buffer: png(640, 360, Number(TAG) % 256),
     });
     const save = media.getByTestId('param-media-picker-save');
     const share = media.getByTestId('param-media-picker-share');
@@ -217,13 +217,13 @@ test('an image uploaded in the campaign form is saved, shared and reused', async
         {
             name: `private-${TAG}.png`,
             mimeType: 'image/png',
-            buffer: png(400, 400, 160),
+            buffer: png(400, 400, (Number(TAG) + 128) % 256),
         },
         {
             name: `brosur-${TAG}.pdf`,
             mimeType: 'application/pdf',
             buffer: Buffer.from(
-                '%PDF-1.4\n%e2e\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n',
+                `%PDF-1.4\n%e2e ${TAG}\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n`,
             ),
         },
     ]);
