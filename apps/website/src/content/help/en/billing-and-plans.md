@@ -50,7 +50,7 @@ A plan can be sold in contact ranges; a higher range adds an amount to the plan'
 2. In **Plans**, pick the plan and the cycle (**Monthly** or **Yearly**) and click **Choose**.
 3. A proforma is created; the plan applies when it is paid.
 
-A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. Prices are in US dollars. The tax follows the country in your invoice details: the Billing page shows whether it is included in the price or added to it, and the proforma shows its name, rate and amount on a line of its own.
+A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. The currency follows the country in your invoice details: businesses in Türkiye are priced, invoiced and charged in Turkish lira plus VAT (KDV); businesses abroad in US dollars, without Turkish VAT. The proforma shows the tax's name, rate and amount on a line of its own.
 
 If you have a discount code, enter it in **Discount code** above the plans before you choose; see [Discount and bonus codes](/en/help/discount-and-bonus-codes). Invited by another Messora customer? The invitation's first-purchase discount applies on its own; see [Referral programme](/en/help/referral-programme).
 
@@ -76,9 +76,11 @@ The proforma shows the bank account details and a **Payment reference**. Write t
 
 Proformas, reminders and payment notices go to the billing e-mail and to the workspace's owners.
 
-### Documents in Turkish lira
+### Currencies
 
-Messora used to charge in Turkish lira. Proformas and invoices issued then keep their currency and amounts, and an open lira proforma is paid in lira, by card or by transfer to the lira account. Everything issued since is in US dollars. A transfer pays only proformas in its own currency. Credit from lira payments is shown separately; to have it converted to dollars, open a support ticket.
+Every proforma and invoice is in one currency. Lira prices are calculated from the dollar list at a rate fixed for a pricing period (the Billing page shows since when it applies), so the amount of a proforma does not change before you pay it. A lira document never shows a dollar amount. An invoice abroad carries no Turkish VAT and states the export of services exemption.
+
+A transfer pays only proformas in its own currency: pay a lira proforma to the lira account and a dollar proforma to the dollar account. If the country in your invoice details changes, the next proforma uses the new currency; credit in the other currency is shown separately, and support can convert it on request.
 
 ## AI credits
 

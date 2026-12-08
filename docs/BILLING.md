@@ -1,12 +1,12 @@
 # Subscriptions and billing
 
 Phase 17 WP9, card payments Phase 18 P1. Messora sells plans (with
-contact tiers) and AI credit packs to its companies in **US dollars**,
-with the tax of the buyer's country ("Taxes"), paid **by bank transfer or
-by card through PayTR** (stored cards and automatic renewal included). Documents of before the change stay in TL ("The
-changeover"). Code:
+contact tiers) and AI credit packs to its companies in **two currencies**
+("Currency"): buyers in Türkiye in **TL** with KDV, buyers abroad in **US
+dollars** without Turkish VAT ("Taxes"), paid **by bank transfer or by
+card through PayTR** (stored cards and automatic renewal included). Code:
 `apps/backend/internal/modules/billing` (`invoicing/`, `payments/`, `paytr/` with the
-fake `paytr/paytrfake`, `tcmb/`), migrations `00035`, `00042`, `00101` and `00102`, API tags
+fake `paytr/paytrfake`, `tcmb/`), migrations `00035`, `00042`, `00101`, `00102` and `00104`, API tags
 `billing` (workspace) and `platform` (`/platform/billing/*`).
 
 ## Who is who
@@ -159,28 +159,79 @@ its own yearly list price.
 
 ## Currency
 
-The only price currency is the dollar. A plan has no currency of its own:
-the old `plans.currency` let an admin show `$` while the same number was
-charged in TL, so the API no longer accepts it and dollar prices live in
-columns and settings of their own (`price_monthly_cents`, …). The public
-price list always says `currency: USD`, and the website refuses any other.
+**Who pays in which currency.** The country in the buyer's invoice details
+decides (`CurrencyOf`): `TR` → **TL**, any other country → **USD**. Software
+made in Türkiye may not be priced, contracted or invoiced in a foreign
+currency to residents of Türkiye (Decree No. 32), so a Turkish buyer never
+sees a dollar price, a dollar proforma or a dollar invoice. Before the
+invoice details exist, the panel shows TL to a member whose language is
+Turkish and dollars to everyone else; buying requires the invoice details
+(`409 BILLING_PROFILE_REQUIRED`).
 
-Every document and every movement of money carries its currency
-(`proformas`, `invoices`, `billing_payments`, `bank_transfers`,
-`card_payments`, the two ledgers). The database ties them together:
-composite foreign keys on `(id, currency)` make a payment in another
-currency than its proforma impossible, whichever release writes it. Bank
-transfers and account credit pay only proformas of their own currency (`409
-CURRENCY_MISMATCH`), and a card is charged in the proforma's currency.
+**The dollar list is the master list.** A plan, a contact tier and a
+credit pack have dollar prices only (`price_monthly_cents`, …; the old
+`plans.currency` is not accepted any more). The TL list is derived from it:
+
+```
+TL price = round(dollar price × TL price rate)        (rounding: below)
+```
+
+- **The TL price rate** (`try_price_rates`, platform panel → Billing
+  settings → **TL price rate**, `/platform/billing/try-price-rates`) is
+  lira per dollar for a **period** (every 15 days or monthly), never a live
+  rate per payment. A row has its rate, the time it takes effect
+  (`valid_from`; a later one schedules the next rate), the planned next
+  update (`next_update_on`, shown to the admin; nothing happens by itself on
+  that day), a note and who set it. The admin types it or prefills it from
+  **TCMB's forex buying rate** (döviz alış) of the newest stored bulletin
+  plus an optional **margin** (0–50 %); the margin is folded into the rate
+  and is never a line on a document. A rate in effect is history: it cannot
+  be changed or deleted (`409 TRY_RATE_IN_EFFECT`); a scheduled one can be
+  deleted before it starts. Without a stored bulletin the prefill answers
+  `409 TCMB_RATE_MISSING`. Every change is in the audit log
+  (`platform.try_price_rate`, `platform.try_price_rate_delete`).
+- **Rounding** of TL list prices: `pricing.try_rounding` = `kurus`, `lira`
+  (default) or `ten_lira`, half up. Each list price is rounded on its own
+  (the yearly price is the dollar yearly price converted, not twelve
+  rounded months). A company's own price (per currency) and fixed-amount
+  codes for TL buyers are converted to the exact kuruş.
+- **No TL rate, no TL sale.** Until a rate is in effect, TL buyers see no
+  prices and every TL purchase answers `409 TRY_RATE_REQUIRED`; dollar
+  buyers are not affected.
+- A proforma's amounts are fixed when it is issued: a later rate never
+  changes an open proforma, a payment or an invoice.
+
+**One currency per document.** Every document and every movement of money
+carries its currency (`proformas`, `invoices`, `billing_payments`,
+`bank_transfers`, `card_payments`, the two ledgers). The database ties them
+together: composite foreign keys on `(id, currency)` make a payment in
+another currency than its proforma impossible, whichever release writes it.
+Bank transfers and account credit pay only proformas of their own currency
+(`409 CURRENCY_MISMATCH`), and a card is charged in the proforma's currency
+(PayTR `TL` or `USD`). A TL document never shows a dollar amount. Bank
+accounts are per currency: TL buyers see the TL accounts, dollar buyers the
+dollar accounts.
+
+The public price list (`GET /api/v1/plans`) gives both lists:
+`monthly_usd`, `yearly_usd` with `tax_rate` (the rate of buyers abroad), and
+`monthly_try`, `yearly_try` with `tax_rate_try` (the rate of buyers in
+Türkiye), `null` TL prices while there is no rate, and `try_prices_from`.
+The website shows TL + KDV on its Turkish pages and dollars in every other
+language (apps/website/README.md).
 
 ## Taxes
 
 `tax_rates` (platform panel → Billing settings → Taxes,
 `/platform/billing/tax-rates`): the name printed on documents, the rate in
-basis points, a country or "other countries", the days it is valid and one
-default. `pricing.prices_include_tax` says whether **all** list prices
-contain the tax.
+basis points, a country or "other countries", the days it is valid, one
+default and an optional **exemption** (a three-digit code and the note
+printed on documents; only on a 0 % rate). `pricing.prices_include_tax` says
+whether **all** list prices (both currencies) contain the tax.
 
+- **Defaults** (00102, 00104): `TR` KDV 20 % (the default, also for a buyer
+  whose country is unknown) and "other countries" KDV 0 % with exemption
+  code **302** and the note `KDV Kanunu 11/1-a: hizmet ihracatı (istisna
+  kodu 302)`: a service sold abroad is a service export.
 - **Which rate**: the rate of the buyer's country, else the rate of "other
   countries", else the default, valid on the day the proforma is issued
   (Istanbul calendar). Two rates of one country, or two defaults, cannot
@@ -189,22 +240,27 @@ contain the tax.
   falls back to 0 %.
 - **Exclusive prices**: `tax = round(net × rate)`, `total = net + tax`.
   **Inclusive prices**: the price is the total, `net = round(total ÷ (1 +
-  rate))`, `tax = total − net`.
-- The name, the rate, the amount and whether it was included are **copied**
-  to the proforma and the invoice. Changing a rate or the switch touches
-  nothing issued; open proformas keep their amounts.
-- The code knows no tax law. An exemption, a reverse charge or another
-  country's tax is a rate an admin enters after asking the accountant.
-- **TL equivalent**: an admin may record the rate and its day (`try_rate`,
-  `try_rate_on`) with the official number of a dollar invoice; the invoice
-  then also shows its TL total. Whether and at which rate that is needed is
-  the accountant's answer.
+  rate))`, `tax = total − net`. The panel and the website say "+KDV" /
+  "KDV hariç" (or "KDV dahil") next to every price.
+- The name, the rate, the amount, whether it was included and the
+  exemption code and note are **copied** to the proforma and the invoice
+  (frozen). Changing a rate or the switch touches nothing issued; open
+  proformas keep their amounts.
+- The code knows no tax law beyond these defaults. A reverse charge or
+  another country's tax is a rate an admin enters after asking the
+  accountant.
+- **TL equivalent**: on a **dollar** invoice an admin may record the rate
+  and its day (`try_rate`, `try_rate_on`) with its official number; the
+  invoice then also shows its TL total. A TL invoice refuses it: it never
+  shows a dollar amount, and a dollar amount never appears next to it.
 
 ## The changeover
 
 Migrations 00101 (new columns and tables, nothing read by the old release
-changes) and 00102 (the one-time conversion). What was issued in TL stays in
-TL, and nothing is ever charged as the other currency.
+changes), 00102 (the one-time conversion to the dollar list) and 00104 (two
+currencies: the TL price rate, tax exemptions, the 0 % rate of buyers
+abroad). What was issued keeps its currency, and nothing is ever charged as
+the other currency.
 
 - **List prices** (plans, contact tiers, credit packs) were
   converted at 42.3833 TL (TCMB forex selling, bulletin 2026/228 of 27
@@ -213,23 +269,30 @@ TL, and nothing is ever charged as the other currency.
   prices stays ten monthly prices. A company's own price and the codes were
   converted to the exact cent. A plan whose old currency was already `USD`
   keeps its number. Both rates used are in `platform_settings`
-  `billing_changeover`.
-- **Open TL proformas** stay payable in TL until they are paid, void or
-  expired: by transfer to a TL account, or by card in TL. That includes the
-  automatic charge of a renewal issued in TL. Everything issued afterwards,
-  the next renewal included, is in dollars. Another plan choice while a TL
-  renewal is open voids it and issues a dollar one. Proration compares
-  dollar prices only.
+  `billing_changeover`. Buyers in Türkiye go on paying in TL: their prices
+  are this list at the TL price rate.
+- **The first TL price rate**: 00104 seeds TCMB's newest stored forex
+  buying rate, without a margin, next update in 15 days. **Review it in the
+  platform panel right after the deploy** (or set the intended rate); with
+  no stored bulletin there is no rate and TL buyers cannot buy until one is
+  set.
+- **Open proformas** stay payable in their currency until they are paid,
+  void or expired. A renewal or plan choice is issued in the buyer's
+  currency; another plan choice while a renewal in the other currency is
+  open voids it. Proration compares prices of one currency only.
 - **The retired message balance** ("Meta message fees"): 00102 still
   converts what is left in the legacy wallets once, at the rate messages
   were charged at (`billing_pricing.fx_usd_try`), for the record: the ledger
   entry `conversion` keeps the original TL amount and the rate, and the old
   TL column is left as it was. No code reads or writes the wallets; a TL
   top-up proforma paid later becomes account credit in its own currency.
-- **TL account credit** is not converted by itself. It pays TL proformas;
-  when none is left, an admin converts it under the company's billing
-  (`convert_account_credit` with the rate), which writes one entry in each
-  currency.
+- **Account credit** pays proformas of its own currency. Credit in the
+  other currency (a buyer whose country changed) is shown separately; an
+  admin converts it under the company's billing (`convert_account_credit`
+  with the rate), which writes one entry in each currency.
+- **Bank accounts**: keep at least one active account per currency in use
+  (TL for buyers in Türkiye, USD for buyers abroad); a new account
+  defaults to TL.
 - **Deploy order**: the API before the website (an older website keeps its
   last prices until it is rebuilt).
 
@@ -467,9 +530,11 @@ before relying on it. A refused charge behaves like any failed renewal
 
 ## Exchange rate
 
-A reference only: prices and card charges are in dollars.
-The rate in effect is `pricing.fx_usd_try`; it is there to look up when
-an admin converts TL credit or records an invoice's TL equivalent.
+A reference only: no price follows it. TL prices follow the **TL price
+rate** ("Currency"), which an admin may prefill from the stored bulletin's
+forex buying rate. The rate in effect is `pricing.fx_usd_try`; it is there
+to look up when an admin converts credit or records a dollar invoice's TL
+equivalent.
 With the **daily rate** on (the default; platform panel → **Exchange
 rate**) the platform job `billing:fx_fetch` (hourly, once, not per tenant)
 reads TCMB's `https://www.tcmb.gov.tr/kurlar/today.xml`, stores the

@@ -50,7 +50,7 @@ Bir plan kişi sayısı aralıklarıyla satılabilir; aralık yükseldikçe plan
 2. **Planlar** bölümünden planı ve dönemi (**Aylık** ya da **Yıllık**) seçip **Seç**'e basın.
 3. Bir proforma oluşturulur; ödendiğinde plan geçerli olur.
 
-Üst plana geçiş, kalan süreye göre hesaplanan proforma ödendiğinde hemen geçerli olur. Alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır; planlanan değişikliği **Mevcut planda kal** ile geri alabilirsiniz. Fiyatlar ABD dolarıdır. Vergi, fatura bilgilerinizdeki ülkeye göre belirlenir: Faturalama sayfası verginin fiyata dahil mi olduğunu yoksa eklendiğini mi gösterir; proformada verginin adı, oranı ve tutarı ayrı bir satırdır.
+Üst plana geçiş, kalan süreye göre hesaplanan proforma ödendiğinde hemen geçerli olur. Alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır; planlanan değişikliği **Mevcut planda kal** ile geri alabilirsiniz. Para birimi fatura bilgilerinizdeki ülkeye göre belirlenir: Türkiye'deki işletmelere fiyat, fatura ve tahsilat TL + KDV olarak; yurt dışındaki işletmelere ABD doları olarak ve Türk KDV'si olmadan yapılır. Proformada verginin adı, oranı ve tutarı ayrı bir satırdır.
 
 İndirim kodunuz varsa planı seçmeden önce planların üstündeki **İndirim kodu** alanına girin; bkz. [İndirim ve bonus kodları](/help/discount-and-bonus-codes). Başka bir Messora müşterisinin davetiyle mi geldiniz? Davetin ilk alım indirimi kendiliğinden uygulanır; bkz. [Davet programı](/help/referral-programme).
 
@@ -76,9 +76,11 @@ Proformada banka hesap bilgileri ve bir **Ödeme referansı** gösterilir. Ödem
 
 Proformalar, hatırlatmalar ve ödeme bildirimleri fatura e-postasına ve çalışma alanının sahiplerine gönderilir.
 
-### Türk lirası belgeler
+### Para birimleri
 
-Messora önceden Türk lirasıyla fiyatlandırıyordu. O dönemde düzenlenen proforma ve faturalar para birimini ve tutarını korur; açık bir TL proforması kartla ya da TL hesabına havaleyle yine TL olarak ödenir. Sonrasında düzenlenen her belge ABD dolarıdır. Bir havale yalnızca kendi para birimindeki proformaları öder. TL ödemelerden kalan alacak ayrı gösterilir; dolara çevrilmesi için destek talebi açın.
+Her proforma ve fatura tek bir para birimindedir. TL fiyatlar, dolar listesinden bir fiyat dönemi için sabitlenen kurla hesaplanır (Faturalama sayfası kurun ne zamandan beri geçerli olduğunu gösterir); bu yüzden bir proformanın tutarı ödemeden önce değişmez. TL bir belgede dolar tutarı yer almaz. Yurt dışına kesilen faturada Türk KDV'si bulunmaz ve hizmet ihracatı istisnası belirtilir.
+
+Bir havale yalnızca kendi para birimindeki proformaları öder: TL proformayı TL hesabına, dolar proformayı dolar hesabına ödeyin. Fatura bilgilerinizdeki ülke değişirse sonraki proforma yeni para biriminde düzenlenir; diğer para birimindeki alacak ayrı gösterilir ve isterseniz destek ekibi çevirir.
 
 ## AI kredisi
 

@@ -28,6 +28,9 @@ function shapes() {
   out.push(base.map((p: any) => ({ ...p, included: true })));
   out.push(base.map((p: any) => ({ ...p, tax: 0 })));
   out.push(base.map((p: any) => ({ ...p, taxName: 'Sales tax', tax: 0.08125 })));
+  out.push(base.map((p: any) => ({ ...p, tax: 0.2 })));
+  out.push(base.map((p: any) => ({ ...p, lira: null })));
+  out.push(base.map((p: any) => ({ ...p, lira: p.lira && { ...p.lira, tax: 0 } })));
   return out;
 }
 
@@ -52,21 +55,49 @@ test('every server-side string has a translation in de, fr, it and es', () => {
   assert.deepEqual(missing, [], `strings without a translation:\n${missing.join('\n')}`);
 });
 
-test('plan prices are dollars; another currency or shape is refused', () => {
+test('plan prices are dollars with TL beside them; another currency or shape is refused', () => {
   const [plan] = fallback.plans as any[];
   const only = (prices: object) => P.normalize({ plans: [{ ...plan, prices: { ...plan.prices, ...prices } }] });
   assert.equal(only({})[0].monthly, 29);
   assert.equal(only({ currency: 'TRY' }), null);
   assert.equal(only({ currency: undefined }), null);
   assert.equal(only({ currency: 'TRY', monthly_usd: undefined, monthly_try: 1290 }), null);
+  assert.equal(only({ tax_rate_try: 20 }), null);
+  assert.deepEqual(only({})[0].lira, { monthly: 1233, yearly: 12325, tax: 0.2, taxName: 'KDV' });
+  assert.equal(only({ monthly_try: undefined, yearly_try: undefined })[0].lira, null);
   assert.deepEqual(P.normalize(P.toApiShape(P.normalize(fallback))), P.normalize(fallback));
   const ld = JSON.parse(P.plansLdJson(P.normalize(fallback), 'pricing', 'en'))['@graph'];
   assert.deepEqual([ld[0].offers.priceCurrency, ld[0].offers.lowPrice, ld[1].offers.priceCurrency, ld[1].offers.price], ['USD', 29, 'USD', 29]);
   assert.equal(ld[1].offers.priceSpecification.valueAddedTaxIncluded, false);
+  const trLd = JSON.parse(P.plansLdJson(P.normalize(fallback), 'pricing', 'tr'))['@graph'];
+  assert.deepEqual([trLd[0].offers.priceCurrency, trLd[0].offers.lowPrice, trLd[1].offers.price], ['TRY', 1233, 1233]);
+});
+
+test('Turkish pages show TL + KDV and never dollars; other languages show dollars', () => {
+  const plans = P.normalize(fallback);
+  assert.equal(P.lira(1233, 'tr'), '1.233 TL');
+  assert.equal(P.lira(1232.5, 'tr'), '1.232,50 TL');
+  const tr = P.pricingCards(plans, 'tr', '/iletisim') + P.teaser(plans, 'tr') + P.taxNote(plans, 'tr');
+  assert.match(tr, /1\.233<\/span> TL/);
+  assert.match(tr, /\+ KDV \/ ay/);
+  assert.doesNotMatch(tr, /\$|USD|29<\/span>/);
+  assert.match(P.taxNote(plans, 'tr'), /%20 KDV ile aylık: Başlangıç 1\.479,60 TL/);
+  assert.equal(P.phrases(plans, 'tr').lead, 'Fiyatlar TL + KDV, aylık.');
+  assert.equal(P.phrases(plans, 'tr').tax, 'Hayır. Fiyatlar TL’dir ve KDV hariçtir.');
+  assert.equal(P.phrases(plans, 'tr').from, 'aylık 1.233 TL + KDV ile başlar');
+  // Abroad: dollars, no Turkish VAT, and no TL amount.
+  const en = P.pricingCards(plans, 'en', '/en/contact') + P.taxNote(plans, 'en');
+  assert.match(en, /\$<span data-count="29">29<\/span>/);
+  assert.doesNotMatch(en, / TL\b|1,233/);
+  assert.match(P.taxNote(plans, 'en'), /businesses abroad pay in US dollars, without Turkish VAT/);
+  assert.equal(P.phrases(plans, 'en').lead, 'Prices in US dollars per month.');
+  // Without TL prices for every plan the Turkish pages fall back to dollars.
+  const noTry = plans.map((p: any, i: number) => (i ? p : { ...p, lira: null }));
+  assert.match(P.pricingCards(noTry, 'tr', '/iletisim'), /\$/);
 });
 
 test('the tax is added to the price or contained in it', () => {
-  const plans = P.normalize(fallback);
+  const plans = P.normalize(fallback).map((p: any) => ({ ...p, tax: 0.2 }));
   assert.equal(P.withTax(plans[1]), 82.8);
   assert.equal(P.withTax({ ...plans[1], included: true }), 69);
   assert.equal(P.withTax({ ...plans[1], monthly: 0.03 }), 0.04); // 0.6 of a cent

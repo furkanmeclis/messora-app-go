@@ -5,14 +5,19 @@
 //
 // Source: GET https://app.messora.tech/api/v1/plans
 //   { updated_at, plans: [{ key, name:{tr,en}, description:{tr,en},
-//     prices:{ currency:'USD', monthly_usd, yearly_usd, tax_rate, tax_name, tax_included, custom_pricing },
+//     prices:{ currency:'USD', monthly_usd, yearly_usd, tax_rate, tax_name, tax_included, custom_pricing,
+//              monthly_try, yearly_try, tax_rate_try, tax_name_try },
 //     limits:{ phone_numbers, users, ai_agents, automation_flows, ai_credits_per_month,
 //              api_calls_per_month, webhook_endpoints, storage_bytes, campaign_messages_per_second },
 //     features:{ custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents } }] }
 // A null limit means unlimited (or custom on plans with custom pricing).
 // Unknown limit and feature keys are ignored.
+//
+// Two currencies: dollars are the list, shown in every language but Turkish.
+// The Turkish pages show the TL prices (buyers in Türkiye are priced, billed
+// and invoiced in TL); without TL prices for every plan they show dollars.
 
-import { LANGS, LANG_INFO, panelUrl, phrase, picker, prefix } from './i18n.mjs';
+import { LANGS, LANG_INFO, fill, panelUrl, phrase, picker, prefix } from './i18n.mjs';
 
 export const PLANS_API_URL = 'https://app.messora.tech/api/v1/plans';
 const SITE = 'https://messora.tech';
@@ -41,6 +46,12 @@ export function normalize(json) {
     if (pr.currency !== 'USD') return null;
     const tax = num(pr.tax_rate) ?? 0;
     if (tax > 1) return null;
+    const tryMonthly = num(pr.monthly_try), tryTax = num(pr.tax_rate_try) ?? 0.2;
+    if (tryTax > 1) return null;
+    // TL prices: a monthly TL price, or none on a plan quoted only on request.
+    const lira = tryMonthly !== undefined || (custom && monthly === undefined)
+      ? { monthly: tryMonthly ?? null, yearly: num(pr.yearly_try) ?? null, tax: tryTax, taxName: str(pr.tax_name_try) ?? 'KDV' }
+      : null;
     const limits = {};
     for (const [k, v] of Object.entries(p?.limits ?? {})) {
       const kk = LIMIT_KEYS.includes(k) ? k : LIMIT_ALIASES[k];
@@ -56,7 +67,7 @@ export function normalize(json) {
       desc: { tr: str(p?.description?.tr) ?? '', en: str(p?.description?.en) ?? str(p?.description?.tr) ?? '' },
       monthly: monthly ?? null,
       yearly: num(pr.yearly_usd) ?? null,
-      limits, features,
+      lira, limits, features,
     });
   }
   if (new Set(out.map((p) => p.key)).size !== out.length) return null;
@@ -69,7 +80,10 @@ export function toApiShape(plans, updatedAt = new Date().toISOString()) {
     updated_at: updatedAt,
     plans: plans.map((p) => ({
       key: p.key, name: p.name, description: p.desc,
-      prices: { currency: 'USD', monthly_usd: p.monthly, yearly_usd: p.yearly, tax_rate: p.tax, tax_name: p.taxName, tax_included: p.included, custom_pricing: p.custom },
+      prices: {
+        currency: 'USD', monthly_usd: p.monthly, yearly_usd: p.yearly, tax_rate: p.tax, tax_name: p.taxName, tax_included: p.included, custom_pricing: p.custom,
+        ...(p.lira ? { monthly_try: p.lira.monthly, yearly_try: p.lira.yearly, tax_rate_try: p.lira.tax, tax_name_try: p.lira.taxName } : {}),
+      },
       limits: p.limits, features: p.features,
     })),
   };
@@ -89,11 +103,28 @@ export const int = (n, lang) => new Intl.NumberFormat(intl(lang)).format(Math.ro
 const digits = (n) => (Number.isInteger(n) ? 0 : 2);
 /** A dollar price: whole dollars without cents ($29), others with two ($24.17). */
 export const usd = (n, lang) => new Intl.NumberFormat(intl(lang), { style: 'currency', currency: 'USD', currencyDisplay: 'narrowSymbol', minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) }).format(n);
+/** A TL price as Turkish invoices write it: 1.233 TL (kuruş only when there are any). */
+export const lira = (n, lang) => `${new Intl.NumberFormat(intl(lang), { minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) }).format(n)} TL`;
+/** A price in the currency of the plans' view. */
+export const money = (n, lang, cur) => (cur === 'TRY' ? lira(n, lang) : usd(n, lang));
 /** The same with the number in its own element; whole prices count up when they come into view. */
-const usdHtml = (n, lang, count) => {
+const moneyHtml = (n, lang, cur, count) => {
   const num = new Intl.NumberFormat(intl(lang), { minimumFractionDigits: digits(n), maximumFractionDigits: digits(n) }).format(n);
-  return count && Number.isInteger(n) ? usd(n, lang).replace(num, () => `<span data-count="${n}">${num}</span>`) : usd(n, lang);
+  return count && Number.isInteger(n) ? money(n, lang, cur).replace(num, () => `<span data-count="${n}">${num}</span>`) : money(n, lang, cur);
 };
+
+/**
+ * The plans in the currency of a language: TL prices and the tax of buyers in
+ * Türkiye on the Turkish pages (when every plan has them), dollars elsewhere.
+ * A TL view never shows a dollar amount, and a dollar view never a TL one.
+ */
+export function inCurrency(plans, lang) {
+  if (plans.some((p) => p.cur)) return plans;
+  if (lang === 'tr' && plans.length && plans.every((p) => p.lira)) {
+    return plans.map((p) => ({ ...p, cur: 'TRY', monthly: p.lira.monthly, yearly: p.lira.yearly, tax: p.lira.tax, taxName: p.lira.taxName }));
+  }
+  return plans.map((p) => ({ ...p, cur: 'USD' }));
+}
 const short = (n, lang) => new Intl.NumberFormat(intl(lang), { maximumFractionDigits: 0 }).format(n);
 // T(tr, en, ...args): German, French, Italian and Spanish come from the phrase books (server/i18n.mjs).
 const L = (lang) => picker(lang);
@@ -198,7 +229,9 @@ export function keyPoints(p, lang) {
 
 // ── Phrases used inside copy (the server swaps old → new) ──
 export function phrases(plans, lang) {
+  plans = inCurrency(plans, lang);
   const T = L(lang);
+  const tl = plans[0]?.cur === 'TRY';
   const pp = priced(plans);
   const from = pp.length ? Math.min(...pp.map((p) => p.monthly)) : null;
   const ratios = pp.filter((p) => p.yearly).map((p) => p.yearly / p.monthly);
@@ -208,25 +241,33 @@ export function phrases(plans, lang) {
   const first = pp[0] ?? plans[0];
   const tax = first?.tax ? taxName(first, lang) : '';
   const pick = (none, added, included) => (!tax ? none : first.included ? included : added);
-  return {
-    from: !from ? T('teklifle belirlenir', 'are quoted on request') : pick(
-      T('aylık {0} ile başlar', 'start at {0} per month', usd(from, lang)),
-      T('aylık {0} + {1} ile başlar', 'start at {0} + {1} per month', usd(from, lang), tax),
-      T('{1} dahil aylık {0} ile başlar', 'start at {0} per month including {1}', usd(from, lang), tax)),
-    lead: pick(
+  const m = (n) => money(n, lang, tl ? 'TRY' : 'USD');
+  // TL is shown on the Turkish pages only: its sentences are written in Turkish.
+  const lead = tl
+    ? pick('Fiyatlar TL, aylık.', fill('Fiyatlar TL + {0}, aylık.', [tax]), fill('Fiyatlar TL, {0} dahil, aylık.', [tax]))
+    : pick(
       T('Fiyatlar aylık ve ABD doları olarak.', 'Prices in US dollars per month.'),
       T('Fiyatlar ABD doları + {0}, aylık.', 'Prices in US dollars + {0} per month.', tax),
-      T('Fiyatlar ABD doları, {0} dahil, aylık.', 'Prices in US dollars including {0}, per month.', tax)),
-    yearly: !ratios.length ? '' : tenFor12 ? T('Yıllık ödemede 12 ay, 10 ay fiyatına.', 'Pay yearly: 12 months for the price of 10.') : T('Yıllık ödemede %{0}’e varan indirim.', 'Pay yearly and save up to {0}%.', save),
-    yearlyChip: !ratios.length ? '' : tenFor12 ? T('2 ay bedava', '2 months free') : T('%{0}’e varan indirim', 'save up to {0}%', save),
-    tax: pick(
+      T('Fiyatlar ABD doları, {0} dahil, aylık.', 'Prices in US dollars including {0}, per month.', tax));
+  const taxLine = tl
+    ? pick('Fiyatlar TL’dir; vergi eklenmez.', fill('Hayır. Fiyatlar TL’dir ve {0} hariçtir.', [tax]), fill('Evet. Fiyatlar TL’dir ve {0} dahildir.', [tax]))
+    : pick(
       T('Fiyatlar ABD dolarıdır; vergi eklenmez.', 'Prices are in US dollars; no tax is added.'),
       T('Hayır. Fiyatlar ABD dolarıdır ve {0} hariçtir.', 'No. Prices are in US dollars and exclude {0}.', tax),
-      T('Evet. Fiyatlar ABD dolarıdır ve {0} dahildir.', 'Yes. Prices are in US dollars and include {0}.', tax)),
+      T('Evet. Fiyatlar ABD dolarıdır ve {0} dahildir.', 'Yes. Prices are in US dollars and include {0}.', tax));
+  return {
+    from: !from ? T('teklifle belirlenir', 'are quoted on request') : pick(
+      T('aylık {0} ile başlar', 'start at {0} per month', m(from)),
+      T('aylık {0} + {1} ile başlar', 'start at {0} + {1} per month', m(from), tax),
+      T('{1} dahil aylık {0} ile başlar', 'start at {0} per month including {1}', m(from), tax)),
+    lead,
+    yearly: !ratios.length ? '' : tenFor12 ? T('Yıllık ödemede 12 ay, 10 ay fiyatına.', 'Pay yearly: 12 months for the price of 10.') : T('Yıllık ödemede %{0}’e varan indirim.', 'Pay yearly and save up to {0}%.', save),
+    yearlyChip: !ratios.length ? '' : tenFor12 ? T('2 ay bedava', '2 months free') : T('%{0}’e varan indirim', 'save up to {0}%', save),
+    tax: taxLine,
     taxExample: !ex ? '' : pick(
-      T('Örneğin {0} paketi aylık {1}.', 'For example, {0} is {1} per month.', planName(ex, lang), usd(ex.monthly, lang)),
-      T('Örneğin {0} paketi %{2} {3} ile aylık {1}.', 'For example, {0} is {1} per month with {2}% {3}.', planName(ex, lang), usd(withTax(ex), lang), percent(ex, lang), tax),
-      T('Örneğin {0} paketi için ödediğiniz aylık toplam {1}.', 'For example, the total you pay for {0} is {1} per month.', planName(ex, lang), usd(ex.monthly, lang))),
+      T('Örneğin {0} paketi aylık {1}.', 'For example, {0} is {1} per month.', planName(ex, lang), m(ex.monthly)),
+      T('Örneğin {0} paketi %{2} {3} ile aylık {1}.', 'For example, {0} is {1} per month with {2}% {3}.', planName(ex, lang), m(withTax(ex)), percent(ex, lang), tax),
+      T('Örneğin {0} paketi için ödediğiniz aylık toplam {1}.', 'For example, the total you pay for {0} is {1} per month.', planName(ex, lang), m(ex.monthly))),
   };
 }
 
@@ -248,16 +289,17 @@ export const slot = (name, html) => `<i hidden data-ps="${name}"></i>${html}<i h
 export const SLOT_RE = /<i hidden data-ps="([a-z]+):(tr|en|de|fr|it|es)"><\/i>[\s\S]*?<i hidden data-pe="\1:\2"><\/i>/g;
 
 export function pricingCards(plans, lang, contactHref) {
+  plans = inCurrency(plans, lang);
   const T = L(lang);
   return `<div class="plans">${plans.map((p, i) => {
     const ym = yearlyMonthly(p);
     const from = p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : '';
     const mPrice = p.monthly != null
-      ? `<p class="price">${from}${usdHtml(p.monthly, lang, true)}</p>`
+      ? `<p class="price">${from}${moneyHtml(p.monthly, lang, p.cur, true)}</p>`
       : `<p class="price price-q">${T('Teklifle', 'On request')}</p>`;
     const mPer = p.custom ? `${perMonth(p, lang)}, ${T('teklifle', 'by quote')}` : perMonth(p, lang);
-    const yPrice = ym ? `<p class="price">${usdHtml(ym, lang)}</p>` : mPrice.replace(/ data-count="\d+"/, '');
-    const yPer = ym ? `${perMonth(p, lang)} · ${T('yıllık {0}', '{0} yearly', usd(p.yearly, lang))}` : (p.custom ? T('sözleşmeyle', 'by contract') : mPer);
+    const yPrice = ym ? `<p class="price">${moneyHtml(ym, lang, p.cur)}</p>` : mPrice.replace(/ data-count="\d+"/, '');
+    const yPer = ym ? `${perMonth(p, lang)} · ${T('yıllık {0}', '{0} yearly', money(p.yearly, lang, p.cur))}` : (p.custom ? T('sözleşmeyle', 'by contract') : mPer);
     const pop = p.key === POPULAR;
     const cta = p.custom
       ? `<a class="btn btn-ghost" href="${esc(contactHref)}">${T('Teklif isteyin', 'Get a quote')}</a>`
@@ -267,12 +309,17 @@ export function pricingCards(plans, lang, contactHref) {
 }
 
 export function taxNote(plans, lang) {
+  plans = inCurrency(plans, lang);
   const T = L(lang);
   const pp = priced(plans);
   const taxed = pp.filter((p) => p.tax && !p.included);
-  const list = taxed.map((p) => `${esc(planName(p, lang))} ${usd(withTax(p), lang)}`).join(' · ');
+  const list = taxed.map((p) => `${esc(planName(p, lang))} ${money(withTax(p), lang, p.cur)}`).join(' · ');
+  // Who pays in which currency; the TL sentence appears on the Turkish pages only.
+  const who = plans[0]?.cur === 'TRY'
+    ? 'TL fiyatlar Türkiye’deki işletmeler içindir ve dönemsel olarak güncellenir; yurt dışındaki işletmeler ABD doları ile, KDV’siz öder.'
+    : T('Türkiye’deki işletmeler TL + KDV öder; yurt dışındaki işletmeler ABD doları öder, Türk KDV’si eklenmez.', 'Businesses in Türkiye pay in Turkish lira plus VAT; businesses abroad pay in US dollars, without Turkish VAT.');
   const label = list ? T('%{0} {1} ile aylık', 'Monthly with {0}% {1}', percent(taxed[0], lang), esc(taxName(taxed[0], lang))) : '';
-  return `<p class="note center">${list ? `${label}${lang === 'fr' ? '\u00a0' : ''}: ${list}. ` : ''}${T('Vergi oranı, fatura bilgilerinizdeki ülkeye göre belirlenir.', 'The tax rate follows the country in your billing details.')} ${T('Ödeme havale/EFT ile; kartla ödeme yakında (PayTR).', 'Payment by bank transfer; card payments coming soon.')}</p>`;
+  return `<p class="note center">${list ? `${label}${lang === 'fr' ? '\u00a0' : ''}: ${list}. ` : ''}${who} ${T('Ödeme havale/EFT ile; kartla ödeme yakında (PayTR).', 'Payment by bank transfer; card payments coming soon.')}</p>`;
 }
 
 export function compareTable(plans, lang) {
@@ -296,10 +343,11 @@ export function compareTable(plans, lang) {
 }
 
 export function teaser(plans, lang) {
+  plans = inCurrency(plans, lang);
   const T = L(lang);
   return `<div class="grid g4 plans-mini">${plans.map((p) => {
     const price = p.monthly != null
-      ? `<p class="price">${p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : ''}${usdHtml(p.monthly, lang, true)}</p>`
+      ? `<p class="price">${p.custom ? `<small class="from">${T('başlangıç', 'from')}</small>` : ''}${moneyHtml(p.monthly, lang, p.cur, true)}</p>`
       : `<p class="price">${T('Teklifle', 'On request')}</p>`;
     return `<div class="card rv${p.key === POPULAR ? ' pop' : ''}">${p.key === POPULAR ? `<span class="pop-tag">${T('Önerilen', 'Recommended')}</span>` : ''}<h3>${esc(planName(p, lang))}</h3>${price}<p class="per">${perMonth(p, lang)}</p><p>${esc(planDesc(p, lang))}</p></div>`;
   }).join('')}</div>`;
@@ -309,6 +357,7 @@ export function teaser(plans, lang) {
 const pricingUrl = (lang) => `${SITE}${prefix(lang)}/pricing`;
 const pricingImage = (lang) => `${SITE}/og/${lang === 'tr' ? 'pricing' : `${lang}--pricing`}.png`;
 export function softwareLd(plans, lang) {
+  plans = inCurrency(plans, lang);
   const pp = plans.filter((p) => p.monthly);
   return {
     '@type': 'SoftwareApplication', '@id': `${SITE}/#app`, name: 'Messora',
@@ -316,15 +365,16 @@ export function softwareLd(plans, lang) {
     description: L(lang)('Resmi WhatsApp Business Cloud API üzerinde ekip gelen kutusu, izinli kampanyalar, yapay zekâ ajanları, otomasyonlar, analitik ve API.',
       'Team inbox, consent-aware campaigns, AI agents, automations, analytics and an API on the official WhatsApp Business Cloud API.'),
     publisher: { '@id': `${SITE}/#org` },
-    ...(pp.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: 'USD', lowPrice: Math.min(...pp.map((p) => p.monthly)), highPrice: Math.max(...priced(plans).map((p) => p.monthly), Math.min(...pp.map((p) => p.monthly))), offerCount: plans.length, url: pricingUrl(lang) } } : {}),
+    ...(pp.length ? { offers: { '@type': 'AggregateOffer', priceCurrency: plans[0].cur, lowPrice: Math.min(...pp.map((p) => p.monthly)), highPrice: Math.max(...priced(plans).map((p) => p.monthly), Math.min(...pp.map((p) => p.monthly))), offerCount: plans.length, url: pricingUrl(lang) } } : {}),
   };
 }
 export function productsLd(plans, lang) {
+  plans = inCurrency(plans, lang);
   return plans.filter((p) => p.monthly).map((p) => ({
     '@type': 'Product', name: `Messora ${planName(p, lang)}`, description: planDesc(p, lang), image: pricingImage(lang), brand: { '@type': 'Brand', name: 'Messora' },
     offers: {
-      '@type': 'Offer', url: pricingUrl(lang), priceCurrency: 'USD', price: p.monthly, availability: 'https://schema.org/InStock',
-      priceSpecification: { '@type': 'UnitPriceSpecification', price: p.monthly, priceCurrency: 'USD', unitCode: 'MON', valueAddedTaxIncluded: p.included, ...(p.custom ? { minPrice: p.monthly } : {}) },
+      '@type': 'Offer', url: pricingUrl(lang), priceCurrency: p.cur, price: p.monthly, availability: 'https://schema.org/InStock',
+      priceSpecification: { '@type': 'UnitPriceSpecification', price: p.monthly, priceCurrency: p.cur, unitCode: 'MON', valueAddedTaxIncluded: p.included, ...(p.custom ? { minPrice: p.monthly } : {}) },
     },
   }));
 }

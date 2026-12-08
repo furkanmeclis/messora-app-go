@@ -22,6 +22,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Plans are priced in TL for buyers in Türkiye and in US dollars abroad.**
+  The country in a company's invoice details decides: Türkiye pays in TL with
+  KDV (prices, proformas, card charges, transfers and invoices all in TL,
+  never with a dollar amount), every other country in US dollars without
+  Turkish VAT, invoiced as a service export (KDV 0 %, exemption code 302,
+  KDV Kanunu 11/1-a). The dollar list is the master list; TL prices are the
+  dollar list at the **TL price rate**, a rate the platform admin sets for a
+  period (Billing settings → TL price rate: type it, or prefill it from TCMB's
+  forex buying rate plus an optional margin; schedule the next one; see when
+  each was set), rounded to the kuruş, the lira (default) or ten lira. A
+  rate never changes between a proforma and its payment. Tax rates gain an
+  exemption code and note, copied to documents. The panel shows prices in the
+  workspace's currency with "+KDV"; the website shows TL + KDV on its Turkish
+  pages and dollars in every other language. Terms of Service clause 8.1
+  (version 1.3) says so in all six languages. Migration 00104; see
+  docs/BILLING.md "Currency", "Taxes", "The changeover".
 - **Creating an offer is one guided screen** (panel: Templates → Offers →
   New offer; app: More → Offers → New). Offer title and end (a week ahead by
   default, quick choices), coupon (recently used codes offered) and link,

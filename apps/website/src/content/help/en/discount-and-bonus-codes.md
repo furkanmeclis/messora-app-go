@@ -60,5 +60,5 @@ What you get is added at once:
 
 - Only people who can change the workspace's settings can use codes.
 - A code can be used once per workspace unless Messora says otherwise, and every code has its own total limit and dates.
-- A discount never makes a period completely free; at least 1 US dollar remains to pay.
+- A discount never makes a period completely free; at least 1 TL (in Türkiye) or 1 US dollar (abroad), before tax, remains to pay.
 - If a payment is refunded, the discount is not given back automatically; contact Messora support.

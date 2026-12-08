@@ -1,7 +1,7 @@
 ---
 title: "Conditions d’utilisation"
 description: "Conditions d’utilisation du service logiciel Messora pour l’API WhatsApp Business : compte, essai, tarifs, règles de Meta, données, responsabilité, résiliation."
-updated: 2026-12-04
+updated: 2026-12-09
 version: "1.3"
 ---
 
@@ -105,7 +105,7 @@ Le Service ne peut pas être utilisé aux fins suivantes :
 
 ## 8. Prix, paiement et facturation
 
-8.1. Les prix des Offres sont indiqués sur la page [Tarifs](/fr/pricing) en dollars américains ; la même page précise si les taxes sont comprises. La taxe applicable et son taux figurent séparément dans le récapitulatif de commande et sur la facture. Les prix de l’Offre Enterprise sont fixés par devis et contrat écrit.
+8.1. Les prix des Offres sont indiqués sur la page [Tarifs](/fr/pricing). Les clients établis en Turquie selon leurs informations de facturation se voient appliquer des prix, des factures et des encaissements en livres turques ; ces prix s’entendent hors TVA (KDV), ajoutée sur la facture au taux applicable. Les prix en livres turques sont calculés à partir des prix catalogue en dollars américains, à un taux fixé pour chaque période tarifaire, et ne changent pas entre la commande et le paiement. Les clients établis hors de Turquie se voient appliquer des prix, des factures et des encaissements en dollars américains ; lorsque l’exonération pour exportation de services s’applique, aucune TVA turque n’est facturée et la facture mentionne l’exonération. Les prix de l’Offre Enterprise sont fixés par devis et contrat écrit.
 
 8.2. Les Offres sont vendues d’avance pour des périodes mensuelles ou annuelles. En cas de paiement annuel, la remise indiquée sur la page [Tarifs](/fr/pricing) s’applique.
 

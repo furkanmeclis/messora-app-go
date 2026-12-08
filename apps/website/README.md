@@ -154,6 +154,11 @@ Plans, prices and limits come from the app: `GET https://app.messora.tech/api/v1
   unexpected, it uses `src/data/plans-fallback.json` (same shape as the API). Prices must be
   US dollars (`currency: USD`); anything else is refused. The data
   the build used is written to `dist/plans-snapshot.json`.
+- **Currencies:** the Turkish pages show the TL prices (`monthly_try`, `yearly_try`) with
+  "+ KDV" and the tax of buyers in Türkiye (`tax_rate_try`); every other language shows the
+  dollar list with the tax of buyers abroad (`tax_rate`, normally 0). When any plan lacks a
+  TL price (no TL price rate set in the admin yet), the Turkish pages show dollars too. A
+  view never mixes the two currencies.
 - **Pages:** the pricing cards, the comparison table, the tax note, the home teaser, the
   `SoftwareApplication`/`Product`/`Offer` JSON-LD and the price phrases in copy (meta
   description, "starts at …", yearly discount, FAQ tax example, ad landing pages) are all
