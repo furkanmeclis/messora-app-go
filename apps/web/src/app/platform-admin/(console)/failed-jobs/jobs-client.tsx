@@ -22,7 +22,14 @@ import {
 } from '../admin-table';
 
 type Job = Schemas['PlatformFailedJob'];
-const QUEUES = ['critical', 'campaigns', 'ai', 'default', 'bulk'] as const;
+const QUEUES = [
+    'critical',
+    'campaigns',
+    'ai',
+    'default',
+    'bulk',
+    'extensions',
+] as const;
 
 /** Background jobs of every company that ran out of retries. */
 export function JobsList({

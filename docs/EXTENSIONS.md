@@ -10,11 +10,13 @@ open-source integrations, application programme, badges, reviews).
 00098 (§8), the market API, the panel's Market (catalogue, detail, install,
 installed, uninstall, opt-in previews of a pack's items), the admin
 panel's Extensions page and the app's Market screens. The first extension is a code-free content pack,
-[`ecommerce-starter`](../extensions/ecommerce-starter/). Integrations
-(Twenty CRM, then Google Sheets) come next and are still the design below:
-credentials, installation tokens, extension points, queues and health
-(§3.3–§3.5, §6, §7) are not built. The connection model they will use is in
-§13.
+[`ecommerce-starter`](../extensions/ecommerce-starter/). Connections are
+built too (§13): the generic connect flow (`api_key`, `oauth2`), encrypted
+credentials, webhooks, the `extensions` queue, health checks and the
+`extension_event` / `extension_action` automation nodes. The first
+integration on them is WooCommerce (§14). Installation tokens and the other
+extension points of §3.3–§3.5 and §6 are still the design below; Twenty CRM
+and Google Sheets come next.
 
 Decisions in one paragraph: every extension is a folder in the repository's
 `extensions/` **registry** (manifest, privacy declaration, guides, locale
@@ -485,18 +487,193 @@ switch (draft, live, disabled), install counts, featured flag and rollout
 `platform.extension_settings`. The newest live version is the one a
 workspace sees.
 
-## 13. Connections (design notes, not built)
+## 13. Connections
 
-Integrations (Twenty first, then Google Sheets) will share **one generic
-connect flow** instead of a screen per extension: the manifest's
-`connection` (`api_key` with its fields, or `oauth2` with its scopes) drives
-the same dialog in the panel and the app. API keys are tested by the
-extensions service and sealed (`extension_credentials`); OAuth goes through
-a **single callback** for every provider.
+Integrations share **one generic connect flow** instead of a screen per
+extension: the manifest's `connection` drives the same dialog in the panel
+and the app (`GET /extensions/{key}` returns it as `connection`).
 
-Network: the only public endpoints of the extensions service are on
-**`extensions.messora.tech`**: inbound **third-party webhooks**
-(`/hooks/<installation-id>/<path>`, verified per manifest) and that one
-**OAuth callback**. Everything else is internal: the service talks to the
-API over the private network with installation tokens, the API enqueues
-work for it on Redis, and nothing of the API is exposed through it.
+```yaml
+connection:
+  auth: oauth2            # api_key | oauth2
+  multiple: true          # several accounts per workspace (several stores)
+  address_field: store_url  # one connection per address
+  manual: true            # oauth2 only: the member may also paste the keys (api_key)
+  fields:
+    - { key: store_url, type: url, label: field.store_url, placeholder: https://shop.example.com }
+    - { key: consumer_key, type: secret, label: field.consumer_key }
+    - { key: consumer_secret, type: secret, label: field.consumer_secret }
+  oauth:
+    flow: wc_auth         # wc_auth (WooCommerce) | authorization_code (OAuth 2.0)
+    authorize_url: "{store_url}/wc-auth/v1/authorize"
+    fields: [store_url]   # what the member enters before being sent there
+    # authorization_code also takes scopes and client_id_env (the env var
+    # holding Messora's client id); params adds fixed query parameters.
+```
+
+### 13.1 Flow
+
+1. `POST /extensions/{key}/connections` with `method` (`api_key` or
+   `oauth2`) and `fields`. Every `url` field is normalised (https only, a
+   public host name; no IP address, port 443 or another explicit one, no
+   user or query) and checked again by the service's safe HTTP client when
+   it is used. Secrets are sealed with `APP_ENCRYPTION_KEY` per field
+   (`extension_credentials`, associated data
+   `extension.<key>.<connection>.<field>`); the API returns only a hint
+   (last four characters of a value of 12 or more).
+2. **api_key**: the connection is `connecting` and an `extensions:connect`
+   task is queued. **oauth2**: the connection is `pending`, the response's
+   `authorize_url` sends the member to the third party (WooCommerce: the
+   store's own approval page, *Messora wants read/write access*), with a
+   random state whose SHA-256 is stored and expires after an hour. The
+   member returns to `/market/<key>?connection=<id>` and the panel polls
+   the connection.
+3. The third party calls the **single callback**
+   `https://extensions.messora.tech/oauth/callback` (wc-auth POSTs the keys
+   with `user_id` = state; OAuth 2.0 redirects with `state` and `code`).
+   The state names the pending connection; its runtime reads the
+   credentials, they are sealed and `extensions:connect` is queued.
+4. `extensions:connect` proves the credentials and registers what the
+   integration needs (WooCommerce: its webhooks, pointing at
+   `/hooks/<connection>/<path>`); the connection becomes `active`, or
+   `failing` with `error_code` (`auth`, `forbidden`, `unreachable`,
+   `remote_error`, `invalid`, `rate_limited`) and a message.
+
+`PATCH …/connections/{id}` renames, `POST …/{id}/check` queues a check
+(202), `DELETE …/{id}` removes. Every change is in the audit log
+(`extension.connect`, `extension.connection_rename`,
+`extension.disconnect`). Only `extensions.manage` may do it.
+
+### 13.2 Network
+
+The only public endpoints of the extensions service are on
+**`extensions.messora.tech`** (`EXTENSIONS_PUBLIC_URL`; Caddy routes
+`/hooks/*` and `/oauth/callback` of that host to `messora-extensions:8090`
+and answers 404 to everything else): inbound **third-party webhooks** and
+the one **callback**. Everything else is internal: the API and the worker
+queue work for the service on Redis (queue `extensions`, through the
+outbox), and nothing of the API is exposed through it. The service runs
+integrations only with `APP_ENCRYPTION_KEY` (and Redis); without it it
+publishes the registry as before.
+
+### 13.3 Webhooks
+
+`POST /hooks/<connection>/<path>` (body ≤ 1 MiB): the connection's tenant
+is found by a SECURITY DEFINER function that returns nothing else, then the
+work runs as that tenant under row-level security. The path must be one of
+the manifest's `webhooks_in`; the runtime verifies the signature (`401`
+otherwise) and names the delivery: a topic and a **dedup key** for the
+real-world change (WooCommerce: topic, resource id and its modification
+time). The delivery is recorded once (`extension_deliveries`, unique per
+connection and key: a redelivery is answered 200 and not processed again)
+together with an `extensions:delivery` task, and answered 200. A removed or
+not yet approved connection answers `410` (WooCommerce then disables the
+webhook). The payload is kept only until it is processed; deliveries are
+deleted after 30 days. Processing is retried by the queue (12 attempts with
+backoff); permanent errors and the last attempt mark it `failed`.
+
+### 13.4 Runtime SDK
+
+An extension with code (`runtime: service`) implements `sdk.Runtime`
+(`internal/extensions/sdk`): `Connect`, `Probe`, `Disconnect`, `Callback`,
+`Webhook`, `Process`, `Action` and `Task`. It acts in Messora only through
+the `sdk.Host`, within its manifest's permissions:
+
+| Host | Permission | Does |
+|---|---|---|
+| `Contact` | `contacts.write` | finds or creates the contact of a phone (E.164 from the shop's number and country) through the contacts module |
+| `Emit` | `automations.extend` | emits one of the manifest's `automation_triggers` for a contact (`trigger.Emit`: nothing is written when no active automation listens) |
+| `Record`, `SetRecord` | — | a little state per connection (`extension_records`, ≤ 8 KiB per record: an order's last status) |
+| `Schedule` | — | a runtime task later (WooCommerce: the payment pending check) |
+
+A build publishes an extension with `runtime: service` only when it has its
+code (`registry.Runtimes`, set by messora-extensions for the runtimes it
+was built with).
+
+### 13.5 Automation nodes
+
+Installed extensions contribute generic automation nodes, nothing is
+hardcoded per extension:
+
+```yaml
+contributes:
+  automation_triggers:
+    - id: order_status_changed
+      label: point.trigger.order_status_changed
+      params:
+        - { key: status, type: select, label: param.status, options: [{ value: completed, label: status.completed }] }
+      variables:
+        - { key: order_number, label: var.order_number }
+  automation_actions:
+    - id: add_order_note
+      label: point.action.add_order_note
+      params:
+        - { key: note, type: textarea, label: param.note, required: true, placeholders: true, max: 1000 }
+```
+
+`params` items are objects (`text`, `textarea`, `select`, `number`,
+`toggle`; `placeholders: true` allows `{{…}}`) or a bare key (a short text
+without placeholders). `GET /extension-automation-points` returns the
+catalogue of the workspace's installed extensions with their connections
+(the store selector). The trigger `extension_event` names `extension`,
+`event`, optionally `connection_id` (else any store) and `params` (a
+trigger param matches the event's value of that key, case-insensitively;
+empty or `any` matches all). The step `extension_action` names
+`extension`, `action`, optionally `connection_id` (else the triggering
+event's store) and `params`; the engine queues it for the service
+(`extensions:action`), whose result is logged (not yet shown in the run
+trace). Event variables are `{{event:<key>}}` in texts and template
+variables and `event.data.<key>` in conditions. Both are validated against
+the installed manifest when an automation is saved.
+
+### 13.6 Health and removal
+
+Every five minutes the service checks each connection (`Probe`; a failing
+one is connected again, which re-registers missing webhooks). The panel
+shows the status, the last error, the last successful check and webhook
+counters. Removing a connection, or uninstalling the extension, marks it
+`removing` (the installation's id is cleared, the row stays): the service
+deregisters its webhooks (`Disconnect`) and then deletes it with its
+credentials, records and deliveries; on the last attempt it deletes them
+whatever the third party answers, and a connection stuck in `removing` for
+two days is deleted. Keys that only the third party can revoke (WooCommerce
+REST keys) are named in the guide.
+
+### 13.7 Tables (migration 00100)
+
+`extension_connections`, `extension_credentials`, `extension_deliveries`,
+`extension_records`, every one tenant-scoped with row-level security.
+Functions `extension_connection_tenant(uuid)`,
+`extension_connect_state_tenant(bytea)` (only a pending, unexpired
+authorization) and `extension_connection_tenants()` (the minute tick) are
+SECURITY DEFINER and return tenant ids only.
+
+## 14. WooCommerce
+
+The first integration with a runtime
+([`extensions/woocommerce`](../extensions/woocommerce/), runtime
+`internal/extensions/woocommerce`). It uses everything in §13 and also
+carries its own content (§12).
+
+| | |
+|---|---|
+| Connect | `oauth2` through WooCommerce's own approval (`{store_url}/wc-auth/v1/authorize`, scope `read_write`; the store posts the keys to `/oauth/callback`), or `api_key` with a consumer key and secret entered by hand. Several stores per workspace; the address is the connection's identity. |
+| API | REST v3 under `/wp-json/wc/v3` with HTTP Basic over https. Hosts that strip the Authorization header get the key in the query, once. 429 waits for Retry-After and 5xx is retried; 401, 403 and an answer that is not the REST API (plain permalinks, a firewall page) are permanent and fail the connection. |
+| Webhooks | `order.created`, `order.updated`, `customer.created`, registered on connect at `/hooks/<connection>/events` with a secret of their own. A check recreates disabled or missing ones. Signature `X-WC-Webhook-Signature` (base64 HMAC-SHA256 of the body). The creation ping is ignored. Dedup key: topic, id, status, `date_modified_gmt`. |
+| Events | `order_created`; `order_status_changed` (only for an order seen before whose status differs; `previous_status` included; `status` param); `payment_pending` (a pending or on-hold order still unpaid an hour later, once); `customer_created`. An order without a valid phone starts nothing. |
+| Actions | `add_order_note` (`note`, `customer_note`) and `update_order_status` (`status`), on the order of the event that started the run. At least once: a retried note can appear twice. |
+| Records | `extension_records` kind `order`: last status per order (status changes, payment check). |
+| Content | four UTILITY template drafts `woo_*` (order confirmation, shipped, delivered, payment reminder) and four disabled automations on the events above; `previews: [automations, templates]`. Template values come from `{{event:<key>}}` with per-language fallbacks. |
+| Removal | Webhooks deleted; credentials, deliveries and records removed with the connection. WooCommerce has no API for an app to revoke its own key: the guide tells the owner where to delete it. |
+
+Tests: unit tests against a fake store (`woocommerce/wctest`: orders, notes,
+webhooks, signed deliveries, failure and header-stripping switches) and
+`TestWooCommerce` in `internal/app` (install with its content, wc-auth
+connect, two stores, a replayed callback refused, webhooks, an automation
+that writes a note, deduplication, a forged signature refused, uninstall
+leaving no webhooks or credentials).
+
+Known limits: orders placed before connecting start status automations only
+from their next change; "shipped" and "delivered" need a plugin status; the
+payment check waits a fixed hour; an action's result is logged and the run
+does not wait for it.

@@ -9,6 +9,8 @@
 #   messora.tech, www.                   the marketing site (routed away in
 #                                        front; the BFF if they reach here)
 #   hooks.messora.tech                   webhooks only (/meta/<key>, /webhooks/*)
+#   extensions.messora.tech              installed integrations only (messora-
+#                                        extensions: /hooks/*, /oauth/callback)
 #   status.messora.tech                  the public status page (messora-status;
 #                                        it reads the API's public status itself)
 # The API resolves the company from the host (app.: from the session or
@@ -37,6 +39,20 @@
 		reverse_proxy messora-status:8085 {
 			header_up X-Forwarded-For {client_ip}
 		}
+	}
+
+	# The extensions host is messora-extensions (docs/EXTENSIONS.md §13):
+	# third-party webhooks of installed integrations and the single
+	# authorization callback, nothing else.
+	@extensions host extensions.{$TENANT_BASE_DOMAIN:invalid}
+	handle @extensions {
+		@extensions_public path /hooks/* /oauth/callback
+		reverse_proxy @extensions_public messora-extensions:8090 {
+			lb_try_duration 10s
+			lb_try_interval 250ms
+			header_up X-Forwarded-For {client_ip}
+		}
+		respond "Not found" 404
 	}
 
 	# The webhook host answers webhooks and nothing else.

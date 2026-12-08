@@ -1,0 +1,32 @@
+# The data declaration the customer accepts before installing WooCommerce.
+# Texts are locale keys (locales/*.json). It lists exactly what flows: the
+# store's webhooks send orders and customers to Messora; Messora writes to
+# the store only the order notes and statuses of automation steps the
+# business sets up.
+version: 1
+role: privacy.role
+flows:
+  - id: orders_to_messora
+    direction: third_party_to_messora
+    data: [order.id, order.number, order.status, order.total, order.currency, order.payment_method, order.items, order.payment_url, order.tracking, customer.name, customer.phone, customer.email, customer.country]
+    purpose: privacy.purpose.orders_to_messora
+    trigger: on_event
+  - id: customers_to_messora
+    direction: third_party_to_messora
+    data: [customer.id, customer.name, customer.phone, customer.email, customer.country]
+    purpose: privacy.purpose.customers_to_messora
+    trigger: on_event
+  - id: order_updates_to_store
+    direction: messora_to_third_party
+    data: [order.note, order.status]
+    purpose: privacy.purpose.order_updates_to_store
+    trigger: on_event
+    destination: { party: customer_chosen, location: privacy.location.store }
+stored_by_messora:
+  - { data: [credentials.store_url, credentials.consumer_key, credentials.consumer_secret, credentials.webhook_secret], form: encrypted, retention: until_uninstalled, purpose: privacy.purpose.credentials }
+  - { data: [contact.name, contact.phone, contact.email], form: plain, retention: until_uninstalled, purpose: privacy.purpose.contacts }
+  - { data: [order.id, order.status], form: plain, retention: until_uninstalled, purpose: privacy.purpose.order_state }
+  - { data: [webhook.payload], form: plain, retention: 30_days, purpose: privacy.purpose.deliveries }
+not_done: [privacy.not.products, privacy.not.other_orders, privacy.not.messages, privacy.not.change, privacy.not.sell, privacy.not.train]
+responsibility: privacy.responsibility
+subprocessor: false        # data goes between the customer's own store and their workspace

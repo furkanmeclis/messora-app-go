@@ -385,6 +385,17 @@ const ACTIONS: [string, string, string][] = [
     ['domain.remove', 'Domain removed', 'Alan adı kaldırıldı'],
     ['domain.verify', 'Domain verified', 'Alan adı doğrulandı'],
     ['error_group.update', 'Error group changed', 'Hata grubu değiştirildi'],
+    ['extension.connect', 'Extension connected', 'Eklenti bağlandı'],
+    [
+        'extension.connection_rename',
+        'Extension connection renamed',
+        'Eklenti bağlantısı yeniden adlandırıldı',
+    ],
+    [
+        'extension.disconnect',
+        'Extension disconnected',
+        'Eklenti bağlantısı kaldırıldı',
+    ],
     ['extension.install', 'Extension installed', 'Eklenti kuruldu'],
     ['extension.uninstall', 'Extension removed', 'Eklenti kaldırıldı'],
     ['failed_job.delete', 'Failed job deleted', 'Başarısız iş silindi'],

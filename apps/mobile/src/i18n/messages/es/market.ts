@@ -88,6 +88,56 @@ const market: Messages['market'] = {
             has_runs: 'la automatización se ha ejecutado',
         },
     },
+    connections: {
+        title: 'Conexiones',
+        hint: 'Conecta tu cuenta de {name}.',
+        hintMultiple:
+            'Conecta una o varias cuentas de {name} (por ejemplo varias tiendas). Las automatizaciones pueden usar una o todas.',
+        empty: 'Todavía no hay nada conectado.',
+        add: 'Conectar',
+        name: 'Nombre',
+        save: 'Guardar',
+        check: 'Comprobar',
+        rename: 'Renombrar',
+        remove: 'Quitar',
+        removeTitle: '¿Quitar {name}?',
+        removeBody:
+            'Messora elimina sus webhooks de la cuenta y borra las claves guardadas. Las automatizaciones que usan esta conexión omiten sus pasos.',
+        created: 'Conexión añadida; Messora la está comprobando.',
+        renamed: 'Conexión renombrada.',
+        checking: 'Se está comprobando la conexión.',
+        removed: 'Se está quitando la conexión.',
+        oauthHint:
+            'Introduce la dirección y aprueba el acceso en la página siguiente. Messora nunca ve tu contraseña.',
+        keysHint:
+            'Pega las claves que creaste. Se guardan cifradas; solo se vuelven a mostrar los últimos caracteres.',
+        useKeys: 'Introducir las claves a mano',
+        useOAuth: 'Aprobar el acceso en su lugar (recomendado)',
+        continue: 'Continuar a la aprobación',
+        connect: 'Conectar',
+        authorize: 'Aprobar el acceso',
+        lastOk: 'Última comprobación correcta',
+        webhooks: 'Webhooks',
+        webhookCounts: '{processed} procesados, {failed} fallidos',
+        lastWebhook: 'Último webhook',
+        status: {
+            pending: 'Esperando aprobación',
+            connecting: 'Conectando',
+            active: 'Conectado',
+            failing: 'Problema',
+            removing: 'Quitando',
+        },
+        errors: {
+            auth: 'Las claves fueron rechazadas.',
+            forbidden:
+                'Las claves no tienen este permiso; dales acceso de lectura/escritura.',
+            unreachable: 'No se puede acceder a la dirección.',
+            remote_error: 'El servicio respondió con un error.',
+            invalid: 'No se pudo leer la respuesta.',
+            rate_limited:
+                'Demasiadas solicitudes; Messora lo intentará más tarde.',
+        },
+    },
     tabs: {
         catalogue: 'Catálogo',
         installed: 'Instaladas',

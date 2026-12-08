@@ -12264,6 +12264,150 @@ paths:
               schema: { $ref: "#/components/schemas/InstalledExtensionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # Connections of an installed integration (docs/EXTENSIONS.md §13): one
+  # generic flow for every extension. api_key stores the fields (sealed) and
+  # messora-extensions tests them; oauth2 answers the address where the
+  # member approves the connection at the third party (WooCommerce: wc-auth),
+  # whose callback reaches extensions.messora.tech. The panel polls the
+  # connection until it is active or failing.
+  /extensions/{extensionKey}/connections:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    get:
+      operationId: listExtensionConnections
+      x-mobile: true
+      tags: [extensions]
+      summary: The installed extension's connections
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: Connections, oldest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: Connect an account (a store) of the third party
+      description: >-
+        The extension must be installed. `api_key` takes every field of the manifest's connection,
+        seals the secrets and has messora-extensions test them and set up its webhooks (status
+        connecting, then active or failing). `oauth2` takes the fields the authorization needs
+        (e.g. the store's address) and answers `authorize_url`, where the member approves the
+        connection; the third party hands the credentials to the extensions service, and the
+        connection becomes connecting (pending until then, for an hour). 409 CONNECTION_EXISTS
+        when the address is connected already; 409 SINGLE_CONNECTION when the extension allows one
+        connection and has it.
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateExtensionConnectionRequest" }
+      responses:
+        "201":
+          description: The connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/connections/{connectionId}:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { $ref: "#/components/parameters/ExtensionConnectionId" }
+    get:
+      operationId: getExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: A connection with its health
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: Rename a connection
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateExtensionConnectionRequest" }
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: Disconnect an account
+      description: >-
+        The connection becomes removing: messora-extensions removes what it set up at the third
+        party (webhooks), then deletes the connection and its credentials. Automations acting on
+        it skip their step from now on.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: The connection, being removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/connections/{connectionId}/check:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { $ref: "#/components/parameters/ExtensionConnectionId" }
+    post:
+      operationId: checkExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: Check a connection now
+      description: >-
+        Queues a check (credentials and webhooks; missing webhooks are registered again). The
+        connection's status changes when it is done.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "202":
+          description: The connection; the check is queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extension-automation-points:
+    get:
+      operationId: listExtensionAutomationPoints
+      x-mobile: true
+      tags: [extensions]
+      summary: The automation triggers and actions of the installed extensions
+      description: >-
+        What the automation editor offers under "extension event" and "extension action": per
+        installed extension its events (with their options and the values they carry,
+        `{{event:<key>}}`) and actions (with their options), and its connections to choose from.
+      security: [{ session: [automations.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      responses:
+        "200":
+          description: The installed extensions' points
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionAutomationPointsListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/extensions:
     get:
       operationId: listPlatformExtensions
@@ -12755,6 +12899,11 @@ components:
       in: path
       required: true
       schema: { type: string, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", maxLength: 64 }
+    ExtensionConnectionId:
+      name: connectionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ExtensionLang:
       name: lang
       in: query
@@ -13597,6 +13746,7 @@ components:
         items: { type: array, items: { $ref: "#/components/schemas/ExtensionItem" } }
         previews: { $ref: "#/components/schemas/ExtensionPreviews" }
         installation: { $ref: "#/components/schemas/InstalledExtension" }
+        connection: { $ref: "#/components/schemas/ExtensionConnectionSpec" }
     InstalledExtensionItem:
       type: object
       required: [kind, key, name, item_id, created, exists]
@@ -13677,6 +13827,158 @@ components:
       required: [data, meta]
       properties:
         data: { $ref: "#/components/schemas/UninstallExtensionResult" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionConnectionField:
+      type: object
+      required: [key, type, label, optional]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [text, url, secret, select, number] }
+        label: { type: string }
+        help: { type: string }
+        placeholder: { type: string }
+        default: { type: string }
+        optional: { type: boolean }
+    ExtensionConnectionSpec:
+      type: object
+      required: [auth, multiple, manual, fields, oauth_fields]
+      description: >-
+        How a workspace connects the extension: api_key asks for every field; oauth2 asks for
+        oauth_fields and sends the member to the third party, and with manual the fields may be
+        entered by hand instead.
+      properties:
+        auth: { type: string, enum: [api_key, oauth2, basic, none] }
+        multiple: { type: boolean, description: Several accounts (stores) may be connected. }
+        manual: { type: boolean }
+        fields: { type: array, items: { $ref: "#/components/schemas/ExtensionConnectionField" } }
+        oauth_fields: { type: array, items: { type: string }, description: The fields the authorization needs. }
+    ExtensionConnectionCredential:
+      type: object
+      required: [field, hint]
+      properties:
+        field: { type: string }
+        hint: { type: string, description: "The last four characters of a secret (\"\" when it is too short or not shown)." }
+    ExtensionConnectionStatus:
+      type: string
+      enum: [pending, connecting, active, failing, removing]
+      description: >-
+        pending: waiting for the approval at the third party; connecting: credentials stored, being
+        tested; active; failing: the last check failed (error_code, error_message); removing: being
+        disconnected.
+    ExtensionConnection:
+      type: object
+      required: [id, extension, name, external_url, method, status, error_code, error_message, created_at, credentials]
+      properties:
+        id: { type: string, format: uuid }
+        extension: { type: string }
+        name: { type: string }
+        external_url: { type: string, description: "The account's address (a store's URL), \"\" when it has none." }
+        method: { type: string, enum: [api_key, oauth2] }
+        status: { $ref: "#/components/schemas/ExtensionConnectionStatus" }
+        error_code:
+          type: string
+          description: "auth (credentials refused), unreachable, forbidden (missing permissions), remote_error, invalid (\"\" when none)."
+        error_message: { type: string }
+        last_checked_at: { type: string, format: date-time }
+        last_ok_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        credentials: { type: array, items: { $ref: "#/components/schemas/ExtensionConnectionCredential" } }
+        authorize_url:
+          type: string
+          description: "oauth2, on creation: where the member approves the connection (open it in the browser)."
+        webhooks:
+          type: object
+          required: [processed, failed]
+          description: The last day's webhooks from the third party.
+          properties:
+            processed: { type: integer, format: int64 }
+            failed: { type: integer, format: int64 }
+            last_received_at: { type: string, format: date-time }
+    CreateExtensionConnectionRequest:
+      type: object
+      required: [method, fields]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 120, description: "Shown in the panel and the automation editor (default: the address)." }
+        method: { type: string, enum: [api_key, oauth2] }
+        fields:
+          type: object
+          maxProperties: 20
+          additionalProperties: { type: string, maxLength: 4096 }
+    UpdateExtensionConnectionRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+    ExtensionConnectionResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionConnection" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionConnectionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ExtensionConnection" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionPointOption:
+      type: object
+      required: [value, label]
+      properties:
+        value: { type: string }
+        label: { type: string }
+    ExtensionPointParam:
+      type: object
+      required: [key, type, label, required, placeholders, max_length, options]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [text, textarea, select, number, toggle] }
+        label: { type: string }
+        help: { type: string }
+        required: { type: boolean }
+        default: { type: string }
+        placeholders: { type: boolean, description: "The value may hold placeholders such as {{event:order_number}}." }
+        max_length: { type: integer }
+        options: { type: array, items: { $ref: "#/components/schemas/ExtensionPointOption" } }
+    ExtensionPointVariable:
+      type: object
+      required: [key, label]
+      properties:
+        key: { type: string, description: "Used as {{event:<key>}} in texts and event.data.<key> in conditions." }
+        label: { type: string }
+    ExtensionAutomationPoint:
+      type: object
+      required: [id, label, params, variables]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        description: { type: string }
+        params: { type: array, items: { $ref: "#/components/schemas/ExtensionPointParam" } }
+        variables: { type: array, items: { $ref: "#/components/schemas/ExtensionPointVariable" } }
+    ExtensionAutomationPointConnection:
+      type: object
+      required: [id, name, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/ExtensionConnectionStatus" }
+    ExtensionAutomationPoints:
+      type: object
+      required: [extension, name, icon_svg, connections, triggers, actions]
+      properties:
+        extension: { type: string }
+        name: { type: string }
+        icon_svg: { type: string }
+        connections: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPointConnection" } }
+        triggers: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPoint" } }
+        actions: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPoint" } }
+    ExtensionAutomationPointsListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPoints" } }
         meta: { $ref: "#/components/schemas/Meta" }
     ExtensionVersionState:
       type: string
@@ -15667,7 +15969,7 @@ components:
 
     QueueName:
       type: string
-      enum: [critical, campaigns, ai, default, bulk]
+      enum: [critical, campaigns, ai, default, bulk, extensions]
 
     FailedJob:
       type: object
@@ -20071,9 +20373,9 @@ components:
     AutomationTriggerType:
       type: string
       enum: [message_received, new_contact, tag_added, message_status, conversation_closed, subscription_request,
-        window_closing, no_reply, campaign_reply, reaction, ai_escalation]
+        window_closing, no_reply, campaign_reply, reaction, ai_escalation, extension_event]
       x-enum-varnames: [TriggerMessageReceived, TriggerNewContact, TriggerTagAdded, TriggerMessageStatus, TriggerConversationClosed, TriggerSubscriptionRequest,
-        TriggerWindowClosing, TriggerNoReply, TriggerCampaignReply, TriggerReaction, TriggerAIEscalation]
+        TriggerWindowClosing, TriggerNoReply, TriggerCampaignReply, TriggerReaction, TriggerAIEscalation, TriggerExtensionEvent]
 
     AutomationTrigger:
       type: object
@@ -20121,6 +20423,14 @@ components:
           items:
             type: string
             enum: [customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error]
+        extension: { type: string, pattern: "^[a-z0-9][a-z0-9-]{1,39}$", description: "extension_event: the installed extension." }
+        event: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$", description: "extension_event: the extension's event (listExtensionAutomationPoints)." }
+        connection_id: { type: string, format: uuid, description: "extension_event: only this connection (store); omitted = any." }
+        params:
+          type: object
+          maxProperties: 20
+          additionalProperties: { type: string, maxLength: 4096 }
+          description: "extension_event: the event's options; each one set must equal the event's value of that key (\"any\" or empty = every value)."
         cooldown_seconds: { type: integer, minimum: 0, maximum: 7776000 }
 
     AutomationStep:
@@ -20130,10 +20440,13 @@ components:
         condition (with if/then/else), http_request, send_email, delay, assign,
         close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the
         AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields,
-        ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile. HTTP, e-mail,
-        message and AI steps accept retry {max, backoff}. Text values accept placeholders such
-        as {{name}}, {{first_name}}, {{var1}}, {{message}} and {{var:<name>}} (run variables AI
-        steps produce). See docs/AUTOMATIONS.md.
+        ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and
+        extension_action (extension, action, connection_id, params: an installed extension acts in
+        the third party; omitted connection_id = the store of the event that started the run).
+        HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept
+        placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run
+        variables AI steps produce) and {{event:<key>}} (the values of an extension event). See
+        docs/AUTOMATIONS.md.
       required: [type]
       additionalProperties: true
       properties:

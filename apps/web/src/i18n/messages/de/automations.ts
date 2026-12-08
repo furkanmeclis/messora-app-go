@@ -181,6 +181,11 @@ const automations: Messages['automations'] = {
             label: 'KI-Eskalation',
             description: 'Die KI übergibt eine Unterhaltung an eine Person.',
         },
+        extension_event: {
+            label: 'Erweiterungsereignis',
+            description:
+                'Eine installierte Erweiterung meldet ein Ereignis, etwa eine neue oder geänderte Bestellung in einem verbundenen Shop.',
+        },
     },
     trigger: {
         when: 'Wenn',
@@ -298,6 +303,10 @@ const automations: Messages['automations'] = {
         aiEscalation: 'Wenn die KI eine Unterhaltung an eine Person übergibt',
         aiEscalationFor:
             'Wenn die KI eine Unterhaltung an eine Person übergibt ({reasons})',
+        extensionEvent: 'Wenn {extension}: {event}',
+        withParams: ' ({params})',
+        onConnection: ' bei {connection}',
+        oneConnection: ' bei einer Verbindung',
     },
     duration: {
         seconds: '{count} Sekunde|{count} Sekunden',
@@ -405,6 +414,10 @@ const automations: Messages['automations'] = {
             label: 'KI: Kundenprofil erstellen',
             hint: 'Führt ein kurzes Profil des Kunden im Kontakt.',
         },
+        extension_action: {
+            label: 'Erweiterungsaktion',
+            hint: 'Eine installierte Erweiterung handelt in der verbundenen App, etwa indem sie einer Bestellung eine Notiz hinzufügt.',
+        },
     },
     contactFields: { name: 'Name', email: 'E-Mail' },
     conditionFields: {
@@ -424,6 +437,8 @@ const automations: Messages['automations'] = {
         event_reason: 'Eskalationsgrund (Auslöser)',
         runVar: 'Ausführungsvariable {name}',
         runVarOption: 'Ausführungsvariable (KI-Ergebnis)',
+        eventData: 'Ereigniswert {name}',
+        eventVar: '{label} (Ereignis)',
     },
     operators: {
         contains: 'enthält',
@@ -579,6 +594,7 @@ const automations: Messages['automations'] = {
         unitOf: 'Einheit für {label}',
         keywordPlaceholder: 'Wort eingeben, Enter drücken',
         removeKeyword: 'Schlüsselwort {keyword} entfernen',
+        eventValues: 'Ereigniswerte',
     },
     problems: {
         noSteps:
@@ -617,6 +633,41 @@ const automations: Messages['automations'] = {
             'Geben Sie 1 bis 20 Tags oder Gruppen zur Auswahl an (nicht beides).',
         attribute:
             'Der Attributschlüssel besteht aus Buchstaben, Ziffern, _ . - (bis zu 64).',
+        extensionEvent: 'Wählen Sie das Ereignis.',
+        extensionAction: 'Wählen Sie die Aktion.',
+        paramRequired: 'Diese Option ist erforderlich.',
+        paramTooLong: 'Höchstens {max} Zeichen.',
+        paramPlaceholders: 'Diese Option nimmt keine Platzhalter an.',
+    },
+    extension: {
+        event: 'Ereignis',
+        chooseEvent: 'Ereignis wählen',
+        noEvents: 'Keine installierte Erweiterung meldet Ereignisse',
+        action: 'Aktion',
+        chooseAction: 'Aktion wählen',
+        noActions: 'Keine installierte Erweiterung bietet Aktionen',
+        connection: 'Verbindung',
+        anyConnection: 'Beliebige Verbindung',
+        triggeringConnection: 'Die Verbindung des auslösenden Ereignisses',
+        connectionHint:
+            'Auf eine Verbindung beschränken, z. B. einen von mehreren Shops.',
+        actionConnectionHint:
+            'Ohne Auswahl nutzt die Aktion die Verbindung, von der das auslösende Ereignis kam; wählen Sie eine, wenn die Automatisierung mit einem anderen Auslöser beginnt.',
+        unknownConnection: 'Eine andere Verbindung',
+        unknownPoint: '{extension}: {id} (nicht installiert)',
+        notInstalled:
+            'Diese Erweiterung oder Aktion ist nicht mehr installiert; ihre Optionen bleiben unverändert erhalten.',
+        noConnections:
+            'Diese Erweiterung hat noch keine Verbindung. Verbinden Sie sie zuerst unter Erweiterungen.',
+        any: 'Beliebig',
+        notSet: 'Nicht gesetzt',
+        yes: 'Ja',
+        no: 'Nein',
+        variables: 'Werte dieses Ereignisses',
+        variablesHint:
+            'Fügen Sie sie als {{event:…}} in Texte und Vorlagenvariablen ein (Menü „Einfügen“) oder vergleichen Sie sie in einer Bedingung („… (Ereignis)“).',
+        actionResultHint:
+            'Die Ausführung läuft weiter, ohne auf das Ergebnis zu warten; das Ergebnis wird protokolliert.',
     },
     setup: {
         title: 'Schließen Sie die Einrichtung ab, um diese Automatisierung einzuschalten:',

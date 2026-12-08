@@ -347,6 +347,14 @@ const errors: Messages['errors'] = {
         'Die Datenschutzerklärung hat sich geändert; lesen Sie sie vor der Installation erneut.',
     ALREADY_INSTALLING:
         'Die Erweiterung wird gerade installiert; versuchen Sie es gleich noch einmal.',
+    NOT_INSTALLED: 'Installieren Sie zuerst die Erweiterung.',
+    CONNECTIONS_UNAVAILABLE:
+        'Verbindungen sind in dieser Installation nicht verfügbar.',
+    CONNECTION_EXISTS: 'Diese Adresse ist bereits verbunden.',
+    SINGLE_CONNECTION:
+        'Diese Erweiterung verbindet ein Konto; entfernen Sie zuerst die bestehende Verbindung.',
+    CONNECTION_PENDING:
+        'Die Verbindung wartet auf die Freigabe beim anderen Dienst.',
     TOO_MANY_DRAFTS:
         'Löschen Sie zuerst einige Vorlagenentwürfe (höchstens 200).',
     UNEXPECTED_RESPONSE:

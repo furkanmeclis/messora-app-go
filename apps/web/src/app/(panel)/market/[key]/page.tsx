@@ -20,6 +20,7 @@ import type { Schemas } from '@/lib/types';
 import { PageHeading } from '../../panel-header';
 import { ExtensionIcon } from '@/components/extension-icon';
 import { Markdown } from '../markdown';
+import { ConnectionsPanel } from './connections-panel';
 import { InstallPanel } from './install-panel';
 import { ExtensionPreviews } from './previews';
 
@@ -63,6 +64,14 @@ export default async function ExtensionPage({ params }: Params) {
         load(key),
     ]);
     const p = ext.privacy;
+    const connections =
+        ext.installation && ext.connection
+            ? (
+                  await api<Schemas['ExtensionConnection'][]>(
+                      `/extensions/${key}/connections`,
+                  )
+              ).data
+            : [];
     return (
         <>
             <PageHeading
@@ -222,6 +231,14 @@ export default async function ExtensionPage({ params }: Params) {
                         installation={ext.installation ?? null}
                         itemCount={ext.items.length}
                     />
+                    {ext.installation && ext.connection && (
+                        <ConnectionsPanel
+                            extensionKey={ext.key}
+                            name={ext.name}
+                            spec={ext.connection}
+                            initial={connections}
+                        />
+                    )}
                     {ext.items.length > 0 && (
                         <Card data-testid="extension-adds">
                             <CardHeader>

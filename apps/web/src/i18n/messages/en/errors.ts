@@ -292,6 +292,14 @@ const errors = {
         'The privacy declaration changed; read it again before installing.',
     ALREADY_INSTALLING:
         'The extension is being installed; try again in a moment.',
+    NOT_INSTALLED: 'Install the extension first.',
+    CONNECTIONS_UNAVAILABLE:
+        'Connections are not available on this installation.',
+    CONNECTION_EXISTS: 'This address is connected already.',
+    SINGLE_CONNECTION:
+        'This extension connects one account; remove the current one first.',
+    CONNECTION_PENDING:
+        'The connection is waiting for approval on the other service.',
     TOO_MANY_DRAFTS: 'Delete some template drafts first (at most 200).',
     UNEXPECTED_RESPONSE: 'The server sent an unexpected answer. Try again.',
     WEB_PUSH_DISABLED: 'Web push is not available.',

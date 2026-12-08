@@ -316,6 +316,14 @@ const errors: Messages['errors'] = {
         'La dichiarazione sulla privacy è cambiata; rileggila prima di installare.',
     ALREADY_INSTALLING:
         'L’estensione è in fase di installazione; riprova tra un momento.',
+    NOT_INSTALLED: "Installa prima l'estensione.",
+    CONNECTIONS_UNAVAILABLE:
+        'Le connessioni non sono disponibili in questa installazione.',
+    CONNECTION_EXISTS: 'Questo indirizzo è già collegato.',
+    SINGLE_CONNECTION:
+        'Questa estensione collega un solo account; rimuovi prima la connessione attuale.',
+    CONNECTION_PENDING:
+        "La connessione attende l'approvazione sull'altro servizio.",
     TOO_MANY_DRAFTS: 'Elimini prima alcune bozze di modelli (massimo 200).',
     UNEXPECTED_RESPONSE: 'Il server ha inviato una risposta inattesa. Riprovi.',
     WEB_PUSH_DISABLED: 'Le notifiche push web non sono disponibili.',

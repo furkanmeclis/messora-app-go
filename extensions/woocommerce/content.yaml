@@ -1,0 +1,253 @@
+# What installing WooCommerce adds to a workspace. Schema:
+# ../schema/content.schema.json, rules: ../README.md "Content packs".
+#
+# Templates are created as drafts only: the business reviews them and submits
+# them to Meta in Templates; nothing is sent to Meta at install. Automations
+# are created disabled: they start on the store's events (extension_event)
+# once a member switches them on, and only after Meta approved the template
+# they send. Template variables are filled from the event ({{event:<key>}});
+# a fallback stands in for a value the order does not have.
+
+templates:
+  - id: order_confirmation
+    category: UTILITY
+    name:
+      tr: woo_siparis_onayi
+      en: woo_order_confirmation
+      de: woo_bestellbestaetigung
+      fr: woo_confirmation_commande
+      it: woo_conferma_ordine
+      es: woo_confirmacion_pedido
+    body:
+      tr: "Merhaba {{1}}, {{2}} numaralı siparişiniz için teşekkür ederiz. Toplam tutar: {{3}}. Siparişiniz kargoya verildiğinde size buradan haber vereceğiz."
+      en: "Hello {{1}}, thank you for your order {{2}}. Order total: {{3}}. We will let you know here as soon as it ships."
+      de: "Hallo {{1}}, vielen Dank für Ihre Bestellung {{2}}. Gesamtbetrag: {{3}}. Wir melden uns hier, sobald sie versendet wird."
+      fr: "Bonjour {{1}}, merci pour votre commande {{2}}. Montant total : {{3}}. Nous vous préviendrons ici dès son expédition."
+      it: "Ciao {{1}}, grazie per il tuo ordine {{2}}. Totale: {{3}}. Ti avviseremo qui non appena verrà spedito."
+      es: "Hola {{1}}, gracias por tu pedido {{2}}. Importe total: {{3}}. Te avisaremos por aquí en cuanto se envíe."
+    examples:
+      tr: [Ayşe, "100245", "1249.90 TRY"]
+      en: [Emma, "100245", "84.90 EUR"]
+      de: [Lena, "100245", "84.90 EUR"]
+      fr: [Camille, "100245", "84.90 EUR"]
+      it: [Giulia, "100245", "84.90 EUR"]
+      es: [Lucía, "100245", "84.90 EUR"]
+
+  - id: order_shipped
+    category: UTILITY
+    name:
+      tr: woo_kargoya_verildi
+      en: woo_order_shipped
+      de: woo_bestellung_versendet
+      fr: woo_commande_expediee
+      it: woo_ordine_spedito
+      es: woo_pedido_enviado
+    body:
+      tr: "Merhaba {{1}}, {{2}} numaralı siparişiniz kargoya verildi. Takip numarası: {{3}}. Bizi tercih ettiğiniz için teşekkür ederiz."
+      en: "Hello {{1}}, your order {{2}} has shipped. Tracking number: {{3}}. Thank you for shopping with us."
+      de: "Hallo {{1}}, Ihre Bestellung {{2}} wurde versendet. Sendungsnummer: {{3}}. Vielen Dank für Ihren Einkauf."
+      fr: "Bonjour {{1}}, votre commande {{2}} a été expédiée. Numéro de suivi : {{3}}. Merci pour votre achat."
+      it: "Ciao {{1}}, il tuo ordine {{2}} è stato spedito. Numero di tracciamento: {{3}}. Grazie per il tuo acquisto."
+      es: "Hola {{1}}, tu pedido {{2}} ha sido enviado. Número de seguimiento: {{3}}. Gracias por tu compra."
+    examples:
+      tr: [Ayşe, "100245", "TR123456789"]
+      en: [Emma, "100245", "1Z999AA10123456784"]
+      de: [Lena, "100245", "00340434161094042557"]
+      fr: [Camille, "100245", "6A12345678901"]
+      it: [Giulia, "100245", "RR123456789IT"]
+      es: [Lucía, "100245", "PK123456789ES"]
+
+  - id: order_delivered
+    category: UTILITY
+    name:
+      tr: woo_teslim_edildi
+      en: woo_order_delivered
+      de: woo_bestellung_zugestellt
+      fr: woo_commande_livree
+      it: woo_ordine_consegnato
+      es: woo_pedido_entregado
+    body:
+      tr: "Merhaba {{1}}, {{2}} numaralı siparişiniz teslim edildi. Umarız beğenirsiniz! Bir sorun olursa bu mesaja yanıt vermeniz yeterli."
+      en: "Hello {{1}}, your order {{2}} has been delivered. We hope you enjoy it! If anything is wrong, just reply to this message."
+      de: "Hallo {{1}}, Ihre Bestellung {{2}} wurde zugestellt. Wir hoffen, sie gefällt Ihnen! Falls etwas nicht stimmt, antworten Sie einfach auf diese Nachricht."
+      fr: "Bonjour {{1}}, votre commande {{2}} a été livrée. Nous espérons qu'elle vous plaira ! En cas de problème, répondez simplement à ce message."
+      it: "Ciao {{1}}, il tuo ordine {{2}} è stato consegnato. Speriamo che ti piaccia! Se qualcosa non va, rispondi a questo messaggio."
+      es: "Hola {{1}}, tu pedido {{2}} ha sido entregado. ¡Esperamos que te guste! Si algo no está bien, responde a este mensaje."
+    examples:
+      tr: [Ayşe, "100245"]
+      en: [Emma, "100245"]
+      de: [Lena, "100245"]
+      fr: [Camille, "100245"]
+      it: [Giulia, "100245"]
+      es: [Lucía, "100245"]
+
+  - id: payment_reminder
+    category: UTILITY
+    name:
+      tr: woo_odeme_hatirlatma
+      en: woo_payment_reminder
+      de: woo_zahlungserinnerung
+      fr: woo_rappel_paiement
+      it: woo_promemoria_pagamento
+      es: woo_recordatorio_pago
+    body:
+      tr: "Merhaba {{1}}, {{2}} numaralı siparişinizin ({{3}}) ödemesi henüz tamamlanmadı. Ödemeyi şuradan tamamlayabilirsiniz: {{4}} Yardıma ihtiyacınız olursa bu mesaja yanıt verin."
+      en: "Hello {{1}}, the payment for your order {{2}} ({{3}}) has not been completed yet. You can complete it here: {{4}} Reply to this message if you need help."
+      de: "Hallo {{1}}, die Zahlung für Ihre Bestellung {{2}} ({{3}}) ist noch nicht abgeschlossen. Sie können sie hier abschließen: {{4}} Antworten Sie auf diese Nachricht, wenn Sie Hilfe brauchen."
+      fr: "Bonjour {{1}}, le paiement de votre commande {{2}} ({{3}}) n'est pas encore finalisé. Vous pouvez le finaliser ici : {{4}} Répondez à ce message si vous avez besoin d'aide."
+      it: "Ciao {{1}}, il pagamento del tuo ordine {{2}} ({{3}}) non è ancora stato completato. Puoi completarlo qui: {{4}} Rispondi a questo messaggio se hai bisogno di aiuto."
+      es: "Hola {{1}}, el pago de tu pedido {{2}} ({{3}}) aún no se ha completado. Puedes completarlo aquí: {{4}} Responde a este mensaje si necesitas ayuda."
+    examples:
+      tr: [Ayşe, "100245", "1249.90 TRY", "https://shop.example.com/checkout/order-pay/100245"]
+      en: [Emma, "100245", "84.90 EUR", "https://shop.example.com/checkout/order-pay/100245"]
+      de: [Lena, "100245", "84.90 EUR", "https://shop.example.com/checkout/order-pay/100245"]
+      fr: [Camille, "100245", "84.90 EUR", "https://shop.example.com/checkout/order-pay/100245"]
+      it: [Giulia, "100245", "84.90 EUR", "https://shop.example.com/checkout/order-pay/100245"]
+      es: [Lucía, "100245", "84.90 EUR", "https://shop.example.com/checkout/order-pay/100245"]
+
+automations:
+  - id: order_confirmation
+    name:
+      tr: "WooCommerce: sipariş onayı"
+      en: "WooCommerce: order confirmation"
+      de: "WooCommerce: Bestellbestätigung"
+      fr: "WooCommerce : confirmation de commande"
+      it: "WooCommerce: conferma d'ordine"
+      es: "WooCommerce: confirmación de pedido"
+    description:
+      tr: Mağazada yeni bir sipariş verildiğinde müşteriye sipariş onayı şablonunu gönderir ve siparişe bir not ekler. Şablon Meta tarafından onaylandıktan sonra açın.
+      en: When a new order is placed in the store, sends the customer the order confirmation template and adds a note to the order. Switch it on once Meta has approved the template.
+      de: Sendet dem Kunden bei einer neuen Bestellung im Shop die Vorlage zur Bestellbestätigung und fügt der Bestellung eine Notiz hinzu. Schalten Sie sie ein, sobald Meta die Vorlage genehmigt hat.
+      fr: Quand une nouvelle commande est passée dans la boutique, envoie au client le modèle de confirmation de commande et ajoute une note à la commande. Activez-la une fois le modèle approuvé par Meta.
+      it: Quando nel negozio arriva un nuovo ordine, invia al cliente il modello di conferma d'ordine e aggiunge una nota all'ordine. Attivala dopo che Meta ha approvato il modello.
+      es: Cuando se realiza un pedido nuevo en la tienda, envía al cliente la plantilla de confirmación de pedido y añade una nota al pedido. Actívala cuando Meta haya aprobado la plantilla.
+    trigger_type: extension_event
+    trigger: { extension: woocommerce, event: order_created }
+    steps:
+      - id: confirmation_template
+        type: send_template
+        template:
+          name:
+            tr: woo_siparis_onayi
+            en: woo_order_confirmation
+            de: woo_bestellbestaetigung
+            fr: woo_confirmation_commande
+            it: woo_conferma_ordine
+            es: woo_confirmacion_pedido
+          language: { tr: tr, en: en, de: de, fr: fr, it: it, es: es }
+          body: ["{{event:first_name}}", "{{event:order_number}}", "{{event:total}} {{event:currency}}"]
+          fallback:
+            "event:first_name": { tr: değerli müşterimiz, en: there, de: "liebe Kundin, lieber Kunde", fr: cher client, it: gentile cliente, es: estimado cliente }
+      - id: confirmation_note
+        type: extension_action
+        extension: woocommerce
+        action: add_order_note
+        params:
+          note:
+            tr: Sipariş onayı WhatsApp ile gönderildi (Messora).
+            en: Order confirmation sent on WhatsApp (Messora).
+            de: Bestellbestätigung per WhatsApp gesendet (Messora).
+            fr: Confirmation de commande envoyée sur WhatsApp (Messora).
+            it: Conferma d'ordine inviata su WhatsApp (Messora).
+            es: Confirmación de pedido enviada por WhatsApp (Messora).
+
+  - id: order_shipped
+    name:
+      tr: "WooCommerce: kargoya verildi"
+      en: "WooCommerce: order shipped"
+      de: "WooCommerce: Bestellung versendet"
+      fr: "WooCommerce : commande expédiée"
+      it: "WooCommerce: ordine spedito"
+      es: "WooCommerce: pedido enviado"
+    description:
+      tr: Siparişin durumu "Kargoya verildi" olduğunda müşteriye takip numarasıyla haber verir. Bu durum bir kargo eklentisinden gelir; mağazanızda farklı bir durum kullanılıyorsa tetikleyicide değiştirin.
+      en: When an order's status becomes "Shipped", tells the customer with the tracking number. This status comes from a shipping plugin; if your store uses another one, change it in the trigger.
+      de: Benachrichtigt den Kunden mit der Sendungsnummer, wenn der Status einer Bestellung „Versendet“ wird. Dieser Status stammt von einem Versand-Plugin; nutzt Ihr Shop einen anderen, ändern Sie ihn im Auslöser.
+      fr: Quand le statut d'une commande devient « Expédiée », prévient le client avec le numéro de suivi. Ce statut vient d'une extension d'expédition ; si votre boutique en utilise un autre, changez-le dans le déclencheur.
+      it: Quando lo stato di un ordine diventa "Spedito", avvisa il cliente con il numero di tracciamento. Questo stato viene da un plugin di spedizione; se il tuo negozio ne usa un altro, cambialo nell'attivatore.
+      es: Cuando el estado de un pedido pasa a "Enviado", avisa al cliente con el número de seguimiento. Este estado lo añade un plugin de envíos; si tu tienda usa otro, cámbialo en el disparador.
+    trigger_type: extension_event
+    trigger: { extension: woocommerce, event: order_status_changed, params: { status: shipped } }
+    steps:
+      - id: shipped_template
+        type: send_template
+        template:
+          name:
+            tr: woo_kargoya_verildi
+            en: woo_order_shipped
+            de: woo_bestellung_versendet
+            fr: woo_commande_expediee
+            it: woo_ordine_spedito
+            es: woo_pedido_enviado
+          language: { tr: tr, en: en, de: de, fr: fr, it: it, es: es }
+          body: ["{{event:first_name}}", "{{event:order_number}}", "{{event:tracking_number}}"]
+          fallback:
+            "event:first_name": { tr: değerli müşterimiz, en: there, de: "liebe Kundin, lieber Kunde", fr: cher client, it: gentile cliente, es: estimado cliente }
+            "event:tracking_number": { tr: kısa süre içinde paylaşılacak, en: to follow shortly, de: folgt in Kürze, fr: communiqué sous peu, it: in arrivo a breve, es: se enviará en breve }
+
+  - id: order_delivered
+    name:
+      tr: "WooCommerce: teslim edildi"
+      en: "WooCommerce: order delivered"
+      de: "WooCommerce: Bestellung zugestellt"
+      fr: "WooCommerce : commande livrée"
+      it: "WooCommerce: ordine consegnato"
+      es: "WooCommerce: pedido entregado"
+    description:
+      tr: Siparişin durumu "Teslim edildi" olduğunda müşteriye teslimat mesajı gönderir. Bu durum bir kargo eklentisinden gelir.
+      en: When an order's status becomes "Delivered", sends the customer a delivery message. This status comes from a shipping plugin.
+      de: Sendet dem Kunden eine Zustellnachricht, wenn der Status einer Bestellung „Zugestellt“ wird. Dieser Status stammt von einem Versand-Plugin.
+      fr: Quand le statut d'une commande devient « Livrée », envoie un message de livraison au client. Ce statut vient d'une extension d'expédition.
+      it: Quando lo stato di un ordine diventa "Consegnato", invia al cliente un messaggio di consegna. Questo stato viene da un plugin di spedizione.
+      es: Cuando el estado de un pedido pasa a "Entregado", envía al cliente un mensaje de entrega. Este estado lo añade un plugin de envíos.
+    trigger_type: extension_event
+    trigger: { extension: woocommerce, event: order_status_changed, params: { status: delivered } }
+    steps:
+      - id: delivered_template
+        type: send_template
+        template:
+          name:
+            tr: woo_teslim_edildi
+            en: woo_order_delivered
+            de: woo_bestellung_zugestellt
+            fr: woo_commande_livree
+            it: woo_ordine_consegnato
+            es: woo_pedido_entregado
+          language: { tr: tr, en: en, de: de, fr: fr, it: it, es: es }
+          body: ["{{event:first_name}}", "{{event:order_number}}"]
+          fallback:
+            "event:first_name": { tr: değerli müşterimiz, en: there, de: "liebe Kundin, lieber Kunde", fr: cher client, it: gentile cliente, es: estimado cliente }
+
+  - id: payment_reminder
+    name:
+      tr: "WooCommerce: ödeme hatırlatması"
+      en: "WooCommerce: payment reminder"
+      de: "WooCommerce: Zahlungserinnerung"
+      fr: "WooCommerce : rappel de paiement"
+      it: "WooCommerce: promemoria di pagamento"
+      es: "WooCommerce: recordatorio de pago"
+    description:
+      tr: Bir sipariş bir saat sonra hâlâ ödeme bekliyorsa müşteriye ödeme bağlantısıyla bir hatırlatma gönderir. Her sipariş için bir kez.
+      en: When an order still awaits payment an hour after it was placed, sends the customer a reminder with the payment link. Once per order.
+      de: Wartet eine Bestellung eine Stunde nach Eingang noch auf die Zahlung, erhält der Kunde eine Erinnerung mit dem Zahlungslink. Einmal pro Bestellung.
+      fr: Si une commande attend toujours son paiement une heure après avoir été passée, envoie au client un rappel avec le lien de paiement. Une fois par commande.
+      it: Se un ordine è ancora in attesa di pagamento un'ora dopo, invia al cliente un promemoria con il link di pagamento. Una volta per ordine.
+      es: Si un pedido sigue pendiente de pago una hora después de realizarse, envía al cliente un recordatorio con el enlace de pago. Una vez por pedido.
+    trigger_type: extension_event
+    trigger: { extension: woocommerce, event: payment_pending }
+    steps:
+      - id: reminder_template
+        type: send_template
+        template:
+          name:
+            tr: woo_odeme_hatirlatma
+            en: woo_payment_reminder
+            de: woo_zahlungserinnerung
+            fr: woo_rappel_paiement
+            it: woo_promemoria_pagamento
+            es: woo_recordatorio_pago
+          language: { tr: tr, en: en, de: de, fr: fr, it: it, es: es }
+          body: ["{{event:first_name}}", "{{event:order_number}}", "{{event:total}} {{event:currency}}", "{{event:payment_url}}"]
+          fallback:
+            "event:first_name": { tr: değerli müşterimiz, en: there, de: "liebe Kundin, lieber Kunde", fr: cher client, it: gentile cliente, es: estimado cliente }
+            "event:payment_url": { tr: mağazamızdaki hesabınız, en: your account in our store, de: Ihr Kundenkonto in unserem Shop, fr: votre compte dans notre boutique, it: il tuo account nel nostro negozio, es: tu cuenta en nuestra tienda }

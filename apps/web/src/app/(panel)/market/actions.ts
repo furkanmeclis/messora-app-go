@@ -66,3 +66,112 @@ export async function uninstallExtensionAction(
     revalidatePath('/market', 'layout');
     return res;
 }
+
+const ID = /^[0-9a-f-]{36}$/;
+
+function checkConnection(key: string, id: string) {
+    check(key);
+    if (!ID.test(id)) throw new Error('invalid connection id');
+}
+
+/**
+ * Connects an account (a store) of an installed integration: api_key
+ * with the fields, or oauth2 with the fields the authorization needs (the
+ * answer's authorize_url is where the member approves it).
+ */
+export async function createConnectionAction(
+    key: string,
+    body: Schemas['CreateExtensionConnectionRequest'],
+): Promise<ActionResult<Schemas['ExtensionConnection']>> {
+    check(key);
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionConnection']>(
+                    `/extensions/${key}/connections`,
+                    { method: 'POST', body },
+                )
+            ).data,
+        body.method === 'api_key' ? t('market.connections.created') : undefined,
+    );
+    revalidatePath(`/market/${key}`);
+    return res;
+}
+
+/** One connection (the panel polls it while it connects). */
+export async function getConnectionAction(
+    key: string,
+    id: string,
+): Promise<ActionResult<Schemas['ExtensionConnection']>> {
+    checkConnection(key, id);
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionConnection']>(
+                    `/extensions/${key}/connections/${id}`,
+                )
+            ).data,
+    );
+}
+
+export async function renameConnectionAction(
+    key: string,
+    id: string,
+    name: string,
+): Promise<ActionResult<Schemas['ExtensionConnection']>> {
+    checkConnection(key, id);
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionConnection']>(
+                    `/extensions/${key}/connections/${id}`,
+                    { method: 'PATCH', body: { name } },
+                )
+            ).data,
+        t('market.connections.renamed'),
+    );
+    revalidatePath(`/market/${key}`);
+    return res;
+}
+
+/** Queues a check of the connection (it reconnects a failing one). */
+export async function checkConnectionAction(
+    key: string,
+    id: string,
+): Promise<ActionResult<Schemas['ExtensionConnection']>> {
+    checkConnection(key, id);
+    const t = await getT();
+    return runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionConnection']>(
+                    `/extensions/${key}/connections/${id}/check`,
+                    { method: 'POST' },
+                )
+            ).data,
+        t('market.connections.checking'),
+    );
+}
+
+/** Removes a connection: its webhooks are deregistered, then it is deleted. */
+export async function deleteConnectionAction(
+    key: string,
+    id: string,
+): Promise<ActionResult<Schemas['ExtensionConnection']>> {
+    checkConnection(key, id);
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['ExtensionConnection']>(
+                    `/extensions/${key}/connections/${id}`,
+                    { method: 'DELETE' },
+                )
+            ).data,
+        t('market.connections.removed'),
+    );
+    revalidatePath(`/market/${key}`);
+    return res;
+}

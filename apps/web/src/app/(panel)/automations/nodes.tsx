@@ -27,6 +27,7 @@ import {
     Mail,
     MessageSquare,
     PenLine,
+    Plug,
     Puzzle,
     Route,
     ScanSearch,
@@ -48,6 +49,7 @@ import { cn } from '@/lib/utils';
 import type { FlowEdge, Output, StepNode, TriggerNode } from './graph';
 import {
     type Category,
+    type ExtensionPoints,
     isAIStep,
     mk,
     type SetupItem,
@@ -84,6 +86,7 @@ export const STEP_ICONS: Record<
     ai_auto_reply: Bot,
     ai_route_to_agent: Route,
     ai_build_profile: IdCard,
+    extension_action: Plug,
 };
 
 export function StepIcon({
@@ -147,7 +150,11 @@ export type CanvasContextValue = {
     problems: Record<string, string[]>;
     triggerLabel: string;
     triggerSummary: string;
-    lookup: { groups: Map<string, string>; users: Map<string, string> };
+    lookup: {
+        groups: Map<string, string>;
+        users: Map<string, string>;
+        extensions?: readonly ExtensionPoints[];
+    };
     readOnly: boolean;
     trace?: TraceState;
     onDeleteEdge?: (id: string) => void;

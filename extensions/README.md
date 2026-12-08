@@ -43,4 +43,5 @@ image build validates the registry it copies.
 | Extension | Kind | Status |
 |---|---|---|
 | [ecommerce-starter](ecommerce-starter/) | content pack (e-commerce) | 1.1.0, free |
+| [woocommerce](woocommerce/) | integration (e-commerce) with its own automation pack | 1.0.0, free (not published yet) |
 | [twenty](twenty/) | integration (CRM) | design (not published: no runtime yet) |

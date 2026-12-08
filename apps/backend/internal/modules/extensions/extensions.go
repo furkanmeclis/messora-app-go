@@ -23,7 +23,9 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -35,14 +37,26 @@ type Options struct {
 	// some plans only); nil shows every extension to every plan.
 	Plans  func() entitlements.Provider
 	Logger *slog.Logger
+	// Sealer seals connection credentials (APP_ENCRYPTION_KEY); nil
+	// refuses connections.
+	Sealer *crypto.Sealer
+	// PublicURL is messora-extensions' public address (the authorization
+	// callback; default connect.DefaultPublicURL).
+	PublicURL string
+	// Origin is the panel's origin of the request (where the third party
+	// sends the member back after an authorization).
+	Origin func(ctx context.Context) string
 }
 
 // Service reads the market and installs extensions.
 type Service struct {
-	pool  *pgxpool.Pool
-	q     *db.Queries
-	plans func() entitlements.Provider
-	log   *slog.Logger
+	pool      *pgxpool.Pool
+	q         *db.Queries
+	plans     func() entitlements.Provider
+	log       *slog.Logger
+	sealer    *crypto.Sealer
+	publicURL string
+	origin    func(ctx context.Context) string
 }
 
 // New returns the service.
@@ -50,7 +64,10 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger}
+	if o.PublicURL == "" {
+		o.PublicURL = connect.DefaultPublicURL
+	}
+	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin}
 }
 
 // errNotFound hides an extension the workspace may not see.
@@ -448,7 +465,7 @@ func (s *Service) Detail(ctx context.Context, key, l string) (api.ExtensionDetai
 	out := api.ExtensionDetail{Key: v.row.Key, Version: v.row.Version, Kind: api.ExtensionKind(v.row.Kind), Categories: v.row.Categories,
 		Name: v.text(l, v.manifest.Name), Summary: v.text(l, v.manifest.Summary), Description: v.text(l, v.manifest.Description),
 		IconSvg: v.row.Icon, Featured: s.featured(ctx, s.q)[v.row.Key], Free: v.free(), Guide: v.guide(l),
-		Privacy: v.privacyIn(l), Items: v.items(l)}
+		Privacy: v.privacyIn(l), Items: v.items(l), Connection: connectionSpec(v, v.row.Manifest, l)}
 	if pv, err := v.previews(l); err != nil {
 		// A preview that does not build hides the previews, not the page.
 		s.log.ErrorContext(ctx, "extensions: a preview does not build", "key", v.row.Key, "version", v.row.Version, "err", err)

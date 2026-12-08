@@ -15,6 +15,7 @@ import {
     MessagesSquare,
     Newspaper,
     PencilLine,
+    Puzzle,
     Reply,
     SmilePlus,
     Sparkles,
@@ -45,6 +46,7 @@ const TRIGGERS: Record<string, LucideIcon> = {
     campaign_reply: Megaphone,
     reaction: SmilePlus,
     ai_escalation: LifeBuoy,
+    extension_event: Puzzle,
 };
 
 /** What starts an automation, as an icon. */
@@ -70,6 +72,7 @@ const STEPS: Record<string, Look> = {
     ai_extract_fields: { icon: Braces, tone: 'ai' },
     ai_route_to_agent: { icon: Forward, tone: 'ai' },
     ai_auto_reply: { icon: MessagesSquare, tone: 'ai' },
+    extension_action: { icon: Puzzle, tone: 'neutral' },
 };
 
 /** A step's icon and colour; new AI steps of a newer API stay AI. */

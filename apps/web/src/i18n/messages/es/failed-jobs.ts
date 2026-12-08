@@ -12,6 +12,7 @@ const failedJobs: Messages['failedJobs'] = {
         ai: 'IA',
         default: 'Predeterminada',
         bulk: 'Masiva',
+        extensions: 'Extensiones',
     },
     columns: {
         type: 'Tarea',

@@ -9,7 +9,12 @@ import type { Automation, AutomationRun, AutomationRunStep } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { FlowCanvas } from './canvas';
 import { graphFromSteps, TRIGGER_ID } from './graph';
-import { describeTrigger, stepLabel, triggerLabel } from './model';
+import {
+    describeTrigger,
+    type ExtensionPoints,
+    stepLabel,
+    triggerLabel,
+} from './model';
 import {
     CanvasContext,
     type CanvasContextValue,
@@ -20,6 +25,7 @@ import { RunSummary, StatusBadge, TimelineItem } from './[id]/runs/runs-client';
 type Names = {
     phones: { id: string; label: string }[];
     campaigns: { id: string; label: string }[];
+    extensions: ExtensionPoints[];
 };
 
 /**
@@ -95,9 +101,14 @@ function Trace({
                     campaigns: new Map(
                         names.campaigns.map((c) => [c.id, c.label]),
                     ),
+                    extensions: names.extensions,
                 },
             ),
-            lookup: { groups: new Map(), users: new Map() },
+            lookup: {
+                groups: new Map(),
+                users: new Map(),
+                extensions: names.extensions,
+            },
             readOnly: true,
             trace,
         }),

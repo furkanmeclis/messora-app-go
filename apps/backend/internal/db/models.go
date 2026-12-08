@@ -903,6 +903,28 @@ type ErrorEvent struct {
 	LastSeen      time.Time
 }
 
+type ExtensionConnection struct {
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	InstallationID      *uuid.UUID
+	ExtensionKey        string
+	Name                string
+	ExternalUrl         string
+	Method              string
+	Status              string
+	ErrorCode           string
+	ErrorMessage        string
+	ConsecutiveFailures int32
+	LastCheckedAt       *time.Time
+	LastOkAt            *time.Time
+	Remote              []byte
+	ConnectStateHash    []byte
+	ConnectExpiresAt    *time.Time
+	CreatedBy           *uuid.UUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
 type ExtensionConsent struct {
 	ID             uuid.UUID
 	TenantID       uuid.UUID
@@ -915,6 +937,29 @@ type ExtensionConsent struct {
 	Ip             *netip.Addr
 	UserAgent      string
 	AcceptedAt     time.Time
+}
+
+type ExtensionCredential struct {
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	Field        string
+	Sealed       []byte
+	Hint         string
+	UpdatedAt    time.Time
+}
+
+type ExtensionDelivery struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	Topic        string
+	DedupKey     string
+	Status       string
+	Attempts     int32
+	Error        string
+	Payload      []byte
+	ReceivedAt   time.Time
+	ProcessedAt  *time.Time
 }
 
 type ExtensionInstallation struct {
@@ -941,6 +986,15 @@ type ExtensionInstalledItem struct {
 	Created        bool
 	Fingerprint    string
 	CreatedAt      time.Time
+}
+
+type ExtensionRecord struct {
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	Kind         string
+	ExternalID   string
+	Data         []byte
+	UpdatedAt    time.Time
 }
 
 type ExtensionSetting struct {

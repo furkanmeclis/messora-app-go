@@ -12,6 +12,7 @@ const failedJobs: Messages['failedJobs'] = {
         ai: 'Yapay zekâ',
         default: 'Varsayılan',
         bulk: 'Toplu',
+        extensions: 'Eklentiler',
     },
     columns: {
         type: 'İş',

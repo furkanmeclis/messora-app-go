@@ -19,6 +19,7 @@ executed step is logged (`GET /api/v1/automations/{id}/runs`,
 | `no_reply` | nobody answered for `minutes`: `no_reply_from: customer` — our message is the thread's last one; `agent` — the customer's is | `no_reply_from` and `minutes` (5 min – 30 days) required; `include_campaigns` (customer: campaign messages count as ours); `phone_number_id` |
 | `campaign_reply` | a customer's first reply to a campaign, as the campaign analytics attribute it ([CAMPAIGN_ANALYTICS.md](CAMPAIGN_ANALYTICS.md)): the campaign that reached them last, on its number, within `attribution_days`; once per recipient (reactions and system notices are not replies) | optional `campaign_id` |
 | `reaction` | a customer's response turns positive or negative: a WhatsApp emoji reaction (👍 ❤️ 🙏 … / 👎 😡 😢 …) to a message, or a campaign recipient's reaction label — a mapped quick-reply button, the AI's classification of the reply or a person's label; neutral, cleared and removed reactions start nothing | optional `reaction` (`positive`/`negative`), `campaign_id` (of the message reacted to / the recipient's campaign) |
+| `extension_event` | an installed extension reports an event ([EXTENSIONS.md](EXTENSIONS.md) §13.5: WooCommerce's order created, status changed, payment pending …) for a contact | `extension`, `event`; optional `connection_id` (one store, else any) and `params` (each must equal the event's value; `any` or empty matches all) |
 | `ai_escalation` | the AI hands a conversation to a person ([AI.md](AI.md), "Sohbet devri") | optional `reasons`: `customer_request`, `no_answer`, `low_confidence`, `critical_intent`, `unauthorized_action`, `window_closed`, `ai_error` |
 
 Every trigger accepts `cooldown_seconds`: at most one run per contact within
@@ -105,6 +106,7 @@ settings). Its key is `campaign_reply:<recipient>`.
 | `ai_classify_segment` | `tags` **or** `group_ids` to choose one from (or none), `variable` (default `segment`) — adds the tag / group |
 | `ai_auto_reply` | — one reply of the number's AI profile (its prompt, disclosure and handoff rules); skipped when the AI already owns the conversation |
 | `ai_route_to_agent` | optional `assignee_id`, `text` — hands to a person with the AI's handoff summary |
+| `extension_action` | `extension`, `action`, optional `connection_id` (else the triggering event's store), `params` — queued for the extensions service (WooCommerce: add an order note, update the order status); the run continues without waiting, the result is logged |
 | `ai_build_profile` | optional `attribute` (default `ai_profile`) — writes a short customer profile and `<attribute>_interests` |
 
 HTTP, e-mail, message and AI steps accept `retry`: `{max, backoff}` (see
@@ -112,12 +114,16 @@ below).
 
 Text fields accept placeholders: `{{name}}`, `{{first_name}}`, `{{phone}}`,
 `{{email}}`, `{{var1}}`…`{{var5}}`, `{{attr:<key>}}`, `{{message}}` (the
-triggering message) and `{{var:<name>}}` (a run variable an AI step wrote).
+triggering message), `{{var:<name>}}` (a run variable an AI step wrote) and
+`{{event:<key>}}` (a variable of an extension's event, e.g. the order
+number). `send_template` variables accept `{{var:<name>}}` and
+`{{event:<key>}}` too.
 
 Condition fields: `message.body`, `message.type`, `contact.name`,
 `contact.email`, `contact.phone`, `contact.var1`…`var5`, `contact.tag`,
 `contact.opted_out`, `conversation.window_open`, `event.tag`, `event.status`,
-`event.subscription`, `event.reaction`, `event.reason` and `var.<name>`.
+`event.subscription`, `event.reaction`, `event.reason`, `event.data.<key>`
+(an extension's event variable) and `var.<name>`.
 Operators: `contains`, `not_contains`, `equals`, `not_equals`, `starts_with`,
 `is_set`, `is_not_set`, `is_true`, `is_false`.
 
