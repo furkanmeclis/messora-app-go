@@ -34,6 +34,7 @@ export const staticRoutes = {
   providers: all('/provider-programme', '/en/provider-programme'),
   legal: all('/legal', '/en/legal'),
   dataRequest: all('/data-request', '/en/data-request'),
+  deleteAccount: all('/delete-account', '/en/delete-account'),
   status: all('/status', '/en/status'),
   help: all('/help', '/en/help'),
 } satisfies Record<string, Paths>;

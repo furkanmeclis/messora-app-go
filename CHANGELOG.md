@@ -15,6 +15,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Self-service account deletion.** People delete their own account on
+  the web panel's profile page or in the app (Settings → Delete account):
+  the password (and a two-factor or recovery code), a confirmation and a
+  decision for each workspace they own alone (hand it to another member or
+  delete it with the account; shared workspaces are left). Every session
+  ends at once; signing in again during the grace period
+  (`ACCOUNT_DELETION_GRACE_DAYS`, default 30) cancels it. Afterwards the
+  privacy tick deletes the person and everything tied to them (sessions,
+  devices and push tokens, passkeys, sign-in links, API keys they created);
+  invoices stay without contact details and audit logs keep only an
+  anonymous ID. Deleted workspaces go through the existing company erasure.
+  E-mails at each step (TR/EN), audit entries, the admin panel's **Account
+  deletions** page and a card on the user page. The website explains it at
+  `/delete-account` in six languages (the store listing URL), linked from
+  the footer, the legal index and the privacy policy (version 1.5).
+  Migration 00099. `docs/ACCOUNT_DELETION.md`.
 - **Market and the first extension.** Workspaces get a Market (panel, and
   the app under More): a catalogue of the extensions the platform put live,
   a detail page with the guide, what the extension adds and its privacy

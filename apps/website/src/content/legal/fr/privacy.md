@@ -1,8 +1,8 @@
 ---
 title: "Politique de confidentialité"
 description: "Protection des données à caractère personnel sur le site et dans le service Messora : nos rôles, les données collectées, les mesures de sécurité et vos droits."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 La présente Politique de confidentialité explique dans les grandes lignes comment les données à caractère personnel sont traitées et protégées lorsque vous utilisez le site web {{web}} exploité par {{unvan}} (« **{{marka}}** », « **nous** ») et le service logiciel {{marka}} fondé sur l’API officielle WhatsApp Business Cloud (le « **Service** »).
@@ -104,7 +104,7 @@ Lorsque le RGPD s’applique :
 
 ## 10. Vos droits et vos demandes
 
-Vos droits au titre de l’article 11 de la KVKK et les modalités de présentation d’une demande figurent dans la [Notice d’information (KVKK)](/fr/legal/kvkk-notice). Vous pouvez présenter votre demande au moyen du formulaire disponible à l’adresse {{basvuruUrl}}, à l’adresse KEP (courrier électronique recommandé) {{kep}} ou, depuis votre adresse e-mail enregistrée dans notre système, à {{kvkkEposta}}.
+Vos droits au titre de l’article 11 de la KVKK et les modalités de présentation d’une demande figurent dans la [Notice d’information (KVKK)](/fr/legal/kvkk-notice). Vous pouvez présenter votre demande au moyen du formulaire disponible à l’adresse {{basvuruUrl}}, à l’adresse KEP (courrier électronique recommandé) {{kep}} ou, depuis votre adresse e-mail enregistrée dans notre système, à {{kvkkEposta}}. Vous pouvez supprimer vous-même votre compte Messora dans le panneau web ou dans l’application mobile ; les étapes ainsi que ce qui est effacé et conservé figurent sur la page [Supprimer votre compte](/fr/delete-account).
 
 ## 11. Protection des données des enfants
 

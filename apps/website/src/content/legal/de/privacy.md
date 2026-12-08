@@ -1,8 +1,8 @@
 ---
 title: "Datenschutzerklärung"
 description: "So schützen wir personenbezogene Daten auf der Messora-Website und im WhatsApp-Business-API-Dienst: unsere Rollen, erhobene Daten, Sicherheit und Ihre Rechte."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 Diese Datenschutzerklärung erläutert in allgemeiner Form, wie personenbezogene Daten verarbeitet und geschützt werden, wenn Sie die von {{unvan}} („**{{marka}}**“, „**wir**“) betriebene Website {{web}} und den auf der offiziellen WhatsApp Business Cloud API aufbauenden Softwaredienst {{marka}} (der „**Dienst**“) nutzen.
@@ -104,7 +104,7 @@ Soweit die DSGVO anwendbar ist:
 
 ## 10. Ihre Rechte und Anträge
 
-Ihre Rechte nach Artikel 11 des KVKK und die Wege der Antragstellung finden Sie in den [Datenschutzhinweisen (KVKK)](/de/legal/kvkk-notice). Sie können Ihren Antrag über das Formular unter {{basvuruUrl}}, an die KEP-Adresse (türkische registrierte elektronische Post) {{kep}} oder von Ihrer in unserem System registrierten E-Mail-Adresse aus an {{kvkkEposta}} stellen.
+Ihre Rechte nach Artikel 11 des KVKK und die Wege der Antragstellung finden Sie in den [Datenschutzhinweisen (KVKK)](/de/legal/kvkk-notice). Sie können Ihren Antrag über das Formular unter {{basvuruUrl}}, an die KEP-Adresse (türkische registrierte elektronische Post) {{kep}} oder von Ihrer in unserem System registrierten E-Mail-Adresse aus an {{kvkkEposta}} stellen. Sie können Ihr Messora-Konto selbst im Web-Panel oder in der mobilen App löschen; die Schritte sowie was gelöscht und was aufbewahrt wird, finden Sie auf der Seite [Konto löschen](/de/delete-account).
 
 ## 11. Datenschutz bei Kindern
 
