@@ -438,7 +438,7 @@ jobs:
       - name: Secret scan (working tree and full git history)
         run: |
           make secrets-scan
-          docker run --rm -v "$PWD":/repo -w /repo zricethezav/gitleaks:v8.30.1 git . --no-banner --redact -c /repo/.gitleaks.toml
+          docker run --rm -v "$PWD":/repo -w /repo zricethezav/gitleaks:v8.30.1 git . --no-banner --redact --verbose -c /repo/.gitleaks.toml
       - name: Compose files are valid (standalone, behind a proxy, Dokploy, with backups)
         run: |
           docker compose config --quiet
