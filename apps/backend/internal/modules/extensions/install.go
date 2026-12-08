@@ -443,7 +443,9 @@ func (s *Service) deleteMetaTemplates(ctx context.Context, key string, out *api.
 		return err
 	}
 	if s.deleteTemplate == nil {
-		return apperr.Conflict("META_DELETE_UNAVAILABLE", "Templates cannot be deleted at Meta here.")
+		// The server always wires the channels service; only a
+		// misconfigured build gets here.
+		return errors.New("extensions: no template deletion configured")
 	}
 	items, err := s.q.ListExtensionInstalledItems(ctx, inst.ID)
 	if err != nil {

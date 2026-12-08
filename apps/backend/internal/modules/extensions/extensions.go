@@ -50,8 +50,7 @@ type Options struct {
 	// sends the member back after an authorization).
 	Origin func(ctx context.Context) string
 	// DeleteTemplate deletes a WhatsApp template at Meta and in Messora
-	// (the channels service); nil refuses uninstall's
-	// delete_meta_templates.
+	// (the channels service); uninstall's delete_meta_templates needs it.
 	DeleteTemplate func(ctx context.Context, id uuid.UUID) error
 }
 
