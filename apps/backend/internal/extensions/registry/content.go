@@ -103,6 +103,26 @@ func (c Content) TagNames(lang string) map[string]string {
 	return out
 }
 
+// Template is the pack's template of id.
+func (c Content) Template(id string) (ContentTemplate, bool) {
+	for _, t := range c.Templates {
+		if t.ID == id {
+			return t, true
+		}
+	}
+	return ContentTemplate{}, false
+}
+
+// Automation is the pack's automation of id.
+func (c Content) Automation(id string) (ContentAutomation, bool) {
+	for _, a := range c.Automations {
+		if a.ID == id {
+			return a, true
+		}
+	}
+	return ContentAutomation{}, false
+}
+
 // TagRef starts a reference to one of the pack's tags.
 const TagRef = "$tag:"
 

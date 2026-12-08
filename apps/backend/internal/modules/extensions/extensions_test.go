@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 )
@@ -160,5 +161,51 @@ func TestComponents(t *testing.T) {
 		if n, _ := registry.Variables(body["text"].(string)); n > 0 && body["example"] == nil {
 			t.Errorf("%s: no examples", tpl.ID)
 		}
+	}
+}
+
+// An item's state: a draft that is gone but has a Meta template was
+// submitted; gone without one, deleted; the current name wins.
+func TestItemToAPIState(t *testing.T) {
+	draft := db.ExtensionInstalledItem{Kind: kindTemplateDraft, ItemKey: "order_confirmation", Name: "order_confirmation", Created: true}
+	meta := []db.MessageTemplate{{Name: "order_confirmation", Language: "tr", Status: "APPROVED"}}
+	cases := []struct {
+		name string
+		it   db.ExtensionInstalledItem
+		st   status
+		want api.InstalledExtensionItemState
+	}{
+		{"present", draft, status{exists: true}, api.InstalledExtensionItemStatePresent},
+		{"submitted", draft, status{meta: meta}, api.InstalledExtensionItemStateSubmitted},
+		{"missing", draft, status{}, api.InstalledExtensionItemStateMissing},
+		{"present with meta", draft, status{exists: true, meta: meta}, api.InstalledExtensionItemStatePresent},
+	}
+	for _, c := range cases {
+		got := itemToAPI(c.it, c.st)
+		if got.State != c.want || got.Exists != c.st.exists {
+			t.Errorf("%s: %+v", c.name, got)
+		}
+		if got.MetaTemplates == nil || len(*got.MetaTemplates) != len(c.st.meta) {
+			t.Errorf("%s: meta templates %+v", c.name, got.MetaTemplates)
+		}
+	}
+	auto := db.ExtensionInstalledItem{Kind: kindAutomation, ItemKey: "welcome", Name: "Welcome"}
+	got := itemToAPI(auto, status{exists: true, name: "Welcome (mine)", modified: true, active: true})
+	if got.Name != "Welcome (mine)" || !got.Modified || !got.Active || got.MetaTemplates != nil {
+		t.Errorf("automation: %+v", got)
+	}
+}
+
+// Restore finds a pack's items by key in the installed version.
+func TestContentLookups(t *testing.T) {
+	v := versionOf(t, "ecommerce-starter")
+	if tpl, ok := v.content.Template("order_confirmation"); !ok || tpl.Category == "" {
+		t.Errorf("template: %+v %v", tpl, ok)
+	}
+	if a, ok := v.content.Automation("new_customer_welcome"); !ok || a.TriggerType == "" {
+		t.Errorf("automation: %+v %v", a, ok)
+	}
+	if _, ok := v.content.Template("nope"); ok {
+		t.Error("an unknown template was found")
 	}
 }

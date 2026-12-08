@@ -503,7 +503,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// sends the member back to the host the request came to.
 	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log,
 		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
-		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) }})
+		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
+		// Removing an extension may delete its templates at Meta.
+		DeleteTemplate: ch.DeleteTemplate})
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.
 	auto.SetExtensionPoints(out.market)

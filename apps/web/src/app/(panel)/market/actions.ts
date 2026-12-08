@@ -15,13 +15,15 @@ function check(key: string) {
 
 /**
  * Installs an extension after the member accepted the privacy declaration
- * shown (its version and language are recorded with the acceptance).
+ * shown (its version and language are recorded with the acceptance); the
+ * items are created in contentLanguage.
  */
 export async function installExtensionAction(
     key: string,
     name: string,
     privacyVersion: number,
     lang: Locale,
+    contentLanguage: Locale,
 ): Promise<ActionResult<Schemas['InstalledExtension']>> {
     check(key);
     const t = await getT();
@@ -36,6 +38,7 @@ export async function installExtensionAction(
                             accept_privacy: true,
                             privacy_version: privacyVersion,
                             lang,
+                            content_language: contentLanguage,
                         },
                     },
                 )
@@ -46,10 +49,14 @@ export async function installExtensionAction(
     return res;
 }
 
-/** Removes an extension; the answer lists what was removed and kept. */
+/**
+ * Removes an extension; the answer lists what was removed and kept.
+ * deleteMeta also deletes the pack's templates at Meta (irreversible).
+ */
 export async function uninstallExtensionAction(
     key: string,
     name: string,
+    deleteMeta = false,
 ): Promise<ActionResult<Schemas['UninstallExtensionResult']>> {
     check(key);
     const t = await getT();
@@ -57,11 +64,40 @@ export async function uninstallExtensionAction(
         async () =>
             (
                 await api<Schemas['UninstallExtensionResult']>(
-                    `/extensions/${key}/installation`,
+                    `/extensions/${key}/installation${deleteMeta ? '?delete_meta_templates=true' : ''}`,
                     { method: 'DELETE' },
                 )
             ).data,
         t('market.uninstall.done', { name }),
+    );
+    revalidatePath('/market', 'layout');
+    return res;
+}
+
+const ITEM_KEY = /^[a-z][a-z0-9_]{1,39}$/;
+
+/**
+ * Puts automations and template drafts back as installing created them
+ * (none named: every deleted or edited one).
+ */
+export async function restoreExtensionItemsAction(
+    key: string,
+    items?: Schemas['RestoreExtensionItemsRequest']['items'],
+): Promise<ActionResult<Schemas['InstalledExtension']>> {
+    check(key);
+    for (const it of items ?? []) {
+        if (!ITEM_KEY.test(it.key)) throw new Error('invalid item key');
+    }
+    const t = await getT();
+    const res = await runAction(
+        async () =>
+            (
+                await api<Schemas['InstalledExtension']>(
+                    `/extensions/${key}/installation/restore`,
+                    { method: 'POST', body: items ? { items } : {} },
+                )
+            ).data,
+        t('market.restore.done'),
     );
     revalidatePath('/market', 'layout');
     return res;

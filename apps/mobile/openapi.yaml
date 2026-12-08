@@ -7976,6 +7976,8 @@ components:
           type: string
         version:
           type: string
+        workspace_language:
+          $ref: '#/components/schemas/Locale'
       required:
         - key
         - version
@@ -8053,6 +8055,26 @@ components:
       required:
         - data
         - meta
+      type: object
+    ExtensionMetaTemplate:
+      description: A Meta template with the name of an installed template draft (it
+        was submitted).
+      properties:
+        id:
+          format: uuid
+          type: string
+        language:
+          type: string
+        name:
+          type: string
+        status:
+          description: Meta's review status (APPROVED, PENDING, REJECTED …).
+          type: string
+      required:
+        - id
+        - name
+        - language
+        - status
       type: object
     ExtensionPointOption:
       properties:
@@ -8823,11 +8845,14 @@ components:
       additionalProperties: false
       description: lang is the language the privacy declaration was shown in (the
         hash of that text is stored with the acceptance); the items are created in
-        the workspace language.
+        content_language, default the workspace language (a pack's texts missing in
+        it are English).
       properties:
         accept_privacy:
           description: 'Must be true: the member accepts the privacy declaration shown.'
           type: boolean
+        content_language:
+          $ref: '#/components/schemas/Locale'
         lang:
           $ref: '#/components/schemas/Locale'
         privacy_version:
@@ -8872,6 +8897,9 @@ components:
       type: object
     InstalledExtensionItem:
       properties:
+        active:
+          description: An automation that is switched on.
+          type: boolean
         created:
           description: 'false: the workspace already had an item of this name, which
             is used instead (never removed).'
@@ -8886,8 +8914,25 @@ components:
           type: string
         kind:
           $ref: '#/components/schemas/ExtensionItemKind'
+        meta_templates:
+          description: Template drafts only, the Meta templates of this name and language.
+          items:
+            $ref: '#/components/schemas/ExtensionMetaTemplate'
+          type: array
+        modified:
+          description: Changed since installing (or restoring).
+          type: boolean
         name:
-          description: The name the item got.
+          description: The name the item has now (the installed name when it is gone).
+          type: string
+        state:
+          description: 'present: in the workspace; submitted: a template draft that
+            is gone because it was submitted to Meta (see meta_templates); missing:
+            deleted.'
+          enum:
+            - present
+            - submitted
+            - missing
           type: string
       required:
         - kind
@@ -8896,6 +8941,9 @@ components:
         - item_id
         - created
         - exists
+        - state
+        - modified
+        - active
       type: object
     InstalledExtensionListResponse:
       properties:
@@ -15076,6 +15124,16 @@ components:
           items:
             $ref: '#/components/schemas/UninstallKeptItem'
           type: array
+        meta_deleted:
+          description: Templates deleted at Meta (delete_meta_templates=true).
+          items:
+            $ref: '#/components/schemas/ExtensionMetaTemplate'
+          type: array
+        meta_failed:
+          description: Templates Meta did not delete; they stay.
+          items:
+            $ref: '#/components/schemas/UninstallMetaFailure'
+          type: array
         removed:
           items:
             $ref: '#/components/schemas/InstalledExtensionItem'
@@ -15083,6 +15141,8 @@ components:
       required:
         - removed
         - kept
+        - meta_deleted
+        - meta_failed
       type: object
     UninstallKeptItem:
       properties:
@@ -15105,6 +15165,17 @@ components:
       required:
         - item
         - reason
+      type: object
+    UninstallMetaFailure:
+      properties:
+        message:
+          description: Why Meta refused.
+          type: string
+        template:
+          $ref: '#/components/schemas/ExtensionMetaTemplate'
+      required:
+        - template
+        - message
       type: object
     UnreachedClass:
       description: 'Why a campaign recipient was not reached: temporary (gave up after
@@ -20254,8 +20325,20 @@ paths:
         and unused since: tags no contact carries, empty groups, segments not edited
         and used by no campaign, template drafts not submitted, automations still
         disabled and unchanged. Every other item is kept and listed with the reason.
-        Templates submitted to Meta are never touched.'
+        Templates submitted to Meta are touched only with `delete_meta_templates=true`:
+        then every Meta template of the pack''s drafts (the item''s `meta_templates`,
+        any status, approved ones too) is deleted at Meta and in Messora first; one
+        Meta refuses is listed in `meta_failed` and the removal goes on. Deleting
+        at Meta cannot be undone, and Meta blocks the name for a while.'
       operationId: uninstallExtension
+      parameters:
+        - description: Also delete the pack's templates at Meta (irreversible).
+          in: query
+          name: delete_meta_templates
+          required: false
+          schema:
+            default: false
+            type: boolean
       responses:
         "200":
           content:
@@ -20277,12 +20360,14 @@ paths:
     post:
       description: 'Records the acceptance of the privacy declaration (its version,
         the text''s hash, the member, the time and address) and installs the extension
-        in one transaction. A content pack creates its items in the workspace language:
-        tags, groups and segments that already exist under the same name are used
-        instead; WhatsApp templates become drafts (never submitted to Meta); automations
-        are created disabled. Nothing is sent to anyone. Installing an installed extension
-        answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED
-        when `privacy_version` is not the current declaration''s.'
+        in one transaction. A content pack creates its items in `content_language`
+        (default the workspace language): tags, groups and segments that already exist
+        under the same name are used instead, and so are the pack''s own template
+        drafts and automations an earlier installation left in the workspace; WhatsApp
+        templates become drafts (never submitted to Meta); automations are created
+        disabled. Nothing is sent to anyone. Installing an installed extension answers
+        200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version`
+        is not the current declaration''s.'
       operationId: installExtension
       requestBody:
         content:

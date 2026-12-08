@@ -17,6 +17,25 @@ const market: Messages['market'] = {
     back: 'Markt',
     version: 'Version {version}',
     installedOn: 'Installiert am {date}',
+    paid: 'Kostenpflichtig',
+    hero: {
+        title: 'Finden Sie, was Ihr Arbeitsbereich braucht',
+        subtitle:
+            'Integrationen bringen Ihren Shop oder Ihr CRM in Automationen; Inhaltspakete fügen fertige Vorlagen, Tags und Automationen hinzu. Eine Installation sendet nie eine Nachricht.',
+        stats: '{count} Erweiterungen · {installed} installiert',
+    },
+    search: {
+        placeholder: 'Im Market suchen',
+        label: 'Erweiterungen durchsuchen',
+        none: 'Nichts passt zu Ihrer Suche.',
+        clear: 'Filter zurücksetzen',
+    },
+    facets: {
+        label: 'Erweiterungen filtern',
+        all: 'Alle',
+        installed: 'Installiert',
+        free: 'Kostenlos',
+    },
     kinds: {
         content: 'Inhaltspaket',
         integration: 'Integration',
@@ -44,7 +63,7 @@ const market: Messages['market'] = {
         guide: 'Anleitung',
         adds: 'Was hinzugefügt wird',
         addsHint:
-            'In der Sprache des Arbeitsbereichs angelegt. Vorhandene Tags, Gruppen und Segmente mit demselben Namen werden stattdessen verwendet.',
+            'In der Sprache angelegt, die Sie beim Installieren wählen. Vorhandene Tags, Gruppen und Segmente mit demselben Namen werden stattdessen verwendet.',
         privacy: 'Datenschutzerklärung',
         privacyVersion: 'Version {version} der Erklärung',
     },
@@ -102,6 +121,9 @@ const market: Messages['market'] = {
         afterTitle: 'Installiert',
         afterTemplates:
             'Die WhatsApp-Vorlagen sind Entwürfe: Öffnen und prüfen Sie jede und reichen Sie sie selbst bei Meta ein. Die Automatisierungen bleiben aus, bis Sie sie einschalten.',
+        language: 'Sprache der Inhalte',
+        languageHint:
+            'Texte von Vorlagen, Tags und Automationen werden in dieser Sprache angelegt; was das Paket darin nicht hat, kommt auf Englisch. Ohne andere Wahl ist es die Sprache des Arbeitsbereichs.',
         openItem: 'Öffnen',
         missing: 'Entfernt',
         reused: 'vorhanden',
@@ -116,6 +138,13 @@ const market: Messages['market'] = {
         keptTitle: 'Im Arbeitsbereich behalten',
         removedTitle: 'Gelöscht',
         nothingRemoved: 'Nichts wurde gelöscht.',
+        deleteMeta: 'Auch die Vorlagen bei Meta löschen',
+        deleteMetaHint:
+            'Diese Vorlagen werden bei Meta gelöscht, auch genehmigte:',
+        deleteMetaWarning:
+            'Das lässt sich nicht rückgängig machen: Nachrichten, die sie nutzen, stoppen, und Meta sperrt die Namen eine Weile.',
+        metaDeleted: 'Bei Meta gelöscht',
+        metaFailed: 'Meta hat diese nicht gelöscht; sie bleiben:',
         reasons: {
             existed: 'bestand schon vor der Installation',
             modified: 'seit der Installation geändert',
@@ -125,6 +154,25 @@ const market: Messages['market'] = {
             enabled: 'die Automatisierung ist eingeschaltet',
             has_runs: 'die Automatisierung ist gelaufen',
         },
+    },
+    state: {
+        present: 'Im Arbeitsbereich',
+        submitted: 'An Meta übermittelt',
+        missing: 'Gelöscht',
+        modified: 'Bearbeitet',
+        active: 'An',
+        meta: 'Bei Meta: {list}',
+    },
+    restore: {
+        button: 'Wiederherstellen',
+        all: 'Alle wiederherstellen',
+        title: '„{name}“ wiederherstellen?',
+        titleAll: '{count} Elemente wiederherstellen?',
+        body: 'Genau so zurückgesetzt, wie die Installation es angelegt hat, auf {language}: Gelöschtes wird neu angelegt, eine Automation ausgeschaltet, und eine Vorlage bei Meta bleibt und bekommt einen neuen Entwurf.',
+        overwrite: 'Ihre Änderungen daran werden überschrieben:',
+        confirm: 'Wiederherstellen',
+        done: 'Wiederhergestellt.',
+        none: 'Alle Automationen und Vorlagen sind wie installiert.',
     },
     connections: {
         title: 'Verbindungen',

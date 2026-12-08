@@ -17,6 +17,25 @@ const market: Messages['market'] = {
     back: 'Mercado',
     version: 'Versión {version}',
     installedOn: 'Instalada el {date}',
+    paid: 'De pago',
+    hero: {
+        title: 'Encuentra lo que necesita tu espacio de trabajo',
+        subtitle:
+            'Las integraciones llevan tu tienda o CRM a las automatizaciones; los paquetes de contenido añaden plantillas, etiquetas y automatizaciones listas. Instalar nunca envía un mensaje.',
+        stats: '{count} extensiones · {installed} instaladas',
+    },
+    search: {
+        placeholder: 'Buscar en el Market',
+        label: 'Buscar extensiones',
+        none: 'Nada coincide con tu búsqueda.',
+        clear: 'Borrar filtros',
+    },
+    facets: {
+        label: 'Filtrar extensiones',
+        all: 'Todas',
+        installed: 'Instaladas',
+        free: 'Gratis',
+    },
     kinds: {
         content: 'Paquete de contenido',
         integration: 'Integración',
@@ -44,7 +63,7 @@ const market: Messages['market'] = {
         guide: 'Guía',
         adds: 'Qué añade',
         addsHint:
-            'Se crea en el idioma del espacio de trabajo. Las etiquetas, grupos y segmentos que ya existen con el mismo nombre se usan en su lugar.',
+            'Se crea en el idioma que eliges al instalar. Las etiquetas, grupos y segmentos que ya existen con el mismo nombre se usan en su lugar.',
         privacy: 'Declaración de privacidad',
         privacyVersion: 'Versión {version} de la declaración',
     },
@@ -102,6 +121,9 @@ const market: Messages['market'] = {
         afterTitle: 'Instalada',
         afterTemplates:
             'Las plantillas de WhatsApp son borradores: ábrelas, revísalas y envíalas tú mismo a Meta. Las automatizaciones siguen desactivadas hasta que las actives.',
+        language: 'Idioma del contenido',
+        languageHint:
+            'Los textos de plantillas, etiquetas y automatizaciones se crean en este idioma; los que el paquete no tiene en él quedan en inglés. Si no eliges otro, es el idioma del espacio de trabajo.',
         openItem: 'Abrir',
         missing: 'Eliminado',
         reused: 'existente',
@@ -116,6 +138,13 @@ const market: Messages['market'] = {
         keptTitle: 'Se quedan en el espacio de trabajo',
         removedTitle: 'Eliminados',
         nothingRemoved: 'No se eliminó nada.',
+        deleteMeta: 'Eliminar también sus plantillas en Meta',
+        deleteMetaHint:
+            'Estas plantillas se eliminan en Meta, incluidas las aprobadas:',
+        deleteMetaWarning:
+            'No se puede deshacer: los mensajes que las usan se detienen y Meta bloquea los nombres durante un tiempo.',
+        metaDeleted: 'Eliminadas en Meta',
+        metaFailed: 'Meta no eliminó estas; se quedan:',
         reasons: {
             existed: 'existía antes de la instalación',
             modified: 'cambiado después de la instalación',
@@ -125,6 +154,25 @@ const market: Messages['market'] = {
             enabled: 'la automatización está activada',
             has_runs: 'la automatización se ha ejecutado',
         },
+    },
+    state: {
+        present: 'En el espacio de trabajo',
+        submitted: 'Enviada a Meta',
+        missing: 'Eliminado',
+        modified: 'Editado',
+        active: 'Activa',
+        meta: 'En Meta: {list}',
+    },
+    restore: {
+        button: 'Restaurar',
+        all: 'Restaurar todo',
+        title: '¿Restaurar «{name}»?',
+        titleAll: '¿Restaurar {count} elementos?',
+        body: 'Vuelve exactamente a como lo creó la instalación, en {language}: un elemento eliminado se crea de nuevo, una automatización se desactiva y una plantilla que ya está en Meta se queda y recibe un borrador nuevo.',
+        overwrite: 'Se sobrescriben tus cambios en estos:',
+        confirm: 'Restaurar',
+        done: 'Restaurado.',
+        none: 'Todas las automatizaciones y plantillas están como se instalaron.',
     },
     connections: {
         title: 'Conexiones',

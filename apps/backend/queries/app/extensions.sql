@@ -94,3 +94,37 @@ SELECT count(*) FROM campaigns WHERE audience ->> 'segment_id' = @segment_id::te
 
 -- name: CountAutomationRuns :one
 SELECT count(*) FROM automation_runs WHERE automation_id = @automation_id;
+
+-- name: UpdateExtensionInstalledItem :exec
+-- A restored item: the row it is now, its name and the fingerprint of its
+-- restored state.
+UPDATE extension_installed_items SET item_id = @item_id, name = @name, created = @created, fingerprint = @fingerprint
+WHERE id = @id;
+
+-- name: ListPackMetaTemplates :many
+-- Meta templates of a pack's draft: its name, any account, its language or
+-- a regional variant of it (en, en_US).
+SELECT * FROM message_templates
+WHERE name = @name AND (language = @language::text OR language LIKE @language::text || '\_%')
+ORDER BY language, account_id;
+
+-- name: FindPackTemplateDraft :one
+-- A template draft an earlier installation of the same pack left behind.
+SELECT d.* FROM template_drafts d
+WHERE d.source = @source AND d.name = @name AND d.language = @language
+  AND NOT EXISTS (SELECT 1 FROM extension_installed_items i WHERE i.kind = 'template_draft' AND i.item_id = d.id)
+ORDER BY d.created_at LIMIT 1;
+
+-- name: FindPackAutomation :one
+-- An automation an earlier installation of the same pack left behind: the
+-- same name and trigger type, not linked to another installation.
+SELECT a.* FROM automations a
+WHERE a.name = @name AND a.trigger_type = @trigger_type
+  AND NOT EXISTS (SELECT 1 FROM extension_installed_items i WHERE i.kind = 'automation' AND i.item_id = a.id)
+ORDER BY a.created_at LIMIT 1;
+
+-- name: UpdateTemplateDraftContent :one
+-- A restored draft gets the pack's name, category and components again.
+UPDATE template_drafts SET name = @name, language = @language, category = @category, components = @components, updated_at = now()
+WHERE id = @id
+RETURNING *;
