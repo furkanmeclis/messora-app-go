@@ -317,6 +317,7 @@ const templates: Messages['templates'] = {
     validation: {
         headerText: 'Başlık metnini yazın.',
         headerSample: 'Başlık için örnek bir dosya yükleyin.',
+        sampleUploading: 'Örnek dosyanın yüklenmesi bitene kadar bekleyin.',
         chooseAccount: 'Bir hesap seçin.',
         name: 'Küçük harf (a–z, Türkçe harf olmadan), rakam ve alt çizgi kullanın.',
         language: 'Dil kodu, ör. tr veya en_US.',

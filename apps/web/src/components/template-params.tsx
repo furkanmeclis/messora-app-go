@@ -25,10 +25,13 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Combobox, type ComboboxOption } from '@/components/ui/combobox';
 import { DateTimePicker } from '@/components/ui/date-picker';
-import { MediaLibraryPicker } from '@/components/media-library/picker';
+import {
+    MediaLibraryPicker,
+    type PickerOutcome,
+} from '@/components/media-library/picker';
+import { sendFile, type SendOptions } from '@/lib/send-file';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
-import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { Translate } from '@/i18n/translate';
@@ -52,7 +55,7 @@ import type { MediaAsset } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 const ACCEPT: Record<MediaHeaderKind, string> = {
-    image: 'image/jpeg,image/png',
+    image: 'image/jpeg,image/png,image/webp',
     video: 'video/mp4,video/3gpp',
     document:
         'application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-powerpoint,application/vnd.openxmlformats-officedocument.presentationml.presentation,text/plain',
@@ -694,7 +697,6 @@ function MediaPicker({
         media?.link ? 'link' : media?.asset_id ? 'library' : 'upload',
     );
     const [link, setLink] = useState(media?.link ?? '');
-    const [busy, setBusy] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const [preview, setPreview] = useState<string | undefined>();
     const [assetName, setAssetName] = useState<string | undefined>();
@@ -727,51 +729,36 @@ function MediaPicker({
         );
     };
 
-    const upload = async (file: File | null) => {
+    const upload = async (
+        file: File | null,
+        opts: SendOptions = {},
+    ): Promise<PickerOutcome> => {
         if (!file) return;
-        if (!phoneNumberId) {
-            setError(t('params.media.needSender'));
-            return;
-        }
-        setBusy(true);
+        if (!phoneNumberId) return { error: t('params.media.needSender') };
         setError(null);
-        try {
-            const q = new URLSearchParams({
-                filename: file.name,
-                phone_number_id: phoneNumberId,
-            });
-            const res = await fetch(`/bff/media-upload?${q}`, {
-                method: 'POST',
-                body: file,
-                headers: {
-                    'Content-Type': file.type || 'application/octet-stream',
-                },
-            });
-            const body = (await res.json().catch(() => null)) as {
-                data?: { id: string; filename: string };
-                error?: { message?: string };
-            } | null;
-            if (!res.ok || !body?.data) {
-                setError(
-                    body?.error?.message ?? t('common.somethingWentWrong'),
-                );
-                return;
-            }
-            const src =
-                kind === 'document' ? undefined : URL.createObjectURL(file);
-            setPreview(src);
-            onMedia(
-                {
-                    type: kind,
-                    id: body.data.id,
-                    filename:
-                        kind === 'document' ? body.data.filename : undefined,
-                },
-                src,
-            );
-        } finally {
-            setBusy(false);
+        const q = new URLSearchParams({
+            filename: file.name,
+            phone_number_id: phoneNumberId,
+        });
+        const r = await sendFile<{ id: string; filename: string }>(
+            `/bff/media-upload?${q}`,
+            file,
+            opts,
+        );
+        if (!r.ok) {
+            if (r.aborted) return;
+            return { error: r.message ?? t('common.somethingWentWrong') };
         }
+        const src = kind === 'document' ? undefined : URL.createObjectURL(file);
+        setPreview(src);
+        onMedia(
+            {
+                type: kind,
+                id: r.data.id,
+                filename: kind === 'document' ? r.data.filename : undefined,
+            },
+            src,
+        );
     };
 
     const applyLink = (v: string) => {
@@ -855,21 +842,13 @@ function MediaPicker({
                     tab={mode}
                     kinds={[kind]}
                     accept={ACCEPT[kind]}
-                    disabled={disabled || busy}
+                    disabled={disabled}
                     onAsset={fromLibrary}
                     onFile={upload}
                     uploadBlocked={
                         phoneNumberId ? undefined : t('params.media.needSender')
                     }
-                    hint={
-                        busy ? (
-                            <>
-                                <Spinner /> {t('params.media.uploading')}
-                            </>
-                        ) : (
-                            t(`params.media.accept.${kind}`)
-                        )
-                    }
+                    hint={t(`params.media.accept.${kind}`)}
                     testId={`${testId}-picker`}
                 />
             ) : (

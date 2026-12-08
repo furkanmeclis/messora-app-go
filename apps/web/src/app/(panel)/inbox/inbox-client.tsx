@@ -2635,7 +2635,7 @@ function CustomerDetails({
 
 /** File types WhatsApp accepts as media messages. */
 const ATTACH_ACCEPT =
-    'image/jpeg,image/png,video/mp4,video/3gpp,audio/aac,audio/mpeg,audio/mp4,audio/ogg,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
+    'image/jpeg,image/png,image/webp,video/mp4,video/3gpp,audio/aac,audio/mpeg,audio/mp4,audio/ogg,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
 
 /** The WhatsApp message type for an attached file. */
 function mediaKind(mime: string): 'image' | 'video' | 'audio' | 'document' {
