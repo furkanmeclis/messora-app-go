@@ -170,5 +170,32 @@ const privacy: Messages['privacy'] = {
             saved: 'Paramètres enregistrés.',
         },
     },
+    accounts: {
+        nav: 'Suppressions de compte',
+        title: 'Suppressions de compte',
+        description:
+            'Personnes ayant demandé la suppression de leur compte : délai de grâce, choix pour les espaces de travail et effacement.',
+        empty: 'Aucune suppression de compte.',
+        card: 'Suppression du compte',
+        erased: 'Compte effacé',
+        requested: 'Demandée',
+        scheduledFor: 'Effacé le',
+        client: 'Demandée depuis',
+        cancelled: 'Annulée',
+        completed: 'Effacé',
+        error: 'Tentatives échouées : {attempts}.',
+        statuses: {
+            scheduled: 'Programmée',
+            running: 'Effacement',
+            cancelled: 'Annulée',
+            completed: 'Effacé',
+            failed: 'Échec',
+        },
+        cancelledBy: {
+            signed_in: 'reconnexion',
+            user: 'par la personne',
+            admin: 'par un admin',
+        },
+    },
 };
 export default privacy;

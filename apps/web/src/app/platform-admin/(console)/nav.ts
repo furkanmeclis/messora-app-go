@@ -15,6 +15,7 @@ import {
     Coins,
     Cpu,
     DatabaseZap,
+    UserRoundX,
     CreditCard,
     FileText,
     Flag,
@@ -122,6 +123,11 @@ export const NAV: NavGroup[] = [
                 href: '/data-requests',
                 label: 'privacy.admin.nav',
                 icon: DatabaseZap,
+            },
+            {
+                href: '/account-deletions',
+                label: 'privacy.accounts.nav',
+                icon: UserRoundX,
             },
             {
                 href: '/providers',

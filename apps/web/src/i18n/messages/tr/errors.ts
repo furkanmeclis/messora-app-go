@@ -1,6 +1,11 @@
 import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'Hesabınız zaten silinmek üzere planlandı.',
+    PLATFORM_ADMIN:
+        'Platform yöneticileri kendi hesaplarını silemez. Önce yönetici erişimini kaldırın.',
+    MEMBER_UNAVAILABLE:
+        'Seçilen üye artık sahip olamıyor. Sayfayı yenileyip yeniden seçin.',
     ACCOUNT_DISABLED: 'Bu hesap devre dışı.',
     ACCOUNT_EXISTS: 'Bu WhatsApp hesabı zaten bağlı.',
     ACCOUNT_HAS_CAMPAIGNS:

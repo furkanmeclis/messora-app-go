@@ -2,6 +2,11 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'La eliminación de su cuenta ya está programada.',
+    PLATFORM_ADMIN:
+        'Los administradores de la plataforma no pueden eliminar su propia cuenta. Retire primero el acceso de administrador.',
+    MEMBER_UNAVAILABLE:
+        'El miembro elegido ya no puede ser propietario. Recargue la página y vuelva a elegir.',
     ACCOUNT_DISABLED: 'Esta cuenta está desactivada.',
     ACCOUNT_EXISTS: 'Esta cuenta de WhatsApp ya está conectada.',
     ACCOUNT_HAS_CAMPAIGNS:

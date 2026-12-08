@@ -128,5 +128,49 @@ const account: Messages['account'] = {
         code: '…ya da doğrulayıcı uygulamadaki kod',
         confirm: 'Onayla',
     },
+    deletion: {
+        title: 'Hesabı sil',
+        intro: 'Hesabınız, talep ettiğiniz günden {days} gün sonra silinir. Bu süre içinde yeniden giriş yaparsanız silme iptal edilir. Süre dolduktan sonra işlem geri alınamaz.',
+        cancelled:
+            '{date} tarihinde yeniden giriş yaptığınız için hesap silme talebiniz iptal edildi. Hesabınız olduğu gibi duruyor.',
+        whatSessions: 'Tüm cihazlardaki oturumlarınız hemen kapatılır.',
+        whatErase:
+            '{days} gün sonra profiliniz, giriş yöntemleriniz, geçiş anahtarlarınız, cihazlarınız, bildirim ayarlarınız ve oluşturduğunuz API anahtarları silinir.',
+        whatWorkspaces:
+            'Başka bir sahiple paylaştığınız çalışma alanları sizsiz devam eder. Tek sahibi olduğunuz bir çalışma alanı için seçim sizin: başka bir üyeye devredin ya da hesabınızla birlikte silin.',
+        whatKept:
+            'Yasaların gerektirdiği faturalar ve diğer fatura kayıtları iletişim bilgileriniz olmadan saklanır. Denetim kayıtlarında yalnızca anonim bir kimlik kalır. Yedekler {backupDays} gün içinde üzerine yazılır.',
+        button: 'Hesabımı sil…',
+        notAllowed:
+            'Platform yöneticileri hesaplarını buradan silemez. Önce başka bir yöneticiden yönetici erişiminizi kaldırmasını isteyin.',
+        dialogTitle: 'Hesabınız silinsin mi?',
+        dialogDescription:
+            'Şifrenizle onaylayın. {days} gün içinde yeniden giriş yaparak iptal edebilirsiniz.',
+        workspaces: 'Çalışma alanlarınız',
+        workspacesHint:
+            'Tek sahibi olduğunuz her çalışma alanına ne olacağını seçin.',
+        actions: {
+            leave: 'Ayrıl',
+            transfer: 'Devret',
+            delete: 'Çalışma alanını sil',
+        },
+        actionHints: {
+            leave: 'Bu çalışma alanından ayrılırsınız; diğer sahipleriyle devam eder.',
+            transfer:
+                'Seçtiğiniz üye hemen sahip olur. Silmeyi iptal etseniz de bu değişiklik kalır.',
+            delete: 'Hesabınızla birlikte silinir: WhatsApp numaralarının bağlantısı kesilir, kampanyalar ve otomasyonlar durur, abonelik sona erer ve çalışma alanının verileri silinir.',
+        },
+        newOwner: 'Yeni sahip',
+        password: 'Şifre',
+        code: 'Doğrulayıcı uygulama veya kurtarma kodu',
+        codeHint: 'Hesabınızda iki adımlı doğrulama açık.',
+        reason: 'Neden ayrılıyorsunuz? (isteğe bağlı)',
+        confirm:
+            'Bu süre dolmadan yeniden giriş yapmazsam hesabımın {days} gün sonra kalıcı olarak silineceğini anlıyorum.',
+        confirmWithWorkspaces:
+            'Bu süre dolmadan yeniden giriş yapmazsam hesabımın ve {workspaces} çalışma alanlarının {days} gün sonra kalıcı olarak silineceğini anlıyorum.',
+        submit: 'Hesabımı sil',
+        wrongPassword: 'Şifre yanlış.',
+    },
 };
 export default account;
