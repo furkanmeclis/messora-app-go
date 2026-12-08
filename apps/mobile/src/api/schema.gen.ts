@@ -2217,6 +2217,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/extensions/{extensionKey}/installation/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an installed pack's automations and templates
+         * @description Puts the pack's automations and template drafts back as installing created them, in the installation's language: a deleted one is created again (a template that was submitted to Meta gets a new draft; the Meta template stays), an edited one is overwritten in place (same id, so links and run history stay) and an automation is switched off, as after installing. Without `items` every automation and template draft of the installation that is missing or changed is restored. Nothing is sent to anyone.
+         */
+        post: operations["restoreExtensionItems"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/groups": {
         parameters: {
             query?: never;
@@ -10340,6 +10362,14 @@ export interface components {
             /** @enum {string} */
             type: "text" | "template" | "image" | "video" | "audio" | "document" | "reaction";
         };
+        /** @description The items to restore (automations and template drafts); none = every missing or changed one. */
+        RestoreExtensionItemsRequest: {
+            items?: {
+                key: string;
+                /** @enum {string} */
+                kind: "automation" | "template_draft";
+            }[];
+        };
         RetryTechProviderOnboardingRequest: {
             /** @description A new code from Meta's popup (needed when the exchange failed). */
             code?: string;
@@ -15610,6 +15640,33 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UninstallExtensionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    restoreExtensionItems: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestoreExtensionItemsRequest"];
+            };
+        };
+        responses: {
+            /** @description The installation after restoring */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstalledExtensionResponse"];
                 };
             };
             default: components["responses"]["Error"];

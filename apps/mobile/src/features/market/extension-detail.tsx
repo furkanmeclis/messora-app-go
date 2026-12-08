@@ -1,16 +1,18 @@
 import { RNHostView } from '@expo/ui';
-import { Download, Trash2 } from 'lucide-react-native';
+import { Download, Languages, RotateCcw, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
+import { isLocale, localeNames, locales, type Locale } from '@/i18n/config';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import {
     Form,
     FormItem,
     FormNotice,
+    FormPicker,
     FormSection,
     FormSwitch,
     MAX_FONT_SCALE,
@@ -22,13 +24,18 @@ import { MarkdownView } from '@/ui/markdown';
 
 import {
     byKind,
+    needsRestore,
     useExtension,
     useInstallExtension,
-    useUninstallExtension,
     type ExtensionDetail,
-    type UninstallResult,
 } from './api';
 import { useExtensionConnections } from './connections';
+import {
+    InstalledItems,
+    languageName,
+    useRestore,
+    useUninstall,
+} from './installed';
 import { ExtensionIcon } from './parts';
 import { ExtensionPreviews } from './previews';
 
@@ -52,29 +59,25 @@ export function ExtensionDetailScreen({
     return <Loaded ext={q.data} />;
 }
 
-function keptText(
-    r: UninstallResult,
-    t: ReturnType<typeof useI18n>['t'],
-): string {
-    if (r.kept.length === 0) return '';
-    return [
-        t('market.uninstall.keptTitle'),
-        ...r.kept.map(
-            (k) =>
-                `• ${k.item.name}: ${t(`market.uninstall.reasons.${k.reason}` as MessageKey)}`,
-        ),
-    ].join('\n');
-}
-
 function Loaded({ ext }: { ext: ExtensionDetail }) {
-    const { t } = useI18n();
+    const { t, locale } = useI18n();
     const { colors } = useTheme();
     const toast = useToast();
     const install = useInstallExtension();
-    const uninstall = useUninstallExtension();
     const [accepted, setAccepted] = useState(false);
+    const [contentLanguage, setContentLanguage] = useState<Locale>(
+        isLocale(ext.workspace_language) ? ext.workspace_language : locale,
+    );
     const p = ext.privacy;
     const inst = ext.installation;
+    const uninstall = useUninstall({
+        extensionKey: ext.key,
+        name: ext.name,
+        items: inst?.items ?? [],
+        onRemoved: () => setAccepted(false),
+    });
+    const restore = useRestore(ext.key, inst?.language ?? contentLanguage);
+    const stale = needsRestore(inst?.items ?? []);
     const spec = inst && ext.connection ? ext.connection : undefined;
     const connections = useExtensionConnections({
         extensionKey: ext.key,
@@ -84,7 +87,11 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
 
     const doInstall = () =>
         install.mutate(
-            { key: ext.key, privacyVersion: p.version },
+            {
+                key: ext.key,
+                privacyVersion: p.version,
+                ...(ext.items.length > 0 ? { contentLanguage } : {}),
+            },
             {
                 onSuccess: () =>
                     toast.show(
@@ -94,42 +101,6 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
                 onError: (err) => toast.show(errorMessage(t, err), 'error'),
             },
         );
-    const doUninstall = () =>
-        Alert.alert(
-            t('market.uninstall.title', { name: ext.name }),
-            t('market.uninstall.description'),
-            [
-                { text: t('common.cancel'), style: 'cancel' },
-                {
-                    text: t('market.uninstall.confirm'),
-                    style: 'destructive',
-                    onPress: () =>
-                        uninstall.mutate(ext.key, {
-                            onSuccess: (r) => {
-                                setAccepted(false);
-                                const kept = keptText(r, t);
-                                if (kept)
-                                    Alert.alert(
-                                        t('market.uninstall.done', {
-                                            name: ext.name,
-                                        }),
-                                        kept,
-                                    );
-                                else
-                                    toast.show(
-                                        t('market.uninstall.done', {
-                                            name: ext.name,
-                                        }),
-                                        'success',
-                                    );
-                            },
-                            onError: (err) =>
-                                toast.show(errorMessage(t, err), 'error'),
-                        }),
-                },
-            ],
-        );
-
     return (
         <View style={{ flex: 1 }}>
             <Form testID="extension-detail">
@@ -183,27 +154,43 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
                             />
                         ) : null}
                         {connections.sections}
-                        {byKind(inst.items).map(([kind, list]) => (
-                            <FormSection
-                                key={kind}
-                                title={t(`market.items.${kind}` as MessageKey)}
-                            >
-                                {list.map((it) => (
-                                    <FormItem
-                                        key={it.key}
-                                        title={it.name}
-                                        subtitle={
-                                            !it.exists
-                                                ? t('market.install.missing')
-                                                : !it.created
-                                                  ? t('market.install.reused')
-                                                  : undefined
-                                        }
-                                    />
-                                ))}
-                            </FormSection>
-                        ))}
+                        <InstalledItems
+                            extensionKey={ext.key}
+                            items={inst.items}
+                            language={inst.language}
+                        />
                         <FormSection>
+                            {inst.items.length > 0 ? (
+                                <FormItem
+                                    testID="extension-language"
+                                    title={languageName(inst.language)}
+                                    subtitle={t('market.install.language')}
+                                    leading={
+                                        <Languages
+                                            color={colors.textMuted}
+                                            size={20}
+                                        />
+                                    }
+                                />
+                            ) : null}
+                            {stale.length > 0 ? (
+                                <FormItem
+                                    testID="extension-restore-all"
+                                    title={t('market.restore.all')}
+                                    leading={
+                                        <RotateCcw
+                                            color={colors.primary}
+                                            size={20}
+                                        />
+                                    }
+                                    tone="accent"
+                                    onPress={
+                                        restore.pending
+                                            ? undefined
+                                            : () => restore.confirm(stale, true)
+                                    }
+                                />
+                            ) : null}
                             <FormItem
                                 testID="extension-uninstall"
                                 title={t('market.uninstall.button')}
@@ -212,47 +199,66 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
                                 }
                                 tone="destructive"
                                 onPress={
-                                    uninstall.isPending
+                                    uninstall.pending
                                         ? undefined
-                                        : doUninstall
+                                        : uninstall.confirm
                                 }
                             />
                         </FormSection>
                     </>
                 ) : (
-                    <FormSection
-                        title={t('market.install.button')}
-                        footer={t('market.install.intro')}
-                    >
-                        <FormSwitch
-                            testID="extension-accept-privacy"
-                            label={t('market.install.accept', {
-                                version: p.version,
-                            })}
-                            value={accepted}
-                            onValueChange={setAccepted}
-                        />
-                        <FormItem
-                            testID="extension-install"
-                            title={t('market.install.confirm')}
-                            leading={
-                                <Download
-                                    color={
-                                        accepted
-                                            ? colors.primary
-                                            : colors.textMuted
-                                    }
-                                    size={20}
+                    <>
+                        {ext.items.length > 0 ? (
+                            <FormSection
+                                title={t('market.install.language')}
+                                footer={t('market.install.languageHint')}
+                            >
+                                <FormPicker<Locale>
+                                    testID="extension-content-language"
+                                    label={t('market.install.language')}
+                                    value={contentLanguage}
+                                    options={locales.map((l) => ({
+                                        value: l,
+                                        label: localeNames[l],
+                                    }))}
+                                    onChange={setContentLanguage}
                                 />
-                            }
-                            tone={accepted ? 'accent' : 'default'}
-                            onPress={
-                                accepted && !install.isPending
-                                    ? doInstall
-                                    : undefined
-                            }
-                        />
-                    </FormSection>
+                            </FormSection>
+                        ) : null}
+                        <FormSection
+                            title={t('market.install.button')}
+                            footer={t('market.install.intro')}
+                        >
+                            <FormSwitch
+                                testID="extension-accept-privacy"
+                                label={t('market.install.accept', {
+                                    version: p.version,
+                                })}
+                                value={accepted}
+                                onValueChange={setAccepted}
+                            />
+                            <FormItem
+                                testID="extension-install"
+                                title={t('market.install.confirm')}
+                                leading={
+                                    <Download
+                                        color={
+                                            accepted
+                                                ? colors.primary
+                                                : colors.textMuted
+                                        }
+                                        size={20}
+                                    />
+                                }
+                                tone={accepted ? 'accent' : 'default'}
+                                onPress={
+                                    accepted && !install.isPending
+                                        ? doInstall
+                                        : undefined
+                                }
+                            />
+                        </FormSection>
+                    </>
                 )}
 
                 <FormSection title={t('market.detail.privacy')}>

@@ -18,7 +18,7 @@ const market = {
         guide: 'Guide',
         adds: 'What it adds',
         addsHint:
-            'Created in the workspace language. Tags, groups and segments that already exist under the same name are used instead.',
+            'Created in the language you pick when installing. Tags, groups and segments that already exist under the same name are used instead.',
         privacy: 'Privacy declaration',
         privacyVersion: 'Declaration version {version}',
     },
@@ -62,8 +62,10 @@ const market = {
         afterTitle: 'Installed',
         afterTemplates:
             'The WhatsApp templates are drafts: open each one, check it and submit it to Meta yourself. The automations are disabled until you switch them on.',
+        language: 'Content language',
+        languageHint:
+            'Template, tag and automation texts are created in this language; texts the pack lacks in it are English. It is the workspace language unless you pick another.',
         openItem: 'Open',
-        missing: 'Removed',
         reused: 'existing',
     },
     uninstall: {
@@ -76,6 +78,14 @@ const market = {
         keptTitle: 'Kept in the workspace',
         removedTitle: 'Removed',
         nothingRemoved: 'Nothing was removed.',
+        deleteMeta: 'Also delete its templates at Meta',
+        deleteMetaHint:
+            'These templates are deleted at Meta, approved ones included:',
+        deleteMetaWarning:
+            'This cannot be undone: messages that use them stop and Meta keeps the names blocked for a while.',
+        metaDeleted: 'Deleted at Meta',
+        metaFailed: 'Meta did not delete these; they stay:',
+        withMeta: 'Remove and delete at Meta',
         reasons: {
             existed: 'it existed before the installation',
             modified: 'changed since the installation',
@@ -85,6 +95,26 @@ const market = {
             enabled: 'the automation is switched on',
             has_runs: 'the automation has run',
         },
+    },
+    state: {
+        present: 'In the workspace',
+        submitted: 'Submitted to Meta',
+        missing: 'Deleted',
+        modified: 'Edited',
+        active: 'On',
+        meta: 'At Meta: {list}',
+    },
+    restore: {
+        button: 'Restore',
+        all: 'Restore all',
+        title: 'Restore “{name}”?',
+        titleAll: 'Restore {count} items?',
+        body: 'Put back exactly as installing created it, in {language}: a deleted item is created again, an automation is switched off, and a template already at Meta stays and gets a new draft.',
+        overwrite: 'Your changes to these are overwritten:',
+        confirm: 'Restore',
+        done: 'Restored.',
+        hint: 'Tap a deleted or edited automation or template to restore it.',
+        none: 'Every automation and template is as installed.',
     },
     connections: {
         title: 'Connections',

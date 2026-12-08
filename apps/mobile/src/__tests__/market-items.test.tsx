@@ -1,0 +1,447 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react-native';
+import type { ReactNode } from 'react';
+import { Alert, type AlertButton } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { writeSession } from '@/auth/token-store';
+import { ThemeProvider } from '@/design/theme';
+import {
+    canRestore,
+    itemStatus,
+    metaList,
+    metaTemplatesOf,
+    needsRestore,
+    type InstalledItem,
+    type UninstallResult,
+} from '@/features/market/api';
+import { ExtensionDetailScreen } from '@/features/market/extension-detail';
+import { uninstallSummary } from '@/features/market/installed';
+import { I18nProvider } from '@/i18n/i18n';
+import { dictionaries } from '@/i18n/messages';
+import { createTranslator } from '@/i18n/translate';
+import {
+    PreferencesProvider,
+    defaultPreferences,
+} from '@/preferences/preferences';
+import { ToastProvider } from '@/ui/kit';
+import { WorkspaceProvider } from '@/workspace/workspaces';
+
+// The detail screen's previews show template media (native players).
+jest.mock('expo-audio', () => ({
+    useAudioPlayer: () => ({ play: jest.fn(), pause: jest.fn() }),
+    useAudioPlayerStatus: () => ({
+        playing: false,
+        duration: 3,
+        currentTime: 0,
+    }),
+}));
+jest.mock('expo-video', () => ({
+    useVideoPlayer: () => ({}),
+    VideoView: () => null,
+}));
+
+const WS = 'app.messora.tech~t1';
+
+const json = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+        status,
+        headers: { 'Content-Type': 'application/json' },
+    });
+
+const meta = {
+    id: 'm1',
+    name: 'order_shipped',
+    language: 'tr',
+    status: 'APPROVED',
+};
+
+const item = (extra: Partial<InstalledItem>): InstalledItem => ({
+    kind: 'tag',
+    key: 'k',
+    name: 'Item',
+    item_id: '00000000-0000-0000-0000-000000000001',
+    created: true,
+    exists: true,
+    state: 'present',
+    modified: false,
+    active: false,
+    ...extra,
+});
+
+const items: InstalledItem[] = [
+    item({ kind: 'tag', key: 'vip', name: 'VIP' }),
+    item({
+        kind: 'template_draft',
+        key: 'shipped',
+        name: 'order_shipped',
+        exists: false,
+        state: 'submitted',
+        meta_templates: [meta],
+    }),
+    item({
+        kind: 'template_draft',
+        key: 'welcome',
+        name: 'welcome',
+        modified: true,
+    }),
+    item({
+        kind: 'automation',
+        key: 'notify',
+        name: 'Notify on ship',
+        active: true,
+    }),
+    item({
+        kind: 'automation',
+        key: 'thanks',
+        name: 'Say thanks',
+        exists: false,
+        state: 'missing',
+    }),
+];
+
+const privacy = {
+    flows: [],
+    not_done: [],
+    responsibility: 'You',
+    role: 'Processor',
+    stored: [],
+    subprocessor: false,
+    text_hash: 'h',
+    version: 3,
+};
+
+const detail = (installed: boolean) => ({
+    key: 'orders',
+    name: 'Order pack',
+    kind: 'content',
+    version: '1.0.0',
+    free: true,
+    featured: false,
+    categories: [],
+    summary: '',
+    description: '',
+    guide: 'Use it.',
+    icon_svg: '',
+    installed,
+    workspace_language: 'tr',
+    items: [
+        { kind: 'tag', key: 'vip', name: 'VIP' },
+        { kind: 'automation', key: 'notify', name: 'Notify on ship' },
+    ],
+    installation: installed
+        ? {
+              key: 'orders',
+              name: 'Order pack',
+              icon_svg: '',
+              installed_at: '2026-12-01T00:00:00Z',
+              items,
+              language: 'de',
+              version: '1.0.0',
+          }
+        : null,
+    privacy,
+});
+
+let installed = true;
+let calls: { method: string; path: string; search: string; body: string }[] =
+    [];
+
+function mockApi() {
+    calls = [];
+    jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+        const req = input as Request;
+        const url = new URL(req.url);
+        const body = req.method === 'GET' ? '' : await req.clone().text();
+        calls.push({
+            method: req.method,
+            path: url.pathname,
+            search: url.search,
+            body,
+        });
+        const m = { request_id: 'r' };
+        const base = '/api/v1/extensions/orders';
+        switch (`${req.method} ${url.pathname}`) {
+            case `GET ${base}`:
+                return json({ data: detail(installed), meta: m });
+            case `POST ${base}/installation`:
+            case `POST ${base}/installation/restore`:
+                return json({ data: detail(true).installation, meta: m });
+            case `DELETE ${base}/installation`:
+                return json({
+                    data: {
+                        removed: [items[0]],
+                        kept: [{ item: items[3], reason: 'enabled' }],
+                        meta_deleted: [meta],
+                        meta_failed: [],
+                    },
+                    meta: m,
+                });
+            default:
+                return json({ data: [], meta: m });
+        }
+    });
+}
+
+function wrap(children: ReactNode) {
+    const client = new QueryClient({
+        defaultOptions: {
+            queries: { retry: false, gcTime: Infinity },
+            mutations: { gcTime: Infinity },
+        },
+    });
+    return (
+        <SafeAreaProvider
+            initialMetrics={{
+                frame: { x: 0, y: 0, width: 0, height: 0 },
+                insets: { top: 0, left: 0, right: 0, bottom: 0 },
+            }}
+        >
+            <PreferencesProvider
+                initial={{ ...defaultPreferences, locale: 'en' }}
+            >
+                <QueryClientProvider client={client}>
+                    <WorkspaceProvider
+                        initial={{
+                            workspaces: [
+                                {
+                                    id: WS,
+                                    host: 'app.messora.tech',
+                                    origin: 'https://app.messora.tech',
+                                    name: 'Acme',
+                                    tenantId: 't1',
+                                    signedIn: true,
+                                    addedAt: '2026-11-29T00:00:00Z',
+                                },
+                            ],
+                            activeId: WS,
+                        }}
+                    >
+                        <ThemeProvider>
+                            <I18nProvider>
+                                <ToastProvider>{children}</ToastProvider>
+                            </I18nProvider>
+                        </ThemeProvider>
+                    </WorkspaceProvider>
+                </QueryClientProvider>
+            </PreferencesProvider>
+        </SafeAreaProvider>
+    );
+}
+
+/** Alerts answer with the button of the given text (or the last one). */
+function answerAlerts(
+    pick: (buttons: AlertButton[]) => AlertButton | undefined,
+) {
+    return jest
+        .spyOn(Alert, 'alert')
+        .mockImplementation((_t, _b, buttons) =>
+            pick(buttons ?? [])?.onPress?.(),
+        );
+}
+
+beforeEach(async () => {
+    installed = true;
+    await writeSession(WS, {
+        origin: 'https://app.messora.tech',
+        accessToken: 'tok',
+        expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+    });
+    mockApi();
+});
+afterEach(() => jest.restoreAllMocks());
+
+test('item status, restore candidates and Meta templates', () => {
+    expect(items.map(itemStatus)).toEqual([
+        'present',
+        'submitted',
+        'modified',
+        'active',
+        'missing',
+    ]);
+    // Without the automation switched on it is simply in the workspace.
+    expect(itemStatus(item({ kind: 'tag', active: true }))).toBe('present');
+    expect(canRestore(items[0]!)).toBe(false);
+    expect(needsRestore(items).map((i) => i.key)).toEqual([
+        'shipped',
+        'welcome',
+        'thanks',
+    ]);
+    expect(metaTemplatesOf([...items, items[1]!])).toEqual([meta]);
+    expect(
+        metaList([
+            meta,
+            { ...meta, id: 'm2', language: 'en', status: 'PENDING' },
+        ]),
+    ).toBe('tr · approved, en · pending');
+});
+
+test('the uninstall summary lists removed, Meta and kept items', () => {
+    const t = createTranslator(dictionaries.en, 'en');
+    const base: UninstallResult = {
+        removed: [items[0]!],
+        kept: [],
+        meta_deleted: [],
+        meta_failed: [],
+    };
+    // Only removed: a toast says enough.
+    expect(uninstallSummary(base, t)).toBe('');
+    expect(
+        uninstallSummary(
+            {
+                removed: [],
+                kept: [{ item: items[3]!, reason: 'enabled' }],
+                meta_deleted: [meta],
+                meta_failed: [
+                    {
+                        template: { ...meta, id: 'm2', language: 'en' },
+                        message: 'in use',
+                    },
+                ],
+            },
+            t,
+        ),
+    ).toBe(
+        [
+            'Nothing was removed.',
+            '',
+            'Deleted at Meta',
+            '• order_shipped (tr)',
+            '',
+            'Meta did not delete these; they stay:',
+            '• order_shipped (en): in use',
+            '',
+            'Kept in the workspace',
+            '• Notify on ship: the automation is switched on',
+        ].join('\n'),
+    );
+});
+
+test('shows each installed item with its real state and the Meta templates', async () => {
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    expect(
+        await screen.findByTestId('installed-item-vip-present'),
+    ).toBeTruthy();
+    expect(screen.getByTestId('installed-item-shipped-submitted')).toBeTruthy();
+    expect(screen.getByTestId('installed-item-welcome-modified')).toBeTruthy();
+    expect(screen.getByTestId('installed-item-notify-active')).toBeTruthy();
+    expect(screen.getByTestId('installed-item-thanks-missing')).toBeTruthy();
+    expect(screen.getByText('Submitted to Meta')).toBeTruthy();
+    expect(screen.getByText('Deleted')).toBeTruthy();
+    expect(screen.getByText('Edited')).toBeTruthy();
+    expect(screen.getByText('On')).toBeTruthy();
+    expect(screen.getByText('At Meta: tr · approved')).toBeTruthy();
+    // The installation's content language.
+    expect(screen.getByText('Deutsch')).toBeTruthy();
+    expect(screen.queryByText('Removed')).toBeNull();
+});
+
+test('restores one item, or all, after confirming', async () => {
+    const alert = answerAlerts((b) => b.find((x) => x.style !== 'cancel'));
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    await fireEvent(
+        await screen.findByTestId('installed-item-welcome'),
+        'buttonPress',
+    );
+    expect(alert).toHaveBeenCalledWith(
+        'Restore “welcome”?',
+        expect.stringContaining(
+            'Your changes to these are overwritten:\n• welcome',
+        ),
+        expect.any(Array),
+    );
+    expect(alert.mock.calls[0]![1]).toContain('in Deutsch');
+    await waitFor(() =>
+        expect(calls.filter((c) => c.path.endsWith('/restore'))).toHaveLength(
+            1,
+        ),
+    );
+    expect(
+        JSON.parse(calls.find((c) => c.path.endsWith('/restore'))!.body),
+    ).toEqual({ items: [{ kind: 'template_draft', key: 'welcome' }] });
+
+    // A tag cannot be restored: tapping it does nothing.
+    await fireEvent(screen.getByTestId('installed-item-vip'), 'buttonPress');
+    expect(alert).toHaveBeenCalledTimes(1);
+
+    await fireEvent(screen.getByTestId('extension-restore-all'), 'buttonPress');
+    expect(alert).toHaveBeenLastCalledWith(
+        'Restore 3 items?',
+        expect.any(String),
+        expect.any(Array),
+    );
+    await waitFor(() =>
+        expect(calls.filter((c) => c.path.endsWith('/restore'))).toHaveLength(
+            2,
+        ),
+    );
+    expect(
+        JSON.parse(calls.filter((c) => c.path.endsWith('/restore'))[1]!.body),
+    ).toEqual({});
+});
+
+test('removes and deletes the templates at Meta after two confirmations', async () => {
+    const alert = answerAlerts((b) =>
+        b.find((x) => x.text === 'Remove and delete at Meta'),
+    );
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    await fireEvent(
+        await screen.findByTestId('extension-uninstall'),
+        'buttonPress',
+    );
+    expect(alert.mock.calls[1]![1]).toContain('• order_shipped (tr, approved)');
+    expect(alert.mock.calls[1]![1]).toContain('This cannot be undone');
+    await waitFor(() =>
+        expect(calls.some((c) => c.method === 'DELETE')).toBe(true),
+    );
+    expect(calls.find((c) => c.method === 'DELETE')!.search).toBe(
+        '?delete_meta_templates=true',
+    );
+    await waitFor(() =>
+        expect(alert).toHaveBeenLastCalledWith(
+            'Order pack removed.',
+            expect.stringContaining('Deleted at Meta\n• order_shipped (tr)'),
+        ),
+    );
+});
+
+test('a plain removal keeps the Meta templates', async () => {
+    answerAlerts((b) => b.find((x) => x.text === 'Remove'));
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    await fireEvent(
+        await screen.findByTestId('extension-uninstall'),
+        'buttonPress',
+    );
+    await waitFor(() =>
+        expect(calls.some((c) => c.method === 'DELETE')).toBe(true),
+    );
+    expect(calls.find((c) => c.method === 'DELETE')!.search).toBe('');
+});
+
+test('installs in the workspace language by default', async () => {
+    installed = false;
+    await render(wrap(<ExtensionDetailScreen extensionKey="orders" />));
+    expect(
+        await screen.findByTestId('extension-content-language'),
+    ).toBeTruthy();
+    await fireEvent(
+        screen.getByTestId('extension-accept-privacy'),
+        'valueChange',
+        true,
+    );
+    await fireEvent(screen.getByTestId('extension-install'), 'buttonPress');
+    await waitFor(() =>
+        expect(calls.some((c) => c.method === 'POST')).toBe(true),
+    );
+    expect(JSON.parse(calls.find((c) => c.method === 'POST')!.body)).toEqual({
+        accept_privacy: true,
+        privacy_version: 3,
+        lang: 'en',
+        content_language: 'tr',
+    });
+});
