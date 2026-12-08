@@ -5,7 +5,7 @@ const billing: Messages['billing'] = {
     tab: 'Facturación',
     title: 'Facturación',
     description:
-        'Su suscripción, saldos, proformas y facturas. Los precios están en dólares estadounidenses.',
+        'Su suscripción, saldos, proformas y facturas. Los precios están en liras turcas si sus datos de facturación están en Turquía y en dólares estadounidenses en los demás casos.',
     status: {
         trial: 'Prueba',
         active: 'Activa',
@@ -31,6 +31,7 @@ const billing: Messages['billing'] = {
         price: '{price} + {tax} por {per}',
         priceIncluded: '{price} por {per}, {tax} incluido',
         accountCreditTry: 'Saldo de pagos en liras turcas',
+        accountCreditUsd: 'Saldo de pagos en dólares estadounidenses',
     },
     alert: {
         readOnlyTitle: 'El espacio de trabajo está en solo lectura',
@@ -44,6 +45,8 @@ const billing: Messages['billing'] = {
         profileTitle: 'Se necesitan los datos de facturación',
         profile:
             'Indique a quién se factura (empresa o particular, número fiscal, dirección) antes de la primera proforma.',
+        noTryRate:
+            'Los precios en TL se están actualizando. Podrás volver a comprar planes y paquetes en breve.',
         notConfigured:
             'Los pagos aún no están configurados. Inténtelo de nuevo más tarde o póngase en contacto con Messora.',
     },
@@ -61,7 +64,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Planes',
         description:
-            'Los precios están en dólares estadounidenses. El impuesto depende del país de sus datos de facturación y aparece por separado en la proforma. Un plan superior se aplica en cuanto se paga su proforma prorrateada; un plan inferior u otro ciclo, en la próxima renovación.',
+            'Los precios están en liras turcas si sus datos de facturación están en Turquía (más KDV) y en dólares estadounidenses en los demás casos (sin IVA turco: exportación de servicios). El impuesto aparece por separado en la proforma. Un plan superior se aplica en cuanto se paga su proforma prorrateada; un plan inferior u otro ciclo, en la próxima renovación.',
         yearlyHint: 'Anual: 12 meses al precio de 10',
         net: '{price} + {tax}',
         gross: '{price} {tax} incl.',
@@ -321,8 +324,16 @@ const billing: Messages['billing'] = {
             saved: 'Configuración de facturación guardada.',
             bankCurrency: 'Moneda',
             banksHint:
-                'Una proforma solo muestra las cuentas en su propia moneda. Las ventas nuevas son en dólares: añada al menos una cuenta en USD para cobrar por transferencia; las cuentas en TRY sirven para las proformas anteriores en liras.',
+                'Una proforma solo muestra las cuentas en su propia moneda. Los compradores en Turquía pagan en TL y los del extranjero en dólares: añada una cuenta en TRY y otra en USD para cobrar por transferencia en ambas.',
             includeTax: 'Los precios incluyen el impuesto',
+            tryRounding: 'Redondeo de los precios en TL',
+            tryRoundingHint:
+                'Los precios de tarifa en TL son la tarifa en dólares al tipo de precios en TL, redondeados al alza desde la mitad. Los anuales son diez precios mensuales redondeados.',
+            tryRoundingOption: {
+                kurus: 'Al kuruş (1.232,50 TL)',
+                lira: 'A la lira (1.233 TL)',
+                ten_lira: 'A diez liras (1.230 TL)',
+            },
             includeTaxHint:
                 'Activado: el precio de tarifa es lo que se paga y el impuesto se extrae de él. Desactivado: el impuesto se suma al precio. Se aplica a planes, tramos de contactos, paquetes de créditos y recargas; los documentos ya emitidos no cambian.',
         },
@@ -338,7 +349,7 @@ const billing: Messages['billing'] = {
             applied: 'Hecho.',
             days: 'Días',
             months: 'Meses',
-            price: 'Precio por ciclo (USD; vacío = precio de tarifa)',
+            price: 'Precio por ciclo (en la moneda de la empresa; vacío = precio de tarifa)',
             amount: 'Importe (USD; negativo para restar)',
             actions: {
                 extend_days: 'Ampliar el periodo',
@@ -366,6 +377,43 @@ const billing: Messages['billing'] = {
             convertHint:
                 'Todo el saldo en liras de la empresa se convierte a dólares a este tipo. Ambos importes y el tipo quedan en los movimientos de su cuenta; no se puede deshacer.',
         },
+        tryRate: {
+            title: 'Tipo de precios en TL',
+            description:
+                'Los compradores con datos de facturación en Turquía ven, pagan y reciben facturas en TL (Decreto n.º 32): sus precios son la tarifa en dólares a este tipo. Se mantiene durante un periodo (cada 15 días o mensual), nunca un tipo en vivo por pago. Las proformas emitidas conservan sus importes.',
+            current: 'Tipo vigente',
+            since: 'Desde {at}',
+            nextUpdate: 'Próxima actualización prevista el {day}',
+            overdue: 'Pendiente',
+            example: '{usd} son {try}',
+            none: 'No hay tipo de precios en TL: los compradores en Turquía no pueden comprar hasta que se fije.',
+            set: 'Fijar un nuevo tipo',
+            prefill: 'Rellenar con el tipo comprador del TCMB',
+            tcmbLatest: 'Tipo comprador de divisas del TCMB {rate} ({day})',
+            tcmbMissing:
+                'Aún no hay ningún boletín del TCMB guardado; escriba el tipo.',
+            margin: 'Margen de seguridad (%)',
+            rate: 'Liras por dólar',
+            from: 'Válido desde (opcional)',
+            fromHint:
+                'Vacío: ahora. Un día posterior empieza a medianoche en Estambul.',
+            next: 'Próxima actualización',
+            inDays: 'en {n} días',
+            note: 'Nota (opcional)',
+            consumerHint:
+                'El margen forma parte del precio en TL, nunca es una línea aparte de la factura; los documentos en TL no muestran importes en dólares.',
+            save: 'Fijar el tipo',
+            validFrom: 'Válido desde',
+            source: 'Origen',
+            setAt: 'Fijado el',
+            scheduled: 'Programado',
+            delete: 'Eliminar el tipo programado',
+            deleteConfirm: '¿Eliminar el tipo {rate} desde el {day}?',
+            fromTcmbOf: 'TCMB {rate} ({day}) + {margin} %',
+            manual: 'Escrito a mano',
+            saved: 'Tipo de precios en TL fijado.',
+            deleted: 'Tipo programado eliminado.',
+        },
         taxes: {
             title: 'Impuestos',
             description:
@@ -389,6 +437,11 @@ const billing: Messages['billing'] = {
             deleteConfirm: '¿Eliminar el tipo {name} ({country})?',
             deleteHint:
                 'Los documentos ya emitidos no cambian. A partir de ahora, este país recibe el tipo de los demás países o el predeterminado.',
+            exempt: 'Exento · código {code}',
+            exemptionCode: 'Código de exención',
+            exemptionNote: 'Nota de exención en los documentos',
+            exemptionHint:
+                'Solo para un tipo del 0 %. Compradores en el extranjero: 302 (exportación de servicios, KDV Kanunu 11/1-a). El código y la nota se copian en proformas y facturas.',
             saved: 'Tipo impositivo guardado.',
             deleted: 'Tipo impositivo eliminado.',
         },

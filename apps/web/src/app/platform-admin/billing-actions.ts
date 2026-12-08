@@ -134,3 +134,25 @@ export async function deleteTaxRateAction(
         'billing.admin.taxes.deleted',
     );
 }
+
+export async function setTryPriceRateAction(
+    body: Schemas['TryPriceRateInput'],
+): Promise<ActionResult<Schemas['TryPriceRates']>> {
+    return call(
+        '/platform/billing/try-price-rates',
+        'POST',
+        body,
+        'billing.admin.tryRate.saved',
+    );
+}
+
+export async function deleteTryPriceRateAction(
+    id: string,
+): Promise<ActionResult<null>> {
+    return call(
+        `/platform/billing/try-price-rates/${encodeURIComponent(id)}`,
+        'DELETE',
+        undefined,
+        'billing.admin.tryRate.deleted',
+    );
+}

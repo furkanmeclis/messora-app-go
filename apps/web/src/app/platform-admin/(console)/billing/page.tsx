@@ -23,7 +23,7 @@ export default async function BillingOverviewPage() {
         ).then((r) => r.data),
     ]);
     const money = (v: string) => formatMoney(v, 'USD', locale);
-    // Lira of before the changeover, next to the dollars and never added.
+    // Lira (buyers in Türkiye), next to the dollars and never added.
     const lira = (v: string) =>
         Number(v) > 0 ? `+ ${formatMoney(v, 'TRY', locale)}` : undefined;
     return (
@@ -37,11 +37,13 @@ export default async function BillingOverviewPage() {
                 <Stat
                     label={t('billing.admin.overview.mrr')}
                     value={money(o.mrr)}
+                    note={lira(o.mrr_try)}
                     testId="billing-mrr"
                 />
                 <Stat
                     label={t('billing.admin.overview.arr')}
                     value={money(o.arr)}
+                    note={lira(o.arr_try)}
                 />
                 <Stat
                     label={t('billing.admin.overview.collectedThisMonth')}

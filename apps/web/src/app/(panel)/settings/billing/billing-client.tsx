@@ -81,7 +81,9 @@ export function BillingPage({
     const s = o.subscription;
     const configured =
         o.card_payments.enabled ||
-        o.seller.bank_accounts.some((b) => b.currency === 'USD');
+        o.seller.bank_accounts.some(
+            (b) => (b.currency ?? 'TRY') === o.offer.currency,
+        );
     return (
         <div className="grid gap-6" data-testid="billing-page">
             <SubscriptionCard overview={o} canManage={canManage} />
@@ -94,7 +96,15 @@ export function BillingPage({
                     </AlertDescription>
                 </Alert>
             )}
-            {!configured && (
+            {!o.offer.available && (
+                <Alert data-testid="billing-no-try-rate">
+                    <AlertTriangle />
+                    <AlertDescription>
+                        {t('billing.alert.noTryRate')}
+                    </AlertDescription>
+                </Alert>
+            )}
+            {o.offer.available && !configured && (
                 <Alert>
                     <AlertTriangle />
                     <AlertDescription>
@@ -200,7 +210,7 @@ function SubscriptionCard({
                                         ? 'billing.plan.priceIncluded'
                                         : 'billing.plan.price',
                                     {
-                                        price: money(s.price, 'USD'),
+                                        price: money(s.price, s.currency),
                                         tax: o.offer.tax.name,
                                         per: t(
                                             `billing.per.${s.billing_cycle}`,
@@ -294,15 +304,30 @@ function SubscriptionCard({
                     {t('billing.plan.accountCredit')}
                 </dt>
                 <dd className="font-semibold" data-testid="account-credit">
-                    {money(s.account_credit, 'USD')}
+                    {money(
+                        s.currency === 'TRY'
+                            ? s.account_credit_try
+                            : s.account_credit,
+                        s.currency,
+                    )}
                 </dd>
-                {Number(s.account_credit_try) > 0 && (
+                {s.currency === 'USD' && Number(s.account_credit_try) > 0 && (
                     <>
                         <dt className="mt-2 text-xs text-muted-foreground">
                             {t('billing.plan.accountCreditTry')}
                         </dt>
                         <dd data-testid="account-credit-try">
                             {money(s.account_credit_try, 'TRY')}
+                        </dd>
+                    </>
+                )}
+                {s.currency === 'TRY' && Number(s.account_credit) > 0 && (
+                    <>
+                        <dt className="mt-2 text-xs text-muted-foreground">
+                            {t('billing.plan.accountCreditUsd')}
+                        </dt>
+                        <dd data-testid="account-credit-usd">
+                            {money(s.account_credit, 'USD')}
                         </dd>
                     </>
                 )}
@@ -416,9 +441,9 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
     }, [cycle, tiers, promo]);
     const taxed = (price: string) =>
         tax.included
-            ? money(price, 'USD')
+            ? money(price, o.offer.currency)
             : t('billing.choose.net', {
-                  price: money(price, 'USD'),
+                  price: money(price, o.offer.currency),
                   tax: tax.name,
               });
     const quoteOf = (key: string) =>
@@ -569,7 +594,8 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                                                           'yearly'
                                                                           ? x.yearly_price
                                                                           : x.monthly_price,
-                                                                      'USD',
+                                                                      o.offer
+                                                                          .currency,
                                                                   ),
                                                               },
                                                           )
@@ -607,7 +633,9 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                             className="text-xs text-muted-foreground"
                                             data-testid="plan-price-before"
                                         >
-                                            <s>{money(price, 'USD')}</s>
+                                            <s>
+                                                {money(price, o.offer.currency)}
+                                            </s>
                                         </div>
                                     )}
                                     {promo && q && !q.applicable && (
@@ -624,7 +652,7 @@ function PlanChooser({ overview: o }: { overview: Overview }) {
                                                 : t('billing.choose.gross', {
                                                       price: money(
                                                           gross.total,
-                                                          'USD',
+                                                          o.offer.currency,
                                                       ),
                                                       tax: tax.name,
                                                   })}
@@ -686,16 +714,19 @@ function Purchases({ overview: o }: { overview: Overview }) {
         });
     const taxed = (price: string) =>
         tax.included
-            ? money(price, 'USD')
+            ? money(price, o.offer.currency)
             : t('billing.choose.net', {
-                  price: money(price, 'USD'),
+                  price: money(price, o.offer.currency),
                   tax: tax.name,
               });
     const total = (price: string) =>
         tax.included
             ? t('billing.choose.included', { tax: tax.name })
             : t('billing.choose.gross', {
-                  price: money(withTax(price, tax)?.total ?? 0, 'USD'),
+                  price: money(
+                      withTax(price, tax)?.total ?? 0,
+                      o.offer.currency,
+                  ),
                   tax: tax.name,
               });
     return (

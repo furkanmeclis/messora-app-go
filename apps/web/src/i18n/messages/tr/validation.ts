@@ -811,7 +811,7 @@ export const validationMessages: Record<string, string> = {
     'This is not a VAT number of the chosen country; leave it empty when you have none.':
         'Bu, seçilen ülkenin KDV numarası biçiminde değil; numaranız yoksa boş bırakın.',
     'At most %s can be refunded.': 'En çok {1} iade edilebilir.',
-    'Enter a dollar amount.': 'Dolar olarak bir tutar girin.',
+    'Enter an amount.': 'Bir tutar girin.',
     'Enter a dollar amount above zero.':
         'Sıfırdan büyük bir dolar tutarı girin.',
     'Enter a dollar amount above zero, or leave it empty.':

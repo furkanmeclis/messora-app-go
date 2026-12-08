@@ -303,7 +303,7 @@ function RecordForm() {
         note: '',
     };
     const [v, setV] = useState(empty);
-    const [currency, setCurrency] = useState<Schemas['BillingCurrency']>('USD');
+    const [currency, setCurrency] = useState<Schemas['BillingCurrency']>('TRY');
     const set = (k: keyof typeof v) => (e: { target: { value: string } }) =>
         setV({ ...v, [k]: e.target.value });
     const minor = toMinor(v.amount);
@@ -402,7 +402,7 @@ function ImportCSV() {
     const t = useT();
     const router = useRouter();
     const [busy, setBusy] = useState(false);
-    const [currency, setCurrency] = useState<Schemas['BillingCurrency']>('USD');
+    const [currency, setCurrency] = useState<Schemas['BillingCurrency']>('TRY');
     const upload = async (file: File) => {
         setBusy(true);
         try {

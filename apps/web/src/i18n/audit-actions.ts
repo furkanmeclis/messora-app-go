@@ -666,6 +666,12 @@ const ACTIONS: [string, string, string][] = [
         'Tax rate changed',
         'Vergi oranı değiştirildi',
     ],
+    ['platform.try_price_rate', 'TL price rate set', 'TL fiyat kuru girildi'],
+    [
+        'platform.try_price_rate_delete',
+        'Scheduled TL price rate deleted',
+        'Planlı TL fiyat kuru silindi',
+    ],
     [
         'platform.plan_request_resolve',
         'Plan request answered',

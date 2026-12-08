@@ -824,7 +824,7 @@ const apiTexts: ApiTexts = {
         'This is not a VAT number of the chosen country; leave it empty when you have none.':
             'Das ist keine USt-IdNr. des gewählten Landes; lassen Sie das Feld leer, wenn Sie keine haben.',
         'At most %s can be refunded.': 'Höchstens {1} können erstattet werden.',
-        'Enter a dollar amount.': 'Geben Sie einen Betrag in Dollar ein.',
+        'Enter an amount.': 'Geben Sie einen Betrag ein.',
         'Enter a dollar amount above zero.':
             'Geben Sie einen Dollarbetrag über null ein.',
         'Enter a dollar amount above zero, or leave it empty.':
@@ -1216,6 +1216,8 @@ const apiTexts: ApiTexts = {
         'platform.tax_rate_create': 'Steuersatz hinzugefügt',
         'platform.tax_rate_delete': 'Steuersatz gelöscht',
         'platform.tax_rate_update': 'Steuersatz geändert',
+        'platform.try_price_rate': 'TL-Preiskurs festgelegt',
+        'platform.try_price_rate_delete': 'Geplanter TL-Preiskurs gelöscht',
         'tenant.billing_convert_account_credit':
             'Lira-Guthaben eines Unternehmens umgerechnet',
     },

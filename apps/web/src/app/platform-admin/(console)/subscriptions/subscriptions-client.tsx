@@ -112,7 +112,7 @@ export function SubscriptionsList({
             csv: (r) => r.monthly_value,
             cell: (r) => (
                 <span className="tabular-nums">
-                    {money(r.monthly_value, 'USD')}
+                    {money(r.monthly_value, r.currency)}
                 </span>
             ),
         },

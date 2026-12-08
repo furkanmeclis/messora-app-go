@@ -65,6 +65,10 @@ test.beforeAll(() => {
             "website": "", "invoice_note": "", "bank_accounts": [{"bank_name": "Örnek Bank",
             "account_holder": "Messora Teknoloji A.Ş.", "iban": "TR330006100519786457841326", "currency": "USD"}]}')
         ON CONFLICT (key) DO NOTHING;
+        -- A TL price rate of 1: a buyer in Türkiye pays the dollar list in TL.
+        INSERT INTO try_price_rates (rate, source, valid_from, next_update_on, note)
+        SELECT 1, 'manual', '2000-01-01T00:00:00Z', '2000-01-16', 'e2e'
+        WHERE NOT EXISTS (SELECT 1 FROM try_price_rates);
         INSERT INTO tenants (slug, name, subscription_status, trial_ends_at, plan_key)
         VALUES ('${SLUG}', 'Delta E2E', 'trial', now() + interval '10 days', 'growth')
         ON CONFLICT (slug) DO NOTHING;

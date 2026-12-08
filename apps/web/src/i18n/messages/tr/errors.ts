@@ -132,6 +132,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
     SUBSCRIPTION_READ_ONLY:
         'Çalışma alanı abonelik ödenene kadar salt okunur: görüntüleme ve dışa aktarma çalışır, gönderim ve yeni kayıt oluşturma çalışmaz.',
+    TRY_RATE_REQUIRED:
+        'TL fiyatları şu an hesaplanamıyor. Lütfen kısa süre sonra yeniden deneyin.',
+    TRY_RATE_IN_EFFECT:
+        'Bu kur yürürlüğe girdi ve geçmişte kalır. Bunun yerine yeni bir kur girin.',
+    TCMB_RATE_MISSING:
+        'Henüz kayıtlı TCMB bülteni yok. Kuru elle girin ya da önce TCMB kurlarını çekin.',
     BILLING_PROFILE_REQUIRED: 'Önce fatura bilgilerini girin.',
     CURRENCY_MISMATCH:
         'Havale ile proforma farklı para biriminde. Havaleyi firmayla eşleştirin: kendi para biriminde alacak olarak tutulur.',

@@ -8,7 +8,12 @@ import type { Schemas } from '@/lib/types';
 export type CodeLike = Pick<
     Schemas['PromoCodePreview'],
     'kind' | 'percent' | 'amount' | 'credits' | 'days' | 'feature' | 'duration'
-> & { duration_periods?: number | null; periods_total?: number | null };
+> & {
+    duration_periods?: number | null;
+    periods_total?: number | null;
+    /** The currency of amount (a preview is in the workspace's); USD by default. */
+    currency?: Schemas['BillingCurrency'];
+};
 
 /** What a code gives, in a few words ("25% off for 3 billing periods"). */
 export function useCodeSummary() {
@@ -24,7 +29,7 @@ export function useCodeSummary() {
                               percent: c.percent ?? '',
                           })
                         : t('codes.summary.fixed', {
-                              amount: money(c.amount, 'USD'),
+                              amount: money(c.amount, c.currency ?? 'USD'),
                           });
                 const n = c.duration_periods ?? c.periods_total;
                 const span =

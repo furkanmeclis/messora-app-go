@@ -4091,7 +4091,7 @@ export interface paths {
         };
         /**
          * The plans a workspace can compare and request
-         * @description Public, active plans of the catalogue with their limits, features and list prices in US dollars, marking the workspace's own. The same catalogue without a workspace is public at `GET /plans`.
+         * @description Public, active plans of the catalogue with their limits, features and list prices in the workspace's currency (TL in Türkiye, US dollars elsewhere), marking the workspace's own. The same catalogue without a workspace is public at `GET /plans`.
          */
         get: operations['listPlans'];
         put?: never;
@@ -4111,7 +4111,7 @@ export interface paths {
         };
         /**
          * Plans and list prices
-         * @description The plans Messora offers, as the platform admin set them up: names and descriptions in Turkish and English, monthly and yearly list prices in US dollars, the default tax (`tax_rate`, `tax_name`) and whether the prices contain it (`tax_included`), the limits that matter when choosing a plan and the included features, in display order. Only active, public plans are listed. No authentication is needed and any host answers, so a website can fetch it straight from the browser (`Access-Control-Allow-Origin: *`).
+         * @description The plans Messora offers, as the platform admin set them up: names and descriptions in Turkish and English, monthly and yearly list prices in US dollars for buyers abroad with their tax (`tax_rate`, `tax_name`) and in TL for buyers in Türkiye (`*_try`, `tax_rate_try`; null before a TL price rate is set), whether the prices contain the tax (`tax_included`), the limits that matter when choosing a plan and the included features, in display order. Only active, public plans are listed. No authentication is needed and any host answers, so a website can fetch it straight from the browser (`Access-Control-Allow-Origin: *`).
          *
          *     In `limits`, `null` means no limit (on a plan with `custom_pricing`: set per offer) and `0` means the plan does not include it (for example API calls without the `public_api` feature). A plan with `custom_pricing` is priced per offer: `monthly_usd` is its starting price.
          *
@@ -7048,6 +7048,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/billing/try-price-rates': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The TL price rate
+         * @description The rate the TL price list is made with (lira per dollar, kept for a period), the scheduled ones, the history and TCMB's latest forex buying rate to prefill from.
+         */
+        get: operations['getPlatformTryPriceRates'];
+        put?: never;
+        /**
+         * Set the TL price rate
+         * @description Sets a new rate from valid_from (now by default). Proformas issued before keep their amounts. 409 TCMB_RATE_MISSING with from_tcmb when no TCMB bulletin is stored yet.
+         */
+        post: operations['createPlatformTryPriceRate'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/billing/try-price-rates/{rateId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rateId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete a scheduled TL price rate
+         * @description 409 TRY_RATE_IN_EFFECT for a rate that has taken effect (rates in effect are history).
+         */
+        delete: operations['deletePlatformTryPriceRate'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/billing/fx': {
         parameters: {
             query?: never;
@@ -7057,7 +7103,7 @@ export interface paths {
         };
         /**
          * The reference USD → TL rate, its settings and history
-         * @description A reference only (e.g. for the TL equivalent of an official invoice): prices and message charges are in US dollars and use no rate.
+         * @description A reference only (e.g. for the TL equivalent of an official invoice): no price uses it. TL prices use the TL price rate (`/platform/billing/try-price-rates`).
          */
         get: operations['getPlatformFX'];
         /** Switch the daily TCMB reference rate on or off and choose its field */
@@ -19461,7 +19507,7 @@ export interface components {
         } & {
             [key: string]: boolean;
         };
-        /** @description A list price in US dollars as a decimal string; null = not shown. */
+        /** @description A list price as a decimal string (US dollars unless the object names another currency); null = not shown. */
         Price: string | null;
         CatalogPlan: {
             key: string;
@@ -19474,10 +19520,10 @@ export interface components {
             limits: components['schemas']['PlanLimits'];
             features: components['schemas']['PlanFeatures'];
             /**
-             * @description Every list price is in US dollars.
+             * @description The currency of the prices: TL for a workspace whose invoice details are in Türkiye (without them, a member whose language is Turkish), US dollars otherwise. TL prices are the dollar list at the TL price rate; without a rate they are null.
              * @enum {string}
              */
-            currency: 'USD';
+            currency: 'USD' | 'TRY';
             price_monthly: components['schemas']['Price'];
             price_yearly: components['schemas']['Price'];
             /** @description Priced per offer; price_monthly is the starting price. */
@@ -19537,11 +19583,15 @@ export interface components {
          *           "prices": {
          *             "monthly_usd": 29,
          *             "yearly_usd": 290,
-         *             "tax_rate": 0.2,
+         *             "tax_rate": 0,
          *             "tax_name": "KDV",
          *             "tax_included": false,
          *             "currency": "USD",
-         *             "custom_pricing": false
+         *             "custom_pricing": false,
+         *             "monthly_try": 1229,
+         *             "yearly_try": 12290,
+         *             "tax_rate_try": 0.2,
+         *             "tax_name_try": "KDV"
          *           },
          *           "limits": {
          *             "phone_numbers": 1,
@@ -19568,21 +19618,27 @@ export interface components {
          *               "min_contacts": 0,
          *               "max_contacts": 1000,
          *               "monthly_usd": 0,
-         *               "yearly_usd": 0
+         *               "yearly_usd": 0,
+         *               "monthly_try": 0,
+         *               "yearly_try": 0
          *             },
          *             {
          *               "key": "c5k",
          *               "min_contacts": 1001,
          *               "max_contacts": 5000,
          *               "monthly_usd": 12,
-         *               "yearly_usd": 120
+         *               "yearly_usd": 120,
+         *               "monthly_try": 509,
+         *               "yearly_try": 5090
          *             },
          *             {
          *               "key": "c20k",
          *               "min_contacts": 5001,
          *               "max_contacts": null,
          *               "monthly_usd": 39,
-         *               "yearly_usd": 390
+         *               "yearly_usd": 390,
+         *               "monthly_try": 1653,
+         *               "yearly_try": 16530
          *             }
          *           ]
          *         },
@@ -19599,11 +19655,15 @@ export interface components {
          *           "prices": {
          *             "monthly_usd": 349,
          *             "yearly_usd": null,
-         *             "tax_rate": 0.2,
+         *             "tax_rate": 0,
          *             "tax_name": "KDV",
          *             "tax_included": false,
          *             "currency": "USD",
-         *             "custom_pricing": true
+         *             "custom_pricing": true,
+         *             "monthly_try": 14791,
+         *             "yearly_try": null,
+         *             "tax_rate_try": 0.2,
+         *             "tax_name_try": "KDV"
          *           },
          *           "limits": {
          *             "phone_numbers": null,
@@ -19627,7 +19687,8 @@ export interface components {
          *           "contact_tiers": []
          *         }
          *       ],
-         *       "updated_at": "2026-11-28T09:00:00Z"
+         *       "updated_at": "2026-11-28T09:00:00Z",
+         *       "try_prices_from": "2026-12-01T09:00:00Z"
          *     }
          */
         PublicPlanCatalog: {
@@ -19637,6 +19698,11 @@ export interface components {
              * @description When a plan was last changed (null without plans).
              */
             updated_at: string | null;
+            /**
+             * Format: date-time
+             * @description Since when the TL prices (`*_try`) apply: they are the dollar list at a TL price rate the platform sets for a period. null = no TL prices yet.
+             */
+            try_prices_from: string | null;
         };
         PublicPlan: {
             /** @description Stable plan key, e.g. `starter`. */
@@ -19649,6 +19715,7 @@ export interface components {
             limits: components['schemas']['PublicPlanLimits'];
             features: components['schemas']['PlanFeatures'];
         };
+        /** @description Buyers outside Türkiye are sold in US dollars (`*_usd`, `tax_rate`); buyers in Türkiye in TL (`*_try`, `tax_rate_try`): the dollar list at the platform's TL price rate, rounded. */
         PublicPlanPrices: {
             /**
              * Format: double
@@ -19662,20 +19729,37 @@ export interface components {
             yearly_usd: number | null;
             /**
              * Format: double
-             * @description The default tax (0.2 = 20%). A buyer's own rate depends on the country of its invoice details.
+             * @description The tax of the dollar prices: the rate of buyers outside Türkiye (0 = exempt, a service export).
              */
             tax_rate: number;
-            /** @description The default tax's name, e.g. `KDV`. */
+            /** @description That tax's name, e.g. `KDV`. */
             tax_name: string;
-            /** @description Whether the list prices contain the tax; otherwise it is added to them. */
+            /** @description Whether the list prices (both currencies) contain the tax; otherwise it is added to them. */
             tax_included: boolean;
             /**
-             * @description ISO 4217 code of the prices.
+             * @description ISO 4217 code of the `*_usd` prices.
              * @enum {string}
              */
             currency: 'USD';
-            /** @description Priced per offer; monthly_usd is the starting price. */
+            /** @description Priced per offer; monthly_usd (monthly_try) is the starting price. */
             custom_pricing: boolean;
+            /**
+             * Format: double
+             * @description Monthly list price in TL for buyers in Türkiye; null = not shown or no TL price rate.
+             */
+            monthly_try: number | null;
+            /**
+             * Format: double
+             * @description Yearly list price in TL; null = not shown or no TL price rate.
+             */
+            yearly_try: number | null;
+            /**
+             * Format: double
+             * @description The tax of the TL prices: the rate of buyers in Türkiye (0.2 = 20 %).
+             */
+            tax_rate_try: number;
+            /** @description That tax's name (KDV). */
+            tax_name_try: string;
         };
         /** @description null = no limit (or set per offer); 0 = not included. */
         PublicPlanLimits: {
@@ -20360,7 +20444,7 @@ export interface components {
              */
             apply: boolean;
         };
-        /** @description Money as a decimal string with two decimals, e.g. "69.00". US dollars unless the object names another `currency` (documents and payments of before the change to dollars are in TL) or the field's name ends in `_try`. */
+        /** @description Money as a decimal string with two decimals, e.g. "69.00". US dollars unless the object names another `currency` (buyers in Türkiye are priced and invoiced in TL) or the field's name ends in `_try`. */
         Amount: string;
         /** @enum {string} */
         BillingCurrency: 'TRY' | 'USD';
@@ -20372,6 +20456,10 @@ export interface components {
             rate_percent: string;
             /** @description The prices contain the tax; otherwise it is added to them. */
             included: boolean;
+            /** @description The exemption's code on the e-invoice (302 = service export), null = none. */
+            exemption_code: string | null;
+            /** @description The exemption's note printed on documents ("" = none). */
+            exemption_note: string;
         };
         TaxRateInput: {
             /** @description ISO 3166-1 alpha-2; null = every country without a rate of its own. */
@@ -20391,6 +20479,10 @@ export interface components {
             valid_to: string | null;
             /** @description Used while the buyer's country is unknown (the website) and where no other rate applies. */
             is_default: boolean;
+            /** @description An exemption's code on the e-invoice, e.g. 302 (service export, KDV Kanunu 11/1-a); null = none. Only with a 0 % rate. */
+            exemption_code?: string | null;
+            /** @description The exemption's note printed on documents. */
+            exemption_note?: string;
         };
         TaxRate: {
             /** Format: uuid */
@@ -20398,6 +20490,8 @@ export interface components {
             country: string | null;
             name: string;
             rate_percent: string;
+            exemption_code: string | null;
+            exemption_note: string;
             /** Format: date */
             valid_from: string | null;
             /** Format: date */
@@ -20449,10 +20543,11 @@ export interface components {
             /** @description A lower plan the next renewal switches to. */
             pending_plan_key: string | null;
             pending_cycle: components['schemas']['BillingCycle'] | null;
-            /** @description The currency of price */
+            /** @description The company's currency, of price and custom_price: TRY when its invoice details are in Türkiye, else USD. */
             currency: components['schemas']['BillingCurrency'];
+            /** @description Dollar credit; it pays dollar proformas only. */
             account_credit: components['schemas']['Amount'];
-            /** @description TL credit of before the change to dollars; it pays TL proformas only. */
+            /** @description TL credit; it pays TL proformas only. */
             account_credit_try: components['schemas']['Amount'];
             custom_price: components['schemas']['Amount'] | null;
             /** @description The price of one period of the plan, its contact tier and cycle; null when the plan has no list price. */
@@ -20550,6 +20645,95 @@ export interface components {
             due_days: number;
             grace_days: number;
             ai_credit_validity_months: number;
+            try_rounding?: components['schemas']['TryRounding'];
+        };
+        /**
+         * @description How a TL list price (dollar price × TL price rate) is rounded, half up: to the kuruş, to whole lira (the default) or to ten lira. A yearly price of ten monthly prices stays ten rounded monthly prices.
+         * @enum {string}
+         */
+        TryRounding: 'kurus' | 'lira' | 'ten_lira';
+        /** @description A TL price rate (lira per dollar) of the TL price list. */
+        TryPriceRate: {
+            /** Format: uuid */
+            id: string;
+            /** @description Lira per dollar, up to six decimals, e.g. 43.6114. */
+            rate: string;
+            /**
+             * @description tcmb: prefilled from TCMB's forex buying rate plus the margin.
+             * @enum {string}
+             */
+            source: 'manual' | 'tcmb';
+            /** @description TCMB's forex buying rate (döviz alış) it was prefilled from. */
+            tcmb_buying: string | null;
+            /**
+             * Format: date
+             * @description That bulletin's day.
+             */
+            tcmb_day: string | null;
+            /** @description The safety margin added to TCMB's rate. */
+            margin_percent: string;
+            /**
+             * Format: date-time
+             * @description When it takes (took) effect.
+             */
+            valid_from: string;
+            /**
+             * Format: date
+             * @description When the next rate is planned.
+             */
+            next_update_on: string | null;
+            note: string;
+            /**
+             * Format: date-time
+             * @description When it was set.
+             */
+            created_at: string;
+            /** @enum {string} */
+            state: 'scheduled' | 'current' | 'past';
+        };
+        /** @description Either `rate` (typed by hand) or `from_tcmb` (TCMB's latest stored forex buying rate plus `margin_percent`). */
+        TryPriceRateInput: {
+            /** @description Lira per dollar. */
+            rate?: string;
+            /** @default false */
+            from_tcmb: boolean;
+            /** @description With from_tcmb: added to TCMB's rate (0–50 %). */
+            margin_percent?: string;
+            /**
+             * Format: date-time
+             * @description When it takes effect; null = now. Never in the past.
+             */
+            valid_from?: string | null;
+            /**
+             * Format: date
+             * @description When the next rate is planned (every 15 days or monthly).
+             */
+            next_update_on: string;
+            note?: string;
+        };
+        TryPriceRates: {
+            /** @description The rate in effect; null = none, nothing is sold in TL. */
+            current: components['schemas']['TryPriceRate'] | null;
+            scheduled: components['schemas']['TryPriceRate'][];
+            /** @description Rates that were in effect before */
+            history: components['schemas']['TryPriceRate'][];
+            /** @description TCMB's latest stored bulletin (the hourly job), to prefill from. */
+            tcmb: {
+                /** Format: date */
+                day: string;
+                forex_buying: string;
+                bulletin: string;
+            } | null;
+            rounding: components['schemas']['TryRounding'];
+            /** @description What the current rate makes of a $29.00 price (null without a rate). */
+            example: {
+                usd: components['schemas']['Amount'];
+                try: components['schemas']['Amount'];
+            } | null;
+        };
+        TryPriceRatesResponse: {
+            data: components['schemas']['TryPriceRates'];
+            meta: components['schemas']['Meta'];
         };
         PlatformBillingSettings: {
             seller: components['schemas']['BillingSeller'];
@@ -20577,6 +20761,10 @@ export interface components {
             net: components['schemas']['Amount'];
         };
         Proforma: {
+            /** @description The tax exemption's code (302 = service export) copied from the rate; null = none. */
+            tax_exemption_code: string | null;
+            /** @description The exemption note printed on the document. */
+            tax_exemption_note: string;
             /** @description The code discount (0.00 without one), in the lines' terms: without tax unless prices_include_tax. */
             discount: components['schemas']['Amount'];
             /** Format: uuid */
@@ -20609,6 +20797,7 @@ export interface components {
             total: components['schemas']['Amount'];
             paid: components['schemas']['Amount'];
             due: components['schemas']['Amount'];
+            /** @description One currency per document: TRY for buyers in Türkiye, USD abroad. A TL document never shows a dollar amount. */
             currency: components['schemas']['BillingCurrency'];
             plan_key: string | null;
             billing_cycle: components['schemas']['BillingCycle'] | null;
@@ -20648,6 +20837,9 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         Invoice: {
+            /** @description The tax exemption's code (302 = service export); null = none. */
+            tax_exemption_code: string | null;
+            tax_exemption_note: string;
             /** @description The code discount already taken off (0.00 without one). */
             discount: components['schemas']['Amount'];
             /** Format: uuid */
@@ -20672,7 +20864,7 @@ export interface components {
             tax_rate_percent: string | null;
             tax_country: string;
             prices_include_tax: boolean;
-            /** @description The TL equivalent the platform admin recorded with the official invoice. */
+            /** @description The TL equivalent the platform admin recorded with the official invoice (dollar invoices only; a TL invoice never carries a dollar equivalent). */
             try_equivalent:
                 components['schemas']['InvoiceTryEquivalent'] | null;
             /** Format: date-time */
@@ -20710,8 +20902,11 @@ export interface components {
              */
             try_rate_on?: string;
         };
-        /** @description What a workspace can buy, in US dollars. */
+        /** @description What a workspace can buy, in its currency: TL for invoice details in Türkiye, US dollars elsewhere (without invoice details: by the member's language, tr = TL). Every amount of the offer, the packs and the contact tiers included, is in `currency`. */
         BillingOffer: {
+            currency: components['schemas']['BillingCurrency'];
+            /** @description false: TL prices cannot be quoted yet (no TL price rate); nothing can be bought in TL. */
+            available: boolean;
             /** @description The workspace's tax (by the country of its invoice details). */
             tax: components['schemas']['Tax'];
             ai_credit_packs: components['schemas']['AICreditPack'][];
@@ -21003,6 +21198,8 @@ export interface components {
             total: components['schemas']['Amount'];
         };
         PromoCodePreview: {
+            /** @description The currency of amount and the quotes: the workspace's. */
+            currency: components['schemas']['BillingCurrency'];
             code: string;
             kind: components['schemas']['PromoCodeKind'];
             percent: string | null;
@@ -21456,20 +21653,26 @@ export interface components {
             trial_ends_at: string | null;
             status_reason: string;
             open_amount: components['schemas']['Amount'];
-            /** @description Open TL proformas of before the change. */
+            /** @description Open TL proformas. */
             open_amount_try: components['schemas']['Amount'];
             account_credit: components['schemas']['Amount'];
             account_credit_try: components['schemas']['Amount'];
+            /** @description In currency, without tax. */
             monthly_value: components['schemas']['Amount'];
+            /** @description The company's currency (TRY: invoice details in Türkiye). */
+            currency: components['schemas']['BillingCurrency'];
         };
         PlatformSubscriptionListResponse: {
             data: components['schemas']['PlatformSubscription'][];
             meta: components['schemas']['Meta'];
         };
-        /** @description US dollars without tax (mrr, arr) and as collected or owed; what is still in TL is counted apart (_try), never added. */
+        /** @description Dollars and TL are counted apart (_try), never added. MRR and ARR are without tax. */
         PlatformBillingOverview: {
             mrr: components['schemas']['Amount'];
             arr: components['schemas']['Amount'];
+            /** @description Monthly recurring value of the companies billed in TL. */
+            mrr_try: components['schemas']['Amount'];
+            arr_try: components['schemas']['Amount'];
             counts: {
                 /** Format: int64 */
                 trial: number;
@@ -21512,7 +21715,7 @@ export interface components {
         };
         PlatformBillingActionRequest: {
             /**
-             * @description convert_account_credit turns the whole TL account credit of before the change into US dollars at rate.
+             * @description convert_account_credit turns the whole TL account credit into US dollars at rate (a company that moved abroad).
              * @enum {string}
              */
             action:
@@ -21533,10 +21736,10 @@ export interface components {
              * @enum {string}
              */
             status?: 'active' | 'read_only' | 'canceled';
-            /** @description set_custom_price (US dollars, per cycle, with or without tax as the list prices are); null returns to the list price. */
+            /** @description set_custom_price (per cycle, with or without tax as the list prices are, in `currency`: default the company's, TL in Türkiye); null returns to the list price. */
             price?: components['schemas']['Amount'] | null;
             amount?: components['schemas']['Amount'];
-            /** @description adjust_account_credit: which credit (default USD). */
+            /** @description adjust_account_credit: which credit (default USD); set_custom_price: the price's currency (default the company's). */
             currency?: components['schemas']['BillingCurrency'];
             /** @description convert_account_credit: TL per US dollar. */
             rate?: string;
@@ -22935,7 +23138,7 @@ export interface components {
             data: components['schemas']['ErrorGroupDetail'];
             meta: components['schemas']['Meta'];
         };
-        /** @description A contact range of a plan; its price is added to the plan's (US dollars). */
+        /** @description A contact range of a plan; its price is added to the plan's, in the currency of the plan or offer it belongs to. */
         ContactTier: {
             key: string;
             /** Format: int64 */
@@ -22978,6 +23181,16 @@ export interface components {
              * @description Added to the plan's yearly price (US dollars).
              */
             yearly_usd: number;
+            /**
+             * Format: double
+             * @description Added to the plan's monthly TL price; null without a TL price rate.
+             */
+            monthly_try: number | null;
+            /**
+             * Format: double
+             * @description Added to the plan's yearly TL price; null without a TL price rate.
+             */
+            yearly_try: number | null;
         };
         CardCheckoutRequest: {
             /**
@@ -35558,6 +35771,73 @@ export interface operations {
             header?: never;
             path: {
                 taxRateId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformTryPriceRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rates */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TryPriceRatesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createPlatformTryPriceRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TryPriceRateInput'];
+            };
+        };
+        responses: {
+            /** @description Set */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TryPriceRatesResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deletePlatformTryPriceRate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rateId: string;
             };
             cookie?: never;
         };

@@ -50,6 +50,8 @@ const blank = {
     valid_from: '',
     valid_to: '',
     is_default: false,
+    exemption_code: '',
+    exemption_note: '',
 };
 
 /** The taxes of what is sold, by the buyer's country. */
@@ -82,6 +84,8 @@ export function TaxRates({ rates }: { rates: Rate[] }) {
                 valid_from: v.valid_from || null,
                 valid_to: v.valid_to || null,
                 is_default: v.is_default,
+                exemption_code: v.exemption_code.trim() || null,
+                exemption_note: v.exemption_note.trim(),
             });
             if (notify(r)) {
                 setV(null);
@@ -108,7 +112,10 @@ export function TaxRates({ rates }: { rates: Rate[] }) {
     const valid =
         !!v &&
         v.name.trim() !== '' &&
-        /^\d{1,3}([.,]\d{1,2})?$/.test(v.rate_percent.trim());
+        /^\d{1,3}([.,]\d{1,2})?$/.test(v.rate_percent.trim()) &&
+        (v.exemption_code.trim() === '' ||
+            (/^\d{3}$/.test(v.exemption_code.trim()) &&
+                Number(v.rate_percent.trim().replace(',', '.')) === 0));
     return (
         <section
             className="rounded-2xl border bg-card shadow-xs"
@@ -183,6 +190,17 @@ export function TaxRates({ rates }: { rates: Rate[] }) {
                                 <TableCell>{r.name}</TableCell>
                                 <TableCell className="tabular-nums">
                                     {r.rate_percent} %
+                                    {r.exemption_code && (
+                                        <Badge
+                                            variant="outline"
+                                            className="ml-2"
+                                            title={r.exemption_note}
+                                        >
+                                            {t('billing.admin.taxes.exempt', {
+                                                code: r.exemption_code,
+                                            })}
+                                        </Badge>
+                                    )}
                                 </TableCell>
                                 <TableCell className="text-muted-foreground">
                                     {r.valid_from || r.valid_to
@@ -205,6 +223,10 @@ export function TaxRates({ rates }: { rates: Rate[] }) {
                                                 valid_from: r.valid_from ?? '',
                                                 valid_to: r.valid_to ?? '',
                                                 is_default: r.is_default,
+                                                exemption_code:
+                                                    r.exemption_code ?? '',
+                                                exemption_note:
+                                                    r.exemption_note,
                                             })
                                         }
                                     >
@@ -317,6 +339,51 @@ export function TaxRates({ rates }: { rates: Rate[] }) {
                                             }
                                         />
                                     </div>
+                                </div>
+                                <div className="grid gap-4 sm:grid-cols-[8rem_1fr]">
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="tax-exemption-code">
+                                            {t(
+                                                'billing.admin.taxes.exemptionCode',
+                                            )}
+                                        </Label>
+                                        <Input
+                                            id="tax-exemption-code"
+                                            inputMode="numeric"
+                                            maxLength={3}
+                                            placeholder="302"
+                                            value={v.exemption_code}
+                                            onChange={(e) =>
+                                                setV({
+                                                    ...v,
+                                                    exemption_code:
+                                                        e.target.value,
+                                                })
+                                            }
+                                        />
+                                    </div>
+                                    <div className="grid gap-1.5">
+                                        <Label htmlFor="tax-exemption-note">
+                                            {t(
+                                                'billing.admin.taxes.exemptionNote',
+                                            )}
+                                        </Label>
+                                        <Input
+                                            id="tax-exemption-note"
+                                            maxLength={200}
+                                            value={v.exemption_note}
+                                            onChange={(e) =>
+                                                setV({
+                                                    ...v,
+                                                    exemption_note:
+                                                        e.target.value,
+                                                })
+                                            }
+                                        />
+                                    </div>
+                                    <p className="text-xs text-muted-foreground sm:col-span-2">
+                                        {t('billing.admin.taxes.exemptionHint')}
+                                    </p>
                                 </div>
                                 <label className="flex items-start gap-3 rounded-xl border p-3">
                                     <Switch

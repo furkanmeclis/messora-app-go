@@ -113,6 +113,12 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
     SUBSCRIPTION_READ_ONLY:
         'Lo spazio di lavoro è in sola lettura finché l’abbonamento non viene pagato: lettura ed esportazioni funzionano, invii e creazione no.',
+    TRY_RATE_REQUIRED:
+        'Non è ancora possibile calcolare i prezzi in TL. Riprovi tra poco.',
+    TRY_RATE_IN_EFFECT:
+        'Questo cambio è già in vigore e resta nello storico. Imposti invece un nuovo cambio.',
+    TCMB_RATE_MISSING:
+        'Nessun bollettino TCMB salvato. Inserisca il cambio o scarichi prima i cambi TCMB.',
     BILLING_PROFILE_REQUIRED: 'Inserisca prima i dati di fatturazione.',
     CURRENCY_MISMATCH:
         'Bonifico e proforma sono in valute diverse. Lo abbini all’azienda: resta come credito nella propria valuta.',

@@ -813,7 +813,7 @@ const apiTexts: ApiTexts = {
         'This is not a VAT number of the chosen country; leave it empty when you have none.':
             'Non è una partita IVA del Paese scelto; lasci il campo vuoto se non ne ha una.',
         'At most %s can be refunded.': 'Si possono rimborsare al massimo {1}.',
-        'Enter a dollar amount.': 'Inserisca un importo in dollari.',
+        'Enter an amount.': 'Inserisca un importo.',
         'Enter a dollar amount above zero.':
             'Inserisca un importo in dollari maggiore di zero.',
         'Enter a dollar amount above zero, or leave it empty.':
@@ -1216,6 +1216,9 @@ const apiTexts: ApiTexts = {
         'platform.tax_rate_create': 'Aliquota aggiunta',
         'platform.tax_rate_delete': 'Aliquota eliminata',
         'platform.tax_rate_update': 'Aliquota modificata',
+        'platform.try_price_rate': 'Cambio dei prezzi in TL impostato',
+        'platform.try_price_rate_delete':
+            'Cambio dei prezzi in TL programmato eliminato',
         'tenant.billing_convert_account_credit':
             'Credito in lire turche di un’azienda convertito',
     },

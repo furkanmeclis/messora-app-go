@@ -3,7 +3,7 @@ const billing = {
     tab: 'Billing',
     title: 'Billing',
     description:
-        'Your subscription, balances, proformas and invoices. Prices are in US dollars.',
+        'Your subscription, balances, proformas and invoices. Prices are in Turkish lira for invoice details in Türkiye and in US dollars elsewhere.',
     status: {
         trial: 'Trial',
         active: 'Active',
@@ -29,6 +29,7 @@ const billing = {
         price: '{price} + {tax} per {per}',
         priceIncluded: '{price} per {per}, {tax} included',
         accountCreditTry: 'Credit from payments in Turkish lira',
+        accountCreditUsd: 'Credit from payments in US dollars',
     },
     alert: {
         readOnlyTitle: 'The workspace is read-only',
@@ -42,6 +43,8 @@ const billing = {
         profileTitle: 'Invoice details are required',
         profile:
             'Enter who is invoiced (company or person, tax number, address) before the first proforma.',
+        noTryRate:
+            'TL prices are being updated. Plans and packs can be bought again shortly.',
         notConfigured:
             'Payments are not set up yet. Please try again later or contact Messora.',
     },
@@ -59,7 +62,7 @@ const billing = {
     choose: {
         title: 'Plans',
         description:
-            'Prices are in US dollars. The tax follows the country in your invoice details and is shown separately on the proforma. A higher plan applies as soon as its prorated proforma is paid, a lower plan or another cycle at the next renewal.',
+            'Prices are in Turkish lira for invoice details in Türkiye (VAT added) and in US dollars elsewhere (no Turkish VAT: a service export). The tax is shown separately on the proforma. A higher plan applies as soon as its prorated proforma is paid, a lower plan or another cycle at the next renewal.',
         yearlyHint: 'Yearly: 12 months for the price of 10',
         net: '{price} + {tax}',
         gross: '{price} incl. {tax}',
@@ -316,8 +319,16 @@ const billing = {
             saved: 'Billing settings saved.',
             bankCurrency: 'Currency',
             banksHint:
-                'A proforma lists only the accounts in its own currency. New sales are in dollars, so add at least one USD account to be paid by transfer; TRY accounts serve the older lira proformas.',
+                'A proforma lists only the accounts in its own currency. Buyers in Türkiye pay in TL and buyers abroad in dollars: add a TRY account and a USD account to be paid by transfer in both.',
             includeTax: 'Prices include tax',
+            tryRounding: 'Rounding of TL prices',
+            tryRoundingHint:
+                'TL list prices are the dollar list at the TL price rate, rounded half up. Yearly prices are ten rounded monthly prices.',
+            tryRoundingOption: {
+                kurus: 'To the kuruş (1,232.50 TL)',
+                lira: 'To the lira (1,233 TL)',
+                ten_lira: 'To ten lira (1,230 TL)',
+            },
             includeTaxHint:
                 'On: the list price is what is paid and the tax is taken out of it. Off: the tax is added to the price. Applies to plans, contact tiers, credit packs and top-ups; documents already issued do not change.',
         },
@@ -333,7 +344,7 @@ const billing = {
             applied: 'Done.',
             days: 'Days',
             months: 'Months',
-            price: 'Price per cycle (USD; empty = list price)',
+            price: 'Price per cycle (in the company’s currency; empty = list price)',
             amount: 'Amount (USD; negative to take away)',
             actions: {
                 extend_days: 'Extend the period',
@@ -361,6 +372,41 @@ const billing = {
             convertHint:
                 'The company’s whole lira credit is converted to dollars at this rate. Both amounts and the rate are written to its account entries; this is not undone.',
         },
+        tryRate: {
+            title: 'TL price rate',
+            description:
+                'Buyers whose invoice details are in Türkiye see, pay and are invoiced in TL (Decree No. 32): their prices are the dollar list at this rate. It is kept for a period (every 15 days or monthly), never a live rate per payment. Proformas already issued keep their amounts.',
+            current: 'Rate in effect',
+            since: 'Since {at}',
+            nextUpdate: 'Next update planned on {day}',
+            overdue: 'Due',
+            example: '{usd} is {try}',
+            none: 'No TL price rate is set: buyers in Türkiye cannot buy anything until one is.',
+            set: 'Set a new rate',
+            prefill: 'Prefill from TCMB’s buying rate',
+            tcmbLatest: 'TCMB forex buying rate {rate} ({day})',
+            tcmbMissing: 'No TCMB bulletin is stored yet; type the rate.',
+            margin: 'Safety margin (%)',
+            rate: 'Lira per dollar',
+            from: 'Valid from (optional)',
+            fromHint: 'Empty: now. A later day starts at midnight in Istanbul.',
+            next: 'Next update',
+            inDays: 'in {n} days',
+            note: 'Note (optional)',
+            consumerHint:
+                'A margin is part of the TL price, never a separate line on the invoice; TL documents show no dollar amount.',
+            save: 'Set the rate',
+            validFrom: 'Valid from',
+            source: 'Source',
+            setAt: 'Set on',
+            scheduled: 'Scheduled',
+            delete: 'Delete the scheduled rate',
+            deleteConfirm: 'Delete the rate {rate} from {day}?',
+            fromTcmbOf: 'TCMB {rate} ({day}) + {margin} %',
+            manual: 'Typed',
+            saved: 'TL price rate set.',
+            deleted: 'Scheduled rate deleted.',
+        },
         taxes: {
             title: 'Taxes',
             description:
@@ -384,6 +430,11 @@ const billing = {
             deleteConfirm: 'Delete the {name} rate of {country}?',
             deleteHint:
                 'Documents already issued do not change. From now on this country gets the rate of the other countries or the default.',
+            exempt: 'Exempt · code {code}',
+            exemptionCode: 'Exemption code',
+            exemptionNote: 'Exemption note on documents',
+            exemptionHint:
+                'Only for a 0 % rate. Buyers abroad: 302 (service export, KDV Kanunu 11/1-a). The code and the note are copied to proformas and invoices.',
             saved: 'Tax rate saved.',
             deleted: 'Tax rate deleted.',
         },

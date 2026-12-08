@@ -9,6 +9,13 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useT } from '@/i18n/client';
 import { fromMinor, toMinor } from '@/lib/billing';
@@ -339,7 +346,7 @@ export function BillingSettingsForm({
                                                 account_holder:
                                                     seller.company_name,
                                                 iban: '',
-                                                currency: 'USD',
+                                                currency: 'TRY',
                                             },
                                         ],
                                     })
@@ -375,6 +382,41 @@ export function BillingSettingsForm({
                         </span>
                     </span>
                 </label>
+                <div className="grid gap-1.5 sm:max-w-sm">
+                    <Label htmlFor="p-try-rounding">
+                        {t('billing.admin.settings.tryRounding')}
+                    </Label>
+                    <Select
+                        value={pricing.try_rounding ?? 'lira'}
+                        onValueChange={(v) =>
+                            setPricing({
+                                ...pricing,
+                                try_rounding: v as Schemas['TryRounding'],
+                            })
+                        }
+                    >
+                        <SelectTrigger
+                            id="p-try-rounding"
+                            data-testid="try-rounding"
+                        >
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            {(['kurus', 'lira', 'ten_lira'] as const).map(
+                                (r) => (
+                                    <SelectItem key={r} value={r}>
+                                        {t(
+                                            `billing.admin.settings.tryRoundingOption.${r}`,
+                                        )}
+                                    </SelectItem>
+                                ),
+                            )}
+                        </SelectContent>
+                    </Select>
+                    <p className="text-xs text-muted-foreground">
+                        {t('billing.admin.settings.tryRoundingHint')}
+                    </p>
+                </div>
                 <div className="grid items-start gap-3 sm:grid-cols-3">
                     <Field
                         id="p-lead"

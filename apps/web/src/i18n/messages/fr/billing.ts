@@ -5,7 +5,7 @@ const billing: Messages['billing'] = {
     tab: 'Facturation',
     title: 'Facturation',
     description:
-        'Votre abonnement, vos soldes, vos factures proforma et vos factures. Les prix sont en dollars américains.',
+        'Votre abonnement, vos soldes, vos factures proforma et vos factures. Les prix sont en livres turques si vos informations de facturation sont en Turquie, en dollars américains sinon.',
     status: {
         trial: 'Essai',
         active: 'Actif',
@@ -31,6 +31,7 @@ const billing: Messages['billing'] = {
         price: '{price} + {tax} par {per}',
         priceIncluded: '{price} par {per}, {tax} comprise',
         accountCreditTry: 'Avoir issu de paiements en livres turques',
+        accountCreditUsd: 'Avoir issu de paiements en dollars américains',
     },
     alert: {
         readOnlyTitle: 'L’espace de travail est en lecture seule',
@@ -44,6 +45,8 @@ const billing: Messages['billing'] = {
         profileTitle: 'Les informations de facturation sont requises',
         profile:
             'Indiquez qui est facturé (entreprise ou particulier, numéro fiscal, adresse) avant la première facture proforma.',
+        noTryRate:
+            'Les prix en TL sont en cours de mise à jour. Les forfaits et packs seront de nouveau disponibles sous peu.',
         notConfigured:
             'Les paiements ne sont pas encore configurés. Réessayez plus tard ou contactez Messora.',
     },
@@ -61,7 +64,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Forfaits',
         description:
-            'Les prix sont en dollars américains. La taxe dépend du pays indiqué dans vos informations de facturation et figure séparément sur la facture proforma. Un forfait supérieur s’applique dès que sa facture proforma au prorata est payée ; un forfait inférieur ou un autre cycle, au prochain renouvellement.',
+            'Les prix sont en livres turques si vos informations de facturation sont en Turquie (KDV en sus), en dollars américains sinon (sans TVA turque : exportation de services). La taxe figure séparément sur la facture proforma. Un forfait supérieur s’applique dès que sa facture proforma au prorata est payée ; un forfait inférieur ou un autre cycle, au prochain renouvellement.',
         yearlyHint: 'Annuel : 12 mois pour le prix de 10',
         net: '{price} + {tax}',
         gross: '{price} {tax} comprise',
@@ -327,8 +330,16 @@ const billing: Messages['billing'] = {
             saved: 'Paramètres de facturation enregistrés.',
             bankCurrency: 'Devise',
             banksHint:
-                'Une facture proforma n’indique que les comptes dans sa propre devise. Les nouvelles ventes sont en dollars : ajoutez au moins un compte en USD pour être payé par virement ; les comptes en TRY servent aux anciennes proformas en livres turques.',
+                'Une facture proforma n’indique que les comptes dans sa propre devise. Les acheteurs en Turquie paient en TL et ceux de l’étranger en dollars : ajoutez un compte en TRY et un compte en USD pour être payé par virement dans les deux.',
             includeTax: 'Les prix comprennent la taxe',
+            tryRounding: 'Arrondi des prix en TL',
+            tryRoundingHint:
+                'Les prix catalogue en TL sont le catalogue en dollars au taux des prix en TL, arrondis au plus proche. Les prix annuels valent dix prix mensuels arrondis.',
+            tryRoundingOption: {
+                kurus: 'Au kuruş (1 232,50 TL)',
+                lira: 'À la livre (1 233 TL)',
+                ten_lira: 'À dix livres (1 230 TL)',
+            },
             includeTaxHint:
                 'Activé : le prix catalogue est le montant payé et la taxe en est extraite. Désactivé : la taxe s’ajoute au prix. S’applique aux forfaits, aux paliers de contacts, aux packs de crédits et aux recharges ; les documents déjà émis ne changent pas.',
         },
@@ -344,7 +355,7 @@ const billing: Messages['billing'] = {
             applied: 'Terminé.',
             days: 'Jours',
             months: 'Mois',
-            price: 'Prix par cycle (USD ; vide = prix catalogue)',
+            price: 'Prix par cycle (dans la devise de l’entreprise ; vide = prix catalogue)',
             amount: 'Montant (USD ; négatif pour retirer)',
             actions: {
                 extend_days: 'Prolonger la période',
@@ -373,6 +384,43 @@ const billing: Messages['billing'] = {
             convertHint:
                 'Tout l’avoir en livres turques de l’entreprise est converti en dollars à ce taux. Les deux montants et le taux sont inscrits dans ses mouvements de compte ; l’opération est définitive.',
         },
+        tryRate: {
+            title: 'Taux des prix en TL',
+            description:
+                'Les acheteurs dont les informations de facturation sont en Turquie voient, paient et sont facturés en TL (décret n° 32) : leurs prix sont le catalogue en dollars à ce taux. Il est fixé pour une période (tous les 15 jours ou chaque mois), jamais un taux en direct à chaque paiement. Les proformas déjà émises gardent leurs montants.',
+            current: 'Taux en vigueur',
+            since: 'Depuis le {at}',
+            nextUpdate: 'Prochaine mise à jour prévue le {day}',
+            overdue: 'À faire',
+            example: '{usd} font {try}',
+            none: 'Aucun taux des prix en TL : les acheteurs en Turquie ne peuvent rien acheter tant qu’il n’est pas fixé.',
+            set: 'Fixer un nouveau taux',
+            prefill: 'Préremplir avec le cours acheteur de la TCMB',
+            tcmbLatest: 'Cours acheteur des devises de la TCMB {rate} ({day})',
+            tcmbMissing:
+                'Aucun bulletin de la TCMB n’est encore enregistré ; saisissez le taux.',
+            margin: 'Marge de sécurité (%)',
+            rate: 'Livres par dollar',
+            from: 'Valable à partir du (facultatif)',
+            fromHint:
+                'Vide : maintenant. Un jour ultérieur commence à minuit, heure d’Istanbul.',
+            next: 'Prochaine mise à jour',
+            inDays: 'dans {n} jours',
+            note: 'Note (facultatif)',
+            consumerHint:
+                'Une marge fait partie du prix en TL, jamais une ligne distincte de la facture ; les documents en TL n’affichent aucun montant en dollars.',
+            save: 'Fixer le taux',
+            validFrom: 'Valable à partir du',
+            source: 'Source',
+            setAt: 'Fixé le',
+            scheduled: 'Programmé',
+            delete: 'Supprimer le taux programmé',
+            deleteConfirm: 'Supprimer le taux {rate} à partir du {day} ?',
+            fromTcmbOf: 'TCMB {rate} ({day}) + {margin} %',
+            manual: 'Saisi',
+            saved: 'Taux des prix en TL fixé.',
+            deleted: 'Taux programmé supprimé.',
+        },
         taxes: {
             title: 'Taxes',
             description:
@@ -396,6 +444,11 @@ const billing: Messages['billing'] = {
             deleteConfirm: 'Supprimer le taux {name} ({country}) ?',
             deleteHint:
                 'Les documents déjà émis ne changent pas. Ce pays recevra désormais le taux des autres pays ou le taux par défaut.',
+            exempt: 'Exonéré · code {code}',
+            exemptionCode: 'Code d’exonération',
+            exemptionNote: 'Mention d’exonération sur les documents',
+            exemptionHint:
+                'Uniquement pour un taux de 0 %. Acheteurs à l’étranger : 302 (exportation de services, KDV Kanunu 11/1-a). Le code et la mention sont reportés sur les proformas et les factures.',
             saved: 'Taux de taxe enregistré.',
             deleted: 'Taux de taxe supprimé.',
         },

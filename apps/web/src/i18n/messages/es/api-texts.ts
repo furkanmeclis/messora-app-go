@@ -822,7 +822,7 @@ const apiTexts: ApiTexts = {
         'This is not a VAT number of the chosen country; leave it empty when you have none.':
             'No es un número de IVA del país elegido; deje el campo vacío si no tiene.',
         'At most %s can be refunded.': 'Se pueden reembolsar como máximo {1}.',
-        'Enter a dollar amount.': 'Introduzca un importe en dólares.',
+        'Enter an amount.': 'Introduzca un importe.',
         'Enter a dollar amount above zero.':
             'Introduzca un importe en dólares superior a cero.',
         'Enter a dollar amount above zero, or leave it empty.':
@@ -1231,6 +1231,9 @@ const apiTexts: ApiTexts = {
         'platform.tax_rate_create': 'Tipo impositivo añadido',
         'platform.tax_rate_delete': 'Tipo impositivo eliminado',
         'platform.tax_rate_update': 'Tipo impositivo modificado',
+        'platform.try_price_rate': 'Tipo de precios en TL fijado',
+        'platform.try_price_rate_delete':
+            'Tipo de precios en TL programado eliminado',
         'tenant.billing_convert_account_credit':
             'Saldo en liras de una empresa convertido',
     },

@@ -824,7 +824,7 @@ const apiTexts: ApiTexts = {
             'Ce n’est pas un numéro de TVA du pays choisi ; laissez le champ vide si vous n’en avez pas.',
         'At most %s can be refunded.':
             '{1} au maximum peuvent être remboursés.',
-        'Enter a dollar amount.': 'Saisissez un montant en dollars.',
+        'Enter an amount.': 'Saisissez un montant.',
         'Enter a dollar amount above zero.':
             'Saisissez un montant en dollars supérieur à zéro.',
         'Enter a dollar amount above zero, or leave it empty.':
@@ -1224,6 +1224,9 @@ const apiTexts: ApiTexts = {
         'platform.tax_rate_create': 'Taux de taxe ajouté',
         'platform.tax_rate_delete': 'Taux de taxe supprimé',
         'platform.tax_rate_update': 'Taux de taxe modifié',
+        'platform.try_price_rate': 'Taux des prix en TL fixé',
+        'platform.try_price_rate_delete':
+            'Taux des prix en TL programmé supprimé',
         'tenant.billing_convert_account_credit':
             'Avoir en livres turques d’une entreprise converti',
     },

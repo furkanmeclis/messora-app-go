@@ -4,7 +4,7 @@ const billing: Messages['billing'] = {
     tab: 'Faturalama',
     title: 'Faturalama',
     description:
-        'Aboneliğiniz, bakiyeleriniz, proformalarınız ve faturalarınız. Fiyatlar ABD dolarıdır.',
+        'Aboneliğiniz, bakiyeleriniz, proformalarınız ve faturalarınız. Fatura bilgileri Türkiye’de olanlara fiyatlar Türk lirası, diğerlerine ABD dolarıdır.',
     status: {
         trial: 'Deneme',
         active: 'Aktif',
@@ -30,6 +30,7 @@ const billing: Messages['billing'] = {
         price: '{price} + {tax} / {per}',
         priceIncluded: '{price} / {per}, {tax} dahil',
         accountCreditTry: 'Türk lirası ödemelerden kalan alacak',
+        accountCreditUsd: 'ABD doları ödemelerden kalan alacak',
     },
     alert: {
         readOnlyTitle: 'Çalışma alanı salt okunur',
@@ -43,6 +44,8 @@ const billing: Messages['billing'] = {
         profileTitle: 'Fatura bilgileri gerekli',
         profile:
             'İlk proformadan önce faturanın kime kesileceğini (firma ya da şahıs, vergi numarası, adres) girin.',
+        noTryRate:
+            'TL fiyatları güncelleniyor. Paket ve planlar kısa süre içinde yeniden satın alınabilecek.',
         notConfigured:
             'Ödeme altyapısı henüz hazır değil. Lütfen daha sonra tekrar deneyin ya da Messora ile iletişime geçin.',
     },
@@ -60,7 +63,7 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Planlar',
         description:
-            'Fiyatlar ABD dolarıdır. Vergi, fatura bilgilerinizdeki ülkeye göre hesaplanır ve proformada ayrı gösterilir. Üst plan, kalan süreye göre hesaplanan proforması ödenince hemen geçerli olur; alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır.',
+            'Fatura bilgileri Türkiye’de olanlara fiyatlar Türk lirasıdır (+KDV); yurt dışındakilere ABD dolarıdır (hizmet ihracatı, KDV yok). Vergi proformada ayrı gösterilir. Üst plan, kalan süreye göre hesaplanan proforması ödenince hemen geçerli olur; alt plan ya da dönem değişikliği bir sonraki yenilemede uygulanır.',
         yearlyHint: 'Yıllık ödemede 12 ay, 10 ay fiyatına',
         net: '{price} + {tax}',
         gross: '{tax} dahil {price}',
@@ -318,8 +321,16 @@ const billing: Messages['billing'] = {
             saved: 'Faturalama ayarları kaydedildi.',
             bankCurrency: 'Para birimi',
             banksHint:
-                'Proformada yalnızca kendi para birimindeki hesaplar yer alır. Yeni satışlar dolar olduğu için havaleyle ödeme almak üzere en az bir USD hesabı ekleyin; TL hesapları eski TL proformalar içindir.',
+                'Proformada yalnızca kendi para birimindeki hesaplar yer alır. Türkiye’deki alıcılar TL, yurt dışındakiler dolar öder: ikisinde de havaleyle ödeme almak için bir TL ve bir USD hesabı ekleyin.',
             includeTax: 'Fiyatlara vergi dahil',
+            tryRounding: 'TL fiyatlarının yuvarlanması',
+            tryRoundingHint:
+                'TL liste fiyatları, dolar listesinin TL fiyat kuruyla çarpılıp yarımdan yukarı yuvarlanmasıdır. Yıllık fiyat, yuvarlanmış aylık fiyatın on katıdır.',
+            tryRoundingOption: {
+                kurus: 'Kuruşa (1.232,50 TL)',
+                lira: 'Liraya (1.233 TL)',
+                ten_lira: 'On liraya (1.230 TL)',
+            },
             includeTaxHint:
                 'Açıkken liste fiyatı ödenen tutardır ve vergi içinden ayrılır; kapalıyken vergi fiyata eklenir. Planlar, kişi aralıkları, kredi paketleri ve bakiye yüklemeleri için geçerlidir; kesilmiş belgeler değişmez.',
         },
@@ -335,7 +346,7 @@ const billing: Messages['billing'] = {
             applied: 'Tamamlandı.',
             days: 'Gün',
             months: 'Ay',
-            price: 'Dönem fiyatı (USD; boş = liste fiyatı)',
+            price: 'Dönem fiyatı (firmanın para biriminde; boş = liste fiyatı)',
             amount: 'Tutar (USD; düşmek için eksi)',
             actions: {
                 extend_days: 'Dönemi uzat',
@@ -363,6 +374,42 @@ const billing: Messages['billing'] = {
             convertHint:
                 'Firmanın TL alacağının tamamı bu kurdan dolara çevrilir. Her iki tutar ve kur hesap hareketlerine yazılır; geri alınmaz.',
         },
+        tryRate: {
+            title: 'TL fiyat kuru',
+            description:
+                'Fatura bilgileri Türkiye’de olan alıcılar fiyatları TL görür, TL öder ve TL fatura alır (32 Sayılı Karar): fiyatları dolar listesinin bu kurla çarpımıdır. Kur bir dönem için sabittir (15 günde bir ya da aylık), ödeme anındaki canlı kur kullanılmaz. Kesilmiş proformaların tutarı değişmez.',
+            current: 'Geçerli kur',
+            since: '{at} itibarıyla',
+            nextUpdate: 'Sonraki güncelleme {day}',
+            overdue: 'Zamanı geldi',
+            example: '{usd} = {try}',
+            none: 'TL fiyat kuru girilmedi: kur girilene kadar Türkiye’deki alıcılar satın alma yapamaz.',
+            set: 'Yeni kur gir',
+            prefill: 'TCMB döviz alış kurundan doldur',
+            tcmbLatest: 'TCMB döviz alış {rate} ({day})',
+            tcmbMissing: 'Henüz kayıtlı TCMB bülteni yok; kuru elle girin.',
+            margin: 'Güvenlik payı (%)',
+            rate: '1 USD kaç TL',
+            from: 'Geçerlilik başlangıcı (isteğe bağlı)',
+            fromHint:
+                'Boş: hemen. İleri bir gün İstanbul saatiyle gece yarısı başlar.',
+            next: 'Sonraki güncelleme',
+            inDays: '{n} gün sonra',
+            note: 'Not (isteğe bağlı)',
+            consumerHint:
+                'Güvenlik payı TL fiyatın içindedir, faturada ayrı kalem olarak yer almaz; TL belgelerde dolar tutarı gösterilmez.',
+            save: 'Kuru kaydet',
+            validFrom: 'Geçerlilik',
+            source: 'Kaynak',
+            setAt: 'Giriş',
+            scheduled: 'Planlı',
+            delete: 'Planlı kuru sil',
+            deleteConfirm: '{day} tarihli {rate} kuru silinsin mi?',
+            fromTcmbOf: 'TCMB {rate} ({day}) + %{margin}',
+            manual: 'Elle girildi',
+            saved: 'TL fiyat kuru kaydedildi.',
+            deleted: 'Planlı kur silindi.',
+        },
         taxes: {
             title: 'Vergiler',
             description:
@@ -386,6 +433,11 @@ const billing: Messages['billing'] = {
             deleteConfirm: '{country} için {name} oranı silinsin mi?',
             deleteHint:
                 'Kesilmiş belgeler değişmez. Bu ülke bundan sonra diğer ülkelerin ya da varsayılanın oranını alır.',
+            exempt: 'İstisna · kod {code}',
+            exemptionCode: 'İstisna kodu',
+            exemptionNote: 'Belgelerdeki istisna notu',
+            exemptionHint:
+                'Yalnızca %0 oran için. Yurt dışı alıcılar: 302 (hizmet ihracatı, KDV Kanunu 11/1-a). Kod ve not proforma ve faturalara kopyalanır.',
             saved: 'Vergi oranı kaydedildi.',
             deleted: 'Vergi oranı silindi.',
         },
