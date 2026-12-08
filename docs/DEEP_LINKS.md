@@ -8,8 +8,8 @@ The app also opens an invitation, a password reset or a verification link
 and leads to sign-in in the right workspace. A billing notice always opens
 the browser. Universal links (iOS) and App Links (Android) do this.
 
-This document is the design. The implementation follows in a separate pull
-request. The values the owner has to supply are listed under
+This document is the design and describes what is implemented. The values
+the owner has to supply are listed under
 [What the owner provides](#what-the-owner-provides).
 
 ## Summary of the decisions
@@ -79,6 +79,7 @@ from its own copy. A test fails when the two differ.
 | `/campaigns` | `/campaigns/<id>` (the report), `/campaigns/new`. |
 | `/automations` | `/automations/<id>`. |
 | `/templates` | `/templates/<id>`, `/templates/offers/<id>`, `/templates/new`. |
+| `/offers` | `/offers/<id>`. |
 | `/library` | |
 | `/assistant` | `?thread=<id>`. |
 | `/ai-profiles` | `/ai-profiles/<id>`, which is "agents" in the app. |
@@ -145,8 +146,8 @@ with `WorkspaceLink`. Their "settings" link is `/account/notifications`.
 The panel's "Copy link" (`components/context-menu.tsx`) copies the page URL.
 On `app.messora.tech` that URL is associated, so a teammate who opens it on
 a phone lands in the app. A copied URL has no `?workspace=`, so the app
-opens it in the **active** workspace. The implementation adds `workspace` to
-copied links on the shared host, the same rule as e-mail links.
+opens it in the **active** workspace. Adding `workspace` to copied links is
+[deferred](#deferred).
 
 A QR code that should open the app encodes the same https URL. Today the
 panel's QR codes are TOTP enrolment and WhatsApp links, and neither is an
@@ -170,7 +171,7 @@ and does the following:
 5. **Wrong workspace.** After sign-in the session's tenant may differ from `workspace`, because the person belongs to several workspaces and the shared-host sign-in picked another. The app then shows "This link is for another workspace" with two buttons: "Add that workspace" (sign-in with `origin` and `workspace`) and "Open in browser". It never shows another workspace's data under the wrong name. The API would refuse that anyway (RLS).
 6. **Navigate** with `routeForPath(path)` (`src/navigation/deep-links.ts`, extended with `/settings/meta` and `/campaigns/new`). A path without an app screen opens the notification center. A role without access sees the existing `ModuleGate` "no access" state.
 
-Push taps go through the same resolver: `tenant_id` plays the role of `workspace`.
+Push taps keep their own handler (`src/notifications/routing.ts`). It follows the same rules, with `tenant_id` in the role of `workspace`.
 
 ## Android App Links
 
@@ -326,11 +327,12 @@ This is a follow-up and not part of the first implementation (see
 - `src/app/+native-intent.tsx`: `redirectSystemPath({ path, initial })` returns `/open?url=…` for every https link on an associated host and for every `messora://` URL. It returns the path unchanged for Expo's own development URLs.
 - `src/app/open.tsx`: the resolver described above. It is pure logic in `src/navigation/app-links.ts` (`parseAppLink`, `resolveLink`), covered by unit tests.
 - `src/navigation/app-links.json`: the copy of the allow-list. `app.config.ts` imports it for the intent filters, and a jest test compares it with `apps/web/src/lib/app-links.json`.
+- The sign-in screen takes `workspace` (the link's tenant), so a sign-in on the shared host opens that workspace when the person belongs to it. After any sign-in it opens the pending link.
 
 ## Testing
 
 - **Unit**:
-  - backend: link builders, push payload;
+  - backend: `notify/applinks_test.go` pins every e-mail and notification path to the allow-list (billing never opens the app);
   - web: `node --test` for the two well-known documents (from env, empty env gives 404, AASA components from the list);
   - mobile: jest for `parseAppLink`, `resolveLink` and `routeForPath` against every row of the route map above, and the allow-list copy.
 - **Android device**:
@@ -363,6 +365,6 @@ This is a follow-up and not part of the first implementation (see
 
   Custom domains can never be associated, because they are not in the binary.
 - **Native token screens.** Reset, verify and invitation would need public `/mobile/auth/…` operations, because today's operations are panel-only (`security: panel`) and outside the mobile subset. The in-app tab gives the same result without new API surface.
-- **The Smart App Banner** (needs the App Store ID), and `workspace` on copied panel links if it is not in the first implementation.
+- **The Smart App Banner** (needs the App Store ID), and `workspace` on copied panel links.
 - **Passkeys** (`webcredentials:app.messora.tech` in the same entitlement and the same AASA file, `docs/MOBILE.md` → Passkeys).
 - **Deferred deep links.** A person without the app who installs it from the store does not land on the link's screen after the first sign-in. Neither platform supports this without a third-party SDK, and the link still works in the browser.

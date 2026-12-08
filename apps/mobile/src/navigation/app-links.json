@@ -1,0 +1,27 @@
+{
+    "$comment": "Copy of apps/web/src/lib/app-links.json (docs/DEEP_LINKS.md); the app-links test fails when they differ. app.config.ts builds the Android intent filters from it.",
+    "exact": ["/"],
+    "prefixes": [
+        "/inbox",
+        "/contacts",
+        "/campaigns",
+        "/automations",
+        "/templates",
+        "/offers",
+        "/library",
+        "/assistant",
+        "/ai-profiles",
+        "/support",
+        "/notifications",
+        "/search",
+        "/account/notifications",
+        "/account/security",
+        "/settings/team",
+        "/settings/phone-numbers",
+        "/settings/meta",
+        "/settings/connected-apps",
+        "/settings/audit-log",
+        "/settings/library"
+    ],
+    "tokens": ["/verify-email", "/reset-password", "/invite", "/confirm-email"]
+}
