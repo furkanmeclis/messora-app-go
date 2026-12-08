@@ -2041,6 +2041,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/extension-automation-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automation triggers and actions of the installed extensions
+         * @description What the automation editor offers under "extension event" and "extension action": per installed extension its events (with their options and the values they carry, `{{event:<key>}}`) and actions (with their options), and its connections to choose from.
+         */
+        get: operations["listExtensionAutomationPoints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/extension-installations": {
         parameters: {
             query?: never;
@@ -2094,6 +2114,77 @@ export interface paths {
         get: operations["getExtension"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        /** The installed extension's connections */
+        get: operations["listExtensionConnections"];
+        put?: never;
+        /**
+         * Connect an account (a store) of the third party
+         * @description The extension must be installed. `api_key` takes every field of the manifest's connection, seals the secrets and has messora-extensions test them and set up its webhooks (status connecting, then active or failing). `oauth2` takes the fields the authorization needs (e.g. the store's address) and answers `authorize_url`, where the member approves the connection; the third party hands the credentials to the extensions service, and the connection becomes connecting (pending until then, for an hour). 409 CONNECTION_EXISTS when the address is connected already; 409 SINGLE_CONNECTION when the extension allows one connection and has it.
+         */
+        post: operations["createExtensionConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/connections/{connectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        /** A connection with its health */
+        get: operations["getExtensionConnection"];
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect an account
+         * @description The connection becomes removing: messora-extensions removes what it set up at the third party (webhooks), then deletes the connection and its credentials. Automations acting on it skip their step from now on.
+         */
+        delete: operations["deleteExtensionConnection"];
+        options?: never;
+        head?: never;
+        /** Rename a connection */
+        patch: operations["updateExtensionConnection"];
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/connections/{connectionId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a connection now
+         * @description Queues a check (credentials and webhooks; missing webhooks are registered again). The connection's status changes when it is done.
+         */
+        post: operations["checkExtensionConnection"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5041,7 +5132,7 @@ export interface components {
             label: string;
             step_id: string;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile. HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}} and {{var:<name>}} (run variables AI steps produce). See docs/AUTOMATIONS.md. */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. */
         AutomationStep: {
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
             id?: string;
@@ -5053,7 +5144,16 @@ export interface components {
         AutomationTrigger: {
             /** Format: uuid */
             campaign_id?: string;
+            /**
+             * Format: uuid
+             * @description extension_event: only this connection (store); omitted = any.
+             */
+            connection_id?: string;
             cooldown_seconds?: number;
+            /** @description extension_event: the extension's event (listExtensionAutomationPoints). */
+            event?: string;
+            /** @description extension_event: the installed extension. */
+            extension?: string;
             /** @description window_closing: also when the team answered last (default: only an unanswered customer message). */
             include_answered?: boolean;
             /** @description no_reply from customer: campaign messages count as our message too (default: conversation messages only). */
@@ -5068,6 +5168,10 @@ export interface components {
              * @enum {string}
              */
             no_reply_from?: "customer" | "agent";
+            /** @description extension_event: the event's options; each one set must equal the event's value of that key ("any" or empty = every value). */
+            params?: {
+                [key: string]: string;
+            };
             /** Format: uuid */
             phone_number_id?: string;
             /**
@@ -5087,7 +5191,7 @@ export interface components {
             tag?: string;
         };
         /** @enum {string} */
-        AutomationTriggerType: "message_received" | "new_contact" | "tag_added" | "message_status" | "conversation_closed" | "subscription_request" | "window_closing" | "no_reply" | "campaign_reply" | "reaction" | "ai_escalation";
+        AutomationTriggerType: "message_received" | "new_contact" | "tag_added" | "message_status" | "conversation_closed" | "subscription_request" | "window_closing" | "no_reply" | "campaign_reply" | "reaction" | "ai_escalation" | "extension_event";
         /**
          * @example {
          *       "audience": {
@@ -7563,6 +7667,15 @@ export interface components {
             /** @default false */
             for_ai: boolean;
         };
+        CreateExtensionConnectionRequest: {
+            fields: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            method: "api_key" | "oauth2";
+            /** @description Shown in the panel and the automation editor (default: the address). */
+            name?: string;
+        };
         CreateFeedbackRequest: {
             attachment_ids?: string[];
             context?: components["schemas"]["SupportClientContext"];
@@ -7738,8 +7851,105 @@ export interface components {
             summary: string;
             version: string;
         };
+        ExtensionAutomationPoint: {
+            description?: string;
+            id: string;
+            label: string;
+            params: components["schemas"]["ExtensionPointParam"][];
+            variables: components["schemas"]["ExtensionPointVariable"][];
+        };
+        ExtensionAutomationPointConnection: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components["schemas"]["ExtensionConnectionStatus"];
+        };
+        ExtensionAutomationPoints: {
+            actions: components["schemas"]["ExtensionAutomationPoint"][];
+            connections: components["schemas"]["ExtensionAutomationPointConnection"][];
+            extension: string;
+            icon_svg: string;
+            name: string;
+            triggers: components["schemas"]["ExtensionAutomationPoint"][];
+        };
+        ExtensionAutomationPointsListResponse: {
+            data: components["schemas"]["ExtensionAutomationPoints"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ExtensionConnection: {
+            /** @description oauth2, on creation: where the member approves the connection (open it in the browser). */
+            authorize_url?: string;
+            /** Format: date-time */
+            created_at: string;
+            credentials: components["schemas"]["ExtensionConnectionCredential"][];
+            /** @description auth (credentials refused), unreachable, forbidden (missing permissions), remote_error, invalid ("" when none). */
+            error_code: string;
+            error_message: string;
+            extension: string;
+            /** @description The account's address (a store's URL), "" when it has none. */
+            external_url: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_checked_at?: string;
+            /** Format: date-time */
+            last_ok_at?: string;
+            /** @enum {string} */
+            method: "api_key" | "oauth2";
+            name: string;
+            status: components["schemas"]["ExtensionConnectionStatus"];
+            /** @description The last day's webhooks from the third party. */
+            webhooks?: {
+                /** Format: int64 */
+                failed: number;
+                /** Format: date-time */
+                last_received_at?: string;
+                /** Format: int64 */
+                processed: number;
+            };
+        };
+        ExtensionConnectionCredential: {
+            field: string;
+            /** @description The last four characters of a secret ("" when it is too short or not shown). */
+            hint: string;
+        };
+        ExtensionConnectionField: {
+            default?: string;
+            help?: string;
+            key: string;
+            label: string;
+            optional: boolean;
+            placeholder?: string;
+            /** @enum {string} */
+            type: "text" | "url" | "secret" | "select" | "number";
+        };
+        ExtensionConnectionListResponse: {
+            data: components["schemas"]["ExtensionConnection"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ExtensionConnectionResponse: {
+            data: components["schemas"]["ExtensionConnection"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description How a workspace connects the extension: api_key asks for every field; oauth2 asks for oauth_fields and sends the member to the third party, and with manual the fields may be entered by hand instead. */
+        ExtensionConnectionSpec: {
+            /** @enum {string} */
+            auth: "api_key" | "oauth2" | "basic" | "none";
+            fields: components["schemas"]["ExtensionConnectionField"][];
+            manual: boolean;
+            /** @description Several accounts (stores) may be connected. */
+            multiple: boolean;
+            /** @description The fields the authorization needs. */
+            oauth_fields: string[];
+        };
+        /**
+         * @description pending: waiting for the approval at the third party; connecting: credentials stored, being tested; active; failing: the last check failed (error_code, error_message); removing: being disconnected.
+         * @enum {string}
+         */
+        ExtensionConnectionStatus: "pending" | "connecting" | "active" | "failing" | "removing";
         ExtensionDetail: {
             categories: string[];
+            connection?: components["schemas"]["ExtensionConnectionSpec"];
             description: string;
             featured: boolean;
             free: boolean;
@@ -7783,6 +7993,28 @@ export interface components {
         ExtensionListResponse: {
             data: components["schemas"]["Extension"][];
             meta: components["schemas"]["Meta"];
+        };
+        ExtensionPointOption: {
+            label: string;
+            value: string;
+        };
+        ExtensionPointParam: {
+            default?: string;
+            help?: string;
+            key: string;
+            label: string;
+            max_length: number;
+            options: components["schemas"]["ExtensionPointOption"][];
+            /** @description The value may hold placeholders such as {{event:order_number}}. */
+            placeholders: boolean;
+            required: boolean;
+            /** @enum {string} */
+            type: "text" | "textarea" | "select" | "number" | "toggle";
+        };
+        ExtensionPointVariable: {
+            /** @description Used as {{event:<key>}} in texts and event.data.<key> in conditions. */
+            key: string;
+            label: string;
         };
         /** @description The privacy declaration in the requested language; installing accepts this version. */
         ExtensionPrivacy: {
@@ -9719,7 +9951,7 @@ export interface components {
             uptime: number | null;
         };
         /** @enum {string} */
-        QueueName: "critical" | "campaigns" | "ai" | "default" | "bulk";
+        QueueName: "critical" | "campaigns" | "ai" | "default" | "bulk" | "extensions";
         QuietHours: {
             /** @description Whether a window is in effect now. */
             active: boolean;
@@ -11001,6 +11233,9 @@ export interface components {
         UpdateEmailSettingsRequest: {
             reply_to: components["schemas"]["Email"] | null;
         };
+        UpdateExtensionConnectionRequest: {
+            name: string;
+        };
         UpdateMeRequest: {
             locale?: string;
             name?: components["schemas"]["PersonName"];
@@ -11302,6 +11537,7 @@ export interface components {
         Cursor: string;
         DeviceId: string;
         DraftId: string;
+        ExtensionConnectionId: string;
         ExtensionKey: string;
         /** @description Language of the texts (default the workspace language). */
         ExtensionLang: components["schemas"]["Locale"];
@@ -14852,6 +15088,30 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listExtensionAutomationPoints: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The installed extensions' points */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionAutomationPointsListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listExtensionInstallations: {
         parameters: {
             query?: {
@@ -14921,6 +15181,156 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExtensionDetailResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listExtensionConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connections, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExtensionConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection, being removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExtensionConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    checkExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection; the check is queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
                 };
             };
             default: components["responses"]["Error"];

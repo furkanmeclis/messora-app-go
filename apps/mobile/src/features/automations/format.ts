@@ -28,6 +28,7 @@ const STEP_TYPES = new Set([
     'ai_auto_reply',
     'ai_route_to_agent',
     'ai_build_profile',
+    'extension_action',
 ]);
 
 /** The text of a key that may not exist (a newer API), else the raw value. */
@@ -131,6 +132,9 @@ export function triggerDetail(
             return tr.reaction
                 ? t(`automations.triggerDetail.${tr.reaction}`)
                 : '';
+        case 'extension_event':
+            // The extension and its event ("woocommerce · order_created").
+            return [tr.extension, tr.event].filter(Boolean).join(' · ');
         default:
             return '';
     }

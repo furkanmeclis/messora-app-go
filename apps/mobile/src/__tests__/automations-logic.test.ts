@@ -173,3 +173,28 @@ test('toggle body, setup rule, run tones and reasons', () => {
     );
     expect(runReason(t, { error_code: 'new_code', error: 'raw' })).toBe('raw');
 });
+
+test('extension triggers and steps name the extension and its event or action', () => {
+    expect(
+        triggerDetail(
+            t,
+            {
+                trigger_type: 'extension_event',
+                trigger: { extension: 'woocommerce', event: 'order_created' },
+            },
+            'en',
+        ),
+    ).toBe('woocommerce · order_created');
+    expect(stepLabel(t, 'extension_action')).toBe('Extension action');
+    expect(
+        stepText(
+            t,
+            {
+                type: 'extension_action',
+                extension: 'woocommerce',
+                action: 'add_order_note',
+            },
+            'en',
+        ),
+    ).toBe('woocommerce · add_order_note');
+});
