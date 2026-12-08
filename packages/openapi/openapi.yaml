@@ -13512,6 +13512,56 @@ components:
         name: { type: string }
         description: { type: string }
         category: { type: string, enum: [UTILITY, MARKETING], description: Template drafts only. }
+    ExtensionPreviews:
+      type: object
+      description: >-
+        A content pack's items in full, in the requested language, for the Market to show before
+        installing. Only the sections the manifest opts into (extension.yaml `previews`) are
+        present; reading them installs nothing and calls no one (Meta included).
+      properties:
+        automations: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPreview" } }
+        templates: { type: array, items: { $ref: "#/components/schemas/ExtensionTemplatePreview" } }
+        tags: { type: array, items: { $ref: "#/components/schemas/ExtensionTagPreview" } }
+        segments: { type: array, items: { $ref: "#/components/schemas/ExtensionSegmentPreview" } }
+    ExtensionAutomationPreview:
+      type: object
+      required: [key, name, description, trigger_type, trigger, steps]
+      description: An automation as installing would create it (disabled), for a read-only canvas.
+      properties:
+        key: { type: string, description: The item's id in the pack. }
+        name: { type: string }
+        description: { type: string }
+        trigger_type: { $ref: "#/components/schemas/AutomationTriggerType" }
+        trigger: { $ref: "#/components/schemas/AutomationTrigger" }
+        steps: { type: array, items: { $ref: "#/components/schemas/AutomationStep" } }
+    ExtensionTemplatePreview:
+      type: object
+      required: [key, name, category, language, components]
+      description: A template draft as installing would create it (never submitted to Meta).
+      properties:
+        key: { type: string }
+        name: { type: string }
+        category: { type: string, enum: [UTILITY, MARKETING] }
+        language: { $ref: "#/components/schemas/Locale" }
+        components:
+          type: array
+          description: The template editor's components (HEADER, BODY with examples, FOOTER, BUTTONS).
+          items: { type: object, additionalProperties: true }
+    ExtensionTagPreview:
+      type: object
+      required: [key, name, color]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        color: { type: string }
+    ExtensionSegmentPreview:
+      type: object
+      required: [key, name, description, definition]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        definition: { $ref: "#/components/schemas/SegmentDefinition" }
     ExtensionPrivacyFlow:
       type: object
       required: [id, direction, data, purpose, optional]
@@ -13561,6 +13611,7 @@ components:
         guide: { type: string, description: The guide in Markdown. }
         privacy: { $ref: "#/components/schemas/ExtensionPrivacy" }
         items: { type: array, items: { $ref: "#/components/schemas/ExtensionItem" } }
+        previews: { $ref: "#/components/schemas/ExtensionPreviews" }
         installation: { $ref: "#/components/schemas/InstalledExtension" }
     InstalledExtensionItem:
       type: object

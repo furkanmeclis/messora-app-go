@@ -48,6 +48,21 @@ const market: Messages['market'] = {
         privacy: 'Déclaration de confidentialité',
         privacyVersion: 'Version {version} de la déclaration',
     },
+    preview: {
+        title: 'Aperçu',
+        hint: 'Ce que l’installation crée, tel que ce sera affiché. L’aperçu n’installe rien et n’envoie rien ; les modèles ne sont pas soumis à Meta.',
+        tabs: {
+            automations: 'Automatisations',
+            templates: 'Modèles',
+            tags: 'Étiquettes',
+            segments: 'Segments',
+        },
+        disabled: 'Créée désactivée',
+        draft: 'Brouillon, non soumis',
+        segmentAll: 'Contacts qui remplissent toutes ces conditions :',
+        segmentAny: 'Contacts qui remplissent l’une de ces conditions :',
+        segmentNone: 'Sauf les contacts qui remplissent :',
+    },
     items: {
         tag: 'Étiquettes',
         group: 'Groupes de contacts',
