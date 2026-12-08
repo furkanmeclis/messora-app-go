@@ -28,6 +28,7 @@ import channels from './channels';
 import audit from './audit';
 import market from './market';
 import ui from './ui';
+import links from './links';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -63,6 +64,7 @@ export const en = {
     audit,
     market,
     ui,
+    links,
 };
 
 export type Messages = DeepString<typeof en>;
