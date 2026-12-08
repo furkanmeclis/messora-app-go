@@ -183,7 +183,7 @@ func ltoComponents(sp TemplateSpec, f Fields, handle string) json.RawMessage {
 // nothing is stored when Meta refuses the template.
 func (s *Service) CreateWithTemplate(ctx context.Context, f Fields, sp TemplateSpec, publish bool, actor *uuid.UUID) (db.Offer, db.MessageTemplate, error) {
 	if s.tpl == nil {
-		return db.Offer{}, db.MessageTemplate{}, apperr.Unavailable("TEMPLATES_UNAVAILABLE", "Templates cannot be created here.")
+		return db.Offer{}, db.MessageTemplate{}, apperr.Validation("template", "Templates cannot be created here; give template_id instead.")
 	}
 	if f.TemplateID != nil {
 		return db.Offer{}, db.MessageTemplate{}, apperr.Validation("template_id", "Give template_id or template, not both.")
