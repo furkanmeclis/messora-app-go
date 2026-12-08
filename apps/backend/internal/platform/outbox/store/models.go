@@ -876,6 +876,28 @@ type ErrorEvent struct {
 	LastSeen      pgtype.Timestamptz
 }
 
+type ExtensionConnection struct {
+	ID                  pgtype.UUID
+	TenantID            pgtype.UUID
+	InstallationID      pgtype.UUID
+	ExtensionKey        string
+	Name                string
+	ExternalUrl         string
+	Method              string
+	Status              string
+	ErrorCode           string
+	ErrorMessage        string
+	ConsecutiveFailures int32
+	LastCheckedAt       pgtype.Timestamptz
+	LastOkAt            pgtype.Timestamptz
+	Remote              []byte
+	ConnectStateHash    []byte
+	ConnectExpiresAt    pgtype.Timestamptz
+	CreatedBy           pgtype.UUID
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+}
+
 type ExtensionConsent struct {
 	ID             pgtype.UUID
 	TenantID       pgtype.UUID
@@ -888,6 +910,29 @@ type ExtensionConsent struct {
 	Ip             *netip.Addr
 	UserAgent      string
 	AcceptedAt     pgtype.Timestamptz
+}
+
+type ExtensionCredential struct {
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	Field        string
+	Sealed       []byte
+	Hint         string
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type ExtensionDelivery struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	Topic        string
+	DedupKey     string
+	Status       string
+	Attempts     int32
+	Error        string
+	Payload      []byte
+	ReceivedAt   pgtype.Timestamptz
+	ProcessedAt  pgtype.Timestamptz
 }
 
 type ExtensionInstallation struct {
@@ -914,6 +959,15 @@ type ExtensionInstalledItem struct {
 	Created        bool
 	Fingerprint    string
 	CreatedAt      pgtype.Timestamptz
+}
+
+type ExtensionRecord struct {
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	Kind         string
+	ExternalID   string
+	Data         []byte
+	UpdatedAt    pgtype.Timestamptz
 }
 
 type ExtensionSetting struct {

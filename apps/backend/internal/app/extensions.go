@@ -4,13 +4,30 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
+	"strconv"
+	"strings"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/hibiken/asynq"
+	"github.com/jackc/pgx/v5"
+
 	"github.com/furkanmeclis/messora-app-go/internal/config"
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/runtime"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/sdk"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/health"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/metrics"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tracing"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
 // DefaultRegistryDir is where the messora-extensions image keeps the
@@ -36,6 +53,12 @@ func ValidateRegistry(dir string) error {
 // /healthz and /readyz on INTERNAL_ADDR until stopped. An invalid registry
 // stops it; a published version whose folder changed is logged and left
 // as it is.
+//
+// With APP_ENCRYPTION_KEY (and Redis) it also runs the installed
+// integrations (§13): the public endpoints on EXTENSIONS_ADDR (third-party
+// webhooks, the authorization callback; extensions.messora.tech in front),
+// the extensions queue and the minute tick of health checks. Without it
+// the service only publishes, as before.
 func RunExtensions(ctx context.Context) error {
 	cfg, log, err := bootstrap(config.RoleExtensions)
 	if err != nil {
@@ -59,6 +82,13 @@ func RunExtensions(ctx context.Context) error {
 	}
 	defer pool.Close()
 
+	integrations := len(cfg.EncryptionKey) == 32
+	runtimes := extensionRuntimes()
+	if integrations {
+		for _, r := range runtimes {
+			registry.Runtimes[r.Key()] = true
+		}
+	}
 	results, err := registry.Publish(ctx, pool, exts, state)
 	for _, r := range results {
 		log.Info("extension", "key", r.Key, "version", r.Version, "outcome", string(r.Outcome), "reason", r.Reason)
@@ -72,9 +102,112 @@ func RunExtensions(ctx context.Context) error {
 
 	reg := metrics.NewRegistry(Version, string(config.RoleExtensions))
 	ready := health.NewChecker(2*time.Second).Add("postgres", health.Postgres(pool))
-	if err := serve(ctx, internalServer(cfg.InternalAddr, reg, ready), cfg.ShutdownTimeout, log, "internal"); err != nil {
+	if !integrations {
+		log.Info("extensions: APP_ENCRYPTION_KEY is not set; integrations are off (publishing only)")
+		if err := serve(ctx, internalServer(cfg.InternalAddr, reg, ready), cfg.ShutdownTimeout, log, "internal"); err != nil {
+			return reportFatal(log, err)
+		}
+		flushTracing()
+		return nil
+	}
+
+	rdb, err := openRedis(ctx, cfg, log)
+	if err != nil {
 		return reportFatal(log, err)
+	}
+	defer rdb.Close()
+	ready.Add("redis", health.Redis(rdb))
+	sealer, err := crypto.NewSealer(cfg.EncryptionKey, nil)
+	if err != nil {
+		return reportFatal(log, err)
+	}
+	rt := runtime.New(runtime.Options{Pool: pool, Sealer: sealer, Runtimes: runtimes, PublicURL: cfg.ExtensionsPublicURL,
+		HTTP: safehttp.New(safehttp.Options{Timeout: 20 * time.Second, MaxResponseBytes: 4 << 20,
+			UserAgent: "Messora-Extensions/" + Version}).HTTPClient(),
+		Contacts: extensionContacts{svc: contacts.New(pool, &storage.Stores{}, log), q: db.New(pool)}, Logger: log})
+
+	taskMetrics := queue.NewMetrics(reg)
+	mux := asynq.NewServeMux()
+	mux.Use(taskMetrics.Middleware, tracing.TaskMiddleware, queue.TenantMiddleware)
+	rt.Register(mux)
+	srv := queue.NewServer(rdb, queue.ServerOptions{Concurrency: extensionsConcurrency(), Queues: map[string]int{queue.Extensions: 1},
+		ShutdownTimeout: cfg.ShutdownTimeout, Logger: log})
+	if err := srv.Start(mux); err != nil {
+		return reportFatal(log, fmt.Errorf("extensions queue: %w", err))
+	}
+	defer srv.Shutdown()
+	log.Info("extensions: integrations on", "runtimes", rt.Keys(), "public_url", cfg.ExtensionsPublicURL)
+
+	go func() {
+		t := time.NewTicker(time.Minute)
+		defer t.Stop()
+		for {
+			if err := rt.Tick(ctx); err != nil && ctx.Err() == nil {
+				log.Warn("extensions: tick", "err", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
+
+	public := &http.Server{Addr: cfg.ExtensionsAddr, Handler: rt.Handler(), ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout: 30 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second}
+	errc := make(chan error, 2)
+	go func() { errc <- serve(ctx, public, cfg.ShutdownTimeout, log, "extensions-public") }()
+	go func() {
+		errc <- serve(ctx, internalServer(cfg.InternalAddr, reg, ready), cfg.ShutdownTimeout, log, "internal")
+	}()
+	for range 2 {
+		if err := <-errc; err != nil {
+			return reportFatal(log, err)
+		}
 	}
 	flushTracing()
 	return nil
+}
+
+// extensionRuntimes are the extensions whose code this build has.
+func extensionRuntimes() []sdk.Runtime { return nil }
+
+// extensionsConcurrency is EXTENSIONS_CONCURRENCY (default 8).
+func extensionsConcurrency() int {
+	if n, err := strconv.Atoi(os.Getenv("EXTENSIONS_CONCURRENCY")); err == nil && n > 0 && n <= 100 {
+		return n
+	}
+	return 8
+}
+
+// extensionContacts finds or creates the contacts extensions report (the
+// contacts module: the plan's contact limit, webhooks and the audit log
+// apply as for any contact the API creates).
+type extensionContacts struct {
+	svc *contacts.Service
+	q   *db.Queries
+}
+
+func (c extensionContacts) FindOrCreate(ctx context.Context, phone, name, email string) (uuid.UUID, bool, error) {
+	if got, err := c.q.GetContactByPhone(ctx, phone); err == nil {
+		return got.ID, false, nil
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, false, err
+	}
+	f := contacts.Fields{}
+	if name = strings.TrimSpace(name); name != "" {
+		f.Name = &name
+	}
+	if email = strings.TrimSpace(email); email != "" && strings.Contains(email, "@") && len(email) <= 254 {
+		f.Email = &email
+	}
+	ct, err := c.svc.Create(ctx, phone, f, "api")
+	if e, ok := apperr.As(err); ok && e.Code == "CONTACT_EXISTS" {
+		got, err := c.q.GetContactByPhone(ctx, phone)
+		return got.ID, false, err
+	}
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	return ct.ID, true, nil
 }

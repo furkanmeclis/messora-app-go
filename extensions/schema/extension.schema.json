@@ -252,6 +252,13 @@
               },
               "options": {
                 "type": "array"
+              },
+              "placeholder": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "optional": {
+                "type": "boolean"
               }
             }
           }
@@ -260,7 +267,60 @@
           "type": "string"
         },
         "oauth": {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "flow",
+            "authorize_url"
+          ],
+          "properties": {
+            "flow": {
+              "enum": [
+                "wc_auth",
+                "authorization_code"
+              ],
+              "description": "wc_auth: WooCommerce's key approval (the store posts the keys to the callback); authorization_code: OAuth 2.0."
+            },
+            "authorize_url": {
+              "type": "string",
+              "description": "The authorization address; {field} is replaced by a connection field (e.g. {store_url}/wc-auth/v1/authorize)."
+            },
+            "params": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "fields": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Fields asked before the member is sent to the third party."
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "client_id_env": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]+$"
+            }
+          }
+        },
+        "multiple": {
+          "type": "boolean",
+          "description": "A workspace may connect several accounts (e.g. stores) of the third party."
+        },
+        "address_field": {
+          "type": "string",
+          "description": "The field holding the account's address (a store's URL): one connection per address."
+        },
+        "manual": {
+          "type": "boolean",
+          "description": "oauth2: the fields may also be entered by hand (e.g. an API key instead of the approval flow)."
         }
       }
     },
@@ -383,37 +443,13 @@
         "automation_triggers": {
           "type": "array",
           "items": {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "label": {
-                "type": "string",
-                "pattern": "^[a-z0-9_.]+$"
-              }
-            }
+            "$ref": "#/$defs/automation_point"
           }
         },
         "automation_actions": {
           "type": "array",
           "items": {
-            "type": "object",
-            "required": [
-              "id"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "label": {
-                "type": "string",
-                "pattern": "^[a-z0-9_.]+$"
-              }
-            }
+            "$ref": "#/$defs/automation_point"
           }
         },
         "template_variables": {
@@ -570,5 +606,128 @@
         }
       }
     }
-  ]
+  ],
+  "$defs": {
+    "automation_point": {
+      "type": "object",
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "label": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "help": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "description": {
+          "type": "string",
+          "pattern": "^[a-z0-9_.]+$"
+        },
+        "params": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+              },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "key",
+                  "label"
+                ],
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]{0,39}$"
+                  },
+                  "type": {
+                    "enum": [
+                      "text",
+                      "textarea",
+                      "select",
+                      "number",
+                      "toggle"
+                    ]
+                  },
+                  "label": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_.]+$"
+                  },
+                  "help": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9_.]+$"
+                  },
+                  "required": {
+                    "type": "boolean"
+                  },
+                  "default": {
+                    "type": "string"
+                  },
+                  "placeholders": {
+                    "type": "boolean",
+                    "description": "The value may hold {{…}} placeholders, filled for each run."
+                  },
+                  "max": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 4096
+                  },
+                  "options": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "value"
+                      ],
+                      "properties": {
+                        "value": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string",
+                          "pattern": "^[a-z0-9_.]+$"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "variables": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "key",
+              "label"
+            ],
+            "properties": {
+              "key": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,39}$"
+              },
+              "label": {
+                "type": "string",
+                "pattern": "^[a-z0-9_.]+$"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
 }

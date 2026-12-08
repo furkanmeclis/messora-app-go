@@ -248,7 +248,15 @@ func loadOne(fsys fs.FS, dir string, sch schemas) (Extension, error) {
 			}
 		}
 	}
-	for _, key := range append(m.localeKeys(), p.localeKeys()...) {
+	points, err := ParseContributions(manifestJSON)
+	if err != nil {
+		return Extension{}, fmt.Errorf("extension.yaml: %w", err)
+	}
+	if err := checkPoints(points); err != nil {
+		fail(fmt.Errorf("extension.yaml: %w", err))
+	}
+	keys := append(m.localeKeys(), p.localeKeys()...)
+	for _, key := range append(keys, points.localeKeys()...) {
 		for _, lang := range Required {
 			if texts := ext.Locales[lang]; texts != nil {
 				if _, ok := texts[key]; !ok {

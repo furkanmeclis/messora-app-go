@@ -495,7 +495,14 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.google = google.New(pool, google.Options{Sealer: sealer, Env: cfg.Google, Logger: log})
 	// The market: the versions messora-extensions publishes, installed per
 	// workspace (docs/EXTENSIONS.md).
-	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log})
+	// Connections of integrations seal their credentials; the third party
+	// sends the member back to the host the request came to.
+	out.market = extensions.New(pool, extensions.Options{Plans: func() entitlements.Provider { return out.plans }, Logger: log,
+		Sealer: sealer, PublicURL: cfg.ExtensionsPublicURL,
+		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) }})
+	// The automation editor's extension triggers and actions are checked
+	// against the installed extensions.
+	auto.SetExtensionPoints(out.market)
 	// The provider programme: approvals open the workspace through the
 	// platform module and assign the plan through the plans module.
 	out.partners = partners.New(pool, partners.Options{Identity: idsvc, Limiter: ratelimit.New(rdb, "messora:rl"), Logger: log,
