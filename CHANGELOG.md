@@ -13,6 +13,13 @@ All notable changes to this project are documented here. The format follows
   order), so `/oauth/callback` and `/hooks/*` answered 404 and connecting a
   WooCommerce store failed with "unable to send the consumer data". The
   handler is now a `route`, which keeps the written order.
+- **Tag colours in the app match the panel.** The app used a tag's colour
+  word (`amber`, `teal`, …) as a raw colour, so an "amber" tag (the
+  E-commerce starter pack's "Abandoned cart") had no dot and the other
+  colours looked different from the panel. The app now maps the word to the
+  panel's shades in both themes, and an unknown word shows the muted colour,
+  in the tag picker, contact tags, the inbox's label sheet and marketplace
+  previews.
 
 - **A file picked for a template header uploads at once.** The media picker
   (panel) waited for a second click on "Upload" after a file was chosen, so
@@ -227,6 +234,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Sync right after connecting an account no longer fails now and then.**
+  The template import that follows connecting an account runs in the
+  background; a Sync pressed meanwhile inserted the same new templates at
+  the same moment and could fail with a 500 (a duplicate on the template's
+  Meta ID, which the upsert does not cover). Template syncs of one account
+  now run one after the other.
 - **The panel allows the public files' CDN.** `PUBLIC_ASSET_BASE_URL` now
   goes to `messora-web` too (docker-compose.yml): every page's CSP adds its
   origin (scheme and host only; https unless the panel runs on plain http;

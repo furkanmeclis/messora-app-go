@@ -58,6 +58,7 @@ TestCampaignSpamProtectionPauses 4
 TestCampaignWithheldStatusResendsOnce 3
 TestCardPaymentsPaytr 4
 TestChannelPermissionsAndAPIKeySend 3
+TestConcurrentFirstTemplateSyncs 12
 TestConnectionTestEndpoint 3
 TestConsentOptOutBlocksCampaignAPIAndAutomation 3
 TestConsentRecheckedAtSendTime 3
