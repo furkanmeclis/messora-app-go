@@ -660,14 +660,15 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			}
 			// The company's currency unless named: a company in Türkiye
 			// agrees a TL price (Decree No. 32).
-			cur := USD
+			var cur string
 			if req.Currency != nil {
 				cur = string(*req.Currency)
 			} else if p, err := q.GetBillingProfile(ctx); err == nil {
 				cur = CurrencyOf(p.Country)
 			} else if !errors.Is(err, pgx.ErrNoRows) {
 				return err
-			} else {
+			}
+			if cur == "" {
 				cur = TRY
 			}
 			ch["currency"] = cur
