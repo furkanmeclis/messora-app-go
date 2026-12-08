@@ -68,7 +68,8 @@ const campaigns: Messages['campaigns'] = {
         quiet_hours:
             'In attesa della fine delle ore di silenzio; riprende da sola.',
         subscription_read_only: 'Lo spazio di lavoro è in sola lettura.',
-        message_balance: 'Il saldo messaggi è esaurito.',
+        message_balance:
+            'Messa in pausa dal precedente controllo del saldo messaggi; può riprenderla.',
         other: 'In pausa: {reason}',
     },
     resumesAt: 'Riprende {when}',

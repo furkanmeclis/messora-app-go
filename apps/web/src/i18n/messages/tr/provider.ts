@@ -16,7 +16,7 @@ const provider: Messages['provider'] = {
         unlimited: 'Sınırsız',
         estimated: 'Tahmin',
         estimatedHint:
-            'Bu, Messora’nın mesaj başına tahminidir (Meta’nın fiyat kategorisi × içe aktarılan fiyat kartı). Faturayı numaranın bağlantısı belirler: kendi Meta uygulamanızla bağlıysa Meta size keser, Messora üzerinden bağlıysa tutar mesaj bakiyenizden düşer.',
+            'Bu, Messora’nın mesaj başına tahminidir (Meta’nın fiyat kategorisi × içe aktarılan fiyat kartı). Numara nasıl bağlanmış olursa olsun bu ücretleri Meta, kendi WhatsApp Business hesabınıza ve Meta’da eklediğiniz ödeme yönteminize keser; Messora bunları tahsil etmez.',
         unpriced: 'Fiyatı bilinmeyen {count} gönderim',
         loadError: 'Veriler yüklenemedi. Birazdan tekrar deneyin.',
         retry: 'Tekrar dene',

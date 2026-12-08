@@ -399,9 +399,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// AI field steps store values with their provenance (never over a
 	// person's or verified value).
 	auto.SetFieldWriter(inbox)
-	// Billing: a read-only subscription stops sending,
-	// AI replies and automations; a Tech Provider number's templates need
-	// message balance, debited when Meta prices each message.
+	// Billing: a read-only subscription stops sending, AI replies and
+	// automations. Meta's message fees are paid by each company to Meta.
 	bill := billing.New(pool, billing.Options{InvalidatePlan: planDB.Invalidate, Credits: credit, Notify: idsvc.NotifyBilling,
 		Store: stores.Private, Logger: log, Sealer: sealer, LinkOrigin: idsvc.LinkOrigin,
 		// Card payments (PayTR) and the TCMB rate; the merchant and every
@@ -418,6 +417,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		return inbox.TemplateAsset(ctx, principal.From(ctx), conversationID, assetID)
 	})
 	wireLibrary(lib, camp, auto, offs)
+	offs.SetTemplates(offerTemplates{ch: ch, lib: lib})
 	// Notifications: in-app, web push (platform VAPID key) and e-mail as
 	// the workspace (identity's branding and sender).
 	notes := notify.New(pool, notify.Options{Mail: idsvc, Sealer: sealer, PlatformTx: idsvc.PlatformTx,
@@ -477,11 +477,15 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	privOpts := privacy.Options{Identity: idsvc, Private: stores.Private, Public: stores.Public, Scratch: stores.Scratch,
 		Sealer: sealer, Logger: log, Raise: alertSvc.Raise, Invalidate: func() { resolver.Invalidate() },
 		Disconnect:  func(ctx context.Context) error { return disconnectTechProvider(ctx, q, ch) },
-		Revocations: idsvc.IdentityRevocations}
+		Revocations: idsvc.IdentityRevocations, AccountGraceDays: cfg.AccountDeletionGraceDays}
 	if engine != nil {
 		privOpts.Search = engine
 	}
 	out.privacy = privacy.New(pool, privOpts)
+	// Self-service account deletion: a sign-in cancels a pending one; the
+	// platform panel's account page shows it.
+	idsvc.SetSignedIn(out.privacy.CancelAccountDeletionOnSignIn)
+	plat.SetAccountDeletion(out.privacy.LatestAccountDeletionOf)
 	// The referral programme: sign-ups with an invitation code, the first
 	// payment and refunds of invited companies (billing hooks), rewards
 	// through billing's rewards service.
@@ -854,29 +858,38 @@ func wireLibrary(lib *library.Service, camp *campaigns.Service, auto *automation
 	offs.SetLibrary(lib)
 }
 
+// offerTemplates creates the limited-time offer template of an offer made
+// on the offer screen: channels submits it, the library uploads the
+// offer's image as its header example.
+type offerTemplates struct {
+	ch  *channels.Service
+	lib *library.Service
+}
+
+func (o offerTemplates) TemplateAccount(ctx context.Context, id *uuid.UUID) (uuid.UUID, error) {
+	return o.ch.TemplateAccount(ctx, id)
+}
+
+func (o offerTemplates) CreateTemplate(ctx context.Context, in channels.TemplateInput) (db.MessageTemplate, error) {
+	return o.ch.CreateTemplate(ctx, in)
+}
+
+func (o offerTemplates) Sample(ctx context.Context, accountID, assetID uuid.UUID) (string, error) {
+	handle, _, _, err := o.lib.TemplateSample(ctx, o.ch, accountID, assetID)
+	return handle, err
+}
+
 // wireBilling connects billing to the engines that send: every queued
-// message and campaign tick asks it first, and Meta's pricing webhook
-// debits the message balance.
+// message and campaign tick asks it first (a read-only subscription stops
+// them). Meta's message fees are not Messora's: every company pays Meta
+// itself, so nothing is checked or debited for them.
 func wireBilling(bill *billing.Service, msg *messaging.Service, camp *campaigns.Service, auto *automation.Service, inbox *conversations.Service) {
-	msg.SetSendGate(func(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, template bool) error {
-		if err := bill.CheckWritable(ctx); err != nil {
-			return err
-		}
-		if !template {
-			return nil // replies in the customer service window are free
-		}
-		return bill.CheckMessageBalance(ctx, q, phoneNumberID)
-	})
-	msg.SetMessageCharge(bill.ChargeMessage)
-	camp.SetSendGate(func(ctx context.Context, q *db.Queries, c db.Campaign) (string, error) {
+	msg.SetSendGate(bill.CheckWritable)
+	camp.SetSendGate(func(ctx context.Context, _ *db.Queries, _ db.Campaign) (string, error) {
 		if err := bill.CheckWritable(ctx); err != nil {
 			return campaigns.PauseReasonReadOnly, err
 		}
-		err := bill.CheckMessageBalance(ctx, q, c.PhoneNumberID)
-		if e, ok := apperr.As(err); ok && e.Code == billing.CodeBalanceExhausted {
-			return campaigns.PauseReasonMessageBalance, err
-		}
-		return "", err
+		return "", nil
 	})
 	auto.SetReadOnly(bill.ReadOnly)
 	inbox.SetReadOnly(bill.ReadOnly)

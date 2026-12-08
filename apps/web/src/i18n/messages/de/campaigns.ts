@@ -213,7 +213,8 @@ const campaigns: Messages['campaigns'] = {
             quiet_hours: 'Ruhezeiten (wird nach deren Ende fortgesetzt)',
             subscription_read_only:
                 'unbezahlte Rechnung (der Workspace ist schreibgeschützt)',
-            message_balance: 'Nachrichtenguthaben aufgebraucht',
+            message_balance:
+                'die frühere Prüfung des Nachrichtenguthabens (Sie können sie fortsetzen)',
         },
         contactDeleted: 'Kontakt gelöscht',
         pauses: 'Pausenverlauf',

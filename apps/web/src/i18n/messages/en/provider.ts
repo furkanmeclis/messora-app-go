@@ -15,7 +15,7 @@ const provider = {
         unlimited: 'Unlimited',
         estimated: 'Estimate',
         estimatedHint:
-            'This is Messora’s estimate per message (Meta’s pricing category × the imported rate card). Who bills you depends on how the number is connected: Meta, when it uses your own Meta app; your message balance, when it is connected through Messora.',
+            'This is Messora’s estimate per message (Meta’s pricing category × the imported rate card). Meta bills these fees to your own WhatsApp Business Account, to the payment method you added in Meta, however the number is connected; Messora does not charge them.',
         unpriced:
             '1 send without a known price|{count} sends without a known price',
         loadError: 'The data could not be loaded. Try again in a moment.',

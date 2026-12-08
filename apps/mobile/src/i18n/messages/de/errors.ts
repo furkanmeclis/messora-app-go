@@ -9,6 +9,11 @@ const errors: Messages['errors'] = {
         'Zu viele Versuche. Ihr Konto ist vorübergehend gesperrt; versuchen Sie es später erneut.',
     RATE_LIMITED:
         'Zu viele Anfragen. Warten Sie kurz und versuchen Sie es erneut.',
+    ACCOUNT_DELETION_OPEN: 'Ihr Konto ist bereits zur Löschung vorgemerkt.',
+    PLATFORM_ADMIN:
+        'Plattform-Administratoren können ihr eigenes Konto nicht löschen. Entfernen Sie zuerst den Administratorzugang.',
+    MEMBER_UNAVAILABLE:
+        'Das gewählte Mitglied kann nicht mehr Inhaber werden. Laden Sie die Seite neu und wählen Sie erneut.',
     ACCOUNT_DISABLED: 'Ihr Zugang zu diesem Workspace wurde deaktiviert.',
     TENANT_SUSPENDED: 'Dieser Workspace ist gesperrt.',
     MFA_INVALID:

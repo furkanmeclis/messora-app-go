@@ -97,6 +97,10 @@ type Options struct {
 	// on a database error: a code that does not work is ignored. after, if
 	// set, runs once the sign-up committed (e-mails).
 	Referral func(ctx context.Context, q *db.Queries, in ReferralSignup) (after func(ctx context.Context), err error)
+	// SignedIn runs after a person signed in (a workspace or mobile
+	// session was issued): a sign-in cancels a pending account deletion.
+	// Best effort; it must not fail the sign-in.
+	SignedIn func(ctx context.Context, userID uuid.UUID)
 }
 
 // ReferralSignup is a sign-up with an invitation code.
@@ -114,6 +118,10 @@ type ReferralSignup struct {
 func (s *Service) SetReferral(fn func(ctx context.Context, q *db.Queries, in ReferralSignup) (func(ctx context.Context), error)) {
 	s.o.Referral = fn
 }
+
+// SetSignedIn installs Options.SignedIn (wired after the privacy module
+// exists).
+func (s *Service) SetSignedIn(fn func(ctx context.Context, userID uuid.UUID)) { s.o.SignedIn = fn }
 
 // Service implements identity use cases.
 type Service struct {

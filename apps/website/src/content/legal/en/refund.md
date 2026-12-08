@@ -1,8 +1,8 @@
 ---
 title: "Cancellation, Refund and Withdrawal Terms"
 description: "Refund terms for the Messora free trial, monthly and yearly plan cancellation, the right of withdrawal, add-on credits and Meta fees, and how to request one."
-updated: 2026-12-04
-version: "1.1"
+updated: 2026-12-08
+version: "1.2"
 ---
 
 This page explains the cancellation, refund and withdrawal terms of the {{marka}} software service provided by {{unvan}} ("**{{marka}}**"). These terms form an integral part of the [Terms of Service](/en/legal/terms) and the [Distance Sales Agreement](/en/legal/distance-sales-agreement). For buyers who are consumers, the mandatory provisions of Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun) and the related regulations are reserved in all cases.
@@ -38,7 +38,7 @@ The 14-day trial period is free and no card details are required. You can close 
 
 ## 5. Add-on credits and balances
 
-If offered in the future, for AI credit packages, message balances or similar prepaid usage rights purchased in addition to a plan:
+If offered in the future, for AI credit packages or similar prepaid usage rights purchased in addition to a plan:
 
 - The used portion is not refunded.
 - The unused portion is refunded only if {{marka}} discontinues the Service.
@@ -46,7 +46,7 @@ If offered in the future, for AI credit packages, message balances or similar pr
 
 ## 6. Meta fees
 
-The fees charged by Meta for WhatsApp messages are collected by Meta directly from your Meta account. As these fees are not collected by {{marka}}, they cannot be refunded by {{marka}}. Objections relating to Meta fees are made through Meta's own processes. Where it has been separately agreed under the Enterprise plan that Meta fees are passed through {{marka}}, amounts not refunded by Meta are not refunded by {{marka}} either.
+The fees charged by Meta for WhatsApp messages are collected by Meta directly from your Meta account. As these fees are not collected by {{marka}}, they cannot be refunded by {{marka}}. Objections relating to Meta fees are made through Meta's own processes. On no plan does {{marka}} pay Meta fees on your behalf, deduct them from a balance or re-invoice them to you; for the fees to be paid you add your own payment method to your WhatsApp Business account at Meta.
 
 ## 7. Suspension and termination by {{marka}}
 

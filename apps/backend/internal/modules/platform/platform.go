@@ -70,6 +70,14 @@ type Options struct {
 	// Onboardings retries and cancels Embedded Signup onboardings as
 	// their company (channels.Service); nil = no Tech Provider.
 	Onboardings Onboardings
+	// AccountDeletion is an account's latest self-service deletion (the
+	// privacy module; nil = none shown).
+	AccountDeletion func(ctx context.Context, userID uuid.UUID) (*api.AccountDeletion, error)
+}
+
+// SetAccountDeletion sets Options.AccountDeletion.
+func (s *Service) SetAccountDeletion(fn func(ctx context.Context, userID uuid.UUID) (*api.AccountDeletion, error)) {
+	s.o.AccountDeletion = fn
 }
 
 // Service implements the platform admin panel.
@@ -731,6 +739,11 @@ func (s *Service) User(ctx context.Context, id uuid.UUID) (api.PlatformUserDetai
 		out.Memberships[i].CreatedAt, out.Memberships[i].Role = m.CreatedAt, m.RoleKey
 		out.Memberships[i].Status = api.PlatformUserDetailMembershipsStatus(m.Status)
 		out.Memberships[i].Tenant = api.TenantRef{Id: m.TenantID, Slug: m.Slug, Name: m.TenantName}
+	}
+	if s.o.AccountDeletion != nil {
+		if out.AccountDeletion, err = s.o.AccountDeletion(ctx, id); err != nil {
+			return api.PlatformUserDetail{}, err
+		}
 	}
 	return out, nil
 }

@@ -73,6 +73,8 @@ const auth: Messages['auth'] = {
         remember: 'Mantieni l’accesso',
         passwordChanged:
             'La Sua password è stata modificata. Acceda con quella nuova.',
+        accountDeleted:
+            'L’eliminazione del Suo account è programmata ed è stato disconnesso ovunque. Acceda di nuovo prima della data indicata nell’e-mail per annullarla.',
         expired: 'Il tentativo di accesso è scaduto. Acceda di nuovo.',
         verified: 'Il Suo indirizzo e-mail è verificato. Ora può accedere.',
         noAccount: 'È nuovo su Messora?',

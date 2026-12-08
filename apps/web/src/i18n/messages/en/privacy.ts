@@ -164,5 +164,32 @@ const privacy = {
             saved: 'Settings saved.',
         },
     },
+    accounts: {
+        nav: 'Account deletions',
+        title: 'Account deletions',
+        description:
+            'People who asked to delete their account: the grace period, the workspace decisions and the erasure.',
+        empty: 'No account deletions.',
+        card: 'Account deletion',
+        erased: 'Erased account',
+        requested: 'Requested',
+        scheduledFor: 'Erased on',
+        client: 'Asked from',
+        cancelled: 'Cancelled',
+        completed: 'Erased',
+        error: 'Failed attempts: {attempts}.',
+        statuses: {
+            scheduled: 'Scheduled',
+            running: 'Erasing',
+            cancelled: 'Cancelled',
+            completed: 'Erased',
+            failed: 'Failed',
+        },
+        cancelledBy: {
+            signed_in: 'signed in again',
+            user: 'by the person',
+            admin: 'by an admin',
+        },
+    },
 };
 export default privacy;

@@ -1610,7 +1610,7 @@ export interface paths {
         put?: never;
         /**
          * Create an offer
-         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all.
+         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all. With template (instead of template_id) the limited-time offer template is built from the offer, submitted for Meta's review (it starts as PENDING) and linked, in one step.
          */
         post: operations['createOffer'];
         delete?: never;
@@ -3841,6 +3841,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/me/account-deletion': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What deleting the signed-in account involves
+         * @description The grace period, whether a two-factor code is needed, the person's workspaces with what must happen to each (a workspace the person is the only owner of is handed to another member or deleted with the account) and the person's latest deletion. See docs/ACCOUNT_DELETION.md.
+         */
+        get: operations['getAccountDeletion'];
+        put?: never;
+        /**
+         * Delete the signed-in account (after a grace period)
+         * @description Needs the account password (and a two-factor code when the person uses two-factor authentication), `confirm: true` and a decision for every workspace the person is the only owner of. Ownership hand-overs happen at once; workspaces to delete get a company deletion request that runs with the account. Every session of the person ends (the client signs out); signing in again before `scheduled_for` cancels the deletion. Support sessions, API keys and connected apps cannot use it.
+         */
+        post: operations['requestAccountDeletion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/auth/passkey/options': {
         parameters: {
             query?: never;
@@ -6043,8 +6067,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The workspace's subscription, balances and open proformas
-         * @description The subscription (plan, cycle, status, period, next renewal), the billing details, Messora's bank accounts, the AI credit and message balances, the open proformas and the prices a workspace can buy (AI credit packs, message balance top-ups; TL, VAT shown apart).
+         * The workspace's subscription, AI credits and open proformas
+         * @description The subscription (plan, cycle, status, period, next renewal), the billing details, Messora's bank accounts, the AI credit balance, the open proformas and the prices a workspace can buy (AI credit packs; TL, VAT shown apart). Meta's WhatsApp message fees are not part of it: every workspace pays Meta itself.
          */
         get: operations['getBilling'];
         put?: never;
@@ -6107,8 +6131,8 @@ export interface paths {
         get: operations['listBillingProformas'];
         put?: never;
         /**
-         * Buy an AI credit pack or top up the message balance
-         * @description A proforma for a pack of the catalogue (`pack_key`) or a message balance top-up (`amount`, TL, VAT excluded, at least the platform's minimum). Paid by bank transfer with the proforma's reference.
+         * Buy an AI credit pack
+         * @description A proforma for a pack of the catalogue (`pack_key`). Paid by bank transfer with the proforma's reference. Messora sells no message balance: every workspace pays Meta for its messages itself.
          */
         post: operations['createBillingProforma'];
         delete?: never;
@@ -6208,26 +6232,6 @@ export interface paths {
          * @description 409 INVOICE_PDF_PENDING until Messora has attached the official e-Fatura/e-Arşiv PDF.
          */
         get: operations['downloadBillingInvoicePdf'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/billing/message-balance': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The message balance and its latest movements
-         * @description Only workspaces sending through Messora's Tech Provider connection use the message balance (used = false otherwise: Meta bills a workspace's own app directly).
-         */
-        get: operations['getMessageBalance'];
         put?: never;
         post?: never;
         delete?: never;
@@ -6409,7 +6413,7 @@ export interface paths {
         put?: never;
         /**
          * Redeem a bonus code (or a discount for the renewals)
-         * @description A bonus code grants its right at once (AI credits, message balance, trial days or a plan feature for some days). A discount code entered here during a paid period applies to the next renewals; without a paid period it is entered with the plan choice (POST /billing/plan-change, discount_code). Errors as for the preview.
+         * @description A bonus code grants its right at once (AI credits, trial days, a plan feature for some days or a free period extension); a retired message balance code answers 409 CODE_INACTIVE. A discount code entered here during a paid period applies to the next renewals; without a paid period it is entered with the plan choice (POST /billing/plan-change, discount_code). Errors as for the preview.
          */
         post: operations['redeemBillingCode'];
         delete?: never;
@@ -6700,7 +6704,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Extend, comp, change the cycle or status, set a price or adjust a balance
+         * Extend, comp, change the cycle or status, set a price or adjust the account credit
          * @description Every action needs a reason and is recorded in both audit logs.
          */
         post: operations['applyPlatformBillingAction'];
@@ -7620,7 +7624,7 @@ export interface paths {
         put?: never;
         /**
          * Send a template
-         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`. A number connected through Messora's Meta app also needs your workspace's message balance: without one, `402 MESSAGE_BALANCE_EXHAUSTED`.
+         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`. Meta bills its fee for the message to your WhatsApp Business Account, not to Messora.
          */
         post: operations['sendPartnerMessage'];
         delete?: never;
@@ -8987,6 +8991,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/account-deletions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Self-service account deletions
+         * @description Newest first (at most 500). Completed ones keep the former account ID only.
+         */
+        get: operations['listPlatformAccountDeletions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/data-requests': {
         parameters: {
             query?: never;
@@ -9372,6 +9396,123 @@ export interface components {
         };
         DataRequestListResponse: {
             data: components['schemas']['DataRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        AccountDeletionStatus:
+            'scheduled' | 'running' | 'cancelled' | 'completed' | 'failed';
+        /**
+         * @description leave: the person's membership ends with the account (another owner stays); transfer: another member becomes owner now; delete: the workspace's data is deleted with the account.
+         * @enum {string}
+         */
+        AccountDeletionAction: 'leave' | 'transfer' | 'delete';
+        AccountDeletionPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+        };
+        AccountDeletionWorkspaceOption: {
+            tenant: components['schemas']['TenantRef'];
+            /** @description The person's role key. */
+            role: string;
+            /** @description The person is the workspace's only active owner, so it needs a decision (transfer or delete). */
+            sole_owner: boolean;
+            /** @description The allowed actions; the first is the default. */
+            actions: components['schemas']['AccountDeletionAction'][];
+            /** @description Members who can become owner (transfer). */
+            candidates: components['schemas']['AccountDeletionPerson'][];
+        };
+        AccountDeletionWorkspace: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            role: string;
+            action: components['schemas']['AccountDeletionAction'];
+            /** Format: uuid */
+            new_owner_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The company deletion request (delete).
+             */
+            data_request_id?: string | null;
+        };
+        AccountDeletion: {
+            /** Format: uuid */
+            id: string;
+            status: components['schemas']['AccountDeletionStatus'];
+            /** @enum {string} */
+            client: 'web' | 'mobile';
+            /** Format: date-time */
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description The end of the grace period.
+             */
+            scheduled_for: string;
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            /** @enum {string|null} */
+            cancelled_by?: 'signed_in' | 'user' | 'admin' | null;
+            /** Format: date-time */
+            completed_at?: string | null;
+            workspaces: components['schemas']['AccountDeletionWorkspace'][];
+        };
+        AccountDeletionOverview: {
+            /** @description Days between the request and the erasure. */
+            grace_days: number;
+            backup_retention_days: number;
+            /** @description The person uses two-factor authentication and must enter a code. */
+            requires_code: boolean;
+            /** @description False for platform admins (their admin access is removed first) and support sessions. */
+            allowed: boolean;
+            workspaces: components['schemas']['AccountDeletionWorkspaceOption'][];
+            /** @description The person's latest deletion (a cancelled one after signing in again). */
+            deletion: components['schemas']['AccountDeletion'] | null;
+        };
+        AccountDeletionChoice: {
+            /** Format: uuid */
+            tenant_id: string;
+            action: components['schemas']['AccountDeletionAction'];
+            /**
+             * Format: uuid
+             * @description Required with transfer.
+             */
+            new_owner_id?: string;
+        };
+        AccountDeletionRequest: {
+            password: string;
+            /** @description A two-factor or recovery code. */
+            code?: string;
+            /** @description Must be true. */
+            confirm: boolean;
+            reason?: string;
+            /** @description A decision for each workspace the person is the only owner of. */
+            workspaces?: components['schemas']['AccountDeletionChoice'][];
+        };
+        AccountDeletionOverviewResponse: {
+            data: components['schemas']['AccountDeletionOverview'];
+            meta: components['schemas']['Meta'];
+        };
+        AccountDeletionResponse: {
+            data: components['schemas']['AccountDeletion'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformAccountDeletion: components['schemas']['AccountDeletion'] & {
+            /**
+             * Format: uuid
+             * @description The account (gone once completed).
+             */
+            user_id: string;
+            /** @description Cleared once completed. */
+            email: string | null;
+            name: string;
+            reason: string;
+            attempts: number;
+            error: string;
+        };
+        PlatformAccountDeletionListResponse: {
+            data: components['schemas']['PlatformAccountDeletion'][];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -10503,7 +10644,7 @@ export interface components {
              */
             unlimited: number;
         };
-        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. This is an estimate, not an invoice: Meta bills a number connected with your own Meta app to you; one connected through Messora's is paid from your message balance. */
+        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. This is an estimate, not an invoice: Meta bills your WhatsApp Business Account directly, to the payment method you added in Meta, however the number is connected (your own Meta app or Messora's). */
         PartnerMetaCost: {
             /** @description Always true. */
             estimated: boolean;
@@ -12969,11 +13110,35 @@ export interface components {
             coupon_code?: string;
             /** Format: uuid */
             template_id?: string;
+            template?: components['schemas']['OfferTemplateInput'];
             /**
              * @description draft (default) or scheduled to publish.
              * @enum {string}
              */
             status?: 'draft' | 'scheduled';
+        };
+        /** @description Creates the offer's limited-time offer template in the same request (instead of template_id) and submits it for Meta's review. The template is built from the offer: the title is the offer text (16 characters at most), the coupon code the copy code button's sample (15 at most), cta_url the website button and ends_at the countdown. Nothing is stored when Meta refuses the template. */
+        OfferTemplateInput: {
+            /**
+             * Format: uuid
+             * @description The WhatsApp account; defaults to the workspace's only one.
+             */
+            account_id?: string;
+            /** @description Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530). */
+            name?: string;
+            /** @description Template language, e.g. tr or en_US. */
+            language: string;
+            /**
+             * @description image: the offer's library image (image_asset_id) is Meta's sample; text: header_text.
+             * @enum {string}
+             */
+            header?: 'none' | 'image' | 'text';
+            header_text?: string;
+            /** @description The message; positional variables {{1}}, {{2}}… need body_examples. */
+            body: string;
+            body_examples?: string[];
+            /** @description The website button's text. */
+            button_text: string;
         };
         OfferUpdate: {
             title?: string;
@@ -18980,6 +19145,8 @@ export interface components {
         };
         PlatformUserDetail: {
             user: components['schemas']['PlatformUser'];
+            /** @description The account's latest self-service deletion. */
+            account_deletion?: components['schemas']['AccountDeletion'] | null;
             memberships: {
                 tenant: components['schemas']['TenantRef'];
                 role: string;
@@ -19610,8 +19777,6 @@ export interface components {
             trial_ends_at: string | null;
             /** Format: date-time */
             grace_ends_at: string | null;
-            /** @description A Tech Provider workspace's message balance is used up. */
-            message_balance_exhausted: boolean;
         };
         EmailSettings: {
             /**
@@ -20244,18 +20409,11 @@ export interface components {
         };
         BillingPricing: {
             vat_rate_percent: string;
-            /** @description USD → TL rate for message charges (set daily). */
+            /** @description The USD → TL rate in effect (TCMB's daily bulletin or set by hand). */
             fx_usd_try: string;
             /** Format: date-time */
             fx_updated_at: string | null;
-            /** @description Marketing messages cost Meta's price × this. */
-            marketing_markup: string;
-            /** @description Other categories cost Meta's price + this (USD per message). */
-            other_markup_usd: string;
             ai_credit_packs: components['schemas']['AICreditPack'][];
-            message_topups: components['schemas']['Amount'][];
-            min_message_topup: components['schemas']['Amount'];
-            low_balance_threshold: components['schemas']['Amount'];
             renewal_lead_days: number;
             due_days: number;
             grace_days: number;
@@ -20297,7 +20455,10 @@ export interface components {
             reference: string;
             /** @description The reference grouped for reading, e.g. MSR-4F8K-002C-7. */
             reference_display: string;
-            /** @enum {string} */
+            /**
+             * @description message_balance: a retired message balance top-up (earlier proformas only; none is issued any more).
+             * @enum {string}
+             */
             kind: 'subscription' | 'upgrade' | 'ai_credits' | 'message_balance';
             status: components['schemas']['ProformaStatus'];
             renewal: boolean;
@@ -20317,6 +20478,7 @@ export interface components {
             period_end: string | null;
             /** Format: int64 */
             ai_credits: number | null;
+            /** @description The amount of a retired message balance top-up (earlier proformas only). */
             message_amount: components['schemas']['Amount'] | null;
             /** @description The contact tier a plan proforma pays for. */
             contact_tier: string | null;
@@ -20382,49 +20544,10 @@ export interface components {
             /** Format: date */
             issued_on: string;
         };
-        MessageBalance: {
-            /** @description The workspace sends through Messora's Tech Provider connection (Messora pays Meta). */
-            used: boolean;
-            balance: components['schemas']['Amount'];
-            /** @description TL with six decimals. */
-            balance_exact: string;
-            low: boolean;
-            exhausted: boolean;
-            low_threshold: components['schemas']['Amount'];
-            fx_usd_try: string;
-            marketing_markup: string;
-            other_markup_usd: string;
-        };
-        MessageBalanceEntry: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: 'top_up' | 'charge' | 'adjustment';
-            /** @description TL with six decimals (negative for charges). */
-            amount: string;
-            balance_after: string;
-            category: string | null;
-            /** @description Meta's price of a charged message (USD). */
-            meta_usd: string | null;
-            fx_rate: string | null;
-            note: string;
-            /** Format: date-time */
-            created_at: string;
-        };
-        MessageBalanceDetail: {
-            balance: components['schemas']['MessageBalance'];
-            entries: components['schemas']['MessageBalanceEntry'][];
-        };
-        MessageBalanceDetailResponse: {
-            data: components['schemas']['MessageBalanceDetail'];
-            meta: components['schemas']['Meta'];
-        };
         /** @description What a workspace can buy, with VAT shown apart. */
         BillingOffer: {
             vat_rate_percent: string;
             ai_credit_packs: components['schemas']['AICreditPack'][];
-            message_topups: components['schemas']['Amount'][];
-            min_message_topup: components['schemas']['Amount'];
             plans: components['schemas']['BillingOfferPlan'][];
         };
         BillingOfferPlan: {
@@ -20445,7 +20568,6 @@ export interface components {
             seller: components['schemas']['BillingSeller'];
             offer: components['schemas']['BillingOffer'];
             ai_credits: components['schemas']['AICreditBalance'];
-            message_balance: components['schemas']['MessageBalance'];
             open_proformas: components['schemas']['Proforma'][];
         };
         BillingOverviewResponse: {
@@ -20472,13 +20594,12 @@ export interface components {
         };
         CreateBillingProformaRequest: {
             /** @enum {string} */
-            kind: 'ai_credits' | 'message_balance';
+            kind: 'ai_credits';
             /** @description An AI credit pack of the catalogue. */
             pack_key?: string;
-            amount?: components['schemas']['Amount'];
         };
         /**
-         * @description percent and fixed are discounts on a plan period (before VAT); the others are bonus codes that grant a right.
+         * @description percent and fixed are discounts on a plan period (before VAT); the others are bonus codes that grant a right. message_balance is retired: earlier codes keep it, new ones are refused and it is no longer redeemed.
          * @enum {string}
          */
         PromoCodeKind:
@@ -20758,7 +20879,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description What a reward tier gives: AI credits, message balance (TL, VAT excluded), trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much).
+         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
          * @enum {string}
          */
         ReferralRewardKind:
@@ -21196,7 +21317,6 @@ export interface components {
             invoices: components['schemas']['Invoice'][];
             payments: components['schemas']['BillingPayment'][];
             account_entries: components['schemas']['BillingAccountEntry'][];
-            message_balance: components['schemas']['MessageBalance'];
         };
         PlatformTenantBillingResponse: {
             data: components['schemas']['PlatformTenantBilling'];
@@ -21210,7 +21330,6 @@ export interface components {
                 | 'set_cycle'
                 | 'set_status'
                 | 'set_custom_price'
-                | 'adjust_message_balance'
                 | 'adjust_account_credit';
             /** @description extend_days */
             days?: number;
@@ -22881,7 +23000,7 @@ export interface components {
         };
         FXOverview: {
             settings: components['schemas']['FXSettings'];
-            /** @description The rate in effect (message balance charges). */
+            /** @description The USD → TL rate in effect. */
             usd_try: string;
             /** Format: date-time */
             updated_at: string | null;
@@ -23570,7 +23689,7 @@ export interface components {
                 'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
-        /** @description The sub-customer does not have that many credits available (`INSUFFICIENT_CREDITS`), or, for a send from a number connected through Messora's Meta app, your workspace's message balance is used up (`MESSAGE_BALANCE_EXHAUSTED`). */
+        /** @description The sub-customer does not have that many credits available (`INSUFFICIENT_CREDITS`). */
         InsufficientCredits: {
             headers: {
                 [name: string]: unknown;
@@ -30271,6 +30390,52 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AccountDeletionOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AccountDeletionRequest'];
+            };
+        };
+        responses: {
+            /** @description Scheduled; every session of the person ended */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AccountDeletionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     startPasskeyLogin: {
         parameters: {
             query?: never;
@@ -33941,29 +34106,6 @@ export interface operations {
                 };
                 content: {
                     'application/pdf': string;
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    getMessageBalance: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Balance and entries */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['MessageBalanceDetailResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -38431,6 +38573,29 @@ export interface operations {
                 };
                 content: {
                     'application/zip': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformAccountDeletions: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['AccountDeletionStatus'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deletions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAccountDeletionListResponse'];
                 };
             };
             default: components['responses']['Error'];

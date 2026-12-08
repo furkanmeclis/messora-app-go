@@ -168,5 +168,32 @@ const privacy: Messages['privacy'] = {
             saved: 'Ayarlar kaydedildi.',
         },
     },
+    accounts: {
+        nav: 'Hesap silmeleri',
+        title: 'Hesap silmeleri',
+        description:
+            'Hesabını silmek isteyen kişiler: bekleme süresi, çalışma alanı kararları ve silme işlemi.',
+        empty: 'Hesap silme talebi yok.',
+        card: 'Hesap silme',
+        erased: 'Silinmiş hesap',
+        requested: 'İstendi',
+        scheduledFor: 'Silinme tarihi',
+        client: 'İstendiği yer',
+        cancelled: 'İptal edildi',
+        completed: 'Silindi',
+        error: 'Başarısız deneme: {attempts}.',
+        statuses: {
+            scheduled: 'Planlandı',
+            running: 'Siliniyor',
+            cancelled: 'İptal edildi',
+            completed: 'Silindi',
+            failed: 'Başarısız',
+        },
+        cancelledBy: {
+            signed_in: 'yeniden giriş yapıldı',
+            user: 'kişinin kendisi',
+            admin: 'bir yönetici',
+        },
+    },
 };
 export default privacy;

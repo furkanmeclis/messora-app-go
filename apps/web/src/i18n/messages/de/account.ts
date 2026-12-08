@@ -137,5 +137,50 @@ const account: Messages['account'] = {
         code: '…oder Authenticator-Code',
         confirm: 'Bestätigen',
     },
+    deletion: {
+        title: 'Konto löschen',
+        intro: 'Ihr Konto wird {days} Tage nach Ihrer Anfrage gelöscht. Bis dahin hebt eine erneute Anmeldung die Löschung auf. Danach lässt sie sich nicht rückgängig machen.',
+        cancelled:
+            'Sie haben sich am {date} erneut angemeldet, daher wurde die Löschung Ihres Kontos aufgehoben. Ihr Konto bleibt unverändert.',
+        whatSessions: 'Sie werden sofort auf allen Geräten abgemeldet.',
+        whatErase:
+            'Nach {days} Tagen werden Ihr Profil, Ihre Anmeldemethoden, Passkeys, Geräte, Benachrichtigungseinstellungen und die von Ihnen erstellten API-Schlüssel gelöscht.',
+        whatWorkspaces:
+            'Arbeitsbereiche, die Sie mit einem weiteren Inhaber teilen, laufen ohne Sie weiter. Für einen Arbeitsbereich, dessen alleiniger Inhaber Sie sind, entscheiden Sie: an ein anderes Mitglied übergeben oder mit Ihrem Konto löschen.',
+        whatKept:
+            'Gesetzlich vorgeschriebene Rechnungen und andere Abrechnungsunterlagen bleiben ohne Ihre Kontaktdaten erhalten. Audit-Einträge behalten nur eine anonyme ID. Sicherungen werden innerhalb von {backupDays} Tagen überschrieben.',
+        button: 'Mein Konto löschen…',
+        notAllowed:
+            'Plattform-Administratoren können ihr Konto hier nicht löschen. Bitten Sie zuerst einen anderen Administrator, Ihren Administratorzugang zu entfernen.',
+        dialogTitle: 'Ihr Konto löschen?',
+        dialogDescription:
+            'Bestätigen Sie mit Ihrem Passwort. Innerhalb von {days} Tagen können Sie durch eine erneute Anmeldung abbrechen.',
+        workspaces: 'Ihre Arbeitsbereiche',
+        workspacesHint:
+            'Legen Sie fest, was mit jedem Arbeitsbereich geschieht, dessen alleiniger Inhaber Sie sind.',
+        actions: {
+            leave: 'Verlassen',
+            transfer: 'Übergeben',
+            delete: 'Arbeitsbereich löschen',
+        },
+        actionHints: {
+            leave: 'Sie verlassen diesen Arbeitsbereich; er läuft mit den anderen Inhabern weiter.',
+            transfer:
+                'Das gewählte Mitglied wird sofort Inhaber. Das bleibt auch, wenn Sie die Löschung abbrechen.',
+            delete: 'Wird mit Ihrem Konto gelöscht: WhatsApp-Nummern werden getrennt, Kampagnen und Automationen stoppen, das Abonnement endet und die Daten des Arbeitsbereichs werden gelöscht.',
+        },
+        newOwner: 'Neuer Inhaber',
+        password: 'Passwort',
+        code: 'Authenticator- oder Wiederherstellungscode',
+        codeHint:
+            'Für Ihr Konto ist die Zwei-Faktor-Authentifizierung aktiviert.',
+        reason: 'Warum gehen Sie? (optional)',
+        confirm:
+            'Mir ist bewusst, dass mein Konto in {days} Tagen endgültig gelöscht wird, sofern ich mich nicht vorher erneut anmelde.',
+        confirmWithWorkspaces:
+            'Mir ist bewusst, dass mein Konto und die Arbeitsbereiche {workspaces} in {days} Tagen endgültig gelöscht werden, sofern ich mich nicht vorher erneut anmelde.',
+        submit: 'Mein Konto löschen',
+        wrongPassword: 'Das Passwort ist falsch.',
+    },
 };
 export default account;

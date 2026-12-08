@@ -98,6 +98,12 @@ const written: Written = {
     en: { title: 'Data requests and data deletion', og: 'Data requests and deletion', eyebrow: 'Data requests',
       description: 'Use this form to exercise your rights over your personal data and to ask for deletion of your data, including WhatsApp/Meta user data. Answered within 30 days.' },
   },
+  deleteAccount: {
+    tr: { title: 'Messora hesabınızı silme', og: 'Hesabınızı silme', eyebrow: 'Hesap silme',
+      description: 'Messora hesabınızı web panelinden ya da mobil uygulamadan nasıl silersiniz; neler silinir, yasa gereği neler saklanır ve bekleme süresinde nasıl iptal edilir.' },
+    en: { title: 'Delete your Messora account', og: 'Delete your account', eyebrow: 'Account deletion',
+      description: 'How to delete your Messora account in the web panel or the mobile app, what is erased, what is kept by law and how to cancel within the grace period.' },
+  },
   status: {
     tr: { title: 'Sistem durumu', og: 'Sistem durumu', eyebrow: 'Durum',
       description: 'Messora hizmetlerinin anlık durumu status.messora.tech adresinde. Planlı bakım ve kesintileri ayrıca e-postayla duyuruyoruz.' },

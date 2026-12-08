@@ -75,6 +75,7 @@ const year = new Date().getFullYear();
           <ul>
             {legalLinks.map(([k, label]) => <li><a href={L(k as keyof typeof legalRoutes)}>{label}</a></li>)}
             <li><a href={r(lang, 'dataRequest')}>{T('KVKK başvurusu / veri silme', 'Data request / deletion')}</a></li>
+            <li><a href={r(lang, 'deleteAccount')}>{T('Hesabı silme', 'Delete your account')}</a></li>
             <li><button class="linkbtn" type="button" data-cc-open>{u.footer.cookiePrefs}</button></li>
           </ul>
         </div>

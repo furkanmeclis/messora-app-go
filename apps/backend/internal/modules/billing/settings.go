@@ -27,15 +27,14 @@ const (
 )
 
 // DefaultPricing is the launch proposal (docs/design/rakip-fiyat-analizi.md):
-// 20 % VAT, marketing at Meta × 1.20, other categories Meta + $0.0006, AI
-// credit packs 1,000 / 5,000 / 20,000 credits for 590 / 2,490 / 7,990 TL,
-// message top-ups from 1,000 TL. The FX rate is a placeholder until the
-// platform admin sets the day's rate.
+// 20 % VAT, AI credit packs 1,000 / 5,000 / 20,000 credits for 590 / 2,490 /
+// 7,990 TL. The FX rate is a placeholder until the platform admin sets the
+// day's rate. Meta's message fees are not priced here: every company pays
+// Meta itself (docs/BILLING.md "Meta message fees").
 func DefaultPricing() api.BillingPricing {
-	return api.BillingPricing{VatRatePercent: "20", FxUsdTry: "42.00", MarketingMarkup: "1.20", OtherMarkupUsd: "0.0006",
+	return api.BillingPricing{VatRatePercent: "20", FxUsdTry: "42.00",
 		AiCreditPacks: []api.AICreditPack{{Key: "c1000", Credits: 1000, Price: "590.00"}, {Key: "c5000", Credits: 5000, Price: "2490.00"},
 			{Key: "c20000", Credits: 20000, Price: "7990.00"}},
-		MessageTopups: []api.Amount{"1000.00", "2500.00", "5000.00", "10000.00"}, MinMessageTopup: "1000.00", LowBalanceThreshold: "200.00",
 		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12}
 }
 
@@ -47,15 +46,10 @@ func DefaultSeller() api.BillingSeller {
 
 // Pricing is the parsed pricing setting.
 type Pricing struct {
-	API             api.BillingPricing
-	VATRateBP       int64
-	FX              Rate
-	MarketingMarkup Rate
-	OtherMarkupUSD  Rate
-	MinTopUp        int64
-	LowThreshold    int64
-	TopUps          []int64
-	Packs           []Pack
+	API       api.BillingPricing
+	VATRateBP int64
+	FX        Rate
+	Packs     []Pack
 }
 
 // Pack is an AI credit pack of the catalogue.
@@ -86,25 +80,6 @@ func ParsePricing(in api.BillingPricing) (Pricing, error) {
 	}
 	if p.FX, err = ParseRate(in.FxUsdTry); err != nil || p.FX.IsZero() {
 		return p, fieldErr("pricing.fx_usd_try", "Enter the USD → TL rate, e.g. 42.18.")
-	}
-	if p.MarketingMarkup, err = ParseRate(in.MarketingMarkup); err != nil || p.MarketingMarkup.IsZero() {
-		return p, fieldErr("pricing.marketing_markup", "Enter a factor such as 1.20.")
-	}
-	if p.OtherMarkupUSD, err = ParseRate(in.OtherMarkupUsd); err != nil {
-		return p, fieldErr("pricing.other_markup_usd", "Enter a USD amount such as 0.0006.")
-	}
-	if p.MinTopUp, err = ParseKurus(in.MinMessageTopup); err != nil || p.MinTopUp <= 0 {
-		return p, fieldErr("pricing.min_message_topup", "Enter a TL amount above 0.")
-	}
-	if p.LowThreshold, err = ParseKurus(in.LowBalanceThreshold); err != nil || p.LowThreshold < 0 {
-		return p, fieldErr("pricing.low_balance_threshold", "Enter a TL amount.")
-	}
-	for _, t := range in.MessageTopups {
-		k, err := ParseKurus(t)
-		if err != nil || k < p.MinTopUp {
-			return p, fieldErr("pricing.message_topups", "Every top-up amount is a TL amount at least the minimum top-up.")
-		}
-		p.TopUps = append(p.TopUps, k)
 	}
 	seen := map[string]bool{}
 	for _, x := range in.AiCreditPacks {

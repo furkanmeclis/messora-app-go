@@ -32,7 +32,11 @@ type Querier interface {
 	APIKeyTenantByHash(ctx context.Context, keyHash []byte) (uuid.UUID, error)
 	AcceptConversationHandoff(ctx context.Context, arg AcceptConversationHandoffParams) (ConversationHandoff, error)
 	AcceptInvitation(ctx context.Context, id uuid.UUID) (int64, error)
-	AccountConnectionMethod(ctx context.Context, phoneNumberID uuid.UUID) (string, error)
+	// Who can take over a workspace: its other active members.
+	AccountDeletionCandidates(ctx context.Context, arg AccountDeletionCandidatesParams) ([]AccountDeletionCandidatesRow, error)
+	// The person's workspaces (not deleted ones) with what the rules need:
+	// the person's role and the other active owners and members.
+	AccountDeletionMemberships(ctx context.Context, userID uuid.UUID) ([]AccountDeletionMembershipsRow, error)
 	// scheduled → active once starts_at passed (and the offer has not ended).
 	ActivateDueOffers(ctx context.Context) ([]Offer, error)
 	ActivateWhatsAppAccount(ctx context.Context, id uuid.UUID) error
@@ -51,8 +55,6 @@ type Querier interface {
 	AddContactTag(ctx context.Context, arg AddContactTagParams) error
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
-	// Concurrent debits and top-ups queue on the wallet row: no update is lost.
-	AddMessageWalletBalance(ctx context.Context, amount int64) (MessageWallet, error)
 	AddProformaPayment(ctx context.Context, arg AddProformaPaymentParams) (Proforma, error)
 	AddPromoRedemptionCount(ctx context.Context, arg AddPromoRedemptionCountParams) (int64, error)
 	AdvanceAutomationRun(ctx context.Context, arg AdvanceAutomationRunParams) error
@@ -105,11 +107,15 @@ type Querier interface {
 	// (replies and opt-outs still arrive).
 	CampaignsToReconcile(ctx context.Context, horizonDays int32) ([]uuid.UUID, error)
 	CampaignsUsingOffer(ctx context.Context, offerID *uuid.UUID) ([]CampaignsUsingOfferRow, error)
+	CancelAccountDeletion(ctx context.Context, arg CancelAccountDeletionParams) (AccountDeletion, error)
+	// The company deletions requested with the account deletion.
+	CancelAccountDeletionRequests(ctx context.Context, accountDeletionID *uuid.UUID) ([]DataRequest, error)
 	CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	CancelPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CancelRunsOfAutomation(ctx context.Context, automationID uuid.UUID) (int64, error)
 	CancelUnsentMessages(ctx context.Context, campaignID *uuid.UUID) (int64, error)
+	ClaimAccountDeletion(ctx context.Context, arg ClaimAccountDeletionParams) (AccountDeletion, error)
 	ClaimCampaignExport(ctx context.Context, id uuid.UUID) (CampaignExport, error)
 	// Returns the campaign when its progress may be published now; otherwise
 	// marks it dirty for the reaper and returns no row.
@@ -159,7 +165,6 @@ type Querier interface {
 	// A push token belongs to one installation: another person's device row
 	// of this workspace that still holds it (a handed-over phone) lets go.
 	ClearPushTokenElsewhere(ctx context.Context, arg ClearPushTokenElsewhereParams) error
-	ClearWalletLowNotified(ctx context.Context) error
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
 	// A rate is valid until the next effective date of the same currency,
@@ -170,6 +175,8 @@ type Querier interface {
 	// Companies that sent or received a message in the period and in the one
 	// before it.
 	CompaniesWithMessages(ctx context.Context, arg CompaniesWithMessagesParams) (CompaniesWithMessagesRow, error)
+	// The record keeps the former account ID only.
+	CompleteAccountDeletion(ctx context.Context, id uuid.UUID) (AccountDeletion, error)
 	CompleteDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	// The third party approved: the state is used up, the service connects.
 	CompleteExtensionConnect(ctx context.Context, connectStateHash []byte) (ExtensionConnection, error)
@@ -391,6 +398,7 @@ type Querier interface {
 	DisableWhatsAppAccount(ctx context.Context, arg DisableWhatsAppAccountParams) (WhatsappAccount, error)
 	// Only the current period is kept (the trigger adds to the newest one).
 	DropOtherContactQuotaPeriods(ctx context.Context, keep time.Time) error
+	DueAccountDeletions(ctx context.Context, now time.Time) ([]AccountDeletion, error)
 	// Requests whose job may start: approved exports and anonymizations or
 	// deletions whose cooling-off period is over.
 	DueDataRequests(ctx context.Context, now *time.Time) ([]DataRequest, error)
@@ -410,8 +418,6 @@ type Querier interface {
 	// The stored Search Console and Analytics figures of the platform admin
 	// panel's Google section (migration 00097, docs/GOOGLE.md "Stored figures").
 	EnsureGoogleSyncState(ctx context.Context, arg EnsureGoogleSyncStateParams) error
-	// ── Message balance ─────────────────────────────────────────────────────────
-	EnsureMessageWallet(ctx context.Context) error
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
 	EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditLotParams) error
 	ExistingContactPhones(ctx context.Context, phones []string) ([]string, error)
@@ -429,6 +435,7 @@ type Querier interface {
 	// The last day's webhooks of a connection (the panel's health card).
 	ExtensionDeliveryStats(ctx context.Context, connectionID uuid.UUID) (ExtensionDeliveryStatsRow, error)
 	ExtensionRolloutTenants(ctx context.Context, ids []uuid.UUID) ([]ExtensionRolloutTenantsRow, error)
+	FailAccountDeletion(ctx context.Context, arg FailAccountDeletionParams) (AccountDeletion, error)
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
 	FailDataRequest(ctx context.Context, arg FailDataRequestParams) (DataRequest, error)
 	FailExtensionDeliveryAttempt(ctx context.Context, arg FailExtensionDeliveryAttemptParams) error
@@ -544,7 +551,6 @@ type Querier interface {
 	GetMessage(ctx context.Context, id uuid.UUID) (Message, error)
 	GetMessageByWAMID(ctx context.Context, wamid *string) (Message, error)
 	GetMessageCost(ctx context.Context, id uuid.UUID) (GetMessageCostRow, error)
-	GetMessageWallet(ctx context.Context) (MessageWallet, error)
 	// ── Meta connection ────────────────────────────────────────────────────────
 	GetMetaConnection(ctx context.Context) (MetaConnection, error)
 	GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
@@ -699,6 +705,10 @@ type Querier interface {
 	InsertAIProfile(ctx context.Context, arg InsertAIProfileParams) (AiProfile, error)
 	InsertAIProvider(ctx context.Context, arg InsertAIProviderParams) (AiProvider, error)
 	InsertAIUsage(ctx context.Context, arg InsertAIUsageParams) (uuid.UUID, error)
+	// Self-service account deletion (internal/modules/privacy, account*.go).
+	// The account is global: the API reads and writes these rows with the
+	// platform role, the erasure runs on the system pool.
+	InsertAccountDeletion(ctx context.Context, arg InsertAccountDeletionParams) (AccountDeletion, error)
 	InsertAccountEntry(ctx context.Context, arg InsertAccountEntryParams) (BillingAccountEntry, error)
 	InsertAssistantMessage(ctx context.Context, arg InsertAssistantMessageParams) (InsertAssistantMessageRow, error)
 	// The in-panel AI assistant (docs/ASSISTANT.md). Threads
@@ -787,9 +797,6 @@ type Querier interface {
 	InsertMediaAssetUse(ctx context.Context, arg InsertMediaAssetUseParams) (int64, error)
 	// ── Media ───────────────────────────────────────────────────────────────────
 	InsertMediaFile(ctx context.Context, arg InsertMediaFileParams) (MediaFile, error)
-	// A message's charge, once (a repeated pricing webhook inserts nothing).
-	InsertMessageCharge(ctx context.Context, arg InsertMessageChargeParams) (uuid.UUID, error)
-	InsertMessageWalletEntry(ctx context.Context, arg InsertMessageWalletEntryParams) (MessageWalletEntry, error)
 	// Returns no row when another request created the tenant's row first.
 	InsertMetaConnection(ctx context.Context, arg InsertMetaConnectionParams) (MetaConnection, error)
 	InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboardingParams) (MetaOnboarding, error)
@@ -923,6 +930,7 @@ type Querier interface {
 	LastRecurringPayment(ctx context.Context, proformaID uuid.UUID) (CardPayment, error)
 	// When an operator last resumed the campaign from a spam protection pause.
 	LastSpamResume(ctx context.Context, campaignID uuid.UUID) (time.Time, error)
+	LatestAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// ── Campaign attribution ────────────────────────────────────────────────────
 	// The latest campaign message that reached the contact on the number at or
 	// before @at (accepted by Meta, not failed). Attribution then applies the
@@ -1075,7 +1083,6 @@ type Querier interface {
 	ListMembershipsOfUser(ctx context.Context, userID uuid.UUID) ([]ListMembershipsOfUserRow, error)
 	// Active members who can read conversations, for @mentions in notes.
 	ListMentionCandidates(ctx context.Context) ([]ListMentionCandidatesRow, error)
-	ListMessageWalletEntries(ctx context.Context, lim int32) ([]MessageWalletEntry, error)
 	ListMessagesByContact(ctx context.Context, arg ListMessagesByContactParams) ([]Message, error)
 	// The unfinished onboardings and the most recent finished ones.
 	ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, error)
@@ -1259,6 +1266,7 @@ type Querier interface {
 	// Serialises the creating transactions of one counted resource of the
 	// tenant (count-then-insert under the same lock).
 	LockTenantPlanCounter(ctx context.Context, resource string) error
+	MakeWorkspaceOwner(ctx context.Context, arg MakeWorkspaceOwnerParams) (int64, error)
 	MarkAIModelsSynced(ctx context.Context, id uuid.UUID) error
 	MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID) (int64, error)
 	MarkCardPaymentFailed(ctx context.Context, arg MarkCardPaymentFailedParams) (CardPayment, error)
@@ -1300,7 +1308,6 @@ type Querier interface {
 	MarkSupportTicketAlerted(ctx context.Context, id uuid.UUID) error
 	MarkSupportTicketSeen(ctx context.Context, id uuid.UUID) error
 	MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error
-	MarkWalletLowNotified(ctx context.Context) (int64, error)
 	MarkWebhookAttempt(ctx context.Context, arg MarkWebhookAttemptParams) error
 	MarkWebhookProcessed(ctx context.Context, id uuid.UUID) error
 	MarkWhatsAppAccountError(ctx context.Context, arg MarkWhatsAppAccountErrorParams) error
@@ -1341,6 +1348,7 @@ type Querier interface {
 	// the customer. Campaign messages count as ours only with
 	// @include_campaigns; for outbound the customer must have written before.
 	NoReplyCandidates(ctx context.Context, arg NoReplyCandidatesParams) ([]NoReplyCandidatesRow, error)
+	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
 	// Open proformas of every company still owing exactly amount (matching a
@@ -1439,6 +1447,7 @@ type Querier interface {
 	PlatformGetDataRequest(ctx context.Context, id uuid.UUID) (PlatformGetDataRequestRow, error)
 	PlatformGetReferral(ctx context.Context, id uuid.UUID) (PlatformGetReferralRow, error)
 	PlatformGetSupportTicket(ctx context.Context, id uuid.UUID) (PlatformGetSupportTicketRow, error)
+	PlatformListAccountDeletions(ctx context.Context, status *string) ([]AccountDeletion, error)
 	PlatformListDataRequests(ctx context.Context, arg PlatformListDataRequestsParams) ([]PlatformListDataRequestsRow, error)
 	PlatformListFeedback(ctx context.Context, arg PlatformListFeedbackParams) ([]PlatformListFeedbackRow, error)
 	// Every workspace's connected apps for the platform admin panel (platform
@@ -1582,6 +1591,7 @@ type Querier interface {
 	// Fills the campaign of a usage row once; a row already attributed keeps
 	// its campaign (a request is never counted for two campaigns).
 	SetAIUsageCampaign(ctx context.Context, arg SetAIUsageCampaignParams) (int64, error)
+	SetAccountDeletionWorkspaces(ctx context.Context, arg SetAccountDeletionWorkspacesParams) error
 	// The messaging limit is the business portfolio's: every number shares it.
 	SetAccountMessagingLimit(ctx context.Context, arg SetAccountMessagingLimitParams) error
 	SetCampaignOffer(ctx context.Context, arg SetCampaignOfferParams) error
@@ -1684,7 +1694,6 @@ type Querier interface {
 	SetTenantTrialEnd(ctx context.Context, arg SetTenantTrialEndParams) (Tenant, error)
 	SetTotpSecret(ctx context.Context, arg SetTotpSecretParams) error
 	SetUserStatus(ctx context.Context, arg SetUserStatusParams) error
-	SetWalletEntryBalance(ctx context.Context, arg SetWalletEntryBalanceParams) error
 	// Rotation: with a grace period the current secret becomes the previous
 	// one (deliveries carry both signatures until it expires); without one the
 	// previous secret is dropped at once.
@@ -1703,6 +1712,8 @@ type Querier interface {
 	// The campaign's last n attempts (recipients whose message reached Meta)
 	// and how many of them hit 131049/131050 or opted out.
 	SpamWindow(ctx context.Context, arg SpamWindowParams) (SpamWindowRow, error)
+	// Erasures that started and never finished (the worker stopped).
+	StaleAccountDeletions(ctx context.Context, before *time.Time) ([]AccountDeletion, error)
 	// Exports whose job was lost (queued or running for long).
 	StaleCampaignExports(ctx context.Context) ([]uuid.UUID, error)
 	// Jobs that did not finish (a worker stopped): retried or failed.
@@ -1892,6 +1903,7 @@ type Querier interface {
 	UseOAuthRefreshToken(ctx context.Context, id uuid.UUID) error
 	UseRecoveryCode(ctx context.Context, arg UseRecoveryCodeParams) (int64, error)
 	UserPermissions(ctx context.Context, userID uuid.UUID) ([]string, error)
+	// ── Tech Provider ───────────────────────────────────────────────────────────
 	UsesTechProvider(ctx context.Context) (bool, error)
 	VerifyContactFieldSources(ctx context.Context, arg VerifyContactFieldSourcesParams) ([]string, error)
 	// Only an unpaid proforma can be voided (money received stays applied).

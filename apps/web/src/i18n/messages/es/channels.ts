@@ -319,6 +319,9 @@ const channels: Messages['channels'] = {
                     'leer el portfolio empresarial que elija en la ventana, limitado a los activos que comparta',
             },
             revoke: 'Puede retirar el acceso de Messora en cualquier momento: aquí con Desconectar, o en Configuración del negocio de Meta → Integraciones.',
+            billingTitle: 'Meta le factura los mensajes',
+            billingHint:
+                'Las tarifas de conversaciones y mensajes de WhatsApp las cobra Meta a su propia cuenta de WhatsApp Business, no Messora, incluso cuando se conecta a través de Messora. En la ventana de Meta o justo después, añada su propio método de pago en WhatsApp Manager (Añadir método de pago): sin él, Meta no entrega mensajes de pago como las plantillas de marketing y de utilidad.',
             pinTitle: 'PIN de verificación en dos pasos',
             pinHint:
                 'Meta registra el número con un PIN de 6 dígitos. Si el número ya tiene uno, introdúzcalo.',
@@ -352,6 +355,8 @@ const channels: Messages['channels'] = {
                 finish: 'Activar la cuenta',
             },
             success: '{name} está conectada.',
+            paymentMethod:
+                'Último paso: añada su propio método de pago en WhatsApp Manager (Añadir método de pago). Meta factura las tarifas de los mensajes a su cuenta de WhatsApp Business, no Messora.',
             failed: 'La conexión se ha detenido en «{step}».',
             retry: 'Intentar de nuevo',
             retryWithMeta: 'Volver a conectar con Meta',

@@ -1,8 +1,8 @@
 ---
 title: "Condizioni di annullamento, rimborso e recesso"
 description: "Rimborsi per la prova gratuita di Messora, annullamento dei piani mensili e annuali, recesso, crediti aggiuntivi, tariffe Meta e come farne richiesta."
-updated: 2026-12-04
-version: "1.1"
+updated: 2026-12-08
+version: "1.2"
 ---
 
 Questa pagina illustra le condizioni di annullamento, rimborso e recesso del servizio software {{marka}} fornito da {{unvan}} (“**{{marka}}**”). Le presenti condizioni costituiscono parte integrante dei [Termini di servizio](/it/legal/terms) e del [Contratto di vendita a distanza](/it/legal/distance-sales-agreement). Per gli acquirenti che sono consumatori sono in ogni caso fatte salve le disposizioni imperative della Legge n. 6502 sulla tutela dei consumatori (Tüketicinin Korunması Hakkında Kanun) e dei relativi regolamenti.
@@ -38,7 +38,7 @@ Il periodo di prova di 14 giorni è gratuito e non sono richiesti i dati della c
 
 ## 5. Crediti aggiuntivi e saldi
 
-Se offerti in futuro, per i pacchetti di crediti AI, i saldi messaggi o diritti d’uso prepagati simili acquistati in aggiunta a un piano:
+Se offerti in futuro, per i pacchetti di crediti AI o diritti d’uso prepagati simili acquistati in aggiunta a un piano:
 
 - La parte utilizzata non è rimborsata.
 - La parte non utilizzata è rimborsata solo se {{marka}} cessa il Servizio.
@@ -46,7 +46,7 @@ Se offerti in futuro, per i pacchetti di crediti AI, i saldi messaggi o diritti 
 
 ## 6. Tariffe Meta
 
-Le tariffe applicate da Meta ai messaggi WhatsApp sono riscosse da Meta direttamente dal suo account Meta. Poiché tali tariffe non sono riscosse da {{marka}}, non possono essere rimborsate da {{marka}}. Le contestazioni relative alle tariffe Meta si presentano tramite le procedure di Meta. Se con il piano Enterprise è stato concordato separatamente che le tariffe Meta siano riaddebitate tramite {{marka}}, gli importi non rimborsati da Meta non sono rimborsati nemmeno da {{marka}}.
+Le tariffe applicate da Meta ai messaggi WhatsApp sono riscosse da Meta direttamente dal suo account Meta. Poiché tali tariffe non sono riscosse da {{marka}}, non possono essere rimborsate da {{marka}}. Le contestazioni relative alle tariffe Meta si presentano tramite le procedure di Meta. In nessun piano {{marka}} paga le tariffe Meta per suo conto, le detrae da un saldo o gliele rifattura; perché le tariffe possano essere pagate, aggiunga un proprio metodo di pagamento al suo account WhatsApp Business presso Meta.
 
 ## 7. Sospensione e risoluzione da parte di {{marka}}
 

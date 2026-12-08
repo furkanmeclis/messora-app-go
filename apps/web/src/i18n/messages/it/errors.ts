@@ -2,6 +2,11 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'L’eliminazione del Suo account è già programmata.',
+    PLATFORM_ADMIN:
+        'Gli amministratori della piattaforma non possono eliminare il proprio account. Rimuova prima l’accesso da amministratore.',
+    MEMBER_UNAVAILABLE:
+        'Il membro scelto non può più diventare proprietario. Ricarichi la pagina e scelga di nuovo.',
     ACCOUNT_DISABLED: 'Questo account è disattivato.',
     ACCOUNT_EXISTS: 'Questo account WhatsApp è già collegato.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -108,8 +113,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
     SUBSCRIPTION_READ_ONLY:
         'Lo spazio di lavoro è in sola lettura finché l’abbonamento non viene pagato: lettura ed esportazioni funzionano, invii e creazione no.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Il saldo messaggi è esaurito; lo ricarichi in Fatturazione per inviare di nuovo i modelli.',
     BILLING_PROFILE_REQUIRED: 'Inserisca prima i dati di fatturazione.',
     BILLING_NOT_CONFIGURED: 'I pagamenti non sono ancora configurati.',
     PLAN_NOT_SELF_SERVE:

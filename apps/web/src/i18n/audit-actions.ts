@@ -7,6 +7,17 @@ import type { Locale } from './config';
  */
 const ACTIONS: [string, string, string][] = [
     [
+        'account_deletion.cancelled',
+        'Account deletion cancelled',
+        'Hesap silme iptal edildi',
+    ],
+    ['account_deletion.completed', 'Account deleted', 'Hesap silindi'],
+    [
+        'account_deletion.requested',
+        'Account deletion requested',
+        'Hesap silme istendi',
+    ],
+    [
         'acquisition.export',
         'Sign-up sources exported',
         'Kayıt kaynakları dışa aktarıldı',
@@ -1014,6 +1025,11 @@ const ACTIONS: [string, string, string][] = [
         'Giriş hesabının bağlantısı kaldırıldı',
     ],
     ['user.login', 'Signed in', 'Giriş yapıldı'],
+    [
+        'user.owner_transferred',
+        'Workspace ownership transferred',
+        'Çalışma alanı sahipliği devredildi',
+    ],
     ['user.login_failed', 'Sign-in failed', 'Giriş başarısız oldu'],
     ['user.logout', 'Signed out', 'Çıkış yapıldı'],
     [

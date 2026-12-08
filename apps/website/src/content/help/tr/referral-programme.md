@@ -4,7 +4,7 @@ seoTitle: "Davet programı: firma davet edin, ödül kazanın | Messora"
 description: "Çalışma alanınızın davet bağlantısını paylaşın. Davet ettiğiniz firmalar ek deneme süresi ya da indirim, siz AI kredisi ya da ücretsiz ay kazanırsınız."
 category: "account"
 order: 5
-updated: 2026-11-30
+updated: 2026-12-08
 howto:
   name: "Messora'ya firma davet edip ödül kazanma"
   steps:
@@ -61,7 +61,6 @@ Bir takvim ayında en fazla belirli sayıda davet sayılır (Messora değiştirm
 Ödüller şunlar olabilir:
 
 - birlikte gösterilen süre boyunca kullanılabilen **AI kredisi**;
-- Messora bağlantısıyla gönderilen WhatsApp mesaj ücretleri için **mesaj bakiyesi**;
 - **deneme günleri** ya da **süreli bir özellik**;
 - **ücretsiz süre**: ücretli döneminiz (ve dolayısıyla sıradaki yenilemeniz) ödül kadar gün ya da ay ileri kayar, ödeme gerekmez. Yürürlükteki indirim dönemlerini korur.
 

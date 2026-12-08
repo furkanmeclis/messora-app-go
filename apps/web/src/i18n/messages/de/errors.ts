@@ -2,6 +2,11 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'Ihr Konto ist bereits zur Löschung vorgemerkt.',
+    PLATFORM_ADMIN:
+        'Plattform-Administratoren können ihr eigenes Konto nicht löschen. Entfernen Sie zuerst den Administratorzugang.',
+    MEMBER_UNAVAILABLE:
+        'Das gewählte Mitglied kann nicht mehr Inhaber werden. Laden Sie die Seite neu und wählen Sie erneut.',
     ACCOUNT_DISABLED: 'Dieses Konto ist deaktiviert.',
     ACCOUNT_EXISTS: 'Dieses WhatsApp-Konto ist bereits verbunden.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -120,8 +125,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
     SUBSCRIPTION_READ_ONLY:
         'Der Workspace ist schreibgeschützt, bis das Abonnement bezahlt ist: Lesen und Exporte funktionieren, Senden und Erstellen nicht.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Das Nachrichten-Guthaben ist aufgebraucht; laden Sie es unter Abrechnung auf, um wieder Vorlagen zu senden.',
     BILLING_PROFILE_REQUIRED: 'Geben Sie zuerst die Rechnungsdaten ein.',
     BILLING_NOT_CONFIGURED: 'Zahlungen sind noch nicht eingerichtet.',
     PLAN_NOT_SELF_SERVE:

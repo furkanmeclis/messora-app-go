@@ -1,8 +1,8 @@
 ---
 title: "Política de privacidad"
 description: "Cómo se protegen los datos personales en el sitio web y el servicio de Messora: nuestras funciones, los datos que recogemos, la seguridad y sus derechos."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 Esta Política de privacidad explica en términos generales cómo se tratan y protegen los datos personales cuando utiliza el sitio web {{web}}, gestionado por {{unvan}} («**{{marka}}**», «**nosotros**»), y el servicio de software {{marka}} basado en la WhatsApp Business Cloud API oficial (el «**Servicio**»).
@@ -104,7 +104,7 @@ Cuando sea aplicable el RGPD:
 
 ## 10. Sus derechos y solicitudes
 
-Encontrará sus derechos conforme al artículo 11 de la KVKK y las formas de presentar una solicitud en el [Aviso de privacidad (KVKK)](/es/legal/kvkk-notice). Puede presentar su solicitud a través del formulario en {{basvuruUrl}}, a la dirección KEP (correo electrónico certificado) {{kep}} o desde su dirección de correo electrónico registrada en nuestro sistema a {{kvkkEposta}}.
+Encontrará sus derechos conforme al artículo 11 de la KVKK y las formas de presentar una solicitud en el [Aviso de privacidad (KVKK)](/es/legal/kvkk-notice). Puede presentar su solicitud a través del formulario en {{basvuruUrl}}, a la dirección KEP (correo electrónico certificado) {{kep}} o desde su dirección de correo electrónico registrada en nuestro sistema a {{kvkkEposta}}. Puede eliminar usted mismo su cuenta de Messora en el panel web o en la aplicación móvil; los pasos y lo que se borra y se conserva figuran en la página [Eliminar su cuenta](/es/delete-account).
 
 ## 11. Privacidad de los menores
 

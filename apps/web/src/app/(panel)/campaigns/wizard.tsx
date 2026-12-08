@@ -72,7 +72,7 @@ import {
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Combobox } from '@/components/ui/combobox';
 import { formatInZone, utcToZoned, zonedToUtc } from '@/lib/timezone';
-import type { ActionResult, Campaign, Template } from '@/lib/types';
+import type { ActionResult, Campaign, Offer, Template } from '@/lib/types';
 import {
     audienceEstimateAction,
     preflightAction,
@@ -168,20 +168,24 @@ function initialState(
     numbers: WizardData['numbers'],
     initialTemplate?: string,
     initialContacts: string[] = [],
+    initialOffer?: Offer,
 ): State {
     if (!c) {
-        // Preselected from the templates page: also pick a sender of the
+        // Preselected from the templates page, or the offer's own template
+        // ("Start a campaign with this offer"): also pick a sender of the
         // template's account (templates are per account).
-        const pre = initialTemplate
-            ? templates.find((x) => templateKey(x) === initialTemplate)
-            : undefined;
+        const pre = initialOffer?.template_id
+            ? templates.find((x) => x.id === initialOffer.template_id)
+            : initialTemplate
+              ? templates.find((x) => templateKey(x) === initialTemplate)
+              : undefined;
         const def = numbers?.find((n) => n.is_default);
         const sender =
             pre && def?.account_id !== pre.account_id
                 ? numbers?.find((n) => n.account_id === pre.account_id)
                 : undefined;
         return {
-            name: '',
+            name: initialOffer?.title ?? '',
             phoneNumberId: sender?.id ?? '',
             template: pre ? templateKey(pre) : '',
             params: emptyValues(),
@@ -191,7 +195,10 @@ function initialState(
             windowSize: '',
             when: 'now',
             scheduledAt: '',
-            offerId: '',
+            offerId:
+                initialOffer && initialOffer.status !== 'expired'
+                    ? initialOffer.id
+                    : '',
             prevClasses: ['temporary', 'ecosystem_limit', 'never_sent'],
             priority: 'normal',
             maxMps: '',
@@ -259,11 +266,14 @@ export function CampaignWizard({
     campaign,
     initialTemplate,
     initialContacts,
+    initialOffer,
 }: {
     data: WizardData;
     campaign?: Campaign;
     initialTemplate?: string;
     initialContacts?: string[];
+    /** An offer to promote (?offer=): its template, title and link. */
+    initialOffer?: string;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -278,6 +288,7 @@ export function CampaignWizard({
             data.numbers,
             initialTemplate,
             initialContacts,
+            data.offers?.find((o) => o.id === initialOffer),
         ),
     );
     const [step, setStep] = useState(0);

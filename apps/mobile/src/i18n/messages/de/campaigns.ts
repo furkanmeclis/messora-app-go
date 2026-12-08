@@ -70,7 +70,8 @@ const campaigns: Messages['campaigns'] = {
         quiet_hours:
             'Wartet auf das Ende der Ruhezeit; wird automatisch fortgesetzt.',
         subscription_read_only: 'Der Workspace ist schreibgeschützt.',
-        message_balance: 'Das Nachrichtenguthaben ist aufgebraucht.',
+        message_balance:
+            'Durch die frühere Prüfung des Nachrichtenguthabens pausiert; Sie können sie fortsetzen.',
         other: 'Pausiert: {reason}',
     },
     resumesAt: 'Wird fortgesetzt {when}',

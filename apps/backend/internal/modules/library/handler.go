@@ -262,31 +262,11 @@ func (h *Handler) UploadTemplateSampleFromLibrary(w http.ResponseWriter, r *http
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	a, err := h.svc.Get(r.Context(), req.AssetId)
+	handle, mime, size, err := h.svc.TemplateSample(r.Context(), h.ch, req.AccountId, req.AssetId)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	if a.Kind == "audio" {
-		httpx.WriteError(w, r, apperr.Validation("asset_id", "Template examples are images, videos or documents."), h.log)
-		return
-	}
-	if err := CheckWhatsApp(a, a.Kind); err != nil {
-		httpx.WriteError(w, r, err, h.log)
-		return
-	}
-	name, mime, _, rc, err := h.svc.whatsAppFile(r.Context(), a)
-	if err != nil {
-		httpx.WriteError(w, r, err, h.log)
-		return
-	}
-	defer func() { _ = rc.Close() }()
-	handle, mime, size, err := h.ch.UploadTemplateSample(r.Context(), req.AccountId, name, mime, rc)
-	if err != nil {
-		httpx.WriteError(w, r, err, h.log)
-		return
-	}
-	h.svc.MarkUsed(r.Context(), a.ID, "", nil, "")
 	httpx.JSON(w, r, http.StatusCreated, api.TemplateSample{Handle: handle, MimeType: mime, Size: size})
 }
 

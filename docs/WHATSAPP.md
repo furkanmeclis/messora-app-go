@@ -519,6 +519,12 @@ discount, product, start and end, image (`image_url` https and/or
 
     draft ─publish (status scheduled)→ scheduled ─starts_at→ active ─ends_at→ expired
 
+The panel's and the app's **New offer** is one guided screen that creates
+the offer and its limited-time offer template together (`POST /offers` with
+`template`: the server builds the template from the offer's title, coupon,
+link and image), shows the template's Meta approval and leads to a campaign
+with the offer; see [OFFERS.md](OFFERS.md).
+
 The scheduler's `offers:tick` (every minute) moves published offers by the
 clock and publishes `offer.updated` on `campaign:all`. Ending an offer by
 hand (`PATCH … {"status":"expired"}`) is audited; expired offers are final.

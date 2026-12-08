@@ -323,10 +323,8 @@ In one transaction, in this order:
 6. the daily limit (below): `429 PARTNER_DAILY_LIMIT`;
 7. `Reserve` (`402 INSUFFICIENT_CREDITS`; a template that costs 0 reserves
    nothing: credits `free`);
-8. the message balance of a Tech Provider number (`402
-   MESSAGE_BALANCE_EXHAUSTED`, the workspace's own prepaid balance, not the
-   customer's credits) and the recipient's consent are checked as for every
-   send (`422 CONTACT_OPTED_OUT`, `CONTACT_UNDELIVERABLE`,
+8. the workspace is not read-only (`402 SUBSCRIPTION_READ_ONLY`) and the
+   recipient's consent is checked as for every send (`422 CONTACT_OPTED_OUT`, `CONTACT_UNDELIVERABLE`,
    `MARKETING_STOPPED`), and the message is queued through the existing sender
    (`messaging.QueueTx`, source `partner`: consent, contact quota, the send
    gate, the queue, the per-number pacing and Meta's errors apply as for
@@ -610,7 +608,6 @@ company's rows.
 | --- | --- | --- |
 | `PARTNER_NOT_ENABLED` | 403 | The workspace's plan does not include the partner feature. |
 | `INSUFFICIENT_CREDITS` | 402 | A reservation or negative adjustment exceeds the available credits. |
-| `MESSAGE_BALANCE_EXHAUSTED` | 402 | A send from a Tech Provider number while the workspace's message balance is used up (docs/BILLING.md). |
 | `CREDIT_EXPIRY_REQUIRED` | 422 | A grant or positive adjustment without a future `expires_at`. |
 | `PARTNER_CUSTOMER_SUSPENDED` | 409 | A send or reservation for a suspended customer. |
 | `RECIPIENT_OPTED_OUT` | 422 | A send to a recipient that opted out of every customer or of this one. |

@@ -1,8 +1,8 @@
 ---
 title: "Condiciones de cancelación, reembolso y desistimiento"
 description: "Reembolsos en Messora: prueba gratuita, cancelación de planes mensuales y anuales, derecho de desistimiento, créditos extra, tarifas de Meta y solicitudes."
-updated: 2026-12-04
-version: "1.1"
+updated: 2026-12-08
+version: "1.2"
 ---
 
 Esta página explica las condiciones de cancelación, reembolso y desistimiento del servicio de software {{marka}} prestado por {{unvan}} («**{{marka}}**»). Estas condiciones forman parte integrante de las [Condiciones del servicio](/es/legal/terms) y del [Contrato de venta a distancia](/es/legal/distance-sales-agreement). Para los compradores que sean consumidores quedan a salvo en todo caso las disposiciones imperativas de la Ley n.º 6502 de Protección de los Consumidores (Tüketicinin Korunması Hakkında Kanun) y de los reglamentos relacionados.
@@ -38,7 +38,7 @@ El periodo de prueba de 14 días es gratuito y no se piden datos de tarjeta. Pue
 
 ## 5. Créditos adicionales y saldos
 
-Si se ofrecieran en el futuro, para los paquetes de créditos de IA, los saldos de mensajes o derechos de uso prepagados similares comprados además de un plan:
+Si se ofrecieran en el futuro, para los paquetes de créditos de IA o derechos de uso prepagados similares comprados además de un plan:
 
 - La parte utilizada no se reembolsa.
 - La parte no utilizada solo se reembolsa si {{marka}} pone fin al Servicio.
@@ -46,7 +46,7 @@ Si se ofrecieran en el futuro, para los paquetes de créditos de IA, los saldos 
 
 ## 6. Tarifas de Meta
 
-Las tarifas que Meta aplica a los mensajes de WhatsApp las cobra Meta directamente en su cuenta de Meta. Como {{marka}} no cobra estas tarifas, {{marka}} no puede reembolsarlas. Las reclamaciones relativas a las tarifas de Meta se tramitan a través de los procesos propios de Meta. Cuando en el plan Enterprise se haya acordado por separado que las tarifas de Meta se repercutan a través de {{marka}}, los importes que Meta no reembolse tampoco los reembolsa {{marka}}.
+Las tarifas que Meta aplica a los mensajes de WhatsApp las cobra Meta directamente en su cuenta de Meta. Como {{marka}} no cobra estas tarifas, {{marka}} no puede reembolsarlas. Las reclamaciones relativas a las tarifas de Meta se tramitan a través de los procesos propios de Meta. En ningún plan {{marka}} paga las tarifas de Meta en su nombre, las descuenta de un saldo ni se las vuelve a facturar; para que las tarifas puedan pagarse, añada su propio método de pago a su cuenta de WhatsApp Business en Meta.
 
 ## 7. Suspensión y resolución por {{marka}}
 
