@@ -2,6 +2,11 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'Ihr Konto ist bereits zur Löschung vorgemerkt.',
+    PLATFORM_ADMIN:
+        'Plattform-Administratoren können ihr eigenes Konto nicht löschen. Entfernen Sie zuerst den Administratorzugang.',
+    MEMBER_UNAVAILABLE:
+        'Das gewählte Mitglied kann nicht mehr Inhaber werden. Laden Sie die Seite neu und wählen Sie erneut.',
     ACCOUNT_DISABLED: 'Dieses Konto ist deaktiviert.',
     ACCOUNT_EXISTS: 'Dieses WhatsApp-Konto ist bereits verbunden.',
     ACCOUNT_HAS_CAMPAIGNS:

@@ -660,7 +660,8 @@ func registerPrivacy(mux *asynq.ServeMux, svc *privacy.Service, sysPool *pgxpool
 		res, err := svc.Tick(ctx)
 		if res != (privacy.TickResult{}) {
 			log.InfoContext(ctx, "data requests", "started", res.Started, "retried", res.Retried, "failed", res.Failed,
-				"expired", res.Expired, "deadline_alerts", res.Alerted)
+				"expired", res.Expired, "deadline_alerts", res.Alerted, "accounts_erased", res.Accounts.Erased,
+				"accounts_retried", res.Accounts.Retried, "accounts_failed", res.Accounts.Failed)
 		}
 		return err
 	})

@@ -91,6 +91,9 @@ const (
 	// DataRequestReview asks the platform admins to approve one.
 	DataRequestUpdate Kind = "data_request_update"
 	DataRequestReview Kind = "data_request_review"
+	// AccountDeletionUpdate tells a person what happened to the deletion
+	// of their own account (scheduled, cancelled, completed).
+	AccountDeletionUpdate Kind = "account_deletion_update"
 	// ReferralUpdate tells a workspace's owners that a company it invited
 	// signed up, or that a referral reward was granted.
 	ReferralUpdate Kind = "referral_update"
@@ -109,7 +112,7 @@ var kinds = []Kind{
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 	DataRequestUpdate, DataRequestReview, ReferralUpdate,
-	PartnerApplicationUpdate,
+	PartnerApplicationUpdate, AccountDeletionUpdate,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only

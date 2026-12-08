@@ -77,6 +77,8 @@ const auth: Messages['auth'] = {
         remember: 'Rester connecté',
         passwordChanged:
             'Votre mot de passe a été modifié. Connectez-vous avec le nouveau.',
+        accountDeleted:
+            'La suppression de votre compte est programmée et vous avez été déconnecté partout. Reconnectez-vous avant la date indiquée dans l’e-mail pour l’annuler.',
         expired:
             'La tentative de connexion a expiré. Veuillez vous reconnecter.',
         verified:

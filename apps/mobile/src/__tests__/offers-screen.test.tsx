@@ -7,11 +7,13 @@ import {
     waitFor,
 } from '@testing-library/react-native';
 import type { ReactNode } from 'react';
+import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
 import { OfferFormScreen } from '@/features/offers/offer-form';
+import { OfferGuideScreen } from '@/features/offers/offer-guide';
 import { OffersScreen } from '@/features/offers/offers-screen';
 import { I18nProvider } from '@/i18n/i18n';
 import { outbox } from '@/outbox/outbox';
@@ -316,4 +318,52 @@ test('creating an offer checks the title and posts the form', async () => {
     });
     expect(posts[0]).not.toHaveProperty('template_id');
     await waitFor(() => expect(done).toHaveBeenCalled());
+});
+
+test('the guided screen makes the offer and its template in one request', async () => {
+    mockWidth = 390;
+    const done = jest.fn();
+    const alert = jest.spyOn(Alert, 'alert');
+    await render(wrap(<OfferGuideScreen onDone={done} />));
+    const type = (id: string, value: string) =>
+        fireEvent(screen.getByTestId(id), 'textChange', {
+            nativeEvent: { value },
+        });
+    // The title and the website are needed; nothing is sent yet.
+    await fireEvent.press(await screen.findByTestId('offer-guide-submit'));
+    expect(await screen.findByTestId('offer-guide-title-error')).toBeTruthy();
+    expect(posts).toHaveLength(0);
+
+    await type('offer-guide-title', 'Spring sale');
+    await type('offer-guide-coupon', 'spring10');
+    await type('offer-guide-url', 'https://shop.test/spring');
+    // The recently used coupon is offered with one tap.
+    expect(screen.getByTestId('offer-guide-recent-WINTER25')).toBeTruthy();
+    await fireEvent.press(screen.getByTestId('offer-guide-submit'));
+    // One short confirmation: Meta's review time.
+    await waitFor(() => expect(alert).toHaveBeenCalled());
+    const [title, body, buttons] = alert.mock.calls[0]!;
+    expect(title).toBe('Submit the template to Meta?');
+    expect(body).toContain('48 hours');
+    await act(async () => {
+        buttons?.[1]?.onPress?.();
+    });
+    await waitFor(() => expect(posts).toHaveLength(1));
+    expect(posts[0]).toMatchObject({
+        title: 'Spring sale',
+        coupon_code: 'SPRING10',
+        cta_url: 'https://shop.test/spring',
+        status: 'scheduled',
+        template: {
+            language: 'tr',
+            button_text: 'Visit website',
+            header: 'none',
+        },
+    });
+    expect(
+        (posts[0] as { template: { body: string } }).template.body,
+    ).toContain('Use the code below');
+    expect(posts[0]).not.toHaveProperty('template_id');
+    await waitFor(() => expect(done).toHaveBeenCalled());
+    alert.mockRestore();
 });

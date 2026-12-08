@@ -168,6 +168,7 @@ and `Attachments` (multipart/mixed, at most 15 MB together).
 | `support_email_received` | "We received your request" to the sender of an e-mail ticket: number, category, answer period (no button) | no |
 | `notification` | One notification at once (Phase 18 P6, `apps/backend/internal/modules/notify`): title, text, time, button to the object, link to the notification settings; in the recipient's language | yes |
 | `notification_digest` | The hourly or daily summary of a person's notifications (20 listed, "and N more"), and immediate e-mails held back by quiet hours | yes |
+| `account_deletion_update` | The person's account deletion (`docs/ACCOUNT_DELETION.md`): scheduled (date, workspaces deleted with it, sign-in button to cancel), cancelled, or completed (no link) | no |
 | `smtp_test` | The test e-mail of a workspace's own SMTP server (button to `/settings/email`) or of the platform sender (button to the admin panel's `/email`), in the asker's language (`identity.SMTPTestMessage`) | no |
 
 Every kind has a typed data struct (`VerifyEmailData`, …) that embeds

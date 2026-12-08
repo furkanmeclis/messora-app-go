@@ -69,6 +69,8 @@ type Service struct {
 	now  func() time.Time
 	// lib checks and records library images (nil: image_asset_id refused).
 	lib campaigns.Library
+	// tpl creates an offer's template (nil: refused).
+	tpl Templates
 }
 
 // SetLibrary installs the media library.

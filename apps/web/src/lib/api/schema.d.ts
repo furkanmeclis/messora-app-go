@@ -1610,7 +1610,7 @@ export interface paths {
         put?: never;
         /**
          * Create an offer
-         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all.
+         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all. With template (instead of template_id) the limited-time offer template is built from the offer, submitted for Meta's review (it starts as PENDING) and linked, in one step.
          */
         post: operations['createOffer'];
         delete?: never;
@@ -3835,6 +3835,30 @@ export interface paths {
          * @description Requires recent re-authentication. The link sent to the new address is valid for 24 hours.
          */
         post: operations['requestEmailChange'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/me/account-deletion': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What deleting the signed-in account involves
+         * @description The grace period, whether a two-factor code is needed, the person's workspaces with what must happen to each (a workspace the person is the only owner of is handed to another member or deleted with the account) and the person's latest deletion. See docs/ACCOUNT_DELETION.md.
+         */
+        get: operations['getAccountDeletion'];
+        put?: never;
+        /**
+         * Delete the signed-in account (after a grace period)
+         * @description Needs the account password (and a two-factor code when the person uses two-factor authentication), `confirm: true` and a decision for every workspace the person is the only owner of. Ownership hand-overs happen at once; workspaces to delete get a company deletion request that runs with the account. Every session of the person ends (the client signs out); signing in again before `scheduled_for` cancels the deletion. Support sessions, API keys and connected apps cannot use it.
+         */
+        post: operations['requestAccountDeletion'];
         delete?: never;
         options?: never;
         head?: never;
@@ -8876,6 +8900,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/account-deletions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Self-service account deletions
+         * @description Newest first (at most 500). Completed ones keep the former account ID only.
+         */
+        get: operations['listPlatformAccountDeletions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/data-requests': {
         parameters: {
             query?: never;
@@ -9261,6 +9305,123 @@ export interface components {
         };
         DataRequestListResponse: {
             data: components['schemas']['DataRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        AccountDeletionStatus:
+            'scheduled' | 'running' | 'cancelled' | 'completed' | 'failed';
+        /**
+         * @description leave: the person's membership ends with the account (another owner stays); transfer: another member becomes owner now; delete: the workspace's data is deleted with the account.
+         * @enum {string}
+         */
+        AccountDeletionAction: 'leave' | 'transfer' | 'delete';
+        AccountDeletionPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+        };
+        AccountDeletionWorkspaceOption: {
+            tenant: components['schemas']['TenantRef'];
+            /** @description The person's role key. */
+            role: string;
+            /** @description The person is the workspace's only active owner, so it needs a decision (transfer or delete). */
+            sole_owner: boolean;
+            /** @description The allowed actions; the first is the default. */
+            actions: components['schemas']['AccountDeletionAction'][];
+            /** @description Members who can become owner (transfer). */
+            candidates: components['schemas']['AccountDeletionPerson'][];
+        };
+        AccountDeletionWorkspace: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            role: string;
+            action: components['schemas']['AccountDeletionAction'];
+            /** Format: uuid */
+            new_owner_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The company deletion request (delete).
+             */
+            data_request_id?: string | null;
+        };
+        AccountDeletion: {
+            /** Format: uuid */
+            id: string;
+            status: components['schemas']['AccountDeletionStatus'];
+            /** @enum {string} */
+            client: 'web' | 'mobile';
+            /** Format: date-time */
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description The end of the grace period.
+             */
+            scheduled_for: string;
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            /** @enum {string|null} */
+            cancelled_by?: 'signed_in' | 'user' | 'admin' | null;
+            /** Format: date-time */
+            completed_at?: string | null;
+            workspaces: components['schemas']['AccountDeletionWorkspace'][];
+        };
+        AccountDeletionOverview: {
+            /** @description Days between the request and the erasure. */
+            grace_days: number;
+            backup_retention_days: number;
+            /** @description The person uses two-factor authentication and must enter a code. */
+            requires_code: boolean;
+            /** @description False for platform admins (their admin access is removed first) and support sessions. */
+            allowed: boolean;
+            workspaces: components['schemas']['AccountDeletionWorkspaceOption'][];
+            /** @description The person's latest deletion (a cancelled one after signing in again). */
+            deletion: components['schemas']['AccountDeletion'] | null;
+        };
+        AccountDeletionChoice: {
+            /** Format: uuid */
+            tenant_id: string;
+            action: components['schemas']['AccountDeletionAction'];
+            /**
+             * Format: uuid
+             * @description Required with transfer.
+             */
+            new_owner_id?: string;
+        };
+        AccountDeletionRequest: {
+            password: string;
+            /** @description A two-factor or recovery code. */
+            code?: string;
+            /** @description Must be true. */
+            confirm: boolean;
+            reason?: string;
+            /** @description A decision for each workspace the person is the only owner of. */
+            workspaces?: components['schemas']['AccountDeletionChoice'][];
+        };
+        AccountDeletionOverviewResponse: {
+            data: components['schemas']['AccountDeletionOverview'];
+            meta: components['schemas']['Meta'];
+        };
+        AccountDeletionResponse: {
+            data: components['schemas']['AccountDeletion'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformAccountDeletion: components['schemas']['AccountDeletion'] & {
+            /**
+             * Format: uuid
+             * @description The account (gone once completed).
+             */
+            user_id: string;
+            /** @description Cleared once completed. */
+            email: string | null;
+            name: string;
+            reason: string;
+            attempts: number;
+            error: string;
+        };
+        PlatformAccountDeletionListResponse: {
+            data: components['schemas']['PlatformAccountDeletion'][];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -12725,11 +12886,35 @@ export interface components {
             coupon_code?: string;
             /** Format: uuid */
             template_id?: string;
+            template?: components['schemas']['OfferTemplateInput'];
             /**
              * @description draft (default) or scheduled to publish.
              * @enum {string}
              */
             status?: 'draft' | 'scheduled';
+        };
+        /** @description Creates the offer's limited-time offer template in the same request (instead of template_id) and submits it for Meta's review. The template is built from the offer: the title is the offer text (16 characters at most), the coupon code the copy code button's sample (15 at most), cta_url the website button and ends_at the countdown. Nothing is stored when Meta refuses the template. */
+        OfferTemplateInput: {
+            /**
+             * Format: uuid
+             * @description The WhatsApp account; defaults to the workspace's only one.
+             */
+            account_id?: string;
+            /** @description Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530). */
+            name?: string;
+            /** @description Template language, e.g. tr or en_US. */
+            language: string;
+            /**
+             * @description image: the offer's library image (image_asset_id) is Meta's sample; text: header_text.
+             * @enum {string}
+             */
+            header?: 'none' | 'image' | 'text';
+            header_text?: string;
+            /** @description The message; positional variables {{1}}, {{2}}… need body_examples. */
+            body: string;
+            body_examples?: string[];
+            /** @description The website button's text. */
+            button_text: string;
         };
         OfferUpdate: {
             title?: string;
@@ -18722,6 +18907,8 @@ export interface components {
         };
         PlatformUserDetail: {
             user: components['schemas']['PlatformUser'];
+            /** @description The account's latest self-service deletion. */
+            account_deletion?: components['schemas']['AccountDeletion'] | null;
             memberships: {
                 tenant: components['schemas']['TenantRef'];
                 role: string;
@@ -29964,6 +30151,52 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AccountDeletionOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AccountDeletionRequest'];
+            };
+        };
+        responses: {
+            /** @description Scheduled; every session of the person ended */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AccountDeletionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     startPasskeyLogin: {
         parameters: {
             query?: never;
@@ -37927,6 +38160,29 @@ export interface operations {
                 };
                 content: {
                     'application/zip': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformAccountDeletions: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['AccountDeletionStatus'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deletions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAccountDeletionListResponse'];
                 };
             };
             default: components['responses']['Error'];

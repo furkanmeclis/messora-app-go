@@ -22,6 +22,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Creating an offer is one guided screen** (panel: Templates → Offers →
+  New offer; app: More → Offers → New). Offer title and end (a week ahead by
+  default, quick choices), coupon (recently used codes offered) and link,
+  the message with a live WhatsApp preview, then *Submit for approval* with
+  a short confirmation of Meta's review time. Messora creates the offer and
+  its limited-time offer template in one request (`POST /offers` takes an
+  optional `template`; the coupon becomes the copy code button, the end the
+  countdown, the link the website button, the library image the header), or
+  reuses an approved one. The offer then shows the template's Meta approval
+  and **Start a campaign**, which opens the campaign wizard with the offer,
+  its template, a matching sender and the name filled in
+  (`/campaigns/new?offer=`). Template name, language, account, start,
+  labels and draft are under *Advanced*. The offers list shows each
+  template's approval; the app's campaign wizard now links the offer. The
+  persona review with before/after step counts is in `docs/OFFERS.md`.
+
 - **Images are prepared for WhatsApp without cropping.** A new image engine
   (`internal/platform/imageprep`) sends a copy of any image WhatsApp would
   refuse as it is — over 5 MB or 4096 px, a WebP, CMYK, grayscale or 16-bit,
@@ -64,6 +80,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Self-service account deletion.** People delete their own account on
+  the web panel's profile page or in the app (Settings → Delete account):
+  the password (and a two-factor or recovery code), a confirmation and a
+  decision for each workspace they own alone (hand it to another member or
+  delete it with the account; shared workspaces are left). Every session
+  ends at once; signing in again during the grace period
+  (`ACCOUNT_DELETION_GRACE_DAYS`, default 30) cancels it. Afterwards the
+  privacy tick deletes the person and everything tied to them (sessions,
+  devices and push tokens, passkeys, sign-in links, API keys they created);
+  invoices stay without contact details and audit logs keep only an
+  anonymous ID. Deleted workspaces go through the existing company erasure.
+  E-mails at each step (TR/EN), audit entries, the admin panel's **Account
+  deletions** page and a card on the user page. The website explains it at
+  `/delete-account` in six languages (the store listing URL), linked from
+  the footer, the legal index and the privacy policy (version 1.5).
+  Migration 00099. `docs/ACCOUNT_DELETION.md`.
 - **Links open the mobile app.** E-mail buttons, push taps and copied panel
   links on `app.messora.tech` open the exact screen in the iOS and Android
   app when it is installed, and the panel page otherwise. A conversation, a

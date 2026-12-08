@@ -1563,6 +1563,240 @@ components:
           minLength: 1
           type: string
       type: object
+    AccountDeletion:
+      properties:
+        cancelled_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        cancelled_by:
+          enum:
+            - signed_in
+            - user
+            - admin
+            - null
+          type:
+            - string
+            - "null"
+        client:
+          enum:
+            - web
+            - mobile
+          type: string
+        completed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        requested_at:
+          format: date-time
+          type: string
+        scheduled_for:
+          description: The end of the grace period.
+          format: date-time
+          type: string
+        status:
+          $ref: '#/components/schemas/AccountDeletionStatus'
+        workspaces:
+          items:
+            $ref: '#/components/schemas/AccountDeletionWorkspace'
+          type: array
+      required:
+        - id
+        - status
+        - client
+        - requested_at
+        - scheduled_for
+        - workspaces
+      type: object
+    AccountDeletionAction:
+      description: 'leave: the person''s membership ends with the account (another
+        owner stays); transfer: another member becomes owner now; delete: the workspace''s
+        data is deleted with the account.'
+      enum:
+        - leave
+        - transfer
+        - delete
+      type: string
+    AccountDeletionChoice:
+      additionalProperties: false
+      properties:
+        action:
+          $ref: '#/components/schemas/AccountDeletionAction'
+        new_owner_id:
+          description: Required with transfer.
+          format: uuid
+          type: string
+        tenant_id:
+          format: uuid
+          type: string
+      required:
+        - tenant_id
+        - action
+      type: object
+    AccountDeletionOverview:
+      properties:
+        allowed:
+          description: False for platform admins (their admin access is removed first)
+            and support sessions.
+          type: boolean
+        backup_retention_days:
+          type: integer
+        deletion:
+          description: The person's latest deletion (a cancelled one after signing
+            in again).
+          oneOf:
+            - $ref: '#/components/schemas/AccountDeletion'
+            - type: "null"
+        grace_days:
+          description: Days between the request and the erasure.
+          type: integer
+        requires_code:
+          description: The person uses two-factor authentication and must enter a
+            code.
+          type: boolean
+        workspaces:
+          items:
+            $ref: '#/components/schemas/AccountDeletionWorkspaceOption'
+          type: array
+      required:
+        - grace_days
+        - backup_retention_days
+        - requires_code
+        - allowed
+        - workspaces
+        - deletion
+      type: object
+    AccountDeletionOverviewResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AccountDeletionOverview'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AccountDeletionPerson:
+      properties:
+        email:
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - email
+      type: object
+    AccountDeletionRequest:
+      additionalProperties: false
+      properties:
+        code:
+          description: A two-factor or recovery code.
+          maxLength: 20
+          type: string
+        confirm:
+          description: Must be true.
+          type: boolean
+        password:
+          maxLength: 256
+          minLength: 1
+          type: string
+        reason:
+          maxLength: 1000
+          type: string
+        workspaces:
+          description: A decision for each workspace the person is the only owner
+            of.
+          items:
+            $ref: '#/components/schemas/AccountDeletionChoice'
+          maxItems: 200
+          type: array
+      required:
+        - password
+        - confirm
+      type: object
+    AccountDeletionResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/AccountDeletion'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    AccountDeletionStatus:
+      enum:
+        - scheduled
+        - running
+        - cancelled
+        - completed
+        - failed
+      type: string
+    AccountDeletionWorkspace:
+      properties:
+        action:
+          $ref: '#/components/schemas/AccountDeletionAction'
+        data_request_id:
+          description: The company deletion request (delete).
+          format: uuid
+          type:
+            - string
+            - "null"
+        name:
+          type: string
+        new_owner_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        role:
+          type: string
+        tenant_id:
+          format: uuid
+          type: string
+      required:
+        - tenant_id
+        - name
+        - role
+        - action
+      type: object
+    AccountDeletionWorkspaceOption:
+      properties:
+        actions:
+          description: The allowed actions; the first is the default.
+          items:
+            $ref: '#/components/schemas/AccountDeletionAction'
+          type: array
+        candidates:
+          description: Members who can become owner (transfer).
+          items:
+            $ref: '#/components/schemas/AccountDeletionPerson'
+          type: array
+        role:
+          description: The person's role key.
+          type: string
+        sole_owner:
+          description: The person is the workspace's only active owner, so it needs
+            a decision (transfer or delete).
+          type: boolean
+        tenant:
+          $ref: '#/components/schemas/TenantRef'
+      required:
+        - tenant
+        - role
+        - sole_owner
+        - actions
+        - candidates
+      type: object
     Appearance:
       properties:
         date_format:
@@ -10606,6 +10840,8 @@ components:
             - draft
             - scheduled
           type: string
+        template:
+          $ref: '#/components/schemas/OfferTemplateInput'
         template_id:
           format: uuid
           type: string
@@ -10647,6 +10883,61 @@ components:
         - active
         - expired
       type: string
+    OfferTemplateInput:
+      additionalProperties: false
+      description: 'Creates the offer''s limited-time offer template in the same request
+        (instead of template_id) and submits it for Meta''s review. The template is
+        built from the offer: the title is the offer text (16 characters at most),
+        the coupon code the copy code button''s sample (15 at most), cta_url the website
+        button and ends_at the countdown. Nothing is stored when Meta refuses the
+        template.'
+      properties:
+        account_id:
+          description: The WhatsApp account; defaults to the workspace's only one.
+          format: uuid
+          type: string
+        body:
+          description: The message; positional variables {{1}}, {{2}}… need body_examples.
+          maxLength: 600
+          minLength: 1
+          type: string
+        body_examples:
+          items:
+            maxLength: 200
+            type: string
+          maxItems: 20
+          type: array
+        button_text:
+          description: The website button's text.
+          maxLength: 25
+          minLength: 1
+          type: string
+        header:
+          description: 'image: the offer''s library image (image_asset_id) is Meta''s
+            sample; text: header_text.'
+          enum:
+            - none
+            - image
+            - text
+          type: string
+        header_text:
+          maxLength: 60
+          type: string
+        language:
+          description: Template language, e.g. tr or en_US.
+          maxLength: 15
+          minLength: 2
+          type: string
+        name:
+          description: 'Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530).'
+          maxLength: 512
+          pattern: ^[a-z0-9_]*$
+          type: string
+      required:
+        - language
+        - body
+        - button_text
+      type: object
     OfferUpdate:
       additionalProperties: false
       minProperties: 1
@@ -20140,6 +20431,59 @@ paths:
         - me
       x-messora-read-only: allow
       x-mobile: true
+  /me/account-deletion:
+    get:
+      description: The grace period, whether a two-factor code is needed, the person's
+        workspaces with what must happen to each (a workspace the person is the only
+        owner of is handed to another member or deleted with the account) and the
+        person's latest deletion. See docs/ACCOUNT_DELETION.md.
+      operationId: getAccountDeletion
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionOverviewResponse'
+          description: Overview
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: What deleting the signed-in account involves
+      tags:
+        - me
+      x-mobile: true
+    post:
+      description: 'Needs the account password (and a two-factor code when the person
+        uses two-factor authentication), `confirm: true` and a decision for every
+        workspace the person is the only owner of. Ownership hand-overs happen at
+        once; workspaces to delete get a company deletion request that runs with the
+        account. Every session of the person ends (the client signs out); signing
+        in again before `scheduled_for` cancels the deletion. Support sessions, API
+        keys and connected apps cannot use it.'
+      operationId: requestAccountDeletion
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountDeletionRequest'
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountDeletionResponse'
+          description: Scheduled; every session of the person ended
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session: []
+      summary: Delete the signed-in account (after a grace period)
+      tags:
+        - me
+      x-messora-read-only: allow
+      x-mobile: true
   /me/devices:
     get:
       operationId: listMyDevices
@@ -21085,7 +21429,9 @@ paths:
       description: status draft keeps the offer unpublished; scheduled publishes it
         (it becomes active at starts_at, or at once when that has passed). The scheduler
         moves offers to active and expired every minute and publishes offer.updated
-        on campaign:all.
+        on campaign:all. With template (instead of template_id) the limited-time offer
+        template is built from the offer, submitted for Meta's review (it starts as
+        PENDING) and linked, in one step.
       operationId: createOffer
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'

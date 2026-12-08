@@ -126,6 +126,9 @@ type Options struct {
 	Revocations func(ctx context.Context, userIDs []uuid.UUID) (func(ctx context.Context), error)
 	// Invalidate drops cached host lookups of a closed company (optional).
 	Invalidate func()
+	// AccountGraceDays is the grace period of a self-service account
+	// deletion (DefaultAccountGraceDays when 0).
+	AccountGraceDays int
 }
 
 // Service implements the module.

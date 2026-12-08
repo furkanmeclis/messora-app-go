@@ -12,6 +12,30 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccountDeletion struct {
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+	Status             string
+	Email              *string
+	Name               string
+	Locale             string
+	Reason             string
+	Client             string
+	RequestedIp        *netip.Addr
+	RequestedUserAgent string
+	Workspaces         []byte
+	RequestedAt        time.Time
+	ScheduledFor       time.Time
+	CancelledAt        *time.Time
+	CancelledBy        *string
+	StartedAt          *time.Time
+	CompletedAt        *time.Time
+	Attempts           int32
+	Error              string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
 type AiCreditLot struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -838,6 +862,7 @@ type DataRequest struct {
 	DownloadCount      int32
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	AccountDeletionID  *uuid.UUID
 }
 
 type DataRequestEvent struct {

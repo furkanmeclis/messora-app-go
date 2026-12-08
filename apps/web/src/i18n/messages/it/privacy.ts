@@ -170,5 +170,32 @@ const privacy: Messages['privacy'] = {
             saved: 'Impostazioni salvate.',
         },
     },
+    accounts: {
+        nav: 'Eliminazioni account',
+        title: 'Eliminazioni account',
+        description:
+            'Persone che hanno chiesto di eliminare il proprio account: periodo di attesa, decisioni sugli spazi di lavoro e cancellazione.',
+        empty: 'Nessuna eliminazione di account.',
+        card: 'Eliminazione account',
+        erased: 'Account cancellato',
+        requested: 'Richiesta',
+        scheduledFor: 'Cancellato il',
+        client: 'Richiesta da',
+        cancelled: 'Annullata',
+        completed: 'Cancellato',
+        error: 'Tentativi non riusciti: {attempts}.',
+        statuses: {
+            scheduled: 'Programmata',
+            running: 'In cancellazione',
+            cancelled: 'Annullata',
+            completed: 'Cancellato',
+            failed: 'Non riuscita',
+        },
+        cancelledBy: {
+            signed_in: 'nuovo accesso',
+            user: 'dalla persona',
+            admin: 'da un admin',
+        },
+    },
 };
 export default privacy;

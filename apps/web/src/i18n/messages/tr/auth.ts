@@ -73,6 +73,8 @@ const auth: Messages['auth'] = {
         forgot: 'Şifrenizi mi unuttunuz?',
         remember: 'Beni hatırla',
         passwordChanged: 'Şifreniz değiştirildi. Yeni şifrenizle giriş yapın.',
+        accountDeleted:
+            'Hesabınız silinmek üzere planlandı ve tüm cihazlardaki oturumlarınız kapatıldı. E-postadaki tarihten önce yeniden giriş yaparsanız silme iptal edilir.',
         expired: 'Giriş denemesinin süresi doldu. Lütfen yeniden giriş yapın.',
         verified: 'E-posta adresiniz doğrulandı. Şimdi giriş yapabilirsiniz.',
         noAccount: 'Messora’da yeni misiniz?',
