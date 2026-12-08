@@ -8,6 +8,22 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Creating an offer is one guided screen** (panel: Templates → Offers →
+  New offer; app: More → Offers → New). Offer title and end (a week ahead by
+  default, quick choices), coupon (recently used codes offered) and link,
+  the message with a live WhatsApp preview, then *Submit for approval* with
+  a short confirmation of Meta's review time. Messora creates the offer and
+  its limited-time offer template in one request (`POST /offers` takes an
+  optional `template`; the coupon becomes the copy code button, the end the
+  countdown, the link the website button, the library image the header), or
+  reuses an approved one. The offer then shows the template's Meta approval
+  and **Start a campaign**, which opens the campaign wizard with the offer,
+  its template, a matching sender and the name filled in
+  (`/campaigns/new?offer=`). Template name, language, account, start,
+  labels and draft are under *Advanced*. The offers list shows each
+  template's approval; the app's campaign wizard now links the offer. The
+  persona review with before/after step counts is in `docs/OFFERS.md`.
+
 - **The website's film and posters come from Amazon CloudFront**
   (`cdn.messora.tech/site`) instead of bunny.net; the cookie policy, privacy
   policy, KVKK notice and sub-processor list name Amazon CloudFront (AWS)

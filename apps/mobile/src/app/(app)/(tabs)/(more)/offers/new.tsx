@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 
-import { OfferFormScreen } from '@/features/offers/offer-form';
+import { OfferGuideScreen } from '@/features/offers/offer-guide';
 import { ModuleGate } from '@/navigation/use-modules';
 
 export default function NewOfferRoute() {
@@ -9,7 +9,7 @@ export default function NewOfferRoute() {
         router.canGoBack() ? router.back() : router.replace('/offers');
     return (
         <ModuleGate module="offers">
-            <OfferFormScreen
+            <OfferGuideScreen
                 onCancel={back}
                 onDone={(o) => router.replace(`/offers/${o.id}` as never)}
             />
