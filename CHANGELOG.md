@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **extensions.messora.tech reaches messora-extensions.** Caddy ran the
+  host's `respond "Not found" 404` before its `reverse_proxy` (directive
+  order), so `/oauth/callback` and `/hooks/*` answered 404 and connecting a
+  WooCommerce store failed with "unable to send the consumer data". The
+  handler is now a `route`, which keeps the written order.
+
 - **A file picked for a template header uploads at once.** The media picker
   (panel) waited for a second click on "Upload" after a file was chosen, so
   a customer who picked an image for a template header and submitted got

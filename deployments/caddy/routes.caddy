@@ -46,13 +46,17 @@
 	# authorization callback, nothing else.
 	@extensions host extensions.{$TENANT_BASE_DOMAIN:invalid}
 	handle @extensions {
-		@extensions_public path /hooks/* /oauth/callback
-		reverse_proxy @extensions_public messora-extensions:8090 {
-			lb_try_duration 10s
-			lb_try_interval 250ms
-			header_up X-Forwarded-For {client_ip}
+		# route keeps the written order: respond would otherwise run before
+		# reverse_proxy (Caddy's directive order) and answer every path 404.
+		route {
+			@extensions_public path /hooks/* /oauth/callback
+			reverse_proxy @extensions_public messora-extensions:8090 {
+				lb_try_duration 10s
+				lb_try_interval 250ms
+				header_up X-Forwarded-For {client_ip}
+			}
+			respond "Not found" 404
 		}
-		respond "Not found" 404
 	}
 
 	# The webhook host answers webhooks and nothing else.
