@@ -9,12 +9,12 @@ import {
 } from '@/components/ui/empty';
 import { getT } from '@/i18n/server';
 import type { MessageKey } from '@/i18n/translate';
+import { ACCOUNT_DELETION_STATUSES } from '@/lib/account-deletion';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Heading } from '../heading';
 import {
-    ACCOUNT_DELETION_STATUSES,
     AccountDeletionBadge,
     AccountDeletionDetails,
 } from './account-deletion-ui';

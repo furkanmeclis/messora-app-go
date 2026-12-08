@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin, waitForMail } from './platform';
 
 /**
- * Self-service account deletion. A member of one workspace ("eda", opened
+ * Self-service account deletion. A member of one workspace ("deniz", opened
  * here as a fixture) deletes the account on the profile page: the password
  * and the confirmation, every session ends and the sign-in page explains
  * how to cancel. The platform admin sees the scheduled deletion, and
@@ -14,7 +14,10 @@ import { PLATFORM, signInAdmin, waitForMail } from './platform';
 const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
 const SLUG = 'echo-deletion';
 const APP = PLATFORM.platformUrl;
-const USER = { email: 'eda@example.com', password: 'Another-strong-pass-73' };
+const USER = {
+    email: 'deniz.delete@example.com',
+    password: 'Another-strong-pass-73',
+};
 
 function sql(query: string): string {
     return execFileSync(
@@ -66,7 +69,7 @@ test.beforeAll(() => {
         SELECT r.id, 'settings.read' FROM roles r WHERE r.key = 'e2e_member'
         ON CONFLICT DO NOTHING;
         INSERT INTO users (email, name, password_hash, email_verified_at, locale)
-        SELECT '${USER.email}', 'Eda Erase', password_hash, now(), 'en' FROM users WHERE email = 'ari@example.com'
+        SELECT '${USER.email}', 'Deniz Delete', password_hash, now(), 'en' FROM users WHERE email = 'ari@example.com'
         ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name;
         INSERT INTO tenant_memberships (tenant_id, user_id, role_id)
         SELECT t.id, u.id, r.id FROM tenants t, users u, roles r
