@@ -348,9 +348,8 @@ export const validationMessages: Record<string, string> = {
     'This plan cannot be chosen.': 'Bu plan seçilemez.',
     'The workspace is on this plan, contact tier and cycle already.':
         'Çalışma alanı zaten bu planda, kişi kademesinde ve ödeme döneminde.',
-    'Enter the top-up amount.': 'Yüklenecek tutarı girin.',
-    'The minimum top-up is %s TL (VAT excluded).':
-        'En az {1} TL yüklenebilir (KDV hariç).',
+    'The message balance is retired: every company pays Meta for its messages itself.':
+        "Mesaj bakiyesi kaldırıldı: her şirket mesaj ücretlerini Meta'ya kendisi öder.",
     "A company's tax number (VKN) has 10 digits.":
         'Firmanın vergi numarası (VKN) 10 hanelidir.',
     'Enter the tax office.': 'Vergi dairesini girin.',

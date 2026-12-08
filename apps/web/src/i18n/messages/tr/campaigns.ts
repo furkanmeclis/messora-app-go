@@ -211,7 +211,8 @@ const campaigns: Messages['campaigns'] = {
             quiet_hours: 'sessiz saatler (bitince devam eder)',
             subscription_read_only:
                 'ödenmemiş fatura (çalışma alanı salt okunur)',
-            message_balance: 'mesaj bakiyesi bitti',
+            message_balance:
+                'eski mesaj bakiyesi kontrolü (devam ettirebilirsiniz)',
         },
         contactDeleted: 'Kişi silindi',
         pauses: 'Duraklatma geçmişi',

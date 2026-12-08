@@ -68,11 +68,10 @@ type Service struct {
 
 // MeBilling is the subscription state /me carries for the panel's banners.
 type MeBilling struct {
-	Status                  string
-	ReadOnly                bool
-	TrialEndsAt             *time.Time
-	GraceEndsAt             *time.Time
-	MessageBalanceExhausted bool
+	Status      string
+	ReadOnly    bool
+	TrialEndsAt *time.Time
+	GraceEndsAt *time.Time
 }
 
 // SetMeBilling installs billing's /me summary.
@@ -311,7 +310,7 @@ func (s *Service) MePlan(ctx context.Context, id uuid.UUID) *api.MePlan {
 	if s.meBilling != nil {
 		b := s.meBilling(ctx, id)
 		out.SubscriptionStatus, out.ReadOnly, out.TrialEndsAt = api.SubscriptionStatus(b.Status), b.ReadOnly, b.TrialEndsAt
-		out.GraceEndsAt, out.MessageBalanceExhausted = b.GraceEndsAt, b.MessageBalanceExhausted
+		out.GraceEndsAt = b.GraceEndsAt
 	}
 	if out.NameTr == "" {
 		out.NameTr, out.NameEn = "Varsayılan", "Default"

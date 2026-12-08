@@ -351,9 +351,8 @@ const apiTexts: ApiTexts = {
             'Dieser Tarif kann nicht gewählt werden.',
         'The workspace is on this plan, contact tier and cycle already.':
             'Der Workspace hat diesen Tarif, diese Kontaktstufe und diesen Abrechnungszeitraum bereits.',
-        'Enter the top-up amount.': 'Geben Sie den Aufladebetrag ein.',
-        'The minimum top-up is %s TL (VAT excluded).':
-            'Die Mindestaufladung beträgt {1} TL (ohne MwSt.).',
+        'The message balance is retired: every company pays Meta for its messages itself.':
+            'Das Nachrichtenguthaben wurde eingestellt: Jedes Unternehmen bezahlt seine Nachrichten selbst bei Meta.',
         "A company's tax number (VKN) has 10 digits.":
             'Die Steuernummer (VKN) eines Unternehmens hat 10 Ziffern.',
         'Enter the tax office.': 'Geben Sie das Finanzamt ein.',

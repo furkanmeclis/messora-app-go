@@ -9,14 +9,10 @@ import (
 )
 
 // Money math (docs/BILLING.md "Money"). Amounts are integer kuruş
-// (1 TL = 100 kuruş); the message balance is micro-lira (1 TL = 1,000,000)
-// because one message costs a fraction of a kuruş. Every division rounds
-// half up (away from zero for the positive amounts billing uses), the way
-// Turkish invoices round: 0.5 kuruş becomes 1 kuruş. VAT is computed once
-// on a proforma's net total, never per line.
-
-// MicrosPerKurus converts kuruş to micro-lira.
-const MicrosPerKurus = 10_000
+// (1 TL = 100 kuruş). Every division rounds half up (away from zero for
+// the positive amounts billing uses), the way Turkish invoices round: 0.5
+// kuruş becomes 1 kuruş. VAT is computed once on a proforma's net total,
+// never per line.
 
 // ErrAmount is an amount that is not a TL decimal with at most two
 // decimals.
@@ -76,18 +72,6 @@ func FormatKurus(k int64) string {
 	}
 	return fmt.Sprintf("%s%d.%02d", sign, k/100, k%100)
 }
-
-// FormatMicros renders micro-lira with six decimals ("1842.600000").
-func FormatMicros(m int64) string {
-	sign := ""
-	if m < 0 {
-		sign, m = "-", -m
-	}
-	return fmt.Sprintf("%s%d.%06d", sign, m/1_000_000, m%1_000_000)
-}
-
-// MicrosToKurus rounds micro-lira to kuruş (half up), for display.
-func MicrosToKurus(m int64) int64 { return roundHalfUp(big.NewRat(m, MicrosPerKurus)) }
 
 // VAT is the VAT of net kuruş at rate basis points (2000 = 20 %), rounded
 // half up to a kuruş.
@@ -175,21 +159,4 @@ func (r Rate) IsZero() bool { return r.rat().Sign() == 0 }
 // String renders the rate with up to six decimals.
 func (r Rate) String() string {
 	return strings.TrimRight(strings.TrimRight(r.rat().FloatString(6), "0"), ".")
-}
-
-// MessageCharge is the TL charge of one message Meta billed at usdMicros
-// (Meta's price in micro-USD): marketing costs price × marketingMarkup,
-// every other category price + otherMarkupUSD; the USD amount is converted
-// at fx (TL per USD) and rounded half up to a micro-lira.
-func MessageCharge(usdMicros int64, category string, fx, marketingMarkup, otherMarkupUSD Rate) int64 {
-	if usdMicros <= 0 {
-		return 0
-	}
-	usd := big.NewRat(usdMicros, 1) // micro-USD
-	if strings.EqualFold(category, "marketing") || strings.EqualFold(category, "marketing_lite") {
-		usd.Mul(usd, marketingMarkup.rat())
-	} else {
-		usd.Add(usd, new(big.Rat).Mul(otherMarkupUSD.rat(), big.NewRat(1_000_000, 1)))
-	}
-	return roundHalfUp(usd.Mul(usd, fx.rat())) // micro-USD × TL/USD = micro-TL
 }

@@ -1,4 +1,4 @@
-{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI kredisi{{else if eq .D.RewardKind "message_balance"}}{{money .D.Balance}} mesaj bakiyesi{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} gün ek deneme süresi{{else if eq .D.RewardKind "feature"}}{{.D.Days}} gün boyunca {{.D.Feature}}{{else if gt .D.Months 0}}{{.D.Months}} ay ücretsiz kullanım{{else}}{{.D.Days}} gün ücretsiz kullanım{{end}}{{end}}
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI kredisi{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} gün ek deneme süresi{{else if eq .D.RewardKind "feature"}}{{.D.Days}} gün boyunca {{.D.Feature}}{{else if gt .D.Months 0}}{{.D.Months}} ay ücretsiz kullanım{{else}}{{.D.Days}} gün ücretsiz kullanım{{end}}{{end}}
 {{define "content"}}
 {{if eq .D.Stage "joined"}}<p {{ui "p"}}>Güzel haber: bir firma {{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanının{{else}}çalışma alanınızın{{end}} davet bağlantısıyla kaydoldu.</p>
 <p {{ui "p"}}>Firma ilk dönemini ödediğinde{{if gt .D.HoldDays 0}} ve ödemenin üzerinden {{.D.HoldDays}} gün geçtiğinde{{end}} ödüllerinize sayılır.</p>

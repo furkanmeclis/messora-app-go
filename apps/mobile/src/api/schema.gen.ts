@@ -8303,8 +8303,6 @@ export interface components {
             /** Format: date-time */
             grace_ends_at: string | null;
             key: string;
-            /** @description A Tech Provider workspace's message balance is used up. */
-            message_balance_exhausted: boolean;
             name_en: string;
             name_tr: string;
             /** @description The subscription is read-only: sending, AI, automations and creating answer 402. */

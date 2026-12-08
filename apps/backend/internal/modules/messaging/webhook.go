@@ -642,11 +642,6 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, st *what
 		if err := metacost.PriceMessage(ctx, q, updated, pricing, c.PhoneE164); err != nil {
 			return false, fmt.Errorf("price message: %w", err)
 		}
-		if s.charge != nil {
-			if err := s.charge(ctx, tx, q, updated, pricing, c.PhoneE164); err != nil {
-				return false, fmt.Errorf("charge message: %w", err)
-			}
-		}
 	}
 	if updated.Source == SourcePartner && s.partner.State != nil {
 		// Every report of Meta (also one that changes nothing here: "sent"

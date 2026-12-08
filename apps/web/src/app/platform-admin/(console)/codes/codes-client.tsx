@@ -59,11 +59,12 @@ type Duration = Schemas['PromoDuration'];
 type Cycle = Schemas['BillingCycle'];
 type PlanRef = { key: string; name_tr: string; name_en: string };
 
+// message_balance is retired (every company pays Meta itself): codes made
+// earlier keep it and are shown, none is created.
 const KINDS: Kind[] = [
     'percent',
     'fixed',
     'ai_credits',
-    'message_balance',
     'trial_days',
     'feature',
 ];

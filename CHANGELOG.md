@@ -8,6 +8,30 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Every company pays Meta for its WhatsApp messages itself** (owner
+  decision, 2026-12-08). Meta bills conversation and message fees to the
+  company's own WhatsApp Business Account through the payment method added
+  in WhatsApp Manager, also on Messora's Tech Provider connection; Messora
+  never pays, collects, reserves or deducts Meta's fees. The **Connect with
+  Meta** page and its success card tell the company to add its payment
+  method at Meta; the billing page shows a "WhatsApp message fees" card
+  saying so. Sends and campaigns are gated only by the subscription. Help
+  articles, the refund terms (version 1.2, six languages; the Enterprise
+  pass-through sentence is gone), the partner guides and docs follow.
+
+### Removed
+
+- **The message balance.** No debit of Meta's fees, no balance check
+  (`402 MESSAGE_BALANCE_EXHAUSTED` and the `message_balance` campaign pause
+  are gone), no low balance e-mail, no `GET /billing/message-balance`, no
+  top-up proformas, no `adjust_message_balance` platform action, no message
+  balance pricing settings (markups, top-ups, minimum, threshold), no
+  `message_balance` promo codes or referral rewards (creating one answers
+  422; an existing code answers `409 CODE_INACTIVE`). The wallet tables keep
+  their history; a top-up proforma issued earlier and paid later becomes
+  account credit; campaigns paused for the balance keep a legacy reason and
+  can be resumed.
+
 - **The website's film and posters come from Amazon CloudFront**
   (`cdn.messora.tech/site`) instead of bunny.net; the cookie policy, privacy
   policy, KVKK notice and sub-processor list name Amazon CloudFront (AWS)

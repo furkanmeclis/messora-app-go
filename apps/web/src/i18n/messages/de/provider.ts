@@ -17,7 +17,7 @@ const provider: Messages['provider'] = {
         unlimited: 'Unbegrenzt',
         estimated: 'Schätzung',
         estimatedHint:
-            'Dies ist die Schätzung von Messora pro Nachricht (Preiskategorie von Meta × importierte Preisliste). Wer Ihnen das in Rechnung stellt, hängt davon ab, wie die Nummer verbunden ist: Meta, wenn sie Ihre eigene Meta-App nutzt; Ihr Nachrichtenguthaben, wenn sie über Messora verbunden ist.',
+            'Dies ist die Schätzung von Messora pro Nachricht (Preiskategorie von Meta × importierte Preisliste). Meta stellt diese Gebühren Ihrem eigenen WhatsApp Business-Konto über die bei Meta hinterlegte Zahlungsmethode in Rechnung, unabhängig davon, wie die Nummer verbunden ist; Messora berechnet sie nicht.',
         unpriced:
             '1 Sendung ohne bekannten Preis|{count} Sendungen ohne bekannten Preis',
         loadError:

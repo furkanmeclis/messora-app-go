@@ -539,12 +539,6 @@ func (s *Service) TenantBilling(ctx context.Context, id uuid.UUID) (api.Platform
 		}
 		return nil
 	})
-	if err != nil {
-		return out, err
-	}
-	// The connection method is the company's (the application role reads
-	// it under row-level security; the platform role cannot).
-	out.MessageBalance, err = s.messageBalance(tenant.WithID(ctx, id), s.q)
 	return out, err
 }
 
@@ -654,15 +648,6 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			if err := s.save(ctx, q, &sub); err != nil {
 				return err
 			}
-		case api.AdjustMessageBalance:
-			k, err := signedAmount(req.Amount)
-			if err != nil {
-				return err
-			}
-			if err := s.topUp(ctx, q, k*MicrosPerKurus, nil, reason, actorID(admin)); err != nil {
-				return err
-			}
-			ch["amount"] = FormatKurus(k)
 		case api.AdjustAccountCredit:
 			k, err := signedAmount(req.Amount)
 			if err != nil {

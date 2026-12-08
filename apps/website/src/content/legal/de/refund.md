@@ -1,8 +1,8 @@
 ---
 title: "Kündigungs-, Erstattungs- und Widerrufsbedingungen"
 description: "Erstattung bei Messora: kostenlose Testphase, Kündigung von Monats- und Jahrestarifen, Widerrufsrecht, Zusatz-Credits, Meta-Gebühren und Antragstellung."
-updated: 2026-12-04
-version: "1.1"
+updated: 2026-12-08
+version: "1.2"
 ---
 
 Diese Seite erläutert die Kündigungs-, Erstattungs- und Widerrufsbedingungen des von {{unvan}} („**{{marka}}**“) erbrachten Softwaredienstes {{marka}}. Diese Bedingungen sind Bestandteil der [Nutzungsbedingungen](/de/legal/terms) und des [Fernabsatzvertrags](/de/legal/distance-sales-agreement). Für Käufer, die Verbraucher sind, bleiben die zwingenden Bestimmungen des türkischen Verbraucherschutzgesetzes Nr. 6502 (Tüketicinin Korunması Hakkında Kanun) und der zugehörigen Verordnungen in jedem Fall unberührt.
@@ -38,7 +38,7 @@ Die Testphase von 14 Tagen ist kostenlos, und es sind keine Kartendaten erforder
 
 ## 5. Zusatz-Credits und Guthaben
 
-Soweit künftig angeboten, gilt für zusätzlich zu einem Tarif erworbene KI-Credit-Pakete, Nachrichtenguthaben oder ähnliche vorausbezahlte Nutzungsrechte:
+Soweit künftig angeboten, gilt für zusätzlich zu einem Tarif erworbene KI-Credit-Pakete oder ähnliche vorausbezahlte Nutzungsrechte:
 
 - Der genutzte Teil wird nicht erstattet.
 - Der nicht genutzte Teil wird nur erstattet, wenn {{marka}} den Dienst einstellt.
@@ -46,7 +46,7 @@ Soweit künftig angeboten, gilt für zusätzlich zu einem Tarif erworbene KI-Cre
 
 ## 6. Meta-Gebühren
 
-Die Gebühren, die Meta für WhatsApp-Nachrichten erhebt, werden von Meta direkt von Ihrem Meta-Konto eingezogen. Da diese Gebühren nicht von {{marka}} eingezogen werden, können sie von {{marka}} nicht erstattet werden. Einwände gegen Meta-Gebühren werden über die eigenen Verfahren von Meta erhoben. Ist im Enterprise-Tarif gesondert vereinbart, dass Meta-Gebühren über {{marka}} weiterberechnet werden, werden von Meta nicht erstattete Beträge auch von {{marka}} nicht erstattet.
+Die Gebühren, die Meta für WhatsApp-Nachrichten erhebt, werden von Meta direkt von Ihrem Meta-Konto eingezogen. Da diese Gebühren nicht von {{marka}} eingezogen werden, können sie von {{marka}} nicht erstattet werden. Einwände gegen Meta-Gebühren werden über die eigenen Verfahren von Meta erhoben. In keinem Tarif bezahlt {{marka}} Meta-Gebühren in Ihrem Namen, zieht sie von einem Guthaben ab oder stellt sie Ihnen weiter in Rechnung; damit die Gebühren bezahlt werden können, hinterlegen Sie bei Meta eine eigene Zahlungsmethode für Ihr WhatsApp Business-Konto.
 
 ## 7. Sperrung und Kündigung durch {{marka}}
 

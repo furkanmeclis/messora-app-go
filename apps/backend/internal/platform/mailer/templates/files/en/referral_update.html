@@ -1,4 +1,4 @@
-{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI credits{{else if eq .D.RewardKind "message_balance"}}{{money .D.Balance}} message balance{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} extra trial days{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} for {{.D.Days}} days{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}month{{else}}months{{end}} free{{else}}{{.D.Days}} days free{{end}}{{end}}
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI credits{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} extra trial days{{else if eq .D.RewardKind "feature"}}{{.D.Feature}} for {{.D.Days}} days{{else if gt .D.Months 0}}{{.D.Months}} {{if eq .D.Months 1}}month{{else}}months{{end}} free{{else}}{{.D.Days}} days free{{end}}{{end}}
 {{define "content"}}
 {{if eq .D.Stage "joined"}}<p {{ui "p"}}>Good news: a company signed up with {{with .C.TenantName}}the <strong>{{.}}</strong> workspace's{{else}}your workspace's{{end}} invitation link.</p>
 <p {{ui "p"}}>It counts towards your rewards once it pays for its first period{{if gt .D.HoldDays 0}} and {{.D.HoldDays}} days have passed since then{{end}}.</p>

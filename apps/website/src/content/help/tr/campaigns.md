@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-08
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -131,7 +131,7 @@ Meta, hangi müşterinin sizi engellediğini ya da şikâyet ettiğini bildirmez
 
 Kampanya mesajlarının ücretini Meta, alıcının ülkesine ve şablonun kategorisine göre belirler. Kontrol adımındaki **Tahmini Meta maliyeti** **Ayarlar → Kanallar → Meta ücretleri** sayfasındaki fiyat kartına göre hesaplanır; fiyat kartında olmayan ülkeler tahmin edilmez, ayrıca gösterilir. Gerçekleşen maliyet **Maliyet** sekmesinde görünür.
 
-Kendi Meta uygulamanızla bağlıysanız Meta mesaj ücretlerini doğrudan sizden alır. **Meta ile bağlan** yöntemiyle bağlanan hesaplarda ücretli şablonlar **Faturalama** sayfasındaki mesaj bakiyesinden düşülür; bakiye bittiğinde kampanya başlamaz ya da duraklatılır. Güncel fiyatlar için: [Fiyatlandırma](/pricing), [WhatsApp fiyatlandırması 2026](/blog/whatsapp-pricing-2026-guide).
+Hangi yöntemle bağlanmış olursanız olun Meta mesaj ücretlerini doğrudan sizden alır: ücretler WhatsApp Business hesabınıza ve Meta'daki ödeme yönteminize yansır. Messora bu ücretleri hiçbir bakiyeden düşmez; tahmin yalnızca planlama içindir. Güncel fiyatlar için: [Fiyatlandırma](/pricing), [WhatsApp fiyatlandırması 2026](/blog/whatsapp-pricing-2026-guide).
 
 ## İlgili rehberler
 

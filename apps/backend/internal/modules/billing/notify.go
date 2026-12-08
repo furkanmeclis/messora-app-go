@@ -21,9 +21,9 @@ import (
 // Billing e-mails (docs/EMAIL.md): invoice_issued for a new proforma,
 // payment_reminder 7 and 3 days before the due date, on the due day and
 // once overdue, payment_received, subscription_suspended when the
-// workspace turns read-only, credit_low for the message balance. They go to
-// the workspace's owners and its billing contact, branded and in each
-// recipient's language. Best effort, after the transaction committed.
+// workspace turns read-only. They go to the workspace's owners and its
+// billing contact, branded and in each recipient's language. Best effort,
+// after the transaction committed.
 
 // BillingPath is the panel's billing page.
 const BillingPath = "/settings/billing"
@@ -106,26 +106,6 @@ func (s *Service) mailSuspended(ctx context.Context, id uuid.UUID, f *db.Proform
 			d.InvoiceNo, d.Amount = f.Number, money(f.TotalKurus-f.PaidKurus)
 		}
 		return d
-	})
-}
-
-func (s *Service) mailMessageLow(ctx context.Context) {
-	id, ok := tenant.FromCtx(ctx)
-	if !ok {
-		return
-	}
-	b, err := balanceMicros(ctx, s.q)
-	if err != nil {
-		s.o.Logger.WarnContext(ctx, "message balance for the low balance e-mail", "err", err)
-		return
-	}
-	_, pricing, err := s.settings(ctx)
-	if err != nil {
-		return
-	}
-	s.notify(ctx, id, templates.CreditLow, func(c templates.Common, link func(string) string, _ *time.Location) templates.Data {
-		return templates.CreditLowData{Common: c, CreditType: templates.CreditMessage, Balance: max(MicrosToKurus(b)/100, 0),
-			Threshold: max(pricing.LowThreshold/100, 1), TopUpURL: link(BillingPath)}
 	})
 }
 

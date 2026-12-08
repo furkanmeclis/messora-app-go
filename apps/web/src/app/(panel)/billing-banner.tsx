@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { AlertTriangle, Clock, Lock, MessageCircle } from 'lucide-react';
+import { AlertTriangle, Clock, Lock } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { billingBanner, BILLING_PAGE } from '@/lib/billing';
 import { formatDate, type DisplayPrefs } from '@/lib/format';
@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils';
 /**
  * The subscription's state on every page: read-only (red),
  * an unpaid renewal in its grace period (amber), a trial ending within
- * three days (info), a used-up message balance (amber).
+ * three days (info).
  */
 export async function BillingBanner({
     plan,
@@ -33,9 +33,7 @@ export async function BillingBanner({
             ? Lock
             : b.kind === 'trial'
               ? Clock
-              : b.kind === 'balance'
-                ? MessageCircle
-                : AlertTriangle;
+              : AlertTriangle;
     const text =
         b.kind === 'read_only'
             ? t('billing.banner.readOnly')
@@ -43,11 +41,9 @@ export async function BillingBanner({
               ? b.until
                   ? t('billing.banner.pastDue', { date: dateLabel(b.until) })
                   : t('billing.banner.pastDueNoDate')
-              : b.kind === 'trial'
-                ? b.days === 0
-                    ? t('billing.banner.trialToday')
-                    : t('billing.banner.trial', { days: b.days })
-                : t('billing.banner.balance');
+              : b.days === 0
+                ? t('billing.banner.trialToday')
+                : t('billing.banner.trial', { days: b.days });
     return (
         <div
             role={b.kind === 'read_only' ? 'alert' : 'status'}

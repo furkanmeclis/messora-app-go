@@ -108,8 +108,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
     SUBSCRIPTION_READ_ONLY:
         'Lo spazio di lavoro è in sola lettura finché l’abbonamento non viene pagato: lettura ed esportazioni funzionano, invii e creazione no.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Il saldo messaggi è esaurito; lo ricarichi in Fatturazione per inviare di nuovo i modelli.',
     BILLING_PROFILE_REQUIRED: 'Inserisca prima i dati di fatturazione.',
     BILLING_NOT_CONFIGURED: 'I pagamenti non sono ancora configurati.',
     PLAN_NOT_SELF_SERVE:

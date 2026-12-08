@@ -179,9 +179,14 @@ func TestReferralProgramme(t *testing.T) {
 			m["tiers"] = []any{
 				map[string]any{"referrals": 1, "reward": map[string]any{"kind": "ai_credits", "credits": 500}},
 				map[string]any{"referrals": 2, "reward": map[string]any{"kind": "period_extension", "months": 1}},
-				map[string]any{"referrals": 3, "reward": map[string]any{"kind": "message_balance", "balance": "100.00"}},
+				map[string]any{"referrals": 3, "reward": map[string]any{"kind": "feature", "feature": "public_api", "days": 30}},
 			}
 		})
+		// The message balance is retired: no tier can give it.
+		h.expect(h.adminDo(call{method: "PUT", path: "/referrals/settings", body: map[string]any{"enabled": true, "referee_trial_days": 7,
+			"referee_discount_code": "davet10", "hold_days": 14, "monthly_cap": 10, "ip_window_days": 30, "daily_signup_threshold": 5,
+			"tiers": []any{map[string]any{"referrals": 1, "reward": map[string]any{"kind": "message_balance", "balance": "100.00"}}}}}),
+			422, "VALIDATION_ERROR")
 		if h.ownerCount("SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.referral_settings_update'") != 1 {
 			t.Fatal("settings change not audited")
 		}
@@ -369,7 +374,7 @@ func TestReferralProgramme(t *testing.T) {
 			m["tiers"] = []any{
 				map[string]any{"referrals": 1, "reward": map[string]any{"kind": "ai_credits", "credits": 500}},
 				map[string]any{"referrals": 2, "reward": map[string]any{"kind": "period_extension", "months": 1}},
-				map[string]any{"referrals": 3, "reward": map[string]any{"kind": "message_balance", "balance": "100.00"}},
+				map[string]any{"referrals": 3, "reward": map[string]any{"kind": "feature", "feature": "public_api", "days": 30}},
 			}
 		})
 		// The renewal of A's period is open (issued ten days before the end).
@@ -450,8 +455,8 @@ func TestReferralProgramme(t *testing.T) {
 			t.Fatalf("approve: %s", ap.raw)
 		}
 		h.expect(h.adminDo(call{method: "POST", path: "/referrals/" + id + "/approve", body: map[string]any{}}), 409, "REFERRAL_NOT_IN_REVIEW")
-		if ha.wallet() != 100*1_000_000 {
-			t.Fatalf("message balance %d", ha.wallet())
+		if n := ha.count("SELECT count(*) FROM tenant_feature_grants WHERE source = 'referral' AND feature = 'public_api'"); n != 1 {
+			t.Fatalf("feature grants %d", n)
 		}
 		st := h.adminDo(call{method: "GET", path: "/referrals/stats"})
 		h.expect(st, 200, "")
