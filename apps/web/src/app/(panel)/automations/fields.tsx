@@ -1,6 +1,6 @@
 'use client';
 
-import { use } from 'react';
+import { use, useMemo } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -17,12 +17,14 @@ import {
     EventVariablesContext,
     FieldMessage,
     KeywordsInput,
+    PlaceholderMenu,
     PlaceholderText,
     SelectField,
     SuggestInput,
 } from './inputs';
+import { TriggerPicker } from './trigger-picker';
+import { ExtensionIcon } from '@/components/extension-icon';
 import {
-    availableTriggerTypes,
     CONDITION_FIELDS,
     CONTACT_FIELDS,
     conditionFieldLabel,
@@ -61,6 +63,7 @@ import {
     operatorsFor,
     pointDefaults,
     type PointKind,
+    pointTitle,
     type StepError,
     type TemplateVars,
     templateVariables,
@@ -1130,6 +1133,23 @@ function HttpFields({ step, edit, errors, readOnly }: Props) {
                             }
                         />
                         {!readOnly && (
+                            <PlaceholderMenu
+                                compact
+                                label={t('automations.fields.headerValue', {
+                                    n: i + 1,
+                                })}
+                                onInsert={(token) =>
+                                    setHeader(h.key, {
+                                        value:
+                                            h.value +
+                                            (token === '{{attr:key}}'
+                                                ? '{{attr:}}'
+                                                : token),
+                                    })
+                                }
+                            />
+                        )}
+                        {!readOnly && (
                             <Button
                                 type="button"
                                 size="icon"
@@ -1194,6 +1214,18 @@ function HttpFields({ step, edit, errors, readOnly }: Props) {
 
 function TemplateFields({ step, edit, errors, options, readOnly }: Props) {
     const t = useT();
+    const eventVars = use(EventVariablesContext);
+    // An extension event's values, offered for the template's variables.
+    const eventFields = useMemo(
+        () =>
+            eventVars.map((v) => ({
+                value: `event:${v.key}`,
+                label: t('automations.conditionFields.eventVar', {
+                    label: v.label,
+                }),
+            })),
+        [eventVars, t],
+    );
     const tpl = step.template ?? { name: '', language: '' };
     const setTpl = (
         patch: Partial<NonNullable<EditorStep['template']>>,
@@ -1336,6 +1368,7 @@ function TemplateFields({ step, edit, errors, options, readOnly }: Props) {
                         );
                     }}
                     attributeKeys={options.attributeKeys}
+                    extraFields={eventFields}
                     disabled={readOnly}
                 />
             )}
@@ -1444,12 +1477,19 @@ function pointOptions(
     id: string,
     t: ReturnType<typeof useT>,
 ) {
-    const opts = extensions.flatMap((e) =>
-        e[kind].map((p) => ({
-            value: pointValue(e.extension, p.id),
-            label: `${e.name}: ${p.label}`,
-        })),
-    );
+    const opts: { value: string; label: string; icon?: React.ReactNode }[] =
+        extensions.flatMap((e) =>
+            e[kind].map((p) => ({
+                value: pointValue(e.extension, p.id),
+                label: pointTitle(e, p),
+                icon: (
+                    <ExtensionIcon
+                        svg={e.icon_svg}
+                        className="size-5 rounded"
+                    />
+                ),
+            })),
+        );
     if (
         extension &&
         id &&
@@ -1783,46 +1823,21 @@ function ExtensionEventFields({
         trigger.event,
     );
     const ext = extensions.find((e) => e.extension === trigger.extension);
-    const choices = pointOptions(
-        extensions,
-        'triggers',
-        trigger.extension,
-        trigger.event,
-        t,
-    );
     const variables = found?.point.variables ?? [];
+    if (!trigger.extension || !trigger.event) return null;
     return (
-        <>
-            <SelectField
-                id="trigger-event"
-                label={t('automations.extension.event')}
-                value={
-                    trigger.extension && trigger.event
-                        ? pointValue(trigger.extension, trigger.event)
-                        : ''
-                }
-                onChange={(v) => {
-                    const [extension, event] = splitPoint(v);
-                    onChange({
-                        extension,
-                        event,
-                        params: {},
-                        connection_id:
-                            extension === trigger.extension
-                                ? trigger.connection_id
-                                : '',
-                    });
-                }}
-                options={choices}
-                disabled={readOnly}
-                placeholder={
-                    choices.length
-                        ? t('automations.extension.chooseEvent')
-                        : t('automations.extension.noEvents')
-                }
-                error={tErr('event') ?? tErr('extension')}
-                hint={found?.point.description}
-            />
+        <fieldset
+            className="grid gap-4 rounded-lg border p-3"
+            data-testid="event-options"
+        >
+            <legend className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                {t('automations.picker.eventOptions')}
+            </legend>
+            {!found && (
+                <p className="text-sm text-muted-foreground">
+                    {t('automations.picker.notInstalled')}
+                </p>
+            )}
             {trigger.extension && (
                 <SelectField
                     id="trigger-connection"
@@ -1891,7 +1906,7 @@ function ExtensionEventFields({
                     </p>
                 </div>
             )}
-        </>
+        </fieldset>
     );
 }
 
@@ -1926,7 +1941,8 @@ export function TriggerFields({
 }: {
     type: AutomationTriggerType;
     trigger: TriggerForm;
-    onType: (t: AutomationTriggerType) => void;
+    /** A new trigger type, with the options it starts with (one undo step). */
+    onType: (t: AutomationTriggerType, patch?: Partial<TriggerForm>) => void;
     onChange: (patch: Partial<TriggerForm>, group?: string) => void;
     options: EditorOptions;
     /** API errors by path ("trigger.tag", "trigger_type" …). */
@@ -1985,20 +2001,34 @@ export function TriggerFields({
 
     return (
         <div className="grid gap-4">
-            <SelectField
-                id="trigger-type"
-                label={t('automations.trigger.when')}
-                value={type}
+            <TriggerPicker
+                type={type}
+                extension={trigger.extension}
+                event={trigger.event}
+                extensions={options.extensions}
                 disabled={readOnly}
-                onChange={(v) => onType(v as AutomationTriggerType)}
-                options={availableTriggerTypes(options.extensions, type).map(
-                    (v) => ({
-                        value: v,
-                        label: t(mk(`automations.triggers.${v}.label`)),
-                    }),
-                )}
-                hint={t(mk(`automations.triggers.${type}.description`))}
-                error={errors.trigger_type}
+                error={
+                    errors.trigger_type ??
+                    (type === 'extension_event'
+                        ? (tErr('event') ?? tErr('extension'))
+                        : undefined)
+                }
+                onPick={(pick) => {
+                    if (pick.type !== 'extension_event') {
+                        onType(pick.type);
+                        return;
+                    }
+                    const same =
+                        type === 'extension_event' &&
+                        pick.extension === trigger.extension;
+                    if (same && pick.event === trigger.event) return;
+                    onType(pick.type, {
+                        extension: pick.extension,
+                        event: pick.event,
+                        params: {},
+                        connection_id: same ? trigger.connection_id : '',
+                    });
+                }}
             />
             {type === 'extension_event' && (
                 <ExtensionEventFields

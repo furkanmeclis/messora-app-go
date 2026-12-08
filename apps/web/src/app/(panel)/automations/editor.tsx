@@ -34,6 +34,7 @@ import {
     Zap,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import { ExtensionIcon } from '@/components/extension-icon';
 import { notify } from '@/components/notify';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -94,13 +95,17 @@ import {
     availableStepTypes,
     cloneStep,
     describeTrigger,
-    findPoint,
+    eventVariablesOf,
+    extensionIconSvg,
     isAIStep,
     MAX_STEPS,
     mapErrors,
     mk,
+    extensionActions,
+    newExtensionAction,
     newStep,
     pendingSetup,
+    pointTitle,
     setupByStep,
     type StepError,
     stepLabel,
@@ -108,8 +113,8 @@ import {
     type StepType,
     type TriggerForm,
     triggerFromApi,
-    triggerLabel,
     triggerProblems,
+    triggerTitle,
     triggerToApi,
 } from './model';
 import { CanvasContext, type CanvasContextValue, StepIcon } from './nodes';
@@ -433,7 +438,12 @@ function Editor({
 
     /** Adds a step: after the selected node (or the end of the flow). */
     const addStep = useCallback(
-        (type: StepType, at?: { x: number; y: number }) => {
+        (
+            type: StepType,
+            at?: { x: number; y: number },
+            /** extension_action: "<extension>/<action>" to set it to. */
+            action?: string,
+        ) => {
             if (readOnly) return;
             if (nodes.length - 1 >= MAX_STEPS) {
                 toast.error(
@@ -441,7 +451,9 @@ function Editor({
                 );
                 return;
             }
-            const step = newStep(type);
+            const step = action
+                ? newExtensionAction(action, options.extensions)
+                : newStep(type);
             set((d) => {
                 let edgesNext = d.edges;
                 let position = at;
@@ -525,7 +537,7 @@ function Editor({
                 };
             });
         },
-        [readOnly, nodes.length, set, t, flow],
+        [readOnly, nodes.length, set, t, flow, options.extensions],
     );
 
     const duplicate = (node: StepNode) => {
@@ -733,7 +745,16 @@ function Editor({
         () => ({
             t,
             problems: problems.nodes,
-            triggerLabel: triggerLabel(triggerType, t),
+            triggerLabel: triggerTitle(
+                triggerType,
+                apiTrigger,
+                t,
+                options.extensions,
+            ),
+            triggerIconSvg:
+                triggerType === 'extension_event'
+                    ? extensionIconSvg(trigger.extension, options.extensions)
+                    : undefined,
             triggerSummary: describeTrigger(triggerType, apiTrigger, t, {
                 phones: new Map(options.phones.map((p) => [p.id, p.label])),
                 campaigns: new Map(
@@ -771,16 +792,8 @@ function Editor({
     const selected = selectedNodes.length === 1 ? selectedNodes[0] : undefined;
     // Values of the extension event, offered in texts and conditions.
     const eventVariables = useMemo(
-        () =>
-            triggerType === 'extension_event'
-                ? (findPoint(
-                      options.extensions,
-                      'triggers',
-                      trigger.extension,
-                      trigger.event,
-                  )?.point.variables ?? [])
-                : [],
-        [triggerType, trigger.extension, trigger.event, options.extensions],
+        () => eventVariablesOf(triggerType, trigger, options.extensions),
+        [triggerType, trigger, options.extensions],
     );
     const triggerErrors = Object.keys(server.other).some(
         (k) => k === 'trigger_type' || k.startsWith('trigger'),
@@ -912,14 +925,37 @@ function Editor({
                                     </Button>
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="start">
-                                    {availableStepTypes(options.extensions).map(
-                                        ({ type }) => (
+                                    {availableStepTypes(options.extensions)
+                                        .filter(
+                                            ({ type }) =>
+                                                type !== 'extension_action',
+                                        )
+                                        .map(({ type }) => (
                                             <DropdownMenuItem
                                                 key={type}
                                                 onSelect={() => addStep(type)}
                                             >
                                                 <StepIcon type={type} />
                                                 {stepLabel(type, t)}
+                                            </DropdownMenuItem>
+                                        ))}
+                                    {extensionActions(options.extensions).map(
+                                        (a) => (
+                                            <DropdownMenuItem
+                                                key={a.key}
+                                                onSelect={() =>
+                                                    addStep(
+                                                        'extension_action',
+                                                        undefined,
+                                                        a.key,
+                                                    )
+                                                }
+                                            >
+                                                <ExtensionIcon
+                                                    svg={a.ext.icon_svg}
+                                                    className="size-4 rounded-sm"
+                                                />
+                                                {pointTitle(a.ext, a.point)}
                                             </DropdownMenuItem>
                                         ),
                                     )}
@@ -988,7 +1024,9 @@ function Editor({
                     {!readOnly && (
                         <aside className="hidden w-52 shrink-0 border-r bg-background/40 md:block">
                             <Palette
-                                onAdd={(type) => addStep(type)}
+                                onAdd={(type, action) =>
+                                    addStep(type, undefined, action)
+                                }
                                 extensions={options.extensions}
                             />
                         </aside>
@@ -1004,17 +1042,20 @@ function Editor({
                             }
                         }}
                         onDrop={(e) => {
-                            const type = e.dataTransfer.getData(DND_TYPE);
+                            const [type, action] = e.dataTransfer
+                                .getData(DND_TYPE)
+                                .split('|');
                             if (!type || readOnly) return;
                             e.preventDefault();
                             const p = flow.screenToFlowPosition({
                                 x: e.clientX,
                                 y: e.clientY,
                             });
-                            addStep(type as StepType, {
-                                x: p.x - NODE_WIDTH / 2,
-                                y: p.y - 24,
-                            });
+                            addStep(
+                                type as StepType,
+                                { x: p.x - NODE_WIDTH / 2, y: p.y - 24 },
+                                action,
+                            );
                         }}
                     >
                         <CanvasContext value={ctx}>
@@ -1067,10 +1108,13 @@ function Editor({
                                 <TriggerFields
                                     type={triggerType}
                                     trigger={trigger}
-                                    onType={(v) =>
+                                    onType={(v, patch) =>
                                         set((d) => ({
                                             ...d,
                                             triggerType: v,
+                                            trigger: patch
+                                                ? { ...d.trigger, ...patch }
+                                                : d.trigger,
                                         }))
                                     }
                                     onChange={(patch, group) =>

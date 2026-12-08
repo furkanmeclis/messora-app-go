@@ -17,6 +17,25 @@ const market: Messages['market'] = {
     back: 'Market',
     version: 'Sürüm {version}',
     installedOn: '{date} tarihinde kuruldu',
+    paid: 'Ücretli',
+    hero: {
+        title: 'Çalışma alanınızın ihtiyacını bulun',
+        subtitle:
+            'Entegrasyonlar mağazanızı ya da CRM’inizi otomasyonlara bağlar; içerik paketleri hazır şablon, etiket ve otomasyon ekler. Kurmak kimseye mesaj göndermez.',
+        stats: '{count} eklenti · {installed} kurulu',
+    },
+    search: {
+        placeholder: 'Market’te ara',
+        label: 'Eklentilerde ara',
+        none: 'Aramanıza uyan bir şey yok.',
+        clear: 'Filtreleri temizle',
+    },
+    facets: {
+        label: 'Eklentileri filtrele',
+        all: 'Tümü',
+        installed: 'Kurulu',
+        free: 'Ücretsiz',
+    },
     kinds: {
         content: 'İçerik paketi',
         integration: 'Entegrasyon',
@@ -44,7 +63,7 @@ const market: Messages['market'] = {
         guide: 'Kılavuz',
         adds: 'Neler ekler',
         addsHint:
-            'Çalışma alanının dilinde oluşturulur. Aynı adla zaten var olan etiket, grup ve segmentler yeniden oluşturulmaz, onlar kullanılır.',
+            'Kurarken seçtiğiniz dilde oluşturulur. Aynı adla zaten var olan etiket, grup ve segmentler yeniden oluşturulmaz, onlar kullanılır.',
         privacy: 'Gizlilik beyanı',
         privacyVersion: 'Beyan sürümü {version}',
     },
@@ -102,6 +121,9 @@ const market: Messages['market'] = {
         afterTitle: 'Kuruldu',
         afterTemplates:
             "WhatsApp şablonları taslak olarak eklendi: her birini açıp kontrol edin ve Meta'ya onaya kendiniz gönderin. Otomasyonlar siz açana kadar kapalı kalır.",
+        language: 'İçerik dili',
+        languageHint:
+            'Şablon, etiket ve otomasyon metinleri bu dilde oluşturulur; paketin bu dilde olmayan metinleri İngilizce gelir. Başka bir dil seçmezseniz çalışma alanının dili kullanılır.',
         openItem: 'Aç',
         missing: 'Silinmiş',
         reused: 'mevcut',
@@ -116,6 +138,12 @@ const market: Messages['market'] = {
         keptTitle: 'Çalışma alanında kalanlar',
         removedTitle: 'Silinenler',
         nothingRemoved: 'Hiçbir şey silinmedi.',
+        deleteMeta: 'Şablonlarını Meta’dan da sil',
+        deleteMetaHint: 'Bu şablonlar Meta’dan silinir, onaylı olanlar dahil:',
+        deleteMetaWarning:
+            'Bu geri alınamaz: onları kullanan mesajlar durur ve Meta bu adları bir süre kullandırmaz.',
+        metaDeleted: 'Meta’dan silindi',
+        metaFailed: 'Meta bunları silmedi, duruyorlar:',
         reasons: {
             existed: 'kurulumdan önce de vardı',
             modified: 'kurulumdan sonra değiştirildi',
@@ -125,6 +153,25 @@ const market: Messages['market'] = {
             enabled: 'otomasyon açık',
             has_runs: 'otomasyon çalıştı',
         },
+    },
+    state: {
+        present: 'Çalışma alanında',
+        submitted: 'Meta’ya gönderildi',
+        missing: 'Silinmiş',
+        modified: 'Düzenlenmiş',
+        active: 'Açık',
+        meta: 'Meta’da: {list}',
+    },
+    restore: {
+        button: 'Geri yükle',
+        all: 'Tümünü geri yükle',
+        title: '“{name}” geri yüklensin mi?',
+        titleAll: '{count} öge geri yüklensin mi?',
+        body: 'Kurulumun oluşturduğu hâline, {language} olarak geri getirilir: silinen öge yeniden oluşturulur, otomasyon kapatılır, Meta’ya gönderilmiş şablon olduğu gibi kalır ve yeni bir taslak eklenir.',
+        overwrite: 'Bunlarda yaptığınız değişikliklerin üzerine yazılır:',
+        confirm: 'Geri yükle',
+        done: 'Geri yüklendi.',
+        none: 'Tüm otomasyon ve şablonlar kurulduğu gibi.',
     },
     connections: {
         title: 'Bağlantılar',

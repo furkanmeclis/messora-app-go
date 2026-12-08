@@ -586,6 +586,22 @@ const automations: Messages['automations'] = {
         conditionVarHint:
             'Une variable qu’une étape IA a écrite plus tôt dans cette exécution (p. ex. intent, sentiment).',
     },
+    picker: {
+        change: 'Modifier',
+        title: 'Qu’est-ce qui lance cette automatisation ?',
+        description:
+            'Choisissez un événement de Messora ou d’une extension installée.',
+        search: 'Rechercher un déclencheur',
+        builtin: 'Messora',
+        empty: 'Aucun déclencheur ne correspond à « {query} ».',
+        noExtensions:
+            'Installez une intégration comme WooCommerce depuis le Market pour lancer des automatisations sur ses événements.',
+        openMarket: 'Ouvrir le Market',
+        notInstalled:
+            'L’extension de cet événement n’est plus installée. Choisissez un autre déclencheur ou réinstallez l’extension.',
+        chooseEvent: 'Choisissez l’événement.',
+        eventOptions: 'Options de l’événement',
+    },
     inputs: {
         insert: 'Insérer',
         insertInto: 'Insérer une variable dans {label}',

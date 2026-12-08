@@ -196,6 +196,8 @@ function cardSlots(t: Translate, shape: TemplateShape, k: number): Slot[] {
     ];
 }
 
+const NO_FIELDS: readonly { value: string; label: string }[] = [];
+
 /**
  * Fills a template's variables, header media and the special components
  * (location, copy code, offer end, carousel cards, one-time code, Flow):
@@ -207,6 +209,7 @@ export function TemplateParamsEditor({
     value,
     onChange,
     attributeKeys = [],
+    extraFields = NO_FIELDS,
     phoneNumberId,
     fieldMapping = true,
     disabled,
@@ -216,6 +219,11 @@ export function TemplateParamsEditor({
     value: ParamValues;
     onChange: (v: ParamValues) => void;
     attributeKeys?: string[];
+    /**
+     * More values a variable may map to, offered first: an automation's
+     * extension event values (value `event:order_number`).
+     */
+    extraFields?: readonly { value: string; label: string }[];
     /** Sender whose account stores uploads; uploads are off without it. */
     phoneNumberId?: string;
     /** Inbox replies to one person may prefer fixed text only. */
@@ -228,13 +236,21 @@ export function TemplateParamsEditor({
     const slots = slotsOf(t, shape);
     const cardSlotList = shape.cards.flatMap((_, k) => cardSlots(t, shape, k));
     const fieldLabel = (f: string) =>
-        f.startsWith('attr:')
-            ? t('params.attribute', { key: f.slice(5) })
-            : f.startsWith('offer_')
-              ? t('params.offerField', { field: f.slice(6) })
-              : t(`params.fields.${f as 'name'}`);
+        extraFields.find((x) => x.value === f)?.label ??
+        (f.startsWith('event:')
+            ? f
+            : f.startsWith('attr:')
+              ? t('params.attribute', { key: f.slice(5) })
+              : f.startsWith('offer_')
+                ? t('params.offerField', { field: f.slice(6) })
+                : t(`params.fields.${f as 'name'}`));
     const options: ComboboxOption[] = useMemo(
         () => [
+            ...extraFields.map((f) => ({
+                value: f.value,
+                label: f.label,
+                keywords: f.value,
+            })),
             ...CONTACT_FIELDS.map((f) => ({
                 value: f,
                 label: fieldLabel(f),
@@ -247,7 +263,7 @@ export function TemplateParamsEditor({
             })),
         ],
         // eslint-disable-next-line react-hooks/exhaustive-deps -- labels depend on the locale only
-        [attributeKeys],
+        [attributeKeys, extraFields],
     );
 
     const used = [

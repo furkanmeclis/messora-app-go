@@ -15,6 +15,12 @@ All notable changes to this project are documented here. The format follows
   under it, so tapping More stayed on the overview. A bare scheme is a
   normal start now, and every screen opened from a link, a notification or
   search gets the More list underneath (`withAnchor`).
+- **A store's webhooks are processed one at a time.** WooCommerce sends an
+  order's `order.created` and `order.updated` within milliseconds; processed
+  side by side, both read the order's last status before either saved it, so
+  an unpaid order got two payment checks (the reminder still went once) and
+  a status change could be missed. Each connection's deliveries now take a
+  database lock while they are processed.
 - **A slow first read of a workspace's plan no longer changes or breaks
   what it guards.** The plan was read with a fixed 2 s limit even when no
   earlier plan was at hand; past it, invitation and e-mail links quietly
@@ -48,6 +54,22 @@ All notable changes to this project are documented here. The format follows
   library's own upload (checks, duplicate notice, limits, preview).
 
 ### Changed
+
+- **Choosing what starts an automation is its own picker** (panel:
+  Automations → trigger). The long "When" list is replaced by a searchable
+  dialog: Messora's triggers first, then one group per installed extension
+  with its events, each with its icon (the extension's Market logo). An
+  extension's event is picked directly ("WooCommerce → Order created")
+  instead of choosing "Extension event" and then the event; its store and
+  options (the status of "Order status changed" …) follow in an "Event
+  options" box. Names read "WooCommerce: Order created" everywhere (trigger
+  node, list, summaries, action select) instead of repeating the extension's
+  name. The palette (and the small-screen "Add step" menu) offers each
+  installed extension's actions by name and logo, already set to that
+  action. An extension event's values (`{{event:order_number}}` …) are now
+  offered in every text that takes placeholders, first in the Insert menu
+  with their names, in HTTP header values, and as a choice for every
+  template variable next to the contact's fields.
 
 - **Creating an offer is one guided screen** (panel: Templates → Offers →
   New offer; app: More → Offers → New). Offer title and end (a week ahead by
@@ -106,6 +128,29 @@ All notable changes to this project are documented here. The format follows
 
 
 ### Added
+
+- **The Market reads like a catalogue, and an installation shows the truth
+  about its items.** The home page opens with a search and filter chips
+  (all, installed, free, each kind and category with counts); cards show the
+  icon large, the summary, free or paid and whether it is installed, and
+  open the extension with one click, in light and dark themes and on phones.
+  Installing asks for the content language (Turkish, English, German,
+  French, Italian or Spanish; the workspace language first). The detail
+  page shows each item's real state: in the workspace, edited, switched on,
+  submitted to Meta (a draft the panel deleted when it was submitted, with
+  its Meta templates and their review status) or deleted; before, a
+  submitted draft read "Removed". Automations and template drafts can be
+  restored one by one or all at once, after a confirmation that lists the
+  edited ones whose changes are overwritten (same id, automation switched
+  off; a deleted one is created again). Removing an extension can also
+  delete its templates at Meta, approved ones too: a checkbox that appears
+  only when there are any, lists them and warns that it cannot be undone.
+  Reinstalling links the pack's leftover drafts and automations instead of
+  doubling them. WooCommerce 1.0.1 has a new icon, the purple "Woo" speech
+  bubble. API: `content_language` on install, `delete_meta_templates` on
+  uninstall, `POST /extensions/{key}/installation/restore`, `state`,
+  `modified`, `active` and `meta_templates` on installed items,
+  `workspace_language` on the detail.
 
 - **Self-service account deletion.** People delete their own account on
   the web panel's profile page or in the app (Settings → Delete account):

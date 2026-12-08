@@ -449,6 +449,11 @@ type Querier interface {
 	// within the window, locked: a repeated event folds into it.
 	FindCoalescibleNotification(ctx context.Context, arg FindCoalescibleNotificationParams) (Notification, error)
 	FindContactGroupByName(ctx context.Context, name string) (ContactGroup, error)
+	// An automation an earlier installation of the same pack left behind: the
+	// same name and trigger type, not linked to another installation.
+	FindPackAutomation(ctx context.Context, arg FindPackAutomationParams) (Automation, error)
+	// A template draft an earlier installation of the same pack left behind.
+	FindPackTemplateDraft(ctx context.Context, arg FindPackTemplateDraftParams) (TemplateDraft, error)
 	FindPhoneNumberByDisplay(ctx context.Context, arg FindPhoneNumberByDisplayParams) (PhoneNumber, error)
 	FindSegmentByName(ctx context.Context, name string) (Segment, error)
 	// The ticket of a thread one of @ids (Message-IDs of In-Reply-To and
@@ -1112,6 +1117,9 @@ type Querier interface {
 	// The workspaces the account with this address owns (an approval may
 	// enable one of them instead of opening a new one).
 	ListOwnedWorkspacesByEmail(ctx context.Context, email string) ([]ListOwnedWorkspacesByEmailRow, error)
+	// Meta templates of a pack's draft: its name, any account, its language or
+	// a regional variant of it (en, en_US).
+	ListPackMetaTemplates(ctx context.Context, arg ListPackMetaTemplatesParams) ([]MessageTemplate, error)
 	ListPartnerApplicationEvents(ctx context.Context, applicationID uuid.UUID) ([]PartnerApplicationEvent, error)
 	ListPartnerApplications(ctx context.Context, arg ListPartnerApplicationsParams) ([]ListPartnerApplicationsRow, error)
 	ListPartnerCreditEntries(ctx context.Context, arg ListPartnerCreditEntriesParams) ([]PartnerCreditEntry, error)
@@ -1809,6 +1817,9 @@ type Querier interface {
 	UpdateCoalescedNotification(ctx context.Context, arg UpdateCoalescedNotificationParams) (Notification, error)
 	UpdateContact(ctx context.Context, arg UpdateContactParams) (Contact, error)
 	UpdateContactGroup(ctx context.Context, arg UpdateContactGroupParams) (ContactGroup, error)
+	// A restored item: the row it is now, its name and the fingerprint of its
+	// restored state.
+	UpdateExtensionInstalledItem(ctx context.Context, arg UpdateExtensionInstalledItemParams) error
 	UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)
@@ -1829,6 +1840,8 @@ type Querier interface {
 	UpdateSupportCannedResponse(ctx context.Context, arg UpdateSupportCannedResponseParams) (SupportCannedResponse, error)
 	UpdateSupportTicketFields(ctx context.Context, arg UpdateSupportTicketFieldsParams) (SupportTicket, error)
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
+	// A restored draft gets the pack's name, category and components again.
+	UpdateTemplateDraftContent(ctx context.Context, arg UpdateTemplateDraftContentParams) (TemplateDraft, error)
 	// Meta's message_template_status_update: the changed rows with the status
 	// they had before (the template.status webhook event reports both).
 	UpdateTemplateStatusByMetaID(ctx context.Context, arg UpdateTemplateStatusByMetaIDParams) ([]UpdateTemplateStatusByMetaIDRow, error)
