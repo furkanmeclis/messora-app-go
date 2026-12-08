@@ -27,6 +27,8 @@ import {
     AuthLink,
 } from '@/features/auth/auth-ui';
 import { useT } from '@/i18n/i18n';
+import { linkedWorkspace } from '@/navigation/app-links';
+import { takePendingLink } from '@/navigation/pending-link';
 import { WorkspaceAvatar } from '@/navigation/workspace-switcher';
 import { MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
 import { MessoraMark } from '@/ui/logo';
@@ -47,7 +49,12 @@ export default function SignIn() {
     const toast = useToast();
     const insets = useSafeAreaInsets();
     const { colors, spacing } = useTheme();
-    const params = useLocalSearchParams<{ origin?: string }>();
+    // `workspace`: the workspace a link named (src/app/open.tsx); at the
+    // shared host the sign-in opens it when the person belongs to it.
+    const params = useLocalSearchParams<{
+        origin?: string;
+        workspace?: string;
+    }>();
     const target = useMemo<SignInTarget | null>(() => {
         const h = parseWorkspaceHost(params.origin || config.defaultHost, {
             allowInsecure: __DEV__,
@@ -83,7 +90,15 @@ export default function SignIn() {
             'success',
         );
         router.dismissAll();
-        router.replace('/inbox');
+        // A link that waited for this sign-in opens now (src/app/open.tsx).
+        void takePendingLink().then((url) =>
+            url
+                ? router.replace({
+                      pathname: '/open',
+                      params: { url, after: '1' },
+                  })
+                : router.replace('/inbox'),
+        );
     };
 
     const handle = async (run: () => Promise<SignInOutcome | Workspace>) => {
@@ -111,7 +126,12 @@ export default function SignIn() {
     const submitPassword = () => {
         if (!canSubmit || busy) return;
         void handle(() =>
-            auth.signInWithPassword(target, email, password, workspace?.id),
+            auth.signInWithPassword(
+                target,
+                email,
+                password,
+                workspace?.id ?? linkedWorkspace(params.workspace),
+            ),
         );
     };
 
