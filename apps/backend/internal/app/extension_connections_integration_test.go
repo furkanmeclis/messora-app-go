@@ -166,7 +166,7 @@ func TestExtensionConnections(t *testing.T) {
 
 	// Connecting before installing is refused.
 	r := h.do(call{method: "POST", path: "/api/v1/extensions/twenty/connections", token: tok,
-		body: map[string]any{"method": "api_key", "fields": map[string]string{"base_url": "https://crm.example.com", "api_key": "key-1234567890abcdef"}}})
+		body: map[string]any{"method": "api_key", "fields": map[string]string{"base_url": "https://crm.example.com", "api_key": "key-1234567890abcdef"}}}) // gitleaks:allow (made-up test key)
 	h.expect(r, 409, "NOT_INSTALLED")
 
 	d := h.do(call{method: "GET", path: "/api/v1/extensions/twenty", token: tok})
@@ -180,12 +180,12 @@ func TestExtensionConnections(t *testing.T) {
 
 	// Validation: an http address and a missing secret are refused.
 	h.expect(h.do(call{method: "POST", path: "/api/v1/extensions/twenty/connections", token: tok,
-		body: map[string]any{"method": "api_key", "fields": map[string]string{"base_url": "http://crm.example.com", "api_key": "key-1234567890abcdef"}}}), 422, "VALIDATION_ERROR")
+		body: map[string]any{"method": "api_key", "fields": map[string]string{"base_url": "http://crm.example.com", "api_key": "key-1234567890abcdef"}}}), 422, "VALIDATION_ERROR") // gitleaks:allow (made-up test key)
 	h.expect(h.do(call{method: "POST", path: "/api/v1/extensions/twenty/connections", token: tok,
 		body: map[string]any{"method": "api_key", "fields": map[string]string{"base_url": "https://crm.example.com"}}}), 422, "VALIDATION_ERROR")
 
 	r = h.do(call{method: "POST", path: "/api/v1/extensions/twenty/connections", token: tok,
-		body: map[string]any{"name": "CRM", "method": "api_key", "fields": map[string]string{"base_url": "https://crm.example.com/", "api_key": "key-1234567890abcdef"}}})
+		body: map[string]any{"name": "CRM", "method": "api_key", "fields": map[string]string{"base_url": "https://crm.example.com/", "api_key": "key-1234567890abcdef"}}}) // gitleaks:allow (made-up test key)
 	h.expect(r, 201, "")
 	conn := r.data()
 	id := conn["id"].(string)
@@ -204,7 +204,7 @@ func TestExtensionConnections(t *testing.T) {
 	}
 	// A second connection is refused (twenty connects one account).
 	h.expect(h.do(call{method: "POST", path: "/api/v1/extensions/twenty/connections", token: tok,
-		body: map[string]any{"method": "api_key", "fields": map[string]string{"base_url": "https://crm.example.com", "api_key": "key-1234567890abcdef"}}}), 409, "SINGLE_CONNECTION")
+		body: map[string]any{"method": "api_key", "fields": map[string]string{"base_url": "https://crm.example.com", "api_key": "key-1234567890abcdef"}}}), 409, "SINGLE_CONNECTION") // gitleaks:allow (made-up test key)
 
 	if n := runTasks(t, h, mux); n != 1 {
 		t.Fatalf("%d tasks, want the connect task", n)
