@@ -195,7 +195,18 @@ starts on its own and never waits for the API.
 5. **CloudFront** (done 2026-12-07): `cdn.messora.tech` is a CNAME to the
    distribution (certificate in ACM us-east-1, price class 100, origin
    access control on the public bucket); the stack's environment has
-   `PUBLIC_ASSET_BASE_URL=https://cdn.messora.tech`.
+   `PUBLIC_ASSET_BASE_URL=https://cdn.messora.tech`. The variable must
+   reach both the backend (API, worker, scheduler: through `.env`) and
+   `messora-web`: the panel's CSP allows the CDN's origin for images and
+   media only when it knows it, otherwise logos, library images and
+   template samples addressed there are blocked. docker-compose.yml passes
+   the same `.env` line to `messora-web` (and its standby), so one line in
+   Dokploy's *Environment* tab covers both; redeploy the whole stack after
+   changing it. Check: the `Content-Security-Policy` header of any panel
+   page lists `https://cdn.messora.tech` in `img-src` and `media-src`
+   (`curl -sI https://app.messora.tech/login | grep -i content-security`).
+   No CORS rule is needed on the bucket or the distribution: the panel
+   only shows the files, it never reads their bytes with `fetch`.
 6. **Google in the admin panel** ([GOOGLE.md](GOOGLE.md)): the six
    `GOOGLE_*` lines of `deployments/dokploy/messora.env.example` in the
    stack's environment, then redeploy. `GOOGLE_SERVICE_ACCOUNT` is the

@@ -117,6 +117,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The panel allows the public files' CDN.** `PUBLIC_ASSET_BASE_URL` now
+  goes to `messora-web` too (docker-compose.yml): every page's CSP adds its
+  origin (scheme and host only; https unless the panel runs on plain http;
+  an unusable value is left out with an error in the log) to `img-src` and
+  a new `media-src`, nothing else. `media-src` also allows `blob:`, so a
+  picked video or audio file is measured before upload again (the default
+  `'self'` blocked the object URL). Set the variable for both the API and
+  the panel; the CDN needs no CORS, as the panel never reads the files'
+  bytes from it.
 - **Contact tags sent by id became tags named like an id.** The app sends
   names now, and the API resolves the id of an existing tag.
 - **Audit logs say what happened.** The panel and the platform admin show

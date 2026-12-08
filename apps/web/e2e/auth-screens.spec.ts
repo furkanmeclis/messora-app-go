@@ -153,3 +153,22 @@ test('the code screen needs a pending sign-in', async ({ page }) => {
     await page.goto('/login/verify');
     await expect(page).toHaveURL(/\/login$/);
 });
+
+test('the pages let images and media load from the public-asset CDN', async ({
+    request,
+}) => {
+    // docker-compose.e2e.yml gives the panel PUBLIC_ASSET_BASE_URL.
+    const res = await request.get('/login');
+    const csp = res.headers()['content-security-policy'] ?? '';
+    const directive = (name: string) =>
+        csp
+            .split(';')
+            .map((d) => d.trim())
+            .find((d) => d.startsWith(name + ' ')) ?? '';
+    expect(directive('img-src')).toContain('https://cdn.e2e.test');
+    expect(directive('media-src')).toBe(
+        "media-src 'self' blob: https://cdn.e2e.test",
+    );
+    expect(directive('connect-src')).not.toContain('cdn.e2e.test');
+    expect(directive('script-src')).not.toContain('cdn.e2e.test');
+});

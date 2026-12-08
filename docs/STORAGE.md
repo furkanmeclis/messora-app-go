@@ -137,7 +137,7 @@ driver without a migration. They belong to tenant #1 only
 | `S3_FORCE_PATH_STYLE` | `false` | `true` for MinIO |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | default chain | static credentials, both or neither |
 | `S3_SSE` | `AES256` | `AES256` or `none` |
-| `PUBLIC_ASSET_BASE_URL` | app `/media/p/` | CDN in front of the public bucket; `https` in production |
+| `PUBLIC_ASSET_BASE_URL` | app `/media/p/` | CDN in front of the public bucket; `https` in production. Also read by `messora-web`: the panel's CSP allows its origin in `img-src` and `media-src` |
 
 The API and the worker validate these at start-up and refuse to start with a
 clear message (unknown driver, missing region or buckets, the same bucket
@@ -172,6 +172,15 @@ S3_BUCKET_PUBLIC=messora-public-ACCOUNT_ID
 
 Until `PUBLIC_ASSET_BASE_URL` is set, public assets are served by the app
 under `/media/p/` (redirected to a presigned URL of the public bucket).
+
+**The panel and the CDN.** `messora-web` gets the same variable
+(docker-compose.yml passes the `.env` line through) and adds its origin
+(scheme and host) to `img-src` and `media-src` of every page's
+Content-Security-Policy; without it the browser blocks files addressed on
+the CDN. A value that is not an absolute URL, or not https while the panel
+runs on https, is ignored by the panel with an error in its log. The panel
+never reads a public file's bytes with `fetch` or a canvas, so neither the
+bucket nor the distribution needs a CORS rule.
 
 The instance role needs, on both buckets:
 
