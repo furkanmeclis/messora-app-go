@@ -145,6 +145,17 @@ const library: Messages['library'] = {
         chosen: 'Kütüphaneden: {name}',
         loading: 'Kütüphane yükleniyor…',
         openLibrary: 'Kütüphaneyi aç',
+        autoHint: 'Dosyayı seçtiğiniz ya da bıraktığınız anda yüklenir.',
+        decideFirst: 'Bunları önce seçin: dosya seçildiği anda yüklenir.',
+        uploadingFile: '{name} yükleniyor… %{percent}',
+        finishing: '{name} tamamlanıyor…',
+        cancel: 'İptal',
+        cancelled: 'Yükleme iptal edildi.',
+        retry: 'Tekrar dene',
+        another: 'Başka dosya seç',
+        doneSaved: 'Yüklendi ve kütüphaneye kaydedildi: {name}',
+        doneShared: 'Yüklendi, kaydedildi ve ekiple paylaşıldı: {name}',
+        doneOnly: 'Yüklendi: {name}',
     },
     limits: {
         kind: 'Bu bir {have} dosyası; {want} seçin.',
@@ -158,6 +169,7 @@ const library: Messages['library'] = {
         size: 'Bu dosya {size} MB; WhatsApp {kind} dosyalarını en fazla {max} MB kabul eder.',
         edge: 'WhatsApp bir kenarı {max} pikselden büyük görselleri reddeder.',
         resized: 'Gönderilirken WhatsApp için yeniden boyutlandırılır.',
+        gif: 'WhatsApp GIF görsel kabul etmez (hareketli bir GIF tek bir durağan kare olarak görünür). MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
     },
 };
 export default library;
