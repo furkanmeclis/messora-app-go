@@ -21,6 +21,7 @@ import { PageHeading } from '../../panel-header';
 import { ExtensionIcon } from '@/components/extension-icon';
 import { Markdown } from '../markdown';
 import { InstallPanel } from './install-panel';
+import { ExtensionPreviews } from './previews';
 
 type Params = { params: Promise<{ key: string }> };
 
@@ -49,7 +50,10 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     }
 }
 
-/** One extension: guide, what it adds, privacy declaration, install. */
+/**
+ * One extension: guide, what it adds (in full when its manifest allows
+ * previews), privacy declaration, install.
+ */
 export default async function ExtensionPage({ params }: Params) {
     await requirePermission('extensions.manage');
     const { key } = await params;
@@ -117,6 +121,9 @@ export default async function ExtensionPage({ params }: Params) {
                             </div>
                         </CardHeader>
                     </Card>
+                    {ext.previews && (
+                        <ExtensionPreviews previews={ext.previews} />
+                    )}
                     <Card>
                         <CardHeader>
                             <CardTitle>{t('market.detail.guide')}</CardTitle>

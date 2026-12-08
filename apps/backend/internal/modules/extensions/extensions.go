@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 
@@ -226,6 +227,83 @@ func (v version) items(l string) []api.ExtensionItem {
 	return out
 }
 
+// previews are the content pack's items in full, in lang, for the sections
+// the manifest opts into (extension.yaml previews); nil when it opts into
+// none, the default. They are built from the stored version only: nothing
+// is created and nothing is sent to anyone.
+func (v version) previews(l string) (*api.ExtensionPreviews, error) {
+	sections := registry.Previews(v.row.Manifest)
+	if len(sections) == 0 {
+		return nil, nil
+	}
+	c := v.content
+	tags := c.TagNames(l)
+	out := &api.ExtensionPreviews{}
+	for _, section := range sections {
+		switch section {
+		case registry.PreviewAutomations:
+			list := make([]api.ExtensionAutomationPreview, 0, len(c.Automations))
+			for _, a := range c.Automations {
+				d, err := automationDraft(a, l, tags)
+				if err != nil {
+					return nil, err
+				}
+				p := api.ExtensionAutomationPreview{Key: a.ID, Name: d.Name, Description: d.Description,
+					TriggerType: api.AutomationTriggerType(d.TriggerType), Steps: []api.AutomationStep{}}
+				if len(d.Trigger) > 0 {
+					if err := json.Unmarshal(d.Trigger, &p.Trigger); err != nil {
+						return nil, fmt.Errorf("automation %s: trigger: %w", a.ID, err)
+					}
+				}
+				if len(d.Steps) > 0 {
+					if err := json.Unmarshal(d.Steps, &p.Steps); err != nil {
+						return nil, fmt.Errorf("automation %s: steps: %w", a.ID, err)
+					}
+				}
+				list = append(list, p)
+			}
+			out.Automations = &list
+		case registry.PreviewTemplates:
+			list := make([]api.ExtensionTemplatePreview, 0, len(c.Templates))
+			for _, t := range c.Templates {
+				raw, err := Components(t, l)
+				if err != nil {
+					return nil, err
+				}
+				p := api.ExtensionTemplatePreview{Key: t.ID, Name: t.Name.In(l),
+					Category: api.ExtensionTemplatePreviewCategory(t.Category), Language: api.Locale(l)}
+				if err := json.Unmarshal(raw, &p.Components); err != nil {
+					return nil, fmt.Errorf("template %s: %w", t.ID, err)
+				}
+				list = append(list, p)
+			}
+			out.Templates = &list
+		case registry.PreviewTags:
+			list := make([]api.ExtensionTagPreview, 0, len(c.Tags))
+			for _, t := range c.Tags {
+				list = append(list, api.ExtensionTagPreview{Key: t.ID, Name: t.Name.In(l), Color: t.Color})
+			}
+			out.Tags = &list
+		case registry.PreviewSegments:
+			list := make([]api.ExtensionSegmentPreview, 0, len(c.Segments))
+			for _, sg := range c.Segments {
+				raw, err := registry.Localize(sg.Definition, l, tags)
+				if err != nil {
+					return nil, fmt.Errorf("segment %s: %w", sg.ID, err)
+				}
+				p := api.ExtensionSegmentPreview{Key: sg.ID, Name: sg.Name.In(l), Description: sg.Description.In(l),
+					Definition: api.SegmentDefinition{}}
+				if err := json.Unmarshal(raw, &p.Definition); err != nil {
+					return nil, fmt.Errorf("segment %s: %w", sg.ID, err)
+				}
+				list = append(list, p)
+			}
+			out.Segments = &list
+		}
+	}
+	return out, nil
+}
+
 // visible returns the newest live version of every extension the
 // workspace may see, by key, in key order.
 func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error) {
@@ -371,6 +449,12 @@ func (s *Service) Detail(ctx context.Context, key, l string) (api.ExtensionDetai
 		Name: v.text(l, v.manifest.Name), Summary: v.text(l, v.manifest.Summary), Description: v.text(l, v.manifest.Description),
 		IconSvg: v.row.Icon, Featured: s.featured(ctx, s.q)[v.row.Key], Free: v.free(), Guide: v.guide(l),
 		Privacy: v.privacyIn(l), Items: v.items(l)}
+	if pv, err := v.previews(l); err != nil {
+		// A preview that does not build hides the previews, not the page.
+		s.log.ErrorContext(ctx, "extensions: a preview does not build", "key", v.row.Key, "version", v.row.Version, "err", err)
+	} else {
+		out.Previews = pv
+	}
 	if out.Categories == nil {
 		out.Categories = []string{}
 	}

@@ -48,6 +48,21 @@ const market: Messages['market'] = {
         privacy: 'Gizlilik beyanı',
         privacyVersion: 'Beyan sürümü {version}',
     },
+    preview: {
+        title: 'Önizleme',
+        hint: 'Kurulumun oluşturacakları, görünecekleri haliyle. Önizleme hiçbir şey kurmaz ve kimseye bir şey göndermez; şablonlar Meta’ya gönderilmez.',
+        tabs: {
+            automations: 'Otomasyonlar',
+            templates: 'Şablonlar',
+            tags: 'Etiketler',
+            segments: 'Segmentler',
+        },
+        disabled: 'Kapalı olarak oluşturulur',
+        draft: 'Taslak, gönderilmez',
+        segmentAll: 'Bunların hepsine uyan kişiler:',
+        segmentAny: 'Bunlardan herhangi birine uyan kişiler:',
+        segmentNone: 'Şunlara uyanlar hariç:',
+    },
     items: {
         tag: 'Etiketler',
         group: 'Kişi grupları',
