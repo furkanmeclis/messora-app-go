@@ -407,6 +407,7 @@ func (s *Service) AcceptInvitation(ctx context.Context, req api.AcceptInvitation
 	})
 	if err == nil {
 		s.alertNewSignIn(ctx, alert)
+		s.signedIn(ctx, out.User.Id)
 	}
 	return out, err
 }

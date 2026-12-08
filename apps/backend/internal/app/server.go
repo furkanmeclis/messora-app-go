@@ -477,11 +477,15 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	privOpts := privacy.Options{Identity: idsvc, Private: stores.Private, Public: stores.Public, Scratch: stores.Scratch,
 		Sealer: sealer, Logger: log, Raise: alertSvc.Raise, Invalidate: func() { resolver.Invalidate() },
 		Disconnect:  func(ctx context.Context) error { return disconnectTechProvider(ctx, q, ch) },
-		Revocations: idsvc.IdentityRevocations}
+		Revocations: idsvc.IdentityRevocations, AccountGraceDays: cfg.AccountDeletionGraceDays}
 	if engine != nil {
 		privOpts.Search = engine
 	}
 	out.privacy = privacy.New(pool, privOpts)
+	// Self-service account deletion: a sign-in cancels a pending one; the
+	// platform panel's account page shows it.
+	idsvc.SetSignedIn(out.privacy.CancelAccountDeletionOnSignIn)
+	plat.SetAccountDeletion(out.privacy.LatestAccountDeletionOf)
 	// The referral programme: sign-ups with an invitation code, the first
 	// payment and refunds of invited companies (billing hooks), rewards
 	// through billing's rewards service.

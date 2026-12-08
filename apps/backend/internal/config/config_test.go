@@ -260,3 +260,20 @@ func TestRoleDSNs(t *testing.T) {
 		t.Fatalf("explicit system url: %q", dsn)
 	}
 }
+
+func TestAccountDeletionGraceDays(t *testing.T) {
+	for raw, want := range map[string]int{"": 30, "14": 14, "90": 90} {
+		cfg, err := loadFrom(envFrom(map[string]string{"APP_ENCRYPTION_KEY": validKey, "ACCOUNT_DELETION_GRACE_DAYS": raw}), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.AccountDeletionGraceDays != want {
+			t.Errorf("%q: %d, want %d", raw, cfg.AccountDeletionGraceDays, want)
+		}
+	}
+	for _, raw := range []string{"0", "91"} {
+		if _, err := loadFrom(envFrom(map[string]string{"APP_ENCRYPTION_KEY": validKey, "ACCOUNT_DELETION_GRACE_DAYS": raw}), nil); err == nil {
+			t.Errorf("%q accepted", raw)
+		}
+	}
+}
