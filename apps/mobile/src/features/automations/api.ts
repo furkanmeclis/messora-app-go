@@ -205,22 +205,3 @@ export function useInstallPreset() {
             qc.invalidateQueries({ queryKey: automationKeys.all(ws.id) }),
     });
 }
-
-/** Status → badge tone of a run. */
-export function runTone(
-    s: AutomationRun['status'],
-): 'success' | 'danger' | 'warning' | 'neutral' | 'primary' {
-    switch (s) {
-        case 'completed':
-            return 'success';
-        case 'failed':
-            return 'danger';
-        case 'waiting':
-            return 'warning';
-        case 'running':
-        case 'queued':
-            return 'primary';
-        default:
-            return 'neutral';
-    }
-}

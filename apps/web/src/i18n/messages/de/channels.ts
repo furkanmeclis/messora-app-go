@@ -1,0 +1,403 @@
+import type { Messages } from '../en';
+
+const channels: Messages['channels'] = {
+    title: 'Kanäle',
+    description:
+        'WhatsApp-Business-Konten, ihre Telefonnummern und der Webhook, den Meta aufruft.',
+    loading: 'Wird geladen',
+    accounts: {
+        title: 'WhatsApp-Konten',
+        description:
+            'Zugriffstokens und App-Geheimcodes werden verschlüsselt gespeichert und nie wieder angezeigt.',
+        label: 'WhatsApp-Konten',
+        empty: 'Kein WhatsApp-Konto verbunden',
+        emptyManage:
+            'Verbinden Sie ein WhatsApp-Business-Konto, um Nachrichten, Vorlagen und Kampagnen zu senden.',
+        emptyAsk:
+            'Bitten Sie einen Administrator, ein WhatsApp-Business-Konto zu verbinden.',
+        statuses: {
+            active: 'Aktiv',
+            error: 'Fehler',
+            disabled: 'Deaktiviert',
+        },
+        viaMessora: 'Über die Meta-App von Messora',
+        noAppSecret: 'Kein App-Geheimcode',
+        wabaId: 'WABA-ID',
+        appId: 'App-ID',
+        lastSynced: 'Zuletzt synchronisiert',
+        connected: 'Verbunden',
+        sync: 'Synchronisieren',
+        synced: '{numbers} Telefonnummer(n) und {templates} Vorlage(n) synchronisiert.',
+        enable: 'Aktivieren',
+        disable: 'Deaktivieren',
+        lastErrorHint:
+            'Das Senden schlägt sofort fehl, bis die Verbindungsprüfung erfolgreich ist oder das Token ersetzt wird.',
+        viewTemplates: 'Vorlagen ansehen',
+    },
+    connect: {
+        open: 'Konto verbinden',
+        title: 'WhatsApp-Business-Konto verbinden',
+        description:
+            'Verwenden Sie ein dauerhaftes System-User-Token mit den Berechtigungen whatsapp_business_messaging und whatsapp_business_management. Messora prüft es bei Meta, bevor etwas gespeichert wird.',
+        name: 'Name',
+        namePlaceholder: 'Hauptmarke',
+        wabaId: 'WhatsApp-Business-Konto-ID',
+        digitsOnly: 'Nur Ziffern',
+        wabaIdHint: 'Nur Ziffern, aus Meta Business Suite → WhatsApp-Konten.',
+        accessToken: 'Zugriffstoken',
+        accessTokenHint:
+            'Wird verschlüsselt gespeichert und nie wieder angezeigt.',
+        appId: 'App-ID',
+        appIdHint: 'Ihre Meta-App: App-Einstellungen → Allgemeines.',
+        appSecret: 'App-Geheimcode',
+        appSecretHint:
+            'Auf derselben Seite wie die App-ID. Damit wird die Signatur jedes Webhooks Ihrer App geprüft; verschlüsselt gespeichert, nie wieder angezeigt.',
+        submit: 'Verbinden',
+        done: 'Konto verbunden. Telefonnummern und Vorlagen wurden importiert.',
+    },
+    edit: {
+        open: 'Bearbeiten / Token ersetzen',
+        title: '{name} bearbeiten',
+        description:
+            'Lassen Sie ein Geheimnis leer, um das aktuelle zu behalten. Ein neues Token wird zuerst bei Meta geprüft.',
+        name: 'Name',
+        accessToken: 'Neues Zugriffstoken',
+        accessTokenHint:
+            'Wird zuerst bei Meta geprüft (Gültigkeit, Berechtigungen, Ablauf). Ein funktionierendes Token reaktiviert das Konto sofort.',
+        appIdHint:
+            'Mit App-ID und Geheimcode kann Messora den Ablauf des Tokens lesen und kurzlebige User-Tokens in 60-Tage-Tokens umwandeln.',
+        appSecret: 'Neuer App-Geheimcode',
+        secretConfigured: 'Ein App-Geheimcode ist konfiguriert.',
+        noSecret:
+            'Noch kein App-Geheimcode: Webhooks werden abgelehnt, bis Sie einen hinzufügen.',
+        disabled: 'Konto deaktiviert.',
+        enabled: 'Konto aktiviert.',
+        credentialsUpdated: 'Zugangsdaten aktualisiert.',
+        updated: 'Konto aktualisiert.',
+    },
+    token: {
+        permanent: 'Dauerhaftes Token',
+        until: 'Gültig bis {date}',
+        expired: 'Token abgelaufen',
+        unknown: 'Token nicht geprüft',
+        systemUser: 'System-User-Token',
+        type: '{type}-Token',
+        checkedAt: 'Geprüft {date}',
+        neverChecked: 'Nie geprüft',
+        check: 'Verbindung prüfen',
+        checkOk: 'Die Verbindung funktioniert.',
+        checkFailed: 'Meta hat das Token abgelehnt; siehe Konto.',
+        replace: 'Token ersetzen',
+        code: 'Code {code}',
+        metaSays: 'Meta meldet: {text}',
+        problemHint:
+            'Bis das Token ersetzt ist, kann darüber nichts gesendet werden. Bereits eingereihte Nachrichten schlagen mit diesem Grund fehl.',
+    },
+    guide: {
+        title: 'Ein Token erhalten, das nie abläuft',
+        why: 'Aus dem App-Dashboard oder dem Graph Explorer kopierte Tokens laufen innerhalb von Stunden oder Tagen ab, und das Konto sendet dann nicht mehr. Ein System-User-Token läuft nicht ab.',
+        step1: 'Öffnen Sie Meta-Unternehmenseinstellungen → Nutzer → Systemnutzer und fügen Sie einen Systemnutzer mit der Rolle Admin hinzu.',
+        step2: 'Weisen Sie Assets zu: Ihr WhatsApp-Konto (volle Kontrolle) und Ihre Meta-App.',
+        step3: 'Klicken Sie auf „Neuen Token generieren“, wählen Sie Ihre App und setzen Sie den Token-Ablauf auf „Nie“.',
+        step4: 'Aktivieren Sie die Berechtigungen whatsapp_business_messaging und whatsapp_business_management.',
+        step5: 'Kopieren Sie das Token und fügen Sie es hier ein. Messora prüft es vor dem Speichern bei Meta.',
+        open: 'Systemnutzer in den Unternehmenseinstellungen öffnen',
+    },
+    disconnect: {
+        open: 'Trennen',
+        title: '{name} trennen?',
+        blockedTitle: 'Dieses Konto kann nicht entfernt werden',
+        description:
+            'Seine Telefonnummern und Vorlagen werden aus Messora entfernt. Konten mit Nachrichtenverlauf können nicht entfernt werden; deaktivieren Sie sie stattdessen.',
+        blockedDescription:
+            '{reason} Unterhaltungen und Zustellverlauf verweisen auf seine Nummern, daher bleibt es bestehen; ein deaktiviertes Konto sendet nichts und kann später wieder aktiviert werden.',
+        disableInstead: 'Stattdessen deaktivieren',
+        confirm: 'Trennen',
+        done: 'Konto getrennt.',
+    },
+    numbers: {
+        title: 'Telefonnummern',
+        description:
+            'Die Standardnummer sendet immer dann, wenn eine Anfrage oder Kampagne keinen Absender angibt.',
+        empty: 'Noch keine Telefonnummern. Sie werden importiert, wenn ein Konto verbunden oder synchronisiert wird.',
+        number: 'Nummer',
+        verifiedName: 'Verifizierter Name',
+        account: 'Konto',
+        quality: 'Qualität',
+        messagingLimit: 'Nachrichtenlimit',
+        throughput: 'Durchsatz: {level}',
+        throughputs: { STANDARD: 'Standard', HIGH: 'hoch' },
+        perDay: '{count} Person in 24 Stunden|{count} Personen in 24 Stunden',
+        unlimited: 'Unbegrenzt',
+        throughputMps: 'Durchsatz',
+        perSecond: '{mps} Nachr./s',
+        signalsChecked: 'Bei Meta geprüft {when}',
+        default: 'Standard',
+        setDefault: 'Als Standard festlegen',
+        defaultChanged: 'Standardnummer geändert.',
+        notificationMode: 'Benachrichtigungsmodus',
+        notificationOnly: 'Nur Benachrichtigungen',
+        notificationOffLabel: 'Posteingang',
+        notificationOn: 'Der Benachrichtigungsmodus ist aktiviert.',
+        notificationOff:
+            'Der Benachrichtigungsmodus ist deaktiviert; der Posteingang zeigt diese Nummer wieder an.',
+        notificationConfirmTitle:
+            '{number} nur für Benachrichtigungen verwenden?',
+        notificationConfirmBody:
+            'Ihre Unterhaltungen verlassen den Posteingang, und KI, Automatisierungen und automatische Antworten reagieren darauf nicht mehr. Antworten werden weiterhin gespeichert und erreichen Ihre Webhooks (reply.received); ein Stoppwort wie STOP oder İPTAL meldet den Empfänger ab.',
+        notificationConfirm: 'Einschalten',
+        qualities: {
+            unknown: 'Unbekannt',
+            high: 'Hoch',
+            medium: 'Mittel',
+            low: 'Niedrig',
+        },
+    },
+    webhook: {
+        title: 'Webhook-Einrichtung',
+        description:
+            'Tragen Sie diese Werte im Dashboard der Meta-App unter WhatsApp → Konfiguration ein. Die Callback-URL muss über öffentliches HTTPS erreichbar sein.',
+        signatureOff: 'Signaturprüfung ist ausgeschaltet',
+        signatureOffHint:
+            'Kein Konto hat einen App-Geheimcode, daher wird jeder Webhook von Meta abgelehnt: keine eingehenden Nachrichten und keine Zustellungsupdates. Fügen Sie einem Konto den App-Geheimcode hinzu (Bearbeiten / Token ersetzen).',
+        callbackUrl: 'Callback-URL',
+        verifyToken: 'Verifizierungstoken',
+        copyCallbackUrl: 'Callback-URL kopieren',
+        copyVerifyToken: 'Verifizierungstoken kopieren',
+        copied: '{label} kopiert',
+        copyFailed:
+            'Kopieren ist hier nicht erlaubt; markieren Sie den Text stattdessen.',
+        fields: 'Diese Felder abonnieren',
+        moved: 'Ihre Callback-URL, das Verifizierungstoken, der Verbindungstest und der Webhook-Zustand befinden sich unter Einstellungen → WhatsApp / Meta.',
+        open: 'Meta-Verbindung öffnen',
+    },
+    meta: {
+        tab: 'WhatsApp / Meta',
+        title: 'WhatsApp-/Meta-Verbindung',
+        description:
+            'Verbinden Sie die eigene Meta-App Ihres Unternehmens. Messora verwendet nur Ihre Zugangsdaten: Die Webhooks von Meta erreichen Ihre eigene Adresse und werden mit Ihrem App-Geheimcode verifiziert.',
+        method: {
+            title: 'Verbindungsmethode',
+            ownApp: 'Ihre eigene Meta-App',
+            ownAppHint:
+                'Erstellen Sie eine Meta-App, fügen Sie WhatsApp hinzu und tragen Sie hier App-ID, App-Geheimcode und ein System-User-Token ein. Volle Kontrolle; jetzt verfügbar.',
+            techProvider: 'Messora Tech Provider',
+            soon: 'Demnächst',
+            techProviderHint:
+                'Mit wenigen Klicks mit Meta verbinden, ohne eine App zu erstellen. Verfügbar, sobald Meta Messora als Tech Provider genehmigt hat.',
+            techProviderHintOn:
+                'Mit wenigen Klicks über die Meta-App von Messora mit Meta verbinden, ohne eine App zu erstellen.',
+        },
+        steps: {
+            title: 'Ihre eigene Meta-App verbinden',
+            description: 'Befolgen Sie die Schritte der Reihe nach.',
+            app: {
+                title: 'Meta-App erstellen',
+                body: 'Wählen Sie unter Meta for Developers → Meine Apps → App erstellen den Typ „Business“ und fügen Sie das Produkt WhatsApp hinzu. Unter App-Einstellungen → Allgemeines finden Sie App-ID und App-Geheimcode.',
+                link: 'Meta for Developers öffnen',
+            },
+            token: {
+                title: 'System-User-Token erstellen',
+                body: 'Fügen Sie unter Unternehmenseinstellungen → Systemnutzer einen Admin-Systemnutzer hinzu, weisen Sie ihm Ihre App und Ihr WhatsApp-Konto zu und generieren Sie ein Token, das nie abläuft, mit whatsapp_business_messaging und whatsapp_business_management.',
+            },
+            account: {
+                title: 'Zugangsdaten eingeben',
+                body: 'App-ID, App-Geheimcode, das System-User-Token und Ihre WhatsApp-Business-Konto-ID. Messora prüft sie vor dem Speichern bei Meta; Geheimnisse werden verschlüsselt gespeichert und nie wieder angezeigt.',
+                connect: 'Konto verbinden',
+                another: 'Weiteres Konto verbinden',
+                manage: 'Zugangsdaten ersetzen und Nummern verwalten Sie unter Kanäle.',
+            },
+            webhook: {
+                title: 'Webhook in Ihrer App einrichten',
+                body: 'Öffnen Sie in Ihrer App WhatsApp → Konfiguration → Webhook → Bearbeiten, fügen Sie die Callback-URL und das Verifizierungstoken von unten ein und klicken Sie auf „Verifizieren und speichern“. Abonnieren Sie dann diese Felder:',
+            },
+            test: {
+                title: 'Verbindung testen',
+                body: 'Messora prüft das Token, die Telefonnummern und das Webhook-Abonnement Ihrer App für das WhatsApp-Konto (und legt es an, falls es fehlt) und zeigt dann, ob Webhooks ankommen.',
+            },
+        },
+        hostUrl: 'Alternative Adresse',
+        hostUrlHint:
+            'Die eigene Adresse Ihres Workspace nimmt dieselben Webhooks an, für bestehende Einrichtungen. Bevorzugen Sie die Callback-URL oben: Sie ändert sich nicht mit Ihrer Domain.',
+        rotate: {
+            open: 'Neue Adresse',
+            title: 'Neue Webhook-Adresse erstellen?',
+            description:
+                'Verwenden Sie dies, wenn die Adresse bekannt geworden ist. Tragen Sie die neue Callback-URL in Ihrer Meta-App ein; die alte funktioniert noch für den gewählten Zeitraum.',
+            grace: 'Die alte Adresse funktioniert weiter',
+            graceNone: 'Stoppt sofort',
+            graceDay: 'für 24 Stunden',
+            grace3: 'für 3 Tage',
+            graceWeek: 'für 7 Tage',
+            confirm: 'Neue Adresse erstellen',
+            done: 'Neue Webhook-Adresse erstellt. Tragen Sie sie in Ihrer Meta-App ein.',
+            previousUntil:
+                'Die vorherige Adresse funktioniert noch bis {date}.',
+        },
+        verify: {
+            open: 'Neues Verifizierungstoken',
+            title: 'Verifizierungstoken ersetzen?',
+            description:
+                'Meta fragt es nur ab, wenn die Callback-URL verifiziert wird. Das alte Token funktioniert sofort nicht mehr; geben Sie das neue ein, wenn Sie erneut verifizieren.',
+            confirm: 'Ersetzen',
+            done: 'Verifizierungstoken ersetzt.',
+        },
+        health: {
+            title: 'Verbindungszustand',
+            description: 'Was Messora von den Webhooks Ihrer App sieht.',
+            lastWebhook: 'Letzter Webhook',
+            never: 'Noch keiner',
+            signatureFailures: 'Abgelehnte Signaturen',
+            lastAt: 'zuletzt {date}',
+            mismatches: 'Ereignisse für nicht verbundene Konten',
+            noSecret:
+                'Noch kein Konto hat einen App-Geheimcode, daher wird jeder Webhook von Meta abgelehnt.',
+            signatureHint:
+                'Letzte Webhooks hatten eine falsche Signatur. Prüfen Sie, ob der App-Geheimcode zu der App gehört, deren Webhook hierher zeigt.',
+            mismatchHint:
+                'Ihre App hat Ereignisse für das WhatsApp-Konto {waba} gesendet, das hier nicht verbunden ist; sie wurden verworfen. Verbinden Sie dieses Konto oder kündigen Sie sein Abonnement in Ihrer App.',
+            tokens: 'Zugriffstokens',
+        },
+        test: {
+            button: 'Verbindung testen',
+            ok: 'Die Verbindung funktioniert.',
+            failed: 'Der Test hat ein Problem gefunden.',
+            none: 'Verbinden Sie zuerst ein Konto; der Test läuft pro Konto.',
+            keys: {
+                app_secret: 'App-Zugangsdaten',
+                token: 'Zugriffstoken',
+                phone_numbers: 'Telefonnummern',
+                subscription: 'Webhook-Abonnement',
+                webhook: 'Empfangene Webhooks',
+            },
+            codes: {
+                app_secret_missing:
+                    'Es ist kein App-Geheimcode gespeichert, daher werden die Webhooks dieses Kontos abgelehnt. Fügen Sie ihn über Bearbeiten / Token ersetzen hinzu.',
+                app_id_missing:
+                    'Es ist keine App-ID gespeichert; das Token kann nicht mit Ihrer App geprüft werden, und Medienvorlagen können nicht erstellt werden.',
+                app_ok: 'App-ID und App-Geheimcode sind gespeichert.',
+                token_invalid: 'Meta hat das Token abgelehnt: {detail}',
+                token_unchecked:
+                    'Meta hat den Ablauf des Tokens nicht gemeldet. Prüfen Sie, ob App-ID und App-Geheimcode zur selben App gehören, oder verwenden Sie ein System-User-Token.',
+                token_other_app:
+                    'Das Token gehört zur App {token_app}, nicht zur App-ID {app_id}. Verwenden Sie ein System-User-Token derselben App.',
+                token_expires:
+                    'Das Token läuft am {expires_at} ab. Ersetzen Sie es durch ein System-User-Token, das nie abläuft.',
+                token_ok: 'Gültig und läuft nie ab.',
+                numbers_error:
+                    'Meta hat das Auflisten der Telefonnummern abgelehnt: {detail}',
+                numbers_none:
+                    'Das WhatsApp-Konto hat noch keine Telefonnummer; fügen Sie im WhatsApp Manager eine hinzu.',
+                numbers_ok: '{count} Telefonnummer(n) gefunden.',
+                subscription_error:
+                    'Das Webhook-Abonnement konnte nicht gelesen oder erstellt werden: {detail}',
+                subscribed_now:
+                    'Ihre App hatte die Webhooks des Kontos nicht abonniert; Messora hat das jetzt nachgeholt.',
+                subscribed: 'Ihre App hat die Webhooks des Kontos abonniert.',
+                not_subscribed:
+                    'Ihre App hat die Webhooks des Kontos immer noch nicht abonniert.',
+                webhook_none:
+                    'Es ist noch kein Webhook angekommen. Prüfen Sie Callback-URL, Verifizierungstoken und die abonnierten Felder in Ihrer App; das erste Ereignis kommt mit der nächsten Nachricht oder dem nächsten Status.',
+                webhook_unknown:
+                    'Der Webhook-Zustand konnte nicht gelesen werden.',
+                webhook_signature:
+                    'Webhooks kommen an, aber der letzte ({at}) hatte eine falsche Signatur. Prüfen Sie den App-Geheimcode.',
+                webhook_ok: 'Der letzte Webhook kam {at} an.',
+            },
+        },
+        tp: {
+            title: 'Mit Meta verbinden',
+            description:
+                'Verbinden Sie Ihr WhatsApp-Business-Konto und Ihre Nummer über die Meta-App von Messora. Das Fenster von Meta öffnet sich: Sie melden sich mit Facebook an, wählen oder erstellen Ihr Unternehmen, Ihr WhatsApp-Business-Konto und Ihre Nummer und verifizieren die Nummer. Keine Meta-App, App-ID oder Token nötig.',
+            permissionsTitle: 'Was Sie Messora gewähren',
+            scopes: {
+                whatsapp_business_management:
+                    'das gewählte WhatsApp-Business-Konto verwalten: Nummern, Vorlagen, Einstellungen und Webhooks',
+                whatsapp_business_messaging:
+                    'Nachrichten über seine Nummern senden und empfangen',
+                business_management:
+                    'das im Fenster gewählte Business-Portfolio lesen, beschränkt auf die von Ihnen geteilten Assets',
+            },
+            revoke: 'Sie können den Zugriff von Messora jederzeit entfernen: hier über Trennen oder in den Meta-Unternehmenseinstellungen → Integrationen.',
+            billingTitle: 'Meta rechnet die Nachrichten mit Ihnen ab',
+            billingHint:
+                'WhatsApp-Gesprächs- und Nachrichtengebühren stellt Meta Ihrem eigenen WhatsApp Business-Konto in Rechnung, nicht Messora, auch wenn Sie sich über Messora verbinden. Fügen Sie im Meta-Fenster oder direkt danach im WhatsApp Manager Ihre eigene Zahlungsmethode hinzu (Zahlungsmethode hinzufügen): Ohne sie stellt Meta kostenpflichtige Nachrichten wie Marketing- und Service-Vorlagen nicht zu.',
+            pinTitle: 'PIN für die zweistufige Verifizierung',
+            pinHint:
+                'Meta registriert die Nummer mit einer 6-stelligen PIN. Falls die Nummer bereits eine hat, geben Sie sie ein.',
+            pinAuto: 'Messora eine wählen lassen (danach einmal angezeigt)',
+            pinOwn: 'Meine eigene PIN verwenden',
+            pinLabel: '6-stellige PIN',
+            pinInvalid: 'Die PIN hat 6 Ziffern.',
+            pinShown:
+                'Messora hat für diese Nummer die PIN {pin} festgelegt. Bewahren Sie sie sicher auf; sie wird nur jetzt angezeigt.',
+            pinCopy: 'PIN kopieren',
+            pinCopied: 'PIN kopiert',
+            connect: 'Mit Meta verbinden',
+            sdkLoading: 'Fenster von Meta wird geladen…',
+            sdkFailed:
+                'Das Fenster von Meta konnte nicht geladen werden. Stellen Sie sicher, dass der Browser facebook.com nicht blockiert, und versuchen Sie es erneut.',
+            popupOpen: 'Schließen Sie die Schritte im Fenster von Meta ab…',
+            cancelledByUser:
+                'Das Fenster von Meta wurde vor dem Ende geschlossen (bei {step}). Es wurde nichts verbunden.',
+            noNumber: 'Im Fenster von Meta wurde keine Telefonnummer gewählt.',
+            metaError: 'Meta hat einen Fehler gemeldet: {message}',
+            coexistence:
+                'Nummern, die in der WhatsApp-Business-App bleiben (Koexistenz), werden noch nicht unterstützt; wählen Sie eine Nummer für die Cloud API.',
+            running: 'Wird verbunden…',
+            steps: {
+                exchange: 'Von Meta gewährte Rechte prüfen',
+                claim: 'Konto für diesen Workspace reservieren',
+                subscribe: 'Webhooks des Kontos empfangen',
+                register: 'Nummer registrieren',
+                finish: 'Konto aktivieren',
+            },
+            success: '{name} ist verbunden.',
+            paymentMethod:
+                'Letzter Schritt: Fügen Sie im WhatsApp Manager Ihre eigene Zahlungsmethode hinzu (Zahlungsmethode hinzufügen). Die Nachrichtengebühren stellt Meta Ihrem WhatsApp Business-Konto in Rechnung, nicht Messora.',
+            failed: 'Die Verbindung wurde bei „{step}“ abgebrochen.',
+            retry: 'Erneut versuchen',
+            retryWithMeta: 'Erneut mit Meta verbinden',
+            cancel: 'Verwerfen',
+            cancelled: 'Die unvollständige Verbindung wurde verworfen.',
+            unfinished: 'Unvollständige Verbindungen',
+            accountsTitle: 'Über die Meta-App von Messora verbundene Konten',
+            disconnect: 'Trennen',
+            disconnectTitle: '{name} von Messora trennen?',
+            disconnectBody:
+                'Die App von Messora empfängt keine Ereignisse dieses Kontos mehr, und es wird nichts mehr darüber gesendet. Unterhaltungen und Verlauf bleiben erhalten. Sie können es erneut mit Meta oder mit Ihrer eigenen App verbinden.',
+            disconnected: 'Von der Meta-App von Messora getrennt.',
+            errors: {
+                code_required:
+                    'Der Code aus dem Fenster von Meta wurde bereits verwendet oder ist abgelaufen (er gilt fünf Minuten). Verbinden Sie sich erneut mit Meta.',
+                code_invalid:
+                    'Meta hat den Code aus seinem Fenster nicht akzeptiert. Verbinden Sie sich erneut mit Meta.',
+                token_check_failed:
+                    'Meta konnte die gewährten Rechte nicht bestätigen. Versuchen Sie es gleich erneut.',
+                token_invalid:
+                    'Laut Meta ist der gewährte Zugriff nicht mehr gültig. Verbinden Sie sich erneut mit Meta.',
+                token_other_app:
+                    'Der Zugriff gehört zu einer anderen Meta-App.',
+                waba_not_granted:
+                    'Das Fenster von Meta hat dieses WhatsApp-Business-Konto nicht mit Messora geteilt. Verbinden Sie sich erneut und wählen Sie es aus.',
+                phone_not_in_waba:
+                    'Die Nummer gehört nicht zum gewählten WhatsApp-Business-Konto.',
+                waba_in_use:
+                    'Dieses WhatsApp-Business-Konto ist mit einem anderen Messora-Workspace verbunden.',
+                waba_connected_own_app:
+                    'Dieses WhatsApp-Business-Konto ist mit Ihrer eigenen Meta-App verbunden. Deaktivieren Sie dieses Konto unter Kanäle (sein Verlauf bleibt erhalten) und versuchen Sie es dann erneut.',
+                subscribe_failed:
+                    'Die App von Messora konnte die Webhooks des Kontos nicht abonnieren. Versuchen Sie es erneut.',
+                register_failed:
+                    'Meta hat die Nummer nicht registriert. Falls sie bereits eine PIN für die zweistufige Verifizierung hat, geben Sie diese PIN ein und versuchen Sie es erneut.',
+                finish_failed:
+                    'Das Konto konnte nicht von Meta gelesen werden. Versuchen Sie es erneut.',
+                number_in_use:
+                    'Diese Nummer gehört zu einem anderen verbundenen Konto.',
+                internal:
+                    'Messora konnte diesen Schritt nicht abschließen. Versuchen Sie es erneut.',
+            },
+        },
+    },
+};
+export default channels;

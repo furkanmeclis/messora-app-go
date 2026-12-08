@@ -1,0 +1,13 @@
+{
+  "name": "Pacchetto di base e-commerce",
+  "summary": "Tag, pubblici, modelli per ordini e carrelli e automazioni della posta in arrivo pronti per i negozi online, con un clic.",
+  "description": "Tutto ciò che serve a un negozio online dal primo giorno su WhatsApp: sette tag clienti (nuovo, abituale, VIP, carrello abbandonato, pagamento in attesa, spedito, richiesta di reso), tre pubblici pronti, una lista di prova per le campagne, sei modelli di messaggio per ordini, pagamenti, spedizioni, recensioni, promemoria del carrello e prodotti di nuovo disponibili, e tre automazioni della posta in arrivo per benvenuto, resi e domande sugli ordini. I modelli vengono aggiunti come bozze da verificare e inviare a Meta personalmente; le automazioni partono disattivate. L'installazione non invia messaggi a nessuno.",
+  "privacy.role": "Questo pacchetto aggiunge solo elementi al tuo spazio di lavoro Messora: tag, un gruppo, segmenti, bozze di modelli e automazioni. Non si collega a nessun altro servizio e dopo l'installazione non accede ai tuoi dati.",
+  "privacy.purpose.items": "Gli elementi aggiunti dal pacchetto, perché tu possa usarli e rimuovere quelli non modificati disinstallando il pacchetto.",
+  "privacy.not.share": "Nessun dato lascia Messora: il pacchetto non invia nulla ai fornitori di Messora né a terzi.",
+  "privacy.not.send": "L'installazione del pacchetto non invia messaggi ai contatti.",
+  "privacy.not.submit": "I modelli non vengono inviati a Meta; li verifichi e li invii tu.",
+  "privacy.not.enable": "Le automazioni non vengono attivate; le verifichi e le attivi tu.",
+  "privacy.not.contacts": "Il pacchetto non legge né modifica i tuoi contatti o le tue conversazioni.",
+  "privacy.responsibility": "Quando modifichi, invii o attivi un elemento, diventa tuo come qualsiasi cosa crei in Messora. Assicurati che i testi inviati siano adatti al tuo negozio e al consenso dei tuoi clienti."
+}

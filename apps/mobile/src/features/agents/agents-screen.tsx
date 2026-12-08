@@ -3,7 +3,7 @@ import { RNHostView } from '@expo/ui';
 import { Stack, useRouter } from 'expo-router';
 import { Bot, Pencil, TriangleAlert } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
@@ -21,14 +21,15 @@ import {
     FormItem,
     FormSection,
     FormSwitch,
-    FormTextField,
     HeaderTextButton,
     MAX_FONT_SCALE,
     NativeList,
     StateView,
     systemType,
     useToast,
+    hasLargeTitle,
 } from '@/ui/kit';
+import { FormMarkdownField, MarkdownView } from '@/ui/markdown';
 
 import {
     useAIProfile,
@@ -69,6 +70,18 @@ export function actionLabels(
     return out;
 }
 
+/**
+ * What answers for a profile: Messora AI, the profile's own model, or the
+ * company default (an own connection of the company).
+ */
+export function modelLabel(
+    p: Pick<AIProfile, 'model' | 'system_ai'>,
+    t: (k: MessageKey) => string,
+): string {
+    if (p.system_ai) return t('agents.systemAI');
+    return p.model ?? t('agents.companyDefault');
+}
+
 function AgentList({
     selectedId,
     onSelect,
@@ -95,7 +108,7 @@ function AgentList({
             renderItem={({ item }) => {
                 const subtitle = [
                     item.phone_display || t('agents.noNumber'),
-                    item.model ?? t('agents.companyDefault'),
+                    modelLabel(item, t),
                 ].join(' · ');
                 const status = t(`agents.status.${item.status}`);
                 return (
@@ -263,7 +276,7 @@ function Detail({ p, native }: { p: AIProfile; native: boolean }) {
                     />
                     <FormItem
                         title={t('agents.model')}
-                        trailing={p.model ?? t('agents.companyDefault')}
+                        trailing={modelLabel(p, t)}
                     />
                 </FormSection>
                 <FormSection
@@ -277,34 +290,30 @@ function Detail({ p, native }: { p: AIProfile; native: boolean }) {
                     }
                 >
                     {editing ? (
-                        <FormTextField
+                        <FormMarkdownField
                             testID="agent-instructions-input"
                             label={t('agents.instructions')}
                             hint={t('agents.instructionsHint')}
                             value={draft}
-                            onChangeText={setDraft}
-                            multiline
-                            lines={8}
+                            onChange={setDraft}
                             maxLength={100000}
                         />
                     ) : (
                         <RNHostView matchContents={{ vertical: true }}>
                             <View style={{ paddingVertical: 4 }}>
-                                <Text
-                                    selectable
-                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                    style={[
-                                        systemType.body,
-                                        {
-                                            color: p.system_prompt
-                                                ? colors.text
-                                                : colors.textMuted,
-                                        },
-                                    ]}
-                                >
-                                    {p.system_prompt ||
-                                        t('agents.instructionsEmpty')}
-                                </Text>
+                                {p.system_prompt ? (
+                                    <MarkdownView source={p.system_prompt} />
+                                ) : (
+                                    <Text
+                                        maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                        style={[
+                                            systemType.body,
+                                            { color: colors.textMuted },
+                                        ]}
+                                    >
+                                        {t('agents.instructionsEmpty')}
+                                    </Text>
+                                )}
                             </View>
                         </RNHostView>
                     )}
@@ -393,7 +402,7 @@ export function AgentsScreen({ initialId }: { initialId?: string }) {
             <Stack.Screen
                 options={{
                     title: t('agents.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    headerLargeTitle: hasLargeTitle(t('agents.title')),
                 }}
             />
             {split ? (

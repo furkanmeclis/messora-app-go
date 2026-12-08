@@ -21,8 +21,14 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { useT } from '@/i18n/client';
-import { PRIORITIES } from '@/lib/support';
+import { useLocale, useT } from '@/i18n/client';
+import { localeNames } from '@/i18n/config';
+import {
+    categoryLabels,
+    PRIORITIES,
+    SUPPORT_LOCALES,
+    type SupportLocale,
+} from '@/lib/support';
 import type { Schemas } from '@/lib/types';
 import {
     createCannedAction,
@@ -30,6 +36,7 @@ import {
     saveSupportSettingsAction,
     updateCannedAction,
 } from '../../../support-actions';
+import { LanguageSwitch } from './language-switch';
 
 type Settings = Schemas['SupportSettings'];
 
@@ -55,6 +62,33 @@ function Section({
     );
 }
 
+/** An optional number of hours; empty keeps the priority's target. */
+function Hours({
+    value,
+    max,
+    label,
+    onChange,
+}: {
+    value: number | null;
+    max: number;
+    label: string;
+    onChange: (v: number | null) => void;
+}) {
+    return (
+        <Input
+            inputMode="numeric"
+            value={value ?? ''}
+            placeholder="—"
+            aria-label={label}
+            className="tabular-nums"
+            onChange={(e) => {
+                const n = Number(e.target.value.replace(/\D/g, ''));
+                onChange(n > 0 ? Math.min(max, n) : null);
+            }}
+        />
+    );
+}
+
 export function SupportSettingsForm({ settings }: { settings: Settings }) {
     const t = useT();
     const router = useRouter();
@@ -65,6 +99,7 @@ export function SupportSettingsForm({ settings }: { settings: Settings }) {
     const [recipients, setRecipients] = useState(
         settings.notify.recipients.join('\n'),
     );
+    const [locale, setLocale] = useState<SupportLocale>(useLocale());
     const [pending, start] = useTransition();
     const lines = (v: string) =>
         v
@@ -102,11 +137,22 @@ export function SupportSettingsForm({ settings }: { settings: Settings }) {
                 title={t('support.admin.settings.categories')}
                 hint={t('support.admin.settings.catHint')}
             >
+                <LanguageSwitch
+                    value={locale}
+                    onValueChange={setLocale}
+                    filled={(l) =>
+                        s.categories.every((c) => !!categoryLabels(c)[l])
+                    }
+                    label={t('support.admin.settings.labelLanguage')}
+                    testId="category-language"
+                />
                 <div className="grid gap-2 overflow-x-auto">
-                    <div className="grid min-w-[36rem] grid-cols-[6rem_1fr_1fr_5rem_5rem_auto] gap-2 text-xs text-muted-foreground">
+                    <div className="grid min-w-[27rem] grid-cols-[6rem_minmax(7rem,1fr)_4.5rem_4.5rem_2.5rem] gap-2 text-xs text-muted-foreground">
                         <span>{t('support.admin.settings.key')}</span>
-                        <span>{t('support.admin.settings.labelTr')}</span>
-                        <span>{t('support.admin.settings.labelEn')}</span>
+                        <span>
+                            {t('support.admin.settings.label')} (
+                            {localeNames[locale]})
+                        </span>
                         <span>{t('support.admin.settings.catResolution')}</span>
                         <span>{t('support.admin.settings.catAlert')}</span>
                         <span>{t('support.admin.settings.active')}</span>
@@ -114,7 +160,7 @@ export function SupportSettingsForm({ settings }: { settings: Settings }) {
                     {s.categories.map((c, i) => (
                         <div
                             key={i}
-                            className="grid min-w-[36rem] grid-cols-[6rem_1fr_1fr_5rem_5rem_auto] items-center gap-2"
+                            className="grid min-w-[27rem] grid-cols-[6rem_minmax(7rem,1fr)_4.5rem_4.5rem_2.5rem] items-center gap-2"
                             data-testid={`support-category-${c.key}`}
                         >
                             <Input
@@ -128,35 +174,32 @@ export function SupportSettingsForm({ settings }: { settings: Settings }) {
                                 }
                             />
                             <Input
-                                value={c.label_tr}
-                                aria-label={t('support.admin.settings.labelTr')}
+                                value={categoryLabels(c)[locale] ?? ''}
+                                maxLength={60}
+                                required={locale === 'tr' || locale === 'en'}
+                                // What is shown while this language is empty.
+                                placeholder={c.label_en || c.label_tr}
+                                aria-label={`${t('support.admin.settings.label')} (${localeNames[locale]})`}
                                 onChange={(e) =>
-                                    setCat(i, { label_tr: e.target.value })
+                                    setCat(i, {
+                                        [`label_${locale}`]: e.target.value,
+                                    })
                                 }
                             />
-                            <Input
-                                value={c.label_en}
-                                aria-label={t('support.admin.settings.labelEn')}
-                                onChange={(e) =>
-                                    setCat(i, { label_en: e.target.value })
-                                }
-                            />
-                            <NumberField
-                                min={1}
+                            <Hours
                                 max={8760}
-                                value={c.resolution_hours ?? undefined}
-                                aria-label={`${c.key} ${t('support.admin.settings.catResolution')}`}
-                                onValueChange={(v) =>
-                                    setCat(i, { resolution_hours: v ?? null })
+                                value={c.resolution_hours ?? null}
+                                label={`${c.key} ${t('support.admin.settings.catResolution')}`}
+                                onChange={(v) =>
+                                    setCat(i, { resolution_hours: v })
                                 }
                             />
-                            <NumberField
-                                min={1}
+                            <Hours
                                 max={720}
-                                value={c.alert_before_hours ?? undefined}
-                                aria-label={`${c.key} ${t('support.admin.settings.catAlert')}`}
-                                onValueChange={(v) =>
-                                    setCat(i, { alert_before_hours: v ?? null })
+                                value={c.alert_before_hours ?? null}
+                                label={`${c.key} ${t('support.admin.settings.catAlert')}`}
+                                onChange={(v) =>
+                                    setCat(i, { alert_before_hours: v })
                                 }
                             />
                             <Checkbox
@@ -397,7 +440,7 @@ function CannedForm({ canned }: { canned?: Schemas['CannedResponse'] }) {
     const ask = useConfirm();
     const [title, setTitle] = useState(canned?.title ?? '');
     const [body, setBody] = useState(canned?.body ?? '');
-    const [locale, setLocale] = useState<'tr' | 'en' | 'any'>(
+    const [locale, setLocale] = useState<SupportLocale | 'any'>(
         canned?.locale ?? 'any',
     );
     const [pending, start] = useTransition();
@@ -451,8 +494,11 @@ function CannedForm({ canned }: { canned?: Schemas['CannedResponse'] }) {
                         <SelectItem value="any">
                             {t('support.admin.settings.canned.any')}
                         </SelectItem>
-                        <SelectItem value="tr">Türkçe</SelectItem>
-                        <SelectItem value="en">English</SelectItem>
+                        {SUPPORT_LOCALES.map((l) => (
+                            <SelectItem key={l} value={l}>
+                                {localeNames[l]}
+                            </SelectItem>
+                        ))}
                     </SelectContent>
                 </Select>
             </div>

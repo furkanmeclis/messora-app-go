@@ -5,19 +5,21 @@
 //      FORMS_FROM ("Messora <no-reply@messora.tech>"), CANONICAL_HOST (messora.tech),
 //      GTAG_ID, GTM_ID, ADS_ID, ADS_LEAD_LABEL, ADS_SIGNUP_LABEL, GTAG_CONSENT_MODE (basic|advanced),
 //      PLANS_API_URL (default https://app.messora.tech/api/v1/plans; "off" disables live plans),
+//      COMPANY_API_URL (default https://app.messora.tech/api/v1/company; "off" keeps the build's details),
 //      PARTNER_API_URL (default https://app.messora.tech/api/v1/partner-applications; "off" disables)
 import { createServer } from 'node:http';
 import { stat } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { join, normalize, extname } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { randomInt } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { forms } from './forms-spec.mjs';
 import { internalMail, confirmationMail } from './mail.mjs';
-import { createPlans } from './plans-live.mjs';
+import { createLivePages } from './live-pages.mjs';
 import { redirectFor } from './redirects.mjs';
 import { tagConfig, csp } from './tags.mjs';
 import { payload as providerPayload, forward as forwardProvider } from './provider.mjs';
+import { isLang, langOfPath, prefix } from './i18n.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const DIST = normalize(process.env.DIST_DIR || join(here, '../dist'));
@@ -26,8 +28,8 @@ const HOST = process.env.CANONICAL_HOST || 'messora.tech';
 const FROM = process.env.FORMS_FROM || 'Messora <no-reply@messora.tech>';
 
 const log = (o) => process.stdout.write(JSON.stringify({ t: new Date().toISOString(), ...o }) + '\n');
-const plans = createPlans({ dist: DIST, log });
-plans.init();
+const live = createLivePages({ dist: DIST, log });
+live.init();
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -37,7 +39,7 @@ const TYPES = {
 };
 
 // The media CDN (src/data/media.ts MEDIA_BASE): the product film and posters.
-const MEDIA = process.env.MEDIA_ORIGIN || 'https://messora-media.b-cdn.net';
+const MEDIA = process.env.MEDIA_ORIGIN || 'https://cdn.messora.tech';
 const TAGS = tagConfig(process.env);
 const CSP = csp(TAGS, MEDIA);
 const SEC = {
@@ -72,9 +74,9 @@ function cacheControl(pathname, ext) {
 
 async function serveFile(req, res, f, status = 200, pathname = '') {
   const ext = extname(f.full);
-  if (ext === '.html' && status === 200) {
-    const dyn = await plans.page(f.full);
-    if (dyn) return serveBuffer(req, res, dyn, pathname);
+  if (ext === '.html') {
+    const dyn = await live.page(f.full);
+    if (dyn) return serveBuffer(req, res, dyn, status, pathname);
   }
   const etag = `W/"${f.s.size.toString(36)}-${Math.floor(f.s.mtimeMs).toString(36)}"`;
   const headers = { ...SEC, 'Content-Type': TYPES[ext] || 'application/octet-stream', 'Cache-Control': status === 200 ? cacheControl(pathname, ext) : 'no-store', ETag: etag, Vary: 'Accept-Encoding' };
@@ -90,16 +92,16 @@ async function serveFile(req, res, f, status = 200, pathname = '') {
   createReadStream(file).pipe(res);
 }
 
-// Pages whose plan blocks were re-rendered from the live plans API.
-function serveBuffer(req, res, d, pathname) {
-  const headers = { ...SEC, 'Content-Type': TYPES['.html'], 'Cache-Control': cacheControl(pathname, '.html'), ETag: d.etag, Vary: 'Accept-Encoding' };
-  if (req.headers['if-none-match'] === d.etag) { res.writeHead(304, headers); return res.end(); }
+// Pages that were rendered again with live plans or company details.
+function serveBuffer(req, res, d, status, pathname) {
+  const headers = { ...SEC, 'Content-Type': TYPES['.html'], 'Cache-Control': status === 200 ? cacheControl(pathname, '.html') : 'no-store', ETag: d.etag, Vary: 'Accept-Encoding' };
+  if (status === 200 && req.headers['if-none-match'] === d.etag) { res.writeHead(304, headers); return res.end(); }
   const ae = String(req.headers['accept-encoding'] || '');
   let body = d.body;
   if (ae.includes('br')) { body = d.br; headers['Content-Encoding'] = 'br'; }
   else if (ae.includes('gzip')) { body = d.gz; headers['Content-Encoding'] = 'gzip'; }
   headers['Content-Length'] = body.length;
-  res.writeHead(200, headers);
+  res.writeHead(status, headers);
   res.end(req.method === 'HEAD' ? undefined : body);
 }
 
@@ -151,7 +153,7 @@ function newRef(type) {
   const d = new Date();
   const ymd = `${String(d.getUTCFullYear()).slice(2)}${String(d.getUTCMonth() + 1).padStart(2, '0')}${String(d.getUTCDate()).padStart(2, '0')}`;
   const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const rnd = [...randomBytes(5)].map((b) => alphabet[b % alphabet.length]).join('');
+  const rnd = Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join('');
   return `MSR-${CODE[type]}${ymd}-${rnd}`;
 }
 
@@ -199,7 +201,7 @@ async function handleForm(req, res, type) {
   if (!Number.isFinite(age) || age < 3000 || age > 86_400_000) { log({ event: 'form', type, status: 'time_trap' }); return json(res, 400, { ok: false }); }
   const v = validate(spec, body);
   if (v.field) return json(res, 422, { ok: false, field: v.field });
-  const lang = body.lang === 'en' ? 'en' : 'tr';
+  const lang = isLang(body.lang) ? body.lang : 'tr';
   const meta = {
     lang, page: clean(body.page, 200),
     attribution: Object.fromEntries(Object.entries(typeof body.attribution === 'object' && body.attribution ? body.attribution : {}).slice(0, 16).map(([k, val]) => [clean(k, 30), clean(val, 200)])),
@@ -258,12 +260,12 @@ const server = createServer(async (req, res) => {
       return res.end();
     }
     if (/\/index(\.html)?$/.test(url.pathname) || url.pathname.endsWith('.br') || url.pathname.endsWith('.gz')) {
-      const f404 = await fileFor(url.pathname.startsWith('/en/') ? '/en/404' : '/404');
+      const f404 = await fileFor(`${prefix(langOfPath(url.pathname))}/404`);
       return serveFile(req, res, f404, 404);
     }
     const f = await fileFor(url.pathname);
     if (f) return serveFile(req, res, f, 200, url.pathname);
-    const f404 = await fileFor(url.pathname === '/en' || url.pathname.startsWith('/en/') ? '/en/404' : '/404');
+    const f404 = await fileFor(`${prefix(langOfPath(url.pathname))}/404`);
     return serveFile(req, res, f404, 404);
   } catch (e) {
     log({ event: 'error', error: String(e?.message || e).slice(0, 200) });

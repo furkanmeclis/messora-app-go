@@ -36,6 +36,7 @@ import {
     OtpInput,
     PasswordField,
 } from './_components/fields';
+import { Turnstile } from './_components/turnstile';
 import { rules, useAuthForm } from './_components/use-auth-form';
 import {
     acceptInvitationAction,
@@ -384,7 +385,12 @@ export function AcceptInvitationForm({
     );
 }
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({
+    turnstileSitekey,
+}: {
+    /** Cloudflare Turnstile site key (serverConfig); empty hides the widget. */
+    turnstileSitekey?: string;
+} = {}) {
     const t = useT();
     const r = useCommonRules();
     const f = useAuthForm(forgotPasswordAction, { email: r.email });
@@ -430,6 +436,7 @@ export function ForgotPasswordForm() {
                 autoFocus
                 error={f.errorFor('email')}
             />
+            <Turnstile sitekey={turnstileSitekey} />
             <AuthSubmit>{t('auth.forgot.submit')}</AuthSubmit>
         </form>
     );
@@ -504,6 +511,7 @@ export function SignupForm({
     attribution,
     invite,
     oauth,
+    turnstileSitekey,
 }: {
     contactUrl: string;
     /** The invitation code of the sign-up link (?invite=), sent with it. */
@@ -516,6 +524,8 @@ export function SignupForm({
     legal?: { privacy: string; terms: string };
     /** How the person reached the sign-up (lib/attribution.ts), sent with it. */
     attribution?: SignupAttribution;
+    /** Cloudflare Turnstile site key (serverConfig); empty hides the widget. */
+    turnstileSitekey?: string;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -707,6 +717,7 @@ export function SignupForm({
                     </p>
                 )}
             </div>
+            <Turnstile sitekey={turnstileSitekey} />
             <AuthSubmit>{t('auth.signup.submit')}</AuthSubmit>
         </form>
     );

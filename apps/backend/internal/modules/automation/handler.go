@@ -14,6 +14,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -203,6 +204,9 @@ func (h *Handler) CreateAutomation(w http.ResponseWriter, r *http.Request) {
 		err = h.references(r.Context(), def.steps)
 	}
 	if err == nil {
+		err = h.svc.checkExtensions(r.Context(), string(req.TriggerType), def.trigger, def.steps)
+	}
+	if err == nil {
 		err = h.svc.checkLibrary(r.Context(), def.steps)
 	}
 	if err != nil {
@@ -311,6 +315,9 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		def, err := definition(typ, trig, steps, pending)
 		if err == nil {
 			err = h.references(r.Context(), def.steps)
+		}
+		if err == nil {
+			err = h.svc.checkExtensions(r.Context(), typ, def.trigger, def.steps)
 		}
 		if err == nil {
 			err = h.svc.checkLibrary(r.Context(), def.steps)
@@ -442,10 +449,16 @@ func (h *Handler) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id 
 		next = rows[limit-1].ID.String()
 	}
 	out := make([]api.AutomationRun, len(rows))
+	errs := make([]ai.RunError, len(rows))
 	for i, x := range rows {
 		out[i] = runToAPI(db.AutomationRun{ID: x.ID, AutomationID: x.AutomationID, ContactID: x.ContactID, Status: x.Status, Event: x.Event,
 			Error: x.Error, ResumeAt: x.ResumeAt, CreatedAt: x.CreatedAt, UpdatedAt: x.UpdatedAt, FinishedAt: x.FinishedAt, Visited: x.Visited,
 			Vars: x.Vars, Attempt: x.Attempt, ErrorCode: x.ErrorCode}, x.Phone)
+		errs[i] = ai.RunError{RunID: x.ID, Text: out[i].Error}
+	}
+	if err := ai.HideRunErrors(r.Context(), h.svc.q, errs); err != nil {
+		h.fail(w, r, err)
+		return
 	}
 	httpx.JSONPage(w, r, http.StatusOK, out, next)
 }
@@ -466,12 +479,41 @@ func (h *Handler) GetAutomationRun(w http.ResponseWriter, r *http.Request, id ap
 		return
 	}
 	out := runToAPI(x, "")
+	details, err := h.stepDetails(r.Context(), &out, steps)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	list := make([]api.AutomationRunStep, len(steps))
 	for i, s := range steps {
-		d := map[string]any{}
-		_ = json.Unmarshal(s.Detail, &d)
-		list[i] = api.AutomationRunStep{Pc: int(s.Pc), Action: s.Action, Outcome: api.AutomationRunStepOutcome(s.Outcome), Detail: d, CreatedAt: s.CreatedAt}
+		list[i] = api.AutomationRunStep{Pc: int(s.Pc), Action: s.Action, Outcome: api.AutomationRunStepOutcome(s.Outcome), Detail: details[i], CreatedAt: s.CreatedAt}
 	}
 	out.Steps = &list
 	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// stepDetails decodes the details of a run's steps. What older versions
+// stored about Messora's AI keys (model, provider errors) is neutral here
+// and in the run's error (docs/AI.md "Messora AI").
+func (h *Handler) stepDetails(ctx context.Context, run *api.AutomationRun, steps []db.AutomationRunStep) ([]map[string]any, error) {
+	out := make([]map[string]any, len(steps))
+	texts := make([]*string, len(steps))
+	errs := []ai.RunError{{RunID: run.Id, Text: run.Error}}
+	for i, s := range steps {
+		out[i] = map[string]any{}
+		_ = json.Unmarshal(s.Detail, &out[i])
+		if t, ok := out[i]["error"].(string); ok {
+			texts[i] = &t
+			errs = append(errs, ai.RunError{RunID: run.Id, Text: &t})
+		}
+	}
+	if err := ai.HideRunErrors(ctx, h.svc.q, errs); err != nil {
+		return nil, err
+	}
+	for i, t := range texts {
+		if t != nil {
+			out[i]["error"] = *t
+		}
+	}
+	return out, ai.HideStepModels(ctx, h.svc.q, out)
 }

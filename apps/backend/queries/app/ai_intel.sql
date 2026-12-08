@@ -73,10 +73,17 @@ LIMIT @lim;
 -- name: AIUsageSummary :many
 -- Usage between @from (inclusive) and @to (exclusive) grouped by @group_by
 -- (model | provider | purpose | campaign | day | total). Costs are summed
--- per currency.
+-- per currency. Calls with Messora's keys are one group, 'messora_ai'
+-- (ai.SystemKey): companies never see their provider or model. Calls
+-- refused before a key was chosen (no provider kind) count there too. For
+-- the same reason tokens and cost are those of the calls with the company's
+-- own keys (own_requests) only; the others are paid with credits
+-- (millicredits).
 SELECT (CASE @group_by::text
-            WHEN 'model' THEN u.provider_kind || '/' || u.model
-            WHEN 'provider' THEN coalesce(u.provider_id::text, u.provider_kind)
+            WHEN 'model' THEN CASE WHEN u.key_source = 'platform' OR u.provider_kind = '' THEN 'messora_ai'
+                                   ELSE u.provider_kind || '/' || u.model END
+            WHEN 'provider' THEN CASE WHEN u.key_source = 'platform' OR u.provider_kind = '' THEN 'messora_ai'
+                                      ELSE coalesce(u.provider_id::text, u.provider_kind) END
             WHEN 'purpose' THEN u.purpose
             WHEN 'campaign' THEN coalesce(u.campaign_id::text, '')
             WHEN 'day' THEN to_char(u.created_at AT TIME ZONE @time_zone::text, 'YYYY-MM-DD')
@@ -84,18 +91,35 @@ SELECT (CASE @group_by::text
        count(*)::bigint AS requests,
        count(*) FILTER (WHERE u.purpose IN ('reply', 'suggest') AND u.status = 'ok')::bigint AS replies,
        count(*) FILTER (WHERE u.status = 'error')::bigint AS failed,
-       coalesce(sum(u.input_tokens), 0)::bigint AS input_tokens,
-       coalesce(sum(u.output_tokens), 0)::bigint AS output_tokens,
-       coalesce(sum(u.cached_tokens), 0)::bigint AS cached_tokens,
-       coalesce(sum(u.cache_write_tokens + u.cache_write_1h_tokens), 0)::bigint AS cache_write_tokens,
-       coalesce(sum(u.cost) FILTER (WHERE coalesce(u.currency, 'USD') = 'USD'), 0)::text AS cost,
-       count(*) FILTER (WHERE u.cost IS NOT NULL AND u.currency <> 'USD')::bigint AS other_currency,
+       count(*) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform')::bigint AS own_requests,
+       coalesce(sum(u.input_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS input_tokens,
+       coalesce(sum(u.output_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS output_tokens,
+       coalesce(sum(u.cached_tokens) FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS cached_tokens,
+       coalesce(sum(u.cache_write_tokens + u.cache_write_1h_tokens)
+                FILTER (WHERE u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::bigint AS cache_write_tokens,
+       coalesce(sum(u.cost) FILTER (WHERE coalesce(u.currency, 'USD') = 'USD'
+                                      AND u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform'), 0)::text AS cost,
+       coalesce(sum(u.credits) FILTER (WHERE u.key_source = 'platform'), 0)::bigint AS credits,
+       count(*) FILTER (WHERE u.cost IS NOT NULL AND u.currency <> 'USD'
+                          AND u.provider_kind <> '' AND u.key_source IS DISTINCT FROM 'platform')::bigint AS other_currency,
        coalesce(avg(u.latency_ms) FILTER (WHERE u.status = 'ok'), 0)::float8 AS avg_latency_ms,
        count(DISTINCT u.conversation_id) FILTER (WHERE u.purpose = 'reply')::bigint AS ai_conversations
 FROM ai_usage u
 WHERE u.created_at >= @from_at AND u.created_at < @to_at
 GROUP BY 1
 ORDER BY 1;
+
+-- name: OwnKeyAIUsage :many
+-- Which of the usage rows were calls with the company's own keys.
+SELECT id FROM ai_usage WHERE id = ANY(@ids::uuid[]) AND provider_kind <> '' AND key_source IS DISTINCT FROM 'platform';
+
+-- name: OwnKeyAIRuns :many
+-- Which of the automation runs made AI calls with the company's own keys
+-- only (@since: the start of the oldest run).
+SELECT automation_run_id::uuid AS run_id FROM ai_usage
+WHERE automation_run_id = ANY(@run_ids::uuid[]) AND created_at >= @since
+GROUP BY automation_run_id
+HAVING bool_and(provider_kind <> '' AND key_source IS DISTINCT FROM 'platform');
 
 -- name: CountAIEscalations :one
 -- Handoffs from the AI to people between @from_at and @to_at.

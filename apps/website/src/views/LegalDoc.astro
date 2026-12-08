@@ -1,4 +1,5 @@
 ---
+import { translator, LANG_INFO } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -9,24 +10,25 @@ import { abs, r, fmtDate } from '../lib/site';
 import { getEntry, render } from 'astro:content';
 interface Props { lang: Lang; k: LegalKey }
 const { lang, k } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
-const tr = lang === 'tr';
 const entry = (await getEntry('legal', `${lang}/${k}`))!;
 const { Content, headings } = await render(entry);
 const h2 = headings.filter((h) => h.depth === 2);
 const path = legalRoutes[k][lang];
+const { title, description } = entry.data;
 // dateModified is also the page's lastmod in the sitemap (scripts/postbuild.mjs).
-const ld = [{ '@type': 'WebPage', '@id': abs(path), url: abs(path), name: entry.data.title, inLanguage: tr ? 'tr-TR' : 'en', dateModified: entry.data.updated.toISOString() }];
-const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: entry.data.title, path }];
+const ld = [{ '@type': 'WebPage', '@id': abs(path), url: abs(path), name: title, inLanguage: LANG_INFO[lang].ld, dateModified: entry.data.updated.toISOString() }];
+const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: title, path }];
 ---
-<Base lang={lang} title={entry.data.title} description={entry.data.description} path={path} alt={legalRoutes[k]} crumbs={crumbs} jsonLd={ld}>
-  <PageHero lang={lang} eyebrow={u.footer.legal} title={entry.data.title} crumbs={crumbs}>
+<Base lang={lang} title={title} description={description} path={path} alt={legalRoutes[k]} crumbs={crumbs} jsonLd={ld}>
+  <PageHero lang={lang} eyebrow={u.footer.legal} title={title} crumbs={crumbs}>
     <p class="docmeta"><span>{u.updated}: {fmtDate(entry.data.updated, lang)}</span>{entry.data.version && <span>{u.version} {entry.data.version}</span>}</p>
   </PageHero>
   <section class="sec">
     <div class="wrap doc">
-      <aside class="toc" aria-label={tr ? 'İçindekiler' : 'Contents'}>
-        {h2.length > 2 && (<Fragment><strong>{tr ? 'İçindekiler' : 'Contents'}</strong><ol>{h2.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol></Fragment>)}
+      <aside class="toc" aria-label={T('İçindekiler', 'Contents')}>
+        {h2.length > 2 && (<Fragment><strong>{T('İçindekiler', 'Contents')}</strong><ol>{h2.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol></Fragment>)}
       </aside>
       <article class="prose" data-progress>
         <Content />

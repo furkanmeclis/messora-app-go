@@ -15,8 +15,14 @@ type SearchQuery struct {
 	EndDate    string   `json:"endDate"`
 	Dimensions []string `json:"dimensions,omitempty"` // date, query, page …
 	RowLimit   int      `json:"rowLimit,omitempty"`
-	DataState  string   `json:"dataState,omitempty"` // all: fresh data too
+	// StartRow pages through a long answer.
+	StartRow  int    `json:"startRow,omitempty"`
+	DataState string `json:"dataState,omitempty"` // all: fresh data too
+	Type      string `json:"type,omitempty"`      // web (the default), image, video, news
 }
+
+// MaxSearchRows is the most rows one search report answers.
+const MaxSearchRows = 25000
 
 // SearchRow is one line of a search report.
 type SearchRow struct {

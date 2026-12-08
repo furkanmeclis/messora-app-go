@@ -42,3 +42,6 @@ coverage/
 # EAS environment files pulled in CI (eas env:pull)
 .eas/.env/
 .env.eas
+
+# Firebase Android config: EAS file variable GOOGLE_SERVICES_JSON (docs/MOBILE.md)
+google-services.json

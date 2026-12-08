@@ -1,0 +1,107 @@
+import type { Messages } from '../en';
+
+const aiApps: Messages['aiApps'] = {
+    packs: {
+        contacts: {
+            name: 'Contatti',
+            desc: 'Cercare, creare e aggiornare contatti; tag, gruppi, note.',
+        },
+        inbox: {
+            name: 'Posta in arrivo',
+            desc: 'Leggere conversazioni, rispondere, assegnare, chiudere, note interne.',
+        },
+        messaging: {
+            name: 'Messaggi',
+            desc: 'Inviare messaggi WhatsApp e modelli approvati.',
+        },
+        templates: {
+            name: 'Modelli e offerte',
+            desc: 'Elencare modelli, creare bozze di modelli e offerte.',
+        },
+        campaigns: {
+            name: 'Campagne',
+            desc: 'Bozze di campagne, controllo preliminare, programmazione, risultati.',
+        },
+        automations: {
+            name: 'Automazioni',
+            desc: 'Creare automazioni, attivarle e disattivarle.',
+        },
+        webhooks: {
+            name: 'Webhook',
+            desc: 'Configurare endpoint webhook e testarli.',
+        },
+        library: {
+            name: 'Libreria multimediale',
+            desc: 'Elencare i file dello spazio di lavoro.',
+        },
+        insights: {
+            name: 'Ricerca e analisi',
+            desc: 'Cercare nello spazio di lavoro, panoramica e approfondimenti.',
+        },
+    },
+    title: 'App IA',
+    heroTitle: 'Lavori con Messora dalla Sua app IA',
+    heroBody:
+        'Chieda a Claude, ChatGPT o Cursor chi aspetta una risposta, oppure faccia preparare una campagna. Lavorano in questo spazio di lavoro a Suo nome, con i permessi del Suo ruolo.',
+    connect: 'Colleghi un’app',
+    connectHint: 'Si fa una volta per app, preferibilmente dal computer.',
+    other: 'Un’altra app',
+    otherNote: 'Qualsiasi app che accetta un server MCP remoto',
+    claudeCodeNote: 'Nel terminale',
+    setupTitle: 'Colleghi {app}',
+    step: {
+        copy: 'Copi il Suo indirizzo Messora',
+        run: 'Esegua questo nel terminale',
+        add: 'Lo aggiunga in {app}',
+        addOther: 'Lo aggiunga nell’app',
+        allow: 'Lo consenta in Messora',
+        allowBody:
+            'L’app apre Messora nel browser. Acceda, controlli che cosa può fare e scelga “Consenti accesso”.',
+        done: 'Poi compare qui e può scollegarla in qualsiasi momento.',
+    },
+    how: {
+        other: 'Cerchi “server MCP remoto” o “connettore personalizzato” nelle impostazioni e incolli l’indirizzo. Se chiede l’autenticazione, scelga OAuth.',
+        claude: 'Settings → Connectors → Add custom connector, incolli l’indirizzo.',
+        chatgpt:
+            'Settings → Apps & Connectors → Create (developer mode), incolli l’indirizzo, autenticazione OAuth.',
+        cursor: 'Settings → Tools & MCP → New MCP server, inserisca l’indirizzo come url.',
+        vscode: 'Command Palette → “MCP: Add Server” → HTTP, incolli l’indirizzo.',
+    },
+    copy: 'Copia',
+    copied: 'Copiato',
+    send: 'Invia al mio computer',
+    connected: 'App collegate',
+    none: 'Nessuna app è ancora collegata.',
+    mine: 'Le mie app',
+    everyone: 'Tutti i membri',
+    lastUsed: 'Ultimo uso {when}',
+    neverUsed: 'Non ancora usata',
+    ended: 'Scollegata',
+    unverified: 'Non verificata',
+    unverifiedBody:
+        'Messora non riconosce questa app. La scolleghi se non l’ha collegata Lei.',
+    may: 'Può usare',
+    facts: {
+        member: 'Membro',
+        since: 'Collegata',
+        used: 'Ultimo uso',
+        calls: 'Richieste finora',
+        host: 'Indirizzo',
+    },
+    disconnect: 'Scollega',
+    confirmTitle: 'Scollegare {app}?',
+    confirmBody:
+        'L’app perde subito l’accesso. Può ricollegarsi solo se qualcuno lo consente di nuovo.',
+    disconnected: 'App scollegata.',
+    can: 'Che cosa possono fare le app',
+    canHint:
+        'Quando collega un’app sceglie che cosa ottiene. Eliminazioni, membri e ruoli, pagamenti, impostazioni di sicurezza ed esportazioni di dati non sono mai aperti alle app.',
+    readOnly: 'Sola lettura',
+    notInPlan: 'Non incluso nel Suo piano',
+    notForRole: 'Nulla per il Suo ruolo',
+    keptTitle: 'Il Suo piano non lo include più',
+    keptBody:
+        'Le app qui sotto al momento non possono lavorare. Può comunque scollegarle.',
+};
+
+export default aiApps;

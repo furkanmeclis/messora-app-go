@@ -14,9 +14,11 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useNumbers, useT } from '@/i18n/client';
+import { formatCredits } from '@/lib/plan';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { testProfileAction } from './actions';
+import { contentLocale, intlLocale } from '@/i18n/config';
 
 type Msg = Schemas['AITestMessage'];
 type Role = Msg['role'];
@@ -63,7 +65,7 @@ export function TestConsole({
         start(async () => {
             const r = await testProfileAction(profileId, {
                 messages: all,
-                language: locale === 'en' ? 'en' : 'tr',
+                language: contentLocale(locale),
             });
             if (r.ok) {
                 setResult(r.data);
@@ -234,6 +236,7 @@ function TestResult({
 }) {
     const t = useT();
     const { percent } = useNumbers();
+    const locale = intlLocale(useLocale());
     const r = result.reply;
     const fields = r ? Object.entries(r.extracted_fields) : [];
     return (
@@ -325,23 +328,39 @@ function TestResult({
             )}
             <div className="space-y-1 border-t pt-2 text-xs text-muted-foreground">
                 <p>
-                    {result.provider_name} ·{' '}
-                    <span className="font-mono">{result.model}</span> ·{' '}
-                    {t('ai.test.latency', { ms: result.latency_ms })}
+                    {result.key_source === 'platform' ? (
+                        t('ai.system.name')
+                    ) : (
+                        <>
+                            {result.provider_name} ·{' '}
+                            <span className="font-mono">{result.model}</span>
+                        </>
+                    )}{' '}
+                    · {t('ai.test.latency', { ms: result.latency_ms })}
                 </p>
-                <p>
-                    {t('ai.test.usage', {
-                        input: result.usage.input_tokens,
-                        cached: result.usage.cached_input_tokens,
-                        output: result.usage.output_tokens,
-                    })}
-                </p>
-                <p>
-                    {t('ai.test.cost')}:{' '}
-                    {result.cost
-                        ? `${result.cost} ${result.currency ?? ''}${result.estimated ? ` (${t('ai.test.estimated')})` : ''}`
-                        : t('ai.test.noPrice')}
-                </p>
+                {result.key_source === 'platform' ? (
+                    <p data-testid="ai-test-credits">
+                        {t('ai.test.credits', {
+                            credits: formatCredits(result.credits ?? 0, locale),
+                        })}
+                    </p>
+                ) : (
+                    <>
+                        <p>
+                            {t('ai.test.usage', {
+                                input: result.usage.input_tokens ?? 0,
+                                cached: result.usage.cached_input_tokens ?? 0,
+                                output: result.usage.output_tokens ?? 0,
+                            })}
+                        </p>
+                        <p>
+                            {t('ai.test.cost')}:{' '}
+                            {result.cost
+                                ? `${result.cost} ${result.currency ?? ''}${result.estimated ? ` (${t('ai.test.estimated')})` : ''}`
+                                : t('ai.test.noPrice')}
+                        </p>
+                    </>
+                )}
                 <details>
                     <summary className="cursor-pointer">
                         {t('ai.test.instructions')}

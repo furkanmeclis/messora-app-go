@@ -9,6 +9,8 @@
 #   messora.tech, www.                   the marketing site (routed away in
 #                                        front; the BFF if they reach here)
 #   hooks.messora.tech                   webhooks only (/meta/<key>, /webhooks/*)
+#   extensions.messora.tech              installed integrations only (messora-
+#                                        extensions: /hooks/*, /oauth/callback)
 #   status.messora.tech                  the public status page (messora-status;
 #                                        it reads the API's public status itself)
 # The API resolves the company from the host (app.: from the session or
@@ -39,6 +41,20 @@
 		}
 	}
 
+	# The extensions host is messora-extensions (docs/EXTENSIONS.md §13):
+	# third-party webhooks of installed integrations and the single
+	# authorization callback, nothing else.
+	@extensions host extensions.{$TENANT_BASE_DOMAIN:invalid}
+	handle @extensions {
+		@extensions_public path /hooks/* /oauth/callback
+		reverse_proxy @extensions_public messora-extensions:8090 {
+			lb_try_duration 10s
+			lb_try_interval 250ms
+			header_up X-Forwarded-For {client_ip}
+		}
+		respond "Not found" 404
+	}
+
 	# The webhook host answers webhooks and nothing else.
 	@hooks_other {
 		host hooks.{$TENANT_BASE_DOMAIN:invalid}
@@ -59,6 +75,10 @@
 	@api path /api/v1/* /webhooks/* /media/* /meta/* /mcp /mcp/* /.well-known/oauth-authorization-server* /.well-known/oauth-protected-resource* /oauth/register /oauth/token /oauth/revoke
 	handle @api {
 		reverse_proxy messora-api:8080 {
+			# While the API restarts (a deploy), wait for it instead of
+			# answering 502: only requests that never reached it are retried.
+			lb_try_duration 15s
+			lb_try_interval 250ms
 			# One verified address, never a client-supplied chain.
 			header_up X-Forwarded-For {client_ip}
 			header_up X-Forwarded-Host {hostport}
@@ -105,7 +125,20 @@
 	# the Host this edge received (Traefik in front passes the browser's
 	# Host through), never a value a client sent.
 	handle {
-		reverse_proxy messora-web:3000 {
+		reverse_proxy {
+			# Every panel replica (WEB_REPLICAS) by the service's DNS name;
+			# Node renders on one core, so a second replica uses the second.
+			dynamic a {
+				name messora-web
+				port 3000
+				refresh 5s
+			}
+			lb_policy least_conn
+			# A replica that is restarting (a deploy) is skipped or waited
+			# for instead of answering 502.
+			lb_try_duration 15s
+			lb_try_interval 250ms
+			fail_duration 10s
 			header_up X-Forwarded-For {client_ip}
 			header_up X-Forwarded-Host {hostport}
 		}

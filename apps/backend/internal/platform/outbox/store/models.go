@@ -10,6 +10,30 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccountDeletion struct {
+	ID                 pgtype.UUID
+	UserID             pgtype.UUID
+	Status             string
+	Email              *string
+	Name               string
+	Locale             string
+	Reason             string
+	Client             string
+	RequestedIp        *netip.Addr
+	RequestedUserAgent string
+	Workspaces         []byte
+	RequestedAt        pgtype.Timestamptz
+	ScheduledFor       pgtype.Timestamptz
+	CancelledAt        pgtype.Timestamptz
+	CancelledBy        *string
+	StartedAt          pgtype.Timestamptz
+	CompletedAt        pgtype.Timestamptz
+	Attempts           int32
+	Error              string
+	CreatedAt          pgtype.Timestamptz
+	UpdatedAt          pgtype.Timestamptz
+}
+
 type AiCreditLot struct {
 	ID          pgtype.UUID
 	TenantID    pgtype.UUID
@@ -836,6 +860,7 @@ type DataRequest struct {
 	DownloadCount      int32
 	CreatedAt          pgtype.Timestamptz
 	UpdatedAt          pgtype.Timestamptz
+	AccountDeletionID  pgtype.UUID
 }
 
 type DataRequestEvent struct {
@@ -876,6 +901,129 @@ type ErrorEvent struct {
 	LastSeen      pgtype.Timestamptz
 }
 
+type ExtensionConnection struct {
+	ID                  pgtype.UUID
+	TenantID            pgtype.UUID
+	InstallationID      pgtype.UUID
+	ExtensionKey        string
+	Name                string
+	ExternalUrl         string
+	Method              string
+	Status              string
+	ErrorCode           string
+	ErrorMessage        string
+	ConsecutiveFailures int32
+	LastCheckedAt       pgtype.Timestamptz
+	LastOkAt            pgtype.Timestamptz
+	Remote              []byte
+	ConnectStateHash    []byte
+	ConnectExpiresAt    pgtype.Timestamptz
+	CreatedBy           pgtype.UUID
+	CreatedAt           pgtype.Timestamptz
+	UpdatedAt           pgtype.Timestamptz
+}
+
+type ExtensionConsent struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	ExtensionKey   string
+	Version        string
+	PrivacyVersion int64
+	Language       string
+	TextHash       string
+	UserID         pgtype.UUID
+	Ip             *netip.Addr
+	UserAgent      string
+	AcceptedAt     pgtype.Timestamptz
+}
+
+type ExtensionCredential struct {
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	Field        string
+	Sealed       []byte
+	Hint         string
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type ExtensionDelivery struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	Topic        string
+	DedupKey     string
+	Status       string
+	Attempts     int32
+	Error        string
+	Payload      []byte
+	ReceivedAt   pgtype.Timestamptz
+	ProcessedAt  pgtype.Timestamptz
+}
+
+type ExtensionInstallation struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	ExtensionKey string
+	Version      string
+	Status       string
+	Language     string
+	Settings     []byte
+	InstalledBy  pgtype.UUID
+	InstalledAt  pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type ExtensionInstalledItem struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	InstallationID pgtype.UUID
+	Kind           string
+	ItemKey        string
+	ItemID         pgtype.UUID
+	Name           string
+	Created        bool
+	Fingerprint    string
+	CreatedAt      pgtype.Timestamptz
+}
+
+type ExtensionRecord struct {
+	TenantID     pgtype.UUID
+	ConnectionID pgtype.UUID
+	Kind         string
+	ExternalID   string
+	Data         []byte
+	UpdatedAt    pgtype.Timestamptz
+}
+
+type ExtensionSetting struct {
+	Key          string
+	Featured     bool
+	Rollout      string
+	WorkspaceIds []pgtype.UUID
+	UpdatedAt    pgtype.Timestamptz
+	UpdatedBy    pgtype.UUID
+}
+
+type ExtensionVersion struct {
+	Key            string
+	Version        string
+	Kind           string
+	Runtime        string
+	Categories     []string
+	ContentHash    string
+	Manifest       []byte
+	Privacy        []byte
+	PrivacyVersion int64
+	Content        []byte
+	Locales        []byte
+	Guides         []byte
+	Icon           string
+	State          string
+	PublishedAt    pgtype.Timestamptz
+	StateChangedAt pgtype.Timestamptz
+	StateChangedBy pgtype.UUID
+}
+
 type FeedbackItem struct {
 	ID        pgtype.UUID
 	TenantID  pgtype.UUID
@@ -907,6 +1055,22 @@ type FxRate struct {
 	CreatedAt       pgtype.Timestamptz
 }
 
+type GoogleAnalyticsDaily struct {
+	Property        string
+	Report          string
+	Day             pgtype.Date
+	Name            string
+	Users           int64
+	NewUsers        int64
+	Sessions        int64
+	EngagedSessions int64
+	Views           int64
+	EventCount      int64
+	KeyEvents       float64
+	SessionSeconds  float64
+	SyncedAt        pgtype.Timestamptz
+}
+
 type GoogleIndexState struct {
 	Site        string
 	RequestedAt pgtype.Timestamptz
@@ -916,6 +1080,43 @@ type GoogleIndexState struct {
 	LastError   string
 	QuotaDay    pgtype.Date
 	QuotaUsed   int64
+}
+
+type GoogleSearchDaily struct {
+	Site        string
+	Grain       string
+	Day         pgtype.Date
+	Query       string
+	Page        string
+	Country     string
+	Device      string
+	Clicks      int64
+	Impressions int64
+	PositionSum float64
+	SyncedAt    pgtype.Timestamptz
+}
+
+type GoogleSyncState struct {
+	Source         string
+	Property       string
+	RequestedAt    pgtype.Timestamptz
+	StartedAt      pgtype.Timestamptz
+	FinishedAt     pgtype.Timestamptz
+	NextRunAt      pgtype.Timestamptz
+	More           bool
+	LastSuccessAt  pgtype.Timestamptz
+	LastError      string
+	OldestDay      pgtype.Date
+	NewestDay      pgtype.Date
+	BackfillTo     pgtype.Date
+	BackfillDone   bool
+	IncompleteFrom pgtype.Date
+	TimeZone       string
+	KeyEvents      []string
+	Thresholded    bool
+	CallsDay       pgtype.Date
+	CallsUsed      int64
+	RowsStored     int64
 }
 
 type GoogleUrlInspection struct {
@@ -965,6 +1166,20 @@ type Invoice struct {
 	CreatedAt      pgtype.Timestamptz
 	UpdatedAt      pgtype.Timestamptz
 	DiscountKurus  int64
+}
+
+type LinkPreview struct {
+	ID          pgtype.UUID
+	TenantID    pgtype.UUID
+	UrlHash     string
+	Status      string
+	Title       string
+	Description string
+	SiteName    string
+	ImageKey    *string
+	ImageWidth  int64
+	ImageHeight int64
+	FetchedAt   pgtype.Timestamptz
 }
 
 type MediaAsset struct {
@@ -2161,6 +2376,15 @@ type Tenant struct {
 	Industry           *string
 }
 
+type TenantActivityDaily struct {
+	TenantID  pgtype.UUID
+	Day       pgtype.Date
+	Inbound   int64
+	Outbound  int64
+	Failed    int64
+	UpdatedAt pgtype.Timestamptz
+}
+
 type TenantAttribution struct {
 	TenantID         pgtype.UUID
 	FtSource         *string
@@ -2251,13 +2475,17 @@ type User struct {
 }
 
 type UserIdentity struct {
-	ID         pgtype.UUID
-	UserID     pgtype.UUID
-	Provider   string
-	Subject    string
-	Email      string
-	CreatedAt  pgtype.Timestamptz
-	LastUsedAt pgtype.Timestamptz
+	ID              pgtype.UUID
+	UserID          pgtype.UUID
+	Provider        string
+	Subject         string
+	Email           string
+	CreatedAt       pgtype.Timestamptz
+	LastUsedAt      pgtype.Timestamptz
+	PrivateEmail    bool
+	EmailDisabledAt pgtype.Timestamptz
+	RefreshTokenEnc []byte
+	TokenClientID   *string
 }
 
 type UserInvitation struct {

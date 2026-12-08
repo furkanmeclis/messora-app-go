@@ -17,6 +17,8 @@ import (
 // TickResult is what one run of the platform job did.
 type TickResult struct {
 	Started, Retried, Failed, Expired, Alerted int
+	// Accounts is what the account erasures did.
+	Accounts AccountTickResult
 }
 
 // Tick is the platform job: lost jobs are started again (or fail), due
@@ -78,6 +80,9 @@ func (s *Service) Tick(ctx context.Context) (TickResult, error) {
 			return res, err
 		}
 		res.Alerted++
+	}
+	if res.Accounts, err = s.AccountTick(ctx); err != nil {
+		return res, err
 	}
 	return res, nil
 }

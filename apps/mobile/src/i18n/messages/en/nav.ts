@@ -17,12 +17,13 @@ const nav = {
     agents: 'AI agents',
     channels: 'Phone numbers',
     audit: 'Audit log',
+    market: 'Market',
     analytics: 'Analytics',
     team: 'Team',
-    developer: 'Developer',
     support: 'Help and support',
     settings: 'Settings',
     more: 'More',
     tabHint: 'Tab {index} of {count}',
+    aiApps: 'AI apps',
 };
 export default nav;

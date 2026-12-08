@@ -28,7 +28,6 @@ const channels = {
         synced: 'Synced {numbers} phone number(s) and {templates} template(s).',
         enable: 'Enable',
         disable: 'Disable',
-        lastError: 'Last error',
         lastErrorHint:
             'Sending fails fast until the connection check passes or the token is replaced.',
         viewTemplates: 'View templates',
@@ -86,7 +85,8 @@ const channels = {
         checkOk: 'The connection works.',
         checkFailed: 'Meta refused the token; see the account.',
         replace: 'Replace token',
-        problemTitle: 'Meta refused this account',
+        code: 'Code {code}',
+        metaSays: 'Meta says: {text}',
         problemHint:
             'Nothing can be sent from it until the token is replaced. Messages already queued fail with this reason.',
     },
@@ -312,6 +312,9 @@ const channels = {
                     'read the business portfolio you choose in the window, limited to the assets you share',
             },
             revoke: "You can remove Messora's access at any time: here with Disconnect, or in Meta Business Settings → Integrations.",
+            billingTitle: 'Meta bills you for messages',
+            billingHint:
+                'WhatsApp conversation and message fees are charged by Meta to your own WhatsApp Business Account, not by Messora, even when you connect through Messora. In Meta’s window or right after it, add your own payment method in WhatsApp Manager (Add payment method): without one, Meta does not deliver paid messages such as marketing and utility templates.',
             pinTitle: 'Two-step verification PIN',
             pinHint:
                 'Meta registers the number with a 6-digit PIN. If the number already has one, enter it.',
@@ -343,6 +346,8 @@ const channels = {
                 finish: 'Activate the account',
             },
             success: '{name} is connected.',
+            paymentMethod:
+                'Last step: add your own payment method in WhatsApp Manager (Add payment method). Meta bills the message fees to your WhatsApp Business Account; Messora does not.',
             failed: 'Connecting stopped at "{step}".',
             retry: 'Try again',
             retryWithMeta: 'Connect with Meta again',

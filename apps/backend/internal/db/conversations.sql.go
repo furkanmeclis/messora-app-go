@@ -904,6 +904,30 @@ func (q *Queries) SetConversationStatus(ctx context.Context, arg SetConversation
 	return i, err
 }
 
+const threadHasMediaAsset = `-- name: ThreadHasMediaAsset :one
+SELECT EXISTS (
+    SELECT 1 FROM messages
+    WHERE contact_id = $1 AND phone_number_id = $2 AND direction = 'outbound'
+      AND type IN ('image', 'video', 'audio', 'document')
+      AND payload -> type ->> 'messora_asset_id' = $3::text
+)::boolean AS found
+`
+
+type ThreadHasMediaAssetParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+	AssetID       string
+}
+
+// Whether a message of the thread was sent with the library file as its
+// media (the stored payload keeps the file's id).
+func (q *Queries) ThreadHasMediaAsset(ctx context.Context, arg ThreadHasMediaAssetParams) (bool, error) {
+	row := q.db.QueryRow(ctx, threadHasMediaAsset, arg.ContactID, arg.PhoneNumberID, arg.AssetID)
+	var found bool
+	err := row.Scan(&found)
+	return found, err
+}
+
 const threadHasTemplateAsset = `-- name: ThreadHasTemplateAsset :one
 SELECT EXISTS (
     SELECT 1 FROM messages

@@ -1,0 +1,171 @@
+//go:build integration
+
+package app
+
+import (
+	"context"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+)
+
+// The admin panel's first page and a company's insight: what waits, the
+// figures against the days before, and never a message or a customer.
+
+// storedMessages stores n messages of one contact made age ago (ids are UUIDv7, as
+// the application makes them).
+func (h *harness) storedMessages(phoneID, customer string, n int, direction, status string, age time.Duration) {
+	h.t.Helper()
+	if _, err := h.pool.Exec(h.ctx(), `WITH c AS (
+			INSERT INTO contacts (phone_e164, name) VALUES ($2, 'Gizli Müşteri') ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET name = excluded.name RETURNING id)
+		INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, status, source, error_code, error_title, created_at)
+		SELECT uuidv7(-$6::interval), $1, c.id, $4, 'text', 'gizli içerik', $5, CASE WHEN $4 = 'inbound' THEN 'webhook' ELSE 'api' END,
+			CASE WHEN $5 = 'failed' THEN '131026' END, CASE WHEN $5 = 'failed' THEN 'Message undeliverable' END, now() - $6::interval
+		FROM c, generate_series(1, $3)`, phoneID, customer, n, direction, status, age); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func attentionOf(t *testing.T, r resp) map[string]map[string]any {
+	t.Helper()
+	out := map[string]map[string]any{}
+	for _, v := range r.data()["attention"].([]any) {
+		m := v.(map[string]any)
+		out[m["kind"].(string)] = m
+	}
+	return out
+}
+
+func TestPlatformOverviewAndInsight(t *testing.T) {
+	h := newHarness(t)
+	h.platformSession()
+	ctx := context.Background()
+
+	r := h.adminDo(call{method: "GET", path: "/overview"})
+	h.expect(r, 200, "")
+	if n := len(attentionOf(t, r)); n != 0 {
+		t.Fatalf("an empty platform waits for nothing: %s", r.raw)
+	}
+	if s := r.data()["series"].([]any); len(s) != 30 {
+		t.Fatalf("series: %d days", len(s))
+	}
+
+	token, phoneID := h.connect()
+	const day = 24 * time.Hour
+	h.storedMessages(phoneID, "+905550000001", 3, "inbound", "received", 0)
+	h.storedMessages(phoneID, "+905550000001", 2, "outbound", "sent", 5*day)
+	h.storedMessages(phoneID, "+905550000001", 1, "outbound", "failed", 2*day)
+	h.storedMessages(phoneID, "+905550000001", 4, "outbound", "sent", 40*day)
+	h.storedMessages(phoneID, "+905550000001", 9, "outbound", "sent", 120*day) // older than what is counted
+
+	for range 2 { // counting again changes nothing
+		if _, err := h.svc.platform.CountActivity(ctx, h.sys); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// A new message of a counted day is picked up by the next run.
+	h.storedMessages(phoneID, "+905550000001", 1, "inbound", "received", 0)
+	if _, err := h.svc.platform.CountActivity(ctx, h.sys); err != nil {
+		t.Fatal(err)
+	}
+
+	metric := func(r resp, name string) (now, before float64) {
+		m := r.data()["metrics"].(map[string]any)[name].(map[string]any)
+		return m["value"].(float64), m["previous"].(float64)
+	}
+	// What waits: a trial about to end, a ticket past its deadline and a
+	// payment that failed.
+	if _, err := h.owner.Exec(ctx, `UPDATE tenants SET subscription_status = 'trial', trial_ends_at = now() + interval '2 days' WHERE id = $1`, h.tenantID); err != nil {
+		t.Fatal(err)
+	}
+	ticket := h.do(call{method: "POST", path: "/api/v1/support/tickets", token: token, body: map[string]any{
+		"category": "bug", "priority": "normal", "subject": "Kurulum", "description": "Yardım"}})
+	h.expect(ticket, 201, "")
+	if _, err := h.owner.Exec(ctx, `UPDATE support_tickets SET first_response_due_at = now() - interval '1 hour' WHERE id = $1`, ticket.data()["id"]); err != nil {
+		t.Fatal(err)
+	}
+	// An overdue proforma whose card was refused; the payments are made up.
+	if _, err := h.owner.Exec(ctx, `WITH p AS (
+			INSERT INTO proformas (tenant_id, number, reference, kind, status, renewal, lines, net_kurus, vat_rate_bp, vat_kurus, total_kurus,
+				paid_kurus, plan_key, billing_cycle, buyer, seller, due_at)
+			VALUES ($1, 'PF-2026-000001', 'MSR000000001', 'subscription', 'open', false, '[{}]', 100000, 2000, 20000, 120000, 0, 'growth', 'monthly', '{}', '{}',
+				now() - interval '1 day') RETURNING id),
+		c AS (INSERT INTO card_payments (tenant_id, proforma_id, merchant_oid, kind, status, amount_kurus, attempt, failed_reason_code, failed_reason, failed_at)
+			SELECT $1, id, 'OID0000011', 'recurring', 'failed', 120000, 1, '10', 'Limit', now() FROM p)
+		INSERT INTO billing_payments (tenant_id, proforma_id, source, amount_kurus, received_on)
+		SELECT $1, id, v.source, v.kurus, current_date - v.ago FROM p, (VALUES ('card', 154800, 3), ('transfer', 100000, 45)) v(source, kurus, ago)`,
+		h.tenantID); err != nil {
+		t.Fatal(err)
+	}
+
+	r = h.adminDo(call{method: "GET", path: "/overview"})
+	h.expect(r, 200, "")
+	if now, before := metric(r, "messages"); now != 7 || before != 4 {
+		t.Fatalf("messages: %v, before %v", now, before)
+	}
+	if now, before := metric(r, "failed_messages"); now != 1 || before != 0 {
+		t.Fatalf("failed: %v, before %v", now, before)
+	}
+	if now, before := metric(r, "companies_with_messages"); now != 1 || before != 1 {
+		t.Fatalf("companies: %v, before %v", now, before)
+	}
+	m := r.data()["metrics"].(map[string]any)
+	if m["revenue"] != "1548.00" || m["previous_revenue"] != "1000.00" {
+		t.Fatalf("revenue: %v, before %v", m["revenue"], m["previous_revenue"])
+	}
+	a := attentionOf(t, r)
+	if a["failed_cards"]["amount"] != "1200.00" || a["overdue_proformas"]["count"] != 1.0 {
+		t.Fatalf("payments that wait: %s", r.raw)
+	}
+	if a["trials_ending"]["count"] != 1.0 || a["trials_ending"]["at"] == nil || a["open_tickets"]["count"] != 1.0 || a["overdue_tickets"]["level"] != "critical" {
+		t.Fatalf("attention: %s", r.raw)
+	}
+	var kinds []string
+	for _, e := range r.data()["recent"].([]any) {
+		kinds = append(kinds, e.(map[string]any)["kind"].(string))
+	}
+	if s := strings.Join(kinds, " "); !strings.Contains(s, "ticket") || !strings.Contains(s, "payment") || !strings.Contains(s, "company_created") {
+		t.Fatalf("recent: %s", s)
+	}
+
+	// The company's page.
+	r = h.adminDo(call{method: "GET", path: "/tenants/" + h.tenantID.String() + "/insight"})
+	h.expect(r, 200, "")
+	d := r.data()
+	if v := d["messages"].(map[string]any); v["value"] != 7.0 || v["previous"] != 4.0 {
+		t.Fatalf("messages: %v", v)
+	}
+	acc := d["accounts"].([]any)
+	if len(acc) != 1 || len(acc[0].(map[string]any)["numbers"].([]any)) != 1 || len(d["people"].([]any)) != 1 {
+		t.Fatalf("accounts or people: %s", r.raw)
+	}
+	if f := d["failures"].([]any); len(f) != 1 || f[0].(map[string]any)["code"] != "131026" {
+		t.Fatalf("failures: %v", f)
+	}
+	for _, secret := range []string{"gizli", "Gizli", "905550000001", testToken, testAppSecret} {
+		if strings.Contains(string(r.raw), secret) {
+			t.Fatalf("the insight names %q", secret)
+		}
+	}
+
+	// Another company sees none of it, nor does it see another's.
+	other := h.tenant("baska")
+	r = h.adminDo(call{method: "GET", path: "/tenants/" + other.tenantID.String() + "/insight"})
+	h.expect(r, 200, "")
+	if d := r.data(); len(d["accounts"].([]any)) != 0 || len(d["people"].([]any)) != 0 || d["messages"].(map[string]any)["value"] != 0.0 || d["last_message_on"] != nil {
+		t.Fatalf("another company's data: %s", r.raw)
+	}
+	h.expect(h.adminDo(call{method: "GET", path: "/tenants/" + uuid.NewString() + "/insight"}), 404, "")
+	// A company's session is not the platform's.
+	if r := h.do(call{method: "GET", path: "/api/v1/platform/tenants/" + h.tenantID.String() + "/insight", token: token}); r.status < 400 || r.status >= 500 {
+		t.Fatalf("a company read the insight: %d", r.status)
+	}
+	// The company itself cannot change its counts.
+	if _, err := h.pool.Exec(tenant.WithID(ctx, h.tenantID), `UPDATE tenant_activity_daily SET inbound = 0`); err == nil {
+		t.Fatal("the application role wrote the counts")
+	}
+}

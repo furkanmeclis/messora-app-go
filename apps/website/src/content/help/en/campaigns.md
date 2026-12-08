@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-08
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -131,7 +131,7 @@ Meta does not report which customer blocked or reported you, so the **Spam & qua
 
 Meta prices campaign messages by the recipient's country and the template's category. The **Estimated Meta cost** on the review step is calculated from the rate card on **Settings → Channels → Meta prices**; countries missing from the rate card are not guessed and are shown separately. The actual cost appears on the **Cost** tab.
 
-If you are connected with your own Meta app, Meta charges you directly for messages. For accounts connected with **Connect with Meta**, charged templates are deducted from the message balance on the **Billing** page; when the balance runs out, campaigns do not start or are paused. For current prices: [Pricing](/en/pricing), [WhatsApp pricing 2026](/en/blog/whatsapp-pricing-2026-guide).
+Meta charges you directly for messages, whichever way you are connected: the fees go to your WhatsApp Business Account and its payment method at Meta. Messora never deducts them from a balance; the estimate is only there to help you plan. For current prices: [Pricing](/en/pricing), [WhatsApp pricing 2026](/en/blog/whatsapp-pricing-2026-guide).
 
 ## Related guides
 

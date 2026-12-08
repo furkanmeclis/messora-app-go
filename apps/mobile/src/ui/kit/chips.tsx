@@ -5,6 +5,7 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useTheme } from '@/design/theme';
 
 import { ActionMenu, type MenuItem } from './menu';
+import { useBackdrop } from './page';
 import { systemType } from './type';
 
 /**
@@ -25,6 +26,7 @@ export function FilterChip({
     trailing?: ReactNode;
 }) {
     const { colors } = useTheme();
+    const grouped = useBackdrop() === 'grouped';
     const body = (
         <View
             style={{
@@ -38,7 +40,9 @@ export function FilterChip({
                 borderRadius: 16,
                 backgroundColor: selected
                     ? colors.primarySoft
-                    : colors.surfaceSunken,
+                    : grouped
+                      ? colors.surface
+                      : colors.surfaceSunken,
             }}
         >
             <Text

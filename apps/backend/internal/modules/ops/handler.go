@@ -210,7 +210,8 @@ func alertsToAPI(a Alerts) *api.OpsAlerts {
 	}
 	for i, x := range a.Events {
 		out.Events[i] = api.OpsAccountEvent{Id: x.ID, AccountId: x.AccountID, AccountName: x.AccountName, PhoneNumberId: x.PhoneNumberID,
-			DisplayPhoneNumber: x.DisplayPhoneNumber, Kind: x.Kind, OccurredAt: x.OccurredAt.UTC()}
+			DisplayPhoneNumber: x.DisplayPhoneNumber, Kind: x.Kind, OccurredAt: x.OccurredAt.UTC(),
+			Template: &x.Template, Status: &x.Status, Quality: &x.Quality}
 	}
 	if b := a.Budget; b != nil {
 		limit := b.Limit

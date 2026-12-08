@@ -73,17 +73,19 @@ const ORDER: SearchType[] = [
     'library',
     'users',
     'ai_profiles',
-    'webhooks',
 ];
 
-/** Groups with hits only, in the app's order. */
+/**
+ * Groups with hits only, in the app's order. Webhooks are for developers:
+ * the app has nothing to show for them.
+ */
 export function orderGroups(groups: SearchGroup[]): SearchGroup[] {
     const rank = (t: SearchType) => {
         const i = ORDER.indexOf(t);
         return i < 0 ? ORDER.length : i;
     };
     return groups
-        .filter((g) => g.hits.length > 0)
+        .filter((g) => g.hits.length > 0 && g.type !== 'webhooks')
         .map((g, i) => ({ g, i }))
         .sort((a, b) => rank(a.g.type) - rank(b.g.type) || a.i - b.i)
         .map(({ g }) => g);

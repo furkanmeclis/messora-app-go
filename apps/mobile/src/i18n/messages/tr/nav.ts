@@ -19,12 +19,13 @@ const nav: Messages['nav'] = {
     agents: 'AI ajanları',
     channels: 'Telefon numaraları',
     audit: 'Denetim kaydı',
+    market: 'Market',
     analytics: 'Analitik',
     team: 'Ekip',
-    developer: 'Geliştirici',
     support: 'Yardım ve destek',
     settings: 'Ayarlar',
     more: 'Diğer',
     tabHint: 'Sekme {index} / {count}',
+    aiApps: 'Yapay zekâ uygulamaları',
 };
 export default nav;

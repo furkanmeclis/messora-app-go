@@ -11,6 +11,7 @@ import {
     historyOf,
     messageTarget,
     normalizePhone,
+    phonePrefix,
     updateBody,
     validateForm,
 } from '@/features/contacts/helpers';
@@ -62,6 +63,8 @@ describe('phone numbers', () => {
         ['+90 532 123 45 67', '+905321234567'],
         ['0090 (532) 123-45-67', '+905321234567'],
         ['+1.415.555.0100', '+14155550100'],
+        ['+90 +49 151 23456789', '+4915123456789'],
+        ['+90 0532 123 45 67', '+905321234567'],
     ])('%s → %s', (input, out) => {
         expect(normalizePhone(input)).toBe(out);
     });
@@ -70,6 +73,13 @@ describe('phone numbers', () => {
         'refuses %s (no country code or not a number)',
         (input) => expect(normalizePhone(input)).toBeNull(),
     );
+
+    it('starts a new number with the phone’s country', () => {
+        expect(phonePrefix('TR')).toBe('+90 ');
+        expect(phonePrefix('XX')).toBe('+');
+        expect(phonePrefix(null)).toBe('+');
+        expect(normalizePhone(phonePrefix('TR'))).toBeNull();
+    });
 
     it('formats Turkish numbers in groups', () => {
         expect(formatPhone('+905321234567')).toBe('+90 532 123 45 67');
@@ -123,15 +133,17 @@ describe('contact form', () => {
 
     it('sends only what changed when editing', () => {
         const before = formFromContact(contact());
+        // The API takes tag names; an id would become a tag named like it.
+        expect(before.tags).toEqual(['VIP']);
         expect(updateBody(before, before)).toEqual({});
         expect(
             updateBody(before, {
                 ...before,
                 name: 'Ayşe K.',
-                tags: ['t1', 't2'],
+                tags: ['VIP', 'Bayi'],
                 vars: { ...before.vars, var1: '' },
             }),
-        ).toEqual({ name: 'Ayşe K.', tags: ['t1', 't2'], var1: '' });
+        ).toEqual({ name: 'Ayşe K.', tags: ['VIP', 'Bayi'], var1: '' });
         // Same tags in another order are no change; attributes go whole.
         expect(
             updateBody(
@@ -280,10 +292,22 @@ describe('selection', () => {
         expect(bulkTarget(many, {})).toBeNull();
     });
 
+    it('select all is not nothing while the total is unknown', () => {
+        const all = selectionReducer(start, { type: 'selectAll' });
+        expect(selectedCount(all, undefined)).toBeUndefined();
+        expect(allSelected(all, undefined)).toBe(true);
+        expect(bulkTarget(all, {})).toEqual({ filter: {} });
+    });
+
     it('applies one tag per request, the filtered tag last', () => {
+        const tags = [
+            { id: 't1', name: 'VIP' },
+            { id: 't2', name: 'Bayi' },
+        ];
         expect(
             bulkTagSteps(
-                { mode: 'add', tagIds: ['t1', 't2'], newName: 'Fuar' },
+                { mode: 'add', names: ['vip', 'Bayi', 'Fuar'] },
+                tags,
                 't1',
             ),
         ).toEqual([
@@ -294,7 +318,8 @@ describe('selection', () => {
         // Removing t1 first would leave the filter (tag t1) without matches.
         expect(
             bulkTagSteps(
-                { mode: 'remove', tagIds: ['t1', 't2'], newName: '' },
+                { mode: 'remove', names: ['VIP', 'Bayi', 'Fuar'] },
+                tags,
                 't1',
             ),
         ).toEqual([

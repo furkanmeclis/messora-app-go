@@ -3,7 +3,14 @@
 import { GripVertical } from 'lucide-react';
 import { useT } from '@/i18n/client';
 import { cn } from '@/lib/utils';
-import { CATEGORIES, mk, STEP_TYPES, type StepType, stepLabel } from './model';
+import {
+    availableStepTypes,
+    CATEGORIES,
+    type ExtensionPoints,
+    mk,
+    type StepType,
+    stepLabel,
+} from './model';
 import { CATEGORY_STYLE, StepIcon } from './nodes';
 
 /** Drag-and-drop payload type for a palette item. */
@@ -11,16 +18,20 @@ export const DND_TYPE = 'application/x-messora-step';
 
 /**
  * The node palette: every step type by category. Drag an item onto the
- * canvas, or click it to add it after the selected node.
+ * canvas, or click it to add it after the selected node. Extension actions
+ * are offered once an installed extension has one.
  */
 export function Palette({
     onAdd,
     disabled,
+    extensions,
 }: {
     onAdd: (type: StepType) => void;
     disabled?: boolean;
+    extensions?: readonly ExtensionPoints[];
 }) {
     const t = useT();
+    const types = availableStepTypes(extensions);
     return (
         <nav
             aria-label={t('automations.palette.title')}
@@ -50,8 +61,9 @@ export function Palette({
                             {t(mk(`automations.categories.${c}`))}
                         </h3>
                         <ul className="space-y-0.5">
-                            {STEP_TYPES.filter((s) => s.category === c).map(
-                                (s) => (
+                            {types
+                                .filter((s) => s.category === c)
+                                .map((s) => (
                                     <li key={s.type}>
                                         <button
                                             type="button"
@@ -98,8 +110,7 @@ export function Palette({
                                             <GripVertical className="size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
                                         </button>
                                     </li>
-                                ),
-                            )}
+                                ))}
                         </ul>
                     </section>
                 ))}

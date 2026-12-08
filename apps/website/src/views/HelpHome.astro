@@ -1,18 +1,20 @@
 ---
+import { translator } from '../i18n/tx';
 // Help center home: search, categories with their articles.
 import Base from '../layouts/Base.astro';
 import '../styles/help.css';
 import Icon from '../components/Icon.astro';
 import HelpSearch from '../components/HelpSearch.astro';
 import type { Lang } from '../data/types';
-import { helpBase, helpCategories, helpText, supportTicketUrl } from '../data/help';
-import { staticRoutes } from '../data/routes';
+import { helpBase, helpCategories, helpText } from '../data/help';
+import { appUrls, staticRoutes, core } from '../data/routes';
 import { meta } from '../data/meta';
 import { t } from '../i18n/ui';
 import { r, abs } from '../lib/site';
 import { helpArticles, helpPath } from '../lib/help';
 interface Props { lang: Lang }
 const { lang } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 const h = helpText[lang];
 const m = meta.help[lang];
@@ -26,10 +28,10 @@ const ld = [
   },
 ];
 ---
-<Base lang={lang} title={m.title} description={m.description} path={path} alt={staticRoutes.help} crumbs={crumbs} jsonLd={ld}>
+<Base lang={lang} title={m.title} description={m.description} path={path} alt={core(staticRoutes.help)} crumbs={crumbs} jsonLd={ld}>
   <section class="page-hero dark lit help-hero">
     <div class="wrap">
-      <nav aria-label={lang === 'tr' ? 'Sayfa yolu' : 'Breadcrumb'}>
+      <nav aria-label={T('Sayfa yolu', 'Breadcrumb')}>
         <ol class="crumbs">
           <li><a href={r(lang, 'home')}>{u.breadcrumbHome}</a></li>
           <li><span aria-current="page">{h.title}</span></li>
@@ -72,7 +74,7 @@ const ld = [
         <p>{h.stillLead}</p>
       </div>
       <div class="actions">
-        <a class="btn" href={supportTicketUrl}>{h.ticket}<Icon name="arrow-right" /></a>
+        <a class="btn" href={appUrls(lang).ticket}>{h.ticket}<Icon name="arrow-right" /></a>
         <a class="btn btn-ghost" href={r(lang, 'contact')}>{h.contact}</a>
       </div>
     </div>

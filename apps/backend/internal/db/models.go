@@ -12,6 +12,30 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccountDeletion struct {
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+	Status             string
+	Email              *string
+	Name               string
+	Locale             string
+	Reason             string
+	Client             string
+	RequestedIp        *netip.Addr
+	RequestedUserAgent string
+	Workspaces         []byte
+	RequestedAt        time.Time
+	ScheduledFor       time.Time
+	CancelledAt        *time.Time
+	CancelledBy        *string
+	StartedAt          *time.Time
+	CompletedAt        *time.Time
+	Attempts           int32
+	Error              string
+	CreatedAt          time.Time
+	UpdatedAt          time.Time
+}
+
 type AiCreditLot struct {
 	ID          uuid.UUID
 	TenantID    uuid.UUID
@@ -838,6 +862,7 @@ type DataRequest struct {
 	DownloadCount      int32
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	AccountDeletionID  *uuid.UUID
 }
 
 type DataRequestEvent struct {
@@ -878,6 +903,129 @@ type ErrorEvent struct {
 	LastSeen      time.Time
 }
 
+type ExtensionConnection struct {
+	ID                  uuid.UUID
+	TenantID            uuid.UUID
+	InstallationID      *uuid.UUID
+	ExtensionKey        string
+	Name                string
+	ExternalUrl         string
+	Method              string
+	Status              string
+	ErrorCode           string
+	ErrorMessage        string
+	ConsecutiveFailures int32
+	LastCheckedAt       *time.Time
+	LastOkAt            *time.Time
+	Remote              []byte
+	ConnectStateHash    []byte
+	ConnectExpiresAt    *time.Time
+	CreatedBy           *uuid.UUID
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
+}
+
+type ExtensionConsent struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	ExtensionKey   string
+	Version        string
+	PrivacyVersion int64
+	Language       string
+	TextHash       string
+	UserID         *uuid.UUID
+	Ip             *netip.Addr
+	UserAgent      string
+	AcceptedAt     time.Time
+}
+
+type ExtensionCredential struct {
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	Field        string
+	Sealed       []byte
+	Hint         string
+	UpdatedAt    time.Time
+}
+
+type ExtensionDelivery struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	Topic        string
+	DedupKey     string
+	Status       string
+	Attempts     int32
+	Error        string
+	Payload      []byte
+	ReceivedAt   time.Time
+	ProcessedAt  *time.Time
+}
+
+type ExtensionInstallation struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ExtensionKey string
+	Version      string
+	Status       string
+	Language     string
+	Settings     []byte
+	InstalledBy  *uuid.UUID
+	InstalledAt  time.Time
+	UpdatedAt    time.Time
+}
+
+type ExtensionInstalledItem struct {
+	ID             uuid.UUID
+	TenantID       uuid.UUID
+	InstallationID uuid.UUID
+	Kind           string
+	ItemKey        string
+	ItemID         uuid.UUID
+	Name           string
+	Created        bool
+	Fingerprint    string
+	CreatedAt      time.Time
+}
+
+type ExtensionRecord struct {
+	TenantID     uuid.UUID
+	ConnectionID uuid.UUID
+	Kind         string
+	ExternalID   string
+	Data         []byte
+	UpdatedAt    time.Time
+}
+
+type ExtensionSetting struct {
+	Key          string
+	Featured     bool
+	Rollout      string
+	WorkspaceIds []uuid.UUID
+	UpdatedAt    time.Time
+	UpdatedBy    *uuid.UUID
+}
+
+type ExtensionVersion struct {
+	Key            string
+	Version        string
+	Kind           string
+	Runtime        string
+	Categories     []string
+	ContentHash    string
+	Manifest       []byte
+	Privacy        []byte
+	PrivacyVersion int64
+	Content        []byte
+	Locales        []byte
+	Guides         []byte
+	Icon           string
+	State          string
+	PublishedAt    time.Time
+	StateChangedAt *time.Time
+	StateChangedBy *uuid.UUID
+}
+
 type FeedbackItem struct {
 	ID        uuid.UUID
 	TenantID  uuid.UUID
@@ -909,6 +1057,22 @@ type FxRate struct {
 	CreatedAt       time.Time
 }
 
+type GoogleAnalyticsDaily struct {
+	Property        string
+	Report          string
+	Day             pgtype.Date
+	Name            string
+	Users           int64
+	NewUsers        int64
+	Sessions        int64
+	EngagedSessions int64
+	Views           int64
+	EventCount      int64
+	KeyEvents       float64
+	SessionSeconds  float64
+	SyncedAt        time.Time
+}
+
 type GoogleIndexState struct {
 	Site        string
 	RequestedAt *time.Time
@@ -918,6 +1082,43 @@ type GoogleIndexState struct {
 	LastError   string
 	QuotaDay    pgtype.Date
 	QuotaUsed   int64
+}
+
+type GoogleSearchDaily struct {
+	Site        string
+	Grain       string
+	Day         pgtype.Date
+	Query       string
+	Page        string
+	Country     string
+	Device      string
+	Clicks      int64
+	Impressions int64
+	PositionSum float64
+	SyncedAt    time.Time
+}
+
+type GoogleSyncState struct {
+	Source         string
+	Property       string
+	RequestedAt    *time.Time
+	StartedAt      *time.Time
+	FinishedAt     *time.Time
+	NextRunAt      time.Time
+	More           bool
+	LastSuccessAt  *time.Time
+	LastError      string
+	OldestDay      pgtype.Date
+	NewestDay      pgtype.Date
+	BackfillTo     pgtype.Date
+	BackfillDone   bool
+	IncompleteFrom pgtype.Date
+	TimeZone       string
+	KeyEvents      []string
+	Thresholded    bool
+	CallsDay       pgtype.Date
+	CallsUsed      int64
+	RowsStored     int64
 }
 
 type GoogleUrlInspection struct {
@@ -967,6 +1168,20 @@ type Invoice struct {
 	CreatedAt      time.Time
 	UpdatedAt      time.Time
 	DiscountKurus  int64
+}
+
+type LinkPreview struct {
+	ID          uuid.UUID
+	TenantID    uuid.UUID
+	UrlHash     string
+	Status      string
+	Title       string
+	Description string
+	SiteName    string
+	ImageKey    *string
+	ImageWidth  int64
+	ImageHeight int64
+	FetchedAt   time.Time
 }
 
 type MediaAsset struct {
@@ -2163,6 +2378,15 @@ type Tenant struct {
 	Industry           *string
 }
 
+type TenantActivityDaily struct {
+	TenantID  uuid.UUID
+	Day       pgtype.Date
+	Inbound   int64
+	Outbound  int64
+	Failed    int64
+	UpdatedAt time.Time
+}
+
 type TenantAttribution struct {
 	TenantID         uuid.UUID
 	FtSource         *string
@@ -2253,13 +2477,17 @@ type User struct {
 }
 
 type UserIdentity struct {
-	ID         uuid.UUID
-	UserID     uuid.UUID
-	Provider   string
-	Subject    string
-	Email      string
-	CreatedAt  time.Time
-	LastUsedAt *time.Time
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Provider        string
+	Subject         string
+	Email           string
+	CreatedAt       time.Time
+	LastUsedAt      *time.Time
+	PrivateEmail    bool
+	EmailDisabledAt *time.Time
+	RefreshTokenEnc []byte
+	TokenClientID   *string
 }
 
 type UserInvitation struct {

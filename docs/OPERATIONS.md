@@ -84,7 +84,7 @@ the database every night and uploads it to S3. Enable it in `.env`:
 
 ```dotenv
 COMPOSE_PROFILES=backup
-BACKUP_S3_BUCKET=messora-media-575500997783
+BACKUP_S3_BUCKET=messora-media-ACCOUNT_ID
 BACKUP_S3_PREFIX=ops/backups/postgres     # default
 BACKUP_AT=02:30                           # UTC, default
 BACKUP_RUN_ON_START=true                  # one dump right after each deploy
@@ -104,7 +104,7 @@ successful dump (alert on it). One dump now:
 Retention is an S3 lifecycle rule on the prefix, e.g. expire after 30 days:
 
 ```bash
-aws s3api put-bucket-lifecycle-configuration --bucket messora-media-575500997783 \
+aws s3api put-bucket-lifecycle-configuration --bucket messora-media-ACCOUNT_ID \
   --lifecycle-configuration '{"Rules":[{"ID":"messora-db-backups","Status":"Enabled",
   "Filter":{"Prefix":"ops/backups/postgres/"},"Expiration":{"Days":30}}]}'
 ```
@@ -123,7 +123,7 @@ versioning) and Redis.
 **Restore from S3** into a running stack:
 
 ```bash
-aws s3 cp s3://messora-media-575500997783/ops/backups/postgres/messora-<stamp>.dump /tmp/db.dump
+aws s3 cp s3://messora-media-ACCOUNT_ID/ops/backups/postgres/messora-<stamp>.dump /tmp/db.dump
 docker compose stop messora-api messora-worker messora-scheduler
 docker compose exec -T postgres sh -c 'pg_restore --clean --if-exists --no-owner -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < /tmp/db.dump
 docker compose up -d     # messora-migrate brings an older dump up to date
@@ -411,6 +411,23 @@ değerler. Yönetici panelinde **Hatalar** (`admin.<alan adı>/errors`): sayı,
 ilk/son görülme, sürüm, son örnek; çözüldü / yok sayıldı / yeniden aç.
 Yeni grup ya da çözülmüşken tekrar görülen grup `error_new` uyarısı üretir.
 30 gündür görülmeyen gruplar silinir.
+
+### The admin panel's first page and a company's page
+
+- **Overview** (`GET /platform/overview`): what waits for the team, by urgency
+  (failed card payments, tickets past their deadline, open errors, late
+  payments, data requests, transfers, invoices, trials ending…), each row
+  with its list; the last 30 days against the 30 before (money received,
+  messages, new companies, companies with messages); the system's state; the
+  latest events. Messages come from `tenant_activity_daily`, which the worker
+  fills every 15 minutes: after an upgrade to this version they appear with
+  its first run.
+- **A company** (`/tenants/<id>`, sections in `?tab=`): what stands out, its
+  messages and limits, WhatsApp accounts and numbers, members, plan and
+  billing, tickets, support sessions, data requests, settings, audit log.
+  `GET /platform/tenants/{id}/insight` answers counts and states only: no
+  message, no customer of the company, of a webhook only the host. To see
+  more, open a support session (recorded in the company's audit log).
 
 ## 5. Troubleshooting
 

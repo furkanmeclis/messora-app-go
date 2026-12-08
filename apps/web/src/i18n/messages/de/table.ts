@@ -1,0 +1,43 @@
+import type { Messages } from '../en';
+
+const table: Messages['table'] = {
+    search: 'Suchen…',
+    noMatch: 'Keine Treffer für die Suche.',
+    selectAll: 'Alle auf dieser Seite auswählen',
+    selectRow: 'Zeile auswählen',
+    selected: '{count} ausgewählt',
+    selectedAll: 'Alle {count} ausgewählt',
+    selectAllMatching: 'Alle {count} Treffer auswählen',
+    pageSelected: 'Alle {count} auf dieser Seite sind ausgewählt.',
+    allSelected: 'Alle {count} passenden Einträge sind ausgewählt.',
+    clearSelection: 'Auswahl aufheben',
+    noRows: 'Keine Einträge',
+    rows: '{from}–{to} von {total}',
+    rowsMore: '{from}–{to} von {total}+',
+    moreExist: 'Weitere Zeilen folgen; sie werden beim Blättern geladen.',
+    loadedOnly: 'Nur in geladenen Zeilen',
+    loadedOnlyHint:
+        'Suche und Sortierung gelten für die bisher geladenen Zeilen; der Rest wird noch geladen.',
+    capped: 'Die ersten {count} Zeilen sind geladen. Nutzen Sie für den Rest die Filter oder einen Export.',
+    rowsPerPage: 'Zeilen pro Seite',
+    page: 'Seite',
+    of: 'von {count}',
+    first: 'Erste Seite',
+    previous: 'Vorherige Seite',
+    next: 'Nächste Seite',
+    last: 'Letzte Seite',
+    columns: 'Spalten',
+    density: 'Dichte',
+    compact: 'Kompakt',
+    comfortable: 'Komfortabel',
+    sortAsc: 'Aufsteigend sortieren',
+    sortDesc: 'Absteigend sortieren',
+    actions: 'Aktionen',
+    refresh: 'Aktualisieren',
+    loading: 'Wird geladen…',
+    bulkDone: '{count} aktualisiert|{count} aktualisiert',
+    bulkNothing:
+        'Nichts zu ändern: Die ausgewählten Einträge entsprechen bereits der Auswahl.',
+    keyboard: 'Umschalt-Klick wählt einen Bereich · Esc hebt auf',
+};
+export default table;

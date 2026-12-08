@@ -1,7 +1,7 @@
 # Subscriptions and billing
 
 Phase 17 WP9, card payments Phase 18 P1. Messora sells plans (with
-contact tiers), AI credit packs and message balance to its companies in TL,
+contact tiers) and AI credit packs to its companies in TL,
 VAT (KDV, 20 %) shown apart, paid **by bank transfer (havale/EFT) or by
 card through PayTR** (stored cards and automatic renewal included). Code:
 `apps/backend/internal/modules/billing` (`invoicing/`, `payments/`, `paytr/` with the
@@ -22,6 +22,16 @@ fake `paytr/paytrfake`, `tcmb/`), migrations `00035` and `00042`, API tags
   name, 11-digit TCKN, check digits verified), address, billing e-mail.
   Required before the first proforma (`409 BILLING_PROFILE_REQUIRED`).
   Buyer and seller are **snapshots** on every proforma and invoice record.
+- **Company details on the website.** The same seller setting feeds
+  messora.tech: `GET /api/v1/company` (`getPublicCompany`; anonymous, every
+  host, CORS `*`, 60 requests per minute per address, `ETag`,
+  `Cache-Control: public, max-age=60`) serves company name, MERSİS, trade
+  registry office and number, tax office and number, address, city of the
+  seat, KEP, phone and the data controller's contact person. It is an
+  allowlist in code (`billing/public.go`): bank accounts, invoice note,
+  e-mail and website are never part of it, and neither is a tax number of 11
+  digits (a sole trader's national ID number). The website shows a change
+  within about three minutes (apps/website/README.md, "Company details").
 - **Official invoice.** `invoicing.Issuer` issues the e-Fatura / e-Arşiv
   invoice of a paid proforma. The launch issuer is `manual`: Messora keeps
   an invoice record (status `pending`), a platform admin records the
@@ -131,10 +141,9 @@ its own yearly list price.
 
 ## Money
 
-- **Units**: kuruş (`int64`, 1 TL = 100) for documents and payments;
-  micro-lira (1 TL = 1,000,000) for the message balance, because one
-  message costs a fraction of a kuruş. API amounts are decimal strings
-  (`"3588.00"`; the balance also with six decimals).
+- **Units**: kuruş (`int64`, 1 TL = 100) for documents and payments
+  (the retired message balance used micro-lira, 1 TL = 1,000,000). API
+  amounts are decimal strings (`"3588.00"`).
 - **Rounding**: every division rounds **half up** (away from zero), the
   way Turkish invoices round: 0.5 kuruş becomes 1 kuruş. Not banker's
   rounding: `10.5 → 11`, `12.5 → 13`.
@@ -174,7 +183,7 @@ Platform panel → **Payments**.
    does not need becomes the company's **account credit**, which pays the
    company's other open proformas (due first, first) and every new one at
    once. A fully paid proforma is fulfilled immediately: the period is
-   extended / plan changed / AI credits granted / message balance added,
+   extended / plan changed / AI credits granted,
    the invoice record created, `payment_received` sent.
 3. A transfer for a company without a fitting proforma: match it to the
    company (`tenant_id`): all of it becomes account credit.
@@ -208,7 +217,7 @@ Tenant detail → Billing (every action needs a reason; both audit logs):
 live period gets one from now, and becomes active), `set_cycle`,
 `set_status` (`active`, `read_only`, `canceled`), `set_custom_price`
 (per cycle, VAT excluded; `null` returns to the list price),
-`adjust_message_balance` and `adjust_account_credit` (signed TL).
+and `adjust_account_credit` (signed TL).
 Lists: subscriptions (filter by status), proformas (void an unpaid one),
 invoices, and an overview (MRR = paying companies' monthly value, yearly
 divided by 12; ARR; counts by status; collections this and last month;
@@ -221,34 +230,39 @@ for 590 / 2,490 / 7,990 TL + KDV). A paid pack is a `purchase` lot of the
 WP8 AI credit ledger (`credits.Grant`, `reference` = the proforma's
 reference), valid 12 months (`ai_credit_validity_months`).
 
-## Message balance
+## Meta message fees
 
-Applies **only to companies sending through Messora's Tech Provider
-connection**: Messora's Meta account pays Meta, and the fee is passed on.
-**Companies with their own Meta app are billed by Meta directly**: nothing
-is debited, nothing is checked, the balance is not shown as used.
+**Every company pays Meta for its WhatsApp conversations and messages
+itself** (owner decision, 2026-12-08). Meta bills them to the company's own
+WhatsApp Business Account, through the payment method the company adds in
+WhatsApp Manager, whether the number is connected with the company's own
+Meta app or through Messora's Tech Provider app (Embedded Signup). Messora
+is not a credit provider: it has no Solution Partner credit line, never
+pays Meta on a company's behalf, and never charges, reserves or deducts
+Meta's fees from any Messora balance. Messora's own billing is the plan,
+AI credit packs and the account credit.
 
-- A TL wallet (`message_wallets`), topped up by paid proformas (the net
-  amount; VAT is on the proforma), at least `min_message_topup` (1,000 TL).
-- Every message Meta charges (pricing type `regular` in its status
-  webhook) is debited **once** in the transaction that stores the pricing:
-  Meta's USD price on the platform rate card × the FX rate, with the
-  margin: **marketing × 1.20**, every other category **+ $0.0006** per
-  message (platform settings). Free messages (service window, free entry
-  points) cost nothing; failed messages carry no pricing and are never
-  charged. Each charge keeps Meta's price, the rate and the balance after
-  it (`GET /billing/message-balance`).
-- Race-safe: one charge row per message (unique), the wallet row updated in
-  place; concurrent webhooks queue on it and never lose a debit.
-- Templates through a Tech Provider number need a balance above zero:
-  single sends answer `402 MESSAGE_BALANCE_EXHAUSTED`, campaigns refuse to
-  start or resume and a running campaign pauses with reason
-  `message_balance`. Replies in the customer service window are free and
-  keep working. The balance may go below zero by the messages already in
-  flight when it reached zero; the next top-up covers it.
-- Below `low_balance_threshold` (200 TL) one `credit_low` e-mail (an
-  outbox task after the transaction); a top-up back above the threshold
-  re-arms it.
+- Onboarding: the panel's **Connect with Meta** page tells the company that
+  Meta bills it and, once connected, to add its payment method in WhatsApp
+  Manager (see [TECH_PROVIDER.md](TECH_PROVIDER.md)). Without one, Meta
+  does not deliver paid templates; Messora does not check this.
+- Sends and campaigns are gated only by the subscription (`402
+  SUBSCRIPTION_READ_ONLY`, pause reason `subscription_read_only`), never by
+  Meta's fees. Campaign estimates and the **Cost** tab stay: they price
+  Meta's rate card for planning and are labelled as estimates.
+- **The retired message balance.** Until 2026-12-08 companies on the Tech
+  Provider connection topped up a TL wallet that Meta's fees were debited
+  from. The code is removed (no debits, no checks, no `credit_low` e-mail,
+  no `GET /billing/message-balance`, no top-up proformas, no
+  `adjust_message_balance` action, no `message_balance` promo codes or
+  referral rewards; creating one answers 422). No migration: the
+  `message_wallets` / `message_wallet_entries` tables
+  keep their history (privacy export and erase still cover them). A
+  `message_balance` proforma issued before and paid later becomes account
+  credit for the whole amount paid, with no invoice record (nothing was
+  delivered); an older `message_balance` promo code answers `409
+  CODE_INACTIVE`; campaigns paused with reason `message_balance` show the
+  legacy reason and can be resumed.
 
 ## Contact tiers
 
@@ -359,7 +373,8 @@ an order (`/odeme/durum-sorgu`).
 
 ## Exchange rate
 
-The message balance converts Meta's USD prices at `pricing.fx_usd_try`.
+The platform keeps a USD → TL rate in `pricing.fx_usd_try` (it priced the
+retired message balance; nothing in Messora consumes it now).
 With the **daily rate** on (the default; platform panel → **Exchange
 rate**) the platform job `billing:fx_fetch` (hourly, once, not per tenant)
 reads TCMB's `https://www.tcmb.gov.tr/kurlar/today.xml`, stores the
@@ -387,8 +402,9 @@ Codes are the platform's (`promo_codes`, `promo_batches`; Platform → Codes,
 case-insensitive (`A–Z 0–9 - _`, 3–40 characters).
 
 **Kinds.** `percent` (basis points of the period's net price, half up) and
-`fixed` (TL off per period) are discounts; `ai_credits`, `message_balance`,
-`trial_days` and `feature` are bonus codes that grant a right.
+`fixed` (TL off per period) are discounts; `ai_credits`, `trial_days` and
+`feature` are bonus codes that grant a right (`message_balance` is retired:
+it can no longer be created, and an existing one answers `CODE_INACTIVE`).
 
 **Rules.** Plans (empty = all) and cycles (empty = both) — discounts only;
 validity window (`starts_at`, `ends_at`); total limit (`max_redemptions`,
@@ -403,7 +419,7 @@ subscription`): a first purchase or a returning company enters the code
 with the plan choice (`POST /billing/plan-change`, `discount_code`; quoted
 first by `POST /billing/codes/preview`); a company in a paid period redeems
 it (`POST /billing/codes/redeem`) for its renewals, and an unpaid renewal is
-issued again with it. Prorated upgrades, AI credit packs and top-ups get no
+issued again with it. Prorated upgrades, and AI credit packs get no
 discount. The discount is a proforma line of its own (`kind: discount`,
 negative net) before VAT; VAT is computed once on the discounted net, so the
 total, the PayTR basket and the invoice record (`discount_kurus`) follow it.
@@ -448,12 +464,11 @@ does not fit, a code with the plan choice during a paid period),
 `GET /platform/billing/codes/export[?batch_id=]` is the CSV.
 
 **Rewards.** Rights are granted by `internal/modules/rewards` (its package
-comment is the API): `Reward{Kind, Credits, BalanceKurus, Days, Months, Feature}`,
+comment is the API): `Reward{Kind, Credits, Days, Months, Feature}`,
 `Service.Check` / `Service.Grant(ctx, q, tenantID, reward, source)` in the
 caller's transaction, and `billing.Service.GrantReward` in a transaction
 of its own (the referral programme's entry point). AI credits become a lot
-(source `grant`) valid for the AI credit validity months; message balance an
-`adjustment` wallet entry; trial days extend a trial (or restart one that
+(source `grant`) valid for the AI credit validity months; trial days extend a trial (or restart one that
 ended unpaid, never for a paying company); a period extension moves the
 running period's end (see Referral programme); a feature is a
 `tenant_feature_grants` row the entitlements provider switches on until it
@@ -548,6 +563,6 @@ and e-mail domain are cleared from them.
 ## Not yet
 
 - e-Fatura / e-Arşiv integration (an integrator `invoicing.Issuer`).
-- Automatic message balance top-ups by card; iyzico.
+- iyzico.
 - Bank statement APIs (open banking) instead of CSV.
 - Proration credits on downgrade (a downgrade waits for the renewal).

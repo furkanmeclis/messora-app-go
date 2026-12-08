@@ -1,13 +1,15 @@
 ---
 // Product illustrations drawn in HTML/CSS (no screenshots): small, sharp,
 // translatable. Data shown is illustrative.
+import { translator } from '../i18n/tx';
+import { persona } from '../data/personas';
 import type { Lang } from '../data/types';
 import Icon from './Icon.astro';
 type Kind = 'inbox' | 'team' | 'campaigns' | 'ai' | 'automations' | 'templates' | 'analytics' | 'api' | 'security';
 interface Props { kind: Kind; lang: Lang; class?: string }
 const { kind, lang, class: cls } = Astro.props;
-const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+const T = translator(lang);
+const who = persona(lang);
 ---
 <div class:list={['mk', `mk-${kind}`, cls]} role="img" aria-label={T('Messora arayüzünden örnek görünüm', 'Illustrative view of the Messora interface')}>
   {kind === 'inbox' && (
@@ -15,17 +17,17 @@ const T = (a: string, b: string) => (tr ? a : b);
       <div class="bar"><i></i><i></i><i></i><span>app.messora.tech/inbox</span></div>
       <div class="ibx">
         <ul class="ls">
-          <li class="on"><b>Ayşe Yılmaz</b><span>{T('Adresi değiştirebilir miyim?', 'Can I change the address?')}</span><em class="chip gray">Elif</em></li>
-          <li><b>Mert Kaya</b><span>{T('Teşekkürler, ulaştı.', 'Thanks, it arrived.')}</span><em class="chip ai">AI</em></li>
-          <li><b>+90 532 *** 41 07</b><span>{T('Fiyat listesi var mı?', 'Do you have a price list?')}</span><em class="chip soon">{T('Atanmamış', 'Unassigned')}</em></li>
-          <li><b>Deniz Ö.</b><span>{T('Yarın açık mısınız?', 'Are you open tomorrow?')}</span><em class="chip ai">AI</em></li>
+          <li class="on"><b>{who.name}</b><span>{T('Adresi değiştirebilir miyim?', 'Can I change the address?')}</span><em class="chip gray">{who.agent}</em></li>
+          <li><b>{who.others.done}</b><span>{T('Teşekkürler, ulaştı.', 'Thanks, it arrived.')}</span><em class="chip ai">{who.ai}</em></li>
+          <li><b>{who.phone}</b><span>{T('Fiyat listesi var mı?', 'Do you have a price list?')}</span><em class="chip soon">{T('Atanmamış', 'Unassigned')}</em></li>
+          <li><b>{who.others.brief}</b><span>{T('Yarın açık mısınız?', 'Are you open tomorrow?')}</span><em class="chip ai">{who.ai}</em></li>
         </ul>
         <div class="cv">
-          <div class="cvh"><b>Ayşe Yılmaz</b><span>{T('Sahibi: Elif K. · Pencere 21 sa açık', 'Owner: Elif K. · Window open 21 h')}</span></div>
+          <div class="cvh"><b>{who.name}</b><span>{T('Sahibi: {0} · Pencere 21 sa açık', 'Owner: {0} · Window open 21 h', who.agentName)}</span></div>
           <p class="m in">{T('Merhaba, 48213 numaralı siparişim ne zaman gelir?', 'Hi, when will order 48213 arrive?')}</p>
           <p class="m ai"><small>{T('AI cevapladı', 'AI replied')}</small>{T('Siparişiniz dün kargoya verildi. Yarın teslim edilmesi bekleniyor.', 'Your order shipped yesterday and should arrive tomorrow.')}</p>
           <p class="m in">{T('Adresi değiştirebilir miyim?', 'Can I change the address?')}</p>
-          <p class="sys"><Icon name="handoff" size={14} />{T('AI emin olmadı, Elif’e devretti', 'AI wasn’t sure and handed over to Elif')}</p>
+          <p class="sys"><Icon name="handoff" size={14} />{T('AI emin olmadı, {0}’e devretti', 'AI wasn’t sure and handed over to {0}', who.agent)}</p>
           <p class="nt"><Icon name="note" size={14} />{T('Not: kargo firmasını arıyorum, 10 dk.', 'Note: calling the courier, 10 min.')}</p>
           <div class="cmp"><span>{T('Yanıt yazın…', 'Write a reply…')}</span><em>{T('Not ekle', 'Add note')}</em></div>
         </div>
@@ -34,18 +36,18 @@ const T = (a: string, b: string) => (tr ? a : b);
   )}
   {kind === 'team' && (
     <div class="win pad">
-      <div class="hd"><span class="chip">{T('Müşteri paneli', 'Customer panel')}</span><b>Ayşe Yılmaz · +90 532 *** 41 07</b></div>
-      <div class="tabs"><span class="on">{T('Bana atanan', 'Assigned to me')} <em>4</em></span><span>{T('Atanmamış', 'Unassigned')} <em>2</em></span><span>AI <em>7</em></span></div>
+      <div class="hd"><span class="chip">{T('Müşteri paneli', 'Customer panel')}</span><b>{who.name} · {who.phone}</b></div>
+      <div class="tabs"><span class="on">{T('Bana atanan', 'Assigned to me')} <em>4</em></span><span>{T('Atanmamış', 'Unassigned')} <em>2</em></span><span>{who.ai} <em>7</em></span></div>
       <dl class="kv">
-        <div><dt>{T('Sahibi', 'Owner')}</dt><dd>Elif K.</dd></div>
-        <div><dt>{T('Pazarlama izni', 'Marketing consent')}</dt><dd class="ok">{T('Var · 12.10.2026, web formu', 'Yes · 12.10.2026, web form')}</dd></div>
-        <div><dt>{T('Etiketler', 'Tags')}</dt><dd><span class="chip gray">{T('sadık-müşteri', 'loyal')}</span> <span class="chip gray">izmir</span></dd></div>
+        <div><dt>{T('Sahibi', 'Owner')}</dt><dd>{who.agentName}</dd></div>
+        <div><dt>{T('Pazarlama izni', 'Marketing consent')}</dt><dd class="ok">{T('Var · {0}, web formu', 'Yes · {0}, web form', who.consentDate)}</dd></div>
+        <div><dt>{T('Etiketler', 'Tags')}</dt><dd><span class="chip gray">{T('sadık-müşteri', 'loyal')}</span> <span class="chip gray">{who.tag}</span></dd></div>
         <div><dt>{T('24 saat penceresi', '24-hour window')}</dt><dd>{T('21 sa açık', 'open 21 h')}</dd></div>
       </dl>
-      <p class="nt" style="margin-top:12px"><Icon name="note" size={14} />{T('Mert: Kargo değişikliği için müşteriye yarın dönülecek.', 'Mert: get back to the customer tomorrow about the delivery change.')}</p>
+      <p class="nt" style="margin-top:12px"><Icon name="note" size={14} />{T('{0}: Kargo değişikliği için müşteriye yarın dönülecek.', '{0}: get back to the customer tomorrow about the delivery change.', who.colleague)}</p>
       <ul class="hist">
-        <li><Icon name="handoff" size={13} />{T('AI → Elif K. devretti · 14:02', 'AI → handed to Elif K. · 14:02')}</li>
-        <li><Icon name="user" size={13} />{T('Mert → Elif atadı · dün', 'Mert → assigned to Elif · yesterday')}</li>
+        <li><Icon name="handoff" size={13} />{T('AI → {0} devretti · 14:02', 'AI → handed to {0} · 14:02', who.agentName)}</li>
+        <li><Icon name="user" size={13} />{T('{0} → {1} atadı · dün', '{0} → assigned to {1} · yesterday', who.colleague, who.agent)}</li>
       </ul>
     </div>
   )}
@@ -53,10 +55,10 @@ const T = (a: string, b: string) => (tr ? a : b);
     <div class="win pad">
       <div class="hd"><span class="chip">{T('Gönderim öncesi', 'Before sending')}</span><b>{T('Kasım indirimi', 'November sale')}</b></div>
       <dl class="kv">
-        <div><dt>{T('Kitle', 'Audience')}</dt><dd>1.200</dd></div>
-        <div class="warn"><dt>{T('Mesaj almak istemiyor — gönderilmeyecek', 'Opted out — will not be sent')}</dt><dd>85</dd></div>
-        <div><dt>{T('Gönderilecek', 'Will be sent')}</dt><dd>1.115</dd></div>
-        <div><dt>{T('Tahmini Meta ücreti (pazarlama, TR)', 'Estimated Meta fee (marketing, TR)')}</dt><dd>12,15 $</dd></div>
+        <div><dt>{T('Kitle', 'Audience')}</dt><dd>{who.audience.all}</dd></div>
+        <div class="warn"><dt>{T('Mesaj almak istemiyor — gönderilmeyecek', 'Opted out — will not be sent')}</dt><dd>{who.audience.out}</dd></div>
+        <div><dt>{T('Gönderilecek', 'Will be sent')}</dt><dd>{who.audience.sent}</dd></div>
+        <div><dt>{T('Tahmini Meta ücreti (pazarlama, {0})', 'Estimated Meta fee (marketing, {0})', who.country)}</dt><dd>{who.money}</dd></div>
         <div><dt>{T('Tahmini bitiş', 'Estimated finish')}</dt><dd>14:35</dd></div>
       </dl>
       <div class="lane"><span style="width:62%"></span><span class="b" style="width:38%"></span></div>
@@ -66,11 +68,11 @@ const T = (a: string, b: string) => (tr ? a : b);
   )}
   {kind === 'ai' && (
     <div class="win pad">
-      <div class="hd"><span class="chip ai">{T('AI ajanı', 'AI agent')}</span><b>{T('Satış asistanı · +90 850 ***', 'Sales assistant · +90 850 ***')}</b></div>
-      <p class="m in">{T('Merhaba, İzmir’e kurulum yapıyor musunuz? Ben Ayşe.', 'Hi, do you install in İzmir? I’m Ayşe.')}</p>
-      <p class="m ai"><small>{T('AI cevapladı', 'AI replied')}</small>{T('Evet, İzmir’de kurulum yapıyoruz. Size uygun gün için e-posta adresinizi alabilir miyim?', 'Yes, we install in İzmir. May I have your e-mail to find a suitable day?')}</p>
-      <p class="m in">ayse@ornek.com</p>
-      <div class="lead"><span>{T('Yakalanan bilgiler', 'Captured details')}</span><em>{T('Ad: Ayşe', 'Name: Ayşe')}</em><em>{T('Şehir: İzmir', 'City: İzmir')}</em><em>ayse@ornek.com</em></div>
+      <div class="hd"><span class="chip ai">{T('AI ajanı', 'AI agent')}</span><b>{`${T('Satış asistanı', 'Sales assistant')} · ${who.line}`}</b></div>
+      <p class="m in">{T('Merhaba, {0}’e kurulum yapıyor musunuz? Ben {1}.', 'Hi, do you install in {0}? I’m {1}.', who.city, who.first)}</p>
+      <p class="m ai"><small>{T('AI cevapladı', 'AI replied')}</small>{T('Evet, {0}’de kurulum yapıyoruz. Size uygun gün için e-posta adresinizi alabilir miyim?', 'Yes, we install in {0}. May I have your e-mail to find a suitable day?', who.city)}</p>
+      <p class="m in">{who.email}</p>
+      <div class="lead"><span>{T('Yakalanan bilgiler', 'Captured details')}</span><em>{T('Ad: {0}', 'Name: {0}', who.first)}</em><em>{T('Şehir: {0}', 'City: {0}', who.city)}</em><em>{who.email}</em></div>
       <ul class="rules">
         <li><Icon name="check" size={14} />{T('Emin değilse temsilciye devret', 'Hand over when unsure')}</li>
         <li><Icon name="check" size={14} />{T('“temsilci” yazılınca devret', 'Hand over on “agent”')}</li>
@@ -96,7 +98,7 @@ const T = (a: string, b: string) => (tr ? a : b);
       <div class="tpl">
         <div class="img" aria-hidden="true"><Icon name="tag" size={28} /></div>
         <p class="lto"><Icon name="clock" size={14} />{T('Teklif 23:59’da bitiyor', 'Offer ends at 23:59')}</p>
-        <p>{T('Merhaba Ayşe, sepetinizdeki ürünlerde bugüne özel %15 indirim var. Kod: KASIM15', 'Hi Ayşe, items in your cart are 15% off today only. Code: NOV15')}</p>
+        <p>{T('Merhaba {0}, sepetinizdeki ürünlerde bugüne özel %15 indirim var. Kod: {1}', 'Hi {0}, items in your cart are 15% off today only. Code: {1}', who.first, who.coupon)}</p>
         <span class="tb">{T('Kodu kopyala', 'Copy code')}</span><span class="tb">{T('Alışverişe dön', 'Back to shop')}</span>
       </div>
       <div class="st"><span class="chip coral">{T('Pazarlama', 'Marketing')}</span><span class="chip ai">{T('Onaylandı', 'Approved')}</span></div>
@@ -120,8 +122,8 @@ const T = (a: string, b: string) => (tr ? a : b);
 <pre><code><span class="c"># {T('Mesaj gönder', 'Send a message')}</span>
 curl https://app.messora.tech/api/v1/messages \
   -H "Authorization: Bearer $MESSORA_KEY" \
-  -H "Idempotency-Key: siparis-48213" \
-  -d '&#123;"to":"+905321234567","template":"kargo_yolda"&#125;'
+  -H "Idempotency-Key: {who.orderRef}" \
+  -d '&#123;"to":"{who.apiPhone}","template":"{who.template}"&#125;'
 
 <span class="c"># {T('Gelen webhook (imzalı)', 'Incoming webhook (signed)')}</span>
 POST /hooks/messora
@@ -131,15 +133,24 @@ Messora-Signature: t=1795426205,v1=e3d1cf83…</code></pre>
   )}
   {kind === 'security' && (
     <div class="win pad sec">
-      <div class="hd"><span class="chip ai">{T('Ayrık veri', 'Isolated data')}</span><b>AWS eu-central-1 · Frankfurt</b></div>
-      <div class="tenants">
-        <div><Icon name="building" size={16} /><b>firma-a</b><span>tenant_id = a</span></div>
-        <div><Icon name="building" size={16} /><b>firma-b</b><span>tenant_id = b</span></div>
-        <div><Icon name="building" size={16} /><b>firma-c</b><span>tenant_id = c</span></div>
+      <div class="hd"><span class="chip ai">{T('Ayrık veri', 'Isolated data')}</span><b>{T('AWS Avrupa · AB içinde', 'AWS Europe · in the EU')}</b></div>
+      <div class="vaults">
+        <div class="vault off"><span class="vh"><Icon name="lock" size={14} /></span><i></i><i></i><i></i><small>{T('Başka firma', 'Another company')}</small></div>
+        <div class="vault on">
+          <span class="vh"><Icon name="building" size={15} /><b>{T('Sizin firmanız', 'Your company')}</b></span>
+          <ul>
+            {[who.name, who.others.done, who.others.brief].map((n, i) => <li><em class={`a${i}`}>{who.initials(n)}</em>{n}<Icon name="check" size={12} /></li>)}
+          </ul>
+          <small>{T('Yalnızca ekibiniz görür', 'Only your team can see it')}</small>
+        </div>
+        <div class="vault off"><span class="vh"><Icon name="lock" size={14} /></span><i></i><i></i><i></i><small>{T('Başka firma', 'Another company')}</small></div>
       </div>
-      <div class="rls"><Icon name="lock" size={16} />{T('PostgreSQL satır bazlı güvenlik: her sorgu yalnızca kendi firmasını görür', 'PostgreSQL row-level security: every query sees only its own company')}</div>
+      <div class="enc">
+        <span class="k"><Icon name="key" size={15} />{T('Meta erişim anahtarı', 'Meta access key')}</span>
+        <span class="dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="chip ai">{T('Şifreli', 'Encrypted')}</span>
+      </div>
       <ul class="rules">
-        <li><Icon name="key" size={14} />{T('Token ve anahtarlar şifreli saklanır', 'Tokens and keys are stored encrypted')}</li>
         <li><Icon name="refresh" size={14} />{T('Her gece şifreli yedek', 'Encrypted backup every night')}</li>
         <li><Icon name="shield" size={14} />{T('İki adımlı doğrulama ve denetim kaydı', 'Two-factor sign-in and audit log')}</li>
       </ul>
@@ -251,11 +262,25 @@ Messora-Signature: t=1795426205,v1=e3d1cf83…</code></pre>
   .code pre { margin: 0; padding: 16px 18px; font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #D7DCEB; overflow-x: auto; white-space: pre; }
   .code .c { color: var(--mint); }
   /* security */
-  .tenants { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .tenants div { display: grid; gap: 2px; padding: 10px; border-radius: 12px; background: #18233B; border: 1px solid rgba(255,255,255,.1); }
-  .tenants b { color: #F4F6FB; font-size: 12.5px; }
-  .tenants span { color: #8F9AB8; font: 11px ui-monospace, Menlo, monospace; }
-  .tenants :global(.ic) { color: #AEB7F5; }
-  .rls { display: flex; gap: 8px; align-items: center; margin: 12px 0 8px; padding: 10px 12px; border-radius: 12px; background: rgba(59,76,202,.22); color: #E8ECF6; font-weight: 600; font-size: 12px; }
-  .rls :global(.ic) { color: var(--mint); flex: none; }
+  .vaults { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr) minmax(0, 1fr); gap: 10px; align-items: center; }
+  .vault { position: relative; border-radius: 14px; border: 1px solid rgba(255,255,255,.1); background: #141E34; padding: 12px; }
+  .vault small { display: block; font-size: 10.5px; line-height: 1.3; }
+  .vault.off { display: grid; gap: 8px; justify-items: center; text-align: center; color: #8F9AB8; border-style: dashed; background: repeating-linear-gradient(135deg, rgba(255,255,255,.035) 0 6px, transparent 6px 12px); }
+  .vault.off i { width: 100%; height: 8px; border-radius: 4px; background: rgba(255,255,255,.12); filter: blur(2.5px); }
+  .vault.off i:nth-of-type(2) { width: 78%; } .vault.off i:nth-of-type(3) { width: 88%; }
+  .vault.off .vh { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: rgba(255,255,255,.07); color: #AEB7F5; }
+  .vault.on { padding: 14px; border-color: rgba(45,212,167,.5); background: linear-gradient(180deg, rgba(59,76,202,.34), rgba(59,76,202,.12)), #111A2E; box-shadow: 0 0 0 4px rgba(45,212,167,.08), 0 18px 40px -18px rgba(45,212,167,.45); }
+  .vault.on .vh { display: flex; gap: 8px; align-items: center; color: var(--mint); }
+  .vault.on .vh b { font: 700 13px/1.3 var(--f-head); color: #F4F6FB; }
+  .vault.on ul { list-style: none; display: grid; gap: 6px; margin: 12px 0; }
+  .vault.on li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 5px 8px 5px 5px; border-radius: 9px; background: rgba(255,255,255,.06); font-size: 12px; white-space: nowrap; overflow: hidden; }
+  .vault.on li em { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 700 9px/1 var(--f-body); color: #fff; background: #3B4CCA; }
+  .vault.on li em.a1 { background: #24485A; } .vault.on li em.a2 { background: #5A4024; }
+  .vault.on li :global(.ic), .vault.on small { color: var(--mint); }
+  .enc { display: flex; align-items: center; gap: 10px; margin: 14px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.08); }
+  .enc .k { display: inline-flex; gap: 8px; align-items: center; font-weight: 600; font-size: 12px; white-space: nowrap; }
+  .enc .k :global(.ic) { color: #AEB7F5; }
+  .enc .dots { flex: 1; display: flex; gap: 5px; overflow: hidden; }
+  .enc .dots i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #5F6C90; }
+  @media (max-width: 460px) { .vaults { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .vault.on { grid-column: 1 / -1; grid-row: 1; } .vault.off { grid-template-columns: auto 1fr; justify-items: start; align-items: center; text-align: left; } .vault.off i { display: none; } }
 </style>

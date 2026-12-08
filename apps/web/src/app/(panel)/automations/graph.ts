@@ -16,6 +16,7 @@ import type { Translate } from '@/i18n/translate';
 import type { AutomationStep, Schemas } from '@/lib/types';
 import {
     type EditorStep,
+    type ExtensionPoints,
     MAX_DEPTH,
     MAX_STEPS,
     stepFromApi,
@@ -388,6 +389,8 @@ export function validateGraph(
     t: Translate,
     /** Open setup fields by step id (their missing values are allowed). */
     open?: ReadonlyMap<string, ReadonlySet<string>>,
+    /** The installed extensions (extension actions' params are checked). */
+    extensions?: readonly ExtensionPoints[],
 ): Problems {
     const tree = graphToSteps(nodes, edges);
     const problems: Problems = { nodes: {}, global: [] };
@@ -415,7 +418,7 @@ export function validateGraph(
                 add(n.id, t('automations.problems.noBranch'));
             }
         }
-        for (const p of stepProblems(step, t, open?.get(n.id)))
+        for (const p of stepProblems(step, t, open?.get(n.id), extensions))
             add(n.id, p.message);
     }
     return problems;

@@ -1,0 +1,14 @@
+{{define "subject"}}{{if eq .D.Stage "scheduled"}}Your account will be deleted on {{date .D.ScheduledFor}}{{else if eq .D.Stage "cancelled"}}The deletion of your account was cancelled{{else}}Your account was deleted{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "scheduled"}}Sign in before {{date .D.ScheduledFor}} to keep it.{{else if eq .D.Stage "cancelled"}}Your account stays as it was.{{else}}Your Messora account and its personal data were erased.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}You're receiving this because the deletion of your Messora account was requested. Security notices can't be turned off.{{end}}
+{{define "content"}}{{if eq .D.Stage "scheduled"}}We received the request to delete your Messora account. Every session was signed out. The account and its data are erased after the grace period.
+
+Changed your mind? Sign in again before the date below and the deletion is cancelled. Nothing is lost until then.
+{{else if eq .D.Stage "cancelled"}}You signed in again, so the deletion of your account was cancelled. Your account stays as it was. Ownership hand-overs you made are kept.
+{{else}}Your Messora account was deleted: your profile, sign-in methods, sessions, devices and personal settings are gone. Invoices of the workspaces are kept, anonymized, as tax law requires; deleted data stays in backups until they rotate (30 days). This is the last e-mail we send to this address about the account.
+{{end}}
+{{template "rows" (rows "Requested" (datetime .D.RequestedAt) "Deletion date" (opt (eq .D.Stage "scheduled") (datetime .D.ScheduledFor)) "Workspaces deleted with it" .D.DeletedWorkspaces)}}
+{{with .D.SignInURL}}{{if eq $.D.Stage "scheduled"}}Sign in to cancel:{{else}}Open your profile:{{end}}
+{{.}}
+{{end}}{{end}}

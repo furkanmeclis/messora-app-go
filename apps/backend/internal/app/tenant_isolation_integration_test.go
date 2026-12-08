@@ -195,8 +195,8 @@ func TestTenantIsolationMatrix(t *testing.T) {
 		// Memberships, support access, the shared catalogue.
 		"/api/v1/me/memberships", "/api/v1/support-access", "/api/v1/settings/meta-rates", "/api/v1/ai/prices",
 		// The plan, its usage and AI credits, the e-mail settings,
-		// Messora's AI keys and the model catalogue.
-		"/api/v1/plan", "/api/v1/plan/catalog", "/api/v1/settings/email", "/api/v1/ai/platform-providers", "/api/v1/ai/models",
+		// and the model catalogue.
+		"/api/v1/plan", "/api/v1/plan/catalog", "/api/v1/settings/email", "/api/v1/ai/models",
 		// The media library.
 		"/api/v1/library", "/api/v1/library/assets",
 	}

@@ -5,6 +5,8 @@
 // applicant. Pure helpers plus one fetch, so the mapping is testable.
 
 // The public API endpoint (operation createPartnerApplication).
+import { EXTRA, phrase } from './i18n.mjs';
+
 export const PARTNER_API_URL = 'https://app.messora.tech/api/v1/partner-applications';
 
 // The consent text exactly as the form shows it (FormBlock renders the
@@ -13,6 +15,7 @@ export const CONSENT_TEXT = {
   tr: 'KVKK Aydınlatma Metni’ni okudum; bu talebe yanıt verilmesi için bilgilerimin işlenmesini kabul ediyorum.',
   en: 'Privacy Notice: I have read it and agree that my details are processed to answer this request.',
 };
+for (const l of EXTRA) CONSENT_TEXT[l] = `${phrase(l, 'Privacy Notice', 'Privacy Notice')}${phrase(l, ': I have read it and agree that my details are processed to answer this request.', ': I have read it and agree that my details are processed to answer this request.')}`;
 
 // Form field → API field. The API's validation errors name its own fields;
 // fieldFor maps them back so the form can mark the right input.
@@ -37,8 +40,9 @@ export function payload({ data, lang, page, attribution }) {
     phone: data.phone,
     expected_monthly_messages: data.volume,
     use_case: data.message,
-    locale: lang === 'en' ? 'en' : 'tr',
-    consents: [{ key: 'kvkk', text: CONSENT_TEXT[lang === 'en' ? 'en' : 'tr'] }],
+    // The API e-mails the applicant in Turkish or English.
+    locale: lang === 'tr' ? 'tr' : 'en',
+    consents: [{ key: 'kvkk', text: CONSENT_TEXT[lang] ?? CONSENT_TEXT.en }],
   };
   if (data.website) body.website = data.website;
   if (page) body.source_page = page;

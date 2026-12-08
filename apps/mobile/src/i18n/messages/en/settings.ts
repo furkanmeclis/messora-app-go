@@ -1,14 +1,12 @@
 const settings = {
     title: 'Settings',
-    appearance: 'Appearance',
     theme: 'Theme',
-    themeSystem: 'System',
+    themeSystem: 'Same as the phone',
     themeLight: 'Light',
     themeDark: 'Dark',
     language: 'Language',
     languageSystem: 'Device language',
     haptics: 'Haptic feedback',
-    hapticsHint: 'Short vibrations when you tap and when something succeeds.',
     about: 'About',
     version: 'Version {version}',
     runtime: 'Runtime {runtime}',
@@ -24,8 +22,8 @@ const settings = {
     role: 'Role',
     timezone: 'Time zone',
     timezoneHint:
-        'For times in notifications and quiet hours, e.g. Europe/Istanbul.',
-    timezoneDevice: 'Use this device’s: {timezone}',
+        'Planned times, notifications and quiet hours follow this clock.',
+    timezoneDevice: 'Use the phone’s: {timezone}',
     accountLanguage: 'E-mail and notification language',
     profileSaved: 'Profile saved',
     appLock: 'App lock',
@@ -34,7 +32,6 @@ const settings = {
         'Asks for {method} when Messora opens and after a minute in the background.',
     appLockUnavailable:
         'Set up a fingerprint, Face ID or a screen lock on this device to use the app lock.',
-    appLockEnable: 'Turn on the app lock',
     security: 'Security',
     securityHint: 'Two-factor authentication, devices and sessions',
     twoFactor: 'Two-factor authentication',
@@ -101,5 +98,72 @@ const settings = {
     updatesDisabled: 'Updates are off in development builds.',
     updateFailed: 'Could not check for updates.',
     licenses: 'Made by Messora',
+    app: 'App',
+    aboutApp: 'Version and updates',
+    privacy: 'Privacy policy',
+    accountLanguageHint:
+        'E-mails and notifications to you come in this language. The app has its own setting.',
+    zoneSearch: 'City or country',
+    zoneSearchExample: 'Istanbul, Germany, GMT+3',
+    zoneNone: 'No time zone matches. Try the nearest large city.',
+    zoneSuggested: 'Suggested',
+    zoneRegions: 'All time zones',
+    zoneCurrent: 'Chosen now',
+    zoneDevice: 'This phone',
+    zones: {
+        Africa: 'Africa',
+        America: 'America',
+        Asia: 'Asia',
+        Atlantic: 'Atlantic',
+        Australia: 'Australia',
+        Europe: 'Europe',
+        Indian: 'Indian Ocean',
+        Pacific: 'Pacific',
+    },
+    deletion: {
+        title: 'Delete account',
+        intro: 'Your account is deleted {days} days after you ask. Until then, signing in again cancels the deletion. After that it cannot be undone.',
+        cancelled:
+            'You signed in again on {date}, so your account deletion was cancelled. Your account stays as it is.',
+        whatSessions: 'You are signed out on every device right away.',
+        whatErase:
+            'After {days} days your profile, sign-in methods, passkeys, devices, notification settings and the API keys you created are erased.',
+        whatWorkspaces:
+            'Workspaces you share with another owner carry on without you. For a workspace you own alone, you choose: hand it to another member or delete it with your account.',
+        whatKept:
+            'Invoices and other billing records the law requires are kept without your contact details. Audit records keep only an anonymous ID. Backups are overwritten within {backupDays} days.',
+        notAllowed:
+            'Platform administrators cannot delete their account here. Ask another administrator to remove your admin access first.',
+        workspaces: 'Your workspaces',
+        workspacesHint: 'Decide what happens to each workspace you own alone.',
+        actions: {
+            leave: 'Leave',
+            transfer: 'Hand over',
+            delete: 'Delete the workspace',
+        },
+        actionHints: {
+            leave: 'You leave this workspace; it carries on with its other owners.',
+            transfer:
+                'The member you choose becomes owner now. This stays if you cancel the deletion.',
+            delete: 'Deleted with your account: WhatsApp numbers are disconnected, campaigns and automations stop, the subscription ends and the workspace data is erased.',
+        },
+        password: 'Password',
+        code: 'Authenticator or recovery code',
+        codeHint: 'Two-factor authentication is on for your account.',
+        reason: 'Why are you leaving? (optional)',
+        confirm:
+            'I understand that my account will be deleted permanently in {days} days unless I sign in again before then.',
+        confirmWithWorkspaces:
+            'I understand that my account and the workspaces {workspaces} will be deleted permanently in {days} days unless I sign in again before then.',
+        submit: 'Delete my account',
+        wrongPassword: 'The password is incorrect.',
+        entry: 'Delete account',
+        entryHint: 'Erase your account and personal data',
+        alertTitle: 'Delete your account?',
+        alertBody:
+            'You are signed out everywhere. The account is erased in {days} days unless you sign in again before then.',
+        done: 'Your account will be deleted on {date}. Signing in again before then cancels it.',
+        chooseOwner: 'Choose a member',
+    },
 };
 export default settings;

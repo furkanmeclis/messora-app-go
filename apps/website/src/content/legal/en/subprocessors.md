@@ -1,35 +1,35 @@
 ---
 title: "Sub-processors"
 description: "The sub-processors Messora uses to provide its service: hosting, e-mail, AI and payment providers, where they are located and how changes are notified."
-updated: 2026-12-03
-version: "1.2"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 This page lists the third-party service providers that process personal data while {{unvan}} ("**{{marka}}**") provides the Service. The list is published under clause 8 of the [Data Processing Agreement](/en/legal/dpa).
 
 This English version is provided for convenience; the Turkish version prevails in case of any discrepancy.
 
-**Last updated:** 3 December 2026
+**Last updated:** 4 December 2026
 
 ## 1. Service infrastructure
 
 | Sub-processor | Location | Service | Data processed | When |
 |---|---|---|---|---|
-| Amazon Web Services EMEA SARL | AWS eu-central-1, Frankfurt (Germany) | Hosting, database, file storage, encrypted backups | All data processed in the Service | Always |
+| Amazon Web Services EMEA SARL | European Union (AWS Europe) | Hosting, data and file storage, encrypted backups | All data processed in the Service | Always |
 | Resend, Inc. | United States of America | Transactional e-mails: e-mail verification, password reset, notifications, form replies | Recipient's name and e-mail address, e-mail content | Always |
 
 ## 2. Artificial intelligence providers
 
-The following providers are engaged **only when the Customer enables artificial intelligence features and selects the relevant provider**, and only when that feature is used. The conversation content needed to generate a reply and the Customer's AI agent instructions are sent to the provider. Conversations are not used for model training.
+The following providers are engaged **only when the Customer enables artificial intelligence features**, and only when that feature is used. With {{marka}} AI, {{marka}} picks the provider from this list; DeepSeek is not used for {{marka}} AI. The conversation content needed to generate a reply and the Customer's AI agent instructions are sent to the provider. Conversations are not used for model training.
 
 | Sub-processor | Location | Service | Note |
 |---|---|---|---|
 | OpenAI, L.L.C. | United States of America | AI replies and information extraction | Requests are sent with `store: false` |
 | Anthropic, PBC | United States of America | AI replies and information extraction | Under the commercial terms, API data are not used for training |
 | Google LLC — Gemini API | United States of America | AI replies and information extraction | A key from a project with billing enabled (paid project) must be used |
-| DeepSeek | Possibly the People's Republic of China | AI replies and information extraction | Only if the Customer selects it. Its servers may be in China; before using it for replies containing personal data, assess the provider's terms and the conditions for international transfers. |
+| DeepSeek | Possibly the People's Republic of China | AI replies and information extraction | Only if the Customer connects its own DeepSeek key. Its servers may be in China; before using it for replies containing personal data, assess the provider's terms and the conditions for international transfers. |
 
-Under the Enterprise Plan, if the Customer uses its own provider key, the contractual relationship with the provider is between the Customer and the provider, and the provider is not deemed a sub-processor of {{marka}}.
+Under the Enterprise Plan, if the Customer uses its own provider key, the Customer selects the provider; the contractual relationship with the provider is between the Customer and the provider, and the provider is not deemed a sub-processor of {{marka}}.
 
 ## 3. Payment
 
@@ -49,7 +49,7 @@ PayTR may also act as a data controller in its own right with respect to its own
 
 | Provider | Location | Service | When |
 |---|---|---|---|
-| BunnyWay d.o.o. (bunny.net) | Slovenia; files are delivered from servers close to the visitor | Delivering the product film and its image on the {{web}} home page | When the home page opens. Uses no cookies. Not used in the panel or for Customer Data. |
+| Amazon Web Services EMEA SARL (Amazon CloudFront) | Europe and North America; files are delivered from servers close to the visitor | Delivering the product film and its image on the {{web}} home page | When the home page opens. Uses no cookies. Not used in the panel or for Customer Data. |
 | Google LLC — Google Analytics, Google Ads, Google Tag Manager | United States of America | Usage and advertising conversion measurement on the {{web}} website (form, sign-up, first payment) | Only for visitors who consent to cookies. Not used in the panel or for Customer Data. Details: [Cookie Policy](/en/legal/cookie-policy) |
 
 ## 6. International transfers

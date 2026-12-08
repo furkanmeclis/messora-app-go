@@ -2,6 +2,9 @@
 # Required: TENANT_BASE_DOMAIN, NAMECOM_USERNAME, NAMECOM_API_TOKEN.
 {
 	admin off
+	# Stopping: refuse new connections at once and give open ones a moment.
+	# Without it open WebSockets hold the port closed until Docker kills us.
+	grace_period 3s
 	# Custom domains get a certificate at their first TLS handshake, but
 	# only when the API says the host is a verified domain of an active
 	# company or a platform host (internal listener, never routed).

@@ -1,0 +1,71 @@
+---
+// How to delete a Messora account (the store listings link here: Google
+// Play asks for a web page that explains it). The rules are the product's
+// (docs/ACCOUNT_DELETION.md); keep this page in step with them.
+import { translator } from '../i18n/tx';
+import Base from '../layouts/Base.astro';
+import PageHero from '../components/PageHero.astro';
+import Icon from '../components/Icon.astro';
+import type { Lang } from '../data/types';
+import { meta } from '../data/meta';
+import { staticRoutes, legalRoutes } from '../data/routes';
+import { t } from '../i18n/ui';
+import { r } from '../lib/site';
+import { PRIVACY_EMAIL as mail } from '../config/company';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const T = translator(lang);
+const u = t(lang);
+const m = meta.deleteAccount[lang];
+const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }, { name: m.title, path: r(lang, 'deleteAccount') }];
+const GRACE = 30;
+---
+<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'deleteAccount')} alt={staticRoutes.deleteAccount} crumbs={crumbs}>
+  <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
+    title={T('Messora hesabınızı nasıl silersiniz?', 'How to delete your Messora account')}
+    lead={T('Hesabınızı istediğiniz zaman web panelinden ya da iPhone ve Android için Messora uygulamasından kendiniz silebilirsiniz. Hesap {0} günlük bekleme süresinin sonunda silinir; bu süre içinde yeniden giriş yaparsanız silme iptal edilir.', 'You can delete your account yourself at any time, in the web panel or in the Messora app for iPhone and Android. The account is erased at the end of a {0}-day grace period; signing in again during it cancels the deletion.', GRACE)} />
+
+  <section class="sec">
+    <div class="wrap split" style="align-items:start">
+      <div class="stack prose">
+        <h2 id="web" style="margin-top:0">{T('Web panelinde', 'In the web panel')}</h2>
+        <ol>
+          <li>{T('Giriş yapın ve profilinizi açın (adınıza, ardından Profil’e tıklayın).', 'Sign in and open your profile (click your name, then Profile).')}</li>
+          <li>{T('Sayfanın altındaki Hesabı sil bölümünde Hesabımı sil’i seçin.', 'In the Delete account section at the bottom of the page, choose Delete my account.')}</li>
+          <li>{T('Tek sahibi olduğunuz her çalışma alanına ne olacağını seçin, şifrenizi (iki adımlı doğrulama açıksa kodunuzu da) girin, onaylayın ve gönderin.', 'Decide what happens to each workspace you own alone, enter your password (and your two-factor code if it is on), confirm and send.')}</li>
+        </ol>
+
+        <h2 id="app">{T('Mobil uygulamada', 'In the mobile app')}</h2>
+        <ol>
+          <li>{T('Ayarlar’ı açın (Diğer → Ayarlar).', 'Open Settings (More → Settings).')}</li>
+          <li>{T('Hesabı sil’e dokunun.', 'Tap Delete account.')}</li>
+          <li>{T('Aynı seçimleri yapın, şifrenizi girin ve onaylayın. Uygulamadaki oturumunuz hemen kapanır.', 'Make the same choices, enter your password and confirm. The app signs you out at once.')}</li>
+        </ol>
+
+        <h2 id="workspaces">{T('Sahibi olduğunuz çalışma alanları', 'Workspaces you own')}</h2>
+        <p>{T('Çalışma alanının başka bir sahibi varsa çalışma alanı sizsiz devam eder. Tek sahibi sizseniz ya başka bir üyeye devredersiniz (üye hemen sahip olur) ya da hesabınızla birlikte silersiniz. Silinen çalışma alanının WhatsApp numaralarının bağlantısı kesilir, kampanyaları ve otomasyonları durur, aboneliği sona erer ve verileri bekleme süresinin sonunda silinir.', 'If the workspace has another owner, it carries on without you. If you are its only owner, you either hand it to another member, who becomes owner at once, or delete it with your account. A deleted workspace’s WhatsApp numbers are disconnected, its campaigns and automations stop, its subscription ends and its data is erased at the end of the grace period.')}</p>
+
+        <h2 id="erased">{T('Neler silinir?', 'What is erased')}</h2>
+        <ul>
+          <li>{T('Profiliniz: adınız, e-posta adresiniz, diliniz ve saat diliminiz.', 'Your profile: name, e-mail address, language and time zone.')}</li>
+          <li>{T('Şifreniz, geçiş anahtarlarınız, iki adımlı doğrulama ayarlarınız ve bağlı giriş hesaplarınız (Google, Apple).', 'Your password, passkeys, two-factor settings and linked sign-in accounts (Google, Apple).')}</li>
+          <li>{T('Oturumlarınız, cihazlarınız ve bildirim belirteçleriniz; talep ettiğiniz anda tüm cihazlarda oturumunuz kapatılır.', 'Your sessions, devices and push tokens; you are signed out everywhere as soon as you ask.')}</li>
+          <li>{T('Bildirim ayarlarınız ve oluşturduğunuz API anahtarları (çalışmayı bırakırlar).', 'Your notification settings and the API keys you created (they stop working).')}</li>
+        </ul>
+
+        <h2 id="kept">{T('Neler saklanır?', 'What is kept')}</h2>
+        <p>{T('Vergi mevzuatı gereği saklamamız gereken faturalar ve diğer fatura kayıtları, iletişim bilgileriniz çıkarılarak yasal süre boyunca saklanır. Çalışma alanlarının denetim kayıtlarında adınız yerine yalnızca anonim bir kimlik kalır. Şifreli yedekler en geç 35 gün içinde üzerine yazılır.', 'Invoices and other billing records we must keep under tax law stay for the legal period, without your contact details. Workspace audit records keep only an anonymous ID instead of your name. Encrypted backups are overwritten within 35 days at the latest.')}</p>
+
+        <h2 id="cancel">{T('İptal etmek', 'Cancelling')}</h2>
+        <p>{T('Bekleme süresi bitene kadar hesabınız geri alınabilir: yeniden giriş yapmanız yeterli. Silme planlandığında, iptal edildiğinde ve tamamlandığında size e-posta göndeririz.', 'Until the grace period ends your account can be kept: just sign in again. We e-mail you when the deletion is scheduled, if it is cancelled and when it is done.')}</p>
+
+        <h2 id="no-access">{T('Hesabınıza giremiyor musunuz?', 'Cannot sign in?')}</h2>
+        <p>{T('Hesabınıza giremiyorsanız giriş sayfasından şifrenizi sıfırlayın. Silme talebinizi e-postayla ya da başvuru formuyla da iletebilirsiniz:', 'If you cannot sign in, reset your password from the sign-in page. You can also send your deletion request by e-mail or with the request form:')} <a href={r(lang, 'dataRequest')}>{T('Başvuru formu', 'Request form')}</a> · <a href={`mailto:${mail}`}>{mail}</a> · <a href={legalRoutes.privacy[lang]}>{T('Gizlilik Politikası', 'Privacy Policy')}</a></p>
+      </div>
+      <div class="stack">
+        <div class="tl-note"><Icon name="clock" /><div>{T('Bekleme süresi: {0} gün. Bu süre içinde yeniden giriş yaparsanız silme iptal edilir.', 'Grace period: {0} days. Signing in again during it cancels the deletion.', GRACE)}</div></div>
+        <div class="tl-note"><Icon name="user" /><div>{T('Bir çalışma alanının verilerini hesabınızı silmeden silmek ya da dışa aktarmak için çalışma alanında Ayarlar → Veri ve gizlilik sayfasını kullanın.', 'To export or delete a workspace’s data without deleting your account, use Settings → Data and privacy in the workspace.')}</div></div>
+      </div>
+    </div>
+  </section>
+</Base>

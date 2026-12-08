@@ -1,4 +1,5 @@
 ---
+import { translator, colon } from '../i18n/tx';
 import Base from '../layouts/Base.astro';
 import PageHero from '../components/PageHero.astro';
 import Icon from '../components/Icon.astro';
@@ -12,7 +13,7 @@ import { faqLd } from '../lib/schema';
 interface Props { lang: Lang; k: SolutionKey }
 const { lang, k } = Astro.props;
 const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+const T = translator(lang);
 const u = t(lang);
 const s = solution(lang, k);
 const path = sPath(lang, k);
@@ -24,7 +25,7 @@ const fill = (b: string) => b.replace(/\{\{(\d+)\}\}/g, '<mark>{{$1}}</mark>');
 <Base lang={lang} title={s.seoTitle} description={s.seoDescription} path={path} alt={solutionPaths[k]} crumbs={crumbs} jsonLd={[faqLd(s.faq)]}>
   <PageHero lang={lang} eyebrow={s.eyebrow} title={s.h1} lead={s.lead} crumbs={crumbs}>
     <div class="actions">
-      <a class="btn btn-lg" href={appUrls.signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
+      <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
       <a class="btn btn-ghost btn-lg" href={r(lang, 'demo')}>{u.demo}</a>
     </div>
   </PageHero>
@@ -72,12 +73,12 @@ const fill = (b: string) => b.replace(/\{\{(\d+)\}\}/g, '<mark>{{$1}}</mark>');
           </div>
         ))}
       </div>
-      <div class="tl-note warn rv" style="margin-top:32px"><Icon name="shield" /><div><strong>{T('İzin ve uyum', 'Consent and compliance')}:</strong> {s.compliance}</div></div>
+      <div class="tl-note warn rv" style="margin-top:32px"><Icon name="shield" /><div><strong>{T('İzin ve uyum', 'Consent and compliance')}{colon(lang)}</strong> {s.compliance}</div></div>
     </div>
   </section>
 
   <section class="sec fog">
-    <div class="wrap narrow">
+    <div class="wrap faq-wrap">
       <div class="sec-head"><h2>{u.nav.faq}</h2></div>
       <FaqList items={s.faq} />
     </div>

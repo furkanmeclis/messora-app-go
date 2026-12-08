@@ -2,16 +2,13 @@ import type { Messages } from '../en';
 
 const settings: Messages['settings'] = {
     title: 'Ayarlar',
-    appearance: 'Görünüm',
     theme: 'Tema',
-    themeSystem: 'Sistem',
+    themeSystem: 'Telefonla aynı',
     themeLight: 'Açık',
     themeDark: 'Koyu',
     language: 'Dil',
     languageSystem: 'Cihaz dili',
     haptics: 'Dokunsal geri bildirim',
-    hapticsHint:
-        'Dokunduğunuzda ve bir işlem başarılı olduğunda kısa titreşim.',
     about: 'Hakkında',
     version: 'Sürüm {version}',
     runtime: 'Çalışma zamanı {runtime}',
@@ -27,8 +24,8 @@ const settings: Messages['settings'] = {
     role: 'Rol',
     timezone: 'Saat dilimi',
     timezoneHint:
-        'Bildirimlerdeki saatler ve sessiz saatler için; örneğin Europe/Istanbul.',
-    timezoneDevice: 'Bu cihazınkini kullan: {timezone}',
+        'Planlanan saatler, bildirimler ve sessiz saatler bu saate göre işler.',
+    timezoneDevice: 'Telefonunkini kullan: {timezone}',
     accountLanguage: 'E-posta ve bildirim dili',
     profileSaved: 'Profil kaydedildi',
     appLock: 'Uygulama kilidi',
@@ -37,7 +34,6 @@ const settings: Messages['settings'] = {
         'Messora açıldığında ve arka planda bir dakika kaldıktan sonra {method} ister.',
     appLockUnavailable:
         'Uygulama kilidi için bu cihazda parmak izi, Face ID ya da ekran kilidi ayarlayın.',
-    appLockEnable: 'Uygulama kilidini aç',
     security: 'Güvenlik',
     securityHint: 'İki adımlı doğrulama, cihazlar ve oturumlar',
     twoFactor: 'İki adımlı doğrulama',
@@ -104,5 +100,73 @@ const settings: Messages['settings'] = {
     updatesDisabled: 'Geliştirme derlemelerinde güncellemeler kapalı.',
     updateFailed: 'Güncellemeler denetlenemedi.',
     licenses: 'Messora tarafından yapıldı',
+    app: 'Uygulama',
+    aboutApp: 'Sürüm ve güncellemeler',
+    privacy: 'Gizlilik politikası',
+    accountLanguageHint:
+        'Size gelen e-postalar ve bildirimler bu dilde olur. Uygulamanın dili ayrıca seçilir.',
+    zoneSearch: 'Şehir ya da ülke',
+    zoneSearchExample: 'İstanbul, Almanya, GMT+3',
+    zoneNone: 'Eşleşen saat dilimi yok. En yakın büyük şehri deneyin.',
+    zoneSuggested: 'Önerilen',
+    zoneRegions: 'Tüm saat dilimleri',
+    zoneCurrent: 'Şu an seçili',
+    zoneDevice: 'Bu telefon',
+    zones: {
+        Africa: 'Afrika',
+        America: 'Amerika',
+        Asia: 'Asya',
+        Atlantic: 'Atlantik',
+        Australia: 'Avustralya',
+        Europe: 'Avrupa',
+        Indian: 'Hint Okyanusu',
+        Pacific: 'Pasifik',
+    },
+    deletion: {
+        title: 'Hesabı sil',
+        intro: 'Hesabınız, talep ettiğiniz günden {days} gün sonra silinir. Bu süre içinde yeniden giriş yaparsanız silme iptal edilir. Süre dolduktan sonra işlem geri alınamaz.',
+        cancelled:
+            '{date} tarihinde yeniden giriş yaptığınız için hesap silme talebiniz iptal edildi. Hesabınız olduğu gibi duruyor.',
+        whatSessions: 'Tüm cihazlardaki oturumlarınız hemen kapatılır.',
+        whatErase:
+            '{days} gün sonra profiliniz, giriş yöntemleriniz, geçiş anahtarlarınız, cihazlarınız, bildirim ayarlarınız ve oluşturduğunuz API anahtarları silinir.',
+        whatWorkspaces:
+            'Başka bir sahiple paylaştığınız çalışma alanları sizsiz devam eder. Tek sahibi olduğunuz bir çalışma alanı için seçim sizin: başka bir üyeye devredin ya da hesabınızla birlikte silin.',
+        whatKept:
+            'Yasaların gerektirdiği faturalar ve diğer fatura kayıtları iletişim bilgileriniz olmadan saklanır. Denetim kayıtlarında yalnızca anonim bir kimlik kalır. Yedekler {backupDays} gün içinde üzerine yazılır.',
+        notAllowed:
+            'Platform yöneticileri hesaplarını buradan silemez. Önce başka bir yöneticiden yönetici erişiminizi kaldırmasını isteyin.',
+        workspaces: 'Çalışma alanlarınız',
+        workspacesHint:
+            'Tek sahibi olduğunuz her çalışma alanına ne olacağını seçin.',
+        actions: {
+            leave: 'Ayrıl',
+            transfer: 'Devret',
+            delete: 'Çalışma alanını sil',
+        },
+        actionHints: {
+            leave: 'Bu çalışma alanından ayrılırsınız; diğer sahipleriyle devam eder.',
+            transfer:
+                'Seçtiğiniz üye hemen sahip olur. Silmeyi iptal etseniz de bu değişiklik kalır.',
+            delete: 'Hesabınızla birlikte silinir: WhatsApp numaralarının bağlantısı kesilir, kampanyalar ve otomasyonlar durur, abonelik sona erer ve çalışma alanının verileri silinir.',
+        },
+        password: 'Şifre',
+        code: 'Doğrulayıcı uygulama veya kurtarma kodu',
+        codeHint: 'Hesabınızda iki adımlı doğrulama açık.',
+        reason: 'Neden ayrılıyorsunuz? (isteğe bağlı)',
+        confirm:
+            'Bu süre dolmadan yeniden giriş yapmazsam hesabımın {days} gün sonra kalıcı olarak silineceğini anlıyorum.',
+        confirmWithWorkspaces:
+            'Bu süre dolmadan yeniden giriş yapmazsam hesabımın ve {workspaces} çalışma alanlarının {days} gün sonra kalıcı olarak silineceğini anlıyorum.',
+        submit: 'Hesabımı sil',
+        wrongPassword: 'Şifre yanlış.',
+        entry: 'Hesabı sil',
+        entryHint: 'Hesabınızı ve kişisel verilerinizi silin',
+        alertTitle: 'Hesabınız silinsin mi?',
+        alertBody:
+            'Tüm cihazlarda oturumunuz kapatılır. Bu süre içinde yeniden giriş yapmazsanız hesabınız {days} gün sonra silinir.',
+        done: 'Hesabınız {date} tarihinde silinecek. O zamana kadar yeniden giriş yaparsanız silme iptal edilir.',
+        chooseOwner: 'Bir üye seçin',
+    },
 };
 export default settings;

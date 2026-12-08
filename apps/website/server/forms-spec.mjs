@@ -1,7 +1,10 @@
 // Form definitions shared by the site (markup) and the server (validation).
 // type: text | email | tel | url | textarea | select | checkbox
+// Labels are written in Turkish and English; the other languages come from
+// the phrase books (server/i18n.mjs).
+import { LANGS, phrase } from './i18n.mjs';
 
-const L = (tr, en) => ({ tr, en });
+const L = (tr, en) => Object.fromEntries(LANGS.map((l) => [l, phrase(l, tr, en)]));
 const opt = (value, tr, en) => ({ value, label: L(tr, en) });
 
 const name = { name: 'name', type: 'text', required: true, max: 120, autocomplete: 'name', label: L('Adınız soyadınız', 'Full name') };

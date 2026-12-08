@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin, workspaceUrl } from './platform';
+import { escapeRegExp } from './regexp';
 
 /**
  * Plans and entitlements. The workspace's Plan & usage page
@@ -48,6 +49,7 @@ async function signIn(page: Page) {
 async function openBeta(page: Page) {
     await page.goto(PLATFORM.adminUrl + '/tenants?q=beta');
     await page.getByRole('link', { name: 'Beta E2E' }).click();
+    await page.getByTestId('company-tab-billing').click();
     await expect(page.getByTestId('tenant-plan')).toBeVisible();
 }
 
@@ -69,6 +71,7 @@ async function supportPanel(
     ctx: BrowserContext,
     origin: string,
 ): Promise<Page> {
+    await page.getByTestId('support-access').click();
     await page
         .getByLabel('Reason (shown to the company)')
         .fill('E2E plan check');
@@ -76,9 +79,7 @@ async function supportPanel(
         ctx.waitForEvent('page'),
         page.getByRole('button', { name: 'Open panel' }).click(),
     ]);
-    await support.waitForURL(
-        new RegExp(`^${origin.replace(/\./g, '\\.')}/(\\?|$)`),
-    );
+    await support.waitForURL(new RegExp(`^${escapeRegExp(origin)}/(\\?|$)`));
     await expect(support.getByTestId('support-banner')).toBeVisible();
     return support;
 }
@@ -162,7 +163,7 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     const page = await ctx.newPage();
     await signInAdmin(page);
 
-    // Growth: Messora's sender and keys only.
+    // Growth: Messora's sender and Messora AI only.
     await openBeta(page);
     await assignPlan(page, 'Growth');
     let panel = await supportPanel(page, ctx, PLATFORM.platformUrl);
@@ -174,7 +175,7 @@ test("own SMTP and AI keys appear only on beta's Enterprise plan", async ({
     await expect(panel.getByTestId('smtp-locked')).toBeVisible();
     await expect(panel.locator('#smtp-host')).toHaveCount(0);
     await panel.goto(PLATFORM.platformUrl + '/settings/ai/providers');
-    await expect(panel.getByTestId('platform-ai-providers')).toBeVisible();
+    await expect(panel.getByTestId('system-ai')).toBeVisible();
     await expect(panel.getByTestId('byo-locked')).toBeVisible();
     await panel.goto(PLATFORM.platformUrl + '/settings/plan');
     await expect(panel.getByTestId('plan-name')).toHaveAttribute(

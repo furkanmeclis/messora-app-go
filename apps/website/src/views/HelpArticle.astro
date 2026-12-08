@@ -1,4 +1,5 @@
 ---
+import { translator } from '../i18n/tx';
 // One help center article: category navigation and search beside the
 // text, screenshots, previous/next, "was this helpful".
 import Base from '../layouts/Base.astro';
@@ -8,7 +9,8 @@ import PageHero from '../components/PageHero.astro';
 import FaqList from '../components/FaqList.astro';
 import HelpSearch from '../components/HelpSearch.astro';
 import type { Lang } from '../data/types';
-import { helpBase, helpCategories, helpCategory, helpText, supportTicketUrl } from '../data/help';
+import { helpBase, helpCategories, helpCategory, helpText } from '../data/help';
+import { appUrls } from '../data/routes';
 import { t } from '../i18n/ui';
 import { r, abs, fmtDate, readingMinutes, ogFor } from '../lib/site';
 import { articleLd, faqLd } from '../lib/schema';
@@ -16,6 +18,7 @@ import { helpArticles, helpPath, withShots, type HelpEntry } from '../lib/help';
 import { getCollection } from 'astro:content';
 interface Props { lang: Lang; entry: HelpEntry }
 const { lang, entry } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 const h = helpText[lang];
 const d = entry.data;
@@ -70,7 +73,7 @@ if (d.faq?.length) ld.push(faqLd(d.faq));
           <Fragment set:html={html} />
           {d.faq && d.faq.length > 0 && (
             <Fragment>
-              <h2 id="faq">{lang === 'tr' ? 'Sık sorulan sorular' : 'Frequently asked questions'}</h2>
+              <h2 id="faq">{T('Sık sorulan sorular', 'Frequently asked questions')}</h2>
               <FaqList items={d.faq} />
             </Fragment>
           )}
@@ -83,9 +86,9 @@ if (d.faq?.length) ld.push(faqLd(d.faq));
             </span>
           </p>
           <p class="a-yes" role="status">{h.thanks}</p>
-          <p class="a-no" role="status">{h.sorry} <a href={r(lang, 'contact')}>{h.contact}</a> · <a href={supportTicketUrl}>{h.ticket}</a></p>
+          <p class="a-no" role="status">{h.sorry} <a href={r(lang, 'contact')}>{h.contact}</a> · <a href={appUrls(lang).ticket}>{h.ticket}</a></p>
         </div>
-        <nav class="help-pn" aria-label={lang === 'tr' ? 'Önceki ve sonraki makale' : 'Previous and next article'}>
+        <nav class="help-pn" aria-label={T('Önceki ve sonraki makale', 'Previous and next article')}>
           {prev ? <a class="card" href={helpPath(lang, prev.data.slug)} rel="prev"><span class="small muted">{h.prev}</span><strong>{prev.data.title}</strong></a> : <span />}
           {next ? <a class="card nx" href={helpPath(lang, next.data.slug)} rel="next"><span class="small muted">{h.next}</span><strong>{next.data.title}</strong></a> : <span />}
         </nav>

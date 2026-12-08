@@ -50,7 +50,7 @@ func searchTotal(r googleapi.SearchReport) api.PlatformGoogleSearchRow {
 // figures included.
 func (s *Service) Search(ctx context.Context, from, to *openapi_types.Date, refresh bool) (api.PlatformGoogleSearch, error) {
 	// Google counts search days in Pacific time; today has next to nothing.
-	r, err := rangeOf(day(s.now().In(pacific)).AddDate(0, 0, -1), from, to)
+	r, err := rangeUpTo(day(s.now().In(pacific)).AddDate(0, 0, -1), from, to, maxStoredDays)
 	if err != nil {
 		return api.PlatformGoogleSearch{}, err
 	}
@@ -59,6 +59,13 @@ func (s *Service) Search(ctx context.Context, from, to *openapi_types.Date, refr
 		return api.PlatformGoogleSearch{}, err
 	}
 	site := c.site.v
+	// The stored days once the sync has them, Google until then.
+	if st, ok, err := s.searchStored(ctx, site, r); err != nil || ok {
+		return st, err
+	}
+	if err := tooLong(r); err != nil {
+		return api.PlatformGoogleSearch{}, err
+	}
 	out, err := cached(ctx, s, "search:"+site+":"+r.key(), searchTTL, refresh, func(ctx context.Context) (api.PlatformGoogleSearch, error) {
 		ask := func(r span, limit int, dims ...string) googleapi.SearchQuery {
 			d := r.google()
@@ -77,7 +84,8 @@ func (s *Service) Search(ctx context.Context, from, to *openapi_types.Date, refr
 			return api.PlatformGoogleSearch{}, err
 		}
 		out := api.PlatformGoogleSearch{From: date(r.from), To: date(r.to), Site: site, Totals: searchTotal(res[0]), Previous: searchTotal(res[1]),
-			Days: []api.PlatformGoogleSearchRow{}, Queries: searchList(res[3]), Pages: searchList(res[4]), FetchedAt: s.now().UTC()}
+			Days: []api.PlatformGoogleSearchRow{}, Queries: searchList(res[3]), Pages: searchList(res[4]), FetchedAt: s.now().UTC(),
+			Source: api.PlatformGoogleDataSourceLive}
 		out.Empty = out.Totals.Impressions == 0
 		if d, err := time.Parse(dateLayout, res[2].Metadata.FirstIncompleteDate); err == nil {
 			out.IncompleteFrom = ptr(date(d))
@@ -94,7 +102,7 @@ func (s *Service) Search(ctx context.Context, from, to *openapi_types.Date, refr
 		}
 		return out, nil
 	})
-	return out, s.fail(ctx, err, c)
+	return out, s.checked(ctx, api.SearchConsole, c, s.fail(ctx, err, c))
 }
 
 // siteDomain is the host name a property is about.

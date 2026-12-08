@@ -11,10 +11,14 @@ WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npm run build
+# The ids of server actions are salted with this key. Next.js makes up a new
+# one per build, so every deploy broke the forms of tabs that were open. It
+# is no secret: it ships in the (public) image either way, and no action of
+# the panel closes over values it would encrypt.
+RUN NEXT_SERVER_ACTIONS_ENCRYPTION_KEY="$(node -p 'crypto.createHash("sha256").update("messora-panel-action-ids").digest("base64")')" npm run build
 
 # Runtime: distroless Node (no shell, no npm, non-root UID 65532).
-FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:ffa8a7545403036c94ec76674b5dbac2d425af2d679147cdf3e30180071487b7 AS run
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:077050cf9333a4f9e51239fa2d51edb4cb1d31047eb23bfc428a2b33218ddb98 AS run
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 COPY --from=build --chown=65532:65532 /app/.next/standalone ./

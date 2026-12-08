@@ -1,0 +1,205 @@
+import type { Messages } from '../en';
+
+const consent: Messages['consent'] = {
+    statuses: {
+        opted_in: 'Iscritto',
+        unknown: 'Sconosciuto',
+        opt_out_requested: 'Disiscrizione richiesta',
+        opted_out: 'Disiscritto',
+        resubscribed: 'Iscritto di nuovo',
+    },
+    categories: {
+        marketing: 'Marketing',
+        service: 'Servizio',
+        all: 'Entrambi',
+    },
+    categoryHints: {
+        marketing: 'Campagne, offerte e altri modelli di marketing.',
+        service:
+            'Modelli di utilità e di autenticazione, come aggiornamenti sugli ordini e codici.',
+        all: 'Marketing e servizio insieme.',
+    },
+    flags: {
+        metaStopped: 'Interrotto in WhatsApp',
+        metaStoppedHint:
+            'Il cliente ha scelto “Interrompi” per i Suoi messaggi di marketing in WhatsApp. Il marketing resta bloccato finché non sceglie “Riprendi” lì.',
+        undeliverable: 'Non recapitabile',
+        undeliverableHint:
+            'Meta non è riuscita a recapitare a questo numero. Non viene inviato nulla finché il cliente non scrive di nuovo.',
+        undeliverableCode: 'Errore Meta {code}',
+    },
+    reasons: {
+        opted_out: 'Disiscritto',
+        meta_marketing_stopped: 'Marketing interrotto in WhatsApp',
+        undeliverable: 'Numero non recapitabile',
+        opt_out_requested: 'Ha chiesto di interrompere',
+        consent_unknown: 'Nessun consenso registrato',
+        replied_after_opt_out: 'Ha scritto di nuovo dopo la disiscrizione',
+    },
+    reasonHelp: {
+        opted_out: 'Si è disiscritto da questo tipo di messaggi.',
+        meta_marketing_stopped:
+            'Ha disattivato i Suoi messaggi di marketing in WhatsApp.',
+        undeliverable:
+            'Meta non è riuscita a recapitare al numero; torna raggiungibile quando il cliente scrive.',
+        opt_out_requested:
+            'Ha chiesto di interrompere. Il marketing resta in attesa finché un agente non conferma la disiscrizione o annulla la richiesta.',
+        consent_unknown: 'Non risulta che abbia acconsentito al marketing.',
+        replied_after_opt_out:
+            'Si è disiscritto ma ha scritto di nuovo, quindi è consentita una risposta in quella conversazione.',
+    },
+    events: {
+        opt_in: 'Iscritto',
+        opt_out: 'Disiscritto',
+        opt_out_requested: 'Ha chiesto di interrompere',
+        resubscribed: 'Iscritto di nuovo',
+        unknown: 'Impostato su sconosciuto',
+        meta_marketing_stopped: 'Marketing interrotto in WhatsApp',
+        meta_marketing_resumed: 'Marketing ripreso in WhatsApp',
+        undeliverable: 'Segnato come non recapitabile da Meta',
+        deliverable: 'Di nuovo raggiungibile',
+    },
+    sources: {
+        manual: 'manualmente',
+        bulk: 'azione di massa',
+        api: 'API',
+        import: 'importazione',
+        keyword: 'parola chiave in un messaggio',
+        meta_user_preferences: 'impostazione WhatsApp',
+        meta_error: 'errore Meta',
+        automation: 'automazione',
+        inbound: 'messaggio del cliente',
+    },
+    card: {
+        title: 'Iscrizione e consenso',
+        description:
+            'I modelli di marketing richiedono il consenso al marketing; i modelli di utilità e di autenticazione richiedono il consenso al servizio.',
+        change: 'Modifica consenso',
+        confirmOptOut: 'Conferma disiscrizione',
+        clearRequest: 'Mantieni iscritto',
+        requestPending:
+            'Ha chiesto di non ricevere più messaggi. Il marketing è in pausa finché non conferma la disiscrizione o annulla la richiesta.',
+        updated: 'aggiornato {time}',
+        reason: 'Motivo: {reason}',
+    },
+    dialog: {
+        title: 'Modifica consenso',
+        description:
+            'Ogni modifica viene conservata nello storico dei consensi con il Suo nome e il motivo.',
+        category: 'Categoria',
+        status: 'Nuovo stato',
+        reason: 'Motivo',
+        reasonPlaceholder:
+            'es. Ha chiesto al telefono di non ricevere più offerte',
+        reasonRequired: 'Indichi perché il contatto si è disiscritto.',
+        hardNote:
+            'Un cliente che ha interrotto il marketing in WhatsApp, o un numero a cui Meta non riesce a recapitare, resta bloccato qualunque cosa si scelga qui.',
+        save: 'Salva',
+        saved: 'Consenso aggiornato.',
+    },
+    history: {
+        title: 'Storico dei consensi',
+        empty: 'Ancora nessuna modifica al consenso.',
+        loadFailed: 'Impossibile caricare lo storico dei consensi.',
+        by: 'da {name}',
+        automatic: 'automaticamente',
+        via: 'tramite {source}',
+        both: 'entrambi',
+    },
+    filters: {
+        marketing: 'Consenso al marketing',
+        service: 'Consenso al servizio',
+        reachability: 'Raggiungibilità',
+    },
+    preflight: {
+        title: 'Chi riceve questo messaggio',
+        checking: 'Verifica del consenso per il pubblico…',
+        failed: 'Impossibile verificare il consenso: {message}',
+        audience:
+            'Il Suo pubblico conta {n} persona|Il Suo pubblico conta {n} persone',
+        refused: '; {n} hanno detto di non volere messaggi.',
+        blockedOnly: '; {n} non possono ricevere questo messaggio.',
+        allClear: '; tutti possono ricevere questo messaggio.',
+        eligible: '{n} lo riceveranno',
+        eligibleWarned: '{n} lo riceveranno, {warned} di loro con un avviso',
+        blocked: 'Non inviati ({n})',
+        warned: 'Inviati con un avviso ({n})',
+        hard: 'Sempre bloccati',
+        category: {
+            marketing:
+                'Questo è un modello di marketing: richiede il consenso al marketing.',
+            utility:
+                'Questo è un modello di utilità: richiede il consenso al servizio, non al marketing.',
+            authentication:
+                'Questo è un modello di autenticazione: richiede il consenso al servizio, non al marketing.',
+        },
+        hardNote:
+            'Ai contatti disiscritti, ai clienti che hanno interrotto il Suo marketing in WhatsApp e ai numeri non recapitabili non si può mai inviare: nessuna impostazione, chiamata API o automazione può cambiarlo.',
+        unknownPolicy: {
+            allow: 'La Sua azienda invia marketing ai contatti senza consenso registrato, con un avviso.',
+            block: 'La Sua azienda non invia marketing ai contatti senza consenso registrato.',
+        },
+        changePolicy: 'Modifica nelle impostazioni del consenso',
+        noneEligible: 'Nessuno in questo pubblico può ricevere questo modello.',
+        confirmEligible:
+            '{n} contatto riceve subito “{template}”. |{n} contatti ricevono subito “{template}”. ',
+    },
+    settings: {
+        tab: 'Iscrizione e consenso',
+        title: 'Iscrizione e consenso',
+        description:
+            'Chi può ricevere quali messaggi e come i clienti possono interromperli o riattivarli scrivendoLe.',
+        hardTitle: 'Sempre bloccati',
+        hardBody:
+            'I contatti disiscritti da una categoria, i clienti che hanno interrotto il Suo marketing in WhatsApp e i numeri a cui Meta non è riuscita a recapitare non ricevono mai quei messaggi. Impostazioni, API e automazioni non possono cambiarlo.',
+        unknownTitle: 'Marketing senza consenso registrato',
+        unknownDescription:
+            'I contatti aggiunti manualmente, importati o che hanno scritto per primi spesso non hanno un consenso al marketing registrato.',
+        unknown: {
+            allow: 'Invia con un avviso',
+            allowHint:
+                'Consigliato per iniziare. La revisione della campagna mostra quanti non hanno un consenso registrato.',
+            block: 'Non inviare',
+            blockHint:
+                'Ricevono marketing solo i contatti iscritti o iscritti di nuovo.',
+        },
+        requestNote:
+            'Una richiesta di disiscrizione (una frase come “per favore smettete”) mette in pausa il marketing verso quel contatto finché un agente non conferma la disiscrizione o annulla la richiesta.',
+        keywordsTitle: 'Parole chiave',
+        keywordsDescription:
+            'I messaggi dei clienti vengono confrontati con questi elenchi. Maiuscole, minuscole e accenti vengono ignorati; fino a 50 voci per elenco.',
+        stop: 'Parole di stop',
+        stopHint:
+            'Un messaggio che corrisponde esattamente a una di queste disiscrive subito il contatto dal marketing.',
+        request: 'Frasi di richiesta di disiscrizione',
+        requestHint:
+            'Un messaggio che contiene una di queste viene segnalato a un agente per la conferma; nel frattempo il marketing è in pausa.',
+        resume: 'Parole di reiscrizione',
+        resumeHint:
+            'Un messaggio che corrisponde esattamente a una di queste iscrive di nuovo il contatto al marketing.',
+        confirmTitle: 'Risposte di conferma',
+        confirm: 'Rispondi con una conferma',
+        confirmHint:
+            'Dopo una parola di stop o di reiscrizione, il contatto riceve questa risposta nella sua lingua.',
+        stopMessage: 'Dopo una parola di stop',
+        resumeMessage: 'Dopo una parola di reiscrizione',
+        tr: 'Turco',
+        en: 'Inglese',
+        saved: 'Impostazioni del consenso salvate.',
+    },
+    notification: {
+        optOutRequested: 'Un cliente ha chiesto di non ricevere più messaggi.',
+        open: 'Apri conversazione',
+    },
+    failureClasses: {
+        rejected_by_meta: 'Rifiutato da Meta',
+        temporary: 'Errore temporaneo',
+        permanent: 'Errore permanente',
+        user_stopped_marketing: 'Il cliente ha interrotto il marketing',
+        undeliverable: 'Non recapitabile',
+        ecosystem_limit: 'Trattenuto da Meta',
+        blocked_by_consent: 'Bloccato dal consenso',
+        cancelled: 'Annullato',
+    },
+};
+export default consent;

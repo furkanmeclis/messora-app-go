@@ -1,0 +1,7 @@
+{{define "content"}}
+<p {{ui "p"}}>Su correo a {{.D.Address}} ha llegado a nuestro equipo de soporte y se ha registrado como solicitud <strong>{{.D.TicketNumber}}</strong>.</p>
+{{template "rows" (rows "Número de solicitud" (mono .D.TicketNumber) "Asunto" .D.Subject "Categoría" .D.Category)}}
+{{if .D.ResolutionDays}}{{template "notice" (notice "info" "Plazo de respuesta:" (print "Resolvemos su solicitud en un plazo máximo de " .D.ResolutionDays " días."))}}
+{{else if .D.ResponseHours}}<p {{ui "p"}}>Nuestro objetivo es responder en <strong>{{.D.ResponseHours}} horas</strong>.</p>
+{{end}}<p {{ui "small"}}>Para enviar más detalles, responda a este correo; conserve el número {{.D.TicketNumber}} en el asunto.</p>
+{{end}}

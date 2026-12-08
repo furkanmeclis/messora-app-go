@@ -204,18 +204,12 @@ const plans = {
         saved: 'E-mail settings saved.',
     },
     ai: {
-        platformTitle: 'Messora AI keys',
-        platformHint:
-            'Messora’s keys work without any set-up; their use is paid with AI credits.',
-        platformEmpty: 'Messora has no AI keys yet.',
-        ownLocked:
-            'Your own AI keys are part of the Enterprise plan. Messora’s keys and your plan’s AI credits are used instead.',
         storedUnused:
             'This workspace still has its own keys stored. They are kept but not used on this plan; you can delete them.',
-        enterpriseFallback:
-            'For a provider without your own key, Messora’s key is used and AI credits are counted.',
-        sourcePlatform: 'Messora · credits',
-        sourceOwn: 'Own key',
+        ownLocked:
+            'Your own AI keys are part of the Enterprise plan. Until then Messora AI and your plan’s AI credits are used.',
+        ownFallback:
+            'While none of your own keys is chosen, or the chosen key is switched off, Messora AI is used and AI credits are counted.',
     },
     metaRates: {
         publicJson:
@@ -318,6 +312,11 @@ const plans = {
             saved: 'Key saved.',
             empty: 'No keys yet.',
             lastCheck: 'Last check {date}',
+            kindsHint:
+                'DeepSeek is not offered here: only a company can connect a DeepSeek key of its own.',
+            refusedTitle: 'DeepSeek keys do not serve Messora AI',
+            refusedHint:
+                '{name}: companies’ data reaches DeepSeek only with a key of their own, as the published list of sub-processors says. This key is never used. Remove it, and choose another default key if it was the default.',
             creditsTitle: 'AI credits and default model',
             creditsHint:
                 'Credits charged per call = cost at the platform price table (USD) × markup ÷ USD per credit, rounded up to 0.001 credit. A model without a price costs the flat amount per successful call.',
@@ -326,7 +325,8 @@ const plans = {
             unpriced: 'Credits per unpriced call',
             defaultProvider: 'Default key',
             defaultModel: 'Default model',
-            defaultHint: 'Used when a workspace has not chosen a provider.',
+            defaultHint:
+                'Messora AI: every workspace that uses no AI key of its own runs on this key and model. Without them its AI does not work. Workspaces never see which ones they are.',
             none: 'None',
             settingsSaved: 'AI settings saved.',
             example: 'Example: a call costing $0.002 = {credits} credits.',

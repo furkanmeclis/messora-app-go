@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"strings"
 	"testing"
@@ -39,6 +40,27 @@ func TestRedaction(t *testing.T) {
 	}
 	if m["campaign_id"] != "c-1" || m["service"] != "messora" || m["role"] != "test" {
 		t.Errorf("non-sensitive fields must pass through: %v", m)
+	}
+}
+
+func TestSafe(t *testing.T) {
+	if got := Safe("a\r\nlevel=ERROR msg=forged"); got != `a\r\nlevel=ERROR msg=forged` {
+		t.Fatalf("Safe = %q", got)
+	}
+	if got := Safe("plain-value_123"); got != "plain-value_123" {
+		t.Fatalf("Safe changed a plain value: %q", got)
+	}
+	if SafeErr(nil) != "" {
+		t.Fatal("SafeErr(nil) must be empty")
+	}
+	if got := SafeErr(errors.New("bad\nline")); got != `bad\nline` {
+		t.Fatalf("SafeErr = %q", got)
+	}
+	if SafeAll(nil) != nil {
+		t.Fatal("SafeAll(nil) must stay nil")
+	}
+	if got := SafeAll([]string{"x\ny", "z"}); len(got) != 2 || got[0] != `x\ny` || got[1] != "z" {
+		t.Fatalf("SafeAll = %q", got)
 	}
 }
 

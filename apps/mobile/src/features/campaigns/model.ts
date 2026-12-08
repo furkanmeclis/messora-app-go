@@ -1,10 +1,13 @@
 import type { Translate } from '@/i18n/translate';
 import type { Schemas } from '@/api/client';
 import {
-    templateParams,
-    type TemplateValues,
-} from '@/features/inbox/template-params';
-import { slotsOf } from '@/features/inbox/templates';
+    issuesOf,
+    paramsFromValues,
+    shapeOf,
+    type OfferFills,
+    type ParamValues,
+    type TemplateShape,
+} from '@/features/templates/params';
 import type { StatusTone } from './pills';
 
 /**
@@ -16,17 +19,28 @@ export type Campaign = Schemas['Campaign'];
 export type CampaignStatus = Schemas['CampaignStatus'];
 export type Audience = Schemas['CampaignAudience'];
 
-export const CAMPAIGN_STATUSES: readonly CampaignStatus[] = [
-    'draft',
+/** What the list can be narrowed to, as a person asks for it. */
+export const CAMPAIGN_FILTERS = [
+    'all',
+    'ongoing',
     'scheduled',
-    'preparing',
-    'running',
-    'paused',
-    'paused_limit',
+    'draft',
     'completed',
-    'cancelled',
-    'failed',
-];
+    'stopped',
+] as const;
+export type CampaignFilter = (typeof CAMPAIGN_FILTERS)[number];
+
+export const FILTER_STATUSES: Record<
+    CampaignFilter,
+    readonly CampaignStatus[]
+> = {
+    all: [],
+    ongoing: ['preparing', 'running', 'paused', 'paused_limit'],
+    scheduled: ['scheduled'],
+    draft: ['draft'],
+    completed: ['completed'],
+    stopped: ['cancelled', 'failed'],
+};
 
 export function statusTone(s: CampaignStatus): StatusTone {
     switch (s) {
@@ -91,6 +105,73 @@ export function progressOf(
         skipped,
         pending,
         ratio: total > 0 ? Math.min(1, done / total) : 0,
+    };
+}
+
+export type Results = {
+    recipients: number;
+    /** Recipients minus those the consent rules left out. */
+    eligible: number;
+    sent: number;
+    delivered: number;
+    read: number;
+    replied: number;
+    failed: number;
+    optedOut: number;
+    /** Null when there is nothing to divide by. */
+    rates: {
+        sent: number | null;
+        delivery: number | null;
+        read: number | null;
+        reply: number | null;
+        optOut: number | null;
+        failed: number | null;
+    };
+};
+
+const share = (part: number, whole: number) =>
+    whole > 0 ? Math.min(1, part / whole) : null;
+
+/**
+ * What came of one campaign, or of several together. The shares are the
+ * panel's (docs/CAMPAIGN_ANALYTICS.md): sent of the eligible, delivered of
+ * the sent, read, replied and opted out of the delivered.
+ */
+export function resultsOf(
+    campaigns: readonly Pick<Campaign, 'counts' | 'total_recipients'>[],
+): Results {
+    const r = {
+        recipients: 0,
+        eligible: 0,
+        sent: 0,
+        delivered: 0,
+        read: 0,
+        replied: 0,
+        failed: 0,
+        optedOut: 0,
+    };
+    for (const c of campaigns) {
+        const counts = c.counts as Record<string, number>;
+        const p = progressOf(c);
+        r.recipients += p.total;
+        r.eligible += Math.max(0, p.total - n(counts, 'a_blocked'));
+        r.sent += p.sent;
+        r.delivered += p.delivered;
+        r.read += p.read;
+        r.failed += p.failed;
+        r.replied += n(counts, 'a_replied');
+        r.optedOut += n(counts, 'a_opted_out');
+    }
+    return {
+        ...r,
+        rates: {
+            sent: share(r.sent, r.eligible),
+            delivery: share(r.delivered, r.sent),
+            read: share(r.read, r.delivered),
+            reply: share(r.replied, r.delivered),
+            optOut: share(r.optedOut, r.delivered),
+            failed: share(r.failed, r.eligible),
+        },
     };
 }
 
@@ -179,87 +260,213 @@ export function count(v: number | null | undefined, intl: string) {
     return new Intl.NumberFormat(intl).format(v);
 }
 
+/** "USD 12.40" as the person's language writes it. */
+export function money(
+    amount: string | number,
+    currency: string,
+    intl: string,
+): string {
+    const v = Number(amount);
+    if (!Number.isFinite(v)) return '–';
+    // Meta's prices are fractions of a cent: small sums keep them.
+    const digits = v !== 0 && Math.abs(v) < 1 ? 4 : 2;
+    try {
+        return new Intl.NumberFormat(intl, {
+            style: 'currency',
+            currency,
+            minimumFractionDigits: 2,
+            maximumFractionDigits: digits,
+        }).format(v);
+    } catch {
+        return `${v.toFixed(digits)} ${currency}`;
+    }
+}
+
 // ── The wizard ───────────────────────────────────────────────────────────
 
-export type AudienceKind = 'all' | 'tag' | 'group' | 'segment';
+/** Who receives it, in the panel's order. */
+export const AUDIENCE_KINDS = [
+    'segment',
+    'group',
+    'tag',
+    'all',
+    'previous',
+] as const;
+export type AudienceKind = (typeof AUDIENCE_KINDS)[number];
+
+type PreviousAudience = NonNullable<Audience['previous_campaign']>;
+export type UnreachedClass = PreviousAudience['classes'][number];
+
+/** Why an earlier campaign did not reach someone, as it can be chosen. */
+export const UNREACHED_CLASSES: readonly UnreachedClass[] = [
+    'temporary',
+    'ecosystem_limit',
+    'never_sent',
+    'rejected_by_meta',
+    'undeliverable',
+    'permanent',
+];
+
+/** The reasons where a second try makes sense (chosen at the start). */
+export const RETRY_CLASSES: readonly UnreachedClass[] = [
+    'temporary',
+    'ecosystem_limit',
+    'never_sent',
+];
 
 export type WizardState = {
     name: string;
     phoneNumberId?: string;
-    audienceKind: AudienceKind;
-    /** The tag, group or segment id. */
+    audienceKind?: AudienceKind;
+    /** The segment, group or tag, or the earlier campaign. */
     audienceId?: string;
+    /** With an earlier campaign: whom of it. */
+    classes: readonly UnreachedClass[];
     template?: Schemas['Template'];
-    values: TemplateValues;
-    /** A media header from the library. */
-    headerAsset?: {
-        id: string;
-        kind: 'image' | 'video' | 'document';
-        name: string;
-    };
+    values: ParamValues;
     /** Start now, or at this time. */
     scheduledAt?: Date;
+    /**
+     * The offer the campaign promotes ("Start a campaign" on an offer): it
+     * fills the countdown, the coupon and an image, and pauses the
+     * campaign when it ends.
+     */
+    offer?: Schemas['Offer'];
 };
+
+/** What a linked offer fills in, so the wizard does not ask for it. */
+export function offerFills(o: Schemas['Offer'] | undefined): OfferFills {
+    return o
+        ? {
+              expiration: true,
+              coupon: Boolean(o.coupon_code),
+              media: Boolean(
+                  o.image_url || o.image_media_id || o.image_asset_id,
+              ),
+          }
+        : {};
+}
 
 export function audienceOf(s: WizardState): Audience | undefined {
     if (s.audienceKind === 'all') return { all: true };
     if (!s.audienceId) return undefined;
-    if (s.audienceKind === 'tag') return { tag_id: s.audienceId };
-    if (s.audienceKind === 'group') return { group_id: s.audienceId };
-    return { segment_id: s.audienceId };
-}
-
-/** The template's media header kind, or undefined for text / none. */
-export function headerMediaKind(
-    t: Schemas['Template'] | undefined,
-): 'image' | 'video' | 'document' | undefined {
-    if (!t || !slotsOf(t).mediaHeader) return undefined;
-    const comps = Array.isArray(t.components) ? t.components : [];
-    for (const c of comps as { type?: string; format?: string }[]) {
-        if (String(c?.type).toUpperCase() !== 'HEADER') continue;
-        const f = String(c.format ?? '').toUpperCase();
-        if (f === 'IMAGE') return 'image';
-        if (f === 'VIDEO') return 'video';
-        if (f === 'DOCUMENT') return 'document';
+    switch (s.audienceKind) {
+        case 'tag':
+            return { tag_id: s.audienceId };
+        case 'group':
+            return { group_id: s.audienceId };
+        case 'segment':
+            return { segment_id: s.audienceId };
+        case 'previous':
+            return s.classes.length
+                ? {
+                      previous_campaign: {
+                          campaign_id: s.audienceId,
+                          classes: [...s.classes],
+                      },
+                  }
+                : undefined;
+        default:
+            return undefined;
     }
-    return undefined;
 }
 
-export type WizardStep = 'basics' | 'audience' | 'template' | 'schedule';
+export type WizardStep =
+    'basics' | 'audience' | 'template' | 'variables' | 'review';
 
-/** The first thing the person still has to choose (null when complete). */
-export function wizardProblem(s: WizardState): string | null {
-    if (!s.name.trim()) return 'name';
-    if (!s.phoneNumberId) return 'number';
-    if (!audienceOf(s)) return 'audience';
-    if (!s.template) return 'template';
-    if (headerMediaKind(s.template) && !s.headerAsset) return 'header';
-    const slots = slotsOf(s.template);
-    for (const k of slots.header)
-        if (!s.values.header[k]?.trim()) return 'values';
-    for (const k of slots.body) if (!s.values.body[k]?.trim()) return 'values';
-    for (const i of slots.urlButtons)
-        if (!s.values.buttons[i]?.trim()) return 'values';
-    if (s.scheduledAt && s.scheduledAt.getTime() < Date.now() - 60_000)
-        return 'schedule';
-    return null;
+/** Whether a template asks for anything when it is sent. */
+export function needsValues(shape: TemplateShape): boolean {
+    return Boolean(
+        shape.headerVars.length ||
+        shape.bodyVars.length ||
+        shape.urlButtons.length ||
+        shape.copyCode.length ||
+        shape.otp.length ||
+        shape.lto ||
+        shape.cards.length ||
+        !['none', 'text'].includes(shape.header),
+    );
+}
+
+/** The steps; a template without variables has no step for them. */
+export function wizardSteps(
+    template: Schemas['Template'] | undefined,
+): WizardStep[] {
+    return template && !needsValues(shapeOf(template))
+        ? ['basics', 'audience', 'template', 'review']
+        : ['basics', 'audience', 'template', 'variables', 'review'];
+}
+
+export type WizardProblem = {
+    /** What is missing (a key of `campaigns.wizard.missing`). */
+    reason:
+        | 'name'
+        | 'number'
+        | 'audience'
+        | 'classes'
+        | 'template'
+        | 'notApproved'
+        | 'file'
+        | 'location'
+        | 'values'
+        | 'expiration'
+        | 'schedule';
+    /** The field: the reason, or one value as `templateSlots` names it. */
+    field: string;
+    step: WizardStep;
+};
+
+/** Everything the person still has to fill in, in the wizard's order. */
+export function wizardProblems(
+    s: WizardState,
+    now = Date.now(),
+): WizardProblem[] {
+    const out: WizardProblem[] = [];
+    const add = (
+        step: WizardStep,
+        reason: WizardProblem['reason'],
+        field: string = reason,
+    ) => out.push({ step, reason, field });
+    if (!s.name.trim()) add('basics', 'name');
+    if (!s.phoneNumberId) add('basics', 'number');
+    if (!audienceOf(s))
+        add(
+            'audience',
+            s.audienceKind === 'previous' && s.audienceId
+                ? 'classes'
+                : 'audience',
+            'audience',
+        );
+    if (!s.template) add('template', 'template');
+    else {
+        if (s.template.status.toUpperCase() !== 'APPROVED')
+            add('template', 'notApproved', 'template');
+        const shape = shapeOf(s.template);
+        for (const x of issuesOf(s.values, shape, offerFills(s.offer))) {
+            if (x.kind === 'media') add('variables', 'file', 'media');
+            else if (x.kind === 'cardMedia')
+                add('variables', 'file', `card:${x.card}:media`);
+            else if (x.kind === 'location') add('variables', 'location');
+            else if (x.kind === 'value') add('variables', 'values', x.slot);
+        }
+        const starts = s.scheduledAt?.getTime() ?? now;
+        if (
+            shape.lto &&
+            s.values.expirationMs &&
+            s.values.expirationMs <= starts
+        )
+            add('variables', 'expiration');
+    }
+    if (s.scheduledAt && s.scheduledAt.getTime() < now - 60_000)
+        add('review', 'schedule');
+    return out;
 }
 
 /** POST /campaigns. */
 export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
     const audience = audienceOf(s);
     if (!audience || !s.template) throw new Error('incomplete wizard');
-    const params: Schemas['CampaignParams'] = {
-        ...(templateParams(s.template, s.values) ?? {}),
-    };
-    if (s.headerAsset)
-        params.header_media = {
-            type: s.headerAsset.kind,
-            asset_id: s.headerAsset.id,
-            ...(s.headerAsset.kind === 'document'
-                ? { filename: s.headerAsset.name.slice(0, 240) }
-                : {}),
-        };
+    const params = paramsFromValues(s.values, shapeOf(s.template));
     return {
         name: s.name.trim().slice(0, 120),
         phone_number_id: s.phoneNumberId,
@@ -267,14 +474,8 @@ export function createBody(s: WizardState): Schemas['CreateCampaignRequest'] {
         template_name: s.template.name,
         template_language: s.template.language,
         ...(Object.keys(params).length ? { template_params: params } : {}),
+        ...(s.offer ? { offer_id: s.offer.id } : {}),
     };
-}
-
-/** POST /campaigns/{id}/start. */
-export function startBody(s: Pick<WizardState, 'scheduledAt'>): {
-    scheduled_at?: string;
-} {
-    return s.scheduledAt ? { scheduled_at: s.scheduledAt.toISOString() } : {};
 }
 
 /** POST /campaigns/preflight (null until audience and template are set). */
@@ -299,6 +500,8 @@ const PAUSE_REASONS = [
     'spam_protection',
     'quiet_hours',
     'subscription_read_only',
+    // Legacy: the message balance is retired (companies pay Meta themselves),
+    // but campaigns it paused before the retirement still carry this reason.
     'message_balance',
 ] as const;
 

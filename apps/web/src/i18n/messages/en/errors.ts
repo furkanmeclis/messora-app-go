@@ -1,5 +1,10 @@
 /** Messages for API error codes. */
 const errors = {
+    ACCOUNT_DELETION_OPEN: 'Your account is already scheduled for deletion.',
+    PLATFORM_ADMIN:
+        'Platform administrators cannot delete their own account. Remove the admin access first.',
+    MEMBER_UNAVAILABLE:
+        'The chosen member can no longer become owner. Reload and choose again.',
     ACCOUNT_DISABLED: 'This account is disabled.',
     ACCOUNT_EXISTS: 'This WhatsApp account is already connected.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -10,6 +15,7 @@ const errors = {
     API_KEY_INVALID: 'The API key is invalid.',
     CAMPAIGN_ACTIVE: 'The campaign is running. Pause it first.',
     CAMPAIGN_STARTED: 'The campaign has already started.',
+    CAPTCHA_FAILED: 'Could not verify that you are human. Please try again.',
     CHANNEL_FORBIDDEN: 'You cannot use this channel.',
     CONFLICT: 'This conflicts with the current state. Reload and try again.',
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
@@ -97,8 +103,6 @@ const errors = {
     AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
     SUBSCRIPTION_READ_ONLY:
         'The workspace is read-only until its subscription is paid: reading and exports work, sending and creating do not.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'The message balance is used up; top it up in Billing to send templates again.',
     BILLING_PROFILE_REQUIRED: 'Enter the invoice details first.',
     BILLING_NOT_CONFIGURED: 'Payments are not set up yet.',
     PLAN_NOT_SELF_SERVE:
@@ -238,6 +242,9 @@ const errors = {
     OAUTH_NONCE_INVALID: 'This sign-in attempt expired. Start again.',
     OAUTH_NO_ACCOUNT:
         'There is no Messora account for this address. Sign in with your password, or ask for an invitation.',
+    APPLE_NOTIFICATION_INVALID: 'Apple’s notification could not be verified.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple hides your e-mail address, so Messora cannot find the account or invitation it belongs to. Sign in with the address you were invited with, then link Apple under Account → Security.',
     OAUTH_PROVIDER_DISABLED: 'This sign-in method is not available.',
     OAUTH_STATE_INVALID:
         'This sign-in attempt expired or was already used. Start again.',
@@ -281,6 +288,18 @@ const errors = {
     TENANT_NOT_FOUND: 'There is no Messora workspace at this address.',
     TENANT_NOT_SUSPENDED: 'The company is not suspended.',
     TENANT_SUSPENDED: 'This workspace is suspended.',
+    PRIVACY_DECLARATION_CHANGED:
+        'The privacy declaration changed; read it again before installing.',
+    ALREADY_INSTALLING:
+        'The extension is being installed; try again in a moment.',
+    NOT_INSTALLED: 'Install the extension first.',
+    CONNECTIONS_UNAVAILABLE:
+        'Connections are not available on this installation.',
+    CONNECTION_EXISTS: 'This address is connected already.',
+    SINGLE_CONNECTION:
+        'This extension connects one account; remove the current one first.',
+    CONNECTION_PENDING:
+        'The connection is waiting for approval on the other service.',
     TOO_MANY_DRAFTS: 'Delete some template drafts first (at most 200).',
     UNEXPECTED_RESPONSE: 'The server sent an unexpected answer. Try again.',
     WEB_PUSH_DISABLED: 'Web push is not available.',

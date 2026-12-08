@@ -26,12 +26,116 @@ env:
   APP_SHARDS: "4"
 
 jobs:
+  # Pull requests run only the jobs their files need. Pushes to main and
+  # manual runs run everything (main keeps full coverage and saves the
+  # caches), and so does a pull request that touches CI itself (.github/**,
+  # Makefile, scripts/**) or a file no area below claims. ci-ok, at the end,
+  # is the check to require: it passes when every job succeeded or was
+  # skipped on purpose. docs/TESTING.md, "CI layout", has the map.
+  changes:
+    name: Changes · which jobs this run needs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read # the pull request's file list
+    outputs:
+      go: ${{ steps.areas.outputs.go }}
+      migrations: ${{ steps.areas.outputs.migrations }}
+      web: ${{ steps.areas.outputs.web }}
+      docs: ${{ steps.areas.outputs.docs }}
+      website: ${{ steps.areas.outputs.website }}
+      stack: ${{ steps.areas.outputs.stack }}
+    steps:
+      - name: Map the changed files to areas and jobs
+        id: areas
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          jobs=(go migrations web docs website stack)
+          declare -A area=() job=()
+          for j in "${jobs[@]}"; do job[$j]=false; done
+
+          if [ "$EVENT" = pull_request ]; then
+            # A rename lists its old path too: moving a file out of an area
+            # changes that area. The endpoint stops at 3,000 files.
+            gh api "repos/$REPO/pulls/$PR/files" --paginate \
+              --jq '.[] | .filename, (.previous_filename // empty)' > "$RUNNER_TEMP/files.txt"
+            if [ "$(wc -l < "$RUNNER_TEMP/files.txt")" -ge 3000 ]; then area[too-many-files]=1; fi
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              case "$f" in
+                .github/*|Makefile|scripts/*) a=ci ;;
+                apps/backend/*|.squawk.toml) a=backend ;;
+                packages/openapi/*) a=openapi ;;
+                packages/*) a=packages ;;
+                apps/web/*) a=web ;;
+                apps/website/*) a=website ;;
+                apps/docs/*) a=docs ;;
+                apps/mobile/*) a=mobile ;; # mobile.yml checks the app
+                extensions/*) a=extensions ;;
+                deployments/*|docker-compose*.yml|.env.example|.trivyignore.yaml) a=deploy ;;
+                docs/*) a=repo-docs ;;
+                *.md|LICENSE|NOTICE|.gitignore|.gitleaks.toml|loadtest/*|apps/promo-video/*) a=meta ;;
+                *) a=unknown ;;
+              esac
+              area[$a]=1
+              # Single files that another area's checks read.
+              case "$f" in
+                docs/API.md|apps/mobile/openapi.yaml|apps/web/src/lib/auth/slug.ts) area[go-input]=1 ;;
+                apps/mobile/src/i18n/*) area[web-input]=1 ;;
+              esac
+            done < "$RUNNER_TEMP/files.txt"
+          else
+            area[$EVENT]=1
+          fi
+
+          has() { for a in "$@"; do [ -n "${area[$a]:-}" ] && return 0; done; return 1; }
+          if has ci unknown too-many-files push workflow_dispatch; then
+            for j in "${jobs[@]}"; do job[$j]=true; done
+          else
+            # The Go tests read the spec, extensions/, docs/API.md and the
+            # panel's slug rules; go-static checks the generated code,
+            # docs/API.md and the mobile subset against the spec.
+            if has backend openapi extensions go-input; then job[go]=true; fi
+            if has backend; then job[migrations]=true; fi
+            # The web unit tests read apps/backend/internal, packages/meta-texts
+            # and the app's copy of it; schema.d.ts comes from the spec.
+            if has web backend openapi packages web-input; then job[web]=true; fi
+            if has docs; then job[docs]=true; fi
+            # The website job also runs the app's link check, which reads
+            # apps/web, apps/backend and docs/.
+            if has website web backend repo-docs; then job[website]=true; fi
+            # The images (backend, web, API reference, edge, backup,
+            # extensions) and the stack and browser jobs that start them.
+            if has backend openapi web docs deploy extensions packages; then job[stack]=true; fi
+          fi
+
+          {
+            echo "### Changes"
+            echo "Areas: ${!area[*]}"
+            echo
+            echo "| Jobs | Run |"
+            echo "| --- | --- |"
+            for j in "${jobs[@]}"; do echo "| $j | ${job[$j]} |"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "areas: ${!area[*]}"
+          for j in "${jobs[@]}"; do
+            echo "$j=${job[$j]}"
+            echo "$j=${job[$j]}" >> "$GITHUB_OUTPUT"
+          done
+
   go-test:
     # `rest` is every package but ./internal/app; ./internal/app (the
     # HTTP/worker integration suite) runs in APP_SHARDS shards, split by
     # scripts/go-shard.sh. go-coverage checks that the shards ran every test
     # exactly once and merges their coverage.
     name: Go · tests, race detector (${{ matrix.shard }}${{ matrix.index && format(' {0}/4', matrix.index) || '' }})
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -88,7 +192,8 @@ jobs:
 
   go-coverage:
     name: Go · coverage gate
-    needs: go-test
+    needs: [changes, go-test]
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -126,6 +231,8 @@ jobs:
 
   go-static:
     name: Go · lint, generated code, vulnerabilities, licenses
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -175,6 +282,8 @@ jobs:
 
   migrations:
     name: SQL migrations · safety lint
+    needs: changes
+    if: needs.changes.outputs.migrations == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -188,6 +297,8 @@ jobs:
 
   web:
     name: Web · lockfile, lint, types, format, build, audit, licenses
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -233,6 +344,8 @@ jobs:
 
   docs:
     name: API reference · lockfile, lint, types, build, audit, licenses
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -273,6 +386,8 @@ jobs:
 
   website:
     name: Website · unit tests, build, link check (site and app)
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -292,9 +407,10 @@ jobs:
         run: npm test
       - name: Build and check dist (links, anchors, hreflang, redirects, English paths)
         working-directory: apps/website
-        # The plans fixture keeps the build independent of the live API.
+        # The plans fixture (and no company details) keep the build independent of the live API.
         env:
           PLANS_API_URL: file:src/data/plans-fallback.json
+          COMPANY_API_URL: 'off'
         run: npm run build
       - name: Crawl the built site behind its server (200s and 301s)
         working-directory: apps/website
@@ -307,6 +423,8 @@ jobs:
         run: node scripts/linkcheck.mjs --serve --external
 
   repo:
+    # Runs on every change: the secret scan covers every file, and the
+    # whole job takes a few minutes.
     name: Repository · workflows, Dockerfiles, secrets, config
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -320,7 +438,7 @@ jobs:
       - name: Secret scan (working tree and full git history)
         run: |
           make secrets-scan
-          docker run --rm -v "$PWD":/repo -w /repo zricethezav/gitleaks:v8.30.1 git . --no-banner --redact -c /repo/.gitleaks.toml
+          docker run --rm -v "$PWD":/repo -w /repo zricethezav/gitleaks:v8.30.1 git . --no-banner --redact --verbose -c /repo/.gitleaks.toml
       - name: Compose files are valid (standalone, behind a proxy, Dokploy, with backups)
         run: |
           docker compose config --quiet
@@ -344,6 +462,8 @@ jobs:
     # GitHub Actions cache) and hands them to the stack and browser jobs as
     # an artifact, so those start the stack without building anything.
     name: Images · build and vulnerability scan
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -392,6 +512,17 @@ jobs:
           tags: messora/messora-backup:dev
           cache-from: type=gha,scope=backup
           cache-to: type=gha,mode=max,scope=backup
+      - name: Build extensions registry image
+        # Repository-root context; the build validates the registry.
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./deployments/extensions/Dockerfile
+          load: true
+          tags: messora/messora-extensions:dev
+          build-args: VERSION=dev
+          cache-from: type=gha,scope=extensions
+          cache-to: type=gha,mode=max,scope=extensions
       - name: Export the images for the stack and browser jobs
         run: docker save messora/messora:dev messora/messora-web:dev messora/messora-docs:dev messora/messora-caddy:dev messora/messora-backup:dev | gzip -1 > images.tar.gz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -402,7 +533,7 @@ jobs:
           compression-level: 0 # already compressed
       - name: Images run as non-root
         run: |
-          for img in messora/messora:dev messora/messora-web:dev messora/messora-docs:dev; do
+          for img in messora/messora:dev messora/messora-web:dev messora/messora-docs:dev messora/messora-extensions:dev; do
             user=$(docker image inspect "$img" --format '{{.Config.User}}')
             echo "$img user=$user"
             case "$user" in ""|root|0|0:0) echo "image runs as root"; exit 1;; esac
@@ -414,7 +545,8 @@ jobs:
     name: Stack · Docker Compose end-to-end
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: images
+    needs: [changes, images]
+    if: needs.changes.outputs.stack == 'true'
     env:
       # The images job built them (same Dockerfiles, same tags as a local
       # `docker compose up --build`): start the stack from those.
@@ -467,7 +599,8 @@ jobs:
     name: Browser · end-to-end journeys (Playwright ${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: images
+    needs: [changes, images]
+    if: needs.changes.outputs.stack == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -534,8 +667,8 @@ jobs:
     name: Browser · merged Playwright report
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    needs: e2e
-    if: ${{ !cancelled() }}
+    needs: [changes, e2e]
+    if: ${{ !cancelled() && needs.changes.outputs.stack == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -560,3 +693,23 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+
+  ci-ok:
+    # The one check to require for merging: it fails when any job failed or
+    # was cancelled and passes when the changes job skipped jobs on purpose.
+    name: CI · every needed job passed
+    if: always()
+    needs: [changes, go-test, go-coverage, go-static, migrations, web, docs, website, repo, images, stack, e2e, e2e-report]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          # The changes job itself must succeed; the others may be skipped.
+          bad=$(echo "$NEEDS" | jq -r '[to_entries[]
+            | select(.value.result != "success" and (.key == "changes" or .value.result != "skipped"))
+            | .key] | join(", ")')
+          if [ -n "$bad" ]; then echo "::error::not passed: $bad"; exit 1; fi

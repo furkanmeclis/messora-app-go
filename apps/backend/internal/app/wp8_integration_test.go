@@ -281,6 +281,22 @@ func TestPlansAndEntitlements(t *testing.T) {
 		}
 	})
 
+	t.Run("the company details are public without the bank data", func(t *testing.T) {
+		h.setupSeller()
+		for _, host := range []string{h.host, adminHost, "unknown.example"} {
+			r := h.do(call{host: host, method: "GET", path: PublicCompanyPath, noBFF: true, headers: map[string]string{"X-Forwarded-For": "198.51.100.40"}})
+			if r.status != 200 || r.data()["company_name"] != "Messora Teknoloji A.Ş." || r.data()["kep_address"] != nil ||
+				r.header.Get("Access-Control-Allow-Origin") != "*" || r.header.Get("ETag") == "" {
+				t.Fatalf("%s: %d %v %s", host, r.status, r.header, r.raw)
+			}
+			for _, private := range []string{"TR33", "Örnek Bank", "iban", "bank", "fatura@", "invoice"} {
+				if strings.Contains(string(r.raw), private) {
+					t.Errorf("%s: leaks %q", host, private)
+				}
+			}
+		}
+	})
+
 	t.Run("the plan catalogue is public", func(t *testing.T) {
 		get := func(host, ip string, hdr map[string]string) resp {
 			t.Helper()
@@ -438,7 +454,7 @@ func TestAICreditsAndKeys(t *testing.T) {
 	if r.data()["status"] != "ok" || r.data()["model_count"] != float64(2) || strings.Contains(string(r.raw), aiKey) {
 		t.Fatalf("platform key: %s", r.raw)
 	}
-	platformID := r.data()["id"].(string)
+	h.expect(h.adminDo(call{method: "PATCH", path: "/ai-settings", body: map[string]any{"default_provider_id": r.data()["id"], "default_model": "fake-small"}}), 200, "")
 	h.expect(h.adminDo(call{method: "POST", path: "/ai-providers", body: map[string]any{"kind": "fake", "name": "Again", "api_key": aiKey}}), 409, "PROVIDER_EXISTS")
 	test := func() resp {
 		return h.do(call{method: "POST", path: "/api/v1/ai/profiles/" + env.profileID + "/test", token: env.owner,
@@ -513,18 +529,13 @@ func TestAICreditsAndKeys(t *testing.T) {
 		if r := h.do(call{method: "GET", path: "/api/v1/ai/providers", token: env.owner}); len(r.list()) != 1 {
 			t.Fatalf("own keys: %s", r.raw)
 		}
-		for _, m := range h.do(call{method: "GET", path: "/api/v1/ai/models", token: env.owner}).list() {
-			if m.(map[string]any)["key_source"] != "platform" {
-				t.Fatalf("model of an own key listed: %v", m)
-			}
+		if r := h.do(call{method: "GET", path: "/api/v1/ai/models", token: env.owner}); r.status != 200 || len(r.list()) != 0 {
+			t.Fatalf("models listed: %s", r.raw)
 		}
 		h.expect(test(), 200, "")
 		if ks, _ := lastUsage(); *ks != "platform" {
 			t.Fatal("growth did not use Messora's key")
 		}
-		// A platform key can be the company default.
-		h.enableAI(env.owner, platformID, "fake-small")
-		h.expect(test(), 200, "")
 	})
 
 	t.Run("used-up credits pause AI replies and steps", func(t *testing.T) {

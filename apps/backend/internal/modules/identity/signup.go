@@ -158,7 +158,7 @@ func (s *Service) createTenant(ctx context.Context, q *db.Queries, nt NewTenant,
 	if err := q.SetTenantLocal(ctx, t.ID.String()); err != nil {
 		return db.Tenant{}, err
 	}
-	locale := templates.Locale(nt.Locale)
+	locale := settings.Locale(nt.Locale)
 	tz := "UTC"
 	if locale == "tr" {
 		tz = "Europe/Istanbul"
@@ -245,7 +245,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 	if !verr.empty() {
 		return api.Signup{}, verr.err()
 	}
-	// A sign-up that started with GitHub or Google: the
+	// A sign-up that started with GitHub, Google or Apple: the
 	// provider verified the address, which is linked and needs no e-mail.
 	var ticket *oauthSignup
 	if req.OauthTicket != nil {
@@ -274,7 +274,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 	if err != nil {
 		return api.Signup{}, err
 	}
-	locale := templates.Locale(string(req.Locale))
+	locale := settings.Locale(string(req.Locale))
 	var (
 		t db.Tenant
 		u db.User
@@ -306,11 +306,17 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			return err
 		}
 		if ticket != nil {
-			if _, err := q.CreateIdentity(pctx, db.CreateIdentityParams{UserID: u.ID, Provider: ticket.Provider, Subject: ticket.Subject, Email: ticket.Email}); err != nil {
+			id, err := q.CreateIdentity(pctx, db.CreateIdentityParams{UserID: u.ID, Provider: ticket.Provider, Subject: ticket.Subject, Email: ticket.Email, PrivateEmail: ticket.Private})
+			if err != nil {
 				if strings.Contains(err.Error(), "user_identities_provider_subject_key") {
 					return errOAuthTaken
 				}
 				return err
+			}
+			if len(ticket.TokenEnc) > 0 {
+				if err := q.SetIdentityToken(pctx, db.SetIdentityTokenParams{ID: id.ID, RefreshTokenEnc: ticket.TokenEnc, TokenClientID: &ticket.TokenClient}); err != nil {
+					return err
+				}
 			}
 		}
 		slug, err := s.generateSlug(pctx, q, company)

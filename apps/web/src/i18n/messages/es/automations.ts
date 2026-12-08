@@ -1,0 +1,826 @@
+import type { Messages } from '../en';
+
+const automations: Messages['automations'] = {
+    status: { active: 'Activa', inactive: 'Inactiva' },
+    list: {
+        title: 'Automatizaciones',
+        description:
+            'Responda, etiquete, ramifique y espere automáticamente cuando ocurra algo.',
+        emptyTitle: 'Aún no hay automatizaciones',
+        emptyDescription:
+            'Responda a palabras clave, etiquete contactos o haga un seguimiento tras un tiempo sin mover un dedo.',
+        createFirst: 'Crear su primera automatización',
+        columns: {
+            name: 'Nombre',
+            trigger: 'Disparador',
+            active: 'Activa',
+            runs: 'Ejecuciones',
+            lastRun: 'Última ejecución',
+            actions: 'Acciones',
+        },
+        never: 'Nunca',
+        runsOf: 'Ejecuciones de {name}',
+        edit: 'Editar {name}',
+        view: 'Ver {name}',
+        activeLabel: 'Activa: {name}',
+    },
+    new: {
+        title: 'Nueva automatización',
+        description:
+            'Elija qué la inicia y qué hace. Permanece desactivada hasta que la active.',
+    },
+    delete: {
+        label: 'Eliminar {name}',
+        title: '¿Eliminar «{name}»?',
+        description:
+            'Las ejecuciones en curso se detienen y también se elimina el historial de ejecuciones. Esta acción no se puede deshacer.',
+    },
+    toast: {
+        created: 'Automatización creada.',
+        saved: 'Automatización guardada.',
+        on: 'Automatización activada.',
+        off: 'Automatización desactivada.',
+        deleted: 'Automatización eliminada.',
+    },
+    editor: {
+        metaTitle: 'Automatización',
+        version: 'Versión {version} · {status}',
+        editLabel: 'Editar automatización',
+        newLabel: 'Nueva automatización',
+        untitled: 'Automatización sin título',
+        readOnly: 'Puede ver esta automatización, pero no modificarla.',
+        redefineWarning:
+            'Si guarda cambios en el disparador o los pasos, se cancelan las ejecuciones en curso.',
+        runHistory: 'Historial de ejecuciones',
+        save: 'Guardar cambios',
+        create: 'Crear automatización',
+        nameRequired: 'Ponga un nombre a la automatización.',
+        fixProblems: 'Corrija los campos resaltados.',
+    },
+    canvas: {
+        undo: 'Deshacer',
+        redo: 'Rehacer',
+        autoLayout: 'Ordenar el diseño',
+        fullscreen: 'Pantalla completa',
+        exitFullscreen: 'Salir de pantalla completa',
+        deleteEdge: 'Quitar esta conexión',
+        controls: 'Controles del lienzo',
+        zoomIn: 'Acercar',
+        zoomOut: 'Alejar',
+        fitView: 'Ajustar a la pantalla',
+        minimap: 'Mapa general',
+    },
+    palette: {
+        title: 'Nodos',
+        hint: 'Arrástrelos al lienzo o haga clic para añadirlos tras el nodo seleccionado.',
+        add: 'Añadir {step}',
+        addStep: 'Añadir paso',
+    },
+    inspector: {
+        title: 'Inspector',
+        back: 'Volver a la automatización',
+        trigger: 'Disparador',
+        details: 'Automatización',
+        detailsHint: 'Seleccione un nodo en el lienzo para editarlo.',
+        name: 'Nombre',
+        namePlaceholder: 'Consulta de precio',
+        description: 'Descripción',
+        active: 'Activa',
+        activeHint: 'Las automatizaciones inactivas nunca se inician.',
+        duplicate: 'Duplicar nodo',
+        delete: 'Eliminar nodo',
+        many: '{count} nodo seleccionado.|{count} nodos seleccionados. Pulse Suprimir para quitarlos.',
+        howTo: 'Cómo funciona',
+        tipAdd: 'Arrastre un nodo desde la izquierda al lienzo o haga clic en él para añadirlo tras el nodo seleccionado.',
+        tipConnect:
+            'Arrastre desde el punto inferior de un nodo hasta el punto superior de otro para conectarlos. Cada nodo tiene una conexión de entrada.',
+        tipBranch:
+            'Una condición continúa por «sí» o «no»; «después» se ejecuta a continuación en ambos casos.',
+        tipKeys:
+            '⌘/Ctrl+Z deshace, ⇧⌘/Ctrl+Shift+Z rehace, Retroceso o Suprimir quita la selección.',
+        count: '{count} de {max} pasos usados.',
+    },
+    node: {
+        trigger: 'Disparador',
+        empty: 'Aún sin configurar',
+        cleared: 'vaciado',
+        emailTo: 'Para {to}',
+        waitFor: 'Esperar {duration}',
+        muteFor: 'Durante {duration}',
+        unknownType: 'Se conserva tal cual',
+        more: '(+{count} más)',
+        toPool: 'Al grupo común del equipo',
+        aiAutoReply: 'La IA responde',
+        aiApproval: 'La IA redacta, una persona aprueba',
+        aiOff: 'La IA está desactivada: este paso no se ejecutará.',
+        aiOffLong:
+            'La IA está desactivada para la empresa, así que este paso falla con «IA desactivada» hasta que se active.',
+        aiSettings: 'Configuración de IA',
+        setupNeeded: 'Requiere configuración',
+    },
+    outputs: { out: 'Siguiente', yes: 'Sí', no: 'No', next: 'Después' },
+    categories: {
+        trigger: 'Disparador',
+        message: 'Mensaje',
+        data: 'Contacto y bandeja',
+        flow: 'Flujo',
+        ai: 'IA',
+        integration: 'Integración',
+    },
+    triggers: {
+        message_received: {
+            label: 'Mensaje recibido',
+            description: 'Llega un mensaje de un cliente.',
+        },
+        new_contact: {
+            label: 'Nuevo contacto',
+            description: 'Llega el primer mensaje de un contacto.',
+        },
+        tag_added: {
+            label: 'Etiqueta añadida',
+            description:
+                'Una persona o una integración añade una etiqueta a un contacto.',
+        },
+        message_status: {
+            label: 'Estado del mensaje',
+            description: 'Un mensaje saliente se entrega, se lee o falla.',
+        },
+        conversation_closed: {
+            label: 'Conversación cerrada',
+            description:
+                'Una persona o una integración cierra una conversación.',
+        },
+        subscription_request: {
+            label: 'Solicitud de suscripción',
+            description:
+                'Un cliente escribe una palabra de baja, una solicitud de baja o una palabra de nueva suscripción (consulte Configuración › Suscripción y consentimiento). El consentimiento ya está actualizado cuando se ejecuta; una automatización no puede enviar marketing a quien se ha dado de baja.',
+        },
+        window_closing: {
+            label: 'Cierre de la ventana',
+            description:
+                'La ventana de atención al cliente de 24 horas de una conversación se cierra pronto y el mensaje del cliente sigue sin respuesta. Se activa una vez por ventana.',
+        },
+        no_reply: {
+            label: 'Sin respuesta',
+            description:
+                'Nadie ha respondido durante un tiempo: el cliente tras su mensaje, o el equipo tras el del cliente.',
+        },
+        campaign_reply: {
+            label: 'Respuesta a campaña',
+            description: 'Un cliente responde a un mensaje de campaña.',
+        },
+        reaction: {
+            label: 'Reacción',
+            description:
+                'Un cliente reacciona a un mensaje, de forma positiva (👍, ❤️ …) o negativa (👎, 😡 …).',
+        },
+        ai_escalation: {
+            label: 'Escalado de la IA',
+            description: 'La IA pasa una conversación a una persona.',
+        },
+        extension_event: {
+            label: 'Evento de extensión',
+            description:
+                'Una extensión instalada informa de un evento, por ejemplo un pedido nuevo o actualizado en una tienda conectada.',
+        },
+    },
+    trigger: {
+        when: 'Cuándo',
+        message: 'Mensaje',
+        keywords: 'Palabras clave',
+        keywordsHint:
+            'Coincide cualquier palabra clave; no se distinguen mayúsculas y minúsculas. Hasta {max}.',
+        onNumber: 'En el número',
+        anyNumber: 'Cualquier número',
+        tagHint: 'Las importaciones de CSV no activan este disparador.',
+        status: 'Estado',
+        campaign: 'Campaña',
+        anyCampaign: 'Cualquier mensaje',
+        oneCampaign: 'Una campaña',
+        campaignHint: 'Limitar a los mensajes de una campaña.',
+        subscription: 'Solicitud',
+        subscriptionHint:
+            'Las listas de palabras clave se configuran en Configuración › Suscripción y consentimiento.',
+        cooldown: 'Tiempo de espera por contacto',
+        cooldownHint:
+            'Como máximo una ejecución por contacto en este tiempo; 0 significa sin límite.',
+        windowMinutes: 'Antes de que se cierre la ventana',
+        windowMinutesHint:
+            'De 5 minutos a 23 horas antes de que se cierre la ventana de 24 horas (por defecto {minutes} minutos).',
+        includeAnswered: 'También si el equipo respondió el último',
+        includeAnsweredHint:
+            'Desactivado: solo cuando el último mensaje del cliente está sin responder.',
+        windowGuidance:
+            'Regla de Meta: solo un mensaje del cliente vuelve a abrir la ventana. Úselo para dar al cliente una respuesta realmente útil (o para avisar a su equipo); nunca envíe mensajes de relleno para «mantener la ventana abierta».',
+        noReplyFrom: 'Quién no ha respondido',
+        noReply: {
+            customer: 'El cliente (tras nuestro mensaje)',
+            agent: 'El equipo (tras el mensaje del cliente)',
+        },
+        noReplyMinutes: 'Tiempo de espera',
+        includeCampaigns: 'Contar los mensajes de campaña como nuestros',
+        includeCampaignsHint:
+            'Desactivado: solo los mensajes de conversación inician la espera, no los envíos de campañas.',
+        reaction: 'Reacción',
+        reactionHint:
+            'Reacciones con emoji (👍 ❤️ 🙏 … positivas, 👎 😡 💔 … negativas) y reacciones a campañas: un botón de respuesta rápida asignado, la clasificación de la respuesta por la IA o una etiqueta manual. Una vez por destinatario y polaridad.',
+        reasons: 'Motivos de escalado',
+        reasonsHint: 'Ninguno seleccionado: cualquier motivo.',
+    },
+    reactions: {
+        any: 'Positiva o negativa',
+        positive: 'Positiva',
+        negative: 'Negativa',
+    },
+    escalationReasons: {
+        customer_request: 'El cliente pidió una persona',
+        no_answer: 'La IA no tenía respuesta',
+        low_confidence: 'La IA no estaba segura',
+        critical_intent: 'Intención crítica',
+        unauthorized_action: 'Acción no permitida',
+        window_closed: 'Ventana cerrada',
+        ai_error: 'Error de la IA',
+    },
+    match: {
+        any: 'Cualquier mensaje',
+        contains: 'Contiene una palabra clave',
+        exact: 'Es exactamente una palabra clave',
+        starts_with: 'Empieza por una palabra clave',
+    },
+    messageStatus: { delivered: 'Entregado', read: 'Leído', failed: 'Fallido' },
+    subscription: {
+        any: 'Cualquier solicitud',
+        stop: 'Palabra de baja (dado de baja)',
+        request: 'Solicitud de baja (por confirmar)',
+        resume: 'Palabra de nueva suscripción',
+    },
+    summary: {
+        anyMessage: 'Cuando llega cualquier mensaje',
+        message: {
+            contains: 'Cuando un mensaje contiene {words}',
+            exact: 'Cuando un mensaje es exactamente {words}',
+            starts_with: 'Cuando un mensaje empieza por {words}',
+        },
+        or: 'o',
+        orMore: 'o {count} más',
+        onNumber: ' en {number}',
+        oneNumber: 'Un número',
+        newContact: 'Cuando un nuevo contacto escribe por primera vez',
+        tagAdded: 'Cuando se añade la etiqueta «{tag}» a un contacto',
+        status: {
+            delivered: 'Cuando se entrega un mensaje saliente',
+            read: 'Cuando se lee un mensaje saliente',
+            failed: 'Cuando falla un mensaje saliente',
+        },
+        inCampaign: ' en la campaña «{campaign}»',
+        inOneCampaign: ' en una campaña',
+        conversationClosed: 'Cuando se cierra una conversación',
+        subscription: {
+            any: 'Cuando un cliente pide dejar de recibir o volver a recibir mensajes',
+            stop: 'Cuando un cliente escribe una palabra de baja',
+            request: 'Cuando un cliente pide dejar de recibir mensajes',
+            resume: 'Cuando un cliente escribe una palabra de nueva suscripción',
+        },
+        unknown: 'Cuando ocurre {type}',
+        cooldown: ' (como máximo una vez por contacto cada {duration})',
+        windowClosing:
+            'Cuando la ventana de 24 horas se cierra en {duration} y el cliente espera respuesta',
+        noReplyCustomer: 'Cuando el cliente no ha respondido en {duration}',
+        noReplyAgent: 'Cuando el equipo no ha respondido en {duration}',
+        campaignReply: 'Cuando un cliente responde a un mensaje de campaña',
+        reaction: {
+            any: 'Cuando un cliente reacciona a un mensaje',
+            positive: 'Cuando un cliente reacciona de forma positiva',
+            negative: 'Cuando un cliente reacciona de forma negativa',
+        },
+        aiEscalation: 'Cuando la IA pasa una conversación a una persona',
+        aiEscalationFor:
+            'Cuando la IA pasa una conversación a una persona ({reasons})',
+        extensionEvent: 'Cuando {extension}: {event}',
+        withParams: ' ({params})',
+        onConnection: ' en {connection}',
+        oneConnection: ' en una conexión',
+    },
+    duration: {
+        seconds: '{count} segundo|{count} segundos',
+        minutes: '{count} minuto|{count} minutos',
+        hours: '{count} hora|{count} horas',
+        days: '{count} día|{count} días',
+    },
+    units: {
+        seconds: 'segundos',
+        minutes: 'minutos',
+        hours: 'horas',
+        days: 'días',
+    },
+    steps: {
+        reply: {
+            label: 'Responder',
+            hint: 'Mensaje libre (solo dentro de la ventana de 24 horas).',
+        },
+        send_template: {
+            label: 'Enviar plantilla',
+            hint: 'Un mensaje de plantilla aprobada.',
+        },
+        add_tag: { label: 'Añadir etiqueta', hint: 'Etiquetar el contacto.' },
+        remove_tag: {
+            label: 'Quitar etiqueta',
+            hint: 'Quitar la etiqueta al contacto.',
+        },
+        add_to_group: {
+            label: 'Añadir al grupo',
+            hint: 'Añadir el contacto a un grupo.',
+        },
+        set_field: {
+            label: 'Establecer campo',
+            hint: 'Cambiar el nombre, el correo electrónico o una variable personalizada.',
+        },
+        http_request: {
+            label: 'Solicitud HTTP',
+            hint: 'Llamar a un endpoint https:// (tiempo límite de 15 s).',
+        },
+        send_email: {
+            label: 'Enviar correo electrónico',
+            hint: 'Requiere tener SMTP configurado.',
+        },
+        delay: {
+            label: 'Esperar',
+            hint: 'Pausar la ejecución (1 s – 30 días).',
+        },
+        assign: {
+            label: 'Asignar conversación',
+            hint: 'Asignar o desasignar la conversación.',
+        },
+        close_conversation: {
+            label: 'Cerrar conversación',
+            hint: 'Cierra la conversación.',
+        },
+        mute: {
+            label: 'Silenciar automatizaciones',
+            hint: 'No se inicia ninguna automatización para el contacto (1 min – 90 días).',
+        },
+        condition: {
+            label: 'Condición',
+            hint: 'Ramificar en caminos de sí y no.',
+        },
+        handoff_to_human: {
+            label: 'Pasar a una persona',
+            hint: 'Entregar la conversación a un miembro del equipo o al grupo común del equipo y avisarles.',
+        },
+        handoff_to_ai: {
+            label: 'Pasar a la IA',
+            hint: 'Dejar que el perfil de IA del número responda la conversación.',
+        },
+        add_internal_note: {
+            label: 'Nota interna',
+            hint: 'Una nota para el equipo; nunca se envía al cliente.',
+        },
+        ai_generate_message: {
+            label: 'IA: redactar un mensaje',
+            hint: 'La IA redacta un mensaje a partir de su instrucción.',
+        },
+        ai_analyze_message: {
+            label: 'IA: analizar mensaje',
+            hint: 'Sentimiento y un breve resumen del mensaje del cliente.',
+        },
+        ai_detect_intent: {
+            label: 'IA: detectar intención',
+            hint: 'Elige una de sus intenciones (u «other»).',
+        },
+        ai_extract_fields: {
+            label: 'IA: recopilar datos',
+            hint: 'Escribe en el contacto los datos que dio el cliente (IA, sin verificar).',
+        },
+        ai_classify_segment: {
+            label: 'IA: elegir segmento',
+            hint: 'Asigna el contacto a una de sus etiquetas o grupos.',
+        },
+        ai_auto_reply: {
+            label: 'IA: respuesta automática',
+            hint: 'Una respuesta con el perfil de IA del número y sus reglas de transferencia.',
+        },
+        ai_route_to_agent: {
+            label: 'IA: derivar a un agente',
+            hint: 'Pasa la conversación a una persona con un resumen de la IA.',
+        },
+        ai_build_profile: {
+            label: 'IA: crear perfil del cliente',
+            hint: 'Mantiene un breve perfil del cliente en el contacto.',
+        },
+        extension_action: {
+            label: 'Acción de extensión',
+            hint: 'Una extensión instalada actúa en la aplicación conectada, por ejemplo añadiendo una nota a un pedido.',
+        },
+    },
+    contactFields: { name: 'Nombre', email: 'Correo electrónico' },
+    conditionFields: {
+        message_body: 'Texto del mensaje',
+        message_type: 'Tipo de mensaje',
+        contact_name: 'Nombre del contacto',
+        contact_email: 'Correo electrónico del contacto',
+        contact_phone: 'Teléfono del contacto',
+        var: 'var{n} del contacto',
+        contact_tag: 'Etiquetas del contacto',
+        contact_opted_out: 'El contacto se ha dado de baja',
+        conversation_window_open: 'Ventana de 24 horas abierta',
+        event_tag: 'Etiqueta añadida (disparador)',
+        event_status: 'Estado del mensaje (disparador)',
+        event_subscription: 'Solicitud de suscripción (disparador)',
+        event_reaction: 'Reacción (disparador)',
+        event_reason: 'Motivo de escalado (disparador)',
+        runVar: 'Variable de ejecución {name}',
+        runVarOption: 'Variable de ejecución (resultado de la IA)',
+        eventData: 'Valor del evento {name}',
+        eventVar: '{label} (evento)',
+    },
+    operators: {
+        contains: 'contiene',
+        not_contains: 'no contiene',
+        equals: 'es igual a',
+        not_equals: 'no es igual a',
+        starts_with: 'empieza por',
+        is_set: 'tiene valor',
+        is_not_set: 'no tiene valor',
+        is_true: 'es verdadero',
+        is_false: 'es falso',
+        has_tag: 'tiene la etiqueta',
+        not_has_tag: 'no tiene la etiqueta',
+    },
+    fields: {
+        message: 'Mensaje',
+        replyHint:
+            'Solo se envía dentro de la ventana de 24 horas; si no, se omite el paso.',
+        tag: 'Etiqueta',
+        addTagHint: 'Si la etiqueta no existe, se crea.',
+        group: 'Grupo',
+        chooseGroup: 'Elija un grupo',
+        noGroups: 'No hay grupos disponibles',
+        unknownGroup: 'Grupo desconocido',
+        field: 'Campo',
+        value: 'Valor',
+        valueHint: 'Déjelo vacío para vaciar el campo.',
+        to: 'Para',
+        toPlaceholder: 'equipo@example.com o {{email}}',
+        subject: 'Asunto',
+        body: 'Cuerpo',
+        emailHint: 'Requiere SMTP; sin él, se omite el paso.',
+        waitFor: 'Esperar',
+        delayHint:
+            'De 1 segundo a 30 días. La espera sobrevive a los reinicios.',
+        muteFor: 'Silenciar automatizaciones durante',
+        muteHint:
+            'Mientras tanto, no se inicia ninguna automatización para este contacto (de 1 minuto a 90 días).',
+        assignTo: 'Asignar la conversación a',
+        unassign: 'Nadie (desasignar)',
+        me: '{name} (yo)',
+        anotherUser: 'Otro usuario',
+        assignHint:
+            'Se omite si la persona ya no está activa o si no hay conversación.',
+        assignHintLimited:
+            'Solo quienes gestionan usuarios pueden elegir aquí a un miembro del equipo.',
+        closeHint:
+            'Cierra la conversación del contacto. Se omite si no hay ninguna.',
+        unknownStep:
+            'El editor no conoce este tipo de paso; se conserva tal cual.',
+        if: 'Si',
+        operator: 'Operador',
+        caseHint:
+            'Las comparaciones de texto no distinguen mayúsculas y minúsculas.',
+        yesHint:
+            'Sí: los pasos conectados aquí se ejecutan cuando la condición es verdadera.',
+        noHint: 'No: los pasos conectados aquí se ejecutan cuando es falsa.',
+        nextHint:
+            'Después: los pasos conectados aquí se ejecutan a continuación, sea cual sea la rama ejecutada.',
+        method: 'Método',
+        url: 'URL',
+        urlHint:
+            'Solo https. Las direcciones privadas e internas están bloqueadas; tiempo límite de 15 s.',
+        headers: 'Cabeceras',
+        noHeaders: 'Sin cabeceras.',
+        headerName: 'Nombre de la cabecera {n}',
+        headerValue: 'Valor de la cabecera {n}',
+        headerValueHint: 'Valor (se permiten marcadores)',
+        removeHeader: 'Quitar cabecera {n}',
+        addHeader: 'Añadir cabecera',
+        bodyHint: 'Se envía como application/json si existe.',
+        template: 'Plantilla',
+        chooseTemplate: 'Elija una plantilla aprobada',
+        notApproved: '{name} (no aprobada)',
+        templateName: 'Nombre de la plantilla',
+        language: 'Idioma',
+        noTemplates: 'Aún no hay plantillas aprobadas.',
+        cannotListTemplates:
+            'No puede ver la lista de plantillas; introduzca el nombre y el idioma exactos.',
+        headerVariables: 'Variables del encabezado',
+        bodyVariables: 'Variables del cuerpo',
+        templateHint:
+            'Se omite la plantilla si una variable resulta en un valor vacío o si el contacto se ha dado de baja.',
+        aiMode: 'La IA',
+        aiModes: {
+            auto_reply: 'Responde por sí misma',
+            awaiting_approval: 'Redacta respuestas para su aprobación',
+        },
+        aiModeHint:
+            'Se omite si el número no tiene un perfil de IA activo o si la IA está desactivada.',
+        note: 'Nota',
+        noteHint: 'Solo la ve su equipo, en la cronología de la conversación.',
+        forAI: 'Instrucción para la IA',
+        forAIHint: 'La IA lee esta nota como una instrucción del equipo.',
+        prompt: '¿Qué debe decir el mensaje?',
+        promptPlaceholder:
+            'Agradece a {{first_name}} el pedido y pregunta si ha llegado todo bien.',
+        output: 'Resultado',
+        outputs: {
+            variable: 'Guardarlo en una variable',
+            send: 'Enviarlo como respuesta',
+        },
+        outputHint:
+            'Una respuesta solo se envía dentro de la ventana de 24 horas. En cualquier caso, el texto está disponible como {{var:…}}.',
+        intents: 'Intenciones',
+        intentsHint:
+            'Palabras en minúsculas con _ (p. ej. order_status, human_request). «other» se añade automáticamente.',
+        intentBranchTip:
+            'Consejo: ramifique según el resultado con una condición sobre {variable} después de este paso.',
+        autoReplyHint:
+            'El perfil de IA del número redacta una respuesta (se aplican sus reglas de aviso y transferencia). Sin un perfil activo, el paso falla.',
+        attribute: 'Atributo del contacto',
+        attributeHint:
+            'El perfil se guarda en este atributo (por defecto ai_profile), marcado como «IA, sin verificar».',
+        handoffTo: 'Entregar la conversación a',
+        pool: 'El grupo común del equipo (cualquiera)',
+        handoffHint: 'Se les avisa. Una persona puede tomarla del grupo común.',
+        handoffNote: 'Nota para la persona (opcional)',
+        routeHint:
+            'La IA resume la conversación para la persona; si no puede, se elabora un resumen a partir de los mensajes.',
+        variable: 'Nombre de la variable',
+        variableHint:
+            'Use el resultado como {{var:{name}}} o en una condición.',
+        aiWrites: 'Escribe {vars}.',
+        extraPrompt: 'Instrucción adicional (opcional)',
+        extraPromptHint: 'Cualquier cosa que la IA deba saber para este paso.',
+        extractFields: 'Datos que recopilar',
+        extractKey: 'Campo {n}',
+        extractLabel: 'Descripción para la IA',
+        removeField: 'Quitar campo {n}',
+        addField: 'Añadir campo',
+        extractHint:
+            'Solo se escribe lo que el cliente indicó, marcado como «IA, sin verificar». Requiere que el perfil de IA permita actualizar campos del contacto.',
+        segmentKind: 'Elegir entre',
+        byTags: 'Etiquetas',
+        byGroups: 'Grupos',
+        segmentGroups: 'Grupos entre los que elegir',
+        segmentTags: 'Etiquetas entre las que elegir',
+        segmentHint:
+            'La IA elige como máximo uno; ninguno si no encaja ninguno.',
+        retry: 'Reintentar si falla',
+        retryMax: 'Reintentos',
+        retryBackoff: 'Espera antes del primer reintento',
+        retryHint:
+            '0 = sin reintentos. La espera se duplica en cada reintento (como máximo 1 hora). Los mensajes nunca se envían dos veces.',
+        conditionVarHint:
+            'Una variable que un paso de IA escribió antes en esta ejecución (p. ej. intent, sentiment).',
+    },
+    inputs: {
+        insert: 'Insertar',
+        insertInto: 'Insertar marcador en {label}',
+        placeholders: 'Marcadores',
+        durationRange: 'Elija entre {min} y {max}.',
+        unitOf: 'Unidad de {label}',
+        keywordPlaceholder: 'Escriba una palabra y pulse Enter',
+        removeKeyword: 'Quitar la palabra clave {keyword}',
+        eventValues: 'Valores del evento',
+    },
+    problems: {
+        noSteps: 'Añada al menos un paso y conéctelo al disparador.',
+        tooMany: 'Una automatización puede tener como máximo {max} pasos.',
+        orphan: 'Sin conectar: conéctelo o elimínelo.',
+        tooDeep: 'Las condiciones se pueden anidar como máximo {max} niveles.',
+        noBranch: 'Conecte un paso de «sí» o «no».',
+        text: 'Escriba el mensaje.',
+        template: 'Elija una plantilla.',
+        tag: 'Introduzca una etiqueta.',
+        group: 'Elija el grupo.',
+        url: 'Use una URL https://.',
+        email: 'El correo electrónico necesita destinatario, asunto y cuerpo.',
+        delay: 'Espere entre 1 segundo y 30 días.',
+        mute: 'Silencie entre 1 minuto y 90 días.',
+        conditionValue: 'La condición necesita un valor.',
+        windowMinutes:
+            'Elija de 5 minutos a 23 horas antes de que se cierre la ventana.',
+        noReplyMinutes: 'Espere de 5 minutos a 30 días.',
+        retryMax: 'Los reintentos van de 0 a 10.',
+        retryBackoff: 'Espere de 1 segundo a 1 hora antes de un reintento.',
+        variable:
+            'Un nombre de variable consta de letras minúsculas, dígitos y _ (hasta 40) y empieza por una letra.',
+        note: 'Escriba la nota (hasta 4000 caracteres).',
+        handoffNote: 'La nota está limitada a 500 caracteres.',
+        prompt: 'Escriba qué debe decir el mensaje.',
+        intents: 'Indique de 1 a 20 intenciones.',
+        intentName:
+            'Una intención consta de letras minúsculas, dígitos y _ (hasta 40); «other» va implícito.',
+        extractFields:
+            'Elija de 1 a 20 campos: name, email, var1–var5 o attr:<key>.',
+        segment:
+            'Indique de 1 a 20 etiquetas o grupos entre los que elegir (no ambos).',
+        attribute:
+            'La clave del atributo consta de letras, dígitos, _ . - (hasta 64).',
+        extensionEvent: 'Elige el evento.',
+        extensionAction: 'Elige la acción.',
+        paramRequired: 'Esta opción es obligatoria.',
+        paramTooLong: 'Como máximo {max} caracteres.',
+        paramPlaceholders: 'Esta opción no admite marcadores.',
+    },
+    extension: {
+        event: 'Evento',
+        chooseEvent: 'Elige un evento',
+        noEvents: 'Ninguna extensión instalada informa de eventos',
+        action: 'Acción',
+        chooseAction: 'Elige una acción',
+        noActions: 'Ninguna extensión instalada ofrece acciones',
+        connection: 'Conexión',
+        anyConnection: 'Cualquier conexión',
+        triggeringConnection: 'La conexión del evento que inició la ejecución',
+        connectionHint:
+            'Limita a una conexión, por ejemplo una de varias tiendas.',
+        actionConnectionHint:
+            'Sin elegir, la acción usa la conexión de la que vino el evento que la inició; elige una si la automatización empieza con otro disparador.',
+        unknownConnection: 'Otra conexión',
+        unknownPoint: '{extension}: {id} (no instalada)',
+        notInstalled:
+            'Esta extensión o acción ya no está instalada; sus opciones se conservan tal cual.',
+        noConnections:
+            'Esta extensión aún no tiene conexión. Conéctala primero en Extensiones.',
+        any: 'Cualquiera',
+        notSet: 'Sin definir',
+        yes: 'Sí',
+        no: 'No',
+        variables: 'Valores de este evento',
+        variablesHint:
+            'Insértalos en textos y variables de plantilla como {{event:…}} (menú Insertar) o compáralos en una condición («… (evento)»).',
+        actionResultHint:
+            'La ejecución continúa sin esperar el resultado; el resultado se registra en el log.',
+    },
+    setup: {
+        title: 'Termine la configuración para activar esta automatización:',
+        blocksActive:
+            'Esta automatización aún necesita configuración (vea los pasos marcados) antes de poder activarse.',
+    },
+    presets: {
+        title: 'Automatizaciones listas para usar',
+        description:
+            'Añada una automatización probada con un clic; empieza desactivada y puede cambiarlo todo.',
+        install: 'Añadir',
+        installed:
+            'Automatización añadida. Termine la configuración y actívela.',
+        requiresAI: 'Requiere IA',
+        setup: 'Usted elegirá',
+        aiOff: 'La IA está desactivada para la empresa; actívela antes de habilitar esta automatización.',
+        categories: {
+            engagement: 'Interacción',
+            consent: 'Consentimiento',
+            ai: 'IA',
+            handoff: 'Transferencia',
+            window: 'Ventana de 24 horas',
+            follow_up: 'Seguimiento',
+            campaign: 'Campañas',
+            feedback: 'Opiniones',
+        },
+    },
+    runs: {
+        metaTitle: 'Ejecuciones de la automatización',
+        title: 'Ejecuciones · {name}',
+        back: 'Automatización',
+        emptyTitle: 'Aún no hay ejecuciones',
+        emptyDescription:
+            'Cada vez que el disparador se activa para un contacto, aquí aparecen la ejecución y cada paso ejecutado.',
+        columns: {
+            status: 'Estado',
+            contact: 'Contacto',
+            started: 'Inicio',
+            finished: 'Fin',
+            error: 'Error',
+        },
+        status: {
+            queued: 'En cola',
+            running: 'En ejecución',
+            waiting: 'En espera',
+            completed: 'Completada',
+            failed: 'Fallida',
+            cancelled: 'Cancelada',
+        },
+        outcome: {
+            ok: 'OK',
+            skipped: 'Omitido',
+            failed: 'Fallido',
+            waiting: 'En espera',
+            retrying: 'Reintentando',
+        },
+        fields: {
+            error: 'Error',
+            status: 'Estado',
+            tag: 'Etiqueta',
+            to: 'Para',
+            summary_source: 'Origen del resumen',
+            duration_ms: 'Duración (ms)',
+            sentiment: 'Sentimiento',
+            segment: 'Segmento',
+            seconds: 'Segundos',
+            result: 'Resultado',
+            reason: 'Motivo',
+            message: 'Mensaje',
+            until: 'Hasta',
+            note_id: 'ID de la nota',
+            message_id: 'ID del mensaje',
+            deduplicated: 'Ya enviado',
+            intent: 'Intención',
+            confidence: 'Confianza',
+            variable: 'Variable',
+            group_id: 'ID del grupo',
+            attribute: 'Campo',
+            added: 'Añadido',
+            retry_in_seconds: 'Reintento en (s)',
+            attempt: 'Intento',
+            max_retries: 'Máx. reintentos',
+            escalated: 'Transferida',
+            ai_usage_id: 'ID de uso de IA',
+            fields: 'Campos',
+            kept: 'Conservado',
+            source: 'Origen',
+        },
+        reason: 'Motivo',
+        errorCodes: {
+            ai_disabled: 'La IA está desactivada para la empresa.',
+            ai_not_configured:
+                'No se ha elegido ningún proveedor ni modelo de IA.',
+            ai_not_allowed: 'El perfil de IA no permite este paso.',
+            ai_no_profile: 'El número no tiene un perfil de IA activo.',
+            ai_error: 'La solicitud a la IA ha fallado.',
+            retries_exhausted: 'El paso ha fallado tras su último reintento.',
+            step_failed: 'Un paso ha fallado.',
+        },
+        retrying:
+            'El intento {attempt} de {max} ha fallado; se reintentará en {duration}.',
+        attempt: 'Correcto en el intento {attempt}.',
+        until: 'hasta {time}',
+        details: 'Detalles',
+        detailsOf: 'Detalles de la ejecución iniciada {time}',
+        viewOnCanvas: 'Ver en el lienzo',
+        viewOnCanvasOf: 'Ver en el lienzo la ejecución iniciada {time}',
+        loadError: 'No se ha podido cargar la ejecución.',
+        loading: 'Cargando la ejecución…',
+        detailTitle: 'Detalles de la ejecución',
+        detailDescription: 'Pasos ejecutados y su resultado.',
+        startedAt: 'Iniciada {time}',
+        resumes: 'Se reanuda',
+        event: 'Evento desencadenante',
+        executedSteps: 'Pasos ejecutados',
+        noStepYet: 'Aún no se ha ejecutado ningún paso.',
+        noDetails: 'Sin detalles.',
+        conditionTrue:
+            'La condición era verdadera: se continuó con los pasos del «sí».',
+        conditionFalse:
+            'La condición era falsa: se continuó con los pasos del «no».',
+        waiting: 'Esperando {duration}.',
+        waited: 'Esperó {duration}.',
+        reasons: {
+            no_conversation: 'El contacto no tiene ninguna conversación.',
+            assignee_unavailable: 'La persona ya no está activa.',
+            email_not_configured:
+                'El correo electrónico (SMTP) no está configurado.',
+            http_not_configured: 'Las solicitudes HTTP no están configuradas.',
+            inbox_unavailable: 'La bandeja de entrada no está disponible.',
+            contact_ai_disabled: 'La IA está desactivada para este contacto.',
+            ai_unavailable: 'La IA no está disponible para esta conversación.',
+            already_owner: 'La conversación ya tiene este responsable.',
+            empty_note: 'La nota estaba vacía.',
+            no_groups: 'Ya no existe ninguno de los grupos.',
+            missing:
+                'Una variable de la plantilla no ha dado ningún valor ({name}).',
+        },
+    },
+    trace: {
+        metaTitle: 'Ejecución en el lienzo',
+        title: 'Ejecución · {name}',
+        description: 'El recorrido de esta ejecución ({status}).',
+        backToRuns: 'Todas las ejecuciones',
+        run: 'Esta ejecución',
+        noTrace:
+            'Esta ejecución empezó antes de que se registraran los recorridos, así que no se puede mostrar.',
+        changed:
+            'La automatización se modificó después de esta ejecución; no se muestran los pasos recorridos que ya no existen.',
+        showAll: 'Mostrar todo',
+        notReached: 'La ejecución no llegó a este paso.',
+        stop: {
+            failed: 'Fallida',
+            waiting: 'En espera',
+            running: 'En ejecución',
+        },
+        legend: {
+            visited: 'Ejecutado',
+            skipped: 'No alcanzado',
+            waiting: 'En espera',
+            failed: 'Fallido',
+        },
+    },
+};
+export default automations;

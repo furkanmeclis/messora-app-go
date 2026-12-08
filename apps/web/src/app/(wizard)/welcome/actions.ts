@@ -9,6 +9,7 @@ import type {
     Schemas,
     WhatsAppAccount,
 } from '@/lib/types';
+import type { Locale } from '@/i18n/config';
 
 /** Connects a WhatsApp Business Account from the wizard. */
 export async function connectAccountAction(
@@ -66,7 +67,7 @@ export async function inviteTeamAction(
 }
 
 /** The owner's own language follows the choice made in the wizard. */
-export async function setOwnLocaleAction(locale: 'en' | 'tr'): Promise<void> {
+export async function setOwnLocaleAction(locale: Locale): Promise<void> {
     await runAction(() =>
         api('/me', { method: 'PATCH', body: { locale } }).then(() => undefined),
     );

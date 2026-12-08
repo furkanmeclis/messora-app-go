@@ -140,6 +140,11 @@ UPDATE ai_profiles SET
 WHERE id = @id
 RETURNING *;
 
+-- name: ClearAIProfileModels :exec
+-- The model override of the profiles that use a connection which is about
+-- to be deleted (it belongs to that connection).
+UPDATE ai_profiles SET model = NULL, updated_at = now() WHERE provider_id = @provider_id;
+
 -- name: DeleteAIProfile :execrows
 DELETE FROM ai_profiles WHERE id = @id;
 

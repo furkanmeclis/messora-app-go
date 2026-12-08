@@ -3,7 +3,10 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Coins, Gem } from 'lucide-react';
-import { useFormatDateTime } from '@/components/display-preferences';
+import {
+    useDisplayPrefs,
+    useFormatDateTime,
+} from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import {
     PlanFeatureList,
@@ -41,6 +44,7 @@ import {
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useT } from '@/i18n/client';
 import { formatCredits, parseOverrides } from '@/lib/plan';
+import { zonedToUtc } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
 import { grantCreditsAction, setTenantPlanAction } from '../../../plan-actions';
 
@@ -57,7 +61,7 @@ export function TenantPlan({
     const t = useT();
     const planName = usePlanName();
     return (
-        <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
             <Card data-testid="tenant-plan">
                 <CardHeader>
                     <CardTitle className="flex items-center gap-2">
@@ -206,6 +210,7 @@ function GrantCredits({ tenantId }: { tenantId: string }) {
     const t = useT();
     const router = useRouter();
     const [credits, setCredits] = useState<number | null>(1000);
+    const { timeZone } = useDisplayPrefs();
     const [expires, setExpires] = useState('');
     const [note, setNote] = useState('');
     const [pending, start] = useTransition();
@@ -214,7 +219,8 @@ function GrantCredits({ tenantId }: { tenantId: string }) {
             const r = await grantCreditsAction(tenantId, {
                 credits: credits ?? 0,
                 note: note.trim(),
-                expires_at: expires ? new Date(expires).toISOString() : null,
+                expires_at:
+                    zonedToUtc(expires, timeZone)?.toISOString() ?? null,
             });
             if (notify(r)) {
                 setNote('');

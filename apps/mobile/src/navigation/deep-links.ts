@@ -35,25 +35,21 @@ function withId(module: string, id: string | undefined): AppRoute {
 }
 
 /** The panel's settings pages that have a module in the app. */
-function settingsRoute(page: string | undefined, id?: string): AppRoute {
+function settingsRoute(page: string | undefined): AppRoute {
     switch (page) {
         case 'team':
             return { href: '/team', native: true };
         case 'phone-numbers':
+        case 'meta':
             return { href: '/channels', native: true };
         case 'audit-log':
             return { href: '/audit', native: true };
         case 'api-keys':
-            return { href: '/developer/api-keys', native: true };
         case 'webhooks':
-            return id && UUID.test(id)
-                ? {
-                      href: `/developer/webhooks/${id.toLowerCase()}`,
-                      native: true,
-                  }
-                : { href: '/developer/webhooks', native: true };
+            // For developers: in the web panel only.
+            return FALLBACK;
         case 'connected-apps':
-            return { href: '/developer/mcp', native: true };
+            return { href: '/ai-apps', native: true };
         case 'library':
             return { href: '/library/settings', native: true };
         case 'security':
@@ -100,6 +96,9 @@ export function routeForPath(path: string | null | undefined): AppRoute {
         case undefined:
             return { href: '/overview', native: true };
         case 'campaigns':
+            if (second === 'new')
+                return { href: '/campaigns/new', native: true };
+            return withId(first, second);
         case 'automations':
         case 'library':
         case 'assistant':
@@ -117,7 +116,7 @@ export function routeForPath(path: string | null | undefined): AppRoute {
         case 'ai-profiles':
             return withId('agents', second);
         case 'settings':
-            return settingsRoute(second, segments[2]);
+            return settingsRoute(second);
         default:
             return FALLBACK;
     }

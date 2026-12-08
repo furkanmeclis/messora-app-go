@@ -1,7 +1,5 @@
 const automations = {
     title: 'Automations',
-    readOnlyNote:
-        'You can turn automations on and off and follow their runs here. Building and editing flows happens in the web panel.',
     planReadOnly:
         'The workspace is read-only for now: automations cannot be turned on.',
     on: 'On',
@@ -14,20 +12,16 @@ const automations = {
     runCount: '{count} run|{count} runs',
     lastRun: 'Last run {when}',
     neverRun: 'Not run yet',
-    fromPreset: 'From the library',
     emptyTitle: 'No automations yet',
     emptyBody:
         'Install one from the library, or build one in the web panel. Automations reply, tag and hand over for you.',
     selectTitle: 'Select an automation to see its flow and runs.',
     tabs: {
         flow: 'Flow',
-        steps: 'Steps',
         runs: 'Runs',
-        failures: 'Failures',
     },
     when: 'When',
     then: 'Then',
-    stepsCount: '{count} step|{count} steps',
     canvas: {
         label: 'Flow of {name}',
         zoomIn: 'Zoom in',
@@ -62,6 +56,7 @@ const automations = {
         campaign_reply: 'Campaign reply',
         reaction: 'Reaction',
         ai_escalation: 'AI escalation',
+        extension_event: 'Extension event',
     },
     triggerDetail: {
         keywords: 'Contains: {keywords}',
@@ -99,6 +94,7 @@ const automations = {
         ai_auto_reply: 'AI: auto reply',
         ai_route_to_agent: 'AI: route to an agent',
         ai_build_profile: 'AI: build customer profile',
+        extension_action: 'Extension action',
         unknown: 'Step ({type})',
     },
     runs: {
@@ -139,6 +135,8 @@ const automations = {
             retries_exhausted: 'The step failed after its last retry.',
             step_failed: 'A step failed.',
         },
+        all: 'All',
+        failedOnly: 'Failed only',
     },
     presets: {
         title: 'Automation library',
@@ -151,5 +149,42 @@ const automations = {
         needsSetup: 'Needs setup in the web panel',
         empty: 'The library is empty.',
     },
+    conditionFields: {
+        message_body: 'Message text',
+        message_type: 'Message type',
+        contact_name: 'Contact name',
+        contact_email: 'Contact e-mail',
+        contact_phone: 'Contact phone',
+        var: 'Contact var{n}',
+        contact_tag: 'Contact tags',
+        contact_opted_out: 'Contact opted out',
+        conversation_window_open: '24-hour window open',
+        event_tag: 'Added tag (trigger)',
+        event_status: 'Message status (trigger)',
+        event_subscription: 'Subscription request (trigger)',
+        event_reaction: 'Reaction (trigger)',
+        event_reason: 'Escalation reason (trigger)',
+        runVar: 'Run variable {name}',
+    },
+    operators: {
+        contains: 'contains',
+        not_contains: 'does not contain',
+        equals: 'equals',
+        not_equals: 'does not equal',
+        starts_with: 'starts with',
+        is_set: 'is set',
+        is_not_set: 'is not set',
+        is_true: 'is true',
+        is_false: 'is false',
+        has_tag: 'has the tag',
+        not_has_tag: 'does not have the tag',
+    },
+    view: {
+        steps: 'Show as steps',
+        diagram: 'Show as a diagram',
+    },
+    works: 'Runs on its own when this happens.',
+    stopped: 'Nothing happens until you turn it on.',
+    editOnWeb: 'Flows are built and changed in the web panel.',
 };
 export default automations;

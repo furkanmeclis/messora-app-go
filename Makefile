@@ -124,7 +124,7 @@ migrations-lint: ## Lint SQL migrations for unsafe operations (squawk)
 
 .PHONY: docker-lint
 docker-lint: ## Lint Dockerfiles (hadolint)
-	@for f in $(BACKEND)/Dockerfile $(WEB)/Dockerfile $(DOCS)/Dockerfile deployments/caddy/Dockerfile deployments/backup/Dockerfile; do echo "hadolint $$f"; docker run --rm -i $(HADOLINT_IMAGE) hadolint --failure-threshold warning - < $$f || exit 1; done
+	@for f in $(BACKEND)/Dockerfile $(WEB)/Dockerfile $(DOCS)/Dockerfile deployments/caddy/Dockerfile deployments/backup/Dockerfile deployments/extensions/Dockerfile; do echo "hadolint $$f"; docker run --rm -i $(HADOLINT_IMAGE) hadolint --failure-threshold warning - < $$f || exit 1; done
 
 .PHONY: actions-lint
 actions-lint: ## Lint GitHub Actions workflows (actionlint)
@@ -190,6 +190,15 @@ mobile-api: ## Regenerate apps/mobile/openapi.yaml (the x-mobile operations of p
 .PHONY: mobile-api-check
 mobile-api-check: ## Fail if apps/mobile/openapi.yaml is stale or an x-mobile operation breaks the subset's rules
 	cd $(BACKEND) && go run ./cmd/mobileapi -spec $(CURDIR)/$(SPEC) -out $(CURDIR)/$(MOBILE)/openapi.yaml -check
+
+.PHONY: extensions-check
+extensions-check: ## Validate every folder of the extensions registry (extensions/; CI: the registry's Go tests)
+	cd $(BACKEND) && go run ./cmd/extensions validate $(CURDIR)/extensions
+
+.PHONY: meta-texts
+meta-texts: ## Copy packages/meta-texts (Meta's account problems and events in six languages) into the panel and the mobile app
+	cp packages/meta-texts/meta-texts.ts $(WEB)/src/i18n/meta-texts.gen.ts
+	cp packages/meta-texts/meta-texts.ts $(MOBILE)/src/i18n/meta-texts.gen.ts
 
 .PHONY: mail-preview
 mail-preview: ## Render every e-mail template (TR/EN) into tmp/mail-preview with an index.html gallery

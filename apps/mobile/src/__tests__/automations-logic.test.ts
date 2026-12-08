@@ -1,8 +1,8 @@
-import { activeBody, canEnable, runTone } from '@/features/automations/api';
+import { activeBody, canEnable } from '@/features/automations/api';
 import {
-    countSteps,
     runReason,
     stepLabel,
+    stepText,
     triggerDetail,
 } from '@/features/automations/format';
 import {
@@ -15,6 +15,7 @@ import {
     TRIGGER_ID,
     type Step,
 } from '@/features/automations/graph';
+import { runLook } from '@/features/automations/look';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
 
@@ -109,7 +110,23 @@ test('connectors leave a condition from its yes and no thirds', () => {
 
 test('step details, labels and counts', () => {
     expect(stepDetail(steps[0]!)).toBe('Hello {{first_name}}');
-    expect(stepDetail(steps[1]!)).toBe('message_body contains price');
+    const says = (field: string, operator: string, value?: unknown) =>
+        stepText(
+            t,
+            { type: 'condition', if: { field, operator, value } },
+            'en',
+        );
+    expect(says('message.body', 'contains', 'price')).toBe(
+        'Message text contains price',
+    );
+    expect(says('contact.tag', 'not_equals', 'vip')).toBe(
+        'Contact tags does not have the tag vip',
+    );
+    expect(says('contact.var2', 'is_set')).toBe('Contact var2 is set');
+    expect(says('brand.new', 'odd', 1)).toBe('brand.new odd 1');
+    expect(stepText(t, { type: 'delay', seconds: 7200 }, 'de-DE')).toBe(
+        '2 Std.',
+    );
     expect(
         stepDetail({
             type: 'send_template',
@@ -118,7 +135,6 @@ test('step details, labels and counts', () => {
     ).toBe('promo (tr)');
     expect(stepLabel(t, 'add_tag')).toBe('Add tag');
     expect(stepLabel(t, 'brand_new')).toBe('Step (brand_new)');
-    expect(countSteps(steps)).toBe(5);
     expect(formatSeconds(3600, 'en')).toBe('1 h');
     expect(formatSeconds(90061, 'tr')).toBe('1 g 1 sa');
     expect(formatSeconds(45, 'en')).toBe('45 s');
@@ -150,10 +166,35 @@ test('toggle body, setup rule, run tones and reasons', () => {
     expect(
         canEnable({ setup: [{ step_id: 's', field: 'template', label: 'x' }] }),
     ).toBe(false);
-    expect(runTone('failed')).toBe('danger');
-    expect(runTone('completed')).toBe('success');
+    expect(runLook('failed').tone).toBe('danger');
+    expect(runLook('completed').tone).toBe('success');
     expect(runReason(t, { error_code: 'ai_error', error: 'raw' })).toBe(
         'The AI request failed.',
     );
     expect(runReason(t, { error_code: 'new_code', error: 'raw' })).toBe('raw');
+});
+
+test('extension triggers and steps name the extension and its event or action', () => {
+    expect(
+        triggerDetail(
+            t,
+            {
+                trigger_type: 'extension_event',
+                trigger: { extension: 'woocommerce', event: 'order_created' },
+            },
+            'en',
+        ),
+    ).toBe('woocommerce · order_created');
+    expect(stepLabel(t, 'extension_action')).toBe('Extension action');
+    expect(
+        stepText(
+            t,
+            {
+                type: 'extension_action',
+                extension: 'woocommerce',
+                action: 'add_order_note',
+            },
+            'en',
+        ),
+    ).toBe('woocommerce · add_order_note');
 });

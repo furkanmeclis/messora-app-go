@@ -173,7 +173,7 @@ export interface paths {
         };
         /**
          * Sign-in methods the mobile app may offer at this address
-         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set. `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
+         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set; Apple's when it is on with the app's bundle ID (shown on iOS only). `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
          */
         get: operations['getMobileAuthCapabilities'];
         put?: never;
@@ -255,6 +255,46 @@ export interface paths {
          * @description The token's signature, issuer, audience (the Android and iOS client IDs; or the web client ID with one of them as authorized party) and nonce are checked. Accounts are linked as on the web (verified addresses on both sides); without an account the answer is 403 OAUTH_NO_ACCOUNT (sign-up stays on the web). A second factor is asked when TOTP is on.
          */
         post: operations['mobileGoogleLogin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/apple/nonce': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time nonce for Sign in with Apple
+         * @description The app passes the nonce to iOS's Apple sign-in; the identity token must carry it. Single use, 10 minutes.
+         */
+        post: operations['createMobileAppleNonce'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/auth/apple': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the mobile app in with an Apple identity token
+         * @description The token's signature, issuer, audience (the app's bundle ID), expiry and nonce are checked. The authorization code is exchanged for a refresh token, kept sealed to revoke the authorization later. Accounts are linked as with Google; without one the answer is 403 OAUTH_NO_ACCOUNT, or 403 OAUTH_RELAY_NO_ACCOUNT when Apple hides the address. A second factor is asked when TOTP is on.
+         */
+        post: operations['mobileAppleLogin'];
         delete?: never;
         options?: never;
         head?: never;
@@ -625,10 +665,13 @@ export interface paths {
         };
         /**
          * Company AI settings
-         * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the default provider and model, and the texts the AI uses to disclose itself and to explain data sharing.
+         * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the default of the company's own AI connections, and the texts the AI uses to disclose itself and to explain data sharing. Without a usable own connection every call uses Messora AI (`system_ai_available`), paid with AI credits; its model is chosen by Messora and never shown.
          */
         get: operations['getAISettings'];
-        /** Change the company AI settings */
+        /**
+         * Change the company AI settings
+         * @description `default_provider_id` is one of the company's own connections (/ai/providers) with its `default_model`; null with an empty model is Messora AI.
+         */
         put: operations['updateAISettings'];
         post?: never;
         delete?: never;
@@ -736,8 +779,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Model catalogue with today's prices
-         * @description Limits and capabilities as each provider's list endpoint reports them; `null` means the provider does not say (unknown). `price` is the price row valid today, or null when none matches.
+         * Models of the company's own AI connections with today's prices
+         * @description Empty without own connections, or when the plan does not include own AI keys: Messora AI's model is never listed. Limits and capabilities as each provider's list endpoint reports them; `null` means the provider does not say (unknown). `price` is the price row valid today, or null when none matches.
          */
         get: operations['listAIModels'];
         put?: never;
@@ -757,7 +800,7 @@ export interface paths {
         };
         /**
          * AI price table (per 1M tokens)
-         * @description No provider publishes prices through an API. Rows come from the shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin; `confirmed` rows were checked. The table is shared by every company and managed in the platform admin panel.
+         * @description No provider publishes prices through an API. Rows come from the shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin; `confirmed` rows were checked. The table is managed by Messora; a company sees the rows of the providers it has its own connections to (none without own AI keys).
          */
         get: operations['listAIPrices'];
         put?: never;
@@ -822,7 +865,7 @@ export interface paths {
         };
         /**
          * AI usage and cost between two dates
-         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Also returns the month's spend against the monthly AI budget.
+         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`, label `Messora AI`. Also returns the month's spend against the monthly AI budget.
          */
         get: operations['getAIUsageSummary'];
         put?: never;
@@ -1567,7 +1610,7 @@ export interface paths {
         put?: never;
         /**
          * Create an offer
-         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all.
+         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all. With template (instead of template_id) the limited-time offer template is built from the offer, submitted for Meta's review (it starts as PENDING) and linked, in one step.
          */
         post: operations['createOffer'];
         delete?: never;
@@ -1632,7 +1675,7 @@ export interface paths {
         put?: never;
         /**
          * Upload the example file of a media-header template
-         * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG) up to 5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB. Meta accepts only such an uploaded handle as a header example, not a link. API keys need the `templates.manage` scope.
+         * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG, WebP) up to 50 MB: one WhatsApp would refuse as it is (over 5 MB or 4096 px, WebP, CMYK, 16-bit, rotated by EXIF) is sent as a prepared copy (upright, on white, scaled to fit, never cropped). Video (MP4) up to 16 MB, documents (PDF) up to 100 MB. Meta accepts only such an uploaded handle as a header example, not a link. API keys need the `templates.manage` scope.
          */
         post: operations['uploadTemplateSample'];
         delete?: never;
@@ -3116,7 +3159,7 @@ export interface paths {
         };
         /**
          * Download a stored media file of a message in the conversation
-         * @description Images, video and audio of common types are served inline, everything else as an attachment; always with X-Content-Type-Options nosniff and a sandboxing Content-Security-Policy. 409 MEDIA_NOT_STORED while the worker has not downloaded the file from Meta yet.
+         * @description Images, video and audio of common types are served inline, everything else as an attachment; always with X-Content-Type-Options nosniff and a sandboxing Content-Security-Policy. 409 MEDIA_NOT_STORED while the worker has not downloaded the file from Meta yet. Also serves the media library file a message was sent with and the picture of a link preview, by the ids the message history gives.
          */
         get: operations['downloadConversationMedia'];
         put?: never;
@@ -3798,6 +3841,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/me/account-deletion': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What deleting the signed-in account involves
+         * @description The grace period, whether a two-factor code is needed, the person's workspaces with what must happen to each (a workspace the person is the only owner of is handed to another member or deleted with the account) and the person's latest deletion. See docs/ACCOUNT_DELETION.md.
+         */
+        get: operations['getAccountDeletion'];
+        put?: never;
+        /**
+         * Delete the signed-in account (after a grace period)
+         * @description Needs the account password (and a two-factor code when the person uses two-factor authentication), `confirm: true` and a decision for every workspace the person is the only owner of. Ownership hand-overs happen at once; workspaces to delete get a company deletion request that runs with the account. Every session of the person ends (the client signs out); signing in again before `scheduled_for` cancels the deletion. Support sessions, API keys and connected apps cannot use it.
+         */
+        post: operations['requestAccountDeletion'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/auth/passkey/options': {
         parameters: {
             query?: never;
@@ -3907,8 +3974,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Begin signing in (or up) with GitHub or Google
-         * @description Returns the provider's authorization address (PKCE, state and, for Google, an OpenID Connect nonce; valid 10 minutes). The callback is always the shared app host; a sign-in started at a Kurumsal address returns there afterwards. 404 OAUTH_PROVIDER_DISABLED unless the platform admin turned the provider on.
+         * Begin signing in (or up) with GitHub, Google or Apple
+         * @description Returns the provider's authorization address (state; PKCE for GitHub and Google; an OpenID Connect nonce for Google and Apple; valid 10 minutes). Apple answers with a cross-site form post, so at the shared app host its sign-in is bound to the browser with `browser`. The callback is always the shared app host; a sign-in started at a Kurumsal address returns there afterwards. 404 OAUTH_PROVIDER_DISABLED unless the platform admin turned the provider on.
          */
         post: operations['startOAuthLogin'];
         delete?: never;
@@ -3927,8 +3994,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Finish a GitHub or Google sign-in at the shared app host
-         * @description Exchanges the code (with the PKCE verifier) and reads the provider's verified e-mail address. A linked account signs in; an account with the same verified address is linked first (never when either side is unverified). Errors: 400 OAUTH_STATE_INVALID, 403 OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 409 OAUTH_IDENTITY_TAKEN, 404 OAUTH_PROVIDER_DISABLED.
+         * Finish a GitHub, Google or Apple sign-in at the shared app host
+         * @description Exchanges the code (with the PKCE verifier) and reads the provider's verified e-mail address. A linked account signs in; an account with the same verified address is linked first (never when either side is unverified). Errors: 400 OAUTH_STATE_INVALID, 403 OAUTH_EMAIL_UNVERIFIED, 403 OAUTH_NO_ACCOUNT, 403 OAUTH_RELAY_NO_ACCOUNT (Apple hides the address, and no account uses the relay address), 409 OAUTH_IDENTITY_TAKEN, 404 OAUTH_PROVIDER_DISABLED.
          */
         post: operations['completeOAuth'];
         delete?: never;
@@ -3944,7 +4011,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GitHub and Google accounts linked to the signed-in person */
+        /** GitHub, Google and Apple accounts linked to the signed-in person */
         get: operations['listMyIdentities'];
         put?: never;
         post?: never;
@@ -3964,13 +4031,13 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Begin linking a GitHub or Google account
-         * @description Requires recent re-authentication. Returns the provider's authorization address.
+         * Begin linking a GitHub, Google or Apple account
+         * @description Requires recent re-authentication. Returns the provider's authorization address. Apple needs `browser` at the shared app host (see startOAuthLogin).
          */
         post: operations['linkMyIdentity'];
         /**
-         * Unlink a GitHub or Google account
-         * @description Requires recent re-authentication.
+         * Unlink a GitHub, Google or Apple account
+         * @description Requires recent re-authentication. Apple's authorization is revoked at Apple too.
          */
         delete: operations['unlinkMyIdentity'];
         options?: never;
@@ -4051,6 +4118,28 @@ export interface paths {
          *     Responses may be cached for five minutes and served stale for ten more while revalidating; send `If-None-Match` with the last `ETag` (or `If-Modified-Since`) to get `304 Not Modified`. A change in the platform admin panel is served at once; caches see it within the cache lifetime.
          */
         get: operations['listPublicPlans'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/company': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company details of Messora
+         * @description The company behind Messora as the platform admin entered it, for the website's legal texts, footer and contact page. Only the fields below are ever served: no e-mail address, bank account or invoice text. A field that is not set is `null`, and so is a tax number of 11 digits (a sole trader's personal identity number). No authentication is needed and any host answers (`Access-Control-Allow-Origin: *`).
+         *
+         *     Responses may be cached for one minute; send `If-None-Match` with the last `ETag` to get `304 Not Modified`.
+         */
+        get: operations['getPublicCompany'];
         put?: never;
         post?: never;
         delete?: never;
@@ -4140,26 +4229,6 @@ export interface paths {
         head?: never;
         /** Change the reply-to address of the workspace's e-mails */
         patch: operations['updateEmailSettings'];
-        trace?: never;
-    };
-    '/ai/platform-providers': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Messora's AI keys a workspace can use
-         * @description The providers Messora holds keys for. Calls with them are paid with the workspace's AI credits; their models are in /ai/models with `key_source: platform`. Keys are never shown.
-         */
-        get: operations['listAIPlatformProviders'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     '/notifications': {
@@ -4565,7 +4634,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GitHub and Google sign-in settings */
+        /** GitHub, Google and Apple sign-in settings */
         get: operations['getPlatformSignInSettings'];
         put?: never;
         post?: never;
@@ -4573,10 +4642,30 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change GitHub and Google sign-in settings
-         * @description Turning a provider on needs its client ID and secret. Both are off by default.
+         * Change GitHub, Google and Apple sign-in settings
+         * @description Turning a provider on needs its client ID and secret; Apple needs its Services ID, team ID, key ID and private key. All are off by default.
          */
         patch: operations['updatePlatformSignInSettings'];
+        trace?: never;
+    };
+    '/platform/settings/sign-in/apple/test': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check the stored Apple key and identifiers
+         * @description Signs a client secret with the stored private key and asks Apple's token endpoint whether it accepts the Services ID (and the bundle ID, when set) with it. Nothing is changed and nobody signs in.
+         */
+        post: operations['testPlatformAppleSignIn'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/platform/overview': {
@@ -4586,7 +4675,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Platform counters */
+        /** What needs attention, how the business moves and what happened last */
         get: operations['getPlatformOverview'];
         put?: never;
         post?: never;
@@ -4635,6 +4724,25 @@ export interface paths {
         head?: never;
         /** Rename a company or change its trial */
         patch: operations['updatePlatformTenant'];
+        trace?: never;
+    };
+    '/platform/tenants/{tenantId}/insight': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        /** A company's activity, numbers, people and integrations */
+        get: operations['getPlatformTenantInsight'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/platform/tenants/{tenantId}/suspend': {
@@ -5632,7 +5740,7 @@ export interface paths {
         };
         /**
          * Website visitors from Google Analytics 4
-         * @description Totals with the previous period, days, sources, campaigns, pages and events of the range (inclusive, in the property's time zone; default the last 28 days). Cached for ten minutes.
+         * @description Totals with the previous period, days, sources, campaigns, pages and events of the range (inclusive, in the property's time zone; default the last 28 days). Read from the stored days (source stored; today's figures come from Google, cached for ten minutes) once the nightly sync has stored the range; until then from Google (source live), cached for ten minutes.
          */
         get: operations['getPlatformGoogleAnalytics'];
         put?: never;
@@ -5712,11 +5820,75 @@ export interface paths {
         };
         /**
          * Google search results of the website (Search Console)
-         * @description Totals with the previous period, days, and the top queries and pages of the range (inclusive; default the last 28 days). Cached for 30 minutes.
+         * @description Totals with the previous period, days, and the top queries and pages of the range (inclusive; default the last 28 days). Read from the stored days (source stored, with countries and devices) once the nightly sync has stored the range; until then from Google (source live), cached for 30 minutes.
          */
         get: operations['getPlatformGoogleSearch'];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/search/query': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One search query's history (stored Search Console days)
+         * @description Clicks, impressions, click rate and position of one query per day, with the previous period, the pages that rank for it, countries and devices. Reads the stored days only (never Google); the range may reach back to the first stored day (history_from).
+         */
+        get: operations['getPlatformGoogleSearchQuery'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/search/page': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page's history in search (stored Search Console days)
+         * @description Clicks, impressions, click rate and position of one page of the website per day, with the previous period, the queries it ranks for, countries and devices. Reads the stored days only (never Google).
+         */
+        get: operations['getPlatformGoogleSearchPage'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/google/sync': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * State of the stored Search Console and Analytics figures
+         * @description Per connected source: the last nightly sync (00:00 UTC), the stored days, the backfill's progress and the last error.
+         */
+        get: operations['getPlatformGoogleSync'];
+        put?: never;
+        /**
+         * Ask the worker to sync the stored figures now
+         * @description Fetches the last days of every connected source again (Search Console 5, Analytics 4) and goes on with the backfill. Starts within a minute; audited.
+         */
+        post: operations['syncPlatformGoogle'];
         delete?: never;
         options?: never;
         head?: never;
@@ -5935,8 +6107,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The workspace's subscription, balances and open proformas
-         * @description The subscription (plan, cycle, status, period, next renewal), the billing details, Messora's bank accounts, the AI credit and message balances, the open proformas and the prices a workspace can buy (AI credit packs, message balance top-ups; TL, VAT shown apart).
+         * The workspace's subscription, AI credits and open proformas
+         * @description The subscription (plan, cycle, status, period, next renewal), the billing details, Messora's bank accounts, the AI credit balance, the open proformas and the prices a workspace can buy (AI credit packs; TL, VAT shown apart). Meta's WhatsApp message fees are not part of it: every workspace pays Meta itself.
          */
         get: operations['getBilling'];
         put?: never;
@@ -5999,8 +6171,8 @@ export interface paths {
         get: operations['listBillingProformas'];
         put?: never;
         /**
-         * Buy an AI credit pack or top up the message balance
-         * @description A proforma for a pack of the catalogue (`pack_key`) or a message balance top-up (`amount`, TL, VAT excluded, at least the platform's minimum). Paid by bank transfer with the proforma's reference.
+         * Buy an AI credit pack
+         * @description A proforma for a pack of the catalogue (`pack_key`). Paid by bank transfer with the proforma's reference. Messora sells no message balance: every workspace pays Meta for its messages itself.
          */
         post: operations['createBillingProforma'];
         delete?: never;
@@ -6100,26 +6272,6 @@ export interface paths {
          * @description 409 INVOICE_PDF_PENDING until Messora has attached the official e-Fatura/e-Arşiv PDF.
          */
         get: operations['downloadBillingInvoicePdf'];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    '/billing/message-balance': {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * The message balance and its latest movements
-         * @description Only workspaces sending through Messora's Tech Provider connection use the message balance (used = false otherwise: Meta bills a workspace's own app directly).
-         */
-        get: operations['getMessageBalance'];
         put?: never;
         post?: never;
         delete?: never;
@@ -6301,7 +6453,7 @@ export interface paths {
         put?: never;
         /**
          * Redeem a bonus code (or a discount for the renewals)
-         * @description A bonus code grants its right at once (AI credits, message balance, trial days or a plan feature for some days). A discount code entered here during a paid period applies to the next renewals; without a paid period it is entered with the plan choice (POST /billing/plan-change, discount_code). Errors as for the preview.
+         * @description A bonus code grants its right at once (AI credits, trial days, a plan feature for some days or a free period extension); a retired message balance code answers 409 CODE_INACTIVE. A discount code entered here during a paid period applies to the next renewals; without a paid period it is entered with the plan choice (POST /billing/plan-change, discount_code). Errors as for the preview.
          */
         post: operations['redeemBillingCode'];
         delete?: never;
@@ -6592,7 +6744,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Extend, comp, change the cycle or status, set a price or adjust a balance
+         * Extend, comp, change the cycle or status, set a price or adjust the account credit
          * @description Every action needs a reason and is recorded in both audit logs.
          */
         post: operations['applyPlatformBillingAction'];
@@ -7512,7 +7664,7 @@ export interface paths {
         put?: never;
         /**
          * Send a template
-         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`. A number connected through Messora's Meta app also needs your workspace's message balance: without one, `402 MESSAGE_BALANCE_EXHAUSTED`.
+         * @description Sends an approved template to `to` on behalf of a sub-customer (`customer_id` or `external_id`). In order: the customer must be active (`409 PARTNER_CUSTOMER_SUSPENDED`); the recipient must not have opted out of every customer or of this one (`422 RECIPIENT_OPTED_OUT`); the template must be approved on the sending number's account (`422`); the customer's daily limit must not be reached (`429 PARTNER_DAILY_LIMIT`); then the template's cost in credits is reserved (`402 INSUFFICIENT_CREDITS`) and the message is queued, all in one transaction. The reservation is consumed when Meta reports the message sent (or delivered or read) and released when it fails, exactly once. The customer's `display_name` fills the template's company-name variable unless `variables` gives it. The `Idempotency-Key` header is required and unique per provider for good: the same key returns the first send (`200`), a different request with it is `409 IDEMPOTENCY_KEY_REUSED`. Meta bills its fee for the message to your WhatsApp Business Account, not to Messora.
          */
         post: operations['sendPartnerMessage'];
         delete?: never;
@@ -8515,6 +8667,244 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/extensions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The market's extensions
+         * @description Every extension live for this workspace, featured first, with its texts in `lang` (default the workspace language; languages an extension lacks fall back to English) and whether it is installed.
+         */
+        get: operations['listExtensions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        /**
+         * An extension with its guide, privacy declaration and items
+         * @description The guide (Markdown), the privacy declaration the workspace accepts before installing it and, for a content pack, the items it adds, all in `lang`. Includes the installation when the extension is installed.
+         */
+        get: operations['getExtension'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/installation': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install an extension
+         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in the workspace language: tags, groups and segments that already exist under the same name are used instead; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
+         */
+        post: operations['installExtension'];
+        /**
+         * Remove an extension
+         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are never touched.
+         */
+        delete: operations['uninstallExtension'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extension-installations': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's installed extensions */
+        get: operations['listExtensionInstallations'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/connections': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        /** The installed extension's connections */
+        get: operations['listExtensionConnections'];
+        put?: never;
+        /**
+         * Connect an account (a store) of the third party
+         * @description The extension must be installed. `api_key` takes every field of the manifest's connection, seals the secrets and has messora-extensions test them and set up its webhooks (status connecting, then active or failing). `oauth2` takes the fields the authorization needs (e.g. the store's address) and answers `authorize_url`, where the member approves the connection; the third party hands the credentials to the extensions service, and the connection becomes connecting (pending until then, for an hour). 409 CONNECTION_EXISTS when the address is connected already; 409 SINGLE_CONNECTION when the extension allows one connection and has it.
+         */
+        post: operations['createExtensionConnection'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/connections/{connectionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                connectionId: components['parameters']['ExtensionConnectionId'];
+            };
+            cookie?: never;
+        };
+        /** A connection with its health */
+        get: operations['getExtensionConnection'];
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect an account
+         * @description The connection becomes removing: messora-extensions removes what it set up at the third party (webhooks), then deletes the connection and its credentials. Automations acting on it skip their step from now on.
+         */
+        delete: operations['deleteExtensionConnection'];
+        options?: never;
+        head?: never;
+        /** Rename a connection */
+        patch: operations['updateExtensionConnection'];
+        trace?: never;
+    };
+    '/extensions/{extensionKey}/connections/{connectionId}/check': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                connectionId: components['parameters']['ExtensionConnectionId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a connection now
+         * @description Queues a check (credentials and webhooks; missing webhooks are registered again). The connection's status changes when it is done.
+         */
+        post: operations['checkExtensionConnection'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/extension-automation-points': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automation triggers and actions of the installed extensions
+         * @description What the automation editor offers under "extension event" and "extension action": per installed extension its events (with their options and the values they carry, `{{event:<key>}}`) and actions (with their options), and its connections to choose from.
+         */
+        get: operations['listExtensionAutomationPoints'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/extensions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every published extension with its versions and installations */
+        get: operations['listPlatformExtensions'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/extensions/{extensionKey}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Feature an extension or change its rollout
+         * @description `rollout` all shows the live version to every workspace; workspaces only to `workspace_ids`. Fields left out keep their value.
+         */
+        patch: operations['updatePlatformExtension'];
+        trace?: never;
+    };
+    '/platform/extensions/{extensionKey}/versions/{extensionVersion}/state': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                extensionVersion: components['parameters']['ExtensionVersion'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a version draft, live or disabled
+         * @description live puts the version in the market (the newest live version wins); draft and disabled hide it and refuse new installations. Installations already made stay.
+         */
+        put: operations['setPlatformExtensionVersionState'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/privacy/data-requests/options': {
         parameters: {
             query?: never;
@@ -8633,6 +9023,26 @@ export interface paths {
          * @description Until the link expires; each download is recorded in the audit log.
          */
         get: operations['downloadDataRequest'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/account-deletions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Self-service account deletions
+         * @description Newest first (at most 500). Completed ones keep the former account ID only.
+         */
+        get: operations['listPlatformAccountDeletions'];
         put?: never;
         post?: never;
         delete?: never;
@@ -9026,6 +9436,509 @@ export interface components {
         };
         DataRequestListResponse: {
             data: components['schemas']['DataRequest'][];
+            meta: components['schemas']['Meta'];
+        };
+        /** @enum {string} */
+        AccountDeletionStatus:
+            'scheduled' | 'running' | 'cancelled' | 'completed' | 'failed';
+        /**
+         * @description leave: the person's membership ends with the account (another owner stays); transfer: another member becomes owner now; delete: the workspace's data is deleted with the account.
+         * @enum {string}
+         */
+        AccountDeletionAction: 'leave' | 'transfer' | 'delete';
+        AccountDeletionPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+        };
+        AccountDeletionWorkspaceOption: {
+            tenant: components['schemas']['TenantRef'];
+            /** @description The person's role key. */
+            role: string;
+            /** @description The person is the workspace's only active owner, so it needs a decision (transfer or delete). */
+            sole_owner: boolean;
+            /** @description The allowed actions; the first is the default. */
+            actions: components['schemas']['AccountDeletionAction'][];
+            /** @description Members who can become owner (transfer). */
+            candidates: components['schemas']['AccountDeletionPerson'][];
+        };
+        AccountDeletionWorkspace: {
+            /** Format: uuid */
+            tenant_id: string;
+            name: string;
+            role: string;
+            action: components['schemas']['AccountDeletionAction'];
+            /** Format: uuid */
+            new_owner_id?: string | null;
+            /**
+             * Format: uuid
+             * @description The company deletion request (delete).
+             */
+            data_request_id?: string | null;
+        };
+        AccountDeletion: {
+            /** Format: uuid */
+            id: string;
+            status: components['schemas']['AccountDeletionStatus'];
+            /** @enum {string} */
+            client: 'web' | 'mobile';
+            /** Format: date-time */
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description The end of the grace period.
+             */
+            scheduled_for: string;
+            /** Format: date-time */
+            cancelled_at?: string | null;
+            /** @enum {string|null} */
+            cancelled_by?: 'signed_in' | 'user' | 'admin' | null;
+            /** Format: date-time */
+            completed_at?: string | null;
+            workspaces: components['schemas']['AccountDeletionWorkspace'][];
+        };
+        AccountDeletionOverview: {
+            /** @description Days between the request and the erasure. */
+            grace_days: number;
+            backup_retention_days: number;
+            /** @description The person uses two-factor authentication and must enter a code. */
+            requires_code: boolean;
+            /** @description False for platform admins (their admin access is removed first) and support sessions. */
+            allowed: boolean;
+            workspaces: components['schemas']['AccountDeletionWorkspaceOption'][];
+            /** @description The person's latest deletion (a cancelled one after signing in again). */
+            deletion: components['schemas']['AccountDeletion'] | null;
+        };
+        AccountDeletionChoice: {
+            /** Format: uuid */
+            tenant_id: string;
+            action: components['schemas']['AccountDeletionAction'];
+            /**
+             * Format: uuid
+             * @description Required with transfer.
+             */
+            new_owner_id?: string;
+        };
+        AccountDeletionRequest: {
+            password: string;
+            /** @description A two-factor or recovery code. */
+            code?: string;
+            /** @description Must be true. */
+            confirm: boolean;
+            reason?: string;
+            /** @description A decision for each workspace the person is the only owner of. */
+            workspaces?: components['schemas']['AccountDeletionChoice'][];
+        };
+        AccountDeletionOverviewResponse: {
+            data: components['schemas']['AccountDeletionOverview'];
+            meta: components['schemas']['Meta'];
+        };
+        AccountDeletionResponse: {
+            data: components['schemas']['AccountDeletion'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformAccountDeletion: components['schemas']['AccountDeletion'] & {
+            /**
+             * Format: uuid
+             * @description The account (gone once completed).
+             */
+            user_id: string;
+            /** @description Cleared once completed. */
+            email: string | null;
+            name: string;
+            reason: string;
+            attempts: number;
+            error: string;
+        };
+        PlatformAccountDeletionListResponse: {
+            data: components['schemas']['PlatformAccountDeletion'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description content: a pack of ready items (no code, no connection); the others connect to a third party (later).
+         * @enum {string}
+         */
+        ExtensionKind: 'integration' | 'content' | 'addon' | 'service';
+        /** @enum {string} */
+        ExtensionItemKind:
+            'tag' | 'group' | 'segment' | 'template_draft' | 'automation';
+        Extension: {
+            key: string;
+            version: string;
+            kind: components['schemas']['ExtensionKind'];
+            categories: string[];
+            name: string;
+            summary: string;
+            /** @description The icon's SVG source (empty: none); show it as an image, never inline. */
+            icon_svg: string;
+            featured: boolean;
+            /** @description Installing costs nothing. */
+            free: boolean;
+            installed: boolean;
+            /** @description The installed version, when installed. */
+            installed_version?: string;
+        };
+        /** @description An item a content pack adds, in the requested language. */
+        ExtensionItem: {
+            kind: components['schemas']['ExtensionItemKind'];
+            /** @description The item's id in the pack. */
+            key: string;
+            name: string;
+            description?: string;
+            /**
+             * @description Template drafts only.
+             * @enum {string}
+             */
+            category?: 'UTILITY' | 'MARKETING';
+        };
+        /** @description A content pack's items in full, in the requested language, for the Market to show before installing. Only the sections the manifest opts into (extension.yaml `previews`) are present; reading them installs nothing and calls no one (Meta included). */
+        ExtensionPreviews: {
+            automations?: components['schemas']['ExtensionAutomationPreview'][];
+            templates?: components['schemas']['ExtensionTemplatePreview'][];
+            tags?: components['schemas']['ExtensionTagPreview'][];
+            segments?: components['schemas']['ExtensionSegmentPreview'][];
+        };
+        /** @description An automation as installing would create it (disabled), for a read-only canvas. */
+        ExtensionAutomationPreview: {
+            /** @description The item's id in the pack. */
+            key: string;
+            name: string;
+            description: string;
+            trigger_type: components['schemas']['AutomationTriggerType'];
+            trigger: components['schemas']['AutomationTrigger'];
+            steps: components['schemas']['AutomationStep'][];
+        };
+        /** @description A template draft as installing would create it (never submitted to Meta). */
+        ExtensionTemplatePreview: {
+            key: string;
+            name: string;
+            /** @enum {string} */
+            category: 'UTILITY' | 'MARKETING';
+            language: components['schemas']['Locale'];
+            /** @description The template editor's components (HEADER, BODY with examples, FOOTER, BUTTONS). */
+            components: {
+                [key: string]: unknown;
+            }[];
+        };
+        ExtensionTagPreview: {
+            key: string;
+            name: string;
+            color: string;
+        };
+        ExtensionSegmentPreview: {
+            key: string;
+            name: string;
+            description: string;
+            definition: components['schemas']['SegmentDefinition'];
+        };
+        ExtensionPrivacyFlow: {
+            id: string;
+            /** @enum {string} */
+            direction: 'messora_to_third_party' | 'third_party_to_messora';
+            data: string[];
+            purpose: string;
+            destination?: string;
+            optional: boolean;
+        };
+        ExtensionPrivacyStored: {
+            data: string[];
+            /** @enum {string} */
+            form: 'encrypted' | 'plain' | 'hashed';
+            /** @enum {string} */
+            retention: 'until_uninstalled' | '30_days' | '90_days' | '1_year';
+            purpose?: string;
+        };
+        /** @description The privacy declaration in the requested language; installing accepts this version. */
+        ExtensionPrivacy: {
+            /** Format: int64 */
+            version: number;
+            /** @description SHA-256 of the declaration's text in this language (stored with the acceptance). */
+            text_hash: string;
+            role: string;
+            flows: components['schemas']['ExtensionPrivacyFlow'][];
+            stored: components['schemas']['ExtensionPrivacyStored'][];
+            not_done: string[];
+            responsibility: string;
+            subprocessor: boolean;
+        };
+        ExtensionDetail: {
+            key: string;
+            version: string;
+            kind: components['schemas']['ExtensionKind'];
+            categories: string[];
+            name: string;
+            summary: string;
+            description: string;
+            icon_svg: string;
+            featured: boolean;
+            free: boolean;
+            installed: boolean;
+            /** @description The guide in Markdown. */
+            guide: string;
+            privacy: components['schemas']['ExtensionPrivacy'];
+            items: components['schemas']['ExtensionItem'][];
+            previews?: components['schemas']['ExtensionPreviews'];
+            installation?: components['schemas']['InstalledExtension'];
+            connection?: components['schemas']['ExtensionConnectionSpec'];
+        };
+        InstalledExtensionItem: {
+            kind: components['schemas']['ExtensionItemKind'];
+            key: string;
+            /** @description The name the item got. */
+            name: string;
+            /** Format: uuid */
+            item_id: string;
+            /** @description false: the workspace already had an item of this name, which is used instead (never removed). */
+            created: boolean;
+            /** @description The item is still in the workspace. */
+            exists: boolean;
+        };
+        InstalledExtension: {
+            key: string;
+            version: string;
+            name: string;
+            icon_svg: string;
+            language: components['schemas']['Locale'];
+            /** Format: date-time */
+            installed_at: string;
+            /** Format: uuid */
+            installed_by?: string;
+            items: components['schemas']['InstalledExtensionItem'][];
+        };
+        /** @description lang is the language the privacy declaration was shown in (the hash of that text is stored with the acceptance); the items are created in the workspace language. */
+        InstallExtensionRequest: {
+            /** @description Must be true: the member accepts the privacy declaration shown. */
+            accept_privacy: boolean;
+            /**
+             * Format: int64
+             * @description The declaration's version that was shown.
+             */
+            privacy_version: number;
+            lang?: components['schemas']['Locale'];
+        };
+        UninstallKeptItem: {
+            item: components['schemas']['InstalledExtensionItem'];
+            /**
+             * @description existed: the workspace had it before; modified: changed since installing; has_contacts: a contact carries the tag; has_members: the group has members; in_use: a campaign uses the segment; enabled: the automation is switched on; has_runs: the automation ran.
+             * @enum {string}
+             */
+            reason:
+                | 'existed'
+                | 'modified'
+                | 'has_contacts'
+                | 'has_members'
+                | 'in_use'
+                | 'enabled'
+                | 'has_runs';
+        };
+        UninstallExtensionResult: {
+            removed: components['schemas']['InstalledExtensionItem'][];
+            kept: components['schemas']['UninstallKeptItem'][];
+        };
+        ExtensionListResponse: {
+            data: components['schemas']['Extension'][];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionDetailResponse: {
+            data: components['schemas']['ExtensionDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        InstalledExtensionResponse: {
+            data: components['schemas']['InstalledExtension'];
+            meta: components['schemas']['Meta'];
+        };
+        InstalledExtensionListResponse: {
+            data: components['schemas']['InstalledExtension'][];
+            meta: components['schemas']['Meta'];
+        };
+        UninstallExtensionResponse: {
+            data: components['schemas']['UninstallExtensionResult'];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionConnectionField: {
+            key: string;
+            /** @enum {string} */
+            type: 'text' | 'url' | 'secret' | 'select' | 'number';
+            label: string;
+            help?: string;
+            placeholder?: string;
+            default?: string;
+            optional: boolean;
+        };
+        /** @description How a workspace connects the extension: api_key asks for every field; oauth2 asks for oauth_fields and sends the member to the third party, and with manual the fields may be entered by hand instead. */
+        ExtensionConnectionSpec: {
+            /** @enum {string} */
+            auth: 'api_key' | 'oauth2' | 'basic' | 'none';
+            /** @description Several accounts (stores) may be connected. */
+            multiple: boolean;
+            manual: boolean;
+            fields: components['schemas']['ExtensionConnectionField'][];
+            /** @description The fields the authorization needs. */
+            oauth_fields: string[];
+        };
+        ExtensionConnectionCredential: {
+            field: string;
+            /** @description The last four characters of a secret ("" when it is too short or not shown). */
+            hint: string;
+        };
+        /**
+         * @description pending: waiting for the approval at the third party; connecting: credentials stored, being tested; active; failing: the last check failed (error_code, error_message); removing: being disconnected.
+         * @enum {string}
+         */
+        ExtensionConnectionStatus:
+            'pending' | 'connecting' | 'active' | 'failing' | 'removing';
+        ExtensionConnection: {
+            /** Format: uuid */
+            id: string;
+            extension: string;
+            name: string;
+            /** @description The account's address (a store's URL), "" when it has none. */
+            external_url: string;
+            /** @enum {string} */
+            method: 'api_key' | 'oauth2';
+            status: components['schemas']['ExtensionConnectionStatus'];
+            /** @description auth (credentials refused), unreachable, forbidden (missing permissions), remote_error, invalid ("" when none). */
+            error_code: string;
+            error_message: string;
+            /** Format: date-time */
+            last_checked_at?: string;
+            /** Format: date-time */
+            last_ok_at?: string;
+            /** Format: date-time */
+            created_at: string;
+            credentials: components['schemas']['ExtensionConnectionCredential'][];
+            /** @description oauth2, on creation: where the member approves the connection (open it in the browser). */
+            authorize_url?: string;
+            /** @description The last day's webhooks from the third party. */
+            webhooks?: {
+                /** Format: int64 */
+                processed: number;
+                /** Format: int64 */
+                failed: number;
+                /** Format: date-time */
+                last_received_at?: string;
+            };
+        };
+        CreateExtensionConnectionRequest: {
+            /** @description Shown in the panel and the automation editor (default: the address). */
+            name?: string;
+            /** @enum {string} */
+            method: 'api_key' | 'oauth2';
+            fields: {
+                [key: string]: string;
+            };
+        };
+        UpdateExtensionConnectionRequest: {
+            name: string;
+        };
+        ExtensionConnectionResponse: {
+            data: components['schemas']['ExtensionConnection'];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionConnectionListResponse: {
+            data: components['schemas']['ExtensionConnection'][];
+            meta: components['schemas']['Meta'];
+        };
+        ExtensionPointOption: {
+            value: string;
+            label: string;
+        };
+        ExtensionPointParam: {
+            key: string;
+            /** @enum {string} */
+            type: 'text' | 'textarea' | 'select' | 'number' | 'toggle';
+            label: string;
+            help?: string;
+            required: boolean;
+            default?: string;
+            /** @description The value may hold placeholders such as {{event:order_number}}. */
+            placeholders: boolean;
+            max_length: number;
+            options: components['schemas']['ExtensionPointOption'][];
+        };
+        ExtensionPointVariable: {
+            /** @description Used as {{event:<key>}} in texts and event.data.<key> in conditions. */
+            key: string;
+            label: string;
+        };
+        ExtensionAutomationPoint: {
+            id: string;
+            label: string;
+            description?: string;
+            params: components['schemas']['ExtensionPointParam'][];
+            variables: components['schemas']['ExtensionPointVariable'][];
+        };
+        ExtensionAutomationPointConnection: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components['schemas']['ExtensionConnectionStatus'];
+        };
+        ExtensionAutomationPoints: {
+            extension: string;
+            name: string;
+            icon_svg: string;
+            connections: components['schemas']['ExtensionAutomationPointConnection'][];
+            triggers: components['schemas']['ExtensionAutomationPoint'][];
+            actions: components['schemas']['ExtensionAutomationPoint'][];
+        };
+        ExtensionAutomationPointsListResponse: {
+            data: components['schemas']['ExtensionAutomationPoints'][];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description draft: published, hidden; live: in the market; disabled: hidden, no new installations.
+         * @enum {string}
+         */
+        ExtensionVersionState: 'draft' | 'live' | 'disabled';
+        PlatformExtensionVersion: {
+            version: string;
+            state: components['schemas']['ExtensionVersionState'];
+            content_hash: string;
+            /** Format: date-time */
+            published_at: string;
+            /** Format: date-time */
+            state_changed_at?: string;
+            /** Format: int64 */
+            installs: number;
+        };
+        PlatformExtensionWorkspace: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        PlatformExtension: {
+            key: string;
+            /** @description The newest version's name in English. */
+            name: string;
+            kind: components['schemas']['ExtensionKind'];
+            /** @enum {string} */
+            runtime: 'service' | 'none';
+            icon_svg?: string;
+            featured: boolean;
+            /** @enum {string} */
+            rollout: 'all' | 'workspaces';
+            workspaces: components['schemas']['PlatformExtensionWorkspace'][];
+            /** Format: int64 */
+            installs: number;
+            versions: components['schemas']['PlatformExtensionVersion'][];
+        };
+        UpdatePlatformExtensionRequest: {
+            featured?: boolean;
+            /** @enum {string} */
+            rollout?: 'all' | 'workspaces';
+            workspace_ids?: string[];
+        };
+        SetExtensionVersionStateRequest: {
+            state: components['schemas']['ExtensionVersionState'];
+        };
+        PlatformExtensionListResponse: {
+            data: components['schemas']['PlatformExtension'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformExtensionResponse: {
+            data: components['schemas']['PlatformExtension'];
             meta: components['schemas']['Meta'];
         };
         /**
@@ -9771,7 +10684,7 @@ export interface components {
              */
             unlimited: number;
         };
-        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. This is an estimate, not an invoice: Meta bills a number connected with your own Meta app to you; one connected through Messora's is paid from your message balance. */
+        /** @description Meta's cost of the sends as Messora estimates it per message (Meta's pricing category × the imported rate card), one amount per currency. This is an estimate, not an invoice: Meta bills your WhatsApp Business Account directly, to the payment method you added in Meta, however the number is connected (your own Meta app or Messora's). */
         PartnerMetaCost: {
             /** @description Always true. */
             estimated: boolean;
@@ -10772,8 +11685,11 @@ export interface components {
             templates: string[];
             automations: string[];
         };
-        /** @enum {string} */
-        Locale: 'en' | 'tr';
+        /**
+         * @description A panel language. Texts the workspace or the platform writes (e-mails, plan names, consent messages) exist in Turkish and English; the other languages get the English ones.
+         * @enum {string}
+         */
+        Locale: 'en' | 'tr' | 'de' | 'fr' | 'it' | 'es';
         /** @enum {string} */
         DateFormat:
             | 'dd.MM.yyyy'
@@ -11096,7 +12012,7 @@ export interface components {
                 | null;
             /** @description The plan includes ai_assistant. */
             in_plan: boolean;
-            /** @description The model the assistant answers with. */
+            /** @description `Messora AI` while the assistant can answer, else null: the model itself is not shown. */
             model: string | null;
             tools: components['schemas']['AssistantTool'][];
             limits: {
@@ -11174,10 +12090,16 @@ export interface components {
             /** Format: date-time */
             created_at: string;
             usage: {
-                /** Format: int64 */
-                input_tokens: number;
-                /** Format: int64 */
-                output_tokens: number;
+                /**
+                 * Format: int64
+                 * @description Always null: the assistant is paid with AI credits (Messora AI).
+                 */
+                input_tokens: number | null;
+                /**
+                 * Format: int64
+                 * @description Always null.
+                 */
+                output_tokens: number | null;
                 /**
                  * Format: double
                  * @description AI credits charged.
@@ -11339,7 +12261,8 @@ export interface components {
             error?: string;
         };
         /** @enum {string} */
-        QueueName: 'critical' | 'campaigns' | 'ai' | 'default' | 'bulk';
+        QueueName:
+            'critical' | 'campaigns' | 'ai' | 'default' | 'bulk' | 'extensions';
         FailedJob: {
             id: string;
             queue: components['schemas']['QueueName'];
@@ -11696,6 +12619,12 @@ export interface components {
             kind: string;
             /** Format: date-time */
             occurred_at: string;
+            /** @description The message template the event is about (empty for others). */
+            template?: string;
+            /** @description The template's new review status, e.g. APPROVED (empty when it did not change). */
+            status?: string;
+            /** @description The number's or template's new quality, e.g. RED (empty when not reported). */
+            quality?: string;
         };
         OpsOverviewResponse: {
             data: components['schemas']['OpsOverview'];
@@ -12221,11 +13150,35 @@ export interface components {
             coupon_code?: string;
             /** Format: uuid */
             template_id?: string;
+            template?: components['schemas']['OfferTemplateInput'];
             /**
              * @description draft (default) or scheduled to publish.
              * @enum {string}
              */
             status?: 'draft' | 'scheduled';
+        };
+        /** @description Creates the offer's limited-time offer template in the same request (instead of template_id) and submits it for Meta's review. The template is built from the offer: the title is the offer text (16 characters at most), the coupon code the copy code button's sample (15 at most), cta_url the website button and ends_at the countdown. Nothing is stored when Meta refuses the template. */
+        OfferTemplateInput: {
+            /**
+             * Format: uuid
+             * @description The WhatsApp account; defaults to the workspace's only one.
+             */
+            account_id?: string;
+            /** @description Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530). */
+            name?: string;
+            /** @description Template language, e.g. tr or en_US. */
+            language: string;
+            /**
+             * @description image: the offer's library image (image_asset_id) is Meta's sample; text: header_text.
+             * @enum {string}
+             */
+            header?: 'none' | 'image' | 'text';
+            header_text?: string;
+            /** @description The message; positional variables {{1}}, {{2}}… need body_examples. */
+            body: string;
+            body_examples?: string[];
+            /** @description The website button's text. */
+            button_text: string;
         };
         OfferUpdate: {
             title?: string;
@@ -12841,7 +13794,7 @@ export interface components {
         };
         AIModel: {
             /**
-             * @description tenant: the company's own key (no credits); platform: Messora's key (paid with AI credits).
+             * @description tenant: the company's own key (no credits); platform: Messora's key (the platform admin panel only).
              * @enum {string}
              */
             key_source: 'tenant' | 'platform';
@@ -12992,9 +13945,15 @@ export interface components {
         AISettings: {
             /** @description Master switch; while off no AI work runs. */
             enabled: boolean;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description One of the company's own connections; null = Messora AI.
+             */
             default_provider_id: string | null;
+            /** @description The model of the own connection; empty with Messora AI. */
             default_model: string;
+            /** @description Whether Messora AI (Messora's key, paid with AI credits) can be used. */
+            system_ai_available: boolean;
             disclosure: components['schemas']['AITexts'];
             data_sharing_notice: components['schemas']['AITexts'];
             /** @description AI requests per conversation and hour; above it the conversation goes to a person. */
@@ -13010,8 +13969,12 @@ export interface components {
         };
         UpdateAISettingsRequest: {
             enabled: boolean;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description One of the company's own connections (/ai/providers); null = Messora AI.
+             */
             default_provider_id: string | null;
+            /** @description Required with an own connection, empty without one. */
             default_model: string;
             disclosure: components['schemas']['AITexts'];
             data_sharing_notice: components['schemas']['AITexts'];
@@ -13077,11 +14040,13 @@ export interface components {
             system_prompt: string;
             /**
              * Format: uuid
-             * @description null = the company default.
+             * @description One of the company's own connections; null = the company default.
              */
             provider_id: string | null;
-            /** @description null = the company default. */
+            /** @description The own connection's model; null = the company default. */
             model: string | null;
+            /** @description Messora AI answers now (paid with AI credits): neither the profile nor the company default has a usable connection of the company. */
+            system_ai: boolean;
             auto_reply: boolean;
             handoff: components['schemas']['AIHandoff'];
             data_collection: components['schemas']['AIDataCollection'];
@@ -13101,8 +14066,12 @@ export interface components {
             /** Format: uuid */
             phone_number_id?: string | null;
             system_prompt?: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description One of the company's own connections; null = the company default.
+             */
             provider_id?: string | null;
+            /** @description A model of the own connection; not accepted without one. */
             model?: string | null;
             auto_reply?: boolean;
             handoff?: components['schemas']['AIHandoff'];
@@ -13133,19 +14102,20 @@ export interface components {
             /** @enum {string} */
             language?: 'tr' | 'en';
         };
+        /** @description Tokens of a call with the company's own key; every field is null for Messora AI. */
         AIUsageTokens: {
             /** Format: int64 */
-            input_tokens: number;
+            input_tokens: number | null;
             /** Format: int64 */
-            cached_input_tokens: number;
+            cached_input_tokens: number | null;
             /** Format: int64 */
-            cache_write_tokens: number;
+            cache_write_tokens: number | null;
             /** Format: int64 */
-            cache_write_1h_tokens: number;
+            cache_write_1h_tokens: number | null;
             /** Format: int64 */
-            output_tokens: number;
+            output_tokens: number | null;
             /** Format: int64 */
-            reasoning_tokens: number;
+            reasoning_tokens: number | null;
         };
         AIReply: {
             reply: string;
@@ -13161,14 +14131,29 @@ export interface components {
             reply: components['schemas']['AIReply'] | null;
             /** @description The raw model output. */
             text: string;
+            /**
+             * @description tenant: the company's own key; platform: Messora AI, paid with AI credits.
+             * @enum {string}
+             */
+            key_source: 'tenant' | 'platform';
+            /** @description `Messora AI` for calls paid with AI credits. */
             model: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The company's own connection; null with Messora AI.
+             */
             provider_id: string | null;
+            /** @description `Messora AI` for calls paid with AI credits. */
             provider_name: string;
             usage: components['schemas']['AIUsageTokens'];
-            /** @description Cost at today's price; null when no price matches the model. */
+            /** @description Cost at today's price; null when no price matches the model and for Messora AI. */
             cost: string | null;
             currency: string | null;
+            /**
+             * Format: double
+             * @description AI credits charged for Messora AI; null with the company's own key.
+             */
+            credits: number | null;
             /** @description A rate was missing and the input price was used instead. */
             estimated: boolean;
             /** Format: int64 */
@@ -13450,6 +14435,7 @@ export interface components {
         VerifyContactFieldsRequest: {
             fields: string[];
         };
+        /** @description Tokens and cost are those of requests with the company's own keys; they are null when every request went to Messora AI, which is paid with AI credits. */
         AIUsageTotals: {
             /** Format: int64 */
             requests: number;
@@ -13461,19 +14447,24 @@ export interface components {
             /** Format: int64 */
             failed: number;
             /** Format: int64 */
-            input_tokens: number;
+            input_tokens: number | null;
             /** Format: int64 */
-            output_tokens: number;
+            output_tokens: number | null;
             /** Format: int64 */
-            cached_tokens: number;
+            cached_tokens: number | null;
             /** Format: int64 */
-            cache_write_tokens: number;
+            cache_write_tokens: number | null;
             /** @description USD (requests priced in another currency are left out). */
-            cost: string;
+            cost: string | null;
+            /**
+             * Format: double
+             * @description AI credits charged for Messora AI.
+             */
+            credits: number;
             avg_latency_ms: number;
         };
         AIUsageGroup: components['schemas']['AIUsageTotals'] & {
-            /** @description The model (kind/model), provider id, purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
+            /** @description The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
             key: string;
             label: string;
         };
@@ -13525,6 +14516,7 @@ export interface components {
             attributes?: {
                 [key: string]: string;
             };
+            /** @description Tag names, replacing the contact's tags. A name without a tag creates it; the id of an existing tag means that tag. */
             tags?: string[];
             group_ids?: string[];
             /** @description "" clears it. */
@@ -14143,6 +15135,47 @@ export interface components {
             /** @enum {string} */
             status: 'pending' | 'stored' | 'failed';
         };
+        /**
+         * @description What a page says about itself, for the first link of a text message. Messora reads the page once and serves the picture itself; a client never contacts the page.
+         * @example {
+         *       "url": "https://example.com/kampanya",
+         *       "title": "Kış indirimi başladı",
+         *       "description": "Seçili ürünlerde yüzde 30 indirim.",
+         *       "site_name": "Örnek Mağaza",
+         *       "image": {
+         *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000099",
+         *         "width": 800,
+         *         "height": 420
+         *       }
+         *     }
+         */
+        LinkPreview: {
+            /** @description The link as it is written in the message. */
+            url: string;
+            title: string;
+            /** @description Empty when the page gives none. */
+            description: string;
+            /** @description Empty when the page gives none. */
+            site_name: string;
+            image?: components['schemas']['LinkPreviewImage'];
+        };
+        /**
+         * @description The page's picture, absent when it has none.
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000099",
+         *       "width": 800,
+         *       "height": 420
+         *     }
+         */
+        LinkPreviewImage: {
+            /**
+             * Format: uuid
+             * @description The file at GET /conversations/{conversationId}/media/{mediaId} (JPEG).
+             */
+            id: string;
+            width: number;
+            height: number;
+        };
         TemplateSnapshotText: {
             /** @description The text with its parameters substituted; a variable without a known value stays as {{name}}. */
             text: string;
@@ -14315,7 +15348,10 @@ export interface components {
             ai_usage_id: string | null;
             error_code: string | null;
             error_title: string | null;
+            /** @description The file of a media message, received or sent (also one sent from the media library); its id is served by GET /conversations/{conversationId}/media/{mediaId}. */
             media: components['schemas']['InboxMedia'] | null;
+            /** @description Text messages with a link, once the page was read; absent without one. Links that carry a credential (signed addresses, access tokens) are never opened. */
+            link_preview?: components['schemas']['LinkPreview'];
             /** @description Template messages: what the customer saw (header, body with its parameters, footer, buttons, carousel cards …); null for other types. */
             template: components['schemas']['TemplateSnapshot'] | null;
             /** Format: date-time */
@@ -14374,6 +15410,7 @@ export interface components {
             };
             text?: {
                 body: string;
+                /** @description Whether WhatsApp shows the customer a preview of the first link. Default true for a public link, false for a signed one. */
                 preview_url?: boolean;
             };
             template?: {
@@ -16337,24 +17374,29 @@ export interface components {
             ai_cost: {
                 /** @description USD; requests without a price count under USD with no cost. */
                 currency: string;
-                cost: string;
+                cost: string | null;
                 /** Format: int64 */
                 requests: number;
                 /** Format: int64 */
                 failed: number;
                 /** Format: int64 */
-                input_tokens: number;
+                input_tokens: number | null;
                 /** Format: int64 */
-                output_tokens: number;
+                output_tokens: number | null;
                 /** Format: int64 */
-                cached_tokens: number;
+                cached_tokens: number | null;
                 /**
                  * Format: int64
                  * @description Conversations with AI requests for the campaign.
                  */
                 conversations: number;
+                /**
+                 * Format: double
+                 * @description AI credits charged for Messora AI.
+                 */
+                credits: number;
             }[];
-            /** @description Meta estimate + AI cost (the campaign's operating cost) when they share a currency. */
+            /** @description Meta estimate + AI cost of the company's own keys (the campaign's operating cost) when they share a currency. Messora AI is paid with AI credits and not part of it. */
             total_cost?: string | null;
             counts: {
                 [key: string]: number;
@@ -16678,7 +17720,8 @@ export interface components {
             | 'no_reply'
             | 'campaign_reply'
             | 'reaction'
-            | 'ai_escalation';
+            | 'ai_escalation'
+            | 'extension_event';
         /** @description Options for the trigger type; see docs/AUTOMATIONS.md. */
         AutomationTrigger: {
             /** @enum {string} */
@@ -16722,9 +17765,22 @@ export interface components {
                 | 'window_closed'
                 | 'ai_error'
             )[];
+            /** @description extension_event: the installed extension. */
+            extension?: string;
+            /** @description extension_event: the extension's event (listExtensionAutomationPoints). */
+            event?: string;
+            /**
+             * Format: uuid
+             * @description extension_event: only this connection (store); omitted = any.
+             */
+            connection_id?: string;
+            /** @description extension_event: the event's options; each one set must equal the event's value of that key ("any" or empty = every value). */
+            params?: {
+                [key: string]: string;
+            };
             cooldown_seconds?: number;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile. HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}} and {{var:<name>}} (run variables AI steps produce). See docs/AUTOMATIONS.md. */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. */
         AutomationStep: {
             type: string;
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
@@ -17359,7 +18415,7 @@ export interface components {
             locale: components['schemas']['Locale'];
             /** @enum {boolean} */
             accept_terms: true;
-            /** @description From a GitHub or Google sign-in without an account (signup_required): the provider's verified address becomes the account's (email must match), and it is linked; no verification e-mail follows. */
+            /** @description From a GitHub, Google or Apple sign-in without an account (signup_required): the provider's verified address becomes the account's (email must match), and it is linked; no verification e-mail follows. */
             oauth_ticket?: string;
             attribution?: components['schemas']['SignupAttribution'];
             /** @description An invitation code (the sign-up link's invite parameter). A working code makes the new company a referral of the inviting one and gives it the programme's advantage; an unknown or switched-off code is ignored (the sign-up goes on). */
@@ -17510,8 +18566,11 @@ export interface components {
             /** @description The passkey is backed up (synced across the person's devices). */
             synced: boolean;
         };
-        /** @enum {string} */
-        OAuthProviderName: 'github' | 'google';
+        /**
+         * @description More providers may be added; a client ignores one it does not know.
+         * @enum {string}
+         */
+        OAuthProviderName: 'github' | 'google' | 'apple';
         OAuthStartRequest: {
             /** @enum {string} */
             intent: 'login' | 'signup';
@@ -17523,6 +18582,12 @@ export interface components {
             /** @description Panel path to open afterwards. */
             next?: string;
             attribution?: components['schemas']['SignupAttribution'];
+            browser?: components['schemas']['OAuthBrowser'];
+        };
+        /** @description A random value the panel keeps in a cookie of the browser that starts the sign-in; the callback must present the same one. Required for Apple at the shared app host. */
+        OAuthBrowser: string;
+        OAuthLinkRequest: {
+            browser?: components['schemas']['OAuthBrowser'];
         };
         OAuthStart: {
             authorize_url: string;
@@ -17530,6 +18595,9 @@ export interface components {
         OAuthCallbackRequest: {
             code: string;
             state: string;
+            browser?: components['schemas']['OAuthBrowser'];
+            /** @description Apple only: the person's name, which Apple hands to the browser at the first consent and never again. */
+            name?: string;
         };
         OAuthResult: {
             /**
@@ -17549,10 +18617,16 @@ export interface components {
             signup_ticket?: string;
             email?: string;
             name?: string;
+            /** @description With signup_required: email is Apple's relay address (the person hides their own). */
+            private_email?: boolean;
         };
         LinkedIdentity: {
             provider: components['schemas']['OAuthProviderName'];
             email: string;
+            /** @description Apple only: email is a relay address that forwards to the person's own. */
+            private_email?: boolean;
+            /** @description Apple only: the person stopped the forwarding of the relay address. */
+            email_disabled?: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -17561,8 +18635,18 @@ export interface components {
         PlatformSignInProvider: {
             provider: components['schemas']['OAuthProviderName'];
             enabled: boolean;
+            /** @description Apple: the Services ID. */
             client_id?: string;
+            /** @description Apple: whether the private key is stored. */
             client_secret_set: boolean;
+            /** @description Apple only: the developer team's ID. */
+            team_id?: string;
+            /** @description Apple only: the private key's ID. */
+            key_id?: string;
+            /** @description Apple only: the iOS app's bundle ID (native sign-in). */
+            bundle_id?: string;
+            /** @description Apple only: the server-to-server notification endpoint to register at Apple. */
+            notification_url?: string;
             /** @description The redirect URI to register at the provider. */
             callback_url: string;
             /** @description Google only: the Android OAuth client IDs of the mobile app (ID token audiences). */
@@ -17579,8 +18663,16 @@ export interface components {
         };
         PlatformSignInProviderPatch: {
             enabled?: boolean;
+            /** @description Apple: the Services ID. */
             client_id?: string;
+            /** @description Apple: the private key, the content of the .p8 file. */
             client_secret?: string;
+            /** @description Apple only: the developer team's ID (10 characters). */
+            team_id?: string;
+            /** @description Apple only: the private key's ID (10 characters). */
+            key_id?: string;
+            /** @description Apple only: the iOS app's bundle ID; empty turns native sign-in off. */
+            bundle_id?: string;
             clear_secret?: boolean;
             /** @description Google only: replaces the Android client IDs of the mobile app. */
             android_client_ids?: string[];
@@ -17591,6 +18683,22 @@ export interface components {
             allow_signup?: boolean;
             github?: components['schemas']['PlatformSignInProviderPatch'];
             google?: components['schemas']['PlatformSignInProviderPatch'];
+            apple?: components['schemas']['PlatformSignInProviderPatch'];
+        };
+        /**
+         * @description accepted — Apple knows the identifier and accepts the key for it; refused — it does not; unknown — Apple did not answer as expected.
+         * @enum {string}
+         */
+        PlatformAppleSignInCheck: 'accepted' | 'refused' | 'unknown';
+        PlatformAppleSignInTest: {
+            /** @description The stored key signs a client secret. */
+            signed: boolean;
+            services_id: components['schemas']['PlatformAppleSignInCheck'];
+            bundle_id?: components['schemas']['PlatformAppleSignInCheck'];
+        };
+        PlatformAppleSignInTestResponse: {
+            data: components['schemas']['PlatformAppleSignInTest'];
+            meta: components['schemas']['Meta'];
         };
         PasskeyOptionsResponse: {
             data: components['schemas']['PasskeyOptions'];
@@ -17678,6 +18786,254 @@ export interface components {
             signups_7d: number;
             /** Format: int64 */
             active_support_sessions: number;
+            /** @description Length of the period the metrics and the series cover, today included. */
+            days: number;
+            /** @description What waits for the platform's team, the most urgent first; only what there is. */
+            attention: components['schemas']['PlatformAttention'][];
+            metrics: components['schemas']['PlatformOverviewMetrics'];
+            /** @description One entry per day (Europe/Istanbul), the oldest first. */
+            series: components['schemas']['PlatformOverviewDay'][];
+            /** @description The latest events, the newest first. */
+            recent: components['schemas']['PlatformRecentEvent'][];
+        };
+        PlatformAttention: {
+            /** @enum {string} */
+            kind:
+                | 'failed_cards'
+                | 'overdue_tickets'
+                | 'errors'
+                | 'read_only'
+                | 'past_due'
+                | 'overdue_proformas'
+                | 'failed_data_requests'
+                | 'data_requests'
+                | 'unmatched_transfers'
+                | 'failed_onboardings'
+                | 'open_tickets'
+                | 'plan_requests'
+                | 'provider_applications'
+                | 'pending_invoices'
+                | 'trials_ending'
+                | 'feedback';
+            /** @enum {string} */
+            level: 'critical' | 'warning' | 'info';
+            /** Format: int64 */
+            count: number;
+            /** @description The money it is about, in TRY (payments). */
+            amount?: string;
+            /**
+             * Format: date-time
+             * @description When the first one is due (trials, data requests) or the last one was seen (errors).
+             */
+            at?: string;
+        };
+        PlatformMetric: {
+            /** Format: int64 */
+            value: number;
+            /**
+             * Format: int64
+             * @description The same number of days before.
+             */
+            previous: number;
+        };
+        PlatformOverviewMetrics: {
+            signups: components['schemas']['PlatformMetric'];
+            /** @description Money received by card and transfer, in TRY. */
+            revenue: string;
+            previous_revenue: string;
+            messages: components['schemas']['PlatformMetric'];
+            failed_messages: components['schemas']['PlatformMetric'];
+            companies_with_messages: components['schemas']['PlatformMetric'];
+        };
+        PlatformOverviewDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            signups: number;
+            revenue: string;
+            /** Format: int64 */
+            inbound: number;
+            /** Format: int64 */
+            outbound: number;
+            /** Format: int64 */
+            failed: number;
+        };
+        PlatformRecentEvent: {
+            /** @enum {string} */
+            kind:
+                | 'company_created'
+                | 'payment'
+                | 'card_failed'
+                | 'ticket'
+                | 'plan_request'
+                | 'data_request'
+                | 'provider_application'
+                | 'number_connected';
+            /** Format: date-time */
+            at: string;
+            tenant?: components['schemas']['TenantRef'];
+            /** @description The ticket's subject, the plan asked for, the applicant, the payment's source…; may be empty. */
+            title: string;
+            /** @description In TRY (payments). */
+            amount?: string;
+            /**
+             * Format: uuid
+             * @description The record (ticket, request, proforma, company).
+             */
+            ref_id: string;
+        };
+        PlatformActivityDay: {
+            /** Format: date */
+            date: string;
+            /** Format: int64 */
+            inbound: number;
+            /** Format: int64 */
+            outbound: number;
+            /**
+             * Format: int64
+             * @description Of the outbound ones.
+             */
+            failed: number;
+        };
+        PlatformTenantPerson: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            email: string;
+            role_key: string;
+            role_name: string;
+            /** @enum {string} */
+            status: 'active' | 'disabled';
+            two_factor: boolean;
+            /**
+             * Format: date-time
+             * @description In any company.
+             */
+            last_login_at?: string;
+            /**
+             * Format: date-time
+             * @description In this company, support sessions left out.
+             */
+            last_seen_at?: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        PlatformTenantNumber: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            verified_name: string;
+            /** @description Meta's rating: GREEN, YELLOW, RED or UNKNOWN. */
+            quality: string;
+            /** @description Meta's tier, e.g. TIER_1K. */
+            messaging_limit: string;
+            /** @description e.g. CONNECTED, RESTRICTED. */
+            meta_status: string;
+            default: boolean;
+            notification_only: boolean;
+            /** Format: date-time */
+            checked_at?: string;
+        };
+        PlatformTenantAccount: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            waba_id: string;
+            /** @enum {string} */
+            status: 'active' | 'error' | 'disabled';
+            /** @enum {string} */
+            connection_method: 'own_app' | 'tech_provider';
+            last_error?: string;
+            token_warning?: string;
+            /** Format: date-time */
+            token_expires_at?: string;
+            /** Format: date-time */
+            last_synced_at?: string;
+            numbers: components['schemas']['PlatformTenantNumber'][];
+        };
+        PlatformTenantWebhook: {
+            /** Format: uuid */
+            id: string;
+            /** @description Only the address's host; the rest may carry a secret. */
+            host: string;
+            active: boolean;
+            disabled_reason?: string;
+            /** Format: date-time */
+            failing_since?: string;
+            /** Format: date-time */
+            last_success_at?: string;
+            /** Format: date-time */
+            last_failure_at?: string;
+        };
+        /** @description How a company uses Messora, in counts and states. Never a message's text or one of its customers. */
+        PlatformTenantInsight: {
+            /** @description Length of the period, today included. */
+            days: number;
+            messages: components['schemas']['PlatformMetric'];
+            failed_messages: components['schemas']['PlatformMetric'];
+            /**
+             * Format: date
+             * @description Missing when it never sent or received one (of those still counted).
+             */
+            last_message_on?: string;
+            series: components['schemas']['PlatformActivityDay'][];
+            /** @description The most frequent reasons of failed messages in the last 7 days. */
+            failures: {
+                code: string;
+                title: string;
+                /** Format: int64 */
+                messages: number;
+            }[];
+            accounts: components['schemas']['PlatformTenantAccount'][];
+            people: components['schemas']['PlatformTenantPerson'][];
+            counts: {
+                /** Format: int64 */
+                open_conversations: number;
+                /**
+                 * Format: int64
+                 * @description Created in the last 30 days.
+                 */
+                campaigns: number;
+                /** Format: int64 */
+                running_campaigns: number;
+                /**
+                 * Format: int64
+                 * @description Active ones.
+                 */
+                automations: number;
+                /**
+                 * Format: int64
+                 * @description In the last 30 days.
+                 */
+                ai_requests: number;
+                /** Format: int64 */
+                ai_failures: number;
+            };
+            webhooks: components['schemas']['PlatformTenantWebhook'][];
+            api_keys: {
+                /** Format: int64 */
+                active: number;
+                /** Format: date-time */
+                last_used_at?: string;
+            };
+            mcp_connections: {
+                /** Format: int64 */
+                active: number;
+                /** Format: date-time */
+                last_used_at?: string;
+            };
+            /** Format: int64 */
+            own_ai_keys: number;
+            /** @description Where the company came from (first touch); missing when unknown. */
+            acquisition?: {
+                source: string;
+                medium: string;
+                campaign: string;
+            };
+        };
+        PlatformTenantInsightResponse: {
+            data: components['schemas']['PlatformTenantInsight'];
+            meta: components['schemas']['Meta'];
         };
         PlatformTenant: {
             /** Format: uuid */
@@ -17830,6 +19186,8 @@ export interface components {
         };
         PlatformUserDetail: {
             user: components['schemas']['PlatformUser'];
+            /** @description The account's latest self-service deletion. */
+            account_deletion?: components['schemas']['AccountDeletion'] | null;
             memberships: {
                 tenant: components['schemas']['TenantRef'];
                 role: string;
@@ -18106,6 +19464,40 @@ export interface components {
             current: boolean;
             /** @description Contact ranges; empty when the plan has none. */
             contact_tiers: components['schemas']['ContactTier'][];
+        };
+        /**
+         * @example {
+         *       "data": {
+         *         "company_name": "Örnek Teknoloji A.Ş.",
+         *         "mersis_no": "0000000000000000",
+         *         "trade_registry_office": "İstanbul Ticaret Sicili Müdürlüğü",
+         *         "trade_registry_number": "000000-0",
+         *         "tax_office": "Beşiktaş",
+         *         "tax_number": "0000000000",
+         *         "address": "Örnek Mah. Örnek Sok. No: 1",
+         *         "registered_city": "İstanbul",
+         *         "kep_address": null,
+         *         "phone": null,
+         *         "data_controller_contact": null
+         *       }
+         *     }
+         */
+        PublicCompanyResponse: {
+            data: components['schemas']['PublicCompany'];
+        };
+        /** @description The part of the seller setting the website shows (null = not set). */
+        PublicCompany: {
+            company_name: string | null;
+            mersis_no: string | null;
+            trade_registry_office: string | null;
+            trade_registry_number: string | null;
+            tax_office: string | null;
+            tax_number: string | null;
+            address: string | null;
+            registered_city: string | null;
+            kep_address: string | null;
+            phone: string | null;
+            data_controller_contact: string | null;
         };
         /**
          * @example {
@@ -18426,8 +19818,6 @@ export interface components {
             trial_ends_at: string | null;
             /** Format: date-time */
             grace_ends_at: string | null;
-            /** @description A Tech Provider workspace's message balance is used up. */
-            message_balance_exhausted: boolean;
         };
         EmailSettings: {
             /**
@@ -18460,19 +19850,6 @@ export interface components {
         };
         UpdateEmailSettingsRequest: {
             reply_to: components['schemas']['Email'] | null;
-        };
-        AIPlatformProvider: {
-            /** Format: uuid */
-            id: string;
-            kind: components['schemas']['AIProviderKind'];
-            name: string;
-            enabled: boolean;
-            /** @enum {string} */
-            status: 'unknown' | 'ok' | 'invalid' | 'no_balance' | 'error';
-        };
-        AIPlatformProviderListResponse: {
-            data: components['schemas']['AIPlatformProvider'][];
-            meta: components['schemas']['Meta'];
         };
         PlatformPlan: {
             key: string;
@@ -18798,7 +20175,7 @@ export interface components {
             unpriced_call_credits: components['schemas']['Decimal'];
             /**
              * Format: uuid
-             * @description Messora's key used when a workspace chose no provider.
+             * @description Messora's key every call without a usable own connection of the workspace goes to.
              */
             default_provider_id: string | null;
             default_model: string;
@@ -19058,6 +20435,15 @@ export interface components {
             phone: string;
             website: string;
             mersis_no?: string;
+            /** @description Trade registry office, e.g. İstanbul Ticaret Sicili Müdürlüğü. */
+            trade_registry_office?: string;
+            trade_registry_number?: string;
+            /** @description City of the registered seat (its courts have jurisdiction in the legal texts). */
+            registered_city?: string;
+            /** @description Registered electronic mail (KEP) address. */
+            kep_address?: string;
+            /** @description The data controller's contact person. */
+            data_controller_contact?: string;
             /** @description Shown on proformas, e.g. how the e-Fatura/e-Arşiv invoice is sent. */
             invoice_note: string;
             bank_accounts: components['schemas']['BankAccount'][];
@@ -19070,18 +20456,11 @@ export interface components {
         };
         BillingPricing: {
             vat_rate_percent: string;
-            /** @description USD → TL rate for message charges (set daily). */
+            /** @description The USD → TL rate in effect (TCMB's daily bulletin or set by hand). */
             fx_usd_try: string;
             /** Format: date-time */
             fx_updated_at: string | null;
-            /** @description Marketing messages cost Meta's price × this. */
-            marketing_markup: string;
-            /** @description Other categories cost Meta's price + this (USD per message). */
-            other_markup_usd: string;
             ai_credit_packs: components['schemas']['AICreditPack'][];
-            message_topups: components['schemas']['Amount'][];
-            min_message_topup: components['schemas']['Amount'];
-            low_balance_threshold: components['schemas']['Amount'];
             renewal_lead_days: number;
             due_days: number;
             grace_days: number;
@@ -19123,7 +20502,10 @@ export interface components {
             reference: string;
             /** @description The reference grouped for reading, e.g. MSR-4F8K-002C-7. */
             reference_display: string;
-            /** @enum {string} */
+            /**
+             * @description message_balance: a retired message balance top-up (earlier proformas only; none is issued any more).
+             * @enum {string}
+             */
             kind: 'subscription' | 'upgrade' | 'ai_credits' | 'message_balance';
             status: components['schemas']['ProformaStatus'];
             renewal: boolean;
@@ -19143,6 +20525,7 @@ export interface components {
             period_end: string | null;
             /** Format: int64 */
             ai_credits: number | null;
+            /** @description The amount of a retired message balance top-up (earlier proformas only). */
             message_amount: components['schemas']['Amount'] | null;
             /** @description The contact tier a plan proforma pays for. */
             contact_tier: string | null;
@@ -19208,49 +20591,10 @@ export interface components {
             /** Format: date */
             issued_on: string;
         };
-        MessageBalance: {
-            /** @description The workspace sends through Messora's Tech Provider connection (Messora pays Meta). */
-            used: boolean;
-            balance: components['schemas']['Amount'];
-            /** @description TL with six decimals. */
-            balance_exact: string;
-            low: boolean;
-            exhausted: boolean;
-            low_threshold: components['schemas']['Amount'];
-            fx_usd_try: string;
-            marketing_markup: string;
-            other_markup_usd: string;
-        };
-        MessageBalanceEntry: {
-            /** Format: uuid */
-            id: string;
-            /** @enum {string} */
-            kind: 'top_up' | 'charge' | 'adjustment';
-            /** @description TL with six decimals (negative for charges). */
-            amount: string;
-            balance_after: string;
-            category: string | null;
-            /** @description Meta's price of a charged message (USD). */
-            meta_usd: string | null;
-            fx_rate: string | null;
-            note: string;
-            /** Format: date-time */
-            created_at: string;
-        };
-        MessageBalanceDetail: {
-            balance: components['schemas']['MessageBalance'];
-            entries: components['schemas']['MessageBalanceEntry'][];
-        };
-        MessageBalanceDetailResponse: {
-            data: components['schemas']['MessageBalanceDetail'];
-            meta: components['schemas']['Meta'];
-        };
         /** @description What a workspace can buy, with VAT shown apart. */
         BillingOffer: {
             vat_rate_percent: string;
             ai_credit_packs: components['schemas']['AICreditPack'][];
-            message_topups: components['schemas']['Amount'][];
-            min_message_topup: components['schemas']['Amount'];
             plans: components['schemas']['BillingOfferPlan'][];
         };
         BillingOfferPlan: {
@@ -19271,7 +20615,6 @@ export interface components {
             seller: components['schemas']['BillingSeller'];
             offer: components['schemas']['BillingOffer'];
             ai_credits: components['schemas']['AICreditBalance'];
-            message_balance: components['schemas']['MessageBalance'];
             open_proformas: components['schemas']['Proforma'][];
         };
         BillingOverviewResponse: {
@@ -19298,13 +20641,12 @@ export interface components {
         };
         CreateBillingProformaRequest: {
             /** @enum {string} */
-            kind: 'ai_credits' | 'message_balance';
+            kind: 'ai_credits';
             /** @description An AI credit pack of the catalogue. */
             pack_key?: string;
-            amount?: components['schemas']['Amount'];
         };
         /**
-         * @description percent and fixed are discounts on a plan period (before VAT); the others are bonus codes that grant a right.
+         * @description percent and fixed are discounts on a plan period (before VAT); the others are bonus codes that grant a right. message_balance is retired: earlier codes keep it, new ones are refused and it is no longer redeemed.
          * @enum {string}
          */
         PromoCodeKind:
@@ -19584,7 +20926,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description What a reward tier gives: AI credits, message balance (TL, VAT excluded), trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much).
+         * @description What a reward tier gives: AI credits, trial days, a plan feature for some days, or a free extension of the current paid period (days or months; the next renewal moves by as much). message_balance is retired: earlier programmes may still show it, new tiers are refused and it is not granted.
          * @enum {string}
          */
         ReferralRewardKind:
@@ -20022,7 +21364,6 @@ export interface components {
             invoices: components['schemas']['Invoice'][];
             payments: components['schemas']['BillingPayment'][];
             account_entries: components['schemas']['BillingAccountEntry'][];
-            message_balance: components['schemas']['MessageBalance'];
         };
         PlatformTenantBillingResponse: {
             data: components['schemas']['PlatformTenantBilling'];
@@ -20036,7 +21377,6 @@ export interface components {
                 | 'set_cycle'
                 | 'set_status'
                 | 'set_custom_price'
-                | 'adjust_message_balance'
                 | 'adjust_account_credit';
             /** @description extend_days */
             days?: number;
@@ -20096,6 +21436,26 @@ export interface components {
         };
         MobileGoogleNonceResponse: {
             data: components['schemas']['MobileGoogleNonce'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileAppleLoginRequest: {
+            /** @description Apple's identityToken. */
+            id_token: string;
+            /** @description The nonce of createMobileAppleNonce. */
+            nonce: string;
+            /** @description Apple's authorizationCode (single use, 5 minutes). */
+            authorization_code?: string;
+            device: components['schemas']['MobileDeviceInput'];
+            /** Format: uuid */
+            workspace?: string;
+        };
+        MobileAppleNonce: {
+            nonce: string;
+            /** Format: date-time */
+            expires_at: string;
+        };
+        MobileAppleNonceResponse: {
+            data: components['schemas']['MobileAppleNonce'];
             meta: components['schemas']['Meta'];
         };
         MobileRefreshRequest: {
@@ -20160,6 +21520,14 @@ export interface components {
                 enabled: boolean;
                 /** @description The web client ID, for Android's server client ID (the ID token's audience). */
                 web_client_id: string | null;
+                /** @description An Android client ID is set. */
+                android?: boolean;
+                /** @description An iOS client ID is set. */
+                ios?: boolean;
+            };
+            /** @description Absent on servers older than Apple sign-in. */
+            apple?: {
+                enabled: boolean;
             };
             /** @description Always false for now (docs/MOBILE.md). */
             passkeys: boolean;
@@ -20258,6 +21626,8 @@ export interface components {
             search_console_site: components['schemas']['PlatformGoogleSettingValue'];
             /** @description Services whose settings are complete (not a connection test). */
             configured: components['schemas']['PlatformGoogleService'][];
+            /** @description How each service answered last with the present settings (a test or a page's read); a service nobody asked yet is missing. */
+            checks: components['schemas']['PlatformGoogleCheck'][];
             /** Format: date-time */
             updated_at?: string;
         };
@@ -20276,6 +21646,16 @@ export interface components {
         };
         PlatformGoogleTestRequest: {
             service: components['schemas']['PlatformGoogleService'];
+        };
+        PlatformGoogleCheck: {
+            service: components['schemas']['PlatformGoogleService'];
+            ok: boolean;
+            /** Format: date-time */
+            checked_at: string;
+            /** @description The error's code when the service refused. */
+            code?: string;
+            /** @description What a test found, or the reason of the failure. */
+            detail?: string;
         };
         PlatformGoogleTest: {
             service: components['schemas']['PlatformGoogleService'];
@@ -20395,6 +21775,11 @@ export interface components {
             /** @description Marked as a key event in Analytics. */
             key_event: boolean;
         };
+        /**
+         * @description stored: read from the days the nightly sync stored; live: asked from Google (nothing stored for the range yet).
+         * @enum {string}
+         */
+        PlatformGoogleDataSource: 'stored' | 'live';
         PlatformGoogleAnalytics: {
             /** Format: date */
             from: string;
@@ -20404,6 +21789,8 @@ export interface components {
             time_zone: string;
             /** @description Analytics has no data for the range. */
             empty: boolean;
+            /** @description Google left out rows about too few people (data thresholds), so lists may be shorter than the totals. */
+            thresholded: boolean;
             totals: components['schemas']['PlatformGoogleAnalyticsTotals'];
             previous: components['schemas']['PlatformGoogleAnalyticsTotals'];
             days: components['schemas']['PlatformGoogleAnalyticsDay'][];
@@ -20415,6 +21802,27 @@ export interface components {
             events: components['schemas']['PlatformGoogleAnalyticsEvent'][];
             /** Format: date-time */
             fetched_at: string;
+            source: components['schemas']['PlatformGoogleDataSource'];
+            /**
+             * Format: date-time
+             * @description When the stored days were last synced (source stored).
+             */
+            synced_at?: string;
+            /**
+             * Format: date
+             * @description The first stored day.
+             */
+            history_from?: string;
+            /** @description Default channel group (source stored only). */
+            channels?: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            /** @description Where sessions began (source stored only). */
+            landing_pages?: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            /** @description Source stored only. */
+            countries?: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            /** @description Device category (source stored only). */
+            devices?: components['schemas']['PlatformGoogleAnalyticsChannel'][];
+            /** @description Visitors are the days' visitors added up (source stored): a person who came on two days counts twice. */
+            visitors_summed?: boolean;
         };
         PlatformGoogleRealtimeItem: {
             name: string;
@@ -20474,6 +21882,103 @@ export interface components {
             incomplete_from?: string;
             /** Format: date-time */
             fetched_at: string;
+            source: components['schemas']['PlatformGoogleDataSource'];
+            /**
+             * Format: date-time
+             * @description When the stored days were last synced (source stored).
+             */
+            synced_at?: string;
+            /**
+             * Format: date
+             * @description The first stored day.
+             */
+            history_from?: string;
+            /** @description Search Console's ISO 3166-1 alpha-3 codes, lower case (source stored only). */
+            countries?: components['schemas']['PlatformGoogleSearchRow'][];
+            /** @description DESKTOP, MOBILE, TABLET (source stored only). */
+            devices?: components['schemas']['PlatformGoogleSearchRow'][];
+        };
+        PlatformGoogleSearchDetail: {
+            /** @enum {string} */
+            kind: 'query' | 'page';
+            /** @description The query or the page's address. */
+            key: string;
+            site: string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description No impression in the range. */
+            empty: boolean;
+            totals: components['schemas']['PlatformGoogleSearchRow'];
+            previous: components['schemas']['PlatformGoogleSearchRow'];
+            days: components['schemas']['PlatformGoogleSearchRow'][];
+            /** @description The pages that rank for the query (kind query; empty for a page). */
+            pages: components['schemas']['PlatformGoogleSearchRow'][];
+            /** @description The queries the page ranks for (kind page; empty for a query). */
+            queries: components['schemas']['PlatformGoogleSearchRow'][];
+            countries: components['schemas']['PlatformGoogleSearchRow'][];
+            devices: components['schemas']['PlatformGoogleSearchRow'][];
+            /**
+             * Format: date
+             * @description Figures from this day on may still change.
+             */
+            incomplete_from?: string;
+            /**
+             * Format: date-time
+             * @description When the stored days were last synced; missing before the first sync.
+             */
+            synced_at?: string;
+            /**
+             * Format: date
+             * @description The first stored day.
+             */
+            history_from?: string;
+        };
+        PlatformGoogleSyncSource: {
+            service: components['schemas']['PlatformGoogleService'];
+            /** @description The GA4 property or the Search Console property. */
+            property: string;
+            /**
+             * @description queued: a run starts within a minute; backfilling: older days are fetched part by part.
+             * @enum {string}
+             */
+            state: 'queued' | 'running' | 'backfilling' | 'idle';
+            /** Format: date-time */
+            last_success_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+            /**
+             * Format: date-time
+             * @description The next nightly run.
+             */
+            next_run_at?: string;
+            /** Format: date */
+            oldest_day?: string;
+            /** Format: date */
+            newest_day?: string;
+            /**
+             * Format: date
+             * @description How far back the backfill goes.
+             */
+            backfill_to?: string;
+            backfill_done: boolean;
+            /** @description Why the last run stopped. */
+            error?: string;
+            /**
+             * Format: int64
+             * @description Rows written since the first run (re-fetched days count again).
+             */
+            rows_stored: number;
+            /**
+             * Format: int64
+             * @description Calls to Google today (Pacific time).
+             */
+            calls_used: number;
+        };
+        PlatformGoogleSync: {
+            /** @description The connected sources only. */
+            sources: components['schemas']['PlatformGoogleSyncSource'][];
         };
         PlatformGoogleSitemap: {
             url: string;
@@ -20661,6 +22166,14 @@ export interface components {
         };
         PlatformGoogleSearchResponse: {
             data: components['schemas']['PlatformGoogleSearch'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleSearchDetailResponse: {
+            data: components['schemas']['PlatformGoogleSearchDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformGoogleSyncResponse: {
+            data: components['schemas']['PlatformGoogleSync'];
             meta: components['schemas']['Meta'];
         };
         PlatformGoogleSitemapsResponse: {
@@ -21594,7 +23107,7 @@ export interface components {
         };
         FXOverview: {
             settings: components['schemas']['FXSettings'];
-            /** @description The rate in effect (message balance charges). */
+            /** @description The USD → TL rate in effect. */
             usd_try: string;
             /** Format: date-time */
             updated_at: string | null;
@@ -21621,6 +23134,11 @@ export interface components {
             key: string;
             label_tr: string;
             label_en: string;
+            /** @description The English label is used when empty; also for the next ones. */
+            label_de?: string;
+            label_fr?: string;
+            label_it?: string;
+            label_es?: string;
             /** @description Offered on the form; inactive categories stay on old tickets. */
             active: boolean;
             /** @description Overrides the priority's first response target for this category. */
@@ -21690,10 +23208,19 @@ export interface components {
             /** @description Confirm a new ticket to the sender by e-mail (support_email_received). */
             acknowledge: boolean;
         };
-        /** @description Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; Turkish when the English one is empty. */
+        /**
+         * @description A language of the support team's mail to a customer.
+         * @enum {string}
+         */
+        SupportLocale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
+        /** @description Markdown (name, title, links, a logo image by https URL) appended to every support reply e-mail in the recipient's language; the English one when that is empty, then the Turkish one. */
         SupportSignature: {
             tr: string;
             en: string;
+            de?: string;
+            fr?: string;
+            it?: string;
+            es?: string;
         };
         SupportInboundEmail: {
             email_id: string;
@@ -21738,8 +23265,7 @@ export interface components {
             api_key?: string;
         };
         SupportSignaturePreviewRequest: {
-            /** @enum {string} */
-            locale: 'tr' | 'en';
+            locale: components['schemas']['SupportLocale'];
             signature: string;
             /** @description The reply (Markdown); a sample when empty. */
             body?: string;
@@ -21988,8 +23514,7 @@ export interface components {
         SupportRequester: {
             email: string;
             name: string;
-            /** @enum {string} */
-            locale: 'tr' | 'en';
+            locale: components['schemas']['SupportLocale'];
             /**
              * Format: uuid
              * @description The Messora user with this address.
@@ -22065,7 +23590,7 @@ export interface components {
             title: string;
             body: string;
             /** @enum {string} */
-            locale: 'tr' | 'en' | 'any';
+            locale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -22078,13 +23603,13 @@ export interface components {
              * @default any
              * @enum {string}
              */
-            locale: 'tr' | 'en' | 'any';
+            locale: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
         };
         CannedResponsePatch: {
             title?: string;
             body?: string;
             /** @enum {string} */
-            locale?: 'tr' | 'en' | 'any';
+            locale?: 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es' | 'any';
         };
         CannedResponseResponse: {
             data: components['schemas']['CannedResponse'];
@@ -22271,7 +23796,7 @@ export interface components {
                 'application/json': components['schemas']['ErrorEnvelope'];
             };
         };
-        /** @description The sub-customer does not have that many credits available (`INSUFFICIENT_CREDITS`), or, for a send from a number connected through Messora's Meta app, your workspace's message balance is used up (`MESSAGE_BALANCE_EXHAUSTED`). */
+        /** @description The sub-customer does not have that many credits available (`INSUFFICIENT_CREDITS`). */
         InsufficientCredits: {
             headers: {
                 [name: string]: unknown;
@@ -22359,6 +23884,11 @@ export interface components {
         };
     };
     parameters: {
+        ExtensionKey: string;
+        ExtensionVersion: string;
+        ExtensionConnectionId: string;
+        /** @description Language of the texts (default the workspace language). */
+        ExtensionLang: components['schemas']['Locale'];
         DataRequestId: string;
         PartnerApplicationId: string;
         /** @description The sub-customer's id (not its external_id). */
@@ -22792,6 +24322,52 @@ export interface operations {
         requestBody: {
             content: {
                 'application/json': components['schemas']['MobileGoogleLoginRequest'];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a second factor is required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileLoginResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createMobileAppleNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileAppleNonceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    mobileAppleLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['MobileAppleLoginRequest'];
             };
         };
         responses: {
@@ -28921,6 +30497,52 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AccountDeletionOverviewResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['AccountDeletionRequest'];
+            };
+        };
+        responses: {
+            /** @description Scheduled; every session of the person ended */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['AccountDeletionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     startPasskeyLogin: {
         parameters: {
             query?: never;
@@ -29166,7 +30788,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                'application/json': components['schemas']['OAuthLinkRequest'];
+            };
+        };
         responses: {
             /** @description Where to send the browser */
             200: {
@@ -29320,6 +30946,49 @@ export interface operations {
                 };
             };
             default: components['responses']['Error'];
+        };
+    };
+    getPublicCompany: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The company details */
+            200: {
+                headers: {
+                    /** @description Identifies this version of the details. */
+                    ETag?: string;
+                    /** @description `public, max-age=60` */
+                    'Cache-Control'?: string;
+                    /** @description `*`: any website may read it. */
+                    'Access-Control-Allow-Origin'?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PublicCompanyResponse'];
+                };
+            };
+            /** @description Not modified since the `ETag`. */
+            304: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests from this client address (60 per minute). Wait `Retry-After` seconds. */
+            429: {
+                headers: {
+                    'Retry-After': components['headers']['Retry-After'];
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ErrorEnvelope'];
+                };
+            };
         };
     };
     getPublicStatus: {
@@ -29476,27 +31145,6 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['EmailSettingsResponse'];
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    listAIPlatformProviders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Platform providers */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['AIPlatformProviderListResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -30149,6 +31797,27 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    testPlatformAppleSignIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What worked */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAppleSignInTestResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getPlatformOverview: {
         parameters: {
             query?: never;
@@ -30277,6 +31946,29 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['PlatformTenantDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformTenantInsight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenantId: components['parameters']['TenantId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Insight */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformTenantInsightResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -31938,6 +33630,98 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    getPlatformGoogleSearchQuery: {
+        parameters: {
+            query: {
+                query: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The query's figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSearchDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleSearchPage: {
+        parameters: {
+            query: {
+                url: string;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The page's figures */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSearchDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformGoogleSync: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Sync state */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSyncResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    syncPlatformGoogle: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformGoogleSyncResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     listPlatformGoogleSitemaps: {
         parameters: {
             query?: {
@@ -32480,29 +34264,6 @@ export interface operations {
                 };
                 content: {
                     'application/pdf': string;
-                };
-            };
-            default: components['responses']['Error'];
-        };
-    };
-    getMessageBalance: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Balance and entries */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    'application/json': components['schemas']['MessageBalanceDetailResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -36429,6 +38190,389 @@ export interface operations {
             default: components['responses']['Error'];
         };
     };
+    listExtensions: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getExtension: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The extension */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionDetailResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    installExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['InstallExtensionRequest'];
+            };
+        };
+        responses: {
+            /** @description Already installed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['InstalledExtensionResponse'];
+                };
+            };
+            /** @description Installed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['InstalledExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    uninstallExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was removed and what was kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['UninstallExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listExtensionInstallations: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Installations, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['InstalledExtensionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listExtensionConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connections, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionConnectionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    createExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['CreateExtensionConnectionRequest'];
+            };
+        };
+        responses: {
+            /** @description The connection */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionConnectionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                connectionId: components['parameters']['ExtensionConnectionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionConnectionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    deleteExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                connectionId: components['parameters']['ExtensionConnectionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection, being removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionConnectionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                connectionId: components['parameters']['ExtensionConnectionId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateExtensionConnectionRequest'];
+            };
+        };
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionConnectionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    checkExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                connectionId: components['parameters']['ExtensionConnectionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection; the check is queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionConnectionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listExtensionAutomationPoints: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components['parameters']['ExtensionLang'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The installed extensions' points */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ExtensionAutomationPointsListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformExtensions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdatePlatformExtensionRequest'];
+            };
+        };
+        responses: {
+            /** @description The extension */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    setPlatformExtensionVersionState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components['parameters']['ExtensionKey'];
+                extensionVersion: components['parameters']['ExtensionVersion'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['SetExtensionVersionStateRequest'];
+            };
+        };
+        responses: {
+            /** @description The extension */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformExtensionResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
     getDataRequestOptions: {
         parameters: {
             query?: never;
@@ -36587,6 +38731,29 @@ export interface operations {
                 };
                 content: {
                     'application/zip': string;
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformAccountDeletions: {
+        parameters: {
+            query?: {
+                status?: components['schemas']['AccountDeletionStatus'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deletions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAccountDeletionListResponse'];
                 };
             };
             default: components['responses']['Error'];

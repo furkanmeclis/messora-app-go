@@ -1,0 +1,118 @@
+import type { Messages } from '../en';
+
+const errors: Messages['errors'] = {
+    generic: 'Si è verificato un errore. Riprovi.',
+    network: 'Nessuna connessione. Verifichi Internet e riprovi.',
+    INVALID_CREDENTIALS: 'Indirizzo e-mail o password non corretti.',
+    ACCOUNT_LOCKED:
+        'Troppi tentativi. Il Suo account è bloccato per un po’; riprovi più tardi.',
+    RATE_LIMITED: 'Troppe richieste. Attenda un momento e riprovi.',
+    ACCOUNT_DELETION_OPEN: 'L’eliminazione del Suo account è già programmata.',
+    PLATFORM_ADMIN:
+        'Gli amministratori della piattaforma non possono eliminare il proprio account. Rimuova prima l’accesso da amministratore.',
+    MEMBER_UNAVAILABLE:
+        'Il membro scelto non può più diventare proprietario. Ricarichi la pagina e scelga di nuovo.',
+    ACCOUNT_DISABLED:
+        'Il Suo accesso a questo spazio di lavoro è stato disattivato.',
+    TENANT_SUSPENDED: 'Questo spazio di lavoro è sospeso.',
+    MFA_INVALID: 'Il codice non è valido. Lo controlli e riprovi.',
+    MFA_EXPIRED: 'L’accesso ha richiesto troppo tempo. Ricominci.',
+    MFA_SETUP_REQUIRED:
+        'Il Suo ruolo richiede l’autenticazione a due fattori. La configuri prima nel pannello web, poi acceda qui.',
+    EMAIL_NOT_VERIFIED:
+        'Verifichi prima il Suo indirizzo e-mail (veda il messaggio che Le abbiamo inviato).',
+    PASSWORD_RESET_REQUIRED:
+        'La password deve essere cambiata. La reimposti dal pannello web, poi acceda.',
+    OAUTH_NO_ACCOUNT:
+        'Nessun account Messora usa questo indirizzo. Chieda un invito al Suo spazio di lavoro.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple nasconde il Suo indirizzo e-mail, quindi Messora non può trovare il Suo account. Acceda con l’indirizzo a cui è stato inviato l’invito, poi colleghi Apple nel pannello web in Account → Sicurezza.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'Questo indirizzo e-mail non è verificato presso il provider.',
+    OAUTH_ACCOUNT_UNVERIFIED:
+        'Verifichi prima il Suo indirizzo e-mail Messora.',
+    OAUTH_NONCE_INVALID: 'Questo tentativo di accesso è scaduto. Ricominci.',
+    REFRESH_INVALID: 'La sessione è terminata. Acceda di nuovo.',
+    SESSION_INVALID: 'La sessione è terminata. Acceda di nuovo.',
+    FORBIDDEN: 'Il Suo ruolo non lo consente.',
+    INSUFFICIENT_ROLE: 'Il Suo ruolo non lo consente.',
+    MOBILE_NOT_AVAILABLE: 'Non ancora disponibile nell’app.',
+    NOT_FOUND: 'Non esiste più.',
+    CONTACT_EXISTS: 'Esiste già un contatto con questo numero di telefono.',
+    CONTACT_OPTED_OUT:
+        'Questo contatto si è disiscritto dai messaggi. Deve scriverLe per primo.',
+    INVALID_TRANSITION:
+        'Nel frattempo qualcosa è cambiato. Aggiorni e riprovi.',
+    NO_PHONE_NUMBER: 'Colleghi prima un numero WhatsApp nel pannello web.',
+    META_UNREACHABLE: 'WhatsApp non risponde al momento. Riprovi a breve.',
+    AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
+    AI_DISABLED:
+        'L’IA è disattivata per l’azienda. La attivi in Impostazioni → IA.',
+    AI_RATE_LIMITED:
+        'Il fornitore IA sta limitando le richieste. Riprovi a breve.',
+    ASSISTANT_NOT_PENDING: 'Su questa azione è già stata presa una decisione.',
+    CAMPAIGN_ACTIVE: 'La campagna è in corso. La metta prima in pausa.',
+    CAMPAIGN_FINISHED: 'Una campagna terminata non può essere modificata.',
+    CAMPAIGN_STARTED: 'La campagna è già iniziata.',
+    EXPORTS_UNAVAILABLE: 'Le esportazioni non sono disponibili.',
+    EXPORT_NOT_READY: 'L’esportazione non è pronta o il link è scaduto.',
+    EXPORT_TOO_LARGE:
+        'L’esportazione è troppo grande per il download diretto; la crei come report.',
+    OFFER_EXPIRED:
+        'L’offerta è terminata. Scelga un’offerta attiva o ne crei una nuova.',
+    ACCOUNT_EXISTS: 'Questo account WhatsApp è già collegato.',
+    ACCOUNT_HAS_CAMPAIGNS:
+        'Questo account ha ancora campagne. Le elimini o le sposti prima.',
+    ACCOUNT_HAS_MESSAGES:
+        'Questo account ha una cronologia messaggi e non può essere rimosso.',
+    NUMBER_OWNED_ELSEWHERE: 'Questo numero appartiene a un altro account.',
+    PLATFORM_WRITE_DENIED:
+        'Solo l’amministratore della piattaforma può modificare le impostazioni Tech Provider di Messora.',
+    TOO_MANY_DRAFTS: 'Elimini prima alcune bozze di modelli (al massimo 200).',
+    GROUP_EXISTS: 'Esiste già un gruppo con questo nome.',
+    IMPORT_FINISHED: 'Questa importazione è già terminata.',
+    IMPORT_STARTED: 'Questa importazione è già iniziata.',
+    SEGMENT_EXISTS: 'Esiste già un segmento con questo nome.',
+    TAG_EXISTS: 'Esiste già un tag con questo nome.',
+    DRAFT_DECIDED: 'Qualcuno ha già deciso su questa bozza.',
+    MEDIA_NOT_STORED: 'Questo file non è più archiviato.',
+    EMAIL_TAKEN: 'Esiste già un account con questa e-mail. Acceda invece.',
+    EMAIL_ALREADY_VERIFIED: 'Questo indirizzo e-mail è già verificato.',
+    EMAIL_NOT_CONFIGURED: 'L’e-mail non è configurata.',
+    INVITATION_EXISTS: 'Questa persona ha già un invito in sospeso.',
+    LAST_OWNER: 'Lo spazio di lavoro deve avere almeno un proprietario.',
+    MFA_ALREADY_ENABLED: 'L’autenticazione a due fattori è già attiva.',
+    MFA_NOT_ENABLED: 'L’autenticazione a due fattori non è attiva.',
+    MFA_NOT_STARTED: 'Avvii prima la configurazione dei due fattori.',
+    MFA_REQUIRED_BY_POLICY:
+        'Il Suo ruolo richiede l’autenticazione a due fattori.',
+    OAUTH_ALREADY_LINKED:
+        'Un account di questo fornitore è già collegato. Lo scolleghi prima.',
+    OAUTH_IDENTITY_TAKEN:
+        'Questo account è già collegato a un altro account Messora.',
+    PASSKEY_EXISTS: 'Questa passkey è già registrata.',
+    PASSKEY_LIMIT: 'Ha raggiunto il limite di passkey. Ne rimuova una prima.',
+    SCOPE_NOT_ALLOWED: 'Questo ambito della chiave API non è consentito.',
+    SELF_MODIFICATION: 'Non può modificare il proprio ruolo o stato.',
+    USER_EXISTS: 'Esiste già un utente con questo indirizzo e-mail.',
+    MAIL_UNAVAILABLE: 'Le impostazioni e-mail non sono disponibili.',
+    STORAGE_UNAVAILABLE: 'L’archiviazione dei file non è disponibile.',
+    SUPPORT_TICKET_MERGED:
+        'Questa richiesta è stata unita a un’altra; prosegua lì.',
+    SUPPORT_TICKET_NOT_RESOLVED:
+        'Una richiesta può essere valutata solo quando è risolta o chiusa.',
+    DELIVERY_IN_PROGRESS: 'Una consegna è in corso. Riprovi a breve.',
+    ASSET_IN_USE:
+        'Questo file è ancora usato da campagne, automazioni o offerte.',
+    VALIDATION_FAILED: 'Controlli i campi evidenziati.',
+    /** Other validation errors and conflicts: the API's own English text. */
+    rejected: '{message}',
+    conflict: '{message}',
+    contactLimit:
+        'Lo spazio di lavoro ha raggiunto il limite di contatti ({used} di {limit}). Chieda a un proprietario dello spazio di lavoro di liberare spazio prima di aggiungere nuove persone.',
+    contactLimitShort:
+        'Lo spazio di lavoro ha raggiunto il limite di contatti.',
+    planLimit: 'Lo spazio di lavoro ha raggiunto un limite del suo piano.',
+    featureLocked: 'Non incluso nel piano dello spazio di lavoro.',
+};
+export default errors;

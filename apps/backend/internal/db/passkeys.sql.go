@@ -8,6 +8,7 @@ package db
 import (
 	"context"
 	"net/netip"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -24,16 +25,17 @@ func (q *Queries) CountPasskeysOfUser(ctx context.Context, userID uuid.UUID) (in
 }
 
 const createIdentity = `-- name: CreateIdentity :one
-INSERT INTO user_identities (user_id, provider, subject, email)
-VALUES ($1, $2, $3, $4)
-RETURNING id, user_id, provider, subject, email, created_at, last_used_at
+INSERT INTO user_identities (user_id, provider, subject, email, private_email)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING id, user_id, provider, subject, email, created_at, last_used_at, private_email, email_disabled_at, refresh_token_enc, token_client_id
 `
 
 type CreateIdentityParams struct {
-	UserID   uuid.UUID
-	Provider string
-	Subject  string
-	Email    string
+	UserID       uuid.UUID
+	Provider     string
+	Subject      string
+	Email        string
+	PrivateEmail bool
 }
 
 func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) (UserIdentity, error) {
@@ -42,6 +44,7 @@ func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) 
 		arg.Provider,
 		arg.Subject,
 		arg.Email,
+		arg.PrivateEmail,
 	)
 	var i UserIdentity
 	err := row.Scan(
@@ -52,6 +55,10 @@ func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) 
 		&i.Email,
 		&i.CreatedAt,
 		&i.LastUsedAt,
+		&i.PrivateEmail,
+		&i.EmailDisabledAt,
+		&i.RefreshTokenEnc,
+		&i.TokenClientID,
 	)
 	return i, err
 }
@@ -90,8 +97,8 @@ func (q *Queries) CreatePasskey(ctx context.Context, arg CreatePasskeyParams) (W
 	return i, err
 }
 
-const deleteIdentity = `-- name: DeleteIdentity :execrows
-DELETE FROM user_identities WHERE user_id = $1 AND provider = $2
+const deleteIdentity = `-- name: DeleteIdentity :one
+DELETE FROM user_identities WHERE user_id = $1 AND provider = $2 RETURNING id, user_id, provider, subject, email, created_at, last_used_at, private_email, email_disabled_at, refresh_token_enc, token_client_id
 `
 
 type DeleteIdentityParams struct {
@@ -99,12 +106,23 @@ type DeleteIdentityParams struct {
 	Provider string
 }
 
-func (q *Queries) DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteIdentity, arg.UserID, arg.Provider)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+func (q *Queries) DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error) {
+	row := q.db.QueryRow(ctx, deleteIdentity, arg.UserID, arg.Provider)
+	var i UserIdentity
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Provider,
+		&i.Subject,
+		&i.Email,
+		&i.CreatedAt,
+		&i.LastUsedAt,
+		&i.PrivateEmail,
+		&i.EmailDisabledAt,
+		&i.RefreshTokenEnc,
+		&i.TokenClientID,
+	)
+	return i, err
 }
 
 const deletePasskey = `-- name: DeletePasskey :execrows
@@ -124,8 +142,28 @@ func (q *Queries) DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (i
 	return result.RowsAffected(), nil
 }
 
+const deleteRevokedIdentity = `-- name: DeleteRevokedIdentity :one
+DELETE FROM user_identities WHERE provider = $1 AND subject = $2 AND created_at <= $3
+RETURNING user_id
+`
+
+type DeleteRevokedIdentityParams struct {
+	Provider string
+	Subject  string
+	EndedAt  time.Time
+}
+
+// The person ended the authorization at the provider. A link made after
+// that (they came back) stays.
+func (q *Queries) DeleteRevokedIdentity(ctx context.Context, arg DeleteRevokedIdentityParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, deleteRevokedIdentity, arg.Provider, arg.Subject, arg.EndedAt)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
 const getIdentity = `-- name: GetIdentity :one
-SELECT id, user_id, provider, subject, email, created_at, last_used_at FROM user_identities WHERE provider = $1 AND subject = $2
+SELECT id, user_id, provider, subject, email, created_at, last_used_at, private_email, email_disabled_at, refresh_token_enc, token_client_id FROM user_identities WHERE provider = $1 AND subject = $2
 `
 
 type GetIdentityParams struct {
@@ -144,6 +182,10 @@ func (q *Queries) GetIdentity(ctx context.Context, arg GetIdentityParams) (UserI
 		&i.Email,
 		&i.CreatedAt,
 		&i.LastUsedAt,
+		&i.PrivateEmail,
+		&i.EmailDisabledAt,
+		&i.RefreshTokenEnc,
+		&i.TokenClientID,
 	)
 	return i, err
 }
@@ -169,7 +211,7 @@ func (q *Queries) GetPasskeyByCredentialID(ctx context.Context, credentialID []b
 }
 
 const listIdentitiesOfUser = `-- name: ListIdentitiesOfUser :many
-SELECT id, user_id, provider, subject, email, created_at, last_used_at FROM user_identities WHERE user_id = $1 ORDER BY provider
+SELECT id, user_id, provider, subject, email, created_at, last_used_at, private_email, email_disabled_at, refresh_token_enc, token_client_id FROM user_identities WHERE user_id = $1 ORDER BY provider
 `
 
 func (q *Queries) ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([]UserIdentity, error) {
@@ -189,6 +231,49 @@ func (q *Queries) ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([
 			&i.Email,
 			&i.CreatedAt,
 			&i.LastUsedAt,
+			&i.PrivateEmail,
+			&i.EmailDisabledAt,
+			&i.RefreshTokenEnc,
+			&i.TokenClientID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listIdentityTokens = `-- name: ListIdentityTokens :many
+SELECT id, user_id, provider, subject, email, created_at, last_used_at, private_email, email_disabled_at, refresh_token_enc, token_client_id FROM user_identities
+WHERE user_id = ANY($1::uuid[]) AND refresh_token_enc IS NOT NULL
+`
+
+// The stored refresh tokens of these people, to revoke them when their
+// accounts are erased.
+func (q *Queries) ListIdentityTokens(ctx context.Context, userIds []uuid.UUID) ([]UserIdentity, error) {
+	rows, err := q.db.Query(ctx, listIdentityTokens, userIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UserIdentity{}
+	for rows.Next() {
+		var i UserIdentity
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Provider,
+			&i.Subject,
+			&i.Email,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+			&i.PrivateEmail,
+			&i.EmailDisabledAt,
+			&i.RefreshTokenEnc,
+			&i.TokenClientID,
 		); err != nil {
 			return nil, err
 		}
@@ -261,17 +346,56 @@ func (q *Queries) RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (W
 	return i, err
 }
 
+const setIdentityEmailDisabled = `-- name: SetIdentityEmailDisabled :execrows
+UPDATE user_identities SET email_disabled_at = $1::timestamptz
+WHERE provider = $2 AND subject = $3
+`
+
+type SetIdentityEmailDisabledParams struct {
+	EmailDisabledAt *time.Time
+	Provider        string
+	Subject         string
+}
+
+// Apple: the person stopped (or resumed) the forwarding of their relay
+// address.
+func (q *Queries) SetIdentityEmailDisabled(ctx context.Context, arg SetIdentityEmailDisabledParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setIdentityEmailDisabled, arg.EmailDisabledAt, arg.Provider, arg.Subject)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setIdentityToken = `-- name: SetIdentityToken :exec
+UPDATE user_identities SET refresh_token_enc = $1, token_client_id = $2 WHERE id = $3
+`
+
+type SetIdentityTokenParams struct {
+	RefreshTokenEnc []byte
+	TokenClientID   *string
+	ID              uuid.UUID
+}
+
+// The provider's refresh token (sealed), kept to revoke the authorization
+// (Apple).
+func (q *Queries) SetIdentityToken(ctx context.Context, arg SetIdentityTokenParams) error {
+	_, err := q.db.Exec(ctx, setIdentityToken, arg.RefreshTokenEnc, arg.TokenClientID, arg.ID)
+	return err
+}
+
 const touchIdentity = `-- name: TouchIdentity :exec
-UPDATE user_identities SET email = $1, last_used_at = now() WHERE id = $2
+UPDATE user_identities SET email = $1, private_email = $2, last_used_at = now() WHERE id = $3
 `
 
 type TouchIdentityParams struct {
-	Email string
-	ID    uuid.UUID
+	Email        string
+	PrivateEmail bool
+	ID           uuid.UUID
 }
 
 func (q *Queries) TouchIdentity(ctx context.Context, arg TouchIdentityParams) error {
-	_, err := q.db.Exec(ctx, touchIdentity, arg.Email, arg.ID)
+	_, err := q.db.Exec(ctx, touchIdentity, arg.Email, arg.PrivateEmail, arg.ID)
 	return err
 }
 

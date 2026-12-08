@@ -1,10 +1,9 @@
-import { beforeUppercase } from '@/i18n/text';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { ChevronsUpDown, LogIn, Plus, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { unwrap } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -18,6 +17,7 @@ import {
     MAX_FONT_SCALE,
     NativeSheet,
     SheetRow,
+    SheetSection,
     systemType,
     useToast,
 } from '@/ui/kit';
@@ -70,7 +70,7 @@ export function WorkspaceLogo({ size = 32 }: { size?: number }) {
  * the logo only (the navigation rail).
  */
 export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
-    const { t, locale } = useI18n();
+    const { t } = useI18n();
     const router = useRouter();
     const toast = useToast();
     const { colors, spacing } = useTheme();
@@ -79,6 +79,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
     const brand = useWorkspaceBrand(active);
     const [open, setOpen] = useState(false);
     const [busy, setBusy] = useState<string | null>(null);
+    const [problem, setProblem] = useState<string | null>(null);
     const name = brand?.name ?? t('common.appName');
 
     const memberships = useQuery({
@@ -130,13 +131,14 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
     const openMembership = async (tenantId: string, label: string) => {
         if (!active) return;
         setBusy(tenantId);
+        setProblem(null);
         try {
             const ws = await switchToMembership(active, tenantId);
             switchTo(ws.id);
             setOpen(false);
             toast.show(t('auth.switched', { name: label }), 'success');
         } catch (err) {
-            toast.show(errorMessage(t, err), 'error');
+            setProblem(errorMessage(t, err));
         } finally {
             setBusy(null);
         }
@@ -193,13 +195,15 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
             </Pressable>
             <NativeSheet
                 visible={open}
-                onClose={() => setOpen(false)}
+                onClose={() => {
+                    setProblem(null);
+                    setOpen(false);
+                }}
                 size="half"
+                error={problem}
                 title={t('workspace.switcher')}
             >
-                <ScrollView
-                    contentContainerStyle={{ paddingBottom: spacing.xl }}
-                >
+                <SheetSection>
                     {workspaces.map((ws) => {
                         const current = ws.id === active?.id;
                         return (
@@ -246,24 +250,8 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                             />
                         );
                     })}
-                    {others.length > 0 ? (
-                        <Text
-                            role="heading"
-                            maxFontSizeMultiplier={MAX_FONT_SCALE}
-                            style={[
-                                systemType.footnote,
-                                {
-                                    color: colors.textMuted,
-                                    textTransform: 'uppercase',
-                                    paddingHorizontal: spacing.lg,
-                                    paddingTop: spacing.md,
-                                    paddingBottom: spacing.xs,
-                                },
-                            ]}
-                        >
-                            {beforeUppercase(t('auth.otherWorkspaces'), locale)}
-                        </Text>
-                    ) : null}
+                </SheetSection>
+                <SheetSection title={t('auth.otherWorkspaces')}>
                     {others.map((m) => (
                         <SheetRow
                             key={m.tenant.id}
@@ -288,29 +276,18 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
                             }
                         />
                     ))}
+                </SheetSection>
+                <SheetSection>
                     <SheetRow
                         testID="workspace-add"
+                        icon={Plus}
                         title={t('workspace.add')}
-                        leading={
-                            <View
-                                style={{
-                                    width: 36,
-                                    height: 36,
-                                    borderRadius: 18,
-                                    backgroundColor: colors.primarySoft,
-                                    alignItems: 'center',
-                                    justifyContent: 'center',
-                                }}
-                            >
-                                <Plus color={colors.primary} size={18} />
-                            </View>
-                        }
                         onPress={() => {
                             setOpen(false);
                             router.push('/sign-in');
                         }}
                     />
-                </ScrollView>
+                </SheetSection>
             </NativeSheet>
         </>
     );

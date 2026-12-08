@@ -123,8 +123,16 @@ func (s *Service) memberSession(ctx context.Context, u db.User) (api.SessionCrea
 	})
 	if err == nil {
 		s.alertNewSignIn(ctx, alert)
+		s.signedIn(ctx, u.ID)
 	}
 	return sess, err
+}
+
+// signedIn runs Options.SignedIn after a sign-in committed.
+func (s *Service) signedIn(ctx context.Context, userID uuid.UUID) {
+	if s.o.SignedIn != nil {
+		s.o.SignedIn(context.WithoutCancel(ctx), userID)
+	}
 }
 
 // AuthenticateSession resolves a session token into a principal of the
@@ -234,7 +242,7 @@ var errInvalidAPIKey = apperr.Unauthorized("API_KEY_INVALID", "The API key is in
 // AuthenticateAPIKey resolves an API key into a principal whose permissions
 // are the key's scopes.
 func (s *Service) AuthenticateAPIKey(ctx context.Context, key string) (*principal.Principal, error) {
-	if !strings.HasPrefix(key, APIKeyPrefix) || len(key) > 200 {
+	if !strings.HasPrefix(key, LiveKeyPrefix) || len(key) > 200 {
 		return nil, errInvalidAPIKey
 	}
 	k, err := s.q.GetActiveApiKeyByHash(ctx, crypto.HashToken(key))

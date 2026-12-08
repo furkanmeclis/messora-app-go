@@ -1,9 +1,8 @@
 import { Stack } from 'expo-router';
-import { Platform } from 'react-native';
 
 import { useT } from '@/i18n/i18n';
 import { ErrorBoundary } from '@/ui/error-boundary';
-import { useStackOptions } from '@/ui/kit';
+import { tabTitleOptions, useStackOptions } from '@/ui/kit';
 
 export const unstable_settings = { anchor: 'more' };
 
@@ -23,8 +22,7 @@ export default function MoreLayout() {
                 <Stack.Screen
                     name="more"
                     options={{
-                        title: t('nav.more'),
-                        headerLargeTitle: Platform.OS === 'ios',
+                        ...tabTitleOptions(t('nav.more')),
                     }}
                 />
             </Stack>

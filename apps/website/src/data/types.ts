@@ -1,5 +1,8 @@
 // Shared content types. Feature and solution pages are rendered from these.
-export type Lang = 'tr' | 'en';
+/** Every language of the site (server/i18n.mjs LANGS). */
+export type Lang = 'tr' | 'en' | 'de' | 'fr' | 'it' | 'es';
+/** Languages written by hand; blog and help articles exist only in these. */
+export type CoreLang = 'tr' | 'en';
 
 export type FeatureKey = 'inbox' | 'campaigns' | 'ai' | 'automations' | 'templates' | 'analytics' | 'api';
 export type SolutionKey = 'ecommerce' | 'retail' | 'health' | 'education' | 'travel' | 'realestate' | 'services';

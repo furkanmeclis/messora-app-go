@@ -1,0 +1,120 @@
+import type { Messages } from '../en';
+import auth from './auth';
+import overview from './overview';
+import inbox from './inbox';
+import contacts from './contacts';
+import automations from './automations';
+import common from './common';
+import errors from './errors';
+import nav from './nav';
+import settings from './settings';
+import wizard from './wizard';
+import topbar from './topbar';
+import shortcuts from './shortcuts';
+import table from './table';
+import contextMenu from './contextMenu';
+import params from './params';
+import insights from './insights';
+import account from './account';
+import apiKeys from './api-keys';
+import apiDocs from './api-docs';
+import audit from './audit';
+import failedJobs from './failed-jobs';
+import campaigns from './campaigns';
+import channels from './channels';
+import templates from './templates';
+import users from './users';
+import webhooks from './webhooks';
+import consent from './consent';
+import offers from './offers';
+import ai from './ai';
+import analytics from './analytics';
+import platform from './platform';
+import plans from './plans';
+import billing from './billing';
+import search from './search';
+import notifications from './notifications';
+import admin from './admin';
+import cards from './cards';
+import codes from './codes';
+import ops from './ops';
+import company from './company';
+import adminHome from './admin-home';
+import signin from './signin';
+import acquisition from './acquisition';
+import google from './google';
+import library from './library';
+import mcp from './mcp';
+import assistant from './assistant';
+import support from './support';
+import privacy from './privacy';
+import market from './market';
+import referrals from './referrals';
+import partners from './partners';
+import provider from './provider';
+import editor from './editor';
+import guide from './guide';
+import gates from './gates';
+import settingsNav from './settings-nav';
+import emoji from './emoji';
+
+export const de: Messages = {
+    common,
+    nav,
+    errors,
+    settings,
+    wizard,
+    topbar,
+    shortcuts,
+    table,
+    contextMenu,
+    params,
+    insights,
+    account,
+    apiKeys,
+    apiDocs,
+    audit,
+    failedJobs,
+    campaigns,
+    channels,
+    templates,
+    users,
+    webhooks,
+    consent,
+    offers,
+    ai,
+    analytics,
+    platform,
+    plans,
+    billing,
+    search,
+    notifications,
+    admin,
+    cards,
+    codes,
+    ops,
+    company,
+    adminHome,
+    signin,
+    acquisition,
+    google,
+    library,
+    mcp,
+    assistant,
+    support,
+    privacy,
+    market,
+    referrals,
+    partners,
+    provider,
+    editor,
+    guide,
+    gates,
+    settingsNav,
+    emoji,
+    auth,
+    overview,
+    inbox,
+    contacts,
+    automations,
+};

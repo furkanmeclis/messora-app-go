@@ -94,6 +94,7 @@ type Profile struct {
 	SystemPrompt   string
 	ProviderID     *uuid.UUID // nil = company default
 	Model          *string    // nil = company default (or the provider's)
+	SystemAI       bool       // Messora AI answers now (read only)
 	AutoReply      bool
 	Handoff        Handoff
 	DataCollection DataCollection

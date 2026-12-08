@@ -7,7 +7,8 @@
 const root = document.documentElement;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const finePointer = matchMedia('(hover: hover) and (pointer: fine)').matches;
-const lang = root.lang === 'en' ? 'en' : 'tr';
+const INTL: Record<string, string> = { tr: 'tr-TR', en: 'en-GB', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', es: 'es-ES' };
+const lang = root.lang in INTL ? root.lang : 'tr';
 
 /* ── Scroll scheduler: one rAF per frame for all scroll work ─ */
 const onScroll: Array<() => void> = [];
@@ -121,7 +122,7 @@ function setSheet(open: boolean, restoreFocus = false) {
   if (!burger || !sheet) return;
   sheetOpen = open;
   burger.setAttribute('aria-expanded', String(open));
-  burger.setAttribute('aria-label', open ? (lang === 'tr' ? 'Menüyü kapat' : 'Close menu') : (lang === 'tr' ? 'Menü' : 'Menu'));
+  burger.setAttribute('aria-label', (open ? burger.dataset.labelClose : burger.dataset.labelOpen) || '');
   sheet.classList.toggle('open', open);
   root.classList.toggle('lock', open);
   if (mainEl) mainEl.inert = open;
@@ -151,10 +152,10 @@ document.addEventListener('keydown', (e) => {
     else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
   }
 });
-matchMedia('(min-width: 1041px)').addEventListener('change', (m) => { if (m.matches && sheetOpen) setSheet(false); });
+matchMedia('(min-width: 1100px)').addEventListener('change', (m) => { if (m.matches && sheetOpen) setSheet(false); });
 
 /* ── Scroll reveal (staggered per batch) + count-ups ──────── */
-const fmt = new Intl.NumberFormat(lang === 'tr' ? 'tr-TR' : 'en-GB');
+const fmt = new Intl.NumberFormat(INTL[lang]);
 function countUp(el: HTMLElement) {
   const to = Number(el.dataset.count);
   if (!Number.isFinite(to) || reduce) return;
@@ -339,6 +340,56 @@ if (prose) {
   prose.querySelectorAll<HTMLElement>('table').forEach((t) => {
     if (t.scrollWidth > t.clientWidth + 1) t.tabIndex = 0;
   });
+}
+
+/* ── Language menu and language suggestion ─────────────────
+   The menu is a <details> with plain links, so it works without JS; here it
+   closes on Escape, an outside click and when focus leaves it. A language
+   picked in a menu is remembered (localStorage, nothing is sent anywhere)
+   only to stop suggesting another one. Nothing redirects by browser
+   language: the suggestion is a dismissible note linking to this page in the
+   browser's preferred language, when the page exists in it. */
+const LANG_KEY = 'msr_lang';
+const store = {
+  get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } },
+  set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage blocked */ } },
+};
+const langMenus = [...document.querySelectorAll<HTMLDetailsElement>('[data-lm]')];
+document.addEventListener('click', (e) => {
+  for (const d of langMenus) if (d.open && !d.contains(e.target as Node)) d.open = false;
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  for (const d of langMenus) {
+    if (!d.open) continue;
+    d.open = false;
+    d.querySelector('summary')?.focus();
+  }
+});
+langMenus.forEach((d) => {
+  d.addEventListener('toggle', () => { if (d.open) closeMegas(); });
+  d.addEventListener('focusout', (e) => { if (!d.contains(e.relatedTarget as Node | null)) d.open = false; });
+});
+document.querySelectorAll<HTMLAnchorElement>('[data-lang-pick]').forEach((a) => a.addEventListener('click', () => store.set(LANG_KEY, a.dataset.langPick || '')));
+
+const sug = document.querySelector<HTMLElement>('[data-lsug]');
+if (sug && !store.get(LANG_KEY)) {
+  let opts: Record<string, { href: string; text: string; go: string; dismiss: string }> = {};
+  try { opts = JSON.parse(sug.dataset.lsug || '{}'); } catch { /* none */ }
+  const want = (navigator.languages?.length ? navigator.languages : [navigator.language]).map((l) => l.slice(0, 2).toLowerCase()).find((l) => l in INTL);
+  const o = want && want !== lang ? opts[want] : undefined;
+  if (o) {
+    sug.lang = want!;
+    sug.querySelector('[data-lsug-text]')!.textContent = o.text;
+    const go = sug.querySelector<HTMLAnchorElement>('[data-lsug-go]')!;
+    go.textContent = o.go;
+    go.href = o.href;
+    go.hreflang = want!;
+    go.addEventListener('click', () => store.set(LANG_KEY, want!));
+    sug.querySelector('[data-lsug-dismiss]')!.textContent = o.dismiss;
+    sug.querySelector('[data-lsug-x]')!.addEventListener('click', () => { store.set(LANG_KEY, lang); sug.hidden = true; });
+    sug.hidden = false;
+  }
 }
 
 export {};

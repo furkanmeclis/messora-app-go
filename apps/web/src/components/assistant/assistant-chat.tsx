@@ -88,6 +88,7 @@ import {
     listAssistantThreadsAction,
     renameAssistantThreadAction,
 } from './actions';
+import { contentLocale } from '@/i18n/config';
 
 // ── Context for the tool cards ─────────────────────────────────────────────
 
@@ -567,8 +568,8 @@ export function AssistantChat({
                         created_at: new Date().toISOString(),
                         error_code: null,
                         usage: {
-                            input_tokens: 0,
-                            output_tokens: 0,
+                            input_tokens: null,
+                            output_tokens: null,
                             credits: 0,
                             steps: 0,
                             tool_calls: 0,
@@ -578,7 +579,7 @@ export function AssistantChat({
             }));
             await stream(`/bff/assistant/threads/${id}/messages`, {
                 text: body,
-                locale: locale === 'en' ? 'en' : 'tr',
+                locale: contentLocale(locale),
                 page: pathname,
             });
             void loadThreads();
@@ -591,7 +592,7 @@ export function AssistantChat({
             if (!threadId || running) return;
             void stream(
                 `/bff/assistant/threads/${threadId}/tool-calls/${encodeURIComponent(callId)}`,
-                { approve, locale: locale === 'en' ? 'en' : 'tr' },
+                { approve, locale: contentLocale(locale) },
             );
         },
         [threadId, running, stream, locale],

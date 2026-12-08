@@ -34,6 +34,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/time/rate"
 
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -146,7 +147,7 @@ func AllowHandler(o Options) http.HandlerFunc {
 		case errors.Is(err, tenant.ErrUnknownHost), errors.Is(err, tenant.ErrSuspended):
 			http.Error(w, "not a domain of an active workspace", http.StatusForbidden)
 		default:
-			log.ErrorContext(r.Context(), "tls ask: resolve host", "host", host, "err", err)
+			log.ErrorContext(r.Context(), "tls ask: resolve host", "host", logger.Safe(host), "err", logger.SafeErr(err))
 			http.Error(w, "unavailable", http.StatusServiceUnavailable)
 		}
 	}

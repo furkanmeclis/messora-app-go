@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { CircleAlert, CircleCheck, KeyRound } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
+import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { GoogleService } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
+import { cn } from '@/lib/utils';
 import {
     testGoogleAction,
     updateGoogleSettingsAction,
@@ -331,11 +333,12 @@ function Service({
         config[k].source === 'panel' ? config[k].value : '';
     const [values, setValues] = useState<Partial<Record<Key, string>>>({});
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const [result, setResult] = useState<Schemas['PlatformGoogleTest']>();
     const [pending, start] = useTransition();
     const value = (k: Key) => values[k] ?? saved(k);
     const changed = fields.filter((k) => value(k).trim() !== saved(k));
     const ready = config.configured.includes(service);
+    const check = config.checks.find((c) => c.service === service);
+    const format = useFormatDateTime();
     const text: Record<Key, { label: string; hint?: string; example: string }> =
         {
             ga4_property_id: {
@@ -369,11 +372,37 @@ function Service({
                 <CardTitle className="text-base">
                     {t(`google.nav.${NAMES[service]}`)}
                 </CardTitle>
-                <Badge variant={ready ? 'secondary' : 'outline'}>
-                    {ready
-                        ? t('google.settings.ready')
-                        : t('google.settings.notReady')}
-                </Badge>
+                {check ? (
+                    <Badge
+                        variant="outline"
+                        className={
+                            check.ok
+                                ? 'border-success/40 bg-success/10 text-success'
+                                : 'border-destructive/40 bg-destructive/10 text-destructive'
+                        }
+                        data-testid={`state-${service}`}
+                        data-state={check.ok ? 'verified' : 'broken'}
+                    >
+                        {check.ok ? (
+                            <CircleCheck aria-hidden />
+                        ) : (
+                            <CircleAlert aria-hidden />
+                        )}
+                        {check.ok
+                            ? t('google.settings.verified')
+                            : t('google.settings.broken')}
+                    </Badge>
+                ) : (
+                    <Badge
+                        variant={ready ? 'secondary' : 'outline'}
+                        data-testid={`state-${service}`}
+                        data-state={ready ? 'configured' : 'incomplete'}
+                    >
+                        {ready
+                            ? t('google.settings.ready')
+                            : t('google.settings.notReady')}
+                    </Badge>
+                )}
             </CardHeader>
             <CardContent className="grid gap-4">
                 <form
@@ -386,10 +415,7 @@ function Service({
                         start(async () => {
                             const r = await updateGoogleSettingsAction(body);
                             setErrors(r.ok ? {} : (r.fieldErrors ?? {}));
-                            if (notify(r)) {
-                                setValues({});
-                                setResult(undefined);
-                            }
+                            if (notify(r)) setValues({});
                         });
                     }}
                 >
@@ -406,7 +432,12 @@ function Service({
                                 }
                                 autoComplete="off"
                                 spellCheck={false}
-                                className="font-mono"
+                                className={cn(
+                                    'font-mono',
+                                    // The value in effect, not an example.
+                                    config[k].source === 'environment' &&
+                                        'placeholder:text-foreground/80',
+                                )}
                                 aria-invalid={!!errors[k]}
                                 onChange={(e) =>
                                     setValues({
@@ -450,8 +481,7 @@ function Service({
                             }
                             onClick={() =>
                                 start(async () => {
-                                    const r = await testGoogleAction(service);
-                                    if (notify(r)) setResult(r.data);
+                                    notify(await testGoogleAction(service));
                                 })
                             }
                             data-testid={`test-${service}`}
@@ -460,14 +490,14 @@ function Service({
                         </Button>
                     </div>
                 </form>
-                {result && (
+                {check && (
                     <p
                         role="status"
                         className="flex items-start gap-2 text-sm"
                         data-testid={`result-${service}`}
-                        data-ok={result.ok}
+                        data-ok={check.ok}
                     >
-                        {result.ok ? (
+                        {check.ok ? (
                             <CircleCheck
                                 aria-hidden
                                 className="mt-0.5 size-4 shrink-0 text-success"
@@ -479,11 +509,21 @@ function Service({
                             />
                         )}
                         <span className="min-w-0 break-words">
-                            {result.ok
-                                ? t('google.settings.testOk', {
-                                      detail: result.detail,
-                                  })
-                                : `${t('google.settings.testFailed')}: ${result.detail}`}
+                            {check.ok
+                                ? check.detail
+                                    ? t('google.settings.testOk', {
+                                          detail: check.detail,
+                                      })
+                                    : t('google.settings.answered')
+                                : `${t('google.settings.testFailed')}: ${check.detail ?? ''}`}
+                            <span
+                                className="block text-xs text-muted-foreground"
+                                suppressHydrationWarning
+                            >
+                                {t('google.settings.checkedAt', {
+                                    time: format(check.checked_at),
+                                })}
+                            </span>
                         </span>
                     </p>
                 )}

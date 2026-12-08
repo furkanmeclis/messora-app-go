@@ -1,8 +1,8 @@
 ---
 title: "Cookie Policy"
 description: "Information about the essential, analytics and marketing cookies used on the Messora website, how long they last and how you can change your cookie preferences."
-updated: 2026-12-03
-version: "1.2"
+updated: 2026-12-08
+version: "1.4"
 ---
 
 This Cookie Policy has been prepared to inform you about the cookies and similar technologies used on the {{web}} website operated by {{unvan}} ("**{{marka}}**"), taking into account Law No. 6698 on the Protection of Personal Data (KVKK) and the Guidelines on Cookie Practices (Çerez Uygulamaları Hakkında Rehber) published by the Personal Data Protection Authority (Kişisel Verileri Koruma Kurumu) in 2022. Detailed information on personal data processed through cookies is provided in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice).
@@ -63,11 +63,11 @@ In the panel (app.messora.tech and addresses belonging to Customers), only essen
 
 ### 4.1. A third party without cookies: media files
 
-The product film on the home page and its cover image are loaded from the servers of bunny.net, a content delivery network (BunnyWay d.o.o., Slovenia). Your IP address and browser information reach this provider so that the file can be delivered. These requests place no cookies and are not used for advertising or tracking.
+The product film on the home page and its cover image are loaded from the servers of Amazon CloudFront, the content delivery network of Amazon Web Services. Your IP address and browser information reach this provider so that the file can be delivered. These requests place no cookies and are not used for advertising or tracking.
 
 ## 5. How to change your preferences
 
-In the cookie notice that opens on your first visit to the site, you can accept all cookies, reject non-essential cookies or select categories individually. The "Reject" option is as easy to access as the "Accept" option; rejecting does not prevent you from using the site.
+In the cookie notice that opens on your first visit to the site, you can accept all cookies, reject non-essential cookies or select categories individually. The "Necessary only" option is as easy to access as the "Accept all" option; rejecting does not prevent you from using the site.
 
 You can change your preferences at any time: the "Cookie preferences" button on this page and at the bottom of the site (footer) opens the preference centre. There you can withdraw the consent you gave or consent to a new category. Withdrawing your consent does not affect the lawfulness of processing carried out up to the date of withdrawal.
 

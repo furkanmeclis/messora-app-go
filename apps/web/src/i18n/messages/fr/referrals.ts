@@ -1,0 +1,237 @@
+import type { Messages } from '../en';
+
+const referrals: Messages['referrals'] = {
+    paused: 'Le programme de parrainage est en pause. Votre code n’invite personne pour le moment ; votre historique et vos récompenses sont conservés.',
+    codeOff:
+        'Votre code d’invitation a été désactivé par Messora. Écrivez au support si vous pensez qu’il s’agit d’une erreur.',
+    share: {
+        title: 'Votre lien d’invitation',
+        description:
+            'Partagez le lien (ou le code) avec des entreprises qui pourraient utiliser Messora. Toute entreprise qui s’inscrit avec celui-ci devient votre filleule.',
+        code: 'Code d’invitation',
+        link: 'Lien d’inscription',
+        copyCode: 'Copier le code',
+        copyLink: 'Copier le lien',
+        copied: 'Copié.',
+    },
+    how: {
+        title: 'Comment ça marche',
+        share: 'Partagez votre lien. Une entreprise qui s’inscrit avec celui-ci devient votre filleule.',
+        trial: 'L’entreprise invitée bénéficie de {days} jours d’essai supplémentaires.',
+        discount: 'Son premier achat bénéficie de {discount}.',
+        hold: 'Un parrainage compte dès que l’entreprise a payé sa première période et que {days} jours se sont écoulés (un remboursement pendant ce délai l’annule).',
+        holdNone:
+            'Un parrainage compte dès que l’entreprise a payé sa première période.',
+        tiers: 'Chaque palier de récompense n’est atteint qu’une fois : plus vous invitez d’entreprises payantes, plus le palier est élevé.',
+        cap: 'Au maximum {n} parrainages comptent par mois civil ; nous examinons les autres.',
+        fair: 'Inviter votre propre entreprise (même propriétaire, même domaine d’e-mail, même réseau ou même carte) ne compte pas.',
+    },
+    tiers: {
+        title: 'Récompenses',
+        tier: '{n} parrainages payants',
+        tierOne: '1 parrainage payant',
+        reached: 'Atteint',
+        next: 'Suivant',
+        progress:
+            '{qualified} parrainages payants à ce jour ; encore {remaining} pour la prochaine récompense.',
+        allReached:
+            '{qualified} parrainages payants : tous les paliers de récompense sont atteints. Merci !',
+        none: 'Aucun palier de récompense n’est configuré pour le moment.',
+    },
+    list: {
+        title: 'Entreprises que vous avez invitées',
+        description:
+            'Les noms sont partiellement masqués ; l’entreprise invitée ne sait jamais qui l’a invitée.',
+        empty: 'Personne ne s’est encore inscrit avec votre lien.',
+        company: 'Entreprise',
+        status: 'Statut',
+        signedUp: 'Inscription',
+        detail: 'Détails',
+        paidOn: 'Payé le {date}',
+        countsOn: 'Compte à partir du {date}',
+        countedOn: 'Compté le {date}',
+    },
+    statuses: {
+        signed_up: 'Inscrite',
+        on_hold: 'Payé, en attente',
+        review: 'En examen',
+        qualified: 'Compte',
+        rejected: 'Non éligible',
+        cancelled: 'Annulé',
+        revoked: 'Révoqué',
+    },
+    rewards: {
+        title: 'Récompenses obtenues',
+        empty: 'Aucune récompense pour le moment.',
+        tier: 'Palier',
+        reward: 'Récompense',
+        status: 'Statut',
+        date: 'Date',
+        until: 'jusqu’au {date}',
+        statuses: {
+            pending: 'En attente',
+            granted: 'Accordée',
+            revoked: 'Révoquée',
+        },
+        pendingHint:
+            'Accordée dès que votre espace de travail peut la recevoir (une prolongation de période, par exemple, une fois la période en cours payée).',
+    },
+    summary: {
+        ai_credits: '{credits} crédits IA',
+        message_balance: '{amount} de solde de messages',
+        trial_days: '{days} jours d’essai supplémentaires',
+        feature: '{feature} pendant {days} jours',
+        months: '{n} mois offert',
+        monthsMany: '{n} mois offerts',
+        days: '{n} jours offerts',
+    },
+    invited: {
+        title: 'Vous avez rejoint Messora sur invitation',
+        trial: 'Votre espace de travail a reçu {days} jours d’essai supplémentaires.',
+        discount:
+            'Votre premier achat de forfait bénéficie automatiquement de {discount}.',
+    },
+    signup: {
+        invited: 'Vous avez été invité par un client Messora.',
+        trial: 'Vous bénéficiez de {days} jours d’essai supplémentaires.',
+        discount: 'Votre premier achat bénéficie de {discount}.',
+    },
+    admin: {
+        nav: 'Parrainage',
+        title: 'Programme de parrainage',
+        description:
+            'Invitations entre entreprises : file d’examen, tous les parrainages, récompenses accordées, codes des entreprises et règles du programme.',
+        tabs: {
+            review: 'File d’examen',
+            all: 'Parrainages',
+            rewards: 'Récompenses',
+            codes: 'Codes',
+            settings: 'Paramètres',
+        },
+        stats: {
+            signups: 'Inscriptions',
+            paying: 'Payants',
+            qualified: 'Comptabilisés',
+            review: 'En examen',
+            rewards: 'Récompenses accordées',
+            pending: 'Récompenses en attente',
+            credits: 'Crédits IA attribués',
+            blocked: 'Refusés ou annulés',
+        },
+        filters: {
+            search: 'Entreprise ou code',
+            status: 'Statut',
+            all: 'Tous les statuts',
+            flagged: 'Signalés uniquement',
+        },
+        table: {
+            referrer: 'Entreprise marraine',
+            referee: 'Entreprise invitée',
+            code: 'Code',
+            status: 'Statut',
+            flags: 'Règles déclenchées',
+            signedUp: 'Inscription',
+            paid: 'Payé',
+            hold: 'En attente jusqu’au',
+            ip: 'Adresse d’inscription',
+            reason: 'Note',
+            actions: 'Actions',
+            empty: 'Rien ici.',
+        },
+        flags: {
+            same_email: 'Même propriétaire',
+            same_domain: 'Même domaine d’entreprise',
+            same_ip: 'Adresse de l’entreprise marraine',
+            same_card: 'Même carte',
+            repeat_ip: 'Adresse utilisée par un autre invité',
+            velocity: 'Nombreuses inscriptions en un jour',
+            monthly_cap: 'Limite mensuelle atteinte',
+        },
+        actions: {
+            approve: 'Approuver',
+            reject: 'Refuser',
+            revoke: 'Révoquer',
+            reason: 'Motif',
+            reasonOptional: 'Note (facultatif)',
+            approveTitle: 'Approuver ce parrainage ?',
+            approveBody:
+                'Il compte immédiatement et les paliers de récompense qu’il atteint sont accordés.',
+            rejectTitle: 'Refuser ce parrainage ?',
+            rejectBody:
+                'Il ne comptera jamais dans les récompenses de l’entreprise marraine.',
+            revokeTitle: 'Révoquer ce parrainage ?',
+            revokeBody:
+                'Il ne compte plus ; les récompenses pas encore accordées pour les paliers qui ne sont plus atteints sont révoquées. Les récompenses accordées ne sont pas reprises.',
+            approved: 'Parrainage approuvé.',
+            rejected: 'Parrainage refusé.',
+            revoked: 'Parrainage révoqué.',
+        },
+        rewards: {
+            company: 'Entreprise',
+            tier: 'Palier',
+            reward: 'Récompense',
+            status: 'Statut',
+            attempts: 'Tentatives',
+            lastError: 'Raison de l’attente',
+            granted: 'Accordée',
+            revoke: 'Révoquer',
+            revokeTitle: 'Révoquer cette récompense ?',
+            revokeBody:
+                'Une récompense en attente n’est jamais accordée ; une récompense accordée est seulement marquée comme révoquée (ce qu’elle a donné n’est pas repris).',
+            revoked: 'Récompense révoquée.',
+        },
+        codes: {
+            company: 'Entreprise',
+            code: 'Code',
+            state: 'État',
+            on: 'Activé',
+            off: 'Désactivé',
+            referrals: 'Parrainages',
+            qualified: 'Comptabilisés',
+            disable: 'Désactiver',
+            enable: 'Activer',
+            disableTitle: 'Désactiver ce code ?',
+            disableBody:
+                'Les inscriptions avec ce code deviennent des inscriptions ordinaires ; les parrainages existants continuent.',
+            saved: 'Code enregistré.',
+        },
+        settings: {
+            title: 'Règles du programme',
+            enabled: 'Programme activé',
+            enabledHint:
+                'Désactivé : les codes n’invitent personne ; l’historique et les récompenses en attente sont conservés.',
+            refereeTrialDays:
+                'Jours d’essai supplémentaires d’une entreprise invitée',
+            refereeDiscountCode: 'Code de réduction du premier achat',
+            refereeDiscountCodeHint:
+                'Un code de réduction (Facturation → Codes) appliqué automatiquement au premier achat de forfait d’une entreprise invitée. Ses propres règles (forfaits, limites, premier achat uniquement) s’appliquent. Laissez vide pour aucun.',
+            holdDays: 'Période d’attente après le premier paiement (jours)',
+            holdDaysHint:
+                'Un remboursement pendant la période d’attente annule le parrainage.',
+            monthlyCap: 'Parrainages comptabilisés par entreprise et par mois',
+            ipWindowDays: 'Fenêtre de comparaison des adresses (jours)',
+            dailySignupThreshold:
+                'Inscriptions par code et par jour avant examen',
+            tiers: 'Paliers de récompense',
+            tiersHint:
+                'Chaque palier est accordé une seule fois, lorsque l’entreprise atteint son nombre de parrainages payants.',
+            addTier: 'Ajouter un palier',
+            removeTier: 'Retirer le palier',
+            referrals: 'Parrainages payants',
+            kind: 'Récompense',
+            value: 'Montant',
+            unit: 'Unité',
+            daysUnit: 'Jours',
+            monthsUnit: 'Mois',
+            feature: 'Fonctionnalité',
+            kinds: {
+                ai_credits: 'Crédits IA',
+                trial_days: 'Jours d’essai',
+                feature: 'Fonctionnalité pour quelques jours',
+                period_extension: 'Période offerte (prolongation)',
+            },
+            saved: 'Paramètres de parrainage enregistrés.',
+        },
+    },
+};
+export default referrals;

@@ -5,16 +5,18 @@ import Icon from './Icon.astro';
 import { t } from '../i18n/ui';
 import { features, solutions, fPath, sPath, r } from '../lib/site';
 import { appUrls } from '../data/routes';
-interface Props { lang: Lang; path: string; altPath?: string | null; minimal?: boolean }
-const { lang, path, altPath, minimal = false } = Astro.props;
-const tr = lang === 'tr';
-const T = (a: string, b: string) => (tr ? a : b);
+import { translator } from '../i18n/tx';
+import { persona } from '../data/personas';
+import LangMenu, { type LangLink } from './LangMenu.astro';
+interface Props { lang: Lang; path: string; langLinks: LangLink[]; minimal?: boolean }
+const { lang, path, langLinks, minimal = false } = Astro.props;
+const T = translator(lang);
+const who = persona(lang);
 const u = t(lang);
 const fs = features(lang);
 const ss = solutions(lang);
 const ai = fs.find((f) => f.key === 'ai');
 const cur = (p: string) => (path === p || path.startsWith(p + '/') ? 'page' : undefined);
-const langHref = altPath ?? (tr ? '/en' : '/');
 const short: Record<string, [string, string]> = {
   inbox: ['Konuşmaları atayın, not bırakın, devredin', 'Assign, leave notes and hand over chats'],
   campaigns: ['İzinli kitleye, maliyeti önceden görerek', 'To opted-in audiences, cost shown first'],
@@ -31,7 +33,7 @@ const short: Record<string, [string, string]> = {
   realestate: ['İlan soruları, aday bilgisi, randevu', 'Listing questions, leads, viewings'],
   services: ['Randevu, iş bitti bildirimi, fiyat soruları', 'Bookings, job-done updates, quotes'],
 };
-const desc = (k: string, s: string) => short[k]?.[tr ? 0 : 1] ?? s.split('. ')[0].replace(/\.$/, '');
+const desc = (k: string, s: string) => (short[k] ? T(short[k][0], short[k][1]) : s.split('. ')[0].replace(/\.$/, ''));
 const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resources', u.nav.resources], ['help', u.nav.help]] as const;
 ---
 <header class="hdr" data-hdr>
@@ -55,11 +57,11 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
                 {ai && (
                   <a class="mega-feat" href={fPath(lang, 'ai')}>
                     <span class="mf-vis" aria-hidden="true">
-                      <i class="a">{T('İzmir’e kurulum var mı?', 'Do you install in İzmir?')}</i>
+                      <i class="a">{T('{0}’e kurulum var mı?', 'Do you install in {0}?', who.city)}</i>
                       <i class="b">{T('Evet! E-postanızı alabilir miyim?', 'Yes! May I have your e-mail?')}</i>
                       <i class="c">{T('Emin değilse ekibe devreder', 'Hands over when unsure')}</i>
                     </span>
-                    <span class="chip ai">AI</span>
+                    <span class="chip ai">{who.ai}</span>
                     <strong>{ai.nav}</strong>
                     <span class="t">{T('Sık soruları yanıtlar, bilgileri kişi kartına yazar, emin olmadığında ekibe devreder.', 'Answers common questions, saves details to the contact card and hands over when unsure.')}</span>
                     <span class="link-arrow">{u.learnMore}<Icon name="arrow-right" /></span>
@@ -99,10 +101,10 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
       </nav>
     )}
     <div class="hdr-r">
-      {!minimal && <a class="lang" href={langHref} hreflang={tr ? 'en' : 'tr'} lang={tr ? 'en' : 'tr'} aria-label={u.switchLangLabel}><Icon name="globe" />{tr ? 'EN' : 'TR'}</a>}
-      <a class="login" href={appUrls.login}>{u.login}</a>
-      <a class="btn btn-sm" href={appUrls.signup} data-signup><span class="l">{u.trial}</span><span class="s">{T('Ücretsiz dene', 'Try free')}</span></a>
-      {!minimal && <button class="burger" type="button" aria-expanded="false" aria-controls="mnav" aria-label={u.menu} data-burger><span></span><span></span></button>}
+      {!minimal && <LangMenu lang={lang} links={langLinks} variant="menu" />}
+      <a class="login" href={appUrls(lang).login}>{u.login}</a>
+      <a class="btn btn-sm" href={appUrls(lang).signup} data-signup><span class="l">{u.trial}</span><span class="s">{T('Ücretsiz dene', 'Try free')}</span></a>
+      {!minimal && <button class="burger" type="button" aria-expanded="false" aria-controls="mnav" aria-label={u.menu} data-label-open={u.menu} data-label-close={u.closeMenu} data-burger><span></span><span></span></button>}
     </div>
   </div>
 </header>
@@ -127,9 +129,9 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
         {links.map(([k, label], i) => <li style={`--i:${i + 2}`}><a class="ms-top" href={r(lang, k)} aria-current={cur(r(lang, k))}>{label}<Icon name="arrow-right" /></a></li>)}
       </ul>
       <div class="ms-foot">
-        <a class="btn btn-lg" href={appUrls.signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
-        <a class="btn btn-ghost btn-lg" href={appUrls.login}>{u.login}</a>
-        <a class="ms-lang" href={langHref} hreflang={tr ? 'en' : 'tr'} lang={tr ? 'en' : 'tr'}><Icon name="globe" />{u.switchLang}</a>
+        <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>
+        <a class="btn btn-ghost btn-lg" href={appUrls(lang).login}>{u.login}</a>
+        <LangMenu lang={lang} links={langLinks} variant="grid" />
       </div>
     </nav>
   </div>

@@ -38,6 +38,8 @@ import admin from './admin';
 import cards from './cards';
 import codes from './codes';
 import ops from './ops';
+import company from './company';
+import adminHome from './admin-home';
 import signin from './signin';
 import acquisition from './acquisition';
 import google from './google';
@@ -46,6 +48,7 @@ import mcp from './mcp';
 import assistant from './assistant';
 import support from './support';
 import privacy from './privacy';
+import market from './market';
 import referrals from './referrals';
 import partners from './partners';
 import provider from './provider';
@@ -94,6 +97,8 @@ export const en = {
     cards,
     codes,
     ops,
+    company,
+    adminHome,
     signin,
     acquisition,
     google,
@@ -102,6 +107,7 @@ export const en = {
     assistant,
     support,
     privacy,
+    market,
     referrals,
     partners,
     provider,

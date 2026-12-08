@@ -243,6 +243,7 @@ services:
           cpus: "2"
     <<: *messora-app
     command: ["api"]
+    stop_grace_period: 35s # > SHUTDOWN_TIMEOUT so open requests can finish
     healthcheck:
       test: ["CMD", "/usr/local/bin/messora", "healthcheck", "http://127.0.0.1:8080/readyz"]
       interval: 10s
@@ -315,8 +316,71 @@ services:
         condition: service_healthy
     networks: [internal]
 
+  # The extensions service (docs/EXTENSIONS.md, optional: profile
+  # "extensions"): publishes the extensions/ folder baked into its image
+  # into the database for the market (new versions start as drafts; the
+  # admin panel, "Extensions", puts them live) and runs the installed
+  # integrations (§13): the public endpoints of extensions.<TENANT_BASE_DOMAIN>
+  # on :8090 (third-party webhooks, the authorization callback; Caddy
+  # routes them), the "extensions" queue and the connections' health
+  # checks. Integrations need APP_ENCRYPTION_KEY from the secrets file and
+  # Redis. Without the service the market is empty and nothing else changes.
+  messora-extensions:
+    profiles: [extensions]
+    deploy:
+      resources:
+        limits:
+          memory: "${MEM_MESSORA_EXTENSIONS:-128m}"
+          cpus: "0.25"
+    image: ${MESSORA_EXTENSIONS_IMAGE:-messora/messora-extensions}:${MESSORA_VERSION:-dev}
+    pull_policy: ${MESSORA_INIT_PULL:-build}
+    build:
+      context: .
+      dockerfile: deployments/extensions/Dockerfile
+    command: ["serve"]
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MESSORA_SECRETS_FILE: /run/messora-secrets/secrets.env
+      POSTGRES_HOST: postgres
+      APP_ENV: ${APP_ENV:-production}
+      EXTENSIONS_INITIAL_STATE: ${EXTENSIONS_INITIAL_STATE:-draft}
+      REDIS_ADDR: redis:6379
+      EXTENSIONS_PUBLIC_URL: ${EXTENSIONS_PUBLIC_URL:-https://extensions.messora.tech}
+      EXTENSIONS_ADDR: ":8090"
+    volumes:
+      - type: volume
+        source: messora-secrets
+        target: /run/messora-secrets
+        read_only: true
+        volume:
+          subpath: app
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/messora-extensions", "healthcheck", "http://127.0.0.1:9100/readyz"]
+      interval: 30s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    depends_on:
+      messora-migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    # edge: it reaches the third parties (stores) and Caddy reaches it.
+    networks: [internal, edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+    logging: *logging
+
   messora-web:
     deploy:
+      # Node renders the panel on one core; on a host with spare cores a
+      # second replica roughly doubles the pages per second
+      # (docs/PERFORMANCE.md). Caddy spreads requests over all of them.
+      replicas: ${WEB_REPLICAS:-1}
       resources:
         limits:
           memory: "${MEM_MESSORA_WEB:-512m}"
@@ -333,6 +397,19 @@ services:
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost}
       # The admin host (admin.<base>) and the workspace addresses.
       MESSORA_BASE_DOMAIN: ${TENANT_BASE_DOMAIN:-}
+      # Cloudflare Turnstile site key (public) for the sign-up / reset widget;
+      # the matching TURNSTILE_SECRET goes to the API through .env.
+      TURNSTILE_SITEKEY: ${TURNSTILE_SITEKEY:-}
+      # The CDN in front of the public bucket (the API's variable): public
+      # files may be addressed there, so the pages' CSP allows its origin
+      # for images and media.
+      PUBLIC_ASSET_BASE_URL: ${PUBLIC_ASSET_BASE_URL:-}
+      # The mobile app's link association files (docs/DEEP_LINKS.md):
+      # /.well-known/assetlinks.json and apple-app-site-association. Empty
+      # answers 404 (no app links).
+      MOBILE_ANDROID_PACKAGE: ${MOBILE_ANDROID_PACKAGE:-}
+      MOBILE_ANDROID_CERT_SHA256: ${MOBILE_ANDROID_CERT_SHA256:-}
+      MOBILE_APPLE_APP_IDS: ${MOBILE_APPLE_APP_IDS:-}
     volumes:
       - type: volume
         source: messora-secrets
@@ -358,6 +435,30 @@ services:
     security_opt: [no-new-privileges:true]
     restart: unless-stopped
     logging: *logging
+
+  # Stand-ins for a deploy without downtime (docs/PERFORMANCE.md, "Deploy"):
+  # started with the new version before messora-api and messora-web are
+  # recreated, removed afterwards. They answer to the same names, so Caddy
+  # and the panel reach whichever copy is up. Never started by a plain `up`.
+  messora-api-standby:
+    extends: { service: messora-api }
+    profiles: [standby]
+    networks:
+      internal: { aliases: [messora-api] }
+      edge: { aliases: [messora-api] }
+
+  messora-web-standby:
+    extends: { service: messora-web }
+    profiles: [standby]
+    deploy:
+      replicas: 1
+    # Not messora-api: that one must stay untouched while this one starts.
+    depends_on: !override
+      messora-api-standby:
+        condition: service_healthy
+    networks:
+      internal: { aliases: [messora-web] }
+      edge: { aliases: [messora-web] }
 
   # The public API references at /docs/api and /docs/partner on every app host (apps/docs;
   # Caddy routes the path here). It holds no secrets and reads only the

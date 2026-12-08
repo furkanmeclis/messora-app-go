@@ -1,4 +1,5 @@
 ---
+import { translator } from '../i18n/tx';
 // Renders a form from server/forms-spec.mjs. Submits to /api/forms/<type>.
 import type { Lang } from '../data/types';
 import { forms } from '../../server/forms-spec.mjs';
@@ -8,6 +9,7 @@ import { legalRoutes } from '../data/routes';
 // confirmation e-mail comes from the app, not from this site).
 interface Props { type: keyof typeof forms; lang: Lang; submit?: string; compact?: boolean; ok?: string; okMail?: string }
 const { type, lang, submit, compact = false, ok, okMail } = Astro.props;
+const T = translator(lang);
 const spec = forms[type] as { fields: any[] };
 const u = t(lang).form;
 const id = (n: string) => `f-${type}-${n}`;
@@ -29,17 +31,17 @@ const kvkkHref = legalRoutes.kvkk[lang];
         <label class="check" for={id(f.name)}>
           <input type="checkbox" id={id(f.name)} name={f.name} value="yes" required={f.required} />
           <span>{f.name === 'consent' && type !== 'kvkk'
-            ? <Fragment><a href={kvkkHref} target="_blank" rel="noopener">{u.consentLink}</a>{lang === 'tr' ? '’ni okudum; bu talebe yanıt verilmesi için bilgilerimin işlenmesini kabul ediyorum.' : ': I have read it and agree that my details are processed to answer this request.'}</Fragment>
+            ? <Fragment><a href={kvkkHref} target="_blank" rel="noopener">{u.consentLink}</a>{T('’ni okudum; bu talebe yanıt verilmesi için bilgilerimin işlenmesini kabul ediyorum.', ': I have read it and agree that my details are processed to answer this request.')}</Fragment>
             : f.label[lang]}</span>
         </label>
       ) : (
         <div class="field">
-          <label for={id(f.name)}>{f.label[lang]} {f.required ? <span class="req" aria-hidden="true">*</span> : <span class="req">({lang === 'tr' ? 'isteğe bağlı' : 'optional'})</span>}</label>
+          <label for={id(f.name)}>{f.label[lang]} {f.required ? <span class="req" aria-hidden="true">*</span> : <span class="req">({T('isteğe bağlı', 'optional')})</span>}</label>
           {f.type === 'textarea' ? (
             <textarea id={id(f.name)} name={f.name} required={f.required} maxlength={f.max} autocomplete={f.autocomplete} rows={f.name === 'address' ? 3 : 5} aria-describedby={id(f.name) + '-e'}></textarea>
           ) : f.type === 'select' ? (
             <select id={id(f.name)} name={f.name} required={f.required} aria-describedby={id(f.name) + '-e'}>
-              <option value="">{lang === 'tr' ? 'Seçin' : 'Choose'}</option>
+              <option value="">{T('Seçin', 'Choose')}</option>
               {f.options.map((o: any) => <option value={o.value}>{o.label[lang]}</option>)}
             </select>
           ) : (

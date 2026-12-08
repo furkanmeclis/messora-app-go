@@ -69,6 +69,10 @@ func PeriodicJobs() []scheduler.Job {
 		// The website's index status in Search Console: a run starts when
 		// the admin asked for one or the last is an hour old.
 		{Name: "google_index_tick", Every: time.Minute, TaskType: queue.TypeGoogleIndexTick, Platform: true},
+		// The website's Search Console and Analytics figures, stored per
+		// day: the last days again every night at 00:00 UTC or when the
+		// admin asks, and the backfill of older days part by part.
+		{Name: "google_data_tick", Every: time.Minute, TaskType: queue.TypeGoogleDataTick, Platform: true},
 		// Completed sign-ups with analytics consent: the sign_up event.
 		{Name: "google_signups_tick", Every: time.Minute, TaskType: queue.TypeGoogleSignupsTick, Platform: true},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
@@ -77,6 +81,8 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "notification_retention", Every: 24 * time.Hour, TaskType: notify.TypeRetention},
 		// The TCMB exchange rate: once per bulletin, checked hourly.
 		{Name: "billing_fx_fetch", Every: time.Hour, TaskType: billing.TypeFXFetch, Platform: true},
+		// The companies' messages per day, for the admin panel.
+		{Name: "tenant_activity", Every: 15 * time.Minute, TaskType: queue.TypeTenantActivity, Platform: true},
 		// Custom domains waiting for their TXT record are re-checked.
 		{Name: "domain_verify", Every: 10 * time.Minute, TaskType: queue.TypeDomainVerify, Platform: true},
 	}

@@ -25,7 +25,7 @@ const { d } = Astro.props;
         <p class="lead">{d.lead}</p>
         <ul class="checks" style="margin-top:24px">{d.points.map((p) => <li><Icon name="check" />{p}</li>)}</ul>
         <div class="actions" style="margin-top:28px">
-          <a class="btn btn-lg" href={appUrls.signup} data-signup>14 gün ücretsiz deneyin<Icon name="arrow-right" /></a>
+          <a class="btn btn-lg" href={appUrls('tr').signup} data-signup>14 gün ücretsiz deneyin<Icon name="arrow-right" /></a>
         </div>
         <p class="note">Kart gerekmez. Fiyatlar {P.phrases(plans, 'tr').from}; Meta mesaj ücretleri ayrıdır.</p>
       </div>
@@ -45,10 +45,10 @@ const { d } = Astro.props;
     </div>
   </section>
   <section class="sec fog">
-    <div class="wrap narrow">
-      <h2 style="margin-bottom:24px">Sık sorulan sorular</h2>
+    <div class="wrap faq-wrap">
+      <div class="sec-head"><h2>Sık sorulan sorular</h2>
+      <p style="margin-top:24px"><a class="btn btn-lg" href={appUrls('tr').signup} data-signup>14 gün ücretsiz deneyin<Icon name="arrow-right" /></a></p></div>
       <FaqList items={d.faq} />
-      <p class="center" style="margin-top:32px"><a class="btn btn-lg" href={appUrls.signup} data-signup>14 gün ücretsiz deneyin<Icon name="arrow-right" /></a></p>
     </div>
   </section>
 </Base>

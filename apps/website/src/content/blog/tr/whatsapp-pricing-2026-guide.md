@@ -3,7 +3,7 @@ title: "Meta WhatsApp ücretleri 2026: mesaj başı fiyatlar ve TL örnekleri"
 seoTitle: "WhatsApp API fiyat rehberi 2026"
 description: "WhatsApp API fiyatları 2026: mesaj başı model, kategoriler, Türkiye tarifesi, 1 Ekim 2026 değişiklikleri ve TL hesap örnekleriyle maliyet düşürme yolları."
 date: 2026-11-18
-updated: 2026-11-28
+updated: 2026-12-04
 translationKey: "pricing"
 tags: ["WhatsApp API fiyat", "Meta ücretleri", "Maliyet"]
 faq:
@@ -214,7 +214,7 @@ Messora'da bir kampanyayı başlatmadan önce **ön analiz** ekranını görürs
 
 Gönderim tamamlandıktan sonra her mesajın kategorisi Meta'nın bildirdiği bilgiyle eşleşir ve maliyet, gönderildiği günkü fiyattan hesaplanır. Meta'nın kendi günlük maliyet verisi de karşılaştırma için çekilir. [Kampanya](/features/campaigns) ve [analitik](/features/analytics-and-reports) sayfalarında ayrıntıları bulabilirsiniz.
 
-Messora'nın abonelik planları Meta ücretlerinden ayrıdır; plan fiyatlarını [fiyatlar sayfasında](/pricing) TL olarak görebilirsiniz. Meta ücretleri gönderimden önce açıkça gösterilir.
+Hangi sağlayıcıyı seçerseniz seçin, platformun ücreti Meta ücretlerinden ayrı bir kalemdir; teklifleri karşılaştırırken ikisini ayrı ayrı isteyin. Messora'nınki [fiyatlar sayfasında](/pricing).
 
 ## Özet
 

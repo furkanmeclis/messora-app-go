@@ -132,7 +132,13 @@ func (s *Service) MobileCapabilities(ctx context.Context) (api.MobileAuthCapabil
 		out.Google.Enabled = true
 		id := g.ClientID
 		out.Google.WebClientId = &id
+		android, ios := len(g.AndroidClientIDs) > 0, len(g.IOSClientIDs) > 0
+		out.Google.Android, out.Google.Ios = &android, &ios
 	}
+	_, apple := s.mobileApple(ctx)
+	out.Apple = &struct {
+		Enabled bool `json:"enabled"`
+	}{apple}
 	if id, ok := tenant.FromCtx(ctx); ok && tenant.HostKindOf(ctx) == tenant.HostTenant {
 		w, err := s.mobileWorkspace(ctx, id)
 		if err != nil {
@@ -298,6 +304,7 @@ func (s *Service) mobileSession(ctx context.Context, u db.User, dev mobileDevice
 		return api.MobileSession{}, err
 	}
 	s.alertNewSignIn(ctx, alert)
+	s.signedIn(ctx, u.ID)
 	return s.mobileView(ctx, u.ID, sess, access, refresh, refreshExp)
 }
 
@@ -693,8 +700,42 @@ func (s *Service) mobileGoogle(ctx context.Context) (oauthProviderConfig, bool) 
 	return c, ok && len(c.AndroidClientIDs)+len(c.IOSClientIDs) > 0
 }
 
-func mobileNonceKey(nonce string) string {
-	return tenant.GlobalRedisKey(fmt.Sprintf("mobile-nonce:%x", crypto.HashToken(nonce)))
+func mobileNonceKey(provider, nonce string) string {
+	// The provider is part of the key: a nonce counts for its own only.
+	return tenant.GlobalRedisKey(fmt.Sprintf("mobile-nonce:%x", crypto.HashToken(provider+":"+nonce)))
+}
+
+// newMobileNonce hands out a one-time nonce for provider's native sign-in.
+func (s *Service) newMobileNonce(ctx context.Context, provider string) (string, time.Time, error) {
+	if ip := principal.Meta(ctx).IP; ip.IsValid() {
+		if err := s.rateLimit(ctx, "oauth:ip:"+ip.String(), ratelimit.PerMinute(20)); err != nil {
+			return "", time.Time{}, err
+		}
+	}
+	nonce, err := crypto.NewToken(mobileNoncePrefix)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	if err := s.rdb.Set(ctx, mobileNonceKey(provider, nonce), "1", mobileNonceTTL).Err(); err != nil {
+		return "", time.Time{}, err
+	}
+	return nonce, s.now().Add(mobileNonceTTL), nil
+}
+
+// useMobileNonce consumes a nonce of provider (single use, whatever the
+// sign-in's outcome).
+func (s *Service) useMobileNonce(ctx context.Context, provider, nonce string) error {
+	if !strings.HasPrefix(nonce, mobileNoncePrefix) {
+		return errNonceInvalid
+	}
+	n, err := s.rdb.Del(ctx, mobileNonceKey(provider, nonce)).Result()
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return errNonceInvalid
+	}
+	return nil
 }
 
 // NewMobileGoogleNonce hands out a one-time nonce for Google's native
@@ -703,19 +744,8 @@ func (s *Service) NewMobileGoogleNonce(ctx context.Context) (api.MobileGoogleNon
 	if _, ok := s.mobileGoogle(ctx); !ok {
 		return api.MobileGoogleNonce{}, errOAuthDisabled
 	}
-	if ip := principal.Meta(ctx).IP; ip.IsValid() {
-		if err := s.rateLimit(ctx, "oauth:ip:"+ip.String(), ratelimit.PerMinute(20)); err != nil {
-			return api.MobileGoogleNonce{}, err
-		}
-	}
-	nonce, err := crypto.NewToken(mobileNoncePrefix)
-	if err != nil {
-		return api.MobileGoogleNonce{}, err
-	}
-	if err := s.rdb.Set(ctx, mobileNonceKey(nonce), "1", mobileNonceTTL).Err(); err != nil {
-		return api.MobileGoogleNonce{}, err
-	}
-	return api.MobileGoogleNonce{Nonce: nonce, ExpiresAt: s.now().Add(mobileNonceTTL)}, nil
+	nonce, exp, err := s.newMobileNonce(ctx, ProviderGoogle)
+	return api.MobileGoogleNonce{Nonce: nonce, ExpiresAt: exp}, err
 }
 
 // MobileGoogleLogin signs the app in with a Google ID token.
@@ -724,20 +754,14 @@ func (s *Service) MobileGoogleLogin(ctx context.Context, req api.MobileGoogleLog
 	if !ok {
 		return api.MobileLoginResult{}, errOAuthDisabled
 	}
-	// The nonce is consumed first, whatever the outcome (single use).
-	if !strings.HasPrefix(req.Nonce, mobileNoncePrefix) {
-		return api.MobileLoginResult{}, errNonceInvalid
-	}
-	if n, err := s.rdb.Del(ctx, mobileNonceKey(req.Nonce)).Result(); err != nil && !errors.Is(err, goredis.Nil) {
+	if err := s.useMobileNonce(ctx, ProviderGoogle, req.Nonce); err != nil {
 		return api.MobileLoginResult{}, err
-	} else if n == 0 {
-		return api.MobileLoginResult{}, errNonceInvalid
 	}
 	ident, err := s.verifyMobileGoogle(ctx, c, req.IdToken, req.Nonce)
 	if err != nil {
 		return api.MobileLoginResult{}, err
 	}
-	u, err := s.mobileOAuthAccount(ctx, ident)
+	u, err := s.mobileOAuthAccount(ctx, ident, req.Workspace)
 	if err != nil {
 		return api.MobileLoginResult{}, err
 	}
@@ -790,7 +814,7 @@ func (s *Service) verifyMobileGoogle(ctx context.Context, c oauthProviderConfig,
 // mobileOAuthAccount finds (or links, by verified address on both sides)
 // the account of a provider identity, with the web's rules. Sign-up stays on
 // the web: without an account the answer is OAUTH_NO_ACCOUNT.
-func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity) (db.User, error) {
+func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity, workspace *uuid.UUID) (db.User, error) {
 	row, err := s.q.GetIdentity(ctx, db.GetIdentityParams{Provider: ident.Provider, Subject: ident.Subject})
 	var u db.User
 	linked := false
@@ -804,7 +828,7 @@ func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity
 	default:
 		u, err = s.q.GetUserByEmail(ctx, ident.Email)
 		if isNoRows(err) {
-			return db.User{}, errOAuthNoAccount
+			return db.User{}, noAccount(ident)
 		}
 		if err != nil {
 			return db.User{}, err
@@ -812,7 +836,7 @@ func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity
 		if u.EmailVerifiedAt == nil {
 			return db.User{}, errOAuthAccountNew
 		}
-		if row, err = s.q.CreateIdentity(ctx, db.CreateIdentityParams{UserID: u.ID, Provider: ident.Provider, Subject: ident.Subject, Email: ident.Email}); err != nil {
+		if row, err = s.q.CreateIdentity(ctx, db.CreateIdentityParams{UserID: u.ID, Provider: ident.Provider, Subject: ident.Subject, Email: ident.Email, PrivateEmail: ident.PrivateEmail}); err != nil {
 			if strings.Contains(err.Error(), "user_identities_user_id_provider_key") {
 				return db.User{}, errOAuthLinked
 			}
@@ -823,14 +847,42 @@ func (s *Service) mobileOAuthAccount(ctx context.Context, ident externalIdentity
 	if u.Status != "active" {
 		return db.User{}, errInvalidCredentials
 	}
-	if err := s.q.TouchIdentity(ctx, db.TouchIdentityParams{ID: row.ID, Email: ident.Email}); err != nil {
+	if err := s.q.TouchIdentity(ctx, db.TouchIdentityParams{ID: row.ID, Email: ident.Email, PrivateEmail: ident.PrivateEmail}); err != nil {
+		return db.User{}, err
+	}
+	if err := s.keepIdentityToken(ctx, s.q, row.ID, ident); err != nil {
 		return db.User{}, err
 	}
 	if linked {
-		s.o.Logger.InfoContext(ctx, "provider identity linked by verified address", "provider", ident.Provider, "user_id", u.ID)
-		if id, ok := tenant.FromCtx(ctx); ok {
-			s.notifySignInMethodAdded(tenant.Enter(ctx, id), nil, u, providerLabel(ident.Provider)+" · "+ident.Email)
-		}
+		s.recordMobileLink(ctx, u, ident, workspace)
 	}
 	return u, nil
+}
+
+// recordMobileLink audits a link made by a mobile sign-in and tells the
+// person, in the workspace the sign-in opens.
+func (s *Service) recordMobileLink(ctx context.Context, u db.User, ident externalIdentity, workspace *uuid.UUID) {
+	id, ok := tenant.FromCtx(ctx)
+	if onSharedHost(ctx) {
+		prefer := uuid.Nil
+		if workspace != nil {
+			prefer = *workspace
+		}
+		var err error
+		if id, ok, err = s.signInTenant(ctx, u.ID, prefer); err != nil {
+			s.o.Logger.WarnContext(ctx, "workspace of a mobile identity link", "err", err)
+		}
+	}
+	if !ok {
+		return
+	}
+	tctx := tenant.Enter(ctx, id)
+	if err := s.tx(tctx, func(q *db.Queries) error {
+		return audit.Record(tctx, q, audit.Entry{Action: "user.identity_link", EntityType: "user", EntityID: uuidPtr(u.ID),
+			Actor:   &principal.Principal{Kind: principal.KindUser, ID: u.ID, Name: u.Name, Email: u.Email},
+			Changes: map[string]any{"provider": ident.Provider, "email": ident.Email, "by": "verified_email", "client": "mobile"}})
+	}); err != nil {
+		s.o.Logger.WarnContext(ctx, "audit mobile identity link", "err", err)
+	}
+	s.notifySignInMethodAdded(tctx, nil, u, providerLabel(ident.Provider)+" · "+ident.Email)
 }

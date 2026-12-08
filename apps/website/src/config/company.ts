@@ -1,52 +1,42 @@
 // ─────────────────────────────────────────────────────────────────────────
-// COMPANY DETAILS — the single place for every legal/company field.
+// COMPANY DETAILS
 //
-// The legal entity is not settled yet. Every field set to `null` renders as a
-// visible placeholder (e.g. "[Şirket unvanı]") on the site, in the legal
-// texts and in e-mails. Fill the value in and rebuild; nothing else changes.
+// The legal entity's details are entered in the platform admin (Settings →
+// Billing) and read from the public API: src/lib/company.ts at build time,
+// server/live-pages.mjs while the site runs, rendered by
+// server/company-core.mjs. A field that is not set shows as a visible
+// placeholder (e.g. "[Şirket unvanı]") in the legal texts and on the data
+// request page; the footer and the company card leave it out.
+//
+// This file adds the site's own tokens, which do not change with the entity.
 // ─────────────────────────────────────────────────────────────────────────
 import type { Lang } from '../data/types';
+// @ts-ignore plain ES module shared with the server
+import { prefix } from '../../server/i18n.mjs';
+// @ts-ignore plain ES module shared with the server
+import { FIELDS, emptyCompany, field } from '../../server/company-core.mjs';
 
-type Field = { value: string | null; label: Record<Lang, string> };
+// The address for data protection requests (the support inbox records them).
+export const PRIVACY_EMAIL = 'kvkk@messora.tech';
 
-export const company = {
-  unvan: { value: null, label: { tr: 'Şirket unvanı', en: 'Company legal name' } },
-  marka: { value: 'Messora', label: { tr: 'Marka', en: 'Brand' } },
-  mersis: { value: null, label: { tr: 'MERSİS numarası', en: 'MERSIS number' } },
-  ticaretSicil: { value: null, label: { tr: 'Ticaret sicil müdürlüğü ve sicil numarası', en: 'Trade registry office and number' } },
-  vergiDairesi: { value: null, label: { tr: 'Vergi dairesi', en: 'Tax office' } },
-  vergiNo: { value: null, label: { tr: 'Vergi numarası', en: 'Tax number' } },
-  adres: { value: null, label: { tr: 'Merkez adresi', en: 'Registered address' } },
-  sehir: { value: null, label: { tr: 'Merkezin bulunduğu il', en: 'City of the registered seat' } },
-  kep: { value: null, label: { tr: 'KEP adresi', en: 'Registered e-mail (KEP) address' } },
-  telefon: { value: null, label: { tr: 'Telefon', en: 'Phone' } },
-  // Public addresses. They need an inbound mailbox before launch (see README).
-  eposta: { value: 'merhaba@messora.tech', label: { tr: 'E-posta', en: 'E-mail' } },
-  kvkkEposta: { value: 'kvkk@messora.tech', label: { tr: 'KVKK e-posta adresi', en: 'Privacy e-mail' } },
-  temsilci: { value: null, label: { tr: 'Veri sorumlusu irtibat kişisi', en: 'Data controller contact person' } },
-  web: { value: 'https://messora.tech', label: { tr: 'Web sitesi', en: 'Website' } },
-  basvuruUrl: { value: null, label: { tr: 'Başvuru formu', en: 'Request form' } },
-} satisfies Record<string, Field>;
+const link = (path: string) => `<a href="${path || '/'}">messora.tech${path}</a>`;
+const fixed: Record<string, (lang: Lang) => string> = {
+  marka: () => 'Messora',
+  web: () => link(''),
+  // No public e-mail address: people write through the contact form. The
+  // {{eposta}} token of the legal texts therefore renders the form's address.
+  eposta: (lang) => link(`${prefix(lang)}/contact`),
+  basvuruUrl: (lang) => link(`${prefix(lang)}/data-request`),
+  kvkkEposta: () => `<a href="mailto:${PRIVACY_EMAIL}">${PRIVACY_EMAIL}</a>`,
+};
 
-export type CompanyKey = keyof typeof company;
-
-/** Value for display: the configured value or the bracketed placeholder. */
-export function companyText(key: CompanyKey, lang: Lang): string {
-  if (key === 'basvuruUrl') return lang === 'tr' ? 'https://messora.tech/data-request' : 'https://messora.tech/en/data-request';
-  const f = company[key] as Field;
-  return f.value ?? `[${f.label[lang]}]`;
-}
-
-export function isPlaceholder(key: CompanyKey): boolean {
-  if (key === 'basvuruUrl') return false;
-  return (company[key] as Field).value === null;
-}
-
-/** HTML for Markdown token replacement: placeholders are marked visibly. */
-export function companyHtml(key: CompanyKey, lang: Lang): string {
-  const t = companyText(key, lang).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  if (isPlaceholder(key)) return `<span class="ph">${t}</span>`;
-  if (key === 'eposta' || key === 'kvkkEposta') return `<a href="mailto:${t}">${t}</a>`;
-  if (key === 'web' || key === 'basvuruUrl') return `<a href="${t.replace('https://messora.tech', '') || '/'}">${t.replace('https://', '')}</a>`;
-  return t;
+/**
+ * HTML for a {{token}} of a Markdown text, or null for an unknown one. The
+ * entity's fields get a placeholder here; fillCompany puts the values in after
+ * Markdown is rendered, so that a value is never read as Markdown.
+ */
+export function tokenHtml(key: string, lang: Lang): string | null {
+  if (Object.hasOwn(fixed, key)) return fixed[key](lang);
+  if (Object.hasOwn(FIELDS, key)) return field(emptyCompany(), key, lang);
+  return null;
 }

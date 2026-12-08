@@ -684,6 +684,51 @@ function MediaView({
     );
 }
 
+/** The page a message's link leads to; its picture comes from the API. */
+function LinkPreviewCard({
+    conversationId,
+    preview: p,
+}: {
+    conversationId: string;
+    preview: NonNullable<InboxMessage['link_preview']>;
+}) {
+    const host = URL.canParse(p.url) ? new URL(p.url).hostname : '';
+    return (
+        <a
+            href={p.url}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            data-testid="link-preview"
+            className="-mx-1 block max-w-80 overflow-hidden rounded-md bg-black/5 dark:bg-white/10"
+        >
+            {p.image && (
+                // eslint-disable-next-line @next/next/no-img-element -- served by the BFF with the session, not optimisable
+                <img
+                    src={`/bff/media/${conversationId}/${p.image.id}`}
+                    alt=""
+                    width={p.image.width}
+                    height={p.image.height}
+                    className="max-h-44 w-full object-cover"
+                    loading="lazy"
+                />
+            )}
+            <span className="block space-y-0.5 px-2.5 py-2">
+                <span className="line-clamp-2 font-medium break-words">
+                    {p.title}
+                </span>
+                {p.description && (
+                    <span className="line-clamp-2 text-xs break-words opacity-80">
+                        {p.description}
+                    </span>
+                )}
+                <span className="block truncate text-xs opacity-70">
+                    {host}
+                </span>
+            </span>
+        </a>
+    );
+}
+
 /** The name of who reacted, for tooltips and the fallback line. */
 function reactorName(t: Translate, r: MessageReaction, me: string): string {
     if (r.by.type === 'member' && r.by.member_id === me)
@@ -1162,6 +1207,12 @@ function Bubble({
                                     conversationId={conversationId}
                                     m={m}
                                 />
+                                {m.link_preview && (
+                                    <LinkPreviewCard
+                                        conversationId={conversationId}
+                                        preview={m.link_preview}
+                                    />
+                                )}
                                 {m.body && (
                                     <p className="break-words whitespace-pre-wrap">
                                         {m.body}
@@ -2584,7 +2635,7 @@ function CustomerDetails({
 
 /** File types WhatsApp accepts as media messages. */
 const ATTACH_ACCEPT =
-    'image/jpeg,image/png,video/mp4,video/3gpp,audio/aac,audio/mpeg,audio/mp4,audio/ogg,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
+    'image/jpeg,image/png,image/webp,video/mp4,video/3gpp,audio/aac,audio/mpeg,audio/mp4,audio/ogg,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx';
 
 /** The WhatsApp message type for an attached file. */
 function mediaKind(mime: string): 'image' | 'video' | 'audio' | 'document' {

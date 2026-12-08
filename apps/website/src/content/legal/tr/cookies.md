@@ -1,8 +1,8 @@
 ---
 title: "Çerez Politikası"
 description: "Messora web sitesinde kullanılan zorunlu, analitik ve pazarlama çerezleri, süreleri ve çerez tercihlerinizi nasıl değiştirebileceğiniz hakkında bilgi."
-updated: 2026-12-03
-version: "1.2"
+updated: 2026-12-08
+version: "1.4"
 ---
 
 Bu Çerez Politikası, {{unvan}} ("**{{marka}}**") tarafından işletilen {{web}} web sitesinde kullanılan çerezler ve benzeri teknolojiler hakkında sizi bilgilendirmek amacıyla, 6698 sayılı Kişisel Verilerin Korunması Kanunu ve Kişisel Verileri Koruma Kurumu'nun 2022 yılında yayımladığı Çerez Uygulamaları Hakkında Rehber dikkate alınarak hazırlanmıştır. Çerezler aracılığıyla işlenen kişisel verilere ilişkin ayrıntılı bilgi [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde yer alır.
@@ -61,11 +61,11 @@ Panelde (app.messora.tech ve Müşterilere ait adresler) yalnızca oturumu yöne
 
 ### 4.1. Çerez kullanmayan üçüncü taraf: ortam dosyaları
 
-Ana sayfadaki tanıtım filmi ve kapak görseli, bir içerik dağıtım ağı olan bunny.net'in (BunnyWay d.o.o., Slovenya) sunucularından yüklenir. Dosyanın iletilebilmesi için IP adresiniz ve tarayıcı bilginiz bu sağlayıcıya ulaşır. Bu istekler çerez yerleştirmez ve reklam ya da izleme amacıyla kullanılmaz.
+Ana sayfadaki tanıtım filmi ve kapak görseli, Amazon Web Services'in içerik dağıtım ağı Amazon CloudFront'un sunucularından yüklenir. Dosyanın iletilebilmesi için IP adresiniz ve tarayıcı bilginiz bu sağlayıcıya ulaşır. Bu istekler çerez yerleştirmez ve reklam ya da izleme amacıyla kullanılmaz.
 
 ## 5. Tercihlerinizi nasıl değiştirirsiniz
 
-Siteyi ilk ziyaretinizde açılan çerez bildiriminden tüm çerezleri kabul edebilir, zorunlu olmayanları reddedebilir veya kategorileri tek tek seçebilirsiniz. "Reddet" seçeneği "Kabul et" seçeneği kadar kolay erişilebilirdir; reddetmeniz sitenin kullanımını engellemez.
+Siteyi ilk ziyaretinizde açılan çerez bildiriminden tüm çerezleri kabul edebilir, zorunlu olmayanları reddedebilir veya kategorileri tek tek seçebilirsiniz. "Yalnızca gerekli" seçeneği "Tümünü kabul et" seçeneği kadar kolay erişilebilirdir; reddetmeniz sitenin kullanımını engellemez.
 
 Tercihlerinizi dilediğiniz zaman değiştirebilirsiniz: bu sayfada ve sitenin alt kısmında (footer) yer alan "Çerez tercihleri" düğmesi tercih merkezini açar. Burada verdiğiniz onayı geri alabilir veya yeni bir kategoriye onay verebilirsiniz. Onayınızı geri almanız, geri alma tarihine kadar yapılan işlemlerin hukuka uygunluğunu etkilemez.
 

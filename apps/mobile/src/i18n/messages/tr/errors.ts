@@ -7,6 +7,11 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED:
         'Çok fazla deneme yapıldı. Hesabınız bir süreliğine kilitlendi; daha sonra tekrar deneyin.',
     RATE_LIMITED: 'Çok fazla istek gönderildi. Biraz bekleyip tekrar deneyin.',
+    ACCOUNT_DELETION_OPEN: 'Hesabınız zaten silinmek üzere planlandı.',
+    PLATFORM_ADMIN:
+        'Platform yöneticileri kendi hesaplarını silemez. Önce yönetici erişimini kaldırın.',
+    MEMBER_UNAVAILABLE:
+        'Seçilen üye artık sahip olamıyor. Sayfayı yenileyip yeniden seçin.',
     ACCOUNT_DISABLED: 'Bu çalışma alanına erişiminiz kapatıldı.',
     TENANT_SUSPENDED: 'Bu çalışma alanı askıya alındı.',
     MFA_INVALID: 'Kod çalışmadı. Kontrol edip tekrar deneyin.',
@@ -18,8 +23,10 @@ const errors: Messages['errors'] = {
     PASSWORD_RESET_REQUIRED:
         'Şifrenizi değiştirmeniz gerekiyor. Web panelinden sıfırlayıp giriş yapın.',
     OAUTH_NO_ACCOUNT:
-        'Bu Google adresini kullanan bir Messora hesabı yok. Çalışma alanınızdan davet isteyin.',
-    OAUTH_EMAIL_UNVERIFIED: 'Google bu e-posta adresini doğrulamamış.',
+        'Bu adresi kullanan bir Messora hesabı yok. Çalışma alanınızdan davet isteyin.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple e-posta adresinizi gizlediği için Messora hesabınızı bulamıyor. Davet edildiğiniz adresle giriş yapın, sonra web panelinde Hesap → Güvenlik bölümünden Apple’ı bağlayın.',
+    OAUTH_EMAIL_UNVERIFIED: 'Bu e-posta adresi sağlayıcıda doğrulanmamış.',
     OAUTH_ACCOUNT_UNVERIFIED: 'Önce Messora e-posta adresinizi doğrulayın.',
     OAUTH_NONCE_INVALID: 'Bu giriş denemesinin süresi doldu. Baştan başlayın.',
     REFRESH_INVALID: 'Oturumunuz sona erdi. Yeniden giriş yapın.',

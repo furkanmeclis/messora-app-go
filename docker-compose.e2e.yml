@@ -88,3 +88,5 @@ services:
     environment:
       # The billing page may frame the fake PayTR's payment page.
       PAYTR_FRAME_ORIGIN: http://localhost:${FAKE_PAYTR_PORT:-8099}
+      # The public files' CDN: the pages' CSP allows it (auth-screens.spec.ts).
+      PUBLIC_ASSET_BASE_URL: https://cdn.e2e.test

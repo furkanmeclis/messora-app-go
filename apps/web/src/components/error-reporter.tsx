@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
-import { isNetworkNoise } from '@/lib/client-error';
+import { toast } from 'sonner';
+import { useT } from '@/i18n/client';
+import { isNetworkNoise, isStaleBuild } from '@/lib/client-error';
 
 /*
  * Unhandled browser errors go to Messora's own error tracking (platform
@@ -38,8 +40,14 @@ export function reportClientError(kind: ClientErrorKind, reason: unknown) {
     try {
         if (typeof window === 'undefined' || sent >= MAX_REPORTS) return;
         // A request the network dropped is not a bug (see isNetworkNoise).
-        if (isNetworkNoise(reason)) return;
-        const { message, stack } = describe(reason);
+        // Neither is a tab that was open during a deploy (isStaleBuild).
+        if (isNetworkNoise(reason) || isStaleBuild(reason)) return;
+        const { message, stack: own } = describe(reason);
+        // A failed server render arrives without its message; the digest
+        // finds the server's report of it (instrumentation.ts).
+        const digest = (reason as { digest?: unknown } | null)?.digest;
+        const stack =
+            typeof digest === 'string' ? `digest ${digest}\n${own}` : own;
         const msg = (message || 'Unknown error').slice(0, 1000);
         const key = `${kind}|${msg}|${stack.slice(0, 200)}`;
         if (seen.has(key)) return;
@@ -64,19 +72,36 @@ export function reportClientError(kind: ClientErrorKind, reason: unknown) {
     }
 }
 
-/** Listens for window errors and unhandled promise rejections. */
+/**
+ * Listens for window errors and unhandled promise rejections. When the tab
+ * is older than the server, the user is asked to reload: the click that
+ * failed will keep failing, and a forced reload could lose typed text.
+ */
 export function ErrorReporter() {
+    const t = useT();
     useEffect(() => {
+        const handle = (kind: ClientErrorKind, reason: unknown) => {
+            if (!isStaleBuild(reason)) return reportClientError(kind, reason);
+            toast.info(t('common.updated.title'), {
+                id: 'stale-build',
+                description: t('common.updated.body'),
+                duration: Infinity,
+                action: {
+                    label: t('common.updated.reload'),
+                    onClick: () => window.location.reload(),
+                },
+            });
+        };
         const onError = (e: ErrorEvent) =>
-            reportClientError('unhandled', e.error ?? e.message);
+            handle('unhandled', e.error ?? e.message);
         const onRejection = (e: PromiseRejectionEvent) =>
-            reportClientError('rejection', e.reason);
+            handle('rejection', e.reason);
         window.addEventListener('error', onError);
         window.addEventListener('unhandledrejection', onRejection);
         return () => {
             window.removeEventListener('error', onError);
             window.removeEventListener('unhandledrejection', onRejection);
         };
-    }, []);
+    }, [t]);
     return null;
 }

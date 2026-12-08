@@ -274,6 +274,7 @@ message_attempts (
 - Konuşma, `(numara, müşteri)` başına **tek satırdır**. Kapatılan konuşma yeni mesajla yeniden açılır, geçmiş bölünmez.
 - `customer_window_expires_at = last_inbound_at + 24h` alanı inbound mesaj işlenirken güncellenir. Inbox, API ve kampanyadaki tüm 24h kontrolleri bu tek alana bakar.
 - **Büyüme:** 100k'lık kampanyalar düzenli çalışırsa `messages` yılda on milyonlarca satıra ulaşır. v1'de partition yok. Bunun sebebi `wamid` global unique kısıtının partition anahtarı içermesi gerekmesi, bu da dedupe garantisini bozar. UUIDv7 + BRIN + kısmi index'ler bu ölçekte yeterli. Arşivleme ve partition stratejisi (`messages` → aylık partition + ayrı `message_wamids` dedupe tablosu) ROADMAP'te "ölçek" maddesi olarak duruyor.
+- **`tenant_activity_daily` (00094):** firma ve gün (Europe/Istanbul) başına gelen, giden ve iletilemeyen mesaj sayısı; PK `(tenant_id, day)`. Yalnızca sayı tutar: kişi ya da metin yok. Platform rolü `messages` tablosunu okuyamadığı için platform yönetiminin genel bakışı ve firma sayfası bu tabloyu okur (`platform_read` politikası). Worker doldurur (`platform:tenant_activity`, 15 dakikada bir, sistem havuzu): dünü ve bugünü yeniden sayar, ara verildiyse son sayılan günden, ilk çalışmada 90 gün geriden başlar. UUIDv7 alt sınırı sayesinde `messages_pkey` aralığı taranır. Geçmiş bir günün sonradan değişen durumu (ör. iki gün önce gönderilip bugün başarısız olan mesaj) sayıya girmez. `messora_app` yazamaz; firma silinirken satırlar da silinir.
 
 ## 7. Otomasyon
 
@@ -320,6 +321,27 @@ webhook_deliveries (
 - Event, değişikliği yapan transaction'da yazılır (yalnızca aktif bir abone varsa) ve outbox'a `webhook:fanout` task'i bırakır. Fan-out her abone endpoint için bir teslimat satırı açar; `UNIQUE (event_id, endpoint_id)` tekrar eden relay'de çift teslimatı engeller.
 - Retry planı Redis'te değil, `next_attempt_at` ve gecikmeli bir outbox satırında durur. `locked_until`, çalışırken ölen bir worker'ın teslimatını lease süresi sonunda başka worker'ın almasını sağlar.
 - `webhook_deliveries` için ayrı `payload` yok: gövde event'ten okunur, böylece yeniden gönderim aynı event'i (aynı `id`) taşır.
+
+## 8.1 Eklentiler (migrasyon 00098)
+
+```sql
+-- platform (yalnızca messora_platform yazar; çalışma alanları okur)
+extension_versions (key, version PK, kind, runtime, categories text[], content_hash,
+  manifest jsonb, privacy jsonb, privacy_version bigint, content jsonb, locales jsonb, guides jsonb,
+  icon text (≤ 32 KiB SVG), state draft|live|disabled, published_at, state_changed_at, state_changed_by)
+extension_settings (key PK, featured bool, rollout all|workspaces, workspace_ids uuid[], updated_at, updated_by)
+-- kiracı (RLS tenant_isolation)
+extension_installations (id, tenant_id, extension_key, version → extension_versions RESTRICT,
+  status, language, settings jsonb, installed_by, installed_at, updated_at)  UNIQUE (tenant_id, extension_key)
+extension_installed_items (id, tenant_id, installation_id → CASCADE, kind tag|group|segment|template_draft|automation,
+  item_key, item_id, name, created bool, fingerprint, created_at)  UNIQUE (tenant_id, installation_id, kind, item_key)
+extension_consents (id, tenant_id, extension_key, version, privacy_version, language, text_hash,
+  user_id, ip inet, user_agent, accepted_at)
+```
+
+- Sürümler değişmezdir: aynı anahtar ve sürüm farklı hash ile yeniden yayımlanmaz (`messora-extensions` reddeder).
+- `extension_installed_items.created = false`: çalışma alanında aynı adla zaten olan etiket, grup veya segment kullanıldı; kaldırmada asla silinmez. `fingerprint` öğenin kurulumdaki durumudur (etiket adı, `updated_at`, otomasyonun sürümü); değişmişse kaldırma öğeyi bırakır.
+- `messora_platform` kurulumları yalnızca okur (`platform_read` politikası; yönetim panelindeki kurulum sayıları). İzin: `extensions.manage` (owner, admin).
 
 ## 9. Saklama ve temizlik
 

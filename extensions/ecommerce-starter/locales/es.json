@@ -1,0 +1,13 @@
+{
+  "name": "Paquete de inicio de comercio electrónico",
+  "summary": "Etiquetas, audiencias, plantillas de pedidos y carritos y automatizaciones de la bandeja de entrada listas para tiendas online, con un clic.",
+  "description": "Todo lo que una tienda online necesita desde su primer día en WhatsApp: siete etiquetas de clientes (nuevo, habitual, VIP, carrito abandonado, pago pendiente, enviado, solicitud de devolución), tres audiencias listas, una lista de prueba para campañas, seis plantillas de mensaje para pedidos, pagos, envíos, reseñas, recordatorios de carrito y productos de nuevo en stock, y tres automatizaciones de la bandeja de entrada para bienvenidas, devoluciones y preguntas sobre pedidos. Las plantillas se añaden como borradores que revisas y envías tú mismo a Meta; las automatizaciones empiezan desactivadas. Al instalar el paquete no se envía ningún mensaje a nadie.",
+  "privacy.role": "Este paquete solo añade elementos a tu espacio de trabajo de Messora: etiquetas, un grupo, segmentos, borradores de plantillas y automatizaciones. No se conecta a ningún otro servicio y no accede a tus datos una vez instalado.",
+  "privacy.purpose.items": "Los elementos que añade el paquete, para que puedas usarlos y eliminar los que no hayas cambiado al desinstalarlo.",
+  "privacy.not.share": "Ningún dato sale de Messora: el paquete no envía nada a los proveedores de Messora ni a terceros.",
+  "privacy.not.send": "Instalar el paquete no envía ningún mensaje a tus contactos.",
+  "privacy.not.submit": "Las plantillas no se envían a Meta; las revisas y las envías tú.",
+  "privacy.not.enable": "Las automatizaciones no se activan; las revisas y las activas tú.",
+  "privacy.not.contacts": "El paquete no lee ni cambia ninguno de tus contactos ni conversaciones.",
+  "privacy.responsibility": "En cuanto editas, envías o activas un elemento, es tuyo como cualquier cosa que crees en Messora. Asegúrate de que los textos que envías se ajustan a tu tienda y al consentimiento de tus clientes."
+}

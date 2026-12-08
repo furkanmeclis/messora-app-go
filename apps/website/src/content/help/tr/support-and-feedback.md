@@ -1,10 +1,10 @@
 ---
 title: "Destek ve geri bildirim: Messora ekibine ulaşın"
 seoTitle: "Destek talebi açma ve geri bildirim | Messora"
-description: "Messora panelinden destek talebi açın, ekran görüntüsü ve dosya ekleyin, yanıtları takip edin; geri bildirim gönderin ya da merhaba@messora.tech adresine yazın."
+description: "Messora panelinden destek talebi açın, ekran görüntüsü ve dosya ekleyin, yanıtları takip edin; geri bildirim gönderin ya da iletişim formundan yazın."
 category: "workspace"
 order: 5
-updated: 2026-11-29
+updated: 2026-12-04
 howto:
   name: "Messora panelinden destek talebi nasıl açılır"
   steps:
@@ -20,7 +20,7 @@ faq:
   - q: "Çalışma alanımdaki diğer kişiler taleplerimi görebilir mi?"
     a: "Evet. Çalışma alanının bütün üyeleri çalışma alanının taleplerini görür; böylece aynı sorun iki kez bildirilmez. Talebe yanıt verme, kapatma ve yeniden açma talebi açan kişiye ve Sahip ile Yönetici rollerine açıktır."
   - q: "Panele giremiyorsam nasıl destek alırım?"
-    a: "merhaba@messora.tech adresine e-posta gönderebilir ya da messora.tech üzerindeki iletişim formunu doldurabilirsiniz. E-postanız destek ekibine talep olarak ulaşır ve yanıt aynı adresten gelir."
+    a: "messora.tech üzerindeki iletişim formunu doldurun ve konu olarak Teknik destek seçin. Mesajınız destek ekibine ulaşır, yanıt e-postayla gelir."
 ---
 
 Bir sorunla karşılaştığınızda, bir şey sormak ya da bir özellik istemek istediğinizde Messora destek ekibine doğrudan panelden ulaşabilirsiniz. Talepleriniz ve yanıtlar panelde saklanır; ayrıca e-postayla haberdar olursunuz.
@@ -97,9 +97,8 @@ Geri bildirim, destek talebinden daha hafif bir yoldur: bir sorun bildirmek yeri
 
 Bulunduğunuz sayfa geri bildirime eklenir. Her notu okuyoruz.
 
-## Yardım merkezi, e-posta ve iletişim formu
+## Yardım merkezi ve iletişim formu
 
 - **Yardım merkezi**: bu makalelerin bulunduğu [yardım merkezi](/help), panelin her bölümünü adım adım anlatır. Başlamak için [Başlangıç rehberi](/help/getting-started).
-- **E-posta**: panele giremiyorsanız ya da Messora kullanıcısı değilseniz **merhaba@messora.tech** adresine yazın. E-postanız destek ekibine talep olarak ulaşır ve yanıt aynı adresten gelir.
 - **KVKK başvuruları**: kişisel verilerinizle ilgili başvurular için [veri talebi sayfasını](/data-request) kullanın; ayrıntılar [Veri silme ve KVKK](/help/data-deletion-kvkk) makalesinde.
-- **İletişim formu**: satış, teknik destek, fatura ya da iş ortaklığı için [iletişim sayfasındaki](/contact) formu doldurun. Size bir referans numarası ve e-postayla bir kopya gönderilir.
+- **İletişim formu**: panele giremiyorsanız ya da Messora kullanıcısı değilseniz bize buradan ulaşırsınız. Satış, teknik destek, fatura ya da iş ortaklığı için [iletişim sayfasındaki](/contact) formu doldurun. Size bir referans numarası ve e-postayla bir kopya gönderilir.

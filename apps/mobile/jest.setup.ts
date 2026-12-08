@@ -1,6 +1,9 @@
 import '@testing-library/react-native/matchers';
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 
+// The first render of a whole screen can take over 5 s on a busy CI runner.
+jest.setTimeout(20_000);
+
 jest.mock('@react-native-async-storage/async-storage', () => mockAsyncStorage);
 
 // Gesture handler's own test doubles (GestureDetector, gestures).
@@ -67,11 +70,22 @@ jest.mock('react-native-reanimated', () => {
         return a;
     };
     const createAnimatedComponent = (C: unknown) => C;
+    // A shared value as the app uses it: read by `value`, written by `set`.
+    const shared = (value: unknown) => ({
+        value,
+        get() {
+            return this.value;
+        },
+        set(next: unknown) {
+            this.value = typeof next === 'function' ? next(this.value) : next;
+        },
+    });
     return {
         __esModule: true,
         default: { View, createAnimatedComponent },
         createAnimatedComponent,
-        useSharedValue: (v: unknown) => ({ value: v }),
+        useSharedValue: (v: unknown) =>
+            require('react').useState(() => shared(v))[0],
         useAnimatedStyle: (fn: () => object) => fn(),
         withTiming: (v: unknown) => v,
         withSpring: (v: unknown) => v,

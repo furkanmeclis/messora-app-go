@@ -1,8 +1,8 @@
 ---
 title: "Ön Bilgilendirme Formu"
 description: "Messora abonelik planları satın alınmadan önce Mesafeli Sözleşmeler Yönetmeliği'nin 5. maddesi uyarınca sunulan satıcı, hizmet, bedel ve cayma bilgileri."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 Bu Ön Bilgilendirme Formu, 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve Mesafeli Sözleşmeler Yönetmeliği'nin 5. maddesi uyarınca, Alıcı [Mesafeli Satış Sözleşmesi](/legal/distance-sales-agreement) ile bağlanmadan önce Alıcıyı bilgilendirmek amacıyla hazırlanmıştır. Sipariş sırasında bu form, Alıcının sipariş bilgileriyle birlikte gösterilir ve Alıcı tarafından elektronik ortamda teyit edilir.
@@ -62,7 +62,7 @@ Sipariş sırasında Alıcının beyan ettiği ad soyad veya unvan, T.C. kimlik 
 
 ## 8. Şikâyet ve uyuşmazlık çözümü
 
-- Şikâyetler {{eposta}}, {{telefon}}, {{kep}} veya {{adres}} üzerinden iletilebilir.
+- Şikâyetler [İletişim](/contact) formu, {{telefon}}, {{kep}} veya {{adres}} üzerinden iletilebilir.
 - Tüketici sıfatına sahip Alıcı, Ticaret Bakanlığı'nca ilan edilen parasal sınırlar dahilinde Tüketici Hakem Heyeti'ne, bu sınırları aşan uyuşmazlıklarda Tüketici Mahkemesi'ne başvurabilir.
 - Alıcının tacir olması hâlinde Kanun uygulanmaz; [Kullanım Koşulları](/legal/terms) geçerlidir ve {{sehir}} mahkemeleri ve icra daireleri yetkilidir.
 

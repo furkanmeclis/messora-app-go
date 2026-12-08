@@ -1,8 +1,8 @@
 ---
 title: "İptal, İade ve Cayma Koşulları"
 description: "Messora deneme süresi, aylık ve yıllık plan iptali, cayma hakkı, ek krediler ve Meta ücretleri için iade koşulları ile iade talebinin nasıl yapılacağı."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-08
+version: "1.2"
 ---
 
 Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hizmetinin iptal, iade ve cayma koşullarını açıklar. Bu koşullar [Kullanım Koşulları](/legal/terms) ve [Mesafeli Satış Sözleşmesi](/legal/distance-sales-agreement)'nin ayrılmaz parçasıdır. Tüketici sıfatına sahip alıcılar bakımından 6502 sayılı Tüketicinin Korunması Hakkında Kanun ve ilgili yönetmeliklerin emredici hükümleri her durumda saklıdır.
@@ -13,7 +13,7 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hi
 
 ## 2. Aylık planlar
 
-- Aylık planınızı dilediğiniz zaman panelden destek talebi açarak veya {{eposta}} adresine bildirerek iptal edebilirsiniz. Kartla otomatik yenilemeyi açtıysanız panelde **Ayarlar → Faturalandırma** bölümünden kendiniz kapatabilirsiniz; kapattığınızda yeni bir çekim yapılmaz.
+- Aylık planınızı dilediğiniz zaman panelden destek talebi açarak veya [İletişim](/contact) formu üzerinden bildirerek iptal edebilirsiniz. Kartla otomatik yenilemeyi açtıysanız panelde **Ayarlar → Faturalandırma** bölümünden kendiniz kapatabilirsiniz; kapattığınızda yeni bir çekim yapılmaz.
 - İptal, ödenmiş aylık dönemin **sonunda** geçerli olur; dönem sonuna kadar Hizmet'i kullanmaya devam edersiniz.
 - İçinde bulunulan ay için kısmi (kıst) iade yapılmaz.
 
@@ -36,7 +36,7 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hi
 
 ## 5. Ek krediler ve bakiyeler
 
-İleride sunulması hâlinde plana ek olarak satın alınan AI kredisi paketleri, mesaj bakiyesi veya benzeri ön ödemeli kullanım hakları için:
+İleride sunulması hâlinde plana ek olarak satın alınan AI kredisi paketleri veya benzeri ön ödemeli kullanım hakları için:
 
 - Kullanılan kısım iade edilmez.
 - Kullanılmayan kısım, yalnızca Hizmet'in {{marka}} tarafından sona erdirilmesi hâlinde iade edilir.
@@ -44,7 +44,7 @@ Bu sayfa, {{unvan}} ("**{{marka}}**") tarafından sunulan {{marka}} yazılım hi
 
 ## 6. Meta ücretleri
 
-WhatsApp mesajları için Meta'nın uyguladığı ücretler Meta tarafından doğrudan sizin Meta hesabınızdan tahsil edilir. Bu ücretler {{marka}} tarafından tahsil edilmediğinden {{marka}} tarafından iade edilemez. Meta ücretlerine ilişkin itirazlar Meta'nın kendi süreçleri üzerinden yapılır. Kurumsal planda Meta ücretlerinin {{marka}} üzerinden yansıtılması ayrıca kararlaştırılmışsa, Meta'nın iade etmediği tutarlar {{marka}} tarafından da iade edilmez.
+WhatsApp mesajları için Meta'nın uyguladığı ücretler Meta tarafından doğrudan sizin Meta hesabınızdan tahsil edilir. Bu ücretler {{marka}} tarafından tahsil edilmediğinden {{marka}} tarafından iade edilemez. Meta ücretlerine ilişkin itirazlar Meta'nın kendi süreçleri üzerinden yapılır. {{marka}} hiçbir planda Meta ücretlerini sizin adınıza ödemez, bakiyenizden düşmez veya size yeniden faturalamaz; ücretlerin ödenebilmesi için WhatsApp Business hesabınıza Meta'da kendi ödeme yönteminizi eklemeniz gerekir.
 
 ## 7. {{marka}} tarafından askıya alma ve fesih
 
@@ -60,8 +60,7 @@ WhatsApp mesajları için Meta'nın uyguladığı ücretler Meta tarafından do�
 ## 9. İptal ve iade talebi nasıl yapılır
 
 - **Panelden:** Panelin **Destek** bölümünden talep açarak. Otomatik yenilemeyi **Ayarlar → Faturalandırma** bölümünden kendiniz kapatabilirsiniz; aboneliğin sona ermesi için iptal talebiniz destek ekibimizce işlenir.
-- **E-posta ile:** {{eposta}} adresine, paneldeki firma adınızı (Kurumsal pakette `firma.messora.tech` gibi kendi adresinizi), unvanınızı veya adınızı, sipariş referansınızı ve talebinizi yazarak.
-- **İletişim formu ile:** [İletişim](/contact) sayfasındaki form üzerinden.
+- **İletişim formu ile:** [İletişim](/contact) sayfasındaki form üzerinden, paneldeki firma adınızı (Kurumsal pakette `firma.messora.tech` gibi kendi adresinizi), unvanınızı veya adınızı, sipariş referansınızı ve talebinizi yazarak.
 - **KEP ile:** {{kep}} adresine.
 
 Talebiniz alındığında size bir onay iletilir ve talebiniz en geç 15 gün içinde sonuçlandırılır.

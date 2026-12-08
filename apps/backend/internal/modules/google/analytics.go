@@ -18,10 +18,13 @@ import (
 // How long answers are kept.
 const (
 	analyticsTTL = 10 * time.Minute
-	realtimeTTL  = 15 * time.Second
-	searchTTL    = 30 * time.Minute
-	sitemapsTTL  = 5 * time.Minute
-	tagsTTL      = 5 * time.Minute
+	// emptyTTL is for reports without data: a new property's first figures
+	// should not wait for a cached "nothing".
+	emptyTTL    = time.Minute
+	realtimeTTL = 15 * time.Second
+	searchTTL   = 30 * time.Minute
+	sitemapsTTL = 5 * time.Minute
+	tagsTTL     = 5 * time.Minute
 )
 
 const (
@@ -68,6 +71,20 @@ func (r span) key() string { return r.from.Format(dateLayout) + "/" + r.to.Forma
 
 // rangeOf resolves the request's dates; last is the last day without them.
 func rangeOf(last time.Time, from, to *openapi_types.Date) (span, error) {
+	return rangeUpTo(last, from, to, maxDays)
+}
+
+// tooLong refuses a range Google is asked for that is longer than maxDays
+// (the stored figures may be read for longer ones).
+func tooLong(r span) error {
+	if r.days() > maxDays {
+		return apperr.Validation("from", "Choose a range of at most "+strconv.Itoa(maxDays)+" days.")
+	}
+	return nil
+}
+
+// rangeUpTo is rangeOf with ranges of up to most days.
+func rangeUpTo(last time.Time, from, to *openapi_types.Date, most int) (span, error) {
 	r := span{to: last}
 	if to != nil {
 		r.to = day(to.Time)
@@ -79,8 +96,8 @@ func rangeOf(last time.Time, from, to *openapi_types.Date) (span, error) {
 	if r.from.After(r.to) {
 		return r, apperr.Validation("from", "The start date must not be after the end date.")
 	}
-	if r.days() > maxDays {
-		return r, apperr.Validation("from", "Choose a range of at most "+strconv.Itoa(maxDays)+" days.")
+	if r.days() > most {
+		return r, apperr.Validation("from", "Choose a range of at most "+strconv.Itoa(most)+" days.")
 	}
 	return r, nil
 }
@@ -97,20 +114,31 @@ func totalsOf(r googleapi.Report) api.PlatformGoogleAnalyticsTotals {
 // noCampaign are the names Analytics gives sessions without a campaign.
 var noCampaign = []string{"(not set)", "(direct)", "(organic)", "(referral)", "(none)", ""}
 
-// Analytics is the visitors' report of a range.
+// Analytics is the visitors' report of a range: from the stored days once
+// the sync has stored the range, from Google until then.
 func (s *Service) Analytics(ctx context.Context, from, to *openapi_types.Date, refresh bool) (api.PlatformGoogleAnalytics, error) {
-	r, err := rangeOf(day(s.now().In(istanbul)), from, to)
-	if err != nil {
-		return api.PlatformGoogleAnalytics{}, err
-	}
 	cl, c, err := s.connect(ctx, api.Analytics)
 	if err != nil {
 		return api.PlatformGoogleAnalytics{}, err
 	}
-	out, err := cached(ctx, s, "analytics:"+c.property.v+":"+r.key(), analyticsTTL, refresh, func(ctx context.Context) (api.PlatformGoogleAnalytics, error) {
+	r, err := rangeUpTo(day(s.now().In(istanbul)), from, to, maxStoredDays)
+	if err != nil {
+		return api.PlatformGoogleAnalytics{}, err
+	}
+	if st, ok, err := s.analyticsStored(ctx, cl, c.property.v, r); err != nil || ok {
+		return st, err
+	}
+	if err := tooLong(r); err != nil {
+		return api.PlatformGoogleAnalytics{}, err
+	}
+	key := "analytics:" + c.property.v + ":" + r.key()
+	out, err := cached(ctx, s, key, analyticsTTL, refresh, func(ctx context.Context) (api.PlatformGoogleAnalytics, error) {
 		return s.analytics(ctx, cl, c.property.v, r)
 	})
-	return out, s.fail(ctx, err, c)
+	if err == nil && out.Empty {
+		s.expire(key, emptyTTL)
+	}
+	return out, s.checked(ctx, api.Analytics, c, s.fail(ctx, err, c))
 }
 
 func (s *Service) analytics(ctx context.Context, cl *googleapi.Client, property string, r span) (api.PlatformGoogleAnalytics, error) {
@@ -155,9 +183,13 @@ func (s *Service) analytics(ctx context.Context, cl *googleapi.Client, property 
 	if err := g.Wait(); err != nil {
 		return api.PlatformGoogleAnalytics{}, err
 	}
-	out := api.PlatformGoogleAnalytics{From: date(r.from), To: date(r.to), TimeZone: first[0].Metadata.TimeZone, Empty: len(first[0].Rows) == 0,
+	out := api.PlatformGoogleAnalytics{From: date(r.from), To: date(r.to), TimeZone: first[0].Metadata.TimeZone, Empty: len(first[0].Rows) == 0 && len(first[2].Rows) == 0,
 		Totals: totalsOf(first[0]), Previous: totalsOf(first[1]), Days: []api.PlatformGoogleAnalyticsDay{}, Sources: channels(first[3], nil),
-		Campaigns: channels(first[4], noCampaign), Pages: []api.PlatformGoogleAnalyticsPage{}, Events: events(second[1], keyEvents), FetchedAt: s.now().UTC()}
+		Campaigns: channels(first[4], noCampaign), Pages: []api.PlatformGoogleAnalyticsPage{}, Events: events(second[1], keyEvents), FetchedAt: s.now().UTC(),
+		Source: api.PlatformGoogleDataSourceLive}
+	for _, rep := range append(slices.Clone(first), second...) {
+		out.Thresholded = out.Thresholded || rep.Metadata.SubjectToThresholding
+	}
 	byDay := map[string]int{}
 	for i := range first[2].Rows {
 		byDay[first[2].Dim(i, 0)] = i
@@ -191,12 +223,19 @@ func channels(r googleapi.Report, skip []string) []api.PlatformGoogleAnalyticsCh
 // nobody triggered yet (so the admin sees what is being waited for).
 func events(r googleapi.Report, key []string) []api.PlatformGoogleAnalyticsEvent {
 	out := []api.PlatformGoogleAnalyticsEvent{}
-	seen := map[string]bool{}
 	for i := range r.Rows {
-		name := r.Dim(i, 0)
-		seen[name] = true
-		out = append(out, api.PlatformGoogleAnalyticsEvent{Name: name, Count: r.Int(i, 0), Visitors: r.Int(i, 1),
-			KeyEvent: r.Num(i, 2) > 0 || slices.Contains(key, name)})
+		out = append(out, api.PlatformGoogleAnalyticsEvent{Name: r.Dim(i, 0), Count: r.Int(i, 0), Visitors: r.Int(i, 1), KeyEvent: r.Num(i, 2) > 0})
+	}
+	return withKeyEvents(out, key)
+}
+
+// withKeyEvents marks the key events of a list, adds those not seen and
+// puts them first.
+func withKeyEvents(out []api.PlatformGoogleAnalyticsEvent, key []string) []api.PlatformGoogleAnalyticsEvent {
+	seen := map[string]bool{}
+	for i := range out {
+		seen[out[i].Name] = true
+		out[i].KeyEvent = out[i].KeyEvent || slices.Contains(key, out[i].Name)
 	}
 	for _, name := range key {
 		if !seen[name] {

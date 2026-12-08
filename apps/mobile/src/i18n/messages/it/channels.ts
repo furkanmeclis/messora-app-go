@@ -1,0 +1,49 @@
+import type { Messages } from '../en';
+
+const channels: Messages['channels'] = {
+    title: 'Numeri di telefono',
+    refresh: 'Aggiorna',
+    readOnly:
+        'Numeri e account WhatsApp si collegano e si modificano nel pannello web.',
+    empty: 'Nessun numero WhatsApp ancora collegato.',
+    other: 'Altri numeri',
+    default: 'Predefinito',
+    quality: {
+        label: 'Qualità',
+        GREEN: 'Alta',
+        YELLOW: 'Media',
+        RED: 'Bassa',
+        UNKNOWN: 'Sconosciuta',
+        hint: {
+            YELLOW: 'Di recente alcuni clienti hanno bloccato o segnalato questo numero. Invii meno messaggi e più mirati perché non scenda ancora.',
+            RED: 'Di recente molti clienti hanno bloccato o segnalato questo numero. Meta può fermare la crescita del limite di messaggi o limitare il numero; sospenda il marketing per un po’.',
+        },
+    },
+    limit: 'Limite di messaggi',
+    limitValue: '{tier} clienti / 24 h',
+    unlimited: 'Illimitato',
+    unknown: 'Sconosciuto',
+    throughput: 'Velocità di invio',
+    throughputValue: '{mps} msg/s',
+    checked: 'Verificato {when}',
+    account: {
+        status: {
+            active: 'Attivo',
+            error: 'Errore',
+            disabled: 'Disattivato',
+        },
+        method: {
+            own_app: 'App Meta propria',
+            tech_provider: 'Tramite Messora',
+        },
+        synced: 'Sincronizzato {when}',
+        never: 'Non ancora sincronizzato',
+        tokenExpires: 'Il token di accesso scade {when}',
+        tokenNever: 'Il token di accesso non scade',
+    },
+    meta: {
+        says: 'Messaggio di Meta: {text}',
+        code: 'Codice {code}',
+    },
+};
+export default channels;

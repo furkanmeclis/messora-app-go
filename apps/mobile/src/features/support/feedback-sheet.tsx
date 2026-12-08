@@ -7,17 +7,22 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n, useT } from '@/i18n/i18n';
-import { NativeSheet, SheetButton, SheetField, useToast } from '@/ui/kit';
+import {
+    FieldFrame,
+    NativeSheet,
+    TextField,
+    useFormErrors,
+    useToast,
+} from '@/ui/kit';
 
 import { clientContext, useSendFeedback, type SupportAttachment } from './api';
 import { AttachmentPicker } from './attachments';
-import { ErrorNote, Muted } from './parts';
 
 const FACES: { value: number; icon: LucideIcon }[] = [
     { value: 1, icon: Angry },
@@ -42,11 +47,37 @@ function FeedbackForm({
     const toast = useToast();
     const { ws } = useApi();
     const win = useWindowDimensions();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
+    const errors = useFormErrors<'mood'>();
     const send = useSendFeedback();
     const [rating, setRating] = useState(0);
     const [message, setMessage] = useState('');
     const [files, setFiles] = useState<SupportAttachment[]>([]);
+
+    const submit = () => {
+        if (
+            !errors.check({
+                mood: rating === 0 && t('support.feedback.moodMissing'),
+            })
+        )
+            return;
+        send.mutate(
+            {
+                rating,
+                ...(message.trim() ? { message: message.trim() } : {}),
+                ...(files.length
+                    ? { attachment_ids: files.map((f) => f.id) }
+                    : {}),
+                context: clientContext(ws, fromRoute, win, intl),
+            },
+            {
+                onSuccess: () => {
+                    toast.show(t('support.feedback.thanks'), 'success');
+                    onClose();
+                },
+            },
+        );
+    };
 
     return (
         <NativeSheet
@@ -54,16 +85,25 @@ function FeedbackForm({
             onClose={onClose}
             title={t('support.feedback.title')}
             size="full"
+            testID="feedback-sheet"
+            subtitle={t('support.feedback.body')}
+            error={
+                send.isError
+                    ? `${t('support.form.failed')}. ${errorMessage(t, send.error)}`
+                    : null
+            }
+            action={{
+                testID: 'feedback-send',
+                label: t('common.send'),
+                loading: send.isPending,
+                onPress: submit,
+            }}
         >
-            <ScrollView
-                testID="feedback-sheet"
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{
-                    padding: spacing.lg,
-                    gap: spacing.lg,
-                }}
+            <FieldFrame
+                label={t('support.feedback.mood')}
+                error={errors.errors.mood}
+                errorTestID="feedback-mood-error"
             >
-                <Muted>{t('support.feedback.body')}</Muted>
                 <View
                     role="radiogroup"
                     accessibilityLabel={t('support.feedback.mood')}
@@ -84,7 +124,10 @@ function FeedbackForm({
                                     `support.feedback.moods.m${f.value}` as 'support.feedback.moods.m1',
                                 )}
                                 accessibilityState={{ checked: on }}
-                                onPress={() => setRating(f.value)}
+                                onPress={() => {
+                                    errors.clear('mood');
+                                    setRating(f.value);
+                                }}
                                 style={{
                                     width: 52,
                                     height: 52,
@@ -93,7 +136,7 @@ function FeedbackForm({
                                     justifyContent: 'center',
                                     backgroundColor: on
                                         ? colors.primarySoft
-                                        : colors.surfaceSunken,
+                                        : colors.sheetCard,
                                 }}
                             >
                                 <Icon
@@ -108,57 +151,17 @@ function FeedbackForm({
                         );
                     })}
                 </View>
-                <SheetField
-                    testID="feedback-message"
-                    label={t('support.feedback.message')}
-                    value={message}
-                    onChangeText={setMessage}
-                    maxLength={5000}
-                    multiline
-                    placeholder={t('common.optional')}
-                />
-                <AttachmentPicker value={files} onChange={setFiles} max={3} />
-                {send.isError ? (
-                    <ErrorNote
-                        title={t('support.form.failed')}
-                        body={errorMessage(t, send.error)}
-                    />
-                ) : null}
-                <SheetButton
-                    testID="feedback-send"
-                    label={t('support.feedback.send')}
-                    disabled={rating === 0}
-                    loading={send.isPending}
-                    onPress={() =>
-                        send.mutate(
-                            {
-                                rating,
-                                ...(message.trim()
-                                    ? { message: message.trim() }
-                                    : {}),
-                                ...(files.length
-                                    ? { attachment_ids: files.map((f) => f.id) }
-                                    : {}),
-                                context: clientContext(
-                                    ws,
-                                    fromRoute,
-                                    win,
-                                    intl,
-                                ),
-                            },
-                            {
-                                onSuccess: () => {
-                                    toast.show(
-                                        t('support.feedback.thanks'),
-                                        'success',
-                                    );
-                                    onClose();
-                                },
-                            },
-                        )
-                    }
-                />
-            </ScrollView>
+            </FieldFrame>
+            <TextField
+                testID="feedback-message"
+                label={t('support.feedback.message')}
+                value={message}
+                onChangeText={setMessage}
+                maxLength={5000}
+                multiline
+                optional
+            />
+            <AttachmentPicker value={files} onChange={setFiles} max={3} />
         </NativeSheet>
     );
 }

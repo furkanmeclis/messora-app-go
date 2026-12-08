@@ -413,12 +413,43 @@ func (s *Service) Activity(ctx context.Context, p *principal.Principal, id uuid.
 	return rows, more, nil
 }
 
+// hideRunErrors neutralises the AI errors in the automation items of the
+// timeline (data: run_id, error).
+func (s *Service) hideRunErrors(ctx context.Context, data []map[string]any) error {
+	var (
+		errs  []ai.RunError
+		items []map[string]any
+	)
+	for _, d := range data {
+		text, _ := d["error"].(string)
+		run, _ := d["run_id"].(string)
+		if id, err := uuid.Parse(run); err == nil && text != "" {
+			errs, items = append(errs, ai.RunError{RunID: id, Text: &text}), append(items, d)
+		}
+	}
+	if err := ai.HideRunErrors(ctx, s.q, errs); err != nil {
+		return err
+	}
+	for i, d := range items {
+		d["error"] = *errs[i].Text
+	}
+	return nil
+}
+
 // AutomationRuns lists the automation runs of a conversation, newest first.
 func (s *Service) AutomationRuns(ctx context.Context, p *principal.Principal, id uuid.UUID) ([]db.ListConversationAutomationRunsRow, error) {
 	if _, err := s.load(ctx, s.q, p, id); err != nil {
 		return nil, err
 	}
-	return s.q.ListConversationAutomationRuns(ctx, db.ListConversationAutomationRunsParams{ConversationID: &id, Lim: 50})
+	rows, err := s.q.ListConversationAutomationRuns(ctx, db.ListConversationAutomationRunsParams{ConversationID: &id, Lim: 50})
+	if err != nil {
+		return nil, err
+	}
+	errs := make([]ai.RunError, len(rows))
+	for i := range rows {
+		errs[i] = ai.RunError{RunID: rows[i].ID, Text: rows[i].Error}
+	}
+	return rows, ai.HideRunErrors(ctx, s.q, errs)
 }
 
 // Drafts lists AI drafts, newest first.

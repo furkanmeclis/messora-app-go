@@ -37,6 +37,7 @@ export async function enableAssistant(browser: Browser) {
                     secret,
                     recovery: await codes.allInnerTexts(),
                 }),
+                { mode: 0o600 }, // the second factor: owner-only
             );
             await page
                 .getByRole('link', { name: 'Continue to the panel' })

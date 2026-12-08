@@ -434,3 +434,108 @@ export function Donut({
         </View>
     );
 }
+
+/**
+ * One measure over time as columns, for a phone: no axis to decipher. The
+ * line above says what the marked column is: the highest one until a
+ * finger picks another. Screen readers step through the columns.
+ */
+export function Columns({
+    data,
+    height = 132,
+    label,
+    format = String,
+    testID,
+}: {
+    data: Point[];
+    height?: number;
+    label: string;
+    format?: (v: number) => string;
+    testID?: string;
+}) {
+    const { colors, spacing } = useTheme();
+    const [width, onLayout] = useWidth();
+    const [picked, setPicked] = useState<number | null>(null);
+    if (!data.length) return null;
+    const max = Math.max(...data.map((d) => d.value));
+    const peak = data.findIndex((d) => d.value === max);
+    const at = picked !== null && picked < data.length ? picked : peak;
+    const step = width / data.length;
+    const gap = step > 8 ? 2 : 1;
+    const bw = Math.min(28, Math.max(1, step - gap));
+    const current = data[at]!;
+    const pick = (x: number) =>
+        setPicked(Math.max(0, Math.min(data.length - 1, Math.floor(x / step))));
+    const move = (by: number) =>
+        setPicked(Math.max(0, Math.min(data.length - 1, at + by)));
+    return (
+        <View
+            testID={testID}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={label}
+            accessibilityValue={{
+                text: `${current.label}: ${format(current.value)}`,
+            }}
+            accessibilityActions={[
+                { name: 'increment' },
+                { name: 'decrement' },
+            ]}
+            onAccessibilityAction={(e) =>
+                move(e.nativeEvent.actionName === 'increment' ? 1 : -1)
+            }
+            style={{ gap: spacing.sm }}
+        >
+            <View
+                style={{
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                    alignItems: 'baseline',
+                    columnGap: spacing.sm,
+                }}
+            >
+                <Text variant="title">{format(current.value)}</Text>
+                <Text variant="caption" color="textMuted">
+                    {current.label}
+                </Text>
+            </View>
+            <View
+                onLayout={onLayout}
+                // Taps and drags pick a column; scrolling the page still wins.
+                onStartShouldSetResponder={() => true}
+                onResponderTerminationRequest={() => true}
+                onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
+                onResponderMove={(e) => pick(e.nativeEvent.locationX)}
+            >
+                <Svg width={width} height={height} pointerEvents="none">
+                    {data.map((d, i) => {
+                        const h =
+                            max > 0 && d.value > 0
+                                ? Math.max(2, (d.value / max) * (height - 2))
+                                : 0;
+                        return (
+                            <Rect
+                                key={`${d.label}-${i}`}
+                                x={i * step + (step - bw) / 2}
+                                y={height - 1 - h}
+                                width={bw}
+                                height={h}
+                                rx={Math.min(4, bw / 2)}
+                                fill={colors.primary}
+                                opacity={i === at ? 1 : 0.45}
+                            />
+                        );
+                    })}
+                    <Line
+                        x1={0}
+                        x2={width}
+                        y1={height - 0.5}
+                        y2={height - 0.5}
+                        stroke={colors.borderStrong}
+                    />
+                </Svg>
+            </View>
+            <AxisLabels data={data} />
+        </View>
+    );
+}

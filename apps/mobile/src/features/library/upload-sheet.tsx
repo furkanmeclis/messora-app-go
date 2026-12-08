@@ -1,17 +1,25 @@
-import { Camera, FileUp, Images } from 'lucide-react-native';
+import {
+    Camera,
+    FileCheck,
+    FileUp,
+    Folder,
+    Images,
+    Tags,
+    Users,
+} from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, Switch, Text, View } from 'react-native';
+import { Switch } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 import {
-    MAX_FONT_SCALE,
+    FieldFrame,
     NativeSheet,
-    SheetButton,
-    SheetField,
     SheetRow,
-    systemType,
+    SheetSection,
+    TextField,
+    useFormErrors,
     useToast,
 } from '@/ui/kit';
 
@@ -53,7 +61,8 @@ function UploadForm({
     const t = useT();
     const toast = useToast();
     const pickFile = usePickFile();
-    const { colors, spacing } = useTheme();
+    const { colors } = useTheme();
+    const errors = useFormErrors<'file'>();
     const upload = useUploadAsset();
     const [file, setFile] = useState<LocalFile | null>(initialFile ?? null);
     const [shared, setShared] = useState(shareDefault ?? true);
@@ -66,10 +75,13 @@ function UploadForm({
         if (f) {
             setFile(f);
             setError(null);
+            errors.clear();
         }
     };
     const send = () => {
+        errors.check({ file: !file && t('library.chooseFile') });
         if (!file) return;
+        setError(null);
         upload.mutate(
             {
                 file,
@@ -92,55 +104,57 @@ function UploadForm({
             },
         );
     };
-    const icon = (I: typeof Camera) => <I color={colors.primary} size={20} />;
 
     return (
         <NativeSheet
+            testID="library-upload"
             visible={visible}
             onClose={onClose}
             size="full"
             title={t('library.upload')}
+            error={error ? `${t('library.uploadFailed')}. ${error}` : null}
+            action={{
+                testID: 'upload-send',
+                label: t('common.add'),
+                onPress: send,
+                loading: upload.isPending,
+            }}
         >
-            <ScrollView
-                testID="library-upload"
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={{ paddingBottom: spacing.xxl }}
+            <FieldFrame
+                label={t('library.file')}
+                error={errors.errors.file}
+                errorTestID="upload-file-error"
             >
-                <Text
-                    maxFontSizeMultiplier={MAX_FONT_SCALE}
-                    numberOfLines={2}
-                    style={[
-                        systemType.body,
-                        {
-                            color: file ? colors.text : colors.textMuted,
-                            paddingHorizontal: spacing.lg,
-                            paddingVertical: spacing.sm,
-                        },
-                    ]}
-                >
-                    {file
-                        ? t('library.chosen', { name: file.filename })
-                        : t('library.chooseFile')}
-                </Text>
+                <SheetSection>
+                    {file ? (
+                        <SheetRow
+                            icon={FileCheck}
+                            title={t('library.chosen', { name: file.filename })}
+                        />
+                    ) : null}
+                    <SheetRow
+                        testID="upload-camera"
+                        icon={Camera}
+                        title={t('library.fromCamera')}
+                        onPress={() => void pick('camera')}
+                    />
+                    <SheetRow
+                        testID="upload-photos"
+                        icon={Images}
+                        title={t('library.fromPhotos')}
+                        onPress={() => void pick('photos')}
+                    />
+                    <SheetRow
+                        testID="upload-files"
+                        icon={FileUp}
+                        title={t('library.fromFiles')}
+                        onPress={() => void pick('files')}
+                    />
+                </SheetSection>
+            </FieldFrame>
+            <SheetSection>
                 <SheetRow
-                    testID="upload-camera"
-                    title={t('library.fromCamera')}
-                    leading={icon(Camera)}
-                    onPress={() => void pick('camera')}
-                />
-                <SheetRow
-                    testID="upload-photos"
-                    title={t('library.fromPhotos')}
-                    leading={icon(Images)}
-                    onPress={() => void pick('photos')}
-                />
-                <SheetRow
-                    testID="upload-files"
-                    title={t('library.fromFiles')}
-                    leading={icon(FileUp)}
-                    onPress={() => void pick('files')}
-                />
-                <SheetRow
+                    icon={Users}
                     title={t('library.shareWithTeam')}
                     subtitle={t('library.shareHint')}
                     trailing={
@@ -153,58 +167,23 @@ function UploadForm({
                         />
                     }
                 />
-                <View
-                    style={{
-                        paddingHorizontal: spacing.lg,
-                        gap: spacing.md,
-                        paddingTop: spacing.sm,
-                    }}
-                >
-                    <SheetField
-                        label={t('library.folder')}
-                        value={folder}
-                        onChangeText={setFolder}
-                        maxLength={120}
-                        placeholder={t('common.optional')}
-                    />
-                    <SheetField
-                        label={t('library.tags')}
-                        hint={t('library.tagsHint')}
-                        value={tags}
-                        onChangeText={setTags}
-                        placeholder={t('common.optional')}
-                    />
-                    {error ? (
-                        <View accessible role="alert" style={{ gap: 2 }}>
-                            <Text
-                                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                style={[
-                                    systemType.bodyStrong,
-                                    { color: colors.danger },
-                                ]}
-                            >
-                                {t('library.uploadFailed')}
-                            </Text>
-                            <Text
-                                maxFontSizeMultiplier={MAX_FONT_SCALE}
-                                style={[
-                                    systemType.subhead,
-                                    { color: colors.danger },
-                                ]}
-                            >
-                                {error}
-                            </Text>
-                        </View>
-                    ) : null}
-                    <SheetButton
-                        testID="upload-send"
-                        label={t('library.upload')}
-                        onPress={send}
-                        disabled={!file}
-                        loading={upload.isPending}
-                    />
-                </View>
-            </ScrollView>
+            </SheetSection>
+            <TextField
+                label={t('library.folder')}
+                optional
+                icon={Folder}
+                value={folder}
+                onChangeText={setFolder}
+                maxLength={120}
+            />
+            <TextField
+                label={t('library.tags')}
+                optional
+                icon={Tags}
+                hint={t('library.tagsHint')}
+                value={tags}
+                onChangeText={setTags}
+            />
         </NativeSheet>
     );
 }

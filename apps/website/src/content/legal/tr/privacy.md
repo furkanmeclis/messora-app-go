@@ -1,8 +1,8 @@
 ---
 title: "Gizlilik Politikası"
 description: "Messora web sitesi ve WhatsApp Business API hizmetinde kişisel verilerin nasıl korunduğunu, rollerimizi, güvenlik önlemlerini ve haklarınızı açıklar."
-updated: 2026-12-03
-version: "1.2"
+updated: 2026-12-08
+version: "1.6"
 ---
 
 Bu Gizlilik Politikası, {{unvan}} ("**{{marka}}**", "**biz**") tarafından işletilen {{web}} web sitesi ile resmi WhatsApp Business Cloud API üzerine kurulu {{marka}} yazılım hizmetinin ("**Hizmet**") kullanımı sırasında kişisel verilerin nasıl işlendiğini ve korunduğunu genel hatlarıyla açıklar.
@@ -30,7 +30,7 @@ WhatsApp mesajlarının iletimi Meta Platforms Ireland Ltd. (WhatsApp) tarafınd
 
 ## 3. Topladığımız veriler
 
-- **Ziyaret verileri:** IP adresi, tarayıcı ve cihaz bilgisi, ziyaret zamanı, istek kayıtları. Analitik ve pazarlama çerezleriyle (Google Analytics, Google Ads, Google Etiket Yöneticisi) toplanan kullanım verileri yalnızca onay vermeniz hâlinde işlenir. Onay verdiyseniz, hesap açmanız ve ilk ödemeniz de bu verilerle ilişkilendirilerek adınız ve iletişim bilgileriniz olmadan Google'a bildirilebilir ([Çerez Politikası](/legal/cookie-policy) 2.2 ve 2.3). Ana sayfadaki tanıtım filmi bir içerik dağıtım ağından (bunny.net) yüklenir; bu sırada IP adresiniz bu sağlayıcıya ulaşır.
+- **Ziyaret verileri:** IP adresi, tarayıcı ve cihaz bilgisi, ziyaret zamanı, istek kayıtları. Analitik ve pazarlama çerezleriyle (Google Analytics, Google Ads, Google Etiket Yöneticisi) toplanan kullanım verileri yalnızca onay vermeniz hâlinde işlenir. Onay verdiyseniz, hesap açmanız ve ilk ödemeniz de bu verilerle ilişkilendirilerek adınız ve iletişim bilgileriniz olmadan Google'a bildirilebilir ([Çerez Politikası](/legal/cookie-policy) 2.2 ve 2.3). Ana sayfadaki tanıtım filmi bir içerik dağıtım ağından (Amazon CloudFront) yüklenir; bu sırada IP adresiniz bu sağlayıcıya ulaşır.
 - **Form ve iletişim verileri:** ad, soyad, e-posta, telefon, şirket, unvan, mesaj içeriği.
 - **Hesap verileri:** ad, soyad, e-posta, rol, parola özeti, iki adımlı doğrulama bilgisi, oturum ve giriş kayıtları.
 - **Ticari veriler:** plan, sipariş, fatura bilgileri (unvan, vergi dairesi ve numarası, adres; şahıs şirketlerinde T.C. kimlik numarası), ödeme kayıtları.
@@ -53,12 +53,12 @@ Kişisel verilerinizi satmayız. Müşteri verilerini kendi pazarlama faaliyetle
 
 ## 5. Yapay zekâ özellikleri
 
-Hizmet'teki yapay zekâ özellikleri (müşteri sorularını yanıtlayan AI temsilcileri, bilgi toplama, gelen kutusu önerileri) **yalnızca Müşteri etkinleştirdiğinde** çalışır. Müşteri, sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek) kendisi seçer. Bu özellikler kullanıldığında ilgili konuşma içeriği yalnızca seçilen sağlayıcıya gönderilir.
+Hizmet'teki yapay zekâ özellikleri (müşteri sorularını yanıtlayan AI temsilcileri, bilgi toplama, gelen kutusu önerileri) **yalnızca Müşteri etkinleştirdiğinde** çalışır. {{marka}} AI kullanıldığında sağlayıcıyı {{marka}}, yayımlanan [Alt İşleyenler](/legal/subprocessors) listesinden (OpenAI, Anthropic, Google Gemini) belirler. Müşteri kendi sağlayıcı anahtarını bağladığında (Kurumsal Plan) sağlayıcıyı (OpenAI, Anthropic, Google Gemini veya DeepSeek) kendisi seçer ve sağlayıcıyla kendi sözleşmesi geçerlidir. Bu özellikler kullanıldığında ilgili konuşma içeriği yalnızca isteği yanıtlayan sağlayıcıya gönderilir.
 
 - OpenAI'a yapılan istekler `store: false` seçeneğiyle gönderilir; OpenAI, API verilerini varsayılan olarak model eğitiminde kullanmaz.
 - Anthropic ticari koşulları kapsamında API verilerini model eğitiminde kullanmaz.
 - Google, faturalandırması etkin (ücretli) projelerin Gemini API isteklerini modellerini geliştirmek için kullanmaz; bu nedenle ücretli bir projeye ait anahtar kullanılmalıdır.
-- DeepSeek'in sunucuları Çin Halk Cumhuriyeti'nde bulunabilir. Kişisel veri içeren konuşmalarda kullanmadan önce Müşterinin bu sağlayıcının koşullarını ve yurt dışı aktarım şartlarını değerlendirmesi gerekir.
+- DeepSeek yalnızca Müşteri kendi DeepSeek anahtarını bağladığında kullanılır. Sunucuları Çin Halk Cumhuriyeti'nde bulunabilir. Kişisel veri içeren konuşmalarda kullanmadan önce Müşterinin bu sağlayıcının koşullarını ve yurt dışı aktarım şartlarını değerlendirmesi gerekir.
 
 Meta, WhatsApp platformundan elde edilen verilerin model eğitiminde kullanılmasını yasaklar; {{marka}} bu kurala uyar.
 
@@ -66,8 +66,8 @@ Meta, WhatsApp platformundan elde edilen verilerin model eğitiminde kullanılma
 
 Aldığımız başlıca teknik ve idari tedbirler şunlardır:
 
-- Hizmet, Amazon Web Services'in Frankfurt (Almanya, eu-central-1) bölgesinde barındırılır.
-- Müşteriler arasındaki veri ayrımı PostgreSQL satır düzeyinde güvenlik (row-level security) ile sağlanır; her kayıt ait olduğu şirketle etiketlenir.
+- Hizmet, Amazon Web Services üzerinde, Avrupa Birliği'nde (AWS Avrupa) barındırılır.
+- Farklı Müşterilerin verileri birbirinden ayrı tutulur; her kayıt tek bir şirkete aittir.
 - Parolalar Argon2id ile tek yönlü özetlenerek saklanır; parolanın kendisi saklanmaz.
 - İki adımlı doğrulama (TOTP ve tek kullanımlık kurtarma kodları) desteklenir.
 - Rol tabanlı yetkilendirme (Sahip, Yönetici, Müdür, Temsilci) uygulanır.
@@ -102,7 +102,7 @@ GDPR'nin uygulandığı hâllerde:
 
 ## 10. Haklarınız ve başvuru
 
-KVKK'nın 11. maddesi kapsamındaki haklarınızı ve başvuru yöntemlerini [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde bulabilirsiniz. Başvurunuzu {{basvuruUrl}} adresindeki form, {{kep}} KEP adresi veya sistemimizde kayıtlı e-posta adresinizden {{kvkkEposta}} adresine iletebilirsiniz.
+KVKK'nın 11. maddesi kapsamındaki haklarınızı ve başvuru yöntemlerini [KVKK Aydınlatma Metni](/legal/kvkk-notice)'nde bulabilirsiniz. Başvurunuzu {{basvuruUrl}} adresindeki form, {{kep}} KEP adresi veya sistemimizde kayıtlı e-posta adresinizden {{kvkkEposta}} adresine iletebilirsiniz. Messora hesabınızı web panelinden ya da mobil uygulamadan kendiniz silebilirsiniz; adımlar, silinen ve saklanan veriler [Hesabı silme](/delete-account) sayfasında yer alır.
 
 ## 11. Çocukların gizliliği
 

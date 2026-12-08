@@ -42,6 +42,20 @@ export type Palette = {
     focus: string;
     scrim: string;
     skeleton: string;
+    /** A bottom sheet's surface, and a group of rows on it. */
+    sheet: string;
+    sheetCard: string;
+    /** Text fields: the fill, the outline (3:1, WCAG 1.4.11), the example. */
+    field: string;
+    fieldBorder: string;
+    placeholder: string;
+    /** Tinted boxes and wrong fields, each with its text colour. */
+    successSoft: string;
+    onSuccessSoft: string;
+    warningSoft: string;
+    onWarningSoft: string;
+    dangerSoft: string;
+    onDangerSoft: string;
 };
 
 export const palettes: Record<ColorScheme, Palette> = {
@@ -70,6 +84,17 @@ export const palettes: Record<ColorScheme, Palette> = {
         focus: '#6164F0',
         scrim: 'rgba(11, 18, 32, 0.45)',
         skeleton: '#E9EAF0',
+        sheet: '#F3F4F8',
+        sheetCard: '#FFFFFF',
+        field: '#FFFFFF',
+        fieldBorder: '#858893',
+        placeholder: '#6C6F7A',
+        successSoft: '#E3F5EB',
+        onSuccessSoft: '#0B5A34',
+        warningSoft: '#FFF3DA',
+        onWarningSoft: '#6B4300',
+        dangerSoft: '#FDECEC',
+        onDangerSoft: '#8F1416',
     },
     dark: {
         background: '#0B0C11',
@@ -96,6 +121,17 @@ export const palettes: Record<ColorScheme, Palette> = {
         focus: '#7D87FE',
         scrim: 'rgba(0, 0, 0, 0.6)',
         skeleton: '#1F2026',
+        sheet: '#17181E',
+        sheetCard: '#22232B',
+        field: '#101116',
+        fieldBorder: '#757885',
+        placeholder: '#8D909B',
+        successSoft: '#12301F',
+        onSuccessSoft: '#9BE3B9',
+        warningSoft: '#3A2A0C',
+        onWarningSoft: '#FFD894',
+        dangerSoft: '#3B1A1D',
+        onDangerSoft: '#FFB9BB',
     },
 };
 

@@ -1,30 +1,16 @@
-import * as Google from 'expo-auth-session/providers/google';
-import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useRef, useState } from 'react';
-import { Platform } from 'react-native';
+import { useState } from 'react';
 import Svg, { Path } from 'react-native-svg';
 
-import { config } from '@/config';
 import { AuthButton } from '@/features/auth/auth-ui';
 import { useT } from '@/i18n/i18n';
 
-WebBrowser.maybeCompleteAuthSession();
-
-/** The client ID of the running platform, or undefined (button hidden). */
-export function googleClientId(): string | undefined {
-    return Platform.OS === 'ios'
-        ? config.google.iosClientId
-        : Platform.OS === 'android'
-          ? config.google.androidClientId
-          : undefined;
-}
+import { googleIdToken } from './google';
 
 /**
  * Google's native sign-in with the server's nonce: the API issues a
  * single-use nonce (10 minutes), Google puts it into the ID token, and the
- * API checks it with the token's signature and audience. Rendered only
- * when the workspace allows Google and the app has a client ID for the
- * platform.
+ * API checks it with the token's signature and audience. Rendered only when
+ * `offersGoogle` says so.
  */
 export function GoogleSignInButton({
     webClientId,
@@ -40,40 +26,20 @@ export function GoogleSignInButton({
     disabled?: boolean;
 }) {
     const t = useT();
-    const [nonce, setNonce] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
-    const pending = useRef(false);
-    const [request, , promptAsync] = Google.useIdTokenAuthRequest({
-        androidClientId: config.google.androidClientId,
-        iosClientId: config.google.iosClientId,
-        webClientId: webClientId ?? undefined,
-        extraParams: nonce ? { nonce } : undefined,
-        scopes: ['openid', 'email', 'profile'],
-    });
 
-    // Once a fresh nonce is part of the request, open Google's sheet and
-    // hand its ID token (which carries the nonce) to the API.
-    useEffect(() => {
-        if (!pending.current || !nonce || !request) return;
-        if (request.extraParams?.nonce !== nonce) return;
-        pending.current = false;
-        promptAsync()
-            .then(async (res) => {
-                if (res.type !== 'success') {
-                    if (res.type === 'error') onError(res.error);
-                    return;
-                }
-                const idToken =
-                    res.params.id_token ?? res.authentication?.idToken;
-                if (!idToken) throw new Error('no id token');
-                await onIdToken(idToken, nonce);
-            })
-            .catch(onError)
-            .finally(() => {
-                setBusy(false);
-                setNonce(null);
-            });
-    }, [nonce, request, promptAsync, onError, onIdToken]);
+    const signIn = async () => {
+        setBusy(true);
+        try {
+            const nonce = await getNonce();
+            const idToken = await googleIdToken(webClientId, nonce);
+            if (idToken) await onIdToken(idToken, nonce);
+        } catch (err) {
+            onError(err);
+        } finally {
+            setBusy(false);
+        }
+    };
 
     return (
         <AuthButton
@@ -82,18 +48,8 @@ export function GoogleSignInButton({
             variant="secondary"
             icon={<GoogleMark />}
             loading={busy}
-            disabled={disabled || !request}
-            onPress={() => {
-                setBusy(true);
-                pending.current = true;
-                getNonce()
-                    .then(setNonce)
-                    .catch((err: unknown) => {
-                        pending.current = false;
-                        setBusy(false);
-                        onError(err);
-                    });
-            }}
+            disabled={disabled}
+            onPress={() => void signIn()}
         />
     );
 }

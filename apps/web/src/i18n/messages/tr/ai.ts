@@ -19,6 +19,16 @@ const ai: Messages['ai'] = {
         fake: 'Sahte (test)',
     },
     unknown: 'bilinmiyor',
+    /** Messora's own AI: no provider or model name is ever shown. */
+    system: {
+        name: 'Messora AI',
+        default: 'Messora AI (varsayılan)',
+        hint: 'Messora AI kurulum gerektirmeden yanıt verir; ücreti yapay zekâ kredisinden düşer.',
+        unavailable: 'Messora AI şu anda kullanılamıyor.',
+        ownHint:
+            'Kendi yapay zekâ anahtarınızla sağlayıcıyı ve modeli siz seçersiniz; yapay zekâ kredisi harcanmaz.',
+        addKey: 'Yapay zekâ anahtarı ekleyin',
+    },
     settings: {
         title: 'Firma yapay zekâ ayarları',
         description:
@@ -26,16 +36,11 @@ const ai: Messages['ai'] = {
         enabled: 'Yapay zekâ açık',
         enabledHint:
             'Bir sağlayıcı bağlayıp varsayılan modeli seçtikten sonra açın.',
-        enabledHintPlatform:
-            'Varsayılan modeli seçtikten sonra açın. Messora’nın yapay zekâ anahtarları kullanılır, ücreti yapay zekâ kredisinden düşer.',
-        enabledHintPlatformByo:
-            'Varsayılan modeli seçtikten sonra açın: Messora’nın yapay zekâ anahtarları (yapay zekâ kredisiyle) ya da kendi sağlayıcınız.',
-        typeModel: 'Model kimliğini yazın',
-        defaultProvider: 'Varsayılan sağlayıcı',
+        enabledHintSystem:
+            'Kurulum gerekmez: Messora AI kullanılır, ücreti yapay zekâ kredisinden düşer.',
         defaultModel: 'Varsayılan model',
         defaultModelHint:
             'Kendi modelini seçmeyen yapay zekâ profilleri bunu kullanır.',
-        none: 'Yok',
         chooseProvider: 'Sağlayıcı seçin',
         chooseModel: 'Model seçin',
         noModels:
@@ -68,7 +73,7 @@ const ai: Messages['ai'] = {
     usage: {
         title: 'AI kullanımı',
         description:
-            'Her AI isteğinin token ve maliyeti; model, sağlayıcı, amaç ve kampanya kırılımıyla.',
+            'AI istekleri model, sağlayıcı, amaç ve kampanya kırılımıyla: Messora AI için AI kredisi, kendi anahtarınızla token ve maliyet.',
         range: 'Dönem',
         ranges: {
             '7': 'Son 7 gün',
@@ -81,12 +86,16 @@ const ai: Messages['ai'] = {
         tokens: 'Token',
         tokensHint: '{input} girdi · {output} çıktı · {cached} önbellek',
         cost: 'Maliyet',
+        credits: 'AI kredisi',
+        creditsHint: 'Messora AI için harcanan',
         failed: 'Başarısız istek',
         latency: 'Ortalama süre',
         handoffRate: 'İnsana devir oranı',
         handoffHint: '{conversations} AI konuşmasında {escalations} devir',
         dailyCost: 'Günlük maliyet',
         dailyCostHint: 'USD, gün bazında.',
+        dailyCredits: 'Günlük AI kredisi',
+        dailyCreditsHint: 'Messora AI, gün bazında.',
         byModel: 'Modele göre',
         byProvider: 'Sağlayıcıya göre',
         byCampaign: 'Kampanyaya göre',
@@ -102,6 +111,7 @@ const ai: Messages['ai'] = {
             requests: 'İstek',
             tokens: 'Token',
             cost: 'Maliyet (USD)',
+            credits: 'AI kredisi',
             failed: 'Başarısız',
             latency: 'Ort. süre',
         },
@@ -184,6 +194,8 @@ const ai: Messages['ai'] = {
         title: 'Model kataloğu',
         description:
             'Her sağlayıcının listesinde bildirildiği gibi. “bilinmiyor”, sağlayıcının bunu bildirmediği anlamına gelir; Messora tahmin etmez.',
+        ownOnly:
+            'Kendi yapay zekâ anahtarlarınızın modelleri ve fiyatları burada görünür.',
         empty: 'Henüz model yok',
         emptyHint: 'Bir sağlayıcı bağlayıp model listesini yenileyin.',
         columns: {
@@ -383,6 +395,7 @@ const ai: Messages['ai'] = {
         cost: 'Maliyet',
         noPrice: 'bu model için fiyat yok',
         estimated: 'tahmini',
+        credits: '{credits} AI kredisi harcandı',
         latency: '{ms} ms',
         instructions: 'Modele gönderilen talimatlar',
         useReply: 'Konuşmaya ekle',

@@ -6,6 +6,7 @@ import { reportClientError } from '@/components/error-reporter';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
+import { isStaleBuild } from '@/lib/client-error';
 
 /** Shown instead of a blank page when a panel page fails to render. */
 export default function PanelError({
@@ -18,26 +19,27 @@ export default function PanelError({
     const t = useT();
     // A render error caught here never reaches window.onerror.
     useEffect(() => reportClientError('boundary', error), [error]);
+    const stale = isStaleBuild(error);
     return (
-        <Alert variant="destructive" className="max-w-xl">
+        <Alert variant={stale ? 'default' : 'destructive'} className="max-w-xl">
             <AlertTriangle />
-            <AlertTitle>{t('overview.error.title')}</AlertTitle>
+            <AlertTitle>
+                {t(stale ? 'common.updated.title' : 'overview.error.title')}
+            </AlertTitle>
             <AlertDescription>
                 <p>
-                    {t('overview.error.body')}{' '}
-                    <code>docker compose logs messora-web messora-api</code>
-                    {error.digest
+                    {t(stale ? 'common.updated.body' : 'overview.error.body')}
+                    {!stale && error.digest
                         ? ` ${t('overview.error.reference', { digest: error.digest })}`
                         : ''}
-                    .
                 </p>
                 <Button
                     size="sm"
                     variant="outline"
                     className="mt-3"
-                    onClick={reset}
+                    onClick={stale ? () => window.location.reload() : reset}
                 >
-                    {t('common.retry')}
+                    {t(stale ? 'common.updated.reload' : 'common.retry')}
                 </Button>
             </AlertDescription>
         </Alert>

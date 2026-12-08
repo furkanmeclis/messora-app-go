@@ -1,0 +1,96 @@
+import type { Messages } from '../en';
+
+const params: Messages['params'] = {
+    fields: {
+        name: 'Nombre completo',
+        first_name: 'Nombre',
+        phone: 'Teléfono',
+        email: 'Correo electrónico',
+        var1: 'Variable 1',
+        var2: 'Variable 2',
+        var3: 'Variable 3',
+        var4: 'Variable 4',
+        var5: 'Variable 5',
+    },
+    attribute: 'Campo personalizado: {key}',
+    modes: { field: 'Campo del contacto', text: 'Texto fijo' },
+    header: 'Encabezado {{{name}}}',
+    body: 'Cuerpo {{{name}}}',
+    button: 'Botón {n}: final de la dirección',
+    example: 'Ejemplo: {value}',
+    chooseField: 'Elegir un campo',
+    searchField: 'Buscar campos',
+    noField: 'No existe ese campo',
+    textPlaceholder: 'Escriba el texto que reciben todos',
+    fallback: 'Si está vacío',
+    fallbackPlaceholder: 'Valor que se usará (si no, se omite el contacto)',
+    fallbackHint:
+        'Los contactos sin {field} se omiten a menos que indique un valor.',
+    noVariables: 'Esta plantilla no tiene variables.',
+    media: {
+        title: '{kind} del encabezado',
+        image: 'Imagen',
+        video: 'Vídeo',
+        document: 'Documento',
+        location: 'Ubicación',
+        upload: 'Subir',
+        link: 'Enlace',
+        linkPlaceholder: 'https://…',
+        linkHint: 'Una dirección https pública. Meta la descarga al enviar.',
+        uploadHint:
+            'Se sube a Meta a través del número remitente; se puede usar durante 30 días.',
+        uploading: 'Subiendo…',
+        uploaded: 'Subido',
+        remove: 'Quitar',
+        needSender: 'Elija primero el número remitente.',
+        httpsOnly: 'Use una dirección https.',
+        accept: {
+            image: 'JPEG o PNG, hasta 5 MB',
+            video: 'MP4, hasta 16 MB',
+            document: 'PDF y otros documentos, hasta 100 MB',
+        },
+    },
+    issues: {
+        title: 'Antes de enviar',
+        media: 'Añada el elemento del encabezado: {kind}.',
+        location:
+            'Indique la latitud y la longitud de la ubicación del encabezado.',
+        value: '{slot} necesita un valor.',
+        cardMedia: 'La tarjeta {n} necesita su imagen o vídeo.',
+    },
+    coupon: 'Copiar código',
+    expiration: 'La oferta termina',
+    expirationHint:
+        'WhatsApp muestra una cuenta atrás hasta esta hora (oferta por tiempo limitado). Zona horaria de su navegador.',
+    otp: 'Código de un solo uso',
+    card: 'Tarjeta {n}',
+    cardButton: 'Botón {n}: final de la dirección',
+    cardPayload: 'Botón {n}: carga útil de respuesta rápida (opcional)',
+    offerField: 'Oferta: {field}',
+    offer: {
+        image: 'Se usa la imagen de la oferta vinculada para el encabezado.',
+        coupon: 'El cupón de la oferta vinculada rellena el botón de copiar código.',
+        ends: 'La hora de fin de la oferta vinculada controla la cuenta atrás de WhatsApp.',
+    },
+    location: {
+        title: 'Ubicación del encabezado',
+        latitude: 'Latitud',
+        longitude: 'Longitud',
+        name: 'Nombre del lugar',
+        address: 'Dirección',
+        hint: 'Grados decimales, p. ej., 41.0082 y 28.9784. El nombre y la dirección pueden usar marcadores.',
+    },
+    flow: {
+        title: 'Flujo',
+        token: 'Token del flujo (opcional)',
+        data: 'Datos de la primera pantalla (JSON, opcional)',
+        invalid: 'Los datos del flujo deben ser un objeto JSON.',
+    },
+    preview: {
+        title: 'Vista previa',
+        as: 'Como lo ve {name}',
+        sample: 'Valores de ejemplo',
+    },
+};
+
+export default params;

@@ -15,6 +15,7 @@ import {
 } from '@/lib/auth/providers';
 import { AlertCircle, BadgeCheck, Gift } from 'lucide-react';
 import { api } from '@/lib/server/api';
+import { serverConfig } from '@/lib/server/config';
 import { getInviteCookie } from '@/lib/server/invite';
 import { cleanInvite, INVITE_PARAM } from '@/lib/referrals';
 import type { Schemas } from '@/lib/types';
@@ -47,12 +48,12 @@ export default async function SignupPage({
         typeof query.oauth_error === 'string' ? query.oauth_error : undefined,
     );
     // The website's utm_*/ft_* parameters (or an ad's), sent with the sign-up.
-    // Back from GitHub or Google the address says nothing (the referrer would
-    // be the provider); the API kept what the start of the round trip sent.
+    // Back from the provider the address says nothing (the referrer would be
+    // the provider); the API kept what the start of the round trip sent.
     const attribution = oauth
         ? undefined
         : attributionFromRequest(query, h.get('referer'));
-    // An invitation link (?invite=CODE), or one kept through GitHub/Google.
+    // An invitation link (?invite=CODE), or one kept through the provider.
     const invite =
         cleanInvite(query[INVITE_PARAM]) ?? (await getInviteCookie());
     const invitation =
@@ -98,6 +99,11 @@ export default async function SignupPage({
                                     : oauth.provider,
                                 email: oauth.email,
                             })}
+                            {oauth.privateEmail && (
+                                <span className="mt-1 block">
+                                    {t('signin.oauth.relayNotice')}
+                                </span>
+                            )}
                         </span>
                     </FormAlert>
                 )}
@@ -123,6 +129,7 @@ export default async function SignupPage({
                     closed={!caps.signup_enabled}
                     legal={caps.links}
                     attribution={attribution}
+                    turnstileSitekey={serverConfig().turnstileSitekey}
                     invite={invitation?.valid ? invite : undefined}
                     oauth={
                         oauth

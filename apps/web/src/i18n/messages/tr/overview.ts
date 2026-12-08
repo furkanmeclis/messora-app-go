@@ -90,7 +90,8 @@ const overview: Messages['overview'] = {
             accountAction: 'Kanalları aç',
             quality: '{number} numarasının kalitesi {quality}.',
             qualities: { RED: 'düşük (kırmızı)', YELLOW: 'orta (sarı)' },
-            event: 'Meta: {kind} ({account})',
+            meta: 'Meta’dan gelenler, son 7 gün',
+            times: '{count} kez',
             budget: 'Aylık AI bütçesi doldu ({limit} USD’nin {spent} USD’si); AI cevapları durdu.',
             budgetAction: 'AI kullanımı',
         },
@@ -175,7 +176,7 @@ const overview: Messages['overview'] = {
     },
     error: {
         title: 'Bu sayfa yüklenemedi',
-        body: 'Messora API ile iletişim kurulurken bir sorun oluştu. Tekrar deneyin; sorun sürerse şunu kontrol edin:',
+        body: 'Birazdan tekrar deneyin. Sorun sürerse destekle iletişime geçin.',
         reference: '(referans {digest})',
     },
 };

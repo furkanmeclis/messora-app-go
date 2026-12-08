@@ -22,6 +22,11 @@ const google = {
         lastDays: '{count} days',
         before: '{value} in the {count} days before',
         noBefore: 'Nothing in the {count} days before',
+        synced: 'Stored figures, synced {time}',
+        notSynced: 'Stored figures, not synced yet',
+        syncNow: 'Sync with Google now',
+        syncRequested: 'The sync starts within a minute.',
+        allTime: 'All',
     },
     notConnected: {
         title: 'Not connected to Google yet',
@@ -51,6 +56,14 @@ const google = {
         duration: 'Average session',
         perDay: '{metric} per day',
         zone: 'Days in the {zone} time zone.',
+        today: 'Today’s figures are incomplete; Google fills them in during the day.',
+        thresholded:
+            'Google hides rows about very few people, so the lists can be shorter than the totals.',
+        since: {
+            title: 'Analytics has been counting since {date}',
+            description:
+                'The connection works. Days with data so far: {count}. The comparison with the period before appears once enough days have passed.',
+        },
         sources: 'Sources',
         source: 'Source / medium',
         campaigns: 'Campaigns',
@@ -63,10 +76,21 @@ const google = {
         event: 'Event',
         count: 'Count',
         keyEvent: 'Key event',
+        channels: 'Channels',
+        channel: 'Channel',
+        landingPages: 'Landing pages',
+        landingPage: 'Landing page',
+        countries: 'Countries',
+        country: 'Country',
+        devices: 'Devices',
+        device: 'Device',
+        visitorsSummed:
+            'The visitors of each day added up: someone who came on two days counts twice.',
         empty: {
-            title: 'No visits recorded in this period',
+            title: 'The connection works, but there is no data for this period',
             description:
-                'The connection works, but Analytics has no data yet. Visitors are counted once the website loads the tag and they accept analytics cookies; the first figures appear here after a few hours, those of the last 30 minutes right away.',
+                'Visits are counted once the website loads the tag and the visitor accepts analytics cookies. Google adds them to the reports after a few hours, for a new property after a day or two; the last 30 minutes appear above right away.',
+            live: 'There are visitors on the website now. Google adds them to the reports after a few hours, for a new property after a day or two.',
         },
         live: {
             title: 'Right now',
@@ -143,6 +167,38 @@ const google = {
             title: 'Not seen in Google Search in this period',
             description:
                 'Google reports after one or two days. Choose a longer period, or check under Index status whether the pages are indexed.',
+        },
+        countries: 'Countries',
+        country: 'Country',
+        devices: 'Devices',
+        device: 'Device',
+        deviceNames: {
+            desktop: 'Desktop',
+            mobile: 'Mobile',
+            tablet: 'Tablet',
+        },
+        openDetail: 'Show its history',
+        openPage: 'Open the page',
+        detail: {
+            query: 'Search query',
+            page: 'Page in search',
+            back: 'Search results',
+            queryDescription:
+                'How “{query}” did in Google Search, from the stored days.',
+            pageDescription:
+                'How {page} did in Google Search, from the stored days.',
+            rankingPages: 'Pages shown for it',
+            queries: 'Queries it is shown for',
+            notStored: {
+                title: 'Nothing stored yet',
+                description:
+                    'Search figures are stored every night at 00:00 UTC; the first sync starts within a minute of connecting. Look again in a few minutes.',
+            },
+            empty: {
+                title: 'No impressions in this period',
+                description:
+                    'Choose a longer period, or “All” for every stored day.',
+            },
         },
         sitemaps: {
             title: 'Sitemaps',
@@ -385,7 +441,11 @@ const google = {
         testOk: 'Connected: {detail}',
         testFailed: 'Not connected',
         unsaved: 'Save first; the test uses the saved values.',
-        ready: 'Set up',
+        ready: 'Set up, not tested',
+        verified: 'Connection works',
+        broken: 'Connection error',
+        checkedAt: 'Last answer: {time}',
+        answered: 'Google answered.',
         notReady: 'Incomplete',
     },
 };

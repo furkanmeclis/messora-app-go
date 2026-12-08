@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
 import type { ActionResult, Schemas } from '@/lib/types';
+import { startOAuthBrowser } from '@/lib/server/oauth';
 import { isProvider } from '@/lib/auth/providers';
 
 // Passkeys and linked accounts of the signed-in person. The
@@ -94,7 +95,7 @@ export async function deletePasskeyAction(
     return res;
 }
 
-/** Begins linking GitHub or Google: the provider's address to open. */
+/** Begins linking GitHub, Google or Apple: the provider's address to open. */
 export async function linkIdentityAction(
     provider: string,
 ): Promise<ActionResult<string>> {
@@ -105,11 +106,13 @@ export async function linkIdentityAction(
             message: (await getT())('errors.OAUTH_PROVIDER_DISABLED'),
         };
     }
+    const browser = await startOAuthBrowser(provider);
     return runAction(
         async () =>
             (
                 await api<Schemas['OAuthStart']>(`/me/identities/${provider}`, {
                     method: 'POST',
+                    body: browser ? { browser } : undefined,
                 })
             ).data.authorize_url,
     );

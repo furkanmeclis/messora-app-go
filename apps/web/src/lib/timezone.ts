@@ -92,3 +92,14 @@ export function formatInZone(
         return new Date(iso).toISOString();
     }
 }
+
+/** "Europe/Istanbul (UTC+03:00)": the zone and its offset at that instant. */
+export function zoneLabel(at: Date, timeZone: string): string {
+    try {
+        const min = Math.round(offset(at.getTime(), timeZone) / 60_000);
+        const abs = Math.abs(min);
+        return `${timeZone} (UTC${min < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)})`;
+    } catch {
+        return timeZone;
+    }
+}

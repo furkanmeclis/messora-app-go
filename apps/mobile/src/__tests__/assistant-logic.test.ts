@@ -1,20 +1,20 @@
 import {
     applyEvent,
-    argsSummary,
     createUtf8Decoder,
     emptyLive,
     localUserMessage,
     messageText,
     parseEvents,
-    parseInline,
-    parseMarkdown,
     resultSummary,
     suggestionsFor,
     type AssistantMessage,
     type RunEvent,
 } from '@/features/assistant/logic';
 import { streamAssistant } from '@/features/assistant/stream';
+import { toolFacts, toolTitle } from '@/features/assistant/tools';
 import { ApiError } from '@/api/errors';
+import { dictionaries } from '@/i18n/messages';
+import { createTranslator } from '@/i18n/translate';
 
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
 
@@ -120,15 +120,6 @@ test('a run folds into the thread: user message, streamed text, tool, done', () 
 
 test('tool card summaries', () => {
     expect(
-        argsSummary({
-            q: 'Ayşe',
-            limit: 5,
-            tags: ['a', 'b'],
-            f: { a: 1 },
-            idempotency_key: 'k',
-        }),
-    ).toBe('q: Ayşe · limit: 5 · tags: [2] · f: {…}');
-    expect(
         resultSummary({ type: 'tool', result: { data: [1, 2], total: 7 } }),
     ).toEqual({
         kind: 'ok',
@@ -136,34 +127,65 @@ test('tool card summaries', () => {
     });
     expect(
         resultSummary({ type: 'tool', result: { error: { message: 'No' } } }),
-    ).toEqual({ kind: 'error', message: 'No' });
+    ).toMatchObject({ kind: 'error', message: 'No' });
     expect(resultSummary({ type: 'tool' })).toEqual({ kind: 'none' });
     expect(
         suggestionsFor([{ category: 'contacts' }, { category: 'inbox' }]),
     ).toEqual(['unread', 'contacts']);
 });
 
-test('the Markdown subset: headings, lists, code, tables, safe links', () => {
-    const blocks = parseMarkdown(
-        '# Title\nSome **bold** and `code`.\n\n- one\n- two\n1. first\n\n```\nx = 1\n```\n| a | b |\n|---|---|\n| 1 | 2 |',
+// ── Tools in the reader's words ─────────────────────────────────────────
+
+const tr = createTranslator(dictionaries.tr, 'tr');
+
+test('a tool call reads in the language of the app', () => {
+    expect(
+        toolTitle(tr, {
+            type: 'tool',
+            name: 'list_automation_presets',
+            title: 'List ready-made automations',
+        }),
+    ).toBe('Hazır otomasyonlara bakma');
+    // A tool of a newer API keeps the API's title.
+    expect(toolTitle(tr, { type: 'tool', name: 'x_new', title: 'New' })).toBe(
+        'New',
     );
-    expect(blocks.map((b) => b.kind)).toEqual([
-        'heading',
-        'paragraph',
-        'list',
-        'list',
-        'code',
-        'table',
+    expect(
+        toolFacts(
+            tr,
+            {
+                name: 'kargo',
+                category: 'UTILITY',
+                components: [{ type: 'BODY', text: 'Kargonuz yolda.' }],
+                limit: 5,
+                idempotency_key: 'k',
+            },
+            'tr-TR',
+        ),
+    ).toEqual([
+        { label: 'Ad', value: 'kargo' },
+        { label: 'Kategori', value: 'Hizmet' },
+        { label: 'Metin', value: 'Kargonuz yolda.' },
     ]);
-    expect(blocks[2]).toMatchObject({ ordered: false });
-    expect((blocks[2] as { items: unknown[] }).items).toHaveLength(2);
-    expect(blocks[4]).toEqual({ kind: 'code', text: 'x = 1' });
-    expect((blocks[5] as { rows: unknown[] }).rows).toHaveLength(2);
-    expect(parseInline('[a](https://x.io) [b](javascript:alert(1))')).toEqual([
-        { kind: 'link', text: 'a', href: 'https://x.io' },
-        { kind: 'text', text: ' ' },
-        { kind: 'text', text: 'b' },
-        { kind: 'text', text: ')' },
+});
+
+test('a call that waits for approval hides nothing it would change', () => {
+    const args = {
+        contactId: '019a8c2e-4f1b-7a02-9c3d-5e7a10000001',
+        ids: ['019a8c2e-4f1b-7a02-9c3d-5e7a10000001'],
+        action: 'add_tag',
+        max_mps: 10,
+        active: false,
+    };
+    expect(toolFacts(tr, args, 'tr-TR').map((f) => f.label)).not.toContain(
+        'Kayıt',
+    );
+    expect(toolFacts(tr, args, 'tr-TR', true)).toEqual([
+        { label: 'Kayıt', value: '…10000001' },
+        { label: 'Kişiler', value: '1 kayıt' },
+        { label: 'İşlem', value: 'Etiketi ekle' },
+        { label: 'Max mps', value: '10' },
+        { label: 'Açık', value: 'Hayır' },
     ]);
 });
 

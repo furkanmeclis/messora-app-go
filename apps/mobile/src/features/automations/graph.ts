@@ -308,6 +308,12 @@ export function stepDetail(step: Step): string {
         case 'ai_detect_intent':
             s = Array.isArray(step.intents) ? step.intents.join(', ') : '';
             break;
+        case 'extension_action':
+            // The extension and its action ("woocommerce · add_order_note").
+            s = [str(step.extension), str(step.action)]
+                .filter(Boolean)
+                .join(' · ');
+            break;
         default:
             s = '';
     }
@@ -322,12 +328,18 @@ export function stepSeconds(step: Step): number | undefined {
         : undefined;
 }
 
-/** "2 d 3 h", "45 min", "30 s" (compact, both languages). */
+const UNITS: Record<string, { d: string; h: string; m: string; s: string }> = {
+    en: { d: 'd', h: 'h', m: 'min', s: 's' },
+    tr: { d: 'g', h: 'sa', m: 'dk', s: 'sn' },
+    de: { d: 'Tg.', h: 'Std.', m: 'Min.', s: 'Sek.' },
+    fr: { d: 'j', h: 'h', m: 'min', s: 's' },
+    it: { d: 'g', h: 'h', m: 'min', s: 's' },
+    es: { d: 'd', h: 'h', m: 'min', s: 's' },
+};
+
+/** "2 d 3 h", "45 min", "30 s" in the reader's short units. */
 export function formatSeconds(sec: number, locale: string): string {
-    const tr = locale.startsWith('tr');
-    const u = tr
-        ? { d: 'g', h: 'sa', m: 'dk', s: 'sn' }
-        : { d: 'd', h: 'h', m: 'min', s: 's' };
+    const u = UNITS[locale.slice(0, 2)] ?? UNITS.en!;
     if (sec < 60) return `${sec} ${u.s}`;
     const d = Math.floor(sec / 86400);
     const h = Math.floor((sec % 86400) / 3600);

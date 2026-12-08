@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/url"
 	"slices"
 	"strings"
 	"time"
@@ -21,12 +22,13 @@ import (
 // The platform's own AI keys and AI credits.
 //
 // Messora holds one key per provider kind (platform_ai_providers, managed
-// in the platform admin panel). A company uses them by default; every such
-// call is paid with its AI credits (internal/modules/credits). A company
-// whose plan includes byo_ai_keys (enterprise) may add its own keys
-// (ai_providers): calls with them consume no credits, and a kind without
-// an own key falls back to Messora's key and credits. On other plans the
-// company's stored own keys are kept but never used.
+// in the platform admin panel). A company uses the platform's default one by
+// default; every such call is paid with its AI credits
+// (internal/modules/credits), and the company sees it only as "Messora AI"
+// (systemai.go). A company whose plan includes byo_ai_keys (enterprise) may
+// add its own keys (ai_providers) and choose among their models: calls with
+// them consume no credits. On other plans the company's stored own keys are
+// kept but never used.
 
 // Meter meters the AI calls made with the platform's keys (credits.Service).
 type Meter interface {
@@ -54,7 +56,7 @@ const (
 func platformKeyAD(id uuid.UUID) string { return "platform_ai_provider.key:" + id.String() }
 
 // PlatformSettingKey holds the default provider and model of the platform's
-// keys (used when a company chose none).
+// keys (every call without a usable own key of the company uses them).
 const PlatformSettingKey = "ai_platform"
 
 // PlatformSettings is the platform's AI default.
@@ -79,6 +81,51 @@ func (s *Service) PlatformDefaults(ctx context.Context) (PlatformSettings, error
 	}
 	_ = json.Unmarshal(raw, &out)
 	return out, nil
+}
+
+// DeepSeek is used only with a company's own key: the published list of
+// sub-processors says so. Messora's keys therefore never belong to it, under
+// its own kind or as an OpenAI-compatible endpoint.
+const (
+	platformDeepSeekKey     = "Messora's own keys cannot be DeepSeek keys; only a company can connect its own."
+	platformDeepSeekDefault = "A DeepSeek key cannot serve Messora AI; choose another key."
+)
+
+// platformRefused reports whether a platform key of kind with the endpoint
+// override base may not exist or be used.
+func platformRefused(kind Kind, base *string) bool {
+	if kind == KindDeepSeek {
+		return true
+	}
+	if base == nil {
+		return false
+	}
+	u, err := url.Parse(strings.TrimSpace(*base))
+	if err != nil {
+		return false
+	}
+	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+	return host == "deepseek.com" || strings.HasSuffix(host, ".deepseek.com")
+}
+
+// CheckPlatformChoice refuses to make the platform key id (nil = none) the
+// key of Messora AI or of the assistant when it may not serve companies; an
+// unknown key is left to SavePlatformDefaults.
+func (s *Service) CheckPlatformChoice(ctx context.Context, q db.Querier, field string, id *uuid.UUID) error {
+	if id == nil {
+		return nil
+	}
+	p, err := q.GetPlatformAIProvider(ctx, *id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if platformRefused(Kind(p.Kind), p.BaseUrl) {
+		return &FieldError{field, platformDeepSeekDefault}
+	}
+	return nil
 }
 
 // SavePlatformDefaults stores the platform's AI default with q (a platform
@@ -157,6 +204,9 @@ func (s *Service) CreatePlatformProvider(ctx context.Context, in ProviderInput) 
 	if err := s.validKind(in.Kind); err != nil {
 		return db.PlatformAiProvider{}, err
 	}
+	if platformRefused(in.Kind, nil) {
+		return db.PlatformAiProvider{}, &FieldError{"kind", platformDeepSeekKey}
+	}
 	name, err := validName(deref(in.Name))
 	if err != nil {
 		return db.PlatformAiProvider{}, err
@@ -170,6 +220,9 @@ func (s *Service) CreatePlatformProvider(ctx context.Context, in ProviderInput) 
 		b, err := ValidateBaseURL(in.Kind, *in.BaseURL)
 		if err != nil {
 			return db.PlatformAiProvider{}, &FieldError{"base_url", err.Error()}
+		}
+		if platformRefused(in.Kind, &b) {
+			return db.PlatformAiProvider{}, &FieldError{"base_url", platformDeepSeekKey}
 		}
 		if b != "" {
 			base = &b
@@ -202,7 +255,9 @@ func (s *Service) CreatePlatformProvider(ctx context.Context, in ProviderInput) 
 	return s.TestPlatformProvider(ctx, id)
 }
 
-// UpdatePlatformProvider renames, rotates, re-points or switches a key.
+// UpdatePlatformProvider renames, rotates, re-points or switches a key. A
+// key that may not be a platform key (stored before that rule) can only be
+// renamed, switched off or pointed elsewhere.
 func (s *Service) UpdatePlatformProvider(ctx context.Context, id uuid.UUID, in ProviderInput) (db.PlatformAiProvider, error) {
 	cur, err := s.GetPlatformProvider(ctx, id)
 	if err != nil {
@@ -210,6 +265,20 @@ func (s *Service) UpdatePlatformProvider(ctx context.Context, id uuid.UUID, in P
 	}
 	params := db.UpdatePlatformAIProviderParams{ID: id, Enabled: in.Enabled}
 	changes := map[string]any{}
+	base := cur.BaseUrl
+	if in.BaseURL != nil {
+		base = in.BaseURL
+	}
+	if platformRefused(Kind(cur.Kind), base) {
+		switch {
+		case in.APIKey != nil:
+			return cur, &FieldError{"api_key", platformDeepSeekKey}
+		case in.BaseURL != nil:
+			return cur, &FieldError{"base_url", platformDeepSeekKey}
+		case in.Enabled != nil && *in.Enabled:
+			return cur, &FieldError{"enabled", platformDeepSeekKey}
+		}
+	}
 	if in.Name != nil {
 		n, err := validName(*in.Name)
 		if err != nil {
@@ -261,7 +330,8 @@ func (s *Service) UpdatePlatformProvider(ctx context.Context, id uuid.UUID, in P
 }
 
 // DeletePlatformProvider removes Messora's key for a kind (and its models).
-// Companies using it get AI_NOT_CONFIGURED until a key is added again.
+// When it is the platform's default, companies without own keys get
+// AI_NOT_CONFIGURED until a default is chosen again.
 func (s *Service) DeletePlatformProvider(ctx context.Context, id uuid.UUID) error {
 	cur, err := s.GetPlatformProvider(ctx, id)
 	if err != nil {
@@ -352,7 +422,7 @@ func (s *Service) TestPlatformProvider(ctx context.Context, id uuid.UUID) (db.Pl
 }
 
 // PlatformModels lists the models of Messora's enabled keys with today's
-// prices (also what companies see with key_source platform).
+// prices (the platform admin panel; companies never see them).
 func (s *Service) PlatformModels(ctx context.Context) ([]ModelView, error) {
 	rows, err := s.q.ListPlatformAIModels(ctx, false)
 	if err != nil {
@@ -399,39 +469,34 @@ var errNotInPlan = &Error{Kind: KindNotInPlan, Message: "AI is not included in t
 // errCreditsExhausted is a call with the platform's keys without credits.
 var errCreditsExhausted = &Error{Kind: KindCreditsExhausted, Message: "the workspace's AI credits are used up"}
 
-// platformRoute finds Messora's key of kind (an enabled one), and checks the
-// credits.
-func (s *Service) platformRoute(ctx context.Context, kind Kind, byID *uuid.UUID, model string, why string) (route, error) {
-	var (
-		p   db.PlatformAiProvider
-		err error
-	)
-	if byID != nil {
-		p, err = s.q.GetPlatformAIProvider(ctx, *byID)
-	} else {
-		p, err = s.q.GetPlatformAIProviderByKind(ctx, string(kind))
+// systemKey is the platform's key id with model, when usable. Its errors are
+// shown to companies and name neither.
+func (s *Service) systemKey(ctx context.Context, id *uuid.UUID, model string) (route, error) {
+	unavailable := &Error{Kind: KindNotConfigured, Message: systemMessage(KindNotConfigured)}
+	if id == nil {
+		return route{}, unavailable
 	}
+	p, err := s.q.GetPlatformAIProvider(ctx, *id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		msg := "Messora has no AI key for " + string(kind)
-		if kind == "" {
-			msg = "no AI provider is chosen (set a default in the AI settings)"
-		}
-		if why != "" {
-			msg += " (" + why + ")"
-		}
-		return route{model: model}, &Error{Kind: KindNotConfigured, Provider: kind, Message: msg}
+		return route{}, unavailable
 	}
 	if err != nil {
-		return route{model: model}, err
+		return route{}, err
 	}
 	rt := route{platform: &p, model: model}
-	switch {
-	case !p.Enabled:
-		return rt, &Error{Kind: KindNotConfigured, Provider: Kind(p.Kind), Message: "Messora's key for this provider is switched off"}
-	case Kind(p.Kind) == KindFake && !s.opts.AllowFake:
-		return rt, &Error{Kind: KindNotConfigured, Provider: KindFake, Message: "the fake provider is not available here"}
-	case model == "":
-		return rt, &Error{Kind: KindNotConfigured, Provider: Kind(p.Kind), Message: "no model is chosen for the AI provider"}
+	// Also a key stored or chosen before platformRefused existed.
+	if !p.Enabled || model == "" || platformRefused(Kind(p.Kind), p.BaseUrl) || (Kind(p.Kind) == KindFake && !s.opts.AllowFake) {
+		return rt, unavailable
+	}
+	return rt, nil
+}
+
+// platformRoute is a call with the platform's key id and model, paid with
+// the company's AI credits.
+func (s *Service) platformRoute(ctx context.Context, id *uuid.UUID, model string) (route, error) {
+	rt, err := s.systemKey(ctx, id, model)
+	if err != nil {
+		return rt, err
 	}
 	if s.meter != nil {
 		ok, err := s.meter.Available(ctx)
@@ -445,84 +510,142 @@ func (s *Service) platformRoute(ctx context.Context, kind Kind, byID *uuid.UUID,
 	return rt, nil
 }
 
-// resolve picks the key and model of a call: the call's provider, the
-// profile's, then the company default (each may be one of the company's
-// own keys or one of Messora's); with nothing chosen, the platform's
-// default. A company's own key is used only when its plan includes
-// byo_ai_keys and the key is enabled; otherwise the call goes to Messora's
-// key of the same kind and is paid with credits.
+// resolve picks the key and model of a call. The chosen connection is the
+// first of the call's, the profile's and the company default that is one of
+// the company's own; anything else stored or named (a key of the platform,
+// a connection that no longer exists) counts as not chosen. The company's
+// own key and the model chosen for it are used when the plan includes
+// byo_ai_keys and the connection is enabled. In every other case the call
+// goes to the platform's default provider and model and is paid with
+// credits: a company without a usable own key does not choose models.
 func (s *Service) resolve(ctx context.Context, c Call) (route, error) {
 	st, err := s.Settings(ctx)
 	if err != nil {
-		return route{model: c.Model}, err
+		return route{}, err
 	}
 	if !st.Enabled {
-		return route{model: c.Model}, &Error{Kind: KindDisabled, Message: "AI is turned off for the company"}
+		return route{}, &Error{Kind: KindDisabled, Message: "AI is turned off for the company"}
 	}
 	plan, err := s.plan(ctx)
 	if err != nil {
-		return route{model: c.Model}, err
+		return route{}, err
 	}
 	if !plan.Has(entitlements.AIAgents) {
-		return route{model: c.Model}, errNotInPlan
+		return route{}, errNotInPlan
 	}
-	pid, model := c.ProviderID, c.Model
+	if plan.Has(entitlements.BYOAIKeys) {
+		own, model, err := s.chosenOwn(ctx, c, st)
+		if err != nil {
+			return route{}, err
+		}
+		if own != nil && s.ownUsable(*own) {
+			rt := route{tenant: own, model: model}
+			if model == "" {
+				return rt, &Error{Kind: KindNotConfigured, Provider: Kind(own.Kind), Message: "no model is chosen for the AI provider"}
+			}
+			return rt, nil
+		}
+	}
+	def, err := s.PlatformDefaults(ctx)
+	if err != nil {
+		return route{}, err
+	}
+	return s.platformRoute(ctx, def.DefaultProviderID, def.DefaultModel)
+}
+
+// ownUsable reports whether a company connection may serve calls. A key the
+// provider rejects still counts: the company sees the error instead of
+// spending credits unnoticed.
+func (s *Service) ownUsable(p db.AiProvider) bool {
+	return p.Enabled && (Kind(p.Kind) != KindFake || s.opts.AllowFake)
+}
+
+// chosenOwn is the company connection a call is meant for and its model
+// (nil = none is chosen).
+func (s *Service) chosenOwn(ctx context.Context, c Call, st Settings) (*db.AiProvider, string, error) {
+	model := ""
+	if own, err := s.ownConnection(ctx, s.q, c.ProviderID); err != nil {
+		return nil, "", err
+	} else if own != nil {
+		return own, s.modelOf(own.ID, c.Model, st), nil
+	}
 	if c.ProfileID != nil {
 		pr, err := s.q.GetAIProfile(ctx, *c.ProfileID)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-			return route{model: model}, err
+			return nil, "", err
 		}
-		// The profile's override applies unless the call names its own provider.
-		if err == nil && c.ProviderID == nil {
-			pid = pr.ProviderID
-			if pid == nil {
-				pid = pr.PlatformProviderID
+		if err == nil {
+			pid, m, err := s.profileChoice(ctx, s.q, pr, st)
+			if err != nil {
+				return nil, "", err
 			}
-			if model == "" && pr.Model != nil {
-				model = *pr.Model
+			own, err := s.ownConnection(ctx, s.q, pid)
+			if err != nil {
+				return nil, "", err
+			}
+			if own != nil {
+				if c.ProviderID == nil && c.Model != "" {
+					m = &c.Model
+				}
+				return own, s.modelOf(own.ID, deref(m), st), nil
 			}
 		}
 	}
-	if pid == nil {
-		pid = st.DefaultProviderID
+	own, err := s.ownConnection(ctx, s.q, st.DefaultProviderID)
+	if err != nil || own == nil {
+		return nil, "", err
 	}
-	if pid == nil {
-		// Nothing chosen: the platform's default key and model.
-		def, err := s.PlatformDefaults(ctx)
-		if err != nil {
-			return route{model: model}, err
-		}
-		if model == "" {
-			model = def.DefaultModel
-		}
-		return s.platformRoute(ctx, "", def.DefaultProviderID, model, "")
+	if c.ProviderID == nil {
+		model = c.Model
 	}
-	if model == "" && st.DefaultProviderID != nil && *pid == *st.DefaultProviderID {
-		model = st.DefaultModel
+	return own, s.modelOf(own.ID, model, st), nil
+}
+
+// modelOf is model, else the company's default model when id is the default
+// connection.
+func (s *Service) modelOf(id uuid.UUID, model string, st Settings) string {
+	if model == "" && st.DefaultProviderID != nil && *st.DefaultProviderID == id {
+		return st.DefaultModel
 	}
-	p, err := s.q.GetAIProvider(ctx, *pid)
+	return model
+}
+
+// ownConnection returns the company's connection id (nil when id is nil or
+// is none of its connections).
+func (s *Service) ownConnection(ctx context.Context, q db.Querier, id *uuid.UUID) (*db.AiProvider, error) {
+	if id == nil {
+		return nil, nil
+	}
+	p, err := q.GetAIProvider(ctx, *id)
 	if errors.Is(err, pgx.ErrNoRows) {
-		// One of Messora's keys, or a connection that no longer exists.
-		if _, perr := s.q.GetPlatformAIProvider(ctx, *pid); perr == nil {
-			return s.platformRoute(ctx, "", pid, model, "")
-		}
-		return route{model: model}, &Error{Kind: KindNotConfigured, Message: "the chosen AI provider no longer exists"}
+		return nil, nil
 	}
 	if err != nil {
-		return route{model: model}, err
+		return nil, err
 	}
-	own := Kind(p.Kind) != KindFake || s.opts.AllowFake
-	if plan.Has(entitlements.BYOAIKeys) && p.Enabled && own {
-		if model == "" {
-			return route{tenant: &p, model: model}, &Error{Kind: KindNotConfigured, Provider: Kind(p.Kind), Message: "no model is chosen for the AI provider"}
-		}
-		return route{tenant: &p, model: model}, nil
+	return &p, nil
+}
+
+// profileChoice is the connection and model a stored profile really chooses:
+// one of the company's connections, or nil (the company default). A key of
+// the platform chosen before only own connections could be is dropped with
+// its model; a model without a connection counts for the company's default
+// connection when that one lists it.
+func (s *Service) profileChoice(ctx context.Context, q db.Querier, pr db.AiProfile, st Settings) (*uuid.UUID, *string, error) {
+	if pr.ProviderID != nil {
+		return pr.ProviderID, pr.Model, nil
 	}
-	why := "the company's own key is switched off"
-	if !plan.Has(entitlements.BYOAIKeys) {
-		why = "own AI keys need a plan with byo_ai_keys"
+	if pr.Model == nil || pr.PlatformProviderID != nil || st.DefaultProviderID == nil {
+		return nil, nil, nil
 	}
-	return s.platformRoute(ctx, Kind(p.Kind), nil, model, why)
+	_, err := q.GetAIModel(ctx, db.GetAIModelParams{ProviderID: *st.DefaultProviderID, ModelID: *pr.Model})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil, nil
+	}
+	if err != nil {
+		return nil, nil, err
+	}
+	return st.DefaultProviderID, pr.Model, nil
 }
 
 // routeConfig opens the route's key.

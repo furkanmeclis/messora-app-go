@@ -89,6 +89,30 @@ func (h *Handler) GetPlatformGoogleSearch(w http.ResponseWriter, r *http.Request
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
+// GetPlatformGoogleSearchQuery implements api.ServerInterface.
+func (h *Handler) GetPlatformGoogleSearchQuery(w http.ResponseWriter, r *http.Request, p api.GetPlatformGoogleSearchQueryParams) {
+	v, err := h.svc.SearchDetail(r.Context(), api.Query, p.Query, p.From, p.To)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GetPlatformGoogleSearchPage implements api.ServerInterface.
+func (h *Handler) GetPlatformGoogleSearchPage(w http.ResponseWriter, r *http.Request, p api.GetPlatformGoogleSearchPageParams) {
+	v, err := h.svc.SearchDetail(r.Context(), api.Page, p.Url, p.From, p.To)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GetPlatformGoogleSync implements api.ServerInterface.
+func (h *Handler) GetPlatformGoogleSync(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.SyncStatus(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// SyncPlatformGoogle implements api.ServerInterface.
+func (h *Handler) SyncPlatformGoogle(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.RequestSync(r.Context())
+	respond(h, w, r, http.StatusAccepted, v, err)
+}
+
 // ListPlatformGoogleSitemaps implements api.ServerInterface.
 func (h *Handler) ListPlatformGoogleSitemaps(w http.ResponseWriter, r *http.Request, p api.ListPlatformGoogleSitemapsParams) {
 	v, err := h.svc.Sitemaps(r.Context(), on(p.Refresh))

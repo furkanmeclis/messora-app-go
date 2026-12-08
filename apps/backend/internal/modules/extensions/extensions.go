@@ -1,0 +1,571 @@
+// Package extensions is the Messora Market (docs/EXTENSIONS.md): the
+// extensions a workspace sees and installs, and the admin panel's control
+// of them. The messora-extensions service publishes the registry folders
+// into extension_versions (internal/extensions/registry); this package
+// reads them. A content pack's installation creates its items (tags,
+// groups, segments, template drafts, disabled automations) in one
+// transaction and records what it created, so removing it takes back only
+// what is unchanged and unused.
+package extensions
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"log/slog"
+	"slices"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/furkanmeclis/messora-app-go/internal/api"
+	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+)
+
+// Options configure the service.
+type Options struct {
+	// Plans answers the workspace's plan (an extension may be visible to
+	// some plans only); nil shows every extension to every plan.
+	Plans  func() entitlements.Provider
+	Logger *slog.Logger
+	// Sealer seals connection credentials (APP_ENCRYPTION_KEY); nil
+	// refuses connections.
+	Sealer *crypto.Sealer
+	// PublicURL is messora-extensions' public address (the authorization
+	// callback; default connect.DefaultPublicURL).
+	PublicURL string
+	// Origin is the panel's origin of the request (where the third party
+	// sends the member back after an authorization).
+	Origin func(ctx context.Context) string
+}
+
+// Service reads the market and installs extensions.
+type Service struct {
+	pool      *pgxpool.Pool
+	q         *db.Queries
+	plans     func() entitlements.Provider
+	log       *slog.Logger
+	sealer    *crypto.Sealer
+	publicURL string
+	origin    func(ctx context.Context) string
+}
+
+// New returns the service.
+func New(pool *pgxpool.Pool, o Options) *Service {
+	if o.Logger == nil {
+		o.Logger = slog.Default()
+	}
+	if o.PublicURL == "" {
+		o.PublicURL = connect.DefaultPublicURL
+	}
+	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin}
+}
+
+// errNotFound hides an extension the workspace may not see.
+var errNotFound = apperr.NotFound("Extension not found.")
+
+// manifest is what the market reads of extension.yaml.
+type manifest struct {
+	Name        string `json:"name"`
+	Summary     string `json:"summary"`
+	Description string `json:"description"`
+	Plans       struct {
+		Visible []string `json:"visible"`
+	} `json:"plans"`
+	Pricing []struct {
+		Model string `json:"model"`
+	} `json:"pricing"`
+}
+
+// privacyDoc is privacy.yaml.
+type privacyDoc struct {
+	Version int64  `json:"version"`
+	Role    string `json:"role"`
+	Flows   []struct {
+		ID          string   `json:"id"`
+		Direction   string   `json:"direction"`
+		Data        []string `json:"data"`
+		Purpose     string   `json:"purpose"`
+		Optional    bool     `json:"optional"`
+		Destination *struct {
+			Location string `json:"location"`
+		} `json:"destination"`
+	} `json:"flows"`
+	Stored []struct {
+		Data      []string `json:"data"`
+		Form      string   `json:"form"`
+		Retention string   `json:"retention"`
+		Purpose   string   `json:"purpose"`
+	} `json:"stored_by_messora"`
+	NotDone        []string `json:"not_done"`
+	Responsibility string   `json:"responsibility"`
+	Subprocessor   bool     `json:"subprocessor"`
+}
+
+// version is a stored version, decoded.
+type version struct {
+	row      db.ExtensionVersion
+	manifest manifest
+	privacy  privacyDoc
+	content  registry.Content
+	locales  map[string]map[string]string
+	guides   map[string]string
+}
+
+func decode(row db.ExtensionVersion) (version, error) {
+	v := version{row: row}
+	if err := json.Unmarshal(row.Manifest, &v.manifest); err != nil {
+		return v, err
+	}
+	if err := json.Unmarshal(row.Privacy, &v.privacy); err != nil {
+		return v, err
+	}
+	if err := json.Unmarshal(row.Locales, &v.locales); err != nil {
+		return v, err
+	}
+	if err := json.Unmarshal(row.Guides, &v.guides); err != nil {
+		return v, err
+	}
+	c, err := registry.ParseContent(row.Content)
+	if err != nil {
+		return v, err
+	}
+	v.content = c
+	return v, nil
+}
+
+// text is a locale key's text in lang, else English, else the key.
+func (v version) text(lang, key string) string {
+	if key == "" {
+		return ""
+	}
+	return registry.Extension{Locales: v.locales}.Text(lang, key)
+}
+
+func (v version) guide(lang string) string {
+	if g := v.guides[lang]; g != "" {
+		return g
+	}
+	return v.guides[registry.Fallback]
+}
+
+// free reports whether installing costs nothing.
+func (v version) free() bool {
+	for _, p := range v.manifest.Pricing {
+		if p.Model != "free" {
+			return false
+		}
+	}
+	return true
+}
+
+// lang returns a supported language: l, else English.
+func lang(l string) string {
+	if slices.Contains(registry.Languages, l) {
+		return l
+	}
+	return registry.Fallback
+}
+
+// privacy is the declaration in lang with its text's hash.
+func (v version) privacyIn(l string) api.ExtensionPrivacy {
+	p := v.privacy
+	out := api.ExtensionPrivacy{Version: p.Version, Role: v.text(l, p.Role), Responsibility: v.text(l, p.Responsibility),
+		Subprocessor: p.Subprocessor, Flows: []api.ExtensionPrivacyFlow{}, Stored: []api.ExtensionPrivacyStored{}, NotDone: []string{}}
+	for _, f := range p.Flows {
+		flow := api.ExtensionPrivacyFlow{Id: f.ID, Direction: api.ExtensionPrivacyFlowDirection(f.Direction), Data: f.Data,
+			Purpose: v.text(l, f.Purpose), Optional: f.Optional}
+		if flow.Data == nil {
+			flow.Data = []string{}
+		}
+		if f.Destination != nil && f.Destination.Location != "" {
+			d := v.text(l, f.Destination.Location)
+			flow.Destination = &d
+		}
+		out.Flows = append(out.Flows, flow)
+	}
+	for _, s := range p.Stored {
+		st := api.ExtensionPrivacyStored{Data: s.Data, Form: api.ExtensionPrivacyStoredForm(s.Form),
+			Retention: api.ExtensionPrivacyStoredRetention(s.Retention)}
+		if st.Data == nil {
+			st.Data = []string{}
+		}
+		if s.Purpose != "" {
+			purpose := v.text(l, s.Purpose)
+			st.Purpose = &purpose
+		}
+		out.Stored = append(out.Stored, st)
+	}
+	for _, k := range p.NotDone {
+		out.NotDone = append(out.NotDone, v.text(l, k))
+	}
+	raw, _ := json.Marshal(out)
+	sum := sha256.Sum256(raw)
+	out.TextHash = hex.EncodeToString(sum[:])
+	return out
+}
+
+// items are what a content pack adds, in lang.
+func (v version) items(l string) []api.ExtensionItem {
+	c := v.content
+	out := []api.ExtensionItem{}
+	add := func(kind api.ExtensionItemKind, key, name, desc string, cat *api.ExtensionItemCategory) {
+		it := api.ExtensionItem{Kind: kind, Key: key, Name: name, Category: cat}
+		if desc != "" {
+			it.Description = &desc
+		}
+		out = append(out, it)
+	}
+	for _, t := range c.Tags {
+		add(api.ExtensionItemKindTag, t.ID, t.Name.In(l), "", nil)
+	}
+	for _, g := range c.Groups {
+		add(api.ExtensionItemKindGroup, g.ID, g.Name.In(l), g.Description.In(l), nil)
+	}
+	for _, s := range c.Segments {
+		add(api.ExtensionItemKindSegment, s.ID, s.Name.In(l), s.Description.In(l), nil)
+	}
+	for _, t := range c.Templates {
+		cat := api.ExtensionItemCategory(t.Category)
+		add(api.ExtensionItemKindTemplateDraft, t.ID, t.Name.In(l), t.Body.In(l), &cat)
+	}
+	for _, a := range c.Automations {
+		add(api.ExtensionItemKindAutomation, a.ID, a.Name.In(l), a.Description.In(l), nil)
+	}
+	return out
+}
+
+// previews are the content pack's items in full, in lang, for the sections
+// the manifest opts into (extension.yaml previews); nil when it opts into
+// none, the default. They are built from the stored version only: nothing
+// is created and nothing is sent to anyone.
+func (v version) previews(l string) (*api.ExtensionPreviews, error) {
+	sections := registry.Previews(v.row.Manifest)
+	if len(sections) == 0 {
+		return nil, nil
+	}
+	c := v.content
+	tags := c.TagNames(l)
+	out := &api.ExtensionPreviews{}
+	for _, section := range sections {
+		switch section {
+		case registry.PreviewAutomations:
+			list := make([]api.ExtensionAutomationPreview, 0, len(c.Automations))
+			for _, a := range c.Automations {
+				d, err := automationDraft(a, l, tags)
+				if err != nil {
+					return nil, err
+				}
+				p := api.ExtensionAutomationPreview{Key: a.ID, Name: d.Name, Description: d.Description,
+					TriggerType: api.AutomationTriggerType(d.TriggerType), Steps: []api.AutomationStep{}}
+				if len(d.Trigger) > 0 {
+					if err := json.Unmarshal(d.Trigger, &p.Trigger); err != nil {
+						return nil, fmt.Errorf("automation %s: trigger: %w", a.ID, err)
+					}
+				}
+				if len(d.Steps) > 0 {
+					if err := json.Unmarshal(d.Steps, &p.Steps); err != nil {
+						return nil, fmt.Errorf("automation %s: steps: %w", a.ID, err)
+					}
+				}
+				list = append(list, p)
+			}
+			out.Automations = &list
+		case registry.PreviewTemplates:
+			list := make([]api.ExtensionTemplatePreview, 0, len(c.Templates))
+			for _, t := range c.Templates {
+				raw, err := Components(t, l)
+				if err != nil {
+					return nil, err
+				}
+				p := api.ExtensionTemplatePreview{Key: t.ID, Name: t.Name.In(l),
+					Category: api.ExtensionTemplatePreviewCategory(t.Category), Language: api.Locale(l)}
+				if err := json.Unmarshal(raw, &p.Components); err != nil {
+					return nil, fmt.Errorf("template %s: %w", t.ID, err)
+				}
+				list = append(list, p)
+			}
+			out.Templates = &list
+		case registry.PreviewTags:
+			list := make([]api.ExtensionTagPreview, 0, len(c.Tags))
+			for _, t := range c.Tags {
+				list = append(list, api.ExtensionTagPreview{Key: t.ID, Name: t.Name.In(l), Color: t.Color})
+			}
+			out.Tags = &list
+		case registry.PreviewSegments:
+			list := make([]api.ExtensionSegmentPreview, 0, len(c.Segments))
+			for _, sg := range c.Segments {
+				raw, err := registry.Localize(sg.Definition, l, tags)
+				if err != nil {
+					return nil, fmt.Errorf("segment %s: %w", sg.ID, err)
+				}
+				p := api.ExtensionSegmentPreview{Key: sg.ID, Name: sg.Name.In(l), Description: sg.Description.In(l),
+					Definition: api.SegmentDefinition{}}
+				if err := json.Unmarshal(raw, &p.Definition); err != nil {
+					return nil, fmt.Errorf("segment %s: %w", sg.ID, err)
+				}
+				list = append(list, p)
+			}
+			out.Segments = &list
+		}
+	}
+	return out, nil
+}
+
+// visible returns the newest live version of every extension the
+// workspace may see, by key, in key order.
+func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error) {
+	tenantID := tenant.ID(ctx)
+	rows, err := q.ListLiveExtensionVersions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	settings, err := q.ListExtensionSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	byKey := map[string]db.ExtensionSetting{}
+	for _, st := range settings {
+		byKey[st.Key] = st
+	}
+	planKey := ""
+	planKnown := false
+	var out []version
+	for _, row := range rows {
+		if len(out) > 0 && out[len(out)-1].row.Key == row.Key {
+			continue // newest first per key
+		}
+		if st, ok := byKey[row.Key]; ok && st.Rollout == "workspaces" && !slices.Contains(st.WorkspaceIds, tenantID) {
+			continue
+		}
+		v, err := decode(row)
+		if err != nil {
+			s.log.ErrorContext(ctx, "extensions: a stored version does not decode", "key", row.Key, "version", row.Version, "err", err)
+			continue
+		}
+		if len(v.manifest.Plans.Visible) > 0 {
+			if !planKnown && s.plans != nil {
+				if p, err := s.plans().Limits(ctx, tenantID); err == nil {
+					planKey = p.Key
+				}
+				planKnown = true
+			}
+			if !slices.Contains(v.manifest.Plans.Visible, planKey) {
+				continue
+			}
+		}
+		out = append(out, v)
+	}
+	return out, nil
+}
+
+func (s *Service) find(ctx context.Context, q *db.Queries, key string) (version, error) {
+	vs, err := s.visible(ctx, q)
+	if err != nil {
+		return version{}, err
+	}
+	for _, v := range vs {
+		if v.row.Key == key {
+			return v, nil
+		}
+	}
+	return version{}, errNotFound
+}
+
+func (s *Service) featured(ctx context.Context, q *db.Queries) map[string]bool {
+	out := map[string]bool{}
+	settings, err := q.ListExtensionSettings(ctx)
+	if err != nil {
+		return out
+	}
+	for _, st := range settings {
+		out[st.Key] = st.Featured
+	}
+	return out
+}
+
+// List is the market for the workspace in lang: featured first, then by
+// name.
+func (s *Service) List(ctx context.Context, l string) ([]api.Extension, error) {
+	l = lang(l)
+	vs, err := s.visible(ctx, s.q)
+	if err != nil {
+		return nil, err
+	}
+	installed := map[string]string{}
+	rows, err := s.q.ListExtensionInstallations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, r := range rows {
+		installed[r.ExtensionKey] = r.Version
+	}
+	featured := s.featured(ctx, s.q)
+	out := make([]api.Extension, 0, len(vs))
+	for _, v := range vs {
+		e := api.Extension{Key: v.row.Key, Version: v.row.Version, Kind: api.ExtensionKind(v.row.Kind), Categories: v.row.Categories,
+			Name: v.text(l, v.manifest.Name), Summary: v.text(l, v.manifest.Summary), IconSvg: v.row.Icon,
+			Featured: featured[v.row.Key], Free: v.free()}
+		if e.Categories == nil {
+			e.Categories = []string{}
+		}
+		if iv, ok := installed[v.row.Key]; ok {
+			e.Installed, e.InstalledVersion = true, &iv
+		}
+		out = append(out, e)
+	}
+	slices.SortStableFunc(out, func(a, b api.Extension) int {
+		switch {
+		case a.Featured && !b.Featured:
+			return -1
+		case b.Featured && !a.Featured:
+			return 1
+		}
+		return compareFold(a.Name, b.Name)
+	})
+	return out, nil
+}
+
+func compareFold(a, b string) int {
+	switch la, lb := lowerASCII(a), lowerASCII(b); {
+	case la < lb:
+		return -1
+	case la > lb:
+		return 1
+	}
+	return 0
+}
+
+func lowerASCII(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + 32
+		}
+	}
+	return string(b)
+}
+
+// Detail is one extension for the workspace in lang.
+func (s *Service) Detail(ctx context.Context, key, l string) (api.ExtensionDetail, error) {
+	l = lang(l)
+	v, err := s.find(ctx, s.q, key)
+	if err != nil {
+		return api.ExtensionDetail{}, err
+	}
+	out := api.ExtensionDetail{Key: v.row.Key, Version: v.row.Version, Kind: api.ExtensionKind(v.row.Kind), Categories: v.row.Categories,
+		Name: v.text(l, v.manifest.Name), Summary: v.text(l, v.manifest.Summary), Description: v.text(l, v.manifest.Description),
+		IconSvg: v.row.Icon, Featured: s.featured(ctx, s.q)[v.row.Key], Free: v.free(), Guide: v.guide(l),
+		Privacy: v.privacyIn(l), Items: v.items(l), Connection: connectionSpec(v, v.row.Manifest, l)}
+	if pv, err := v.previews(l); err != nil {
+		// A preview that does not build hides the previews, not the page.
+		s.log.ErrorContext(ctx, "extensions: a preview does not build", "key", v.row.Key, "version", v.row.Version, "err", err)
+	} else {
+		out.Previews = pv
+	}
+	if out.Categories == nil {
+		out.Categories = []string{}
+	}
+	inst, err := s.q.GetExtensionInstallation(ctx, key)
+	switch {
+	case err == nil:
+		ie, err := s.installed(ctx, s.q, inst, l)
+		if err != nil {
+			return out, err
+		}
+		out.Installed, out.Installation = true, &ie
+	case !errors.Is(err, pgx.ErrNoRows):
+		return out, err
+	}
+	return out, nil
+}
+
+// Installed lists the workspace's installations in lang.
+func (s *Service) Installed(ctx context.Context, l string) ([]api.InstalledExtension, error) {
+	l = lang(l)
+	rows, err := s.q.ListExtensionInstallations(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]api.InstalledExtension, 0, len(rows))
+	for _, r := range rows {
+		ie, err := s.installed(ctx, s.q, r, l)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, ie)
+	}
+	return out, nil
+}
+
+// installed is an installation with its items; the texts come from the
+// installed version.
+func (s *Service) installed(ctx context.Context, q *db.Queries, inst db.ExtensionInstallation, l string) (api.InstalledExtension, error) {
+	out := api.InstalledExtension{Key: inst.ExtensionKey, Version: inst.Version, Name: inst.ExtensionKey,
+		Language: api.Locale(inst.Language), InstalledAt: inst.InstalledAt, InstalledBy: inst.InstalledBy, Items: []api.InstalledExtensionItem{}}
+	row, err := q.GetExtensionVersion(ctx, db.GetExtensionVersionParams{Key: inst.ExtensionKey, Version: inst.Version})
+	if err != nil {
+		return out, err
+	}
+	if v, err := decode(row); err == nil {
+		out.Name, out.IconSvg = v.text(l, v.manifest.Name), row.Icon
+	}
+	items, err := q.ListExtensionInstalledItems(ctx, inst.ID)
+	if err != nil {
+		return out, err
+	}
+	for _, it := range items {
+		exists, err := itemExists(ctx, q, it)
+		if err != nil {
+			return out, err
+		}
+		out.Items = append(out.Items, itemToAPI(it, exists))
+	}
+	return out, nil
+}
+
+func itemToAPI(it db.ExtensionInstalledItem, exists bool) api.InstalledExtensionItem {
+	return api.InstalledExtensionItem{Kind: api.ExtensionItemKind(it.Kind), Key: it.ItemKey, Name: it.Name, ItemId: it.ItemID,
+		Created: it.Created, Exists: exists}
+}
+
+// itemExists reports whether an installed item is still in the workspace.
+func itemExists(ctx context.Context, q *db.Queries, it db.ExtensionInstalledItem) (bool, error) {
+	var err error
+	switch it.Kind {
+	case kindTag:
+		_, err = q.GetTag(ctx, it.ItemID)
+	case kindGroup:
+		_, err = q.GetContactGroup(ctx, it.ItemID)
+	case kindSegment:
+		_, err = q.GetSegment(ctx, it.ItemID)
+	case kindTemplateDraft:
+		_, err = q.GetTemplateDraft(ctx, it.ItemID)
+	case kindAutomation:
+		_, err = q.GetAutomation(ctx, it.ItemID)
+	default:
+		return false, nil
+	}
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
+// Item kinds (extension_installed_items.kind).
+const (
+	kindTag           = "tag"
+	kindGroup         = "group"
+	kindSegment       = "segment"
+	kindTemplateDraft = "template_draft"
+	kindAutomation    = "automation"
+)

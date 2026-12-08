@@ -40,14 +40,15 @@ import (
 const (
 	SessionTokenPrefix  = "mss_"
 	PlatformTokenPrefix = "msp_"
-	APIKeyPrefix        = "msk_live_"
-	inviteTokenPrefix   = "msi_"
-	resetTokenPrefix    = "msr_"
-	mfaTokenPrefix      = "msm_"
-	verifyTokenPrefix   = "msv_"
-	handoffTokenPrefix  = "msh_"
-	emailTokenPrefix    = "mse_"
-	bootstrapPrefix     = "msb_"
+	// LiveKeyPrefix starts every API key (msk_live_…); the prefix is public.
+	LiveKeyPrefix      = "msk_live_"
+	inviteTokenPrefix  = "msi_"
+	resetTokenPrefix   = "msr_"
+	mfaTokenPrefix     = "msm_"
+	verifyTokenPrefix  = "msv_"
+	handoffTokenPrefix = "msh_"
+	emailTokenPrefix   = "mse_"
+	bootstrapPrefix    = "msb_"
 )
 
 // Policy constants.
@@ -77,7 +78,9 @@ type Options struct {
 	// PUBLIC_APP_URL, the base domain).
 	Hosts  tenant.Hosts
 	Argon2 crypto.Argon2Params
-	Logger *slog.Logger
+	// HooksURL is the webhook host's public origin (Apple's notifications).
+	HooksURL string
+	Logger   *slog.Logger
 	// Mail renders the branded e-mails (templates.Default when nil; links
 	// may be http only when PUBLIC_APP_URL is).
 	Mail *templates.Renderer
@@ -94,6 +97,10 @@ type Options struct {
 	// on a database error: a code that does not work is ignored. after, if
 	// set, runs once the sign-up committed (e-mails).
 	Referral func(ctx context.Context, q *db.Queries, in ReferralSignup) (after func(ctx context.Context), err error)
+	// SignedIn runs after a person signed in (a workspace or mobile
+	// session was issued): a sign-in cancels a pending account deletion.
+	// Best effort; it must not fail the sign-in.
+	SignedIn func(ctx context.Context, userID uuid.UUID)
 }
 
 // ReferralSignup is a sign-up with an invitation code.
@@ -111,6 +118,10 @@ type ReferralSignup struct {
 func (s *Service) SetReferral(fn func(ctx context.Context, q *db.Queries, in ReferralSignup) (func(ctx context.Context), error)) {
 	s.o.Referral = fn
 }
+
+// SetSignedIn installs Options.SignedIn (wired after the privacy module
+// exists).
+func (s *Service) SetSignedIn(fn func(ctx context.Context, userID uuid.UUID)) { s.o.SignedIn = fn }
 
 // Service implements identity use cases.
 type Service struct {

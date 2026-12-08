@@ -168,7 +168,6 @@ func TestRewardOf(t *testing.T) {
 	bal := api.Amount("250.00")
 	ok := map[string]api.ReferralReward{
 		"credits":   credits(500),
-		"balance":   {Kind: rewards.MessageBalance, Balance: &bal},
 		"trial":     {Kind: rewards.TrialDays, Days: ptr(14)},
 		"feature":   {Kind: rewards.Feature, Days: ptr(30), Feature: ptr("public_api")},
 		"one month": {Kind: rewards.PeriodExtension, Months: ptr(1)},
@@ -179,12 +178,9 @@ func TestRewardOf(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if r, _ := RewardOf(ok["balance"]); r.BalanceKurus != 25000 {
-		t.Fatalf("balance %d", r.BalanceKurus)
-	}
 	bad := map[string]api.ReferralReward{
 		"no credits":     {Kind: rewards.AICredits},
-		"no balance":     {Kind: rewards.MessageBalance},
+		"retired":        {Kind: rewards.MessageBalance, Balance: &bal},
 		"no feature":     {Kind: rewards.Feature, Days: ptr(3)},
 		"both lengths":   {Kind: rewards.PeriodExtension, Days: ptr(3), Months: ptr(1)},
 		"too many":       {Kind: rewards.PeriodExtension, Months: ptr(13)},

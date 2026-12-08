@@ -1,0 +1,106 @@
+import type { Messages } from '../en';
+
+const apiKeys: Messages['apiKeys'] = {
+    title: 'Clés API',
+    description:
+        'Identifiants pour les intégrations. Utilisez-les sous la forme Authorization: Bearer msk_live_….',
+    empty: 'Aucune clé API pour le moment',
+    emptyHint: 'Créez une clé pour connecter un autre système à Messora.',
+    columns: {
+        name: 'Nom',
+        scopes: 'Portées',
+        lastUsed: 'Dernière utilisation',
+        expires: 'Expiration',
+    },
+    base: {
+        title: 'Votre adresse API',
+        description:
+            'Chaque espace de travail a sa propre adresse API. Les clés de cet espace de travail ne fonctionnent qu’ici ; à toute autre adresse, elles renvoient 401.',
+        copy: 'Copier l’URL de base',
+        copied: 'URL de base copiée',
+        sample: 'Tester une clé',
+    },
+    never: 'Jamais',
+    revoke: 'Révoquer',
+    revoked: 'Clé API révoquée.',
+    revokedMany: '{count} clé API révoquée.|{count} clés API révoquées.',
+    revokeManyTitle: 'Révoquer {count} clé API ?|Révoquer {count} clés API ?',
+    create: {
+        button: 'Créer une clé',
+        title: 'Créer une clé API',
+        description: 'N’accordez que les portées dont l’intégration a besoin.',
+        copyNow:
+            'Copiez la clé maintenant. Pour votre sécurité, elle ne sera plus affichée.',
+        copyKey: 'Copier la clé',
+        keyCopied: 'Clé copiée',
+        done: 'Terminé',
+        name: 'Nom',
+        namePlaceholder: 'Synchronisation CRM',
+        expiresAfter: 'Expire après (jours)',
+        expiresHint: 'Laissez vide pour une clé sans expiration.',
+        scopes: 'Portées',
+    },
+    /** What each permission allows; the same keys as the API's catalogue. */
+    permissions: {
+        'ai.manage':
+            'Connecter des fournisseurs d’IA, modifier les prix, les paramètres et les profils IA',
+        'ai.read':
+            'Voir les fournisseurs d’IA, les modèles, les prix et les profils',
+        'api_keys.manage': 'Créer et révoquer des clés API',
+        'audit.read': 'Voir le journal d’audit',
+        'automations.manage':
+            'Créer, modifier, activer et désactiver des automatisations',
+        'automations.read': 'Voir les automatisations',
+        'campaigns.create': 'Créer et modifier des brouillons de campagne',
+        'campaigns.delete': 'Supprimer ou archiver des campagnes',
+        'campaigns.pause': 'Mettre en pause et annuler des campagnes',
+        'campaigns.read': 'Voir les campagnes et les statistiques',
+        'campaigns.start': 'Lancer et reprendre des campagnes',
+        'channels.manage':
+            'Connecter des comptes WhatsApp et modifier les identifiants',
+        'channels.read': 'Voir les comptes et numéros WhatsApp',
+        'contacts.create': 'Créer des contacts',
+        'contacts.delete': 'Supprimer des contacts',
+        'contacts.export': 'Exporter des contacts',
+        'contacts.import': 'Importer des contacts depuis des fichiers',
+        'contacts.read': 'Voir les contacts, étiquettes et groupes',
+        'contacts.update':
+            'Modifier les contacts, étiquettes, groupes et notes',
+        'conversations.assign':
+            'Attribuer, clôturer et rouvrir des conversations',
+        'conversations.read':
+            'Voir les conversations qui vous sont attribuées ou non attribuées',
+        'conversations.read_all': 'Voir toutes les conversations',
+        'conversations.reply': 'Envoyer des messages dans les conversations',
+        'extensions.manage':
+            'Installer et retirer des extensions du marché dans l’espace de travail',
+        'library.manage':
+            'Modifier, partager et supprimer tous les fichiers d’équipe de la médiathèque',
+        'library.read': 'Voir et utiliser la médiathèque',
+        'library.upload':
+            'Importer dans la médiathèque et modifier ses propres fichiers',
+        'messages.send': 'Envoyer des messages via l’API développeur',
+        'partner.manage':
+            'Créer et modifier des sous-clients, attribuer et ajuster des crédits et définir le tarif en crédits des modèles',
+        'partner.read':
+            'Voir les sous-clients du fournisseur, leurs crédits et le tarif en crédits des modèles',
+        'partner.send':
+            'Envoyer des notifications pour les sous-clients et consulter leur statut et les modèles (rien d’autre de l’API Partner)',
+        'privacy.manage':
+            'Demander l’export, l’anonymisation ou la suppression des données de l’entreprise',
+        'search.read':
+            'Rechercher dans l’espace de travail (chaque type requiert aussi sa propre autorisation de lecture)',
+        'segments.manage': 'Créer, modifier et supprimer des segments',
+        'segments.read': 'Voir les segments',
+        'settings.read': 'Voir les paramètres de l’espace de travail',
+        'settings.update': 'Modifier les paramètres de l’espace de travail',
+        'support.manage':
+            'Répondre à toutes les demandes d’assistance de l’espace de travail, les clôturer et les évaluer',
+        'templates.manage': 'Créer, supprimer et synchroniser des modèles',
+        'templates.read': 'Voir les modèles de message',
+        'users.manage':
+            'Inviter des utilisateurs, modifier les rôles et désactiver des comptes',
+        'webhooks.manage': 'Gérer les webhooks sortants',
+    },
+};
+export default apiKeys;

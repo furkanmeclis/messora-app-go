@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { unwrap } from '@/api/client';
 import { qk } from '@/api/keys';
-import { useApi } from '@/api/use-api';
+import { wsKey } from '@/api/query';
+import { useApi, useCan } from '@/api/use-api';
 
 import {
     addRecent,
@@ -13,6 +14,7 @@ import {
     normalizeQuery,
     parseRecent,
     removeRecent,
+    type SearchType,
 } from './search-logic';
 
 /** value, settled for `ms` (state is set from the timer, not the effect). */
@@ -25,12 +27,18 @@ export function useDebounced<T>(value: T, ms = DEBOUNCE_MS): T {
     return settled;
 }
 
-/** GET /search for a (debounced) query; never persisted to the cache. */
-export function useSearch(query: string) {
+/**
+ * GET /search for a (debounced) query, over every kind of record or only
+ * `types`; never persisted to the cache.
+ */
+export function useSearch(
+    query: string,
+    { types, limit = 5 }: { types?: SearchType[]; limit?: number } = {},
+) {
     const { api, ws } = useApi();
     const q = normalizeQuery(query);
     return useQuery({
-        queryKey: qk.search(ws.id, q),
+        queryKey: qk.search(ws.id, q, types?.join(',')),
         enabled: isSearchable(q),
         meta: { persist: false },
         staleTime: 30_000,
@@ -40,7 +48,11 @@ export function useSearch(query: string) {
             (
                 await unwrap(
                     api.GET('/search', {
-                        params: { query: { q, limit: 5 } },
+                        params: { query: { q, limit, types } },
+                        // `types` is one comma-separated value.
+                        querySerializer: {
+                            array: { style: 'form', explode: false },
+                        },
                         signal,
                     }),
                 )
@@ -87,4 +99,33 @@ export function useRecentSearches(wsId: string) {
         ),
         clear: useCallback(() => save(() => []), [save]),
     };
+}
+
+export type LatestChat = { id: string; name: string; text: string };
+
+/**
+ * The newest open conversations, for the page before a search. Read once a
+ * minute at most; without access to the inbox there are none.
+ */
+export function useLatestChats(): LatestChat[] {
+    const { api, ws } = useApi();
+    const can = useCan();
+    const q = useQuery({
+        queryKey: wsKey(ws.id, 'search', 'latest'),
+        enabled: can('conversations.read'),
+        staleTime: 60_000,
+        queryFn: async () =>
+            (
+                await unwrap(
+                    api.GET('/conversations', {
+                        params: { query: { status: 'open', limit: 5 } },
+                    }),
+                )
+            ).data,
+    });
+    return (q.data ?? []).map((c) => ({
+        id: c.id,
+        name: c.contact.name || c.contact.profile_name || c.contact.phone || '',
+        text: c.last_message?.body ?? '',
+    }));
 }

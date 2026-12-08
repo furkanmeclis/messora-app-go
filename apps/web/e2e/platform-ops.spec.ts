@@ -133,7 +133,7 @@ test('alert settings are saved and a test alert reports its outcome', async ({
 
 test('the errors page lists error groups', async ({ page }) => {
     await signInAdmin(page);
-    await page.getByRole('link', { name: 'Errors' }).click();
+    await page.getByRole('link', { name: 'Errors', exact: true }).click();
     await expect(page.getByTestId('errors')).toBeVisible();
     const rows = page.getByTestId('error-row');
     if ((await rows.count()) > 0) {

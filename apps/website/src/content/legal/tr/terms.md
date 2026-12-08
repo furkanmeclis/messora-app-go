@@ -1,8 +1,8 @@
 ---
 title: "Kullanım Koşulları ve Hizmet Sözleşmesi"
 description: "Messora WhatsApp Business API yazılım hizmetinin kullanım koşulları: hesap, deneme süresi, ücretler, Meta politikaları, veri, sorumluluk ve fesih hükümleri."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Bu Kullanım Koşulları ve Hizmet Sözleşmesi ("**Sözleşme**"), {{marka}} yazılım hizmetinin kullanımına ilişkin hak ve yükümlülükleri düzenler. Hesap oluştururken Sözleşme'yi onaylamanız, ücretli bir plan satın almanız veya Hizmet'i kullanmaya başlamanızla Sözleşme kurulmuş olur. Sözleşme'yi bir şirket veya kurum adına kabul ediyorsanız, o şirketi bağlamaya yetkili olduğunuzu beyan edersiniz.
@@ -37,11 +37,11 @@ Bu Kullanım Koşulları ve Hizmet Sözleşmesi ("**Sözleşme**"), {{marka}} ya
 
 ## 4. Hesap ve deneme süresi
 
-4.1. Hesap oluşturmak için doğru, güncel ve eksiksiz bilgi verilmelidir. Müşteri, bilgilerinin değişmesi hâlinde bunları panelden veya {{eposta}} adresine bildirerek güncel tutar.
+4.1. Hesap oluşturmak için doğru, güncel ve eksiksiz bilgi verilmelidir. Müşteri, bilgilerinin değişmesi hâlinde bunları panelden veya [İletişim](/contact) formu üzerinden bildirerek güncel tutar.
 
 4.2. Yeni hesaplar için **14 günlük ücretsiz deneme süresi** sunulur. Deneme için kart bilgisi istenmez. Deneme süresi sonunda ücretli bir Plan seçilmezse hesap, veri girişine ve mesaj gönderimine kapalı hâle gelir. Ücretli Plana geçilmemesi hâlinde deneme hesabındaki veriler, deneme süresinin bitiminden itibaren 30 gün sonra silinir. {{marka}}, kötüye kullanım şüphesinde deneme hesaplarını kısıtlayabilir veya kapatabilir; aynı kişi veya işletme için birden fazla deneme hesabı açılması kabul edilmeyebilir.
 
-4.3. Müşteri; Kullanıcı hesaplarının, parolaların, iki adımlı doğrulama araçlarının, API anahtarlarının ve Meta erişim bilgilerinin gizliliğinden sorumludur. Kullanıcılara verilen rol ve yetkiler Müşterinin kararıdır. Hesabın yetkisiz kullanıldığından şüphelenilmesi hâlinde Müşteri bunu gecikmeksizin {{eposta}} adresine bildirir.
+4.3. Müşteri; Kullanıcı hesaplarının, parolaların, iki adımlı doğrulama araçlarının, API anahtarlarının ve Meta erişim bilgilerinin gizliliğinden sorumludur. Kullanıcılara verilen rol ve yetkiler Müşterinin kararıdır. Hesabın yetkisiz kullanıldığından şüphelenilmesi hâlinde Müşteri bunu gecikmeksizin [İletişim](/contact) formu üzerinden {{marka}}'ya bildirir.
 
 4.4. Müşteri, Hizmet'i kullanmaya 18 yaşını doldurmuş ve fiil ehliyetine sahip kişiler aracılığıyla ve ticari veya mesleki amaçlarla erişir.
 
@@ -127,7 +127,7 @@ Hizmet aşağıdaki amaçlarla kullanılamaz:
 
 ## 10. Yapay zekâ özellikleri
 
-10.1. Yapay zekâ özellikleri yalnızca Müşteri etkinleştirdiğinde çalışır. Müşteri; kullanılacak sağlayıcıyı, AI temsilcisinin talimatlarını, bilgi kaynaklarını ve devretme kurallarını belirler.
+10.1. Yapay zekâ özellikleri yalnızca Müşteri etkinleştirdiğinde çalışır. Müşteri; AI temsilcisinin talimatlarını, bilgi kaynaklarını ve devretme kurallarını belirler. {{marka}} AI kullanıldığında sağlayıcıyı {{marka}}, yayımlanan [Alt İşleyenler](/legal/subprocessors) listesinden belirler. Müşteri kendi sağlayıcı anahtarını bağladığında (Kurumsal Plan) sağlayıcıyı kendisi seçer ve sağlayıcıyla kendi sözleşmesi geçerlidir.
 
 10.2. Yapay zekâ çıktıları olasılıksal olarak üretilir; **yanlış, eksik, güncel olmayan veya bağlama uygun olmayan** sonuçlar içerebilir. Müşteri, AI temsilcisinin müşterilerine verdiği yanıtlardan, bu yanıtlara dayanılarak alınan kararlardan ve AI tarafından toplanan verilerin kullanımından sorumludur. Müşteri; fiyat, sözleşme şartı, sağlık, hukuk veya finans gibi konularda AI yanıtlarını kendi süreçleriyle denetlemelidir.
 
@@ -167,13 +167,13 @@ Sözleşme, Müşterinin seçtiği aylık veya yıllık dönem için kurulur ve 
 
 ## 15. Fesih ve verilerin iadesi
 
-15.1. Müşteri aboneliğini panelden destek talebi açarak veya {{eposta}} adresine bildirimde bulunarak dilediği zaman sona erdirebilir; kartla otomatik yenilemeyi paneldeki faturalandırma ayarlarından kendisi kapatabilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur; Müşteri dönem sonuna kadar Hizmet'i kullanmaya devam eder. İade koşulları [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund)'nda düzenlenir.
+15.1. Müşteri aboneliğini panelden destek talebi açarak veya [İletişim](/contact) formu üzerinden bildirimde bulunarak dilediği zaman sona erdirebilir; kartla otomatik yenilemeyi paneldeki faturalandırma ayarlarından kendisi kapatabilir. Fesih, ödenmiş dönemin sonunda hüküm doğurur; Müşteri dönem sonuna kadar Hizmet'i kullanmaya devam eder. İade koşulları [İptal, İade ve Cayma Koşulları](/legal/cancellation-refund)'nda düzenlenir.
 
 15.2. Taraflardan biri Sözleşme'yi esaslı şekilde ihlal eder ve yazılı bildirimden itibaren 15 gün içinde ihlali gidermezse, diğer taraf Sözleşme'yi derhâl feshedebilir. Ağır veya tekrarlayan politika ihlallerinde, özellikle izinsiz toplu gönderim veya dolandırıcılık amaçlı kullanımda, {{marka}} süre vermeksizin feshedebilir.
 
 15.3. {{marka}}, Hizmet'i tamamen sona erdirmeye karar verirse bunu en az 90 gün önceden bildirir ve ödenmiş ancak kullanılmamış döneme ait ücreti iade eder.
 
-15.4. **Verilerin dışa aktarılması:** Sözleşmenin herhangi bir sebeple sona ermesinden itibaren **30 gün** boyunca Müşteri, kişileri ve raporları Hizmet'in sunduğu dışa aktarma araçlarıyla (CSV, XLSX, PDF) dışa aktarabilir veya {{eposta}} adresinden dışa aktarma desteği talep edebilir. {{marka}}, bu süre boyunca dışa aktarma için gerekli erişimi sağlar; bu süre içinde mesaj gönderimi ve yeni veri girişi yapılamaz.
+15.4. **Verilerin dışa aktarılması:** Sözleşmenin herhangi bir sebeple sona ermesinden itibaren **30 gün** boyunca Müşteri, kişileri ve raporları Hizmet'in sunduğu dışa aktarma araçlarıyla (CSV, XLSX, PDF) dışa aktarabilir veya [İletişim](/contact) formu üzerinden dışa aktarma desteği talep edebilir. {{marka}}, bu süre boyunca dışa aktarma için gerekli erişimi sağlar; bu süre içinde mesaj gönderimi ve yeni veri girişi yapılamaz.
 
 15.5. **Silme:** 30 günlük sürenin bitiminden sonra Müşteri Verisi canlı sistemlerden silinir. Şifreli yedekler en fazla **35 günlük** döngüyle yenilendiğinden, silinen veriler bu süre sonunda yedeklerden de kalıcı olarak kaybolur. {{marka}}'nın mevzuat gereği saklamakla yükümlü olduğu fatura ve sözleşme kayıtları bu kapsamın dışındadır.
 
@@ -183,7 +183,7 @@ Sözleşme, Müşterinin seçtiği aylık veya yıllık dönem için kurulur ve 
 
 16.1. Hizmet, Sözleşme'de açıkça belirtilenler dışında, belirli bir amaca uygunluk veya belirli bir ticari sonuç taahhüdü verilmeksizin sunulur. {{marka}}, Hizmet aracılığıyla yapılan kampanyaların belirli bir satış, dönüşüm veya yanıt oranı sağlayacağını garanti etmez; Hizmet'te gösterilen tahminler geçmiş verilere dayanır ve kesin değildir.
 
-16.2. {{marka}}; Meta'nın kararları ve işlemleri (hesap, numara veya şablon kısıtlamaları, onay süreçleri, ücret değişiklikleri), Müşterinin veya Kullanıcıların Sözleşme'ye ya da mevzuata aykırı eylemleri, Müşterinin seçtiği yapay zekâ sağlayıcısının hizmetleri ve Müşterinin kendi sistemlerindeki (webhook adresleri, entegrasyonlar) sorunlardan sorumlu değildir.
+16.2. {{marka}}; Meta'nın kararları ve işlemleri (hesap, numara veya şablon kısıtlamaları, onay süreçleri, ücret değişiklikleri), Müşterinin veya Kullanıcıların Sözleşme'ye ya da mevzuata aykırı eylemleri, Müşterinin kendi anahtarıyla bağladığı yapay zekâ sağlayıcısının hizmetleri ve Müşterinin kendi sistemlerindeki (webhook adresleri, entegrasyonlar) sorunlardan sorumlu değildir.
 
 16.3. Tarafların dolaylı zararlardan, kâr kaybından, itibar kaybından ve veri kaybından doğan sorumluluğu, kanunun izin verdiği ölçüde hariçtir.
 

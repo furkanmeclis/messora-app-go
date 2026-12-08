@@ -29,7 +29,8 @@ export function ConversionsClient({
     return (
         <div className="grid gap-6">
             <RangeBar
-                path={`/google/conversions?touch=${data.touch}`}
+                path="/google/conversions"
+                params={{ touch: data.touch }}
                 from={data.from}
                 to={data.to}
                 last={last}

@@ -84,7 +84,7 @@ func TestWorkspaceSettingsRegionalAndWizard(t *testing.T) {
 	if steps := d["setup"].(map[string]any)["steps"].([]any); len(steps) != 2 {
 		t.Fatalf("steps must be de-duplicated: %v", steps)
 	}
-	h.expect(h.do(call{method: "PATCH", path: "/api/v1/settings", token: owner, body: map[string]any{"default_locale": "de"}}), 422, "")
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/settings", token: owner, body: map[string]any{"default_locale": "xx"}}), 422, "")
 	// The removed theme field and wizard step are rejected.
 	h.expect(h.do(call{method: "PATCH", path: "/api/v1/settings", token: owner, body: map[string]any{"theme": map[string]any{"preset": "ocean"}}}), 422, "")
 	h.expect(h.do(call{method: "PATCH", path: "/api/v1/settings", token: owner, body: map[string]any{"setup_steps": []string{"theme"}}}), 422, "")
@@ -128,7 +128,7 @@ func TestSettingsFromEnvironmentAreLocked(t *testing.T) {
 	if err != nil || strings.Contains(string(raw), "From Env") {
 		t.Fatalf("environment value persisted: %s %v", raw, err)
 	}
-	if err := h.svc.settings.SetOverrides(map[string]string{"default_locale": "de"}); err == nil {
+	if err := h.svc.settings.SetOverrides(map[string]string{"default_locale": "xx"}); err == nil {
 		t.Fatal("invalid environment value accepted")
 	}
 }

@@ -57,25 +57,32 @@ export const AUTH_ERROR_CODES = {
     handoffInvalid: 'HANDOFF_INVALID',
 } as const;
 
-/** The marketing site; its paths are English in both languages, the
- * English pages under /en (apps/website/src/data/routes.ts). */
+/** The marketing site; its paths are English in every language: Turkish
+ * at the root, the other languages under /en, /de, /fr, /it, /es
+ * (apps/website/src/data/routes.ts). */
 export const SITE_URL = 'https://messora.tech';
 
+/** Site sections written only in Turkish and English (blog, help center). */
+const CORE_ONLY = /^\/(blog|help)(\/|$)/;
+
 /**
- * A marketing-site address in the screen's language: the site's English
- * pages live under /en. The platform admin sets the legal pages once;
- * other sites' addresses are kept as they are.
+ * A marketing-site address in the screen's language: the site's other
+ * languages live under /<code> (blog and help articles only under /en).
+ * The platform admin sets the legal pages once, as Turkish addresses;
+ * other sites' addresses and already localized ones are kept as they are.
  */
 export function localizedSiteLink(url: string, locale: Locale): string {
-    if (locale !== 'en' || !url.startsWith(SITE_URL + '/')) return url;
+    if (locale === 'tr' || !url.startsWith(SITE_URL + '/')) return url;
     const path = url.slice(SITE_URL.length);
-    return path.startsWith('/en/') ? url : `${SITE_URL}/en${path}`;
+    if (/^\/(en|de|fr|it|es)(\/|$)/.test(path)) return url;
+    const lang = CORE_ONLY.test(path) ? 'en' : locale;
+    return `${SITE_URL}/${lang}${path}`;
 }
 
 /** Legal pages linked from every sign-in screen, in the screen's language.
  * scripts/check-links.mjs checks them against the website's pages. */
 export function legalLinks(locale: Locale) {
-    const base = locale === 'en' ? `${SITE_URL}/en` : SITE_URL;
+    const base = locale === 'tr' ? SITE_URL : `${SITE_URL}/${locale}`;
     return {
         privacy: `${base}/legal/privacy-policy`,
         terms: `${base}/legal/terms`,

@@ -1,0 +1,395 @@
+import type { Messages } from '../en';
+
+/** The platform admin panel's shell, lists and settings. */
+const admin: Messages['admin'] = {
+    shell: {
+        home: 'Home amministrazione piattaforma',
+        detail: 'Dettagli',
+        shortcuts: 'Scorciatoie da tastiera',
+        language: 'Lingua',
+        light: 'Chiaro',
+        dark: 'Scuro',
+        system: 'Sistema',
+    },
+    nav: {
+        system: 'Sistema',
+        failedJobs: 'Job non riusciti',
+        onboardings: 'Onboarding Tech Provider',
+    },
+    table: {
+        all: 'Tutti',
+        status: 'Stato',
+        dates: 'Date',
+        from: 'Dal',
+        to: 'Al',
+        clearDates: 'Cancella date',
+        clearFilters: 'Rimuovi filtri',
+        csv: 'CSV',
+        open: 'Apri',
+        details: 'Dettagli',
+        copyId: 'Copia ID',
+        emptyHint: 'Provi un’altra ricerca o rimuova i filtri.',
+    },
+    tenants: {
+        allPlans: 'Tutti i piani',
+        allSubscriptions: 'Tutti gli abbonamenti',
+        noPlan: 'Nessun piano (predefinito)',
+        visit: 'Apri il pannello dell’azienda',
+    },
+    users: {
+        anyMfa: 'Qualsiasi 2FA',
+        mfaOn: '2FA attiva',
+        mfaOff: '2FA disattivata',
+        anyRole: 'Qualsiasi ruolo',
+        notAdmin: 'Non amministratore della piattaforma',
+        copyEmail: 'Copia indirizzo e-mail',
+    },
+    audit: {
+        search: 'Cerca amministratore, azione o modifiche',
+        allAreas: 'Tutte le aree',
+        filterAction: 'Solo questa azione',
+        entity: 'Record',
+        areas: {
+            tenant: 'Aziende',
+            domain: 'Domini',
+            support: 'Supporto',
+            user: 'Account',
+            plan: 'Piani',
+            billing: 'Fatturazione',
+            platform: 'Impostazioni della piattaforma',
+            tech_provider: 'Tech Provider',
+        },
+    },
+    support: {
+        ended: 'Terminato',
+        endSelected: 'Termina selezionati',
+        opened: 'Aperto',
+        expires: 'Scade',
+    },
+    requests: { search: 'Cerca azienda o richiedente' },
+    payments: {
+        search: 'Cerca mittente, descrizione o riferimento',
+        amount: 'Importo',
+        received: 'Ricevuto',
+        sender: 'Mittente',
+        description: 'Descrizione',
+        match: 'Abbina',
+        candidates: '{count} candidato|{count} candidati',
+        matchManually: 'Abbina manualmente',
+    },
+    proformas: {
+        search: 'Cerca numero, riferimento o azienda',
+        due: 'Scadenza',
+        copyReference: 'Copia riferimento di pagamento',
+    },
+    invoices: {
+        search: 'Cerca numero o azienda',
+        proforma: 'Proforma',
+    },
+    aiKeys: { models: 'Modelli', checked: 'Ultimo controllo' },
+    domains: {
+        empty: 'Ancora nessun indirizzo.',
+        kind: 'Tipo',
+        checked: 'Ultimo controllo',
+        noAction: 'Nulla da fare: l’indirizzo è verificato.',
+    },
+    jobs: { platform: 'Piattaforma' },
+    onboardings: {
+        title: 'Onboarding Tech Provider',
+        description:
+            'L’Embedded Signup di ogni azienda con l’app Meta di Messora: a che punto è, cosa non è riuscito e quante volte è stato tentato.',
+        detailHint:
+            'I cinque passaggi dell’Embedded Signup e cosa è successo in ciascuno.',
+        search: 'Cerca azienda, WABA, numero o nome',
+        empty: 'Ancora nessun onboarding.',
+        emptyHint:
+            'Compaiono qui quando un’azienda connette WhatsApp tramite Messora.',
+        disabled: 'Tech Provider è disattivato',
+        disabledHint:
+            'Le aziende connettono solo le proprie app Meta. Attivi Tech Provider (dopo l’approvazione di Meta) per seguire qui gli onboarding.',
+        status: {
+            running: 'In corso',
+            failed: 'Non riuscito',
+            completed: 'Completato',
+            cancelled: 'Abbandonato',
+        },
+        columns: {
+            company: 'Azienda',
+            phone: 'ID numero di telefono',
+            step: 'Passaggio',
+            status: 'Stato',
+            error: 'Errore',
+            attempts: 'Tentativi',
+            updated: 'Aggiornato',
+        },
+        done: 'Fatto',
+        steps: {
+            exchange: {
+                name: 'Scambio del codice',
+                hint: 'Il codice monouso di Meta diventa il token aziendale; WABA e numero vengono verificati con esso.',
+            },
+            claim: {
+                name: 'Acquisizione',
+                hint: 'La WABA viene instradata all’azienda e il suo account salvato (disattivato fino alla fine).',
+            },
+            subscribe: {
+                name: 'Iscrizione ai webhook',
+                hint: 'L’app di Messora si iscrive ai webhook della WABA.',
+            },
+            register: {
+                name: 'Registrazione del numero',
+                hint: 'Il numero viene registrato per la Cloud API con il suo PIN di verifica in due passaggi.',
+            },
+            finish: {
+                name: 'Completamento',
+                hint: 'Vengono letti i numeri e lo stato del token e l’account diventa operativo.',
+            },
+        },
+        timeline: 'Passaggi',
+        actions: 'Azioni',
+        business: 'ID business',
+        pin: 'PIN',
+        pinGenerated: 'Generato da Messora',
+        pinOwn: 'Scelto dall’azienda',
+        started: 'Avviato',
+        completed: 'Completato',
+        openCompany: 'Apri l’azienda',
+        retry: 'Riprova dal passaggio non riuscito',
+        retried: 'Onboarding eseguito di nuovo.',
+        abandon: 'Segna come abbandonato',
+        abandoned: 'Onboarding segnato come abbandonato.',
+        abandonTitle: 'Segnare questo onboarding come abbandonato?',
+        abandonBody:
+            'Viene annullato come farebbe l’azienda: l’app di Messora lascia la WABA, l’instradamento viene rimosso e un account senza cronologia viene eliminato.',
+        reason: 'Motivo (registro di controllo, facoltativo)',
+        codeRequired:
+            'Lo scambio del codice non è riuscito: il codice di Meta funziona una sola volta, quindi l’azienda deve connettersi di nuovo con Meta dal proprio pannello.',
+    },
+    plans: {
+        month: 'mese',
+        tenantCount: '{count} azienda|{count} aziende',
+        compare: 'Tutti i piani a confronto',
+        visibility: 'Visibilità',
+        showTenants: 'Aziende con questo piano',
+        empty: 'Ancora nessun piano.',
+        editHint:
+            'Chiave {key} · 1 azienda con questo piano. Le modifiche arrivano entro 30 secondi.|Chiave {key} · {count} aziende con questo piano. Le modifiche arrivano entro 30 secondi.',
+        saved: 'Tutte le modifiche salvate',
+        fixErrors: 'Correggi prima i campi evidenziati.',
+        publicHint:
+            'Elencato nella pagina dei prezzi e nel confronto dei piani degli spazi di lavoro.',
+        customPricingHint:
+            'Mostrato come “su offerta”; i prezzi qui sotto restano come riferimento.',
+        yearlyHint: 'Senza un prezzo annuale, un anno costa dieci mesi.',
+        yearlyWarning: 'Il prezzo annuale supera dodici pagamenti mensili.',
+        planned: 'In arrivo',
+        previewHint: 'Come appare il piano nella pagina pubblica dei prezzi.',
+        previewHidden: 'Non pubblico: nascosto nella pagina dei prezzi',
+        previewStart: 'Inizia la prova gratuita',
+        previewContact: 'Contatta le vendite',
+        tabs: {
+            general: 'Generale',
+            pricing: 'Prezzi',
+            limits: 'Limiti',
+            features: 'Funzionalità',
+            tiers: 'Fasce di contatti',
+            preview: 'Anteprima',
+            history: 'Cronologia',
+        },
+        sections: {
+            identity: 'Nome e descrizione',
+            identityHint:
+                'Mostrati alle aziende e nella pagina dei prezzi nella loro lingua.',
+            visibility: 'Disponibilità',
+            pricing: 'Prezzi di listino',
+            pricingHint: 'IVA esclusa. Vuoto: non mostrato.',
+        },
+        limitGroups: {
+            workspace: 'Spazio di lavoro',
+            messaging: 'Messaggistica',
+            ai: 'IA',
+            api: 'API e webhook',
+        },
+        featureGroups: {
+            messaging: 'Messaggistica',
+            ai: 'IA',
+            integrations: 'Integrazioni',
+            workspace: 'Spazio di lavoro',
+            mcp: 'Pacchetti di strumenti MCP',
+            automation: 'Automazione',
+        },
+        featureNames: {
+            mcp_server: 'Server MCP',
+            ai_assistant: 'Assistente IA',
+        },
+        featureHints: {
+            mcp_server:
+                'Claude, ChatGPT, Cursor e altri client IA lavorano con lo spazio di lavoro tramite MCP (pacchetti di strumenti in base al piano).',
+            ai_assistant:
+                'L’assistente nel pannello che esegue gli stessi strumenti con le chiavi IA e i crediti di Messora.',
+        },
+        units: {
+            count: 'elementi',
+            per_second: '/ secondo',
+            per_minute: '/ minuto',
+            per_month: '/ mese',
+            bytes: 'GiB',
+            credits: 'crediti / mese',
+        },
+        errors: {
+            key: 'Lettere minuscole, cifre, - e _; 2–31 caratteri, iniziando con una lettera.',
+            required: 'Obbligatorio.',
+            tooLong: 'Troppo lungo.',
+            price: 'Un prezzo come 1990 o 1990.50.',
+            currency: 'Un codice valuta di tre lettere, ad es. TRY.',
+            limit: 'Un numero intero, 0 o superiore.',
+        },
+        tiers: {
+            title: 'Fasce di contatti',
+            placeholder:
+                'Le fasce di contatti con i relativi moltiplicatori di prezzo si gestiscono qui quando saranno attivati i pagamenti con carta.',
+        },
+    },
+    settings: {
+        saved: 'Impostazioni salvate.',
+        unsaved: 'Modifiche non salvate',
+        reset: 'Annulla modifiche',
+        leaveUnsaved:
+            'Ci sono modifiche non salvate. Lasciare comunque la pagina?',
+        leave: 'Esci senza salvare',
+        groups: {
+            access: 'Accesso',
+            messaging: 'Messaggistica e IA',
+            billing: 'Fatturazione',
+            platform: 'Piattaforma',
+            alerts: 'Monitoraggio',
+        },
+        nav: {
+            general: 'Registrazione e indirizzi',
+            flags: 'Feature flag',
+            branding: 'Brand e supporto',
+            legal: 'Pagine legali',
+            limits: 'Uso equo',
+            media: 'File e contenuti multimediali',
+            alerts: 'Avvisi',
+        },
+        signup: {
+            title: 'Prova',
+            description:
+                'Per quanto tempo i nuovi spazi di lavoro provano Messora (registrazione e aziende create qui).',
+            trialDays: 'Giorni di prova',
+            trialDaysHint:
+                '1–90 giorni. Le aziende già in prova mantengono la loro data di fine.',
+        },
+        branding: {
+            pageTitle: 'Brand e supporto',
+            pageDescription:
+                'Nome della piattaforma, ragione sociale e link di supporto in ogni e-mail e nelle schermate di accesso.',
+            title: 'Brand',
+            description:
+                'Intestazioni e piè di pagina delle e-mail usano questi dati; le e-mail degli spazi di lavoro mostrano comunque il nome dell’azienda.',
+            product_name: 'Nome del prodotto',
+            company_name: 'Ragione sociale',
+            company_nameHint: 'Nel piè di pagina di ogni e-mail.',
+            company_address: 'Indirizzo postale (facoltativo)',
+            website_url: 'Sito web',
+            support_url: 'Pagina di supporto',
+            support_urlHint: 'Il link “Serve aiuto?” di ogni e-mail.',
+            help_url: 'Centro assistenza',
+            help_urlHint:
+                'Collegato dalle schermate di accesso. Vuoto: la pagina di supporto.',
+            status_url: 'Pagina di stato (facoltativa)',
+            support_email: 'E-mail di supporto (facoltativa)',
+        },
+        legal: {
+            pageTitle: 'Pagine legali',
+            pageDescription:
+                'Dove rimandano le schermate di accesso e registrazione e le e-mail per privacy e termini. Gli indirizzi pubblici sono in inglese.',
+            title: 'Indirizzi',
+            description:
+                'Solo indirizzi https. Il controllo dei link del sito web li include.',
+            privacy_url: 'Informativa sulla privacy',
+            terms_url: 'Termini di servizio',
+            cookies_url: 'Cookie policy (facoltativa)',
+            data_request_url: 'Modulo di richiesta dati (facoltativo)',
+            data_request_urlHint:
+                'È anche l’indirizzo per la cancellazione dei dati comunicato a Meta.',
+        },
+        fairness: {
+            pageTitle: 'Uso equo',
+            pageDescription:
+                'Limiti che impediscono a un’azienda di rallentare le altre. Si applicano entro mezzo minuto, senza riavvio.',
+            title: 'Limiti per azienda',
+            description:
+                'In aggiunta ai limiti di ciascun piano; vale il più basso.',
+            share: 'Quota dei worker',
+            shareHint:
+                'La parte massima degli slot di un worker che i job di un’azienda possono occupare (predefinito 50%).',
+            mps: 'Messaggi di campagna / secondo',
+            mpsHint:
+                'Tutte le campagne di un’azienda insieme (predefinito 200; 0 = nessun limite).',
+        },
+        media: {
+            pageTitle: 'File e contenuti multimediali',
+            pageDescription:
+                'Limiti di caricamento al di sotto dei limiti del server (i limiti di Meta e dell’API restano il massimo).',
+            title: 'Limiti di caricamento',
+            description: 'Possono solo restringere i limiti integrati.',
+            import_max_mb: 'File di importazione contatti',
+            logo_max_kb: 'Logo dello spazio di lavoro',
+            inbound_max_mb: 'File del cliente salvato',
+            range: '{min}–{max} {unit}',
+        },
+        flags: {
+            pageTitle: 'Feature flag',
+            pageDescription:
+                'Interruttori a livello di piattaforma per funzionalità in fase di rilascio. I piani decidono chi ottiene una funzionalità; un flag decide se esiste del tutto.',
+            title: 'Flag',
+            description:
+                'Un flag disattivato nasconde la funzionalità in tutta la piattaforma; una volta attivo, compare negli spazi di lavoro il cui piano la include.',
+            items: {
+                oauth_github: {
+                    name: 'Accesso con GitHub',
+                    hint: 'Richiede l’app OAuth di GitHub.',
+                },
+                oauth_google: {
+                    name: 'Accesso con Google',
+                    hint: 'Richiede il client OAuth di Google.',
+                },
+                passkeys: {
+                    name: 'Passkey',
+                    hint: 'Accesso senza password con WebAuthn.',
+                },
+                global_search: {
+                    name: 'Ricerca globale',
+                    hint: 'La palette dei comandi su contatti, conversazioni e altro.',
+                },
+                web_push: {
+                    name: 'Notifiche web push',
+                    hint: 'Notifiche del browser oltre a e-mail e notifiche in-app.',
+                },
+                support_tickets: {
+                    name: 'Richieste di assistenza',
+                    hint: 'Feedback e richieste di supporto dal pannello.',
+                },
+                media_library: {
+                    name: 'Libreria multimediale',
+                    hint: 'La libreria di file condivisa dell’azienda.',
+                },
+                mcp_server: {
+                    name: 'Server MCP',
+                    hint: 'Un unico endpoint MCP con OAuth per i client IA.',
+                },
+                ai_assistant: {
+                    name: 'Assistente IA',
+                    hint: 'L’assistente nel pannello.',
+                },
+                status_page: {
+                    name: 'Pagina di stato',
+                    hint: 'status.messora.tech con il riepilogo pubblico.',
+                },
+            },
+        },
+    },
+};
+export default admin;

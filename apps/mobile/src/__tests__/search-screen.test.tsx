@@ -171,26 +171,68 @@ beforeEach(async () => {
         accessToken: 'msa_test',
         expiresAt: new Date(Date.now() + 3600_000).toISOString(),
     });
-    fetchMock = jest.spyOn(globalThis, 'fetch').mockImplementation(
-        async () =>
-            new Response(JSON.stringify(results), {
-                status: 200,
-                headers: { 'Content-Type': 'application/json' },
-            }),
-    );
+    const me = {
+        data: {
+            permissions: ['conversations.read', 'campaigns.read'],
+            user: {
+                id: 'u1',
+                name: 'A',
+                role: { key: 'agent', name: 'Agent' },
+            },
+        },
+    };
+    const conversations = {
+        data: [
+            {
+                id: C,
+                contact: { id: C, phone: '+905320000000', name: 'Burak Kaya' },
+                last_message: { direction: 'inbound', body: 'Merhaba' },
+            },
+        ],
+        meta: {},
+    };
+    fetchMock = jest
+        .spyOn(globalThis, 'fetch')
+        .mockImplementation(async (input) => {
+            const path = new URL((input as Request).url).pathname;
+            return new Response(
+                JSON.stringify(
+                    path.endsWith('/me')
+                        ? me
+                        : path.endsWith('/conversations')
+                          ? conversations
+                          : results,
+                ),
+                {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                },
+            );
+        });
 });
 afterEach(() => jest.restoreAllMocks());
 
-test('shows the hint, then grouped and highlighted results', async () => {
+test('starts with the latest conversations and the parts of the app', async () => {
     await render(wrap(<SearchScreen />));
-    expect(screen.getByText('Find anything')).toBeTruthy();
+    expect(await screen.findByText('Burak Kaya')).toBeTruthy();
+    // Only what the role may open.
+    expect(screen.getByTestId('shortcut-campaigns')).toBeTruthy();
+    expect(screen.queryByTestId('shortcut-automations')).toBeNull();
+    await fireEvent.press(screen.getByText('Burak Kaya'));
+    expect(mockPush).toHaveBeenCalledWith(`/inbox/${C}`);
+});
+
+test('shows grouped and highlighted results', async () => {
+    await render(wrap(<SearchScreen />));
     await fireEvent.changeText(screen.getByTestId('search-input'), 'a');
     expect(screen.getByText('Type at least 2 characters.')).toBeTruthy();
     await fireEvent.changeText(screen.getByTestId('search-input'), 'ayşe');
     await waitFor(() =>
         expect(screen.getByTestId('search-results')).toBeTruthy(),
     );
-    const req = fetchMock.mock.calls[0]![0] as Request;
+    const req = fetchMock.mock.calls
+        .map(([r]) => r as Request)
+        .find((r) => r.url.includes('/search?'))!;
     expect(req.url).toContain('/api/v1/search?');
     expect(new URL(req.url).searchParams.get('q')).toBe('ayşe');
     expect(req.headers.get('Authorization')).toBe('Bearer msa_test');
@@ -225,18 +267,20 @@ test('opens contacts and modules natively', async () => {
 });
 
 test('says so when nothing matches', async () => {
-    fetchMock.mockImplementation(
-        async () =>
-            new Response(
-                JSON.stringify({
-                    data: { ...results.data, groups: [], quick_actions: [] },
-                    meta: { request_id: 'r' },
-                }),
-                {
-                    status: 200,
-                    headers: { 'Content-Type': 'application/json' },
-                },
-            ),
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input: Request) =>
+        input.url.includes('/search?')
+            ? new Response(
+                  JSON.stringify({
+                      data: { ...results.data, groups: [], quick_actions: [] },
+                      meta: { request_id: 'r' },
+                  }),
+                  {
+                      status: 200,
+                      headers: { 'Content-Type': 'application/json' },
+                  },
+              )
+            : answer(input),
     );
     await render(wrap(<SearchScreen />));
     await fireEvent.changeText(screen.getByTestId('search-input'), 'zzz');

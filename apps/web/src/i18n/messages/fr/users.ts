@@ -1,0 +1,82 @@
+import type { Messages } from '../en';
+
+const users: Messages['users'] = {
+    title: 'Utilisateurs',
+    description:
+        'Les personnes qui peuvent se connecter à cet espace de travail.',
+    pendingInvitations: 'Invitations en attente',
+    invitationsExpire: 'Les invitations expirent au bout de 7 jours.',
+    roles: 'Rôles',
+    rolesHint: 'Ce que chaque rôle est autorisé à faire.',
+    permissionCount: '{count} autorisations sur {total}',
+    columns: {
+        name: 'Nom',
+        role: 'Rôle',
+        twoFactor: '2FA',
+        lastSignIn: 'Dernière connexion',
+        status: 'Statut',
+    },
+    roleOf: 'Rôle de {name}',
+    on: 'Activée',
+    off: 'Désactivée',
+    disable: 'Désactiver',
+    enable: 'Activer',
+    you: 'Vous',
+    statuses: { active: 'Actif', disabled: 'Désactivé' },
+    updated: 'Utilisateur mis à jour.',
+    invite: {
+        button: 'Inviter un utilisateur',
+        title: 'Inviter un utilisateur',
+        description: 'La personne reçoit un lien pour créer son compte.',
+        emailed:
+            'Nous avons envoyé une invitation par e-mail à {email}. Vous pouvez aussi partager ce lien :',
+        noEmail:
+            'L’e-mail n’est pas configuré. Partagez ce lien avec {email} — il n’est affiché qu’une seule fois :',
+        copyLink: 'Copier le lien',
+        linkCopied: 'Lien copié',
+        done: 'Terminé',
+        email: 'E-mail',
+        role: 'Rôle',
+        send: 'Envoyer l’invitation',
+    },
+    invitation: {
+        invitedBy: 'Invité par',
+        expires: 'Expire le',
+        unknown: 'inconnu',
+        expired: 'Expirée',
+        revoke: 'Révoquer',
+        revokedMany:
+            '{count} invitation révoquée.|{count} invitations révoquées.',
+    },
+    invitationRevoked: 'Invitation révoquée.',
+    roleSummary: {
+        owner: 'Tout, y compris le thème, les paramètres de facturation et les autres propriétaires.',
+        admin: 'Gère l’espace de travail : utilisateurs, canaux, paramètres et toutes les fonctionnalités.',
+        manager:
+            'Gère la messagerie : contacts, segments, campagnes, automatisations et boîte de réception ; utilise les modèles mais ne peut pas en créer.',
+        agent: 'Répond aux clients dans la boîte de réception.',
+    },
+    areas: {
+        ai: 'IA',
+        api_keys: 'Clés API',
+        audit: 'Journal d’audit',
+        automations: 'Automatisations',
+        campaigns: 'Campagnes',
+        channels: 'Canaux',
+        contacts: 'Contacts',
+        library: 'Médiathèque',
+        conversations: 'Boîte de réception',
+        extensions: 'Marché',
+        messages: 'Messages',
+        search: 'Recherche',
+        segments: 'Segments',
+        settings: 'Paramètres',
+        support: 'Assistance',
+        privacy: 'Données et confidentialité',
+        partner: 'Programme fournisseur',
+        templates: 'Modèles',
+        users: 'Utilisateurs',
+        webhooks: 'Webhooks',
+    },
+};
+export default users;

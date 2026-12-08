@@ -1,8 +1,8 @@
 ---
 title: "Veri İşleme Sözleşmesi"
 description: "Messora'nın müşteri verilerini veri işleyen olarak hangi talimat ve güvenlik önlemleriyle işlediğini düzenleyen, KVKK ve GDPR'yi gözeten veri işleme sözleşmesi."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 Bu Veri İşleme Sözleşmesi ("**VİS**"), {{marka}} [Kullanım Koşulları ve Hizmet Sözleşmesi](/legal/terms)'nin ("**Ana Sözleşme**") ayrılmaz bir parçasıdır ve Ana Sözleşme'nin kabul edilmesiyle birlikte yürürlüğe girer. VİS, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("**KVKK**") md. 12/2 ve, uygulandığı ölçüde, (AB) 2016/679 sayılı Genel Veri Koruma Tüzüğü ("**GDPR**") md. 28 kapsamında tarafların yükümlülüklerini düzenler.
@@ -54,7 +54,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 ### 6.1. Talimatlar
 
-{{marka}}, Müşteri Kişisel Verilerini yalnızca Müşterinin belgelenmiş talimatları doğrultusunda işler. Ana Sözleşme, VİS, Müşterinin panelde yaptığı ayarlar ve işlemler (örneğin kampanya başlatma, otomasyon kurma, yapay zekâ sağlayıcısı seçme, veri silme ve dışa aktarma) ile API üzerinden yapılan çağrılar Müşterinin talimatı sayılır. {{marka}}, bir talimatın mevzuata aykırı olduğu kanaatine varırsa Müşteriyi gecikmeksizin bilgilendirir. Kanunen işleme yapmakla yükümlü olduğu hâllerde, kanun yasaklamadıkça bu yükümlülüğü işleme öncesinde Müşteriye bildirir.
+{{marka}}, Müşteri Kişisel Verilerini yalnızca Müşterinin belgelenmiş talimatları doğrultusunda işler. Ana Sözleşme, VİS, Müşterinin panelde yaptığı ayarlar ve işlemler (örneğin kampanya başlatma, otomasyon kurma, yapay zekâ özelliklerini etkinleştirme, kendi yapay zekâ sağlayıcı anahtarını bağlama, veri silme ve dışa aktarma) ile API üzerinden yapılan çağrılar Müşterinin talimatı sayılır. {{marka}}, bir talimatın mevzuata aykırı olduğu kanaatine varırsa Müşteriyi gecikmeksizin bilgilendirir. Kanunen işleme yapmakla yükümlü olduğu hâllerde, kanun yasaklamadıkça bu yükümlülüğü işleme öncesinde Müşteriye bildirir.
 
 ### 6.2. Gizlilik
 
@@ -70,16 +70,16 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 **Barındırma ve altyapı**
 
-- Hizmet, Amazon Web Services Frankfurt (Almanya, eu-central-1) bölgesinde barındırılır.
-- Veritabanı, önbellek ve gerçek zamanlı iletişim bileşenleri internete doğrudan açık değildir; dışarıya yalnızca ters vekil sunucu (reverse proxy) üzerinden HTTPS ile erişilir.
-- Uygulama kapsayıcıları yetkisiz kullanıcıyla, salt okunur dosya sistemiyle ve gereksiz yetkiler kaldırılarak çalıştırılır.
+- Hizmet, Amazon Web Services üzerinde, Avrupa Birliği'nde (AWS Avrupa) barındırılır.
+- Verileri saklayan ve işleyen bileşenler internete doğrudan açık değildir; dışarıdan yalnızca HTTPS ile erişilir.
+- Uygulama, yönetici yetkisi olmadan ve gereksiz yetkiler kaldırılarak çalıştırılır.
 - Veriler her gece şifreli olarak yedeklenir; yedekler en fazla 35 günlük döngüyle yenilenir.
 
 **Veri ayrımı ve erişim kontrolü**
 
-- Müşteriler arasındaki veri ayrımı PostgreSQL satır düzeyinde güvenlik (row-level security) ile sağlanır; her kayıt ait olduğu şirketle etiketlenir.
+- Farklı Müşterilerin verileri birbirinden ayrı tutulur; her kayıt tek bir şirkete aittir.
 - Rol tabanlı yetkilendirme (Sahip, Yönetici, Müdür, Temsilci) ve modül bazında izinler uygulanır; Temsilci rolü ayara göre yalnızca kendisine atanmış konuşmaları görür.
-- Her kimlik bilgisi (kişi, grup, şablon, numara) servis katmanında yetki açısından doğrulanır.
+- Her kimlik bilgisi (kişi, grup, şablon, numara) yetki açısından doğrulanır.
 
 **Kimlik doğrulama**
 
@@ -122,7 +122,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 8.4. {{marka}}, alt işleyenlerle bu VİS'tekilerden daha az koruyucu olmayan veri koruma yükümlülükleri içeren yazılı sözleşmeler yapar ve alt işleyenlerin eylemlerinden Müşteriye karşı sorumludur.
 
-8.5. **Yapay zekâ sağlayıcıları** (OpenAI, Anthropic, Google Gemini, DeepSeek) yalnızca Müşteri yapay zekâ özelliklerini etkinleştirip ilgili sağlayıcıyı seçtiğinde ve yalnızca o kullanım için alt işleyen olarak devreye girer. Müşterinin kendi sağlayıcı anahtarını kullandığı hâllerde (Kurumsal Plan), ilgili sağlayıcı ile sözleşme ilişkisi Müşteri ile sağlayıcı arasındadır ve sağlayıcı {{marka}}'nın alt işleyeni sayılmaz.
+8.5. **Yapay zekâ sağlayıcıları** (OpenAI, Anthropic, Google Gemini) yalnızca Müşteri yapay zekâ özelliklerini etkinleştirip {{marka}} AI'yı kullandığında ve yalnızca o kullanım için alt işleyen olarak devreye girer; {{marka}} AI'nın kullandığı sağlayıcıyı {{marka}}, yayımlanan [Alt İşleyenler](/legal/subprocessors) listesinden belirler. Müşterinin kendi sağlayıcı anahtarını kullandığı hâllerde (Kurumsal Plan), ilgili sağlayıcı ile sözleşme ilişkisi Müşteri ile sağlayıcı arasındadır ve sağlayıcı {{marka}}'nın alt işleyeni sayılmaz. DeepSeek yalnızca Müşteri kendi DeepSeek anahtarını bağladığında kullanılır.
 
 ## 9. Meta'nın konumu
 
@@ -132,13 +132,13 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 ## 10. Yurt dışına aktarım
 
-10.1. Müşteri Kişisel Verileri, Hizmet'in barındırıldığı AWS Frankfurt bölgesinde ve [Alt İşleyenler](/legal/subprocessors) sayfasında belirtilen alt işleyenlerin ülkelerinde işlenir.
+10.1. Müşteri Kişisel Verileri, Hizmet'in barındırıldığı Avrupa Birliği'nde (AWS Avrupa) ve [Alt İşleyenler](/legal/subprocessors) sayfasında belirtilen alt işleyenlerin ülkelerinde işlenir.
 
 10.2. Türkiye'den yurt dışına aktarımlar, 7499 sayılı Kanun ile değiştirilen KVKK md. 9 ve Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelik uyarınca yapılır. Yeterlilik kararı bulunmayan ülkelere aktarımlarda, Kişisel Verileri Koruma Kurulu'nun ilan ettiği **standart sözleşmeler** kullanılır: Müşteri ile {{marka}} arasında veri sorumlusundan veri işleyene aktarım modülü, {{marka}} ile alt işleyenler arasında veri işleyenden veri işleyene aktarım modülü. Standart sözleşmeler, imzadan itibaren beş iş günü içinde ilgili tarafça Kişisel Verileri Koruma Kurumu'na bildirilir. Taraflar, bu sözleşmelerin imzalanması ve bildirimi için birbirleriyle iş birliği yapar.
 
 10.3. GDPR'nin uygulandığı aktarımlarda Avrupa Komisyonu'nun 2021/914 sayılı kararıyla kabul edilen standart sözleşme hükümleri (SCC) veya ilgili yeterlilik kararları esas alınır.
 
-10.4. DeepSeek gibi sunucuları yeterlilik kararı bulunmayan ve standart sözleşme ile koruma düzeyinin sağlanmasının ayrıca değerlendirilmesi gereken ülkelerde olabilecek sağlayıcıların seçilmesi, Müşterinin değerlendirmesine ve sorumluluğuna bırakılmıştır. Müşteri, kişisel veri içeren konuşmalarda bu sağlayıcıları kullanmadan önce aktarım şartlarını değerlendirmelidir.
+10.4. DeepSeek, {{marka}} AI için kullanılmaz; yalnızca Müşteri kendi DeepSeek anahtarını bağladığında kullanılır. DeepSeek gibi sunucuları yeterlilik kararı bulunmayan ve standart sözleşme ile koruma düzeyinin sağlanmasının ayrıca değerlendirilmesi gereken ülkelerde olabilecek sağlayıcıların kendi anahtarıyla bağlanması, Müşterinin değerlendirmesine ve sorumluluğuna bırakılmıştır. Müşteri, kişisel veri içeren konuşmalarda bu sağlayıcıları kullanmadan önce aktarım şartlarını değerlendirmelidir.
 
 ## 11. İlgili kişi başvurularına destek
 
@@ -166,7 +166,7 @@ kabul ve taahhüt eder. Müşteri, VERBİS kayıt yükümlülüğü kapsamınday
 
 ## 14. Verilerin iadesi ve silinmesi
 
-14.1. Ana Sözleşme'nin herhangi bir sebeple sona ermesinden itibaren **30 gün** boyunca Müşteri, Hizmet'in sunduğu dışa aktarma araçlarıyla (CSV, XLSX, PDF) Müşteri Kişisel Verilerini dışa aktarabilir veya {{eposta}} adresinden destek talep edebilir.
+14.1. Ana Sözleşme'nin herhangi bir sebeple sona ermesinden itibaren **30 gün** boyunca Müşteri, Hizmet'in sunduğu dışa aktarma araçlarıyla (CSV, XLSX, PDF) Müşteri Kişisel Verilerini dışa aktarabilir veya [İletişim](/contact) formu üzerinden destek talep edebilir.
 
 14.2. Bu sürenin bitiminden sonra Müşteri Kişisel Verileri canlı sistemlerden silinir. Şifreli yedekler en fazla **35 günlük** döngüyle yenilendiğinden, veriler bu süre sonunda yedeklerden de kalıcı olarak silinmiş olur. Yedeklerde kaldığı süre boyunca veriler yalnızca felaket kurtarma amacıyla tutulur ve başka bir amaçla işlenmez.
 

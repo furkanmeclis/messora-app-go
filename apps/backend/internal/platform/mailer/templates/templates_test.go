@@ -175,6 +175,35 @@ func TestEveryKindHasSampleAndBothLocales(t *testing.T) {
 	}
 }
 
+// The support team's mail to a customer is written in six languages.
+func TestSupportMailInMoreLocales(t *testing.T) {
+	r := renderer(t)
+	for _, k := range []Kind{SupportTicketReceived, SupportReply, SupportEmailReply, SupportEmailReceived} {
+		en, err := r.Email(k, "en", Sample(k, "en"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, loc := range MoreLocales {
+			e, err := r.Email(k, loc+"-XX", Sample(k, "en"))
+			if err != nil {
+				t.Fatalf("%s/%s: %v", loc, k, err)
+			}
+			checkHTML(t, e.HTML, e.Subject, e.Preheader)
+			if e.Preheader == en.Preheader || !strings.Contains(e.HTML, `lang="`+loc+`"`) {
+				t.Errorf("%s/%s: not translated", loc, k)
+			}
+			for _, left := range []string{"Ticket number", "You're receiving", "Questions?", "Messora Support)"} {
+				if strings.Contains(e.Text, left) && (loc != "de" || left != "Messora Support)") {
+					t.Errorf("%s/%s: %q is left in English", loc, k, left)
+				}
+			}
+		}
+	}
+	if SupportLocale("de-AT") != "de" || SupportLocale("ja") != "en" || SupportLocale("tr_TR") != "tr" {
+		t.Error("SupportLocale")
+	}
+}
+
 func TestLocaleFallback(t *testing.T) {
 	for in, want := range map[string]string{"tr": "tr", "tr-TR": "tr", "TR_tr": "tr", "tr,en;q=0.8": "tr", "en-GB": "en", "de": "en", "": "en"} {
 		if got := Locale(in); got != want {
@@ -444,7 +473,7 @@ func TestPresetsAreThemed(t *testing.T) {
 
 func TestEveryKindHasACategory(t *testing.T) {
 	for _, k := range Kinds() {
-		for _, loc := range Locales {
+		for _, loc := range LocalesOf(k) {
 			if chromes[loc].Category[categories[k]] == "" {
 				t.Errorf("%s: no eyebrow in %s", k, loc)
 			}

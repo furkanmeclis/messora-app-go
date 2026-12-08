@@ -12,7 +12,14 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('failedJobs.title') };
 }
 
-const QUEUES = ['critical', 'campaigns', 'ai', 'default', 'bulk'] as const;
+const QUEUES = [
+    'critical',
+    'campaigns',
+    'ai',
+    'default',
+    'bulk',
+    'extensions',
+] as const;
 
 /** Failed background jobs of every company (platform scope). */
 export default async function FailedJobsPage({

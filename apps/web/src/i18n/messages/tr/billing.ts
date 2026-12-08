@@ -51,13 +51,9 @@ const billing: Messages['billing'] = {
         aiUnlimited: 'Sınırsız',
         aiResets:
             'Plan kredisi {date} tarihinde yenilenir; satın alınan paketler 12 ay geçerlidir.',
-        message: 'Mesaj bakiyesi',
-        messageNotUsed:
-            'WhatsApp numaranız kendi Meta uygulamanızla bağlı: mesaj ücretlerini Meta size doğrudan fatura eder, mesaj bakiyesi gerekmez.',
-        messageRates:
-            'Pazarlama: Meta × {markup} · diğer kategoriler: mesaj başı Meta + ${usd} · kur {fx} TL/USD. Ücretsiz servis mesajlarından ücret alınmaz.',
-        low: 'Azaldı',
-        exhausted: 'Bitti: şablon mesajları ve kampanyalar duraklatıldı.',
+        metaFees: 'WhatsApp mesaj ücretleri',
+        metaFeesHint:
+            'Meta, WhatsApp konuşma ve mesaj ücretlerini doğrudan WhatsApp Business hesabınıza, Meta’da eklediğiniz ödeme yöntemine yansıtır (WhatsApp Manager → Ödeme yöntemi ekle). Messora bu ücretleri tahsil etmez, sizin adınıza ödemez ve size yansıtmaz; burada yalnızca planınız ve AI kredileriniz faturalanır.',
     },
     choose: {
         title: 'Planlar',
@@ -75,17 +71,11 @@ const billing: Messages['billing'] = {
         scheduled: 'Kaydedildi: değişiklik bir sonraki yenilemede uygulanacak.',
     },
     buy: {
-        title: 'AI kredisi ve mesaj bakiyesi',
+        title: 'AI kredileri',
         packs: 'AI kredi paketleri',
         credits: '{credits} AI kredisi',
         buy: 'Satın al',
-        topup: 'Mesaj bakiyesi yükle',
-        topupHint:
-            'Meta mesaj ücretleri için (Tech Provider numaraları). En az {min} + KDV.',
-        custom: 'Başka tutar (TL, KDV hariç)',
-        topupButton: 'Proforma oluştur',
         created: '{number} numaralı proforma oluşturuldu.',
-        minimum: 'En düşük yükleme tutarı {min}.',
     },
     proforma: {
         open: 'Açık proformalar',
@@ -115,7 +105,7 @@ const billing: Messages['billing'] = {
             subscription: 'Abonelik',
             upgrade: 'Plan yükseltme',
             ai_credits: 'AI kredi paketi',
-            message_balance: 'Mesaj bakiyesi',
+            message_balance: 'Mesaj bakiyesi (kullanımdan kalktı)',
         },
         state: {
             open: 'Ödeme bekliyor',
@@ -166,8 +156,6 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'Yenileme henüz ödenmedi.',
         trial: 'Denemenizin bitmesine {days} gün kaldı.',
         trialToday: 'Denemeniz bugün bitiyor.',
-        balance:
-            'Mesaj bakiyesi bitti: şablon mesajları ve kampanyalar duraklatıldı.',
         link: 'Faturalama’ya git',
     },
     admin: {
@@ -285,6 +273,14 @@ const billing: Messages['billing'] = {
             taxOffice: 'Vergi dairesi',
             taxNumber: 'Vergi numarası',
             mersis: 'MERSİS numarası',
+            onWebsite: 'Web sitesinde',
+            registeredCity: 'Merkezin bulunduğu il',
+            registryOffice: 'Ticaret sicil müdürlüğü',
+            registryNumber: 'Ticaret sicil numarası',
+            kep: 'KEP adresi',
+            controllerContact: 'Veri sorumlusu irtibat kişisi',
+            websiteHint:
+                '“Web sitesinde” işaretli alanlar messora.tech’teki yasal metinlerde, sayfa altında ve iletişim sayfasında herkese açık görünür; kaydettikten birkaç dakika sonra güncellenir. Boş alanlar yasal metinlerde köşeli parantezle belirtilir, diğer yerlerde gösterilmez. 11 haneli vergi numarası (T.C. kimlik numarası) yayımlanmaz. Banka hesapları, e-posta, web sitesi ve proforma notu yalnızca proformalarda kullanılır.',
             address: 'Adres',
             email: 'E-posta',
             phone: 'Telefon',
@@ -300,16 +296,11 @@ const billing: Messages['billing'] = {
             vat: 'KDV (%)',
             fx: 'USD → TL kuru',
             fxUpdated: '{date} tarihinde güncellendi',
-            marketingMarkup: 'Pazarlama marjı (× Meta)',
-            otherMarkup: 'Diğer kategoriler (mesaj başı + USD)',
             packs: 'AI kredi paketleri',
             packKey: 'Anahtar',
             packCredits: 'Kredi',
             packPrice: 'Fiyat (TL, KDV hariç)',
             addPack: 'Paket ekle',
-            topups: 'Yükleme tutarları (TL, virgülle)',
-            minTopup: 'En düşük yükleme (TL)',
-            lowThreshold: 'Düşük bakiye uyarısı (TL)',
             leadDays: 'Yenileme proforması (bitişten kaç gün önce)',
             dueDays: 'Ödeme süresi (gün)',
             graceDays: 'Ek süre (gün)',
@@ -336,7 +327,6 @@ const billing: Messages['billing'] = {
                 set_cycle: 'Dönemi değiştir',
                 set_status: 'Durumu değiştir',
                 set_custom_price: 'Firmaya özel fiyat',
-                adjust_message_balance: 'Mesaj bakiyesini düzelt',
                 adjust_account_credit: 'Hesap alacağını düzelt',
             },
             source: {

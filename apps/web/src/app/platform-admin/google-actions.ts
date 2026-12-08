@@ -1,8 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { errorMessage, runAction } from '@/lib/server/actions';
-import { ApiError } from '@/lib/server/api';
+import { runAction } from '@/lib/server/actions';
 import { papi } from '@/lib/server/platform';
 import { getT } from '@/i18n/server';
 import { rangeQuery, type GoogleService } from '@/lib/google';
@@ -35,18 +34,16 @@ export async function updateGoogleSettingsAction(
 export async function testGoogleAction(
     service: GoogleService,
 ): Promise<ActionResult<Schemas['PlatformGoogleTest']>> {
-    return runAction(async () => {
+    const res = await runAction(async () => {
         const { data } = await papi<Schemas['PlatformGoogleTest']>(
             '/platform/google/test',
             { method: 'POST', body: { service }, timeoutMs: SLOW },
         );
-        // The reason in the admin's language, as on the pages themselves.
-        if (!data.ok && data.code)
-            data.detail = await errorMessage(
-                new ApiError(409, data.code, data.detail, ''),
-            );
         return data;
     });
+    // The outcome is stored; the settings page shows it.
+    done();
+    return res;
 }
 
 /** Reads a page's sources from Google again (not from the cache). */
@@ -98,6 +95,17 @@ export async function refreshIndexAction(): Promise<ActionResult> {
         await papi('/platform/google/index/refresh', { method: 'POST' });
         return undefined;
     }, t('google.search.index.requested'));
+    done();
+    return res;
+}
+
+/** Asks the worker to sync the stored Search Console and Analytics figures. */
+export async function syncGoogleAction(): Promise<ActionResult> {
+    const t = await getT();
+    const res = await runAction(async () => {
+        await papi('/platform/google/sync', { method: 'POST' });
+        return undefined;
+    }, t('google.common.syncRequested'));
     done();
     return res;
 }

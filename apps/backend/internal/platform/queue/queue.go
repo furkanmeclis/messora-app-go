@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"maps"
 	"math/rand/v2"
+	"strings"
 	"time"
 
 	"github.com/hibiken/asynq"
@@ -25,10 +26,23 @@ const (
 	AI        = "ai"
 	Default   = "default"
 	Bulk      = "bulk"
+	// Extensions is processed only by messora-extensions
+	// (docs/EXTENSIONS.md §3.5): the API and the worker put work for
+	// installed extensions there, never run it. Every task type starting
+	// with ExtensionsPrefix goes to it.
+	Extensions = "extensions"
 )
 
+// ExtensionsPrefix starts the task types of the Extensions queue.
+const ExtensionsPrefix = "extensions:"
+
+// extensionsMaxRetry is the retry budget of extension tasks: third parties
+// fail for minutes at a time, so they are retried with the usual backoff
+// for about a day.
+const extensionsMaxRetry = 12
+
 // AllQueues lists every queue the application uses.
-var AllQueues = []string{Critical, Campaigns, AI, Default, Bulk}
+var AllQueues = []string{Critical, Campaigns, AI, Default, Bulk, Extensions}
 
 // Platform maintenance task types.
 const (
@@ -72,6 +86,7 @@ var policies = map[string]Policy{
 	"whatsapp:send":                {Critical, 10},
 	"whatsapp:webhook":             {Critical, 20},
 	"whatsapp:media_download":      {Default, 8},
+	"whatsapp:link_preview":        {Default, 2},
 	"contacts:import":              {Bulk, 3},
 	"contacts:import_retention":    {Bulk, periodicMaxRetry},
 	"campaign:materialize":         {Campaigns, 10},
@@ -119,6 +134,11 @@ var policies = map[string]Policy{
 	// The Google index status (every minute; a run is claimed in its row,
 	// and the next minute goes on): a lost run waits for its claim to age.
 	TypeGoogleIndexTick: {Bulk, 1},
+	// The stored Google figures (every minute, likewise claimed per source
+	// and property; re-fetches and the backfill upsert, so a retry is safe).
+	TypeGoogleDataTick: {Bulk, 1},
+	// The companies' messages per day: the next run counts the same days.
+	TypeTenantActivity: {Bulk, 1},
 	// The sign_up events (every minute; each is claimed in its row and sent
 	// once): what failed is tried again by the next tick.
 	TypeGoogleSignupsTick: {Bulk, 1},
@@ -133,6 +153,9 @@ var campaignAware = map[string]bool{"whatsapp:send": true}
 func PolicyFor(taskType string) Policy {
 	if p, ok := policies[taskType]; ok {
 		return p
+	}
+	if strings.HasPrefix(taskType, ExtensionsPrefix) {
+		return Policy{Queue: Extensions, MaxRetry: extensionsMaxRetry}
 	}
 	return Policy{Queue: Default, MaxRetry: DefaultMaxRetry}
 }

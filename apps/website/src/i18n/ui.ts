@@ -1,4 +1,5 @@
 import type { Lang } from '../data/types';
+import { deepT } from './tx';
 
 export const ui = {
   tr: {
@@ -9,7 +10,8 @@ export const ui = {
     trialLong: '14 gün ücretsiz deneyin',
     demo: 'Demo isteyin',
     menu: 'Menü', close: 'Kapat',
-    switchLang: 'English', switchLangLabel: 'Switch to English',
+    language: 'Dil', chooseLanguage: 'Dil seçin', closeMenu: 'Menüyü kapat',
+    suggest: { text: 'Bu sayfa Türkçe olarak da mevcut.', go: 'Türkçe görüntüle', dismiss: 'Kapat' },
     noCard: '14 gün ücretsiz. Kart gerekmez, taahhüt yok.',
     learnMore: 'Ayrıntılar',
     readMore: 'Yazıyı okuyun',
@@ -19,7 +21,7 @@ export const ui = {
     breadcrumbHome: 'Ana sayfa',
     footer: {
       tagline: 'Konuşmak, satmanın en kısa yolu.',
-      about: 'Türk işletmeleri için resmi WhatsApp Business API platformu. Verileriniz AB’de, Frankfurt’ta.',
+      about: 'WhatsApp’ta satış, destek ve kampanya; Meta’nın resmi Business API’si üzerinde. Verileriniz AB’de kalır.',
       product: 'Ürün', solutions: 'Çözümler', company: 'Şirket', legal: 'Yasal',
       aboutUs: 'Hakkımızda', contact: 'İletişim', partners: 'İş ortaklığı', providers: 'Sağlayıcı programı', status: 'Sistem durumu', help: 'Yardım merkezi',
       cookiePrefs: 'Çerez tercihleri',
@@ -61,7 +63,8 @@ export const ui = {
     trialLong: 'Try free for 14 days',
     demo: 'Request a demo',
     menu: 'Menu', close: 'Close',
-    switchLang: 'Türkçe', switchLangLabel: 'Türkçe’ye geç',
+    language: 'Language', chooseLanguage: 'Choose a language', closeMenu: 'Close menu',
+    suggest: { text: 'This page is also available in English.', go: 'View in English', dismiss: 'Dismiss' },
     noCard: 'Free for 14 days. No card, no lock-in.',
     learnMore: 'Learn more',
     readMore: 'Read the article',
@@ -71,13 +74,13 @@ export const ui = {
     breadcrumbHome: 'Home',
     footer: {
       tagline: 'Talking is the shortest way to sell.',
-      about: 'The official WhatsApp Business API platform for businesses in Türkiye. Your data stays in the EU, in Frankfurt.',
+      about: 'Sales, support and campaigns on WhatsApp, on Meta’s official Business API. Your data stays in the EU.',
       product: 'Product', solutions: 'Solutions', company: 'Company', legal: 'Legal',
       aboutUs: 'About', contact: 'Contact', partners: 'Partners', providers: 'Provider programme', status: 'System status', help: 'Help center',
       cookiePrefs: 'Cookie preferences',
       rights: 'All rights reserved.',
       meta: 'WhatsApp is a trademark of Meta Platforms, Inc. Messora is not a Meta product.',
-      payments: 'Payment: bank transfer. Card payments coming soon (PayTR).',
+      payments: 'Payment: bank transfer. Card payments coming soon.',
     },
     cookie: {
       title: 'Cookie preferences',
@@ -108,4 +111,10 @@ export const ui = {
 } as const;
 
 export type UI = (typeof ui)['tr'];
-export const t = (lang: Lang) => ui[lang] as UI;
+const memo = new Map<Lang, UI>();
+/** Interface strings of a language; German, French, Italian and Spanish are translated from English. */
+export function t(lang: Lang): UI {
+  if (lang === 'tr' || lang === 'en') return ui[lang] as UI;
+  if (!memo.has(lang)) memo.set(lang, deepT(ui.en as UI, lang));
+  return memo.get(lang)!;
+}

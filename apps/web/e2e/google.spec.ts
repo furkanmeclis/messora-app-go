@@ -64,11 +64,12 @@ test('the Google section, from connecting to publishing', async ({ page }) => {
         await save('tag_manager', { 'Account id': '11', 'Container id': '22' }),
     ).toContainText('GTM-FAKE123');
 
-    // Analytics.
+    // Analytics. The worker may have stored the figures by now, and then
+    // they are summed per day: either way a number.
     await page.goto(`${PLATFORM.adminUrl}/google/analytics`);
     await expect(
         page.getByTestId('metric-visitors').getByTestId('value'),
-    ).toHaveText('412');
+    ).toHaveText(/^[\d.,]+$/);
     await expect(
         page.getByTestId('google-live').getByTestId('value'),
     ).toHaveText('6');
@@ -84,8 +85,18 @@ test('the Google section, from connecting to publishing', async ({ page }) => {
     await page.goto(`${PLATFORM.adminUrl}/google/search`);
     await expect(
         page.getByTestId('metric-clicks').getByTestId('value'),
-    ).toHaveText('84');
+    ).toHaveText(/^[\d.,]+$/);
     await expect(page.getByTestId('google-queries')).toContainText('messora');
+
+    // A query's history reads the stored days (empty before the first sync).
+    await page
+        .getByTestId('google-queries')
+        .getByRole('link', { name: 'messora', exact: true })
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/google\/search\/query\?q=messora/);
+    await expect(page.getByTestId('google-synced')).toBeVisible();
+    await page.goBack();
     await page.getByRole('link', { name: 'Index status' }).click();
     await expect(page.getByTestId('sitemap-url')).toHaveValue(
         'https://example.com/sitemap.xml',

@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { Gift, Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCan } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
@@ -15,6 +15,7 @@ import {
     MenuChip,
     StateView,
     searchBarOptions,
+    hasLargeTitle,
 } from '@/ui/kit';
 
 import { OfferDetail } from './offer-detail';
@@ -81,7 +82,7 @@ export function OffersScreen({ initialId }: { initialId?: string }) {
             <Stack.Screen
                 options={{
                     title: t('offers.title'),
-                    headerLargeTitle: Platform.OS === 'ios',
+                    headerLargeTitle: hasLargeTitle(t('offers.title')),
                     headerSearchBarOptions: searchBarOptions({
                         placeholder: t('offers.searchPlaceholder'),
                         onChange: setQ,

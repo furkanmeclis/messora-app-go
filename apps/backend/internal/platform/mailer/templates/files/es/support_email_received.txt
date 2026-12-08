@@ -1,0 +1,11 @@
+{{define "subject"}}Hemos recibido su solicitud: {{.D.Subject}} [{{.D.TicketNumber}}]{{end}}
+{{define "preheader"}}Su correo se ha registrado como solicitud {{.D.TicketNumber}}.{{end}}
+{{define "title"}}Hemos recibido su solicitud{{end}}
+{{define "reason"}}Recibe este correo porque escribió a {{.D.Address}}.{{end}}
+{{define "content"}}Su correo a {{.D.Address}} ha llegado a nuestro equipo de soporte y se ha registrado como solicitud {{.D.TicketNumber}}.
+{{template "rows" (rows "Número de solicitud" .D.TicketNumber "Asunto" .D.Subject "Categoría" .D.Category)}}
+{{if .D.ResolutionDays}}Plazo de respuesta: Resolvemos su solicitud en un plazo máximo de {{.D.ResolutionDays}} días.
+{{else if .D.ResponseHours}}Nuestro objetivo es responder en {{.D.ResponseHours}} horas.
+{{end}}
+Para enviar más detalles, responda a este correo; conserve el número {{.D.TicketNumber}} en el asunto.
+{{end}}

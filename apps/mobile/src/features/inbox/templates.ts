@@ -1,7 +1,3 @@
-import type { Schemas } from '@/api/client';
-
-type Template = Schemas['Template'];
-
 /**
  * Helpers for Meta's template `components` JSON, ported from the panel
  * (apps/web/src/lib/templates.ts) so the app renders templates the same way.
@@ -132,62 +128,6 @@ export function variablesOf(text: string | undefined): string[] {
         if (!seen.includes(name)) seen.push(name);
     }
     return seen;
-}
-
-/** What a campaign has to fill in for a template. */
-export type TemplateSlots = {
-    named: boolean;
-    header: string[];
-    body: string[];
-    /** Indexes (button positions) of URL buttons with a variable. */
-    urlButtons: number[];
-    /** A non-text header (media or location) needs a value at send time. */
-    mediaHeader: boolean;
-    /** The file kind of an image, video or document header. */
-    headerMediaKind?: 'image' | 'video' | 'document';
-};
-
-/** The library kind a header format takes (IMAGE → image …). */
-export function headerMediaKindOf(
-    format: string | undefined,
-): 'image' | 'video' | 'document' | undefined {
-    switch (format) {
-        case 'IMAGE':
-            return 'image';
-        case 'VIDEO':
-            return 'video';
-        case 'DOCUMENT':
-            return 'document';
-        default:
-            return undefined;
-    }
-}
-
-export function slotsOf(t: Template): TemplateSlots {
-    const p = parseComponents(t.components);
-    const named = t.parameter_format?.toUpperCase() === 'NAMED';
-    const order = (vars: string[]) =>
-        named ? vars : [...vars].sort((a, b) => Number(a) - Number(b) || 0);
-    return {
-        named,
-        header:
-            p.headerFormat === 'TEXT' || p.headerFormat === undefined
-                ? order(variablesOf(p.header))
-                : [],
-        body: order(variablesOf(p.body)),
-        urlButtons: p.buttons
-            .map((b, i) => (b.type === 'URL' && hasVariable(b.url) ? i : -1))
-            .filter((i) => i >= 0),
-        mediaHeader:
-            p.headerFormat !== undefined &&
-            p.headerFormat !== 'TEXT' &&
-            p.headerFormat !== 'NONE',
-        headerMediaKind: headerMediaKindOf(p.headerFormat),
-    };
-}
-
-function hasVariable(s: string | undefined): boolean {
-    return !!s && /\{\{\s*[A-Za-z0-9_]+\s*\}\}/.test(s);
 }
 
 /** Replaces each {{var}} in text with values[var] when given. */

@@ -1,6 +1,11 @@
 import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'Hesabınız zaten silinmek üzere planlandı.',
+    PLATFORM_ADMIN:
+        'Platform yöneticileri kendi hesaplarını silemez. Önce yönetici erişimini kaldırın.',
+    MEMBER_UNAVAILABLE:
+        'Seçilen üye artık sahip olamıyor. Sayfayı yenileyip yeniden seçin.',
     ACCOUNT_DISABLED: 'Bu hesap devre dışı.',
     ACCOUNT_EXISTS: 'Bu WhatsApp hesabı zaten bağlı.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -10,6 +15,7 @@ const errors: Messages['errors'] = {
     API_KEY_INVALID: 'API anahtarı geçersiz.',
     CAMPAIGN_ACTIVE: 'Kampanya çalışıyor. Önce duraklatın.',
     CAMPAIGN_STARTED: 'Kampanya zaten başladı.',
+    CAPTCHA_FAILED: 'İnsan olduğunuzu doğrulayamadık. Lütfen tekrar deneyin.',
     CHANNEL_FORBIDDEN: 'Bu kanalı kullanamazsınız.',
     CONFLICT:
         'Bu işlem mevcut durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.',
@@ -126,8 +132,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
     SUBSCRIPTION_READ_ONLY:
         'Çalışma alanı abonelik ödenene kadar salt okunur: görüntüleme ve dışa aktarma çalışır, gönderim ve yeni kayıt oluşturma çalışmaz.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Mesaj bakiyesi bitti; şablon göndermek için Faturalama’dan bakiye yükleyin.',
     BILLING_PROFILE_REQUIRED: 'Önce fatura bilgilerini girin.',
     BILLING_NOT_CONFIGURED: 'Ödeme altyapısı henüz hazır değil.',
     PLAN_NOT_SELF_SERVE:
@@ -235,6 +239,9 @@ const errors: Messages['errors'] = {
     OAUTH_NONCE_INVALID: 'Bu giriş denemesinin süresi doldu. Baştan başlayın.',
     OAUTH_NO_ACCOUNT:
         'Bu adresle bir Messora hesabı yok. Şifrenizle giriş yapın ya da davet isteyin.',
+    APPLE_NOTIFICATION_INVALID: 'Apple’ın bildirimi doğrulanamadı.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple e-posta adresinizi gizlediği için Messora, adresin ait olduğu hesabı ya da daveti bulamıyor. Davet edildiğiniz adresle giriş yapın, sonra Hesap → Güvenlik bölümünden Apple’ı bağlayın.',
     OAUTH_PROVIDER_DISABLED: 'Bu giriş yöntemi kullanılamıyor.',
     OAUTH_STATE_INVALID:
         'Bu giriş denemesinin süresi doldu ya da zaten kullanıldı. Baştan başlayın.',
@@ -278,6 +285,15 @@ const errors: Messages['errors'] = {
     TENANT_NOT_FOUND: 'Bu adreste bir Messora çalışma alanı yok.',
     TENANT_NOT_SUSPENDED: 'Firma askıda değil.',
     TENANT_SUSPENDED: 'Bu çalışma alanı askıya alındı.',
+    PRIVACY_DECLARATION_CHANGED:
+        'Gizlilik beyanı değişti; kurmadan önce yeniden okuyun.',
+    ALREADY_INSTALLING: 'Eklenti şu anda kuruluyor; birazdan yeniden deneyin.',
+    NOT_INSTALLED: 'Önce eklentiyi kurun.',
+    CONNECTIONS_UNAVAILABLE: 'Bu kurulumda bağlantılar kullanılamıyor.',
+    CONNECTION_EXISTS: 'Bu adres zaten bağlı.',
+    SINGLE_CONNECTION:
+        'Bu eklenti tek bir hesap bağlar; önce mevcut bağlantıyı kaldırın.',
+    CONNECTION_PENDING: 'Bağlantı, diğer hizmette onay bekliyor.',
     TOO_MANY_DRAFTS: 'Önce bazı şablon taslaklarını silin (en fazla 200).',
     UNEXPECTED_RESPONSE:
         'Sunucudan beklenmeyen bir yanıt geldi. Tekrar deneyin.',

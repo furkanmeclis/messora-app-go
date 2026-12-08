@@ -5,7 +5,7 @@ import { safeNext } from '@/lib/server/actions';
 import { setMfaToken } from '@/lib/server/session';
 
 /**
- * A GitHub or Google sign-in started at a Kurumsal address whose person
+ * A GitHub, Google or Apple sign-in started at a Kurumsal address whose person
  * uses TOTP: the challenge (valid 5 minutes, bound to this workspace) comes
  * back here from the shared host, and the code step follows here.
  */

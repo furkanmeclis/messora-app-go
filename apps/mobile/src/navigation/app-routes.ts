@@ -29,8 +29,9 @@ export const MORE_ROUTES = [
     'agents',
     'team',
     'channels',
-    'developer',
+    'ai-apps',
     'audit',
+    'market',
     'settings',
 ] as const;
 

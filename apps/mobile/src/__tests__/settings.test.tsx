@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+    act,
     fireEvent,
     render,
     screen,
@@ -11,10 +12,14 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { writeSession } from '@/auth/token-store';
 import { ThemeProvider } from '@/design/theme';
-import { describeUserAgent } from '@/features/settings/common';
+import {
+    describeUserAgent,
+    privacyPolicyUrl,
+} from '@/features/settings/common';
 import { DevicesScreen, browserSessions } from '@/features/settings/devices';
 import { SettingsHome } from '@/features/settings/home';
 import { ProfileScreen, profileChanges } from '@/features/settings/profile';
+import { searchZones } from '@/features/settings/time-zones';
 import { I18nProvider } from '@/i18n/i18n';
 import {
     PreferencesProvider,
@@ -49,7 +54,10 @@ const nativeTexts = () =>
     screen.container
         .queryAll((n) => typeof n.props.text === 'string')
         .map((n) => n.props.text as string);
-jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn() }));
+const mockOpen = jest.fn();
+jest.mock('expo-web-browser', () => ({
+    openBrowserAsync: (url: string) => mockOpen(url),
+}));
 jest.mock('expo-updates', () => ({
     isEnabled: false,
     runtimeVersion: 'abc',
@@ -59,6 +67,13 @@ jest.mock('expo-updates', () => ({
     fetchUpdateAsync: jest.fn(),
     reloadAsync: jest.fn(),
 }));
+
+/**
+ * A tap inside a native sheet: in tests the sheet's host does not take
+ * touches (pointerEvents none), so call the pressable's click handler.
+ */
+const tapInSheet = (el: { props: { onClick?: (e: object) => void } }) =>
+    act(async () => el.props.onClick?.({ nativeEvent: {} }));
 
 describe('settings helpers', () => {
     it('sends only what changed in the profile', () => {
@@ -272,7 +287,7 @@ afterEach(() => jest.restoreAllMocks());
 test('settings show the account, the workspace row for the role and sign-out, never billing', async () => {
     await render(wrap(<SettingsHome />, 'tr'));
     await waitFor(() =>
-        expect(nativeTexts()).toContain('ayse@acme.com · Agent'),
+        expect(nativeTexts()).toContain('ayse@acme.com\nTemsilci'),
     );
     expect(screen.getByTestId('settings-workspace')).toBeTruthy();
     expect(nativeTexts()).toContain('Bu cihazda çıkış yap');
@@ -284,14 +299,59 @@ test('settings show the account, the workspace row for the role and sign-out, ne
     ).toEqual([]);
 });
 
+test('settings open the privacy policy in the language of the app', async () => {
+    const view = await render(wrap(<SettingsHome />, 'tr'));
+    await fireEvent(screen.getByTestId('settings-privacy'), 'buttonPress');
+    expect(mockOpen).toHaveBeenLastCalledWith(
+        'https://messora.tech/legal/privacy-policy',
+    );
+    await view.unmount();
+    expect(privacyPolicyUrl('de')).toBe(
+        'https://messora.tech/de/legal/privacy-policy',
+    );
+});
+
+test('a time zone is picked by a city in any language and saved', async () => {
+    await render(wrap(<ProfileScreen />, 'en'));
+    await fireEvent(
+        await screen.findByTestId('profile-timezone'),
+        'buttonPress',
+    );
+    await fireEvent.changeText(
+        await screen.findByTestId('zone-search'),
+        'almanya',
+    );
+    await tapInSheet(await screen.findByTestId('zone-Europe/Berlin'));
+    expect(nativeTexts()).toContain('Berlin');
+    expect(screen.getByTestId('profile-save')).toBeEnabled();
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    await waitFor(() =>
+        expect(calls.find((c) => c.method === 'PATCH')?.body).toEqual({
+            timezone: 'Europe/Berlin',
+        }),
+    );
+});
+
+test('time zones are found by country, old names and offsets', () => {
+    const now = new Date('2026-01-15T12:00:00Z');
+    expect(searchZones('istanbul', 'en', now)[0]).toBe('Europe/Istanbul');
+    expect(searchZones('Kolkata', 'en', now)).toContain('Asia/Calcutta');
+    expect(searchZones('GMT+3', 'en', now)).toContain('Europe/Istanbul');
+    expect(searchZones('+3', 'en', now)).not.toContain('Europe/Berlin');
+    expect(searchZones('zzzz', 'en', now)).toEqual([]);
+});
+
 test('the profile validates inline and saves from the header', async () => {
     await render(wrap(<ProfileScreen />, 'en'));
     const name = await screen.findByTestId('profile-name');
     // Nothing changed yet: Save is off.
     expect(screen.getByTestId('profile-save')).toBeDisabled();
     await fireEvent(name, 'textChange', { nativeEvent: { value: ' ' } });
-    expect(screen.getByTestId('profile-name-error')).toBeTruthy();
-    expect(screen.getByTestId('profile-save')).toBeDisabled();
+    expect(screen.queryByTestId('profile-name-error')).toBeNull();
+    // Saving an empty name says so at the field and sends nothing.
+    await fireEvent.press(screen.getByTestId('profile-save'));
+    expect(await screen.findByTestId('profile-name-error')).toBeTruthy();
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
     await fireEvent(name, 'textChange', {
         nativeEvent: { value: 'Ayşe Y.' },
     });

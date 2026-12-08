@@ -11,7 +11,10 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
-import { useFormatDateTime } from '@/components/display-preferences';
+import {
+    useDisplayPrefs,
+    useFormatDateTime,
+} from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -44,6 +47,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { useLocale, useT } from '@/i18n/client';
+import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { Schemas } from '@/lib/types';
 import {
     addIncidentUpdateAction,
@@ -77,19 +81,6 @@ const IMPACTS: Impact[] = [
     'major_outage',
     'maintenance',
 ];
-
-/** An ISO time as the value of a datetime-local input (browser time). */
-function toLocal(iso?: string | null): string {
-    if (!iso) return '';
-    const d = new Date(iso);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-function fromLocal(v: string): string | undefined {
-    if (!v) return undefined;
-    const d = new Date(v);
-    return Number.isNaN(d.getTime()) ? undefined : d.toISOString();
-}
 
 export function IncidentList({ incidents }: { incidents: Incident[] }) {
     const t = useT();
@@ -290,8 +281,12 @@ function IncidentDialog({
     );
     const [titleTr, setTitleTr] = useState(incident?.title.tr ?? '');
     const [titleEn, setTitleEn] = useState(incident?.title.en ?? '');
-    const [startsAt, setStartsAt] = useState(toLocal(incident?.starts_at));
-    const [endsAt, setEndsAt] = useState(toLocal(incident?.ends_at));
+    const { timeZone } = useDisplayPrefs();
+    const toZoned = (iso?: string | null) =>
+        iso ? utcToZoned(iso, timeZone) : '';
+    const fromZoned = (v: string) => zonedToUtc(v, timeZone)?.toISOString();
+    const [startsAt, setStartsAt] = useState(toZoned(incident?.starts_at));
+    const [endsAt, setEndsAt] = useState(toZoned(incident?.ends_at));
     const [msgTr, setMsgTr] = useState('');
     const [msgEn, setMsgEn] = useState('');
     const [published, setPublished] = useState(incident?.published ?? false);
@@ -319,11 +314,11 @@ function IncidentDialog({
                       title,
                       impact,
                       components: comps,
-                      ...(fromLocal(startsAt)
-                          ? { starts_at: fromLocal(startsAt) }
+                      ...(fromZoned(startsAt)
+                          ? { starts_at: fromZoned(startsAt) }
                           : {}),
-                      ...(fromLocal(endsAt)
-                          ? { ends_at: fromLocal(endsAt) }
+                      ...(fromZoned(endsAt)
+                          ? { ends_at: fromZoned(endsAt) }
                           : {}),
                       published,
                   })
@@ -333,8 +328,8 @@ function IncidentDialog({
                       impact,
                       title,
                       components: comps,
-                      starts_at: fromLocal(startsAt),
-                      ends_at: fromLocal(endsAt),
+                      starts_at: fromZoned(startsAt),
+                      ends_at: fromZoned(endsAt),
                       message: { tr: msgTr.trim(), en: msgEn.trim() },
                       published,
                   });

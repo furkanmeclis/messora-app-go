@@ -3,7 +3,7 @@ title: "What is the WhatsApp Business API and how do you apply?"
 seoTitle: "How to apply for the WhatsApp Business API"
 description: "How to get the WhatsApp Business API: Meta business portfolio, business verification, phone number, display name, messaging limits and common rejection reasons."
 date: 2026-11-12
-updated: 2026-11-28
+updated: 2026-12-04
 translationKey: "api-apply"
 tags: ["WhatsApp Business API", "Onboarding", "Meta"]
 faq:
@@ -151,4 +151,4 @@ A banned number, often one previously used with unofficial bulk-messaging tools,
 
 Messora runs on the official WhatsApp Business Cloud API. You connect your own Meta app with an App ID and a System User token; Messora checks the token with Meta, warns you before it expires and imports your numbers and templates. One-click Embedded Signup is coming soon.
 
-Once connected, the [team inbox](/en/features/team-inbox), [template builder](/en/features/template-builder) and [campaigns](/en/features/campaigns) are ready in the same panel. See the plans on the [pricing page](/en/pricing), or [book a demo](/en/demo) to go through the setup together.
+Once connected, the [team inbox](/en/features/team-inbox), [template builder](/en/features/template-builder) and [campaigns](/en/features/campaigns) are ready in the same panel. To go through the setup together, [book a demo](/en/demo).

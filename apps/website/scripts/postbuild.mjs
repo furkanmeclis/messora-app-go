@@ -5,6 +5,7 @@ import { join, relative } from 'node:path';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import { Resvg } from '@resvg/resvg-js';
 import { checkDist } from './linkcheck.mjs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
 const SITE = 'https://messora.tech';
@@ -19,6 +20,21 @@ async function walk(dir) {
   return out;
 }
 
+// ── Translations ───────────────────────────────────────────
+// src/i18n/tx.ts writes every string the build needed without a translation
+// (German, French, Italian, Spanish) to .i18n-missing.jsonl.
+const MISSING = new URL('../.i18n-missing.jsonl', import.meta.url).pathname;
+if (existsSync(MISSING)) {
+  const lines = [...new Set(readFileSync(MISSING, 'utf8').split('\n').filter(Boolean))].map((l) => JSON.parse(l));
+  if (lines.length) {
+    const by = {};
+    for (const { lang, en } of lines) (by[lang] ??= []).push(en);
+    console.error(`Missing translations (add them to server/i18n/<lang>.mjs; the full list is in .i18n-missing.jsonl):`);
+    for (const [lang, list] of Object.entries(by)) console.error(`  ${lang}: ${list.length} strings, e.g. ${JSON.stringify(list[0]).slice(0, 120)}`);
+    process.exitCode = 1;
+  } else rmSync(MISSING, { force: true });
+}
+
 const files = await walk(DIST);
 const htmlFiles = files.filter((f) => f.endsWith('.html'));
 
@@ -30,6 +46,8 @@ for (const f of htmlFiles) {
   if (/<meta name="robots" content="noindex/.test(html)) continue;
   const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
   if (!canonical) continue;
+  // Only pages that are their own canonical page are listed.
+  if (canonical !== SITE + (rel === '/' ? '' : rel)) continue;
   const alts = [...html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)].map((m) => ({ lang: m[1], href: m[2] }));
   // lastmod is the date the page itself states (articles, help, legal texts). Pages
   // without one get none: a build date says "changed" on every deploy, and Google

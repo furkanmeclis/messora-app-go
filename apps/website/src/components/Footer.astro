@@ -6,17 +6,27 @@ import { appUrls } from '../data/routes';
 import { t } from '../i18n/ui';
 import { features, solutions, fPath, sPath, r } from '../lib/site';
 import { legalRoutes } from '../data/routes';
-import { companyText } from '../config/company';
-interface Props { lang: Lang; minimal?: boolean; altPath?: string | null }
-const { lang, minimal = false, altPath } = Astro.props;
-const langHref = altPath ?? (lang === 'tr' ? '/en' : '/');
+import { companyData, C } from '../lib/company';
+import { translator } from '../i18n/tx';
+import LangMenu, { type LangLink } from './LangMenu.astro';
+interface Props { lang: Lang; minimal?: boolean; langLinks: LangLink[] }
+const { lang, minimal = false, langLinks } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 const L = (k: keyof typeof legalRoutes) => legalRoutes[k][lang];
-const legalLinks = lang === 'tr'
-  ? [['kvkk', 'KVKK Aydınlatma Metni'], ['privacy', 'Gizlilik Politikası'], ['cookies', 'Çerez Politikası'], ['terms', 'Kullanım Koşulları'], ['distance-sales', 'Mesafeli Satış Sözleşmesi'], ['pre-information', 'Ön Bilgilendirme Formu'], ['refund', 'İptal, İade ve Cayma'], ['delivery', 'Teslimat ve Hizmetin İfası'], ['dpa', 'Veri İşleme Sözleşmesi'], ['subprocessors', 'Alt İşleyenler']]
-  : [['kvkk', 'Privacy Notice (KVKK)'], ['privacy', 'Privacy Policy'], ['cookies', 'Cookie Policy'], ['terms', 'Terms of Service'], ['distance-sales', 'Distance Sales Agreement'], ['pre-information', 'Pre-contract Information'], ['refund', 'Cancellation and Refunds'], ['delivery', 'Service Delivery'], ['dpa', 'Data Processing Agreement'], ['subprocessors', 'Sub-processors']];
+const legalLinks: [string, string][] = [
+  ['kvkk', T('KVKK Aydınlatma Metni', 'Privacy Notice (KVKK)')],
+  ['privacy', T('Gizlilik Politikası', 'Privacy Policy')],
+  ['cookies', T('Çerez Politikası', 'Cookie Policy')],
+  ['terms', T('Kullanım Koşulları', 'Terms of Service')],
+  ['distance-sales', T('Mesafeli Satış Sözleşmesi', 'Distance Sales Agreement')],
+  ['pre-information', T('Ön Bilgilendirme Formu', 'Pre-contract Information')],
+  ['refund', T('İptal, İade ve Cayma', 'Cancellation and Refunds')],
+  ['delivery', T('Teslimat ve Hizmetin İfası', 'Service Delivery')],
+  ['dpa', T('Veri İşleme Sözleşmesi', 'Data Processing Agreement')],
+  ['subprocessors', T('Alt İşleyenler', 'Sub-processors')],
+];
 const year = new Date().getFullYear();
-const co = (k: Parameters<typeof companyText>[0]) => companyText(k, lang);
 ---
 <footer class="ftr">
   <div class="wrap">
@@ -27,7 +37,7 @@ const co = (k: Parameters<typeof companyText>[0]) => companyText(k, lang);
           <p class="tag">{u.footer.tagline}</p>
           <p class="about">{u.footer.about}</p>
           <div class="ftr-cta">
-            <a class="btn btn-sm" href={appUrls.signup} data-signup>{u.trial}<Icon name="arrow-right" /></a>
+            <a class="btn btn-sm" href={appUrls(lang).signup} data-signup>{u.trial}<Icon name="arrow-right" /></a>
             <a class="btn btn-sm btn-ghost" href={r(lang, 'demo')}>{u.demo}</a>
           </div>
         </div>
@@ -64,7 +74,8 @@ const co = (k: Parameters<typeof companyText>[0]) => companyText(k, lang);
           <h2>{u.footer.legal}</h2>
           <ul>
             {legalLinks.map(([k, label]) => <li><a href={L(k as keyof typeof legalRoutes)}>{label}</a></li>)}
-            <li><a href={r(lang, 'dataRequest')}>{lang === 'tr' ? 'KVKK başvurusu / veri silme' : 'Data request / deletion'}</a></li>
+            <li><a href={r(lang, 'dataRequest')}>{T('KVKK başvurusu / veri silme', 'Data request / deletion')}</a></li>
+            <li><a href={r(lang, 'deleteAccount')}>{T('Hesabı silme', 'Delete your account')}</a></li>
             <li><button class="linkbtn" type="button" data-cc-open>{u.footer.cookiePrefs}</button></li>
           </ul>
         </div>
@@ -78,18 +89,15 @@ const co = (k: Parameters<typeof companyText>[0]) => companyText(k, lang);
       </ul>
     )}
     <div class="ftr-co">
-      <span>{co('unvan')} · {lang === 'tr' ? 'MERSİS' : 'MERSIS'}: {co('mersis')} · {co('vergiDairesi')} / {co('vergiNo')}</span>
-      <span>{co('adres')} · {co('telefon')} · <a href={`mailto:${co('eposta')}`}>{co('eposta')}</a></span>
+      <Fragment set:html={C.footerLine(companyData, lang)} />
+      <span><a href={r(lang, 'contact')}>{T('Bize iletişim formundan yazın', 'Write to us through the contact form')}</a></span>
       <span>{u.footer.payments}</span>
     </div>
     <div class="ftr-bot">
       <span>© {year} Messora. {u.footer.rights}</span>
       <span>{u.footer.meta}</span>
       {!minimal && (
-        <span class="ftr-lang" role="group" aria-label={lang === 'tr' ? 'Dil' : 'Language'}>
-          {lang === 'tr' ? <span aria-current="true">TR</span> : <a href={langHref} hreflang="tr" lang="tr">TR</a>}
-          {lang === 'en' ? <span aria-current="true">EN</span> : <a href={langHref} hreflang="en" lang="en">EN</a>}
-        </span>
+        <LangMenu lang={lang} links={langLinks} variant="inline" />
       )}
     </div>
     {!minimal && <p class="ftr-word" aria-hidden="true">messora</p>}

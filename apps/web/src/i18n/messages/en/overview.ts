@@ -89,7 +89,8 @@ const overview = {
             accountAction: 'Open channels',
             quality: 'Number {number} has {quality} quality.',
             qualities: { RED: 'low (red)', YELLOW: 'medium (yellow)' },
-            event: 'Meta: {kind} ({account})',
+            meta: 'From Meta, last 7 days',
+            times: '{count} times',
             budget: 'The monthly AI budget is used up ({spent} of {limit} USD); AI replies are paused.',
             budgetAction: 'AI usage',
         },
@@ -172,7 +173,7 @@ const overview = {
     },
     error: {
         title: 'This page could not be loaded',
-        body: 'Something went wrong while talking to the Messora API. Try again; if it keeps happening, check',
+        body: 'Try again in a moment. If it keeps happening, contact support.',
         reference: '(reference {digest})',
     },
 };

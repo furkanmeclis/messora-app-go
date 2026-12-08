@@ -1,0 +1,13 @@
+{
+  "name": "E-Commerce-Startpaket",
+  "summary": "Fertige Tags, Zielgruppen, Bestell- und Warenkorbvorlagen und Posteingangs-Automationen für Onlineshops, mit einem Klick.",
+  "description": "Alles, was ein Onlineshop am ersten Tag mit WhatsApp braucht: sieben Kunden-Tags (neu, Stammkunde, VIP, verlassener Warenkorb, Zahlung ausstehend, versendet, Rücksendeanfrage), drei fertige Zielgruppen, eine Testliste für Kampagnen, sechs Nachrichtenvorlagen für Bestellungen, Zahlungen, Versand, Bewertungen, Warenkorb-Erinnerungen und wieder verfügbare Artikel sowie drei Posteingangs-Automationen für Begrüßungen, Rücksendungen und Fragen zu Bestellungen. Die Vorlagen werden als Entwürfe angelegt, die Sie prüfen und selbst bei Meta einreichen; Automationen starten ausgeschaltet. Bei der Installation wird niemandem eine Nachricht gesendet.",
+  "privacy.role": "Dieses Paket fügt Ihrem Messora-Arbeitsbereich nur Elemente hinzu: Tags, eine Gruppe, Segmente, Vorlagenentwürfe und Automationen. Es verbindet sich mit keinem anderen Dienst und hat nach der Installation keinen Zugriff auf Ihre Daten.",
+  "privacy.purpose.items": "Die Elemente, die das Paket hinzufügt, damit Sie sie nutzen und die unveränderten beim Deinstallieren wieder entfernen können.",
+  "privacy.not.share": "Keine Daten verlassen Messora: Das Paket sendet nichts an Messoras Dienstleister oder an Dritte.",
+  "privacy.not.send": "Die Installation sendet keinem Kontakt eine Nachricht.",
+  "privacy.not.submit": "Vorlagen werden nicht bei Meta eingereicht; Sie prüfen und reichen sie selbst ein.",
+  "privacy.not.enable": "Automationen werden nicht eingeschaltet; Sie prüfen und aktivieren sie selbst.",
+  "privacy.not.contacts": "Das Paket liest und ändert keine Ihrer Kontakte oder Unterhaltungen.",
+  "privacy.responsibility": "Sobald Sie ein Element bearbeiten, einreichen oder aktivieren, gehört es Ihnen wie alles, was Sie in Messora anlegen. Achten Sie darauf, dass die gesendeten Texte zu Ihrem Shop und zu den Einwilligungen Ihrer Kunden passen."
+}

@@ -21,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -244,7 +245,7 @@ func (s *Service) InboundHandler() http.Handler {
 		}
 		status, err := s.receive(context.WithoutCancel(ctx), st, sec, ev)
 		if err != nil {
-			s.o.Logger.ErrorContext(ctx, "inbound e-mail", "email_id", ev.Data.EmailID, "err", err)
+			s.o.Logger.ErrorContext(ctx, "inbound e-mail", "email_id", logger.Safe(ev.Data.EmailID), "err", logger.SafeErr(err))
 			reply(http.StatusInternalServerError, "error")
 			return
 		}
@@ -639,15 +640,16 @@ func (s *Service) createFromEmail(ctx context.Context, st api.SupportSettings, i
 	}
 	subject := in.subject
 	if len([]rune(subject)) < 1 {
-		subject = map[string]string{"tr": "(konu yok)", "en": "(no subject)"}[in.locale]
+		subject = map[string]string{"tr": "(konu yok)", "en": "(no subject)", "de": "(kein Betreff)", "fr": "(sans objet)", "it": "(nessun oggetto)",
+			"es": "(sin asunto)"}[in.locale]
 	}
 	desc := in.text
 	if desc == "" {
 		desc = "—"
 	}
 	user, company, locale := s.linkedUser(ctx, in.from)
-	if locale == "tr" || locale == "en" {
-		in.locale = locale
+	if locale != "" {
+		in.locale = templates.SupportLocale(locale)
 	}
 	cctx, _ := json.Marshal(map[string]string{"channel": "email", "from": clip(in.email.From, 300), "to": in.address,
 		"message_id": clip(normID(in.email.MessageID), 300), "language": in.locale})
@@ -760,16 +762,23 @@ func (s *Service) afterEmailTicket(ctx context.Context, st api.SupportSettings, 
 	err := s.o.Identity.SendSupportEmail(ctx, *t.RequesterEmail, loc, templates.SupportEmailReceived, data,
 		s.threading(ctx, t, newMessageID(t, domainOf(deref(t.InboundAddress)))))
 	if err != nil {
-		s.o.Logger.WarnContext(ctx, "acknowledge inbound e-mail", "ticket", Number(t.Number), "err", err)
+		s.o.Logger.WarnContext(ctx, "acknowledge inbound e-mail", "ticket", Number(t.Number), "err", logger.SafeErr(err))
 	}
 }
 
 // fromName is the display name of the support team's e-mail.
 func fromName(locale string) string {
-	if locale == "en" {
-		return "Messora Support"
+	switch templates.SupportLocale(locale) {
+	case "tr":
+		return "Messora Destek"
+	case "fr":
+		return "Support Messora"
+	case "it":
+		return "Supporto Messora"
+	case "es":
+		return "Soporte de Messora"
 	}
-	return "Messora Destek"
+	return "Messora Support"
 }
 
 // newMessageID is a Message-ID for mail about ticket t on domain.

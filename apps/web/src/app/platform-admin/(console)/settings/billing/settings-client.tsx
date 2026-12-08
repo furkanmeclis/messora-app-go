@@ -2,9 +2,10 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { Plus, Trash2 } from 'lucide-react';
+import { Globe, Plus, Trash2 } from 'lucide-react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -26,16 +27,27 @@ function Field({
     label,
     value,
     onChange,
+    onWebsite,
     ...rest
 }: {
     id: string;
     label: string;
     value: string | number;
+    /** The website shows this field (GET /company). */
+    onWebsite?: boolean;
     onChange: (v: string) => void;
 } & Omit<React.ComponentProps<typeof Input>, 'onChange' | 'value' | 'id'>) {
+    const t = useT();
     return (
         <div className="grid gap-1.5">
-            <Label htmlFor={id}>{label}</Label>
+            <Label htmlFor={id} className="flex-wrap">
+                {label}
+                {onWebsite && (
+                    <Badge variant="secondary" className="font-normal">
+                        <Globe /> {t('billing.admin.settings.onWebsite')}
+                    </Badge>
+                )}
+            </Label>
             <Input
                 id={id}
                 value={value}
@@ -89,9 +101,6 @@ export function BillingSettingsForm({
     const [pending, start] = useTransition();
     const [seller, setSeller] = useState<Seller>(settings.seller);
     const [pricing, setPricing] = useState<Pricing>(settings.pricing);
-    const [topups, setTopups] = useState(
-        settings.pricing.message_topups.join(', '),
-    );
     const s = (k: keyof Seller) => (v: string) =>
         setSeller({ ...seller, [k]: v });
     const p = (k: keyof Pricing) => (v: string) =>
@@ -116,12 +125,6 @@ export function BillingSettingsForm({
         save({
             pricing: {
                 ...pricing,
-                min_message_topup: money(pricing.min_message_topup),
-                low_balance_threshold: money(pricing.low_balance_threshold),
-                message_topups: topups
-                    .split(/[,;\s]+/)
-                    .filter(Boolean)
-                    .map(money),
                 ai_credit_packs: pricing.ai_credit_packs.map((x) => ({
                     ...x,
                     price: money(x.price),
@@ -154,30 +157,37 @@ export function BillingSettingsForm({
                 pending={pending}
                 testId="seller-settings"
             >
+                <p className="text-sm text-muted-foreground">
+                    {t('billing.admin.settings.websiteHint')}
+                </p>
                 <div className="grid items-start gap-3 sm:grid-cols-2">
                     <Field
                         id="s-company"
                         label={t('billing.admin.settings.companyName')}
                         value={seller.company_name}
                         onChange={s('company_name')}
+                        onWebsite
                     />
                     <Field
                         id="s-tax-office"
                         label={t('billing.admin.settings.taxOffice')}
                         value={seller.tax_office}
                         onChange={s('tax_office')}
+                        onWebsite
                     />
                     <Field
                         id="s-tax-number"
                         label={t('billing.admin.settings.taxNumber')}
                         value={seller.tax_number}
                         onChange={s('tax_number')}
+                        onWebsite
                     />
                     <Field
                         id="s-mersis"
                         label={t('billing.admin.settings.mersis')}
                         value={seller.mersis_no ?? ''}
                         onChange={s('mersis_no')}
+                        onWebsite
                     />
                     <Field
                         id="s-email"
@@ -190,6 +200,7 @@ export function BillingSettingsForm({
                         label={t('billing.admin.settings.phone')}
                         value={seller.phone}
                         onChange={s('phone')}
+                        onWebsite
                     />
                     <Field
                         id="s-website"
@@ -202,6 +213,47 @@ export function BillingSettingsForm({
                         label={t('billing.admin.settings.address')}
                         value={seller.address}
                         onChange={s('address')}
+                        onWebsite
+                    />
+                    <Field
+                        id="s-city"
+                        label={t('billing.admin.settings.registeredCity')}
+                        value={seller.registered_city ?? ''}
+                        onChange={s('registered_city')}
+                        maxLength={80}
+                        onWebsite
+                    />
+                    <Field
+                        id="s-registry-office"
+                        label={t('billing.admin.settings.registryOffice')}
+                        value={seller.trade_registry_office ?? ''}
+                        onChange={s('trade_registry_office')}
+                        maxLength={120}
+                        onWebsite
+                    />
+                    <Field
+                        id="s-registry-number"
+                        label={t('billing.admin.settings.registryNumber')}
+                        value={seller.trade_registry_number ?? ''}
+                        onChange={s('trade_registry_number')}
+                        maxLength={40}
+                        onWebsite
+                    />
+                    <Field
+                        id="s-kep"
+                        label={t('billing.admin.settings.kep')}
+                        value={seller.kep_address ?? ''}
+                        onChange={s('kep_address')}
+                        maxLength={254}
+                        onWebsite
+                    />
+                    <Field
+                        id="s-controller"
+                        label={t('billing.admin.settings.controllerContact')}
+                        value={seller.data_controller_contact ?? ''}
+                        onChange={s('data_controller_contact')}
+                        maxLength={200}
+                        onWebsite
                     />
                 </div>
                 <Field
@@ -318,34 +370,6 @@ export function BillingSettingsForm({
                         )}
                     </div>
                     <Field
-                        id="p-mk"
-                        label={t('billing.admin.settings.marketingMarkup')}
-                        value={pricing.marketing_markup}
-                        onChange={p('marketing_markup')}
-                        inputMode="decimal"
-                    />
-                    <Field
-                        id="p-other"
-                        label={t('billing.admin.settings.otherMarkup')}
-                        value={pricing.other_markup_usd}
-                        onChange={p('other_markup_usd')}
-                        inputMode="decimal"
-                    />
-                    <Field
-                        id="p-min"
-                        label={t('billing.admin.settings.minTopup')}
-                        value={pricing.min_message_topup}
-                        onChange={p('min_message_topup')}
-                        inputMode="decimal"
-                    />
-                    <Field
-                        id="p-low"
-                        label={t('billing.admin.settings.lowThreshold')}
-                        value={pricing.low_balance_threshold}
-                        onChange={p('low_balance_threshold')}
-                        inputMode="decimal"
-                    />
-                    <Field
                         id="p-lead"
                         label={t('billing.admin.settings.leadDays')}
                         value={pricing.renewal_lead_days}
@@ -374,12 +398,6 @@ export function BillingSettingsForm({
                         type="number"
                     />
                 </div>
-                <Field
-                    id="p-topups"
-                    label={t('billing.admin.settings.topups')}
-                    value={topups}
-                    onChange={setTopups}
-                />
                 <div className="grid gap-3">
                     <h3 className="text-sm font-medium">
                         {t('billing.admin.settings.packs')}

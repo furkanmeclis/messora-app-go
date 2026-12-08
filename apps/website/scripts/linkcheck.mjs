@@ -9,12 +9,15 @@
 // dist/ (static, fails the build):
 //   - every internal href/src resolves to a page or asset of the build
 //   - every #fragment (same page or another page) names an id on that page
-//   - hreflang pairs are reciprocal and canonical URLs are pages
+//   - hreflang sets are complete and reciprocal: every page of a set lists the
+//     same language → URL pairs, itself under its own <html lang>, and an
+//     x-default that is one of them; canonical URLs are pages
+//   - every indexable page is its own canonical page
 //   - no page lives at a retired path, every redirect target is a page
 //   - every public path is English: ASCII only, no Turkish route words
 //   - the sitemaps list exactly the indexable pages, once each, under their
 //     canonical address; a lastmod is the date the page states and not in the future
-//   - every indexable page is reachable from / or /en by links, and no two share
+//   - every indexable page is reachable from the home pages by links, and no two share
 //     a title or a description
 //
 // --base (crawl): starts at / and /en, follows every internal link, and fails
@@ -47,7 +50,9 @@ async function walk(dir) {
   return out;
 }
 
-const decodeEntities = (s) => s.replace(/&amp;/g, '&').replace(/&#38;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+// One pass, so an entity that decodes to '&' is never decoded a second time.
+const ENTITIES = { '&amp;': '&', '&#38;': '&', '&quot;': '"', '&#39;': "'" };
+const decodeEntities = (s) => s.replace(/&(?:amp|#38|quot|#39);/g, (e) => ENTITIES[e]);
 
 /** ids and anchor names of an HTML page */
 function idsOf(html) {
@@ -64,6 +69,23 @@ function linksOf(html) {
     out.push(decodeEntities(m[3]));
   }
   return out.filter(Boolean);
+}
+
+/** hreflang → path of a page's <link rel="alternate"> tags (null when the href leaves the site). */
+function hreflangsOf(html, from) {
+  const out = new Map();
+  for (const m of html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)) {
+    const t = internal(m[2], from);
+    out.set(m[1], t && !t.bad ? t.path : null);
+  }
+  return out;
+}
+
+/** true when the page's canonical is itself, false when another page, undefined without one. */
+function selfCanonical(html, path) {
+  const c = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  if (!c) return undefined;
+  return internal(c, path)?.path === path;
 }
 
 /** Internal path + fragment of a link, or null when it leaves the site. */
@@ -92,7 +114,7 @@ export async function checkDist(dist) {
   const err = (msg) => errors.push(msg);
 
   for (const [path, { html, ids }] of pages) {
-    if (path === '/404' || path === '/en/404') continue;
+    if (/^(\/[a-z]{2})?\/404$/.test(path)) continue;
     // eslint-disable-next-line no-control-regex
     if (/[^\x00-\x7F]/.test(path) || TURKISH_WORDS.test(path)) err(`${path}: public path is not English`);
     if (redirects.has(path)) err(`${path}: a page lives at a retired (redirected) path`);
@@ -111,20 +133,28 @@ export async function checkDist(dist) {
     // canonical + hreflang
     if (/<meta name="robots" content="noindex/.test(html)) continue;
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+    const alts = hreflangsOf(html, path);
     if (canonical) {
       const c = internal(canonical, path);
       if (!c || !pages.has(c.path)) err(`${path}: canonical ${canonical} is not a page`);
-      else if (c.path !== path) err(`${path}: canonical ${canonical} names another page`);
+      else if (c.path !== path) { err(`${path}: canonical ${canonical} names another page`); continue; }
     }
-    for (const m of html.matchAll(/<link rel="alternate" hreflang="([^"]+)" href="([^"]+)"/g)) {
-      const a = internal(m[2], path);
-      if (!a || !pages.has(a.path)) { err(`${path}: hreflang ${m[1]} → ${m[2]} is not a page`); continue; }
-      if (a.path === path) continue;
-      const back = [...pages.get(a.path).html.matchAll(/<link rel="alternate" hreflang="[^"]+" href="([^"]+)"/g)].map((x) => internal(x[1], a.path)?.path);
-      if (!back.includes(path)) err(`${path}: hreflang ${m[1]} → ${a.path} does not link back`);
+    if (!alts.size) continue;
+    const htmlLang = html.match(/<html lang="([^"]+)"/)?.[1];
+    if (alts.get(htmlLang) !== path) err(`${path}: hreflang set does not list the page itself as "${htmlLang}"`);
+    if (!alts.has('x-default')) err(`${path}: hreflang set has no x-default`);
+    else if (![...alts].some(([l, p]) => l !== 'x-default' && p === alts.get('x-default'))) err(`${path}: x-default is not one of the language versions`);
+    const sig = [...alts].sort().map(([l, p]) => `${l}=${p}`).join(' ');
+    for (const [l, p] of alts) {
+      if (p === null || !pages.has(p)) { err(`${path}: hreflang ${l} is not a page`); continue; }
+      if (p === path || l === 'x-default') continue;
+      const other = pages.get(p).html;
+      if (other.match(/<html lang="([^"]+)"/)?.[1] !== l) err(`${path}: hreflang ${l} → ${p}, but that page is <html lang="${other.match(/<html lang="([^"]+)"/)?.[1]}">`);
+      const back = [...hreflangsOf(other, p)].sort().map(([a, b]) => `${a}=${b}`).join(' ');
+      if (back !== sig) err(`${path}: hreflang set differs on ${p} (not reciprocal)\n      here:  ${sig}\n      there: ${back}`);
     }
   }
-  const indexable = new Set([...pages].filter(([p, { html }]) => !/\/404$/.test(p) && !/<meta name="robots" content="noindex/.test(html)).map(([p]) => p));
+  const indexable = new Set([...pages].filter(([p, { html }]) => !/\/404$/.test(p) && !/<meta name="robots" content="noindex/.test(html) && selfCanonical(html, p) !== false).map(([p]) => p));
   // sitemaps
   const listed = new Set();
   const index = assets.has('/sitemap.xml') ? await readFile(join(dist, 'sitemap.xml'), 'utf8') : '';
@@ -148,7 +178,7 @@ export async function checkDist(dist) {
   }
   for (const p of indexable) if (!listed.has(p)) err(`${p}: indexable page is in no sitemap`);
   // reachable by links, distinct titles and descriptions
-  const reached = new Set(['/', '/en']);
+  const reached = new Set(['/', '/en', '/de', '/fr', '/it', '/es']);
   for (const p of reached) {
     for (const m of pages.get(p)?.html.matchAll(/<a\b[^>]*?\shref="([^"]*)"/g) ?? []) {
       const t = internal(decodeEntities(m[1]), p);
@@ -186,7 +216,7 @@ export async function crawl(base, { external = false } = {}) {
   const warnings = [];
   const seen = new Map(); // path → ids|null
   // Ad landing pages are noindex and linked from nowhere on the site.
-  const queue = ['/', '/en', '/sitemap.xml', '/lp/whatsapp-business-api', '/lp/whatsapp-bulk-messaging', '/lp/whatsapp-chatbot', '/lp/whatsapp-crm'];
+  const queue = ['/', '/en', '/de', '/fr', '/it', '/es', '/sitemap.xml', '/lp/whatsapp-business-api', '/lp/whatsapp-bulk-messaging', '/lp/whatsapp-chatbot', '/lp/whatsapp-crm'];
   const links = []; // { from, path, frag }
   const ext = new Map(); // url → first page
   while (queue.length) {
@@ -263,7 +293,7 @@ async function serve() {
   const { spawn } = await import('node:child_process');
   const port = 4300 + Math.floor(Math.random() * 600);
   const child = spawn(process.execPath, [new URL('../server/server.mjs', import.meta.url).pathname], {
-    env: { ...process.env, PORT: String(port), PLANS_API_URL: 'off', GTAG_ID: '', GTM_ID: '', ADS_ID: '' }, stdio: 'ignore',
+    env: { ...process.env, PORT: String(port), PLANS_API_URL: 'off', COMPANY_API_URL: 'off', GTAG_ID: '', GTM_ID: '', ADS_ID: '' }, stdio: 'ignore',
   });
   const base = `http://127.0.0.1:${port}`;
   for (let i = 0; i < 50; i++) {

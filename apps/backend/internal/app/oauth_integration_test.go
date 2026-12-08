@@ -206,7 +206,7 @@ func TestOAuthSignIn(t *testing.T) {
 		h.expect(h.oauthCallback("github", "x", "mso_aaaaaaaaaaaaaaaaaaaaaaaa"), 404, "OAUTH_PROVIDER_DISABLED")
 		r := h.adminDo(call{method: "GET", path: "/settings/sign-in"})
 		h.expect(r, 200, "")
-		if r.data()["allow_signup"] != false || len(r.data()["providers"].([]any)) != 2 {
+		if r.data()["allow_signup"] != false || len(r.data()["providers"].([]any)) != 3 {
 			t.Fatalf("settings %s", r.raw)
 		}
 	})

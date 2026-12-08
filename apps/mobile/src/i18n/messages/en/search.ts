@@ -3,9 +3,6 @@ const search = {
     label: 'Search the workspace',
     placeholder: 'People, conversations, messages…',
     clear: 'Clear the search',
-    hintTitle: 'Find anything',
-    hintBody:
-        'Search contacts, conversations, messages, templates, offers and more.',
     minChars: 'Type at least {count} characters.',
     searching: 'Searching…',
     recent: 'Recent searches',
@@ -34,9 +31,10 @@ const search = {
         automations: 'Automations',
         offers: 'Offers',
         ai_profiles: 'AI agents',
-        webhooks: 'Webhooks',
         users: 'Team',
         library: 'Media library',
     },
+    latest: 'Latest conversations',
+    browse: 'Go to',
 };
 export default search;

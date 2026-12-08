@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -14,12 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/google/uuid"
-
-	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
@@ -496,6 +491,33 @@ func TestBillingSubscriptions(t *testing.T) {
 		}
 	})
 
+	t.Run("a message balance top-up issued before the retirement becomes account credit when paid", func(t *testing.T) {
+		hd := h.tenant("billlegacy")
+		ownerD := hd.setupOwnerAs("owner@billlegacy.test")
+		hd.setSubscription("active", nil, "growth")
+		hd.billingProfile(ownerD)
+		f := hd.do(call{method: "POST", path: "/api/v1/billing/proformas", token: ownerD, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}}).data()
+		// What an earlier version issued: a top-up of 590 TL (708 TL with VAT).
+		if _, err := h.owner.Exec(context.Background(), `UPDATE proformas SET kind = 'message_balance', ai_credits = NULL, pack_key = NULL,
+			message_amount_kurus = net_kurus WHERE id = $1`, f["id"]); err != nil {
+			t.Fatal(err)
+		}
+		tr := h.transfer("708.00", f["reference"].(string))
+		h.match(tr["id"].(string), f["id"].(string))
+		if hd.proforma(ownerD, f["id"].(string))["status"] != "paid" {
+			t.Fatal("the legacy top-up is not paid")
+		}
+		if s := sub(hd.billingOverview(ownerD)); s["account_credit"] != "708.00" {
+			t.Fatalf("account credit: %v", s["account_credit"])
+		}
+		if hd.count("SELECT count(*) FROM invoices WHERE proforma_id = $1", f["id"]) != 0 {
+			t.Fatal("an invoice was issued for a top-up that delivers nothing")
+		}
+		if hd.count("SELECT count(*) FROM message_wallet_entries") != 0 {
+			t.Fatal("the message balance was topped up")
+		}
+	})
+
 	t.Run("matching: ambiguous amounts stay manual; overpayments become account credit", func(t *testing.T) {
 		hc := h.tenant("billtwo")
 		ownerC := hc.setupOwnerAs("owner@billtwo.test")
@@ -722,171 +744,76 @@ func (h *harness) wallet() int64 {
 	return b
 }
 
-func (h *harness) adjustBalance(amount string) {
-	h.t.Helper()
-	h.expect(h.adminDo(call{method: "POST", path: "/tenants/" + h.tenantID.String() + "/billing/actions",
-		body: map[string]any{"action": "adjust_message_balance", "amount": amount, "reason": "test top-up"}}), 200, "")
-}
-
-func TestBillingReadOnlyAndMessageBalance(t *testing.T) {
+// TestBillingReadOnlyAndMetaFees: Meta's message fees are never Messora's
+// (docs/BILLING.md "Meta message fees"). Whichever way a number is
+// connected, nothing is debited, nothing is checked before a send and the
+// workspace sees no message balance; a read-only subscription still stops
+// every send.
+func TestBillingReadOnlyAndMetaFees(t *testing.T) {
 	h := newHarness(t)
 	h.setupSeller()
-	token, phoneID := h.connect()
+	token, _ := h.connect()
 	h.expect(h.uploadRates(token, testRateCard), 200, "")
 	billable := true
 
-	t.Run("own Meta app: Meta bills the company, nothing is debited", func(t *testing.T) {
-		id, wamid := h.sendTemplate(token, "+"+testCustomer, "order_update")
-		h.webhook(whatsapptest.StatusUpdate(testPNID, wamid, "sent", testCustomer, id, time.Now(), 0,
-			whatsapp.Pricing{Type: "regular", Category: "utility", PricingModel: "PMP", Billable: &billable}))
-		if h.count("SELECT count(*) FROM message_wallet_entries") != 0 {
-			t.Fatal("an own-app message was charged")
-		}
-		if o := h.billingOverview(token); o["message_balance"].(map[string]any)["used"] != false {
-			t.Fatalf("balance used: %v", o["message_balance"])
-		}
-	})
+	for _, method := range []string{"own_app", "tech_provider"} {
+		t.Run(method+": the company pays Meta, Messora debits nothing", func(t *testing.T) {
+			id, wamid := h.sendTemplate(token, "+"+testCustomer, "order_update")
+			st := whatsapptest.StatusUpdate(testPNID, wamid, "sent", testCustomer, id, time.Now(), 0,
+				whatsapp.Pricing{Type: "regular", Category: "utility", PricingModel: "PMP", Billable: &billable})
+			h.webhookAs(method, st)
+			// Meta's pricing is stored for the cost estimate...
+			if h.count("SELECT count(*) FROM messages WHERE id = $1 AND pricing_type = 'regular'", id) != 1 {
+				t.Fatal("the pricing was not stored")
+			}
+			// ...but nothing is charged and no low balance notice is queued.
+			if h.count("SELECT count(*) FROM message_wallet_entries") != 0 || h.wallet() != 0 {
+				t.Fatal("a message was charged to a message balance")
+			}
+			if h.count("SELECT count(*) FROM outbox_events WHERE topic = 'task:billing:notify'") != 0 {
+				t.Fatal("a low balance notice was queued")
+			}
+		})
+	}
 
-	t.Run("Tech Provider: templates need balance; each priced message is debited once", func(t *testing.T) {
+	t.Run("Tech Provider: templates and campaigns are not gated by a balance", func(t *testing.T) {
 		h.setMethod("tech_provider")
+		defer h.setMethod("own_app")
 		r := h.send(token, map[string]any{"to": "+" + testCustomer, "type": "template", "template": map[string]any{"name": "order_update", "language": "en"}})
-		h.expect(r, 402, billing.CodeBalanceExhausted)
-		if me := h.do(call{method: "GET", path: "/api/v1/me", token: token}).data()["tenant"].(map[string]any)["plan"].(map[string]any); me["message_balance_exhausted"] != true {
+		h.expect(r, 202, "")
+		o := h.billingOverview(token)
+		if _, ok := o["message_balance"]; ok {
+			t.Fatalf("the overview still shows a message balance: %v", o["message_balance"])
+		}
+		if _, ok := o["offer"].(map[string]any)["message_topups"]; ok {
+			t.Fatal("message top-ups are still offered")
+		}
+		me := h.do(call{method: "GET", path: "/api/v1/me", token: token}).data()["tenant"].(map[string]any)["plan"].(map[string]any)
+		if _, ok := me["message_balance_exhausted"]; ok {
 			t.Fatalf("/me: %v", me)
 		}
-		h.adjustBalance("100.00")
-		h.setMethod("own_app")
-		id, wamid := h.sendTemplate(token, "+"+testCustomer, "order_update")
-		// Utility, tier 2 this month ($0.003): ($0.003 + $0.0006) × 42 = 0.1512 TL.
-		st := whatsapptest.StatusUpdate(testPNID, wamid, "sent", testCustomer, id, time.Now(), 0,
-			whatsapp.Pricing{Type: "regular", Category: "utility", PricingModel: "PMP", Billable: &billable})
-		h.webhookAs("tech_provider", st)
-		h.webhookAs("tech_provider", st) // Meta repeats webhooks
-		want := int64(100_000_000 - 151_200)
-		if got := h.wallet(); got != want {
-			t.Fatalf("wallet %d, want %d", got, want)
+		if r := h.do(call{method: "GET", path: "/api/v1/billing/message-balance", token: token}); r.status == 200 {
+			t.Fatal("the message balance endpoint still answers")
 		}
-		if h.count("SELECT count(*) FROM message_wallet_entries WHERE kind = 'charge' AND message_id = $1", id) != 1 {
-			t.Fatal("charged twice")
-		}
-		// A free message costs nothing.
-		id2, w2 := h.sendTemplate(token, "+"+testCustomer, "order_update")
-		h.webhookAs("tech_provider", whatsapptest.StatusUpdate(testPNID, w2, "sent", testCustomer, id2, time.Now(), 0,
-			whatsapp.Pricing{Type: "free_customer_service", Category: "service", PricingModel: "PMP"}))
-		if h.wallet() != want {
-			t.Fatal("a free message was charged")
-		}
-		// Below the alert threshold (200 TL): one credit_low e-mail.
-		var n int
-		_ = h.pool.QueryRow(h.ctx(), "SELECT count(*) FROM outbox_events WHERE topic = 'task:billing:notify'").Scan(&n)
-		if n != 1 {
-			t.Fatalf("low balance notices queued: %d", n)
-		}
-		before := h.mailsWith("azaldı") + h.mailsWith("running low")
-		if err := h.svc.billing.HandleNotify(h.ctx(), []byte(`{"kind":"message_low"}`)); err != nil {
-			t.Fatal(err)
-		}
-		if h.mailsWith("azaldı")+h.mailsWith("running low") != before+1 {
-			t.Fatal("no credit_low e-mail")
-		}
-		d := h.do(call{method: "GET", path: "/api/v1/billing/message-balance", token: token})
-		h.expect(d, 200, "")
-		e := d.data()["entries"].([]any)[0].(map[string]any)
-		if e["kind"] != "charge" || e["amount"] != "-0.151200" || e["meta_usd"] != "0.003000" || !strings.HasPrefix(fmt.Sprint(e["fx_rate"]), "42") {
-			t.Fatalf("entry: %v", e)
-		}
-	})
-
-	t.Run("concurrent debits lose nothing", func(t *testing.T) {
-		h.setMethod("tech_provider")
-		defer h.setMethod("own_app")
-		pn := uuid.MustParse(phoneID)
-		start := h.wallet()
-		now := time.Now()
-		p := metacost.Pricing{Type: "regular", Category: "marketing", Model: "PMP"}
-		ids := make([]uuid.UUID, 40)
-		for i := range ids {
-			ids[i] = uuid.New()
-		}
-		var wg sync.WaitGroup
-		errs := make(chan error, 2*len(ids))
-		for _, id := range append(ids, ids...) { // each message twice, concurrently
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				tx, err := h.pool.Begin(h.ctx())
-				if err != nil {
-					errs <- err
-					return
-				}
-				defer func() { _ = tx.Rollback(h.ctx()) }()
-				m := db.Message{ID: id, PhoneNumberID: pn, SentAt: &now}
-				if err := h.svc.billing.ChargeMessage(h.ctx(), tx, db.New(tx), m, p, "+"+testCustomer); err != nil {
-					errs <- err
-					return
-				}
-				errs <- tx.Commit(h.ctx())
-			}()
-		}
-		wg.Wait()
-		close(errs)
-		for err := range errs {
-			if err != nil {
-				t.Fatal(err)
-			}
-		}
-		// Marketing $0.015 × 1.20 × 42 = 0.756 TL each.
-		if got := start - h.wallet(); got != int64(len(ids))*756_000 {
-			t.Fatalf("debited %d, want %d", got, int64(len(ids))*756_000)
-		}
-		var last int64
-		_ = h.pool.QueryRow(h.ctx(), "SELECT balance_after FROM message_wallet_entries WHERE kind = 'charge' ORDER BY balance_after LIMIT 1").Scan(&last)
-		if last != h.wallet() {
-			t.Fatalf("lowest balance_after %d, wallet %d", last, h.wallet())
-		}
-	})
-
-	t.Run("campaigns: refused without balance, paused when it runs out", func(t *testing.T) {
-		tag := h.seedContacts(5, "+9055590")
+		tag := h.seedContacts(3, "+9055590")
 		c := h.createCampaign(token, tag, 2, nil)
-		empty := func() {
-			if b := h.wallet(); b != 0 {
-				h.adjustBalance(billing.FormatKurus(-billing.MicrosToKurus(b)))
-			}
-		}
-		h.setMethod("tech_provider")
-		empty()
-		h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + c + "/start", token: token}), 402, billing.CodeBalanceExhausted)
-		h.adjustBalance("50.00")
 		h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + c + "/start", token: token}), 200, "")
-		// The fake Meta serves the account's own app; the balance gate is
-		// what this test is about.
-		h.setMethod("own_app")
-		for range 10 {
-			if h.status(c) == "running" {
-				break
-			}
-			h.pump(h.ctx(), 2)
-		}
-		if h.status(c) != "running" {
-			t.Fatalf("campaign %s", h.status(c))
-		}
-		h.setMethod("tech_provider")
-		defer h.setMethod("own_app")
-		empty()
-		var gen int32
-		_ = h.pool.QueryRow(h.ctx(), "SELECT dispatch_gen FROM campaigns WHERE id = $1", c).Scan(&gen)
-		if err := h.svc.campaigns.Dispatch(h.ctx(), uuid.MustParse(c), gen); err != nil {
-			t.Fatal(err)
-		}
-		if reason, _ := h.lastPause(c); h.status(c) != "paused" || reason != "message_balance" {
-			t.Fatalf("pause: %s %s", h.status(c), reason)
-		}
-		h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + c + "/resume", token: token}), 402, billing.CodeBalanceExhausted)
-		// An own-app number is never checked.
-		h.setMethod("own_app")
-		h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + c + "/resume", token: token}), 200, "")
 		h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + c + "/cancel", token: token}), 200, "")
+	})
+
+	t.Run("a top-up is no longer sold; the admin cannot adjust a balance", func(t *testing.T) {
+		if r := h.do(call{method: "POST", path: "/api/v1/billing/proformas", token: token,
+			body: map[string]any{"kind": "message_balance", "amount": "1000.00"}}); r.status < 400 {
+			t.Fatalf("a message balance top-up was issued: %d %s", r.status, r.raw)
+		}
+		r := h.adminDo(call{method: "POST", path: "/tenants/" + h.tenantID.String() + "/billing/actions",
+			body: map[string]any{"action": "adjust_message_balance", "amount": "100.00", "reason": "test top-up"}})
+		if r.status < 400 {
+			t.Fatal("adjust_message_balance was accepted")
+		}
+		if err := h.svc.billing.HandleNotify(h.ctx(), []byte(`{"kind":"message_low"}`)); err != nil {
+			t.Fatalf("a queued legacy notice is not dropped: %v", err)
+		}
 	})
 
 	t.Run("read-only: sends, campaigns and automations stop; inbound is stored", func(t *testing.T) {

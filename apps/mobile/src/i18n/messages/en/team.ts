@@ -7,6 +7,7 @@ const team = {
         'The member list is visible to people who manage the team. Ask an admin if you need it.',
     empty: 'No members yet.',
     status: { active: 'Active', disabled: 'Disabled' },
+    twoFactor: 'Two-step sign-in',
     twoFactorOn: '2FA on',
     twoFactorOff: '2FA off',
     lastSignIn: 'Last sign-in {when}',
@@ -41,6 +42,7 @@ const team = {
         channels: 'WhatsApp accounts',
         contacts: 'Contacts',
         conversations: 'Conversations',
+        extensions: 'Market',
         library: 'Library',
         messages: 'Messages',
         partner: 'Partner API',
@@ -80,6 +82,8 @@ const team = {
             'View conversations assigned to oneself or unassigned',
         conversations_read_all: 'View every conversation',
         conversations_reply: 'Send messages in conversations',
+        extensions_manage:
+            'Install and remove market extensions in the workspace',
         library_manage: 'Edit, share and delete every team file of the library',
         library_read: 'View and use the media library',
         library_upload: 'Upload to the media library and edit one’s own files',
@@ -117,6 +121,7 @@ const team = {
             'We e-mailed an invitation to {email}. You can also share this link:',
         noEmail:
             'E-mail is not configured. Share this link with {email}; it is shown only once:',
+        link: 'Invitation link',
         copyLink: 'Copy link',
         linkCopied: 'Link copied',
     },

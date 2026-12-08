@@ -1,0 +1,9 @@
+{{define "content"}}
+{{if .D.Excerpt}}<p {{ui "p"}}>Es gibt eine neue Antwort auf Ihre Anfrage <strong>{{.D.TicketNumber}}</strong>, „{{.D.Subject}}“.</p>
+{{template "notice" (notice "info" (or (and .D.Agent (print .D.Agent " (Messora Support):")) "Messora Support:") .D.Excerpt)}}
+{{else}}<p {{ui "p"}}>Der Status Ihrer Anfrage <strong>{{.D.TicketNumber}}</strong>, „{{.D.Subject}}“, hat sich geändert.</p>
+{{end}}{{template "rows" (rows "Anfragenummer" (mono .D.TicketNumber) "Betreff" .D.Subject "Status" (index (dict "" "" "open" "Offen" "pending" "Wartet auf Ihre Antwort" "resolved" "Gelöst" "closed" "Geschlossen") .D.Status))}}
+<p {{ui "p"}}>{{if eq .D.Status "resolved" "closed"}}Wenn Ihr Problem gelöst ist, können Sie unseren Support bewerten; andernfalls öffnen Sie die Anfrage erneut.{{else}}Öffnen Sie die Anfrage, um die vollständige Antwort zu lesen und zu antworten.{{end}}</p>
+{{template "button" (dict "URL" .D.TicketURL "Label" "Anfrage öffnen")}}
+{{template "sig" .D.Signature}}
+{{end}}

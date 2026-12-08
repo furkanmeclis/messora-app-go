@@ -7,6 +7,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -48,7 +49,7 @@ func (s *Service) mailCustomer(ctx context.Context, r db.DataRequest, stage, rea
 		d.ExpiresAt = *r.ExpiresAt
 	}
 	if err := s.o.Identity.SendSupportEmail(tctx, r.RequesterEmail, r.RequesterLocale, templates.DataRequestUpdate, d, nil); err != nil {
-		s.o.Logger.WarnContext(ctx, "data request e-mail", "request_id", r.ID, "stage", stage, "err", err)
+		s.o.Logger.WarnContext(ctx, "data request e-mail", "request_id", r.ID, "stage", stage, "err", logger.SafeErr(err))
 	}
 }
 

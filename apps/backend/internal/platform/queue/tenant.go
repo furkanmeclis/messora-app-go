@@ -38,6 +38,9 @@ var platformTasks = map[string]bool{
 	TypeSupportInboxTick: true,
 	// Pending custom domains are re-checked (platform tables only).
 	TypeDomainVerify: true,
+	// The companies' messages per day, counted in one statement on the
+	// system pool (platform module; docs/DATABASE_DESIGN.md §6).
+	TypeTenantActivity: true,
 	// Company data requests (privacy module): the tick reads every
 	// company's requests with the platform role; a run scopes itself to
 	// the request's company (row-level security, or the system pool for
@@ -55,6 +58,9 @@ var platformTasks = map[string]bool{
 	// The index status of the public website's pages (google module):
 	// platform tables only, read from Search Console.
 	TypeGoogleIndexTick: true,
+	// The stored Search Console and Analytics figures of the public
+	// website (google module): platform tables only.
+	TypeGoogleDataTick: true,
 	// The sign_up event for Google Analytics (google module): platform
 	// tables only.
 	TypeGoogleSignupsTick: true,
@@ -63,6 +69,10 @@ var platformTasks = map[string]bool{
 // TypeGoogleIndexTick is the Google index status job
 // (google.TypeIndexTick).
 const TypeGoogleIndexTick = "google:index_tick"
+
+// TypeGoogleDataTick is the job behind the stored Search Console and
+// Analytics figures (google.TypeDataTick).
+const TypeGoogleDataTick = "google:data_tick"
 
 // TypeGoogleSignupsTick is the job that sends the sign_up events
 // (google.TypeSignupsTick).
@@ -82,6 +92,10 @@ const (
 	TypePrivacyTick = "privacy:tick"
 	TypePrivacyRun  = "privacy:run"
 )
+
+// TypeTenantActivity counts the companies' messages per day
+// (platform.Service.CountActivity).
+const TypeTenantActivity = "platform:tenant_activity"
 
 // TypeDomainVerify re-checks the DNS of custom domains added in the last
 // week and not verified yet (platform.Service.RecheckPendingDomains).

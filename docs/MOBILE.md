@@ -37,26 +37,27 @@ and the main CI fails when it is stale. After a change, run `npm run api:generat
 |---|---|---|
 | `welcome` | Welcome | First start. |
 | `workspace/add` | Where is your workspace | One tap for the shared host (`EXPO_PUBLIC_MESSORA_HOST`, default `app.messora.tech`), or any address: a company host, a custom domain or a staging server (plain HTTP for local stacks in debug builds only). |
-| `sign-in?origin=` | Sign in | E-mail and password, Google (when the host allows it and the build has a client ID for the platform), then the TOTP or recovery code step. The host's workspace name and logo come from `getMobileAuthCapabilities`. |
-| `(app)/inbox` | Inbox | A native large title with the search bar and the new conversation action; chips (all and unread with `conversations.read_all`, mine, unassigned), a label menu and a status menu (open, closed, any); WhatsApp-style rows (avatar with the AI or assignee badge, last message with ticks and a kind icon, time, unread count, waiting-for-a-person and closed marks); swipe actions (read; assign to me, close or reopen; also accessibility actions) and a long-press menu; the live dot, pull to refresh, cursor pages. Tablets: list and conversation side by side (`/inbox?c=<id>`). |
+| `sign-in?origin=` | Sign in | E-mail and password, Apple (iOS, when the host offers it), Google (when the host allows it; see [Google sign-in in the app](#google-sign-in-in-the-app)), then the TOTP or recovery code step. The host's workspace name and logo come from `getMobileAuthCapabilities`. |
+| `(app)/inbox` | Inbox | A native large title with the search bar and the new conversation action; typing searches in place (`inbox-search.tsx`: the global search narrowed to conversations and messages, with chips for contacts and everything; when the engine is down, the list itself by name or number); chips (all and unread with `conversations.read_all`, mine, unassigned), a label menu and a status menu (open, closed, any); WhatsApp-style rows (avatar with the AI or assignee badge, last message with ticks and a kind icon, time, unread count, waiting-for-a-person and closed marks); swipe actions (right: mark as read, or assign to me when it is read; left: more, close or reopen; also accessibility actions) and a long-press menu (also assign, hand off, labels, contact info), each only with its permission; the live dot, pull to refresh, cursor pages. Tablets: list and conversation side by side (`/inbox?c=<id>`). |
 | `(app)/inbox/[id]` | Conversation | Covers the tabs. The [chat screen](#chat-screen): header (avatar, name, window countdown, who replies; a tap opens the contact panel; a menu with the conversation's actions), the thread, the composer or, with the window closed, the template sender. |
 | `(app)/inbox/info?id=` | Contact panel | A native grouped list: call, copy the number; status, window, assignee (assign), who handles it, the business number; labels (edit); marketing and service consent, e-mail; the contact's notes and "Open the contact"; assign to me, take over from the AI, hand off, send an offer, close or reopen. |
 | `(app)/inbox/new?contact=` | New conversation | Picks the sending number and an approved template (`POST /messages`); offers the existing conversation when there is one. |
-| `(app)/contacts`, `[id]`, `new`, `edit?id=` | Contacts | List with search and tag filter, detail with consent, tags, custom fields, notes and the conversation history, create and edit, delete, "Message". The contact-tier limit (`409 PLAN_LIMIT_REACHED`, `contacts`) is explained with the numbers and no billing link. |
-| `(app)/notifications`, `preferences` | Notifications | The in-app center (live, grouped by day, mark one or all read, deep links), the push permission banner, the preference matrix with the "Mobile app" column, message previews, quiet hours and the e-mail digest. |
-| `(app)/search` | Search | Global search (`GET /search`) grouped by type with highlights, quick actions (locked ones without upsell), recent searches per workspace. |
-| `(app)/settings/…` | Settings | Profile, appearance, app lock, notifications, security (2FA status; set-up on the web), devices and sessions, workspace settings for permitted roles, about (version, runtime, channel, update check), sign out of this device or of all devices. |
+| `(app)/contacts`, `[id]` | Contacts | List with search and tag filter, detail with consent, tags, custom fields, notes and the conversation history, create and edit in sheets, delete, "Message". The contact-tier limit (`409 PLAN_LIMIT_REACHED`, `contacts`) is explained with the numbers and no billing link. |
+| `(app)/notifications`, `preferences` | Notifications | The in-app center (live, grouped by day, an icon and colour per kind from `notificationLook`, long addresses shortened, mark one or all read, deep links), the push permission banner, the preference matrix with the "Mobile app" column, message previews, quiet hours and the e-mail digest. |
+| `(app)/search` | Search | Before typing: recent searches per workspace, the latest open conversations and tiles of the modules the role includes (`ModuleTiles`). Then global search (`GET /search`) grouped by type with highlights and quick actions (locked ones without upsell). Webhook hits are left out. |
+| `(app)/settings/…` | Settings | Profile (language with flags, the time zone picked by city, country or offset), theme as radio rows, language, haptics, app lock, notifications, security (2FA status; set-up on the web), devices and sessions, workspace settings for permitted roles, version and updates, the privacy policy on messora.tech in the app's language (`privacyPolicyUrl`), sign out of this device or of all devices. |
 
 The inbox and notifications tabs carry unread badges (open conversations with unread messages, and the notification center's unread count).
 
 ### How it works
 
-- **Sign-in and sessions** (`src/auth/`). `use-auth.ts` signs in (`mobileLogin`, `mobileLoginMfa`, `mobileGoogleLogin` with the server's nonce), stores the pair, adds the workspace and sends the push token (`PUT /mobile/device`). `SessionManager` keeps one refresh in flight per workspace, refreshes 60 s before `access_expires_at`, does not rotate again when another caller already did, signs the workspace out on `REFRESH_INVALID` and keeps the session on network errors. The installation ID (`msi_…`) is random and kept in the keychain.
+- **Sign-in and sessions** (`src/auth/`). `use-auth.ts` signs in (`mobileLogin`, `mobileLoginMfa`, `mobileAppleLogin` and `mobileGoogleLogin` with the server's nonce), stores the pair, adds the workspace and sends the push token (`PUT /mobile/device`). `SessionManager` keeps one refresh in flight per workspace, refreshes 60 s before `access_expires_at`, does not rotate again when another caller already did, signs the workspace out on `REFRESH_INVALID` and keeps the session on network errors. The installation ID (`msi_…`) is random and kept in the keychain.
 - **Workspace switcher.** Lists this device's workspaces (logo; signed-out ones ask to sign in again) and the account's other memberships at the host; picking one opens its own session with `switchMobileWorkspace`.
 - **Biometric unlock** (`src/auth/biometric.tsx`). Offered once after sign-in when the device has Face ID or a fingerprint; covers the app on start and after a minute in the background.
 - **Realtime** (`src/realtime/`). One Centrifugo connection per active workspace at `wss://<host>/connection/websocket`, with the panel's channels (`inbox:all` or `inbox:unassigned`; personal and notification channels are server-side) and the open conversation's own channel. Duplicates are dropped, gaps are closed with `GET /realtime/sync`, and events invalidate the matching queries (`src/features/inbox/live.ts`). The socket sleeps in the background.
 - **Outbox** (`src/outbox/`). Every reply (text, media, template, offer) is shown at once and sent in order per conversation, each with its own idempotency key. Offline it waits; after a temporary failure it retries with backoff (2 s up to 60 s, six times); a refusal waits for the person to retry or discard it. Media is copied into the app's documents first, uploaded with the native uploader (`POST /media`), then sent. The outbox survives restarts.
 - **Push** (`src/notifications/`). The Android channel `notifications` (the one the API names), foreground banners, and taps that switch to the push's workspace, mark the notification read and open the route (`src/navigation/deep-links.ts` maps the panel's paths).
+- **Links** (`src/app/+native-intent.tsx`, `src/app/open.tsx`). Universal links and App Links on `app.messora.tech` and `messora://` URLs open the same screens. The link's workspace is chosen, and a link that needs a sign-in waits for it. docs/DEEP_LINKS.md describes the design, the association files and the values the owner provides.
 - **Error boundaries.** Each tab stack and the conversation screen recover in place.
 
 ### Decisions
@@ -66,18 +67,22 @@ The inbox and notifications tabs carry unread badges (open conversations with un
 | Labels | The contact's tags. Conversations carry no tags, so the label filter intersects the list with the tag's contacts (first 500). |
 | Quick replies | Kept on the device per workspace (`/` in the composer); the API has no member-level canned responses yet. |
 | Sending an offer | Inside the window: the offer's library image with the offer as caption, or its text. With the window closed: the offer's linked template through the template sender. |
-| Template headers with media | Image, video and document headers are chosen from the media library in the template sender. Replies send `params.header_media.asset_id`; a new conversation (`POST /messages`, raw components) gets a one-hour link from `POST /library/assets/{id}/link` in the header component. Location headers stay on the web. |
+| Template headers with media | Image, video and document headers are chosen from the media library in the template sender. Replies send `params.header_media.asset_id`; a new conversation (`POST /messages`, raw components) names the file with `messora_asset_id`. A location header gets its place in the sender. |
 | Media playback | `expo-video` and `expo-audio` with the bearer header; documents are downloaded and handed to the share sheet. |
 | Notification kinds | Labels for the known kinds, the raw kind as fallback; billing kinds and links are never shown or opened. |
 | API subset | Every operation the core app calls was already marked `x-mobile`; `packages/openapi/openapi.yaml` is unchanged. |
 
 ### Native modules added
 
-`expo-local-authentication`, `expo-notifications`, `expo-device`, `expo-image-picker`, `expo-document-picker`, `expo-crypto`, `expo-auth-session` (with `expo-web-browser`), `expo-video`, `expo-audio`, `expo-file-system`, `expo-sharing`, `expo-clipboard` and `expo-asset` (a peer of `expo-audio`), plus `centrifuge` (JS only). They change the fingerprint, so the next release is a native build. The config adds the `tech.messora.app` scheme (Google's redirect), the notification icon and colour, and the permission texts (camera, photos, the microphone for videos, Face ID); `expo-audio` asks for the microphone since voice messages can be recorded ([Native UI](#native-modules-stage-a)).
+`expo-local-authentication`, `expo-notifications`, `expo-device`, `expo-image-picker`, `expo-document-picker`, `expo-crypto`, `expo-auth-session` (with `expo-web-browser`), `expo-video`, `expo-audio`, `expo-file-system`, `expo-sharing`, `expo-clipboard` and `expo-asset` (a peer of `expo-audio`), plus `centrifuge` (JS only). They change the fingerprint, so the next release is a native build. The config adds the notification icon and colour, and the permission texts (camera, photos, the microphone for videos, Face ID); `expo-audio` asks for the microphone since voice messages can be recorded ([Native UI](#native-modules-stage-a)).
 
-### Google client IDs
+Sign-in adds `expo-apple-authentication` (with `ios.usesAppleSignIn`, which puts the Sign in with Apple entitlement into the build) and the local module `apps/mobile/modules/google-sign-in` (Android only, Kotlin, Credential Manager). Both change the fingerprint: the release that brings them needs new iOS and Android builds.
 
-Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` (EAS environment variables; they are inlined into the JS bundle, so a change ships as an OTA update). The same IDs go into the admin panel's Sign-in methods page (Google card, "Mobile app"). Without the platform's ID the Google button stays hidden.
+### Google sign-in in the app
+
+- **Android** uses the Credential Manager ("Sign in with Google"): Google refuses custom URI schemes for new Android clients, so the browser flow cannot work. The app asks for an ID token for the **web** client ID, which the server names in its capabilities, so the build needs no ID. Google recognises the app by its Android client: package `tech.messora.app` and the SHA-1 of the certificate that signed the installed app, in the same Google Cloud project as the web client. Installs from Google Play carry the Play app signing key, builds installed directly the EAS upload key: one Android client for each. A wrong or missing SHA-1 shows as a failed or closed sheet.
+- **iOS** uses the system's sign-in sheet with PKCE and the redirect `com.googleusercontent.apps.<id>:/oauthredirect` (the iOS client ID reversed; no URL scheme has to be registered). Set `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` in EAS (not a secret; inlined into the JS bundle, so a change ships as an OTA update). The button shows only when Apple sign-in is offered too (App Review guideline 4.8).
+- The Android and iOS client IDs also go into the admin panel's Sign-in methods page (Google card, "Mobile app"): the server accepts tokens of these clients only.
 
 ### Tests
 
@@ -85,7 +90,7 @@ Set `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` and `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID
 
 ## Module parity (Mobile 4/4)
 
-Everything a member can do in the web panel works in the app, except billing: no plans, payments, cards or invoices, and no links to them (`/settings/billing` and `/settings/plan` deep links open the notification center). Phones and tablets reach the modules through the **More** tab, which lists only the modules the member's role includes (`permissions` in `src/navigation/modules.ts`). A module whose plan feature is missing stays listed with a lock and opens the same locked state as the web (`src/features/gates/`): what the feature does, "Not in your plan" and that the workspace owner can change the plan in the web panel, with no upgrade button, price or link. Sections inside a module (API keys, webhooks, MCP) are gated the same way, and things created before a downgrade stay visible to review and delete.
+Everything a member can do in the web panel works in the app, except billing: no plans, payments, cards or invoices, and no links to them (`/settings/billing` and `/settings/plan` deep links open the notification center). Phones and tablets reach the modules through the **More** tab, which lists only the modules the member's role includes (`permissions` in `src/navigation/modules.ts`). A module whose plan feature is missing stays listed with a lock and opens the same locked state as the web (`src/features/gates/`): what the feature does, "Not in your plan" and that the workspace owner can change the plan in the web panel, with no upgrade button, price or link. AI apps connected before a downgrade stay visible to review and disconnect.
 
 ### Shared parts
 
@@ -100,22 +105,22 @@ Everything a member can do in the web panel works in the app, except billing: no
 
 | Route | Screen | What it does |
 |---|---|---|
-| `(app)/overview` | Overview | The operations center (`GET /ops/overview?tz=`): KPIs, alerts (accounts, number quality, Meta events, failed jobs, AI budget), live campaign progress (stacked bar, rate, time left, pause), waiting customers, a 24-hour message chart, running and failed automations, permission-aware shortcuts, the 2FA reminder. Live via `system:ops` and `campaign:all`; two columns from 900 dp. |
-| `(app)/campaigns`, `[id]`, `new` | Campaigns | List with status chips and live progress. A campaign: status, pause reason, start, pause, resume, cancel and delete by role; live stats (realtime, 5 s poll while sending), KPIs, ETA, failed, rejected and blocked recipients with the reason. The wizard: name and number, audience (tag, group, segment or everyone), an approved template with its variables and header media from the library, now or later, preflight and forecast, then create and start or save a draft. |
-| `(app)/analytics?campaign=` | Analytics | One campaign's analysis: KPIs, funnel, reach and reactions donuts, hourly line chart, breakdown by tag, group, segment or contact type, forecast against actual, number and template quality. Meta costs are left out. |
-| `(app)/templates`, `[id]`, `new?draft=\|from=` | Templates | List with search, status, category and account filters, rejection reasons and drafts. A template: WhatsApp preview, details, "use as a starting point", delete. The builder: standard templates prefilled from the workspace template defaults, text or media header (example file from the library via `POST /templates/samples/library`), body variables with examples, footer, buttons, live preview, submit for review, drafts. Carousels, limited-time offers, authentication templates, location headers and Flow buttons stay on the web. |
-| `(app)/automations`, `[id]`, `runs/[runId]`, `presets` | Automations | List with trigger, last run and an on/off switch (`automations.manage`). An automation: tabs for the read-only flow canvas, a step outline (the accessible version of the canvas), runs and failures; delete. A run: status, failure reason, its path lit on the canvas, executed steps. The preset library installs an automation turned off. |
+| `(app)/overview` | Overview | The operations center (`GET /ops/overview?tz=`): what needs attention first, in words (`attentionOf`: account problems and Meta's events from the shared texts, number quality, failed jobs, AI budget; good news apart, repeated events with a count), KPIs, live campaign progress, waiting customers, a 24-hour message chart, running and failed automations, `ModuleTiles`, the 2FA reminder. Live via `system:ops` and `campaign:all`; two columns from 900 dp. |
+| `(app)/campaigns`, `[id]`, `new` | Campaigns | The list: each row with status, audience, time, progress while it sends and the shares delivered, read and replied; filters Ongoing, Scheduled, Drafts, Completed, Cancelled or failed (several statuses at once: one request each, `useCampaignList`). A campaign: where it stands and what can be done now, sent, delivered, read, replied and failed with the panel's shares (`resultsOf`), who was not reached and why, the message with the values one of its recipients gets, details, delete at the end. The [wizard](#campaign-wizard-and-templates). |
+| `(app)/analytics?campaign=` | Analytics | All campaigns that started in the last 7, 30 or 90 days (from the campaign list, at most 600 campaigns; there is no period endpoint): delivered, read, replied and opted out as shares with the people behind them, messages by the campaign's start, each campaign. Or one campaign: the same four numbers, over time (one measure at a time), reactions, who was not reached, by tag, group, segment or contact type, Meta and AI cost, forecast against actual, quality. Parts without numbers are left out; a campaign that was not sent says so. |
+| `(app)/templates`, `[id]`, `new?draft=\|from=` | Templates | List of cards with the message itself, search, status, category, language and account filters and drafts. A template: WhatsApp preview, why Meta rejected it and what to do, "use as a starting point", delete. The builder asks step by step (purpose, message, header and footer, buttons, check): standard templates prefilled from the workspace defaults, example file from the library via `POST /templates/samples/library`, drafts at any time. Carousels, limited-time offers, authentication templates, location headers and Flow buttons stay on the web. |
+| `(app)/automations`, `[id]`, `runs/[runId]`, `presets` | Automations | List with the trigger's icon, last run and an on/off switch (`automations.manage`). An automation: whether it is on and what that means, then two tabs: the flow as steps with icons and conditions in words (`StepOutline`, `stepText`), or as the panel's drawing on request (`FlowView`), and the runs with a "Failed only" chip; delete. A run: status, failure reason, its path lit in the same view, executed steps. The preset library installs an automation turned off. |
 | `(app)/offers`, `[id]`, `new`, `edit?id=` | Offers | List and detail, create and edit (image from the library or an https address, linked marketing template, start and end, publish), end now, delete, and "send in a conversation" (pick an open conversation; inside the window it goes through the outbox, outside it opens the conversation for the linked template). |
 | `(app)/library`, `[id]`, `settings` | Media library | Grid with search and kind, sharing, folder and tag filters; add from camera, photos or files (visibility, folder, tags, "already in the library" notice). A file: preview, rename, folder, tags, share with the team, a one-hour link, where it is used, delete ("delete anyway" when in use). Settings: usage against the plan as numbers only, default sharing. |
 | `(app)/support`, `[id]`, `new?from=` | Help and support | Tickets with the summary and status filters, feedback (mood, message, files). A ticket: Markdown thread with attachments, reply, close and reopen, star rating with a comment. A new ticket: category and priority, subject, Markdown body (toolbar and preview), screenshots, and the context it sends along (route, screen, locale, time zone; app version and device in the User-Agent). |
-| `(app)/assistant`, `[id]` | AI assistant | Chat history (rename, delete) and why the assistant is unavailable (no purchase link). A chat: streamed Markdown answers, tool cards, approve or deny cards for write tools, suggested questions, stop, copy. |
+| `(app)/assistant`, `[id]` (`new?ask=<suggestion>`) | AI assistant | Questions to start with, then the chats by day (rename, delete), and why the assistant is unavailable (no purchase link). A chat: streamed answers in the shared `MarkdownView`, tool cards in the reader's language (`assistant/tools.ts`: a title per MCP tool, its arguments as labelled facts), approve or deny cards that show everything the change would do, stop, copy. A new MCP tool needs its title under `assistant.tools` in the six languages; until then the API's English title shows. |
 | `(app)/agents`, `[id]` | AI agents | Profiles with status, number and model; pause or resume and edit the instructions (`ai.manage`); the rest is read-only. The AI mode of a conversation is set from the inbox's action sheet. |
 | `(app)/team` | Team | Members with role, 2FA and last sign-in, pending invitations (revoke), roles and their permissions (read-only), invite by e-mail and role (`users.manage`). |
-| `(app)/developer`, `api-keys`, `webhooks`, `webhooks/[id]`, `mcp` | Developer | API keys (address, create with scopes, secret shown once, revoke), webhooks (create, edit, enable, test, rotate the secret, delete; delivery log with a detail sheet and redeliver), connected AI apps (MCP address, connections, disconnect). Each section has its own permission and plan lock. |
-| `(app)/channels` | Phone numbers | Read-only numbers per WhatsApp account: status, quality, messaging limit, throughput, default number, token and sync state. |
+| `(app)/ai-apps` | AI apps | Claude, ChatGPT, Cursor, VS Code, Claude Code or another MCP client working in the workspace for the member: what that is, the connected apps (access, last use, requests, disconnect; everyone's with `api_keys.manage`), connecting one step by step (copy the address or send it to a computer) and the tool packs of the plan and role. API keys and webhooks are only in the web panel. |
+| `(app)/channels` | Phone numbers | Read-only numbers per WhatsApp account: status, quality with what it means, messaging limit, throughput, default number, token and sync state. What Meta reported (`last_error`, `token.warning`) is explained by `metaProblem` (see [Meta's texts](#metas-texts)). |
 | `(app)/audit` | Audit log | `audit.read`: entries with action and person filters, and a detail sheet (who, via assistant or MCP, item, IP, changes). |
 
-The deep links of the panel's paths (`src/navigation/deep-links.ts`) open these screens: `/campaigns/<id>`, `/templates/<id>`, `/templates/offers/<id>`, `/automations/<id>`, `/library`, `/support/<id>`, `/assistant?thread=<id>`, `/ai-profiles/<id>` and the settings pages for the team, phone numbers, API keys, webhooks, connected apps and the audit log.
+The deep links of the panel's paths (`src/navigation/deep-links.ts`) open these screens: `/campaigns/<id>`, `/templates/<id>`, `/templates/offers/<id>`, `/automations/<id>`, `/library`, `/support/<id>`, `/assistant?thread=<id>`, `/ai-profiles/<id>` and the settings pages for the team, phone numbers, connected apps and the audit log. API keys and webhooks have no screen: their links open the notification center, like billing.
 
 ### Decisions
 
@@ -126,8 +131,8 @@ The deep links of the panel's paths (`src/navigation/deep-links.ts`) open these 
 | Presence | The API has no live presence; Team shows the last sign-in (a dot within 24 hours) and says so. Members, invitations and roles need `users.manage` in the API, so other members see their own role. |
 | Audit log filters | Action, person and item type (the API has no date filter). |
 | Template drafts | There is no PATCH for drafts: saving an opened draft creates a new one and deletes the old; a submitted draft is deleted, as on the web. |
-| Dates (campaign schedule, offers) | Quick picks and text or stepper fields instead of a native date picker, so no new native module. |
-| Campaign costs | Meta costs and the rate card are not shown in the app. |
+| Dates (campaign schedule, offers) | The app's own calendar and clock in a sheet (`src/ui/date`), in the profile's time zone and named there. Only JavaScript, no native picker module. |
+| Campaign costs | The wizard shows the forecast's Meta cost, a campaign's analytics the estimate so far and the AI cost. The rate card and Meta's reconciled daily totals stay on the web. |
 | Ticket context | The API's context fields (`page_url` as `messora-app://<host><route>`, screen, viewport, locale, time zone), with the app version and device in the User-Agent. |
 | API subset | Every operation the modules call was already marked `x-mobile`. `UpdateContactRequest` now puts `minProperties` on the schema itself, so its generated type is plain `ContactFields` (it was `ContactFields & Record<string, never>`) and the contacts code needs no casts. |
 
@@ -138,6 +143,16 @@ None added: the modules use what the core app already ships (`react-native-svg`,
 ### Tests
 
 Each module has jest tests for its data layer (`*-logic`, `*-model`, `*-data` suites: request bodies, progress and analytics math, graph layout, SSE parsing, Markdown toolbar and parser, deep links) and for its key screens (`*-screen` suites), plus module visibility and plan locks in `navigation.test.tsx`. New Maestro flows: `create-start-campaign.yaml` (needs `MESSORA_TAG_NAME` and `MESSORA_TEMPLATE_NAME`), `enable-automation.yaml` (optional `MESSORA_AUTOMATION_NAME`) and `ask-assistant.yaml`; all are listed in `.maestro/config.yaml`.
+
+## Campaign wizard and templates
+
+| Part | File | Notes |
+| --- | --- | --- |
+| Wizard | `features/campaigns/wizard.tsx`, `wizard-audience.tsx`, `wizard-review.tsx`, rules in `model.ts` | Steps: basics, audience, template, variables (skipped when the template has none), review. The audience comes before the template, unlike in the panel, so that the previews can show a real contact of it. The audience kinds are the panel's, with the customers an earlier campaign did not reach. The review shows recipients, estimated cost, duration, who is left out and why, the start (now or a time), and every choice with the way back to it. Starting now asks once more. |
+| Template choice | `features/templates/template-picker.tsx` | `TemplateBrowser` (inside a page) and `TemplatePicker` (a sheet with a full preview before it is taken): search in names and texts, status, category and language filters, recently used ones (this device and the last campaigns). The card is `template-card.tsx`. |
+| Variables | `features/templates/values-editor.tsx`, `slots.ts`, `params.ts` | Each variable in its sentence: a field of the contact by its name, with what the shown contact has in it, or one text for everyone; a value for contacts whose field is empty (without one they are skipped); files, coupon, offer end and location where the template has them. `messageView` draws the message with a contact's values. |
+| Builder | `features/templates/builder.tsx`, `builder-steps.tsx`, rules in `draft.ts` | Category cards say what Meta expects of each; variables are put in at the cursor with their example; `adviceOf` warns about what Meta often rejects (a variable at the edge, two side by side, too many for the text, shortened links); languages by name. |
+| Steps | `src/ui/step-header.tsx`, `src/ui/use-step-back.ts`, `ChoiceCard` in `src/ui/kit` | For every guided flow: the bar with the steps, back by one step (Android's back button too), a question before entries are lost, radio cards. |
 
 ## Native UI (Expo UI)
 
@@ -200,7 +215,7 @@ scale (`systemType`).
 | `FormSwitch`, `FormPicker` | SwiftUI `Toggle` / M3 `Switch`; a menu picker | Settings. Put a `FormPicker` in a section whose title names the choice. |
 | `ContextMenu` | Long-press menu: SwiftUI context menu (lifted preview) / M3 dropdown | Rows and bubbles. Children are a render function: pass `onLongPress` to your own pressable (Android). Items: `{ id, title, icon (SF Symbol), destructive, disabled, checked, hidden, children, inline }`. |
 | `ActionMenu` | Tap menu: SwiftUI `Menu` / M3 dropdown | Header "more" buttons, filter pickers, the composer's "+". Give it a `label`; the trigger must not be a pressable. |
-| `NativeSheet` | SwiftUI sheet with detents / M3 modal bottom sheet, React Native content | Pickers and forms (`size`: `auto`, `half`, `full`; `title` adds a header with a close button). Inside, use plain pressables and scroll views. |
+| `NativeSheet` | SwiftUI sheet with detents / M3 modal bottom sheet, React Native content | Every sheet of the app, see [Sheets, forms and errors](#sheets-forms-and-errors). |
 | `NativeButton` | SwiftUI / M3 button (`filled`, `outlined`, `text`; `block`, `loading`) | Primary and secondary actions. |
 | `Segmented` | SwiftUI segmented picker / M3 segmented buttons (a chip row for four or more on Android) | Two to four exclusive views. |
 | `Cell`, `CellSeparator`, `CountBadge` | A list cell for FlashList: leading view, title, meta (time), subtitle, accessories, pressed state, long press | Conversations, contacts, notifications and other live lists. |
@@ -213,9 +228,112 @@ scale (`systemType`).
 | `NativeList` (stage B) | FlashList with the header's insets, pull to refresh, the next page, loading/error/empty `StateView`s and room under the floating tab bar | Every live list (pass the TanStack query). |
 | `ScrollBody`, `GroupBox` (stage B) | A scroll view with the native header's insets, the bottom space and a readable width (`READABLE_WIDTH`, centred on tablets); an inset-grouped box for React Native content | Dashboards, charts, the automation canvas, previews. |
 | `FilterChip`, `MenuChip`, `ChipBar` (stage B) | The inbox's filter pills, a chip that opens a menu of choices, and their scrolling row | Filters above lists. |
-| `SheetRow`, `SheetField`, `SheetButton` (stage B) | React Native rows (check, chevron), fields and buttons in the platform's metrics | The inside of a `NativeSheet`. |
+| `SheetSection`, `SheetRow`, `SheetInfo`, `SheetText`, `SheetButton`, `TextField` | React Native rows, facts, texts, buttons and fields in the platform's metrics | The inside of a `NativeSheet`. |
 | `Pill`, `Notice` (stage B) | A status capsule; an attention box with an icon and an optional action | Statuses in cells and headers; warnings and errors above content. |
 | `useBottomSpace` (stage B) | The home indicator plus air | Custom scroll views. |
+
+### Sheets, forms and errors
+
+The shared parts every screen builds on. All are JavaScript on the native
+modules the app already has, so they ship over the air. Colours come from the
+theme (`sheet`, `sheetCard`, `field`, `fieldBorder`, `placeholder`,
+`dangerSoft` …), never from the system, so a phone in dark mode with the app
+on Light looks right.
+
+**Sheets.** `NativeSheet` has the header (close, title, confirming `action`),
+the scrolling, the side padding, the keyboard and the safe areas. Do not build
+a header or a scroll view inside it.
+
+```tsx
+<NativeSheet
+    visible={open}
+    onClose={close}
+    title={t('contacts.note')}
+    action={{ label: t('common.save'), onPress: save, loading: add.isPending }}
+    error={add.isError ? errorMessage(t, add.error) : null}
+>
+    <TextField label={t('contacts.note')} value={text} onChangeText={setText} multiline />
+</NativeSheet>
+```
+
+- `size`: `auto` (the content's height), `half` (can be dragged up) or `full`
+  (long forms and lists). `footer` stays under the content. `onBack` turns the
+  close button into a back button on a second page. A list with its own
+  scroll view needs `scroll={false}`.
+- A toast is drawn under an open sheet and cannot be seen: pass a failure as
+  `error`.
+
+**Fields.** `TextField` in React Native content, `FormTextField` in a native
+`Form`; both look the same. The label is always visible. A placeholder is an
+example of what to type, never the label again. `optional` writes "Optional"
+after the label. `FieldFrame` gives a control of your own the same label,
+error and hint.
+
+**Errors.** `useFormErrors` keeps the wrong fields of a form:
+
+```tsx
+const errors = useFormErrors<'name' | 'phone'>();
+const submit = () => {
+    const ok = errors.check({
+        name: !name.trim() && t('contacts.nameMissing'),
+        phone: !valid(phone) && t('contacts.phoneInvalid'),
+    });
+    if (ok) save.mutate(body, { onError: (e) => errors.fromApi(e, ['name', 'phone']) });
+};
+<TextField label={…} value={name} onChangeText={setName} {...errors.field('name')} />
+```
+
+`check` marks every wrong field, moves to the first one (list them in the
+order of the screen), reads it out and answers whether the form is fine. Do
+not disable Save for a missing field: let the person press it and see what is
+missing. A choice in a native section that has no field of its own shows
+`FormError` as its first row. For a whole form or screen use `ErrorNotice`
+(`FormNotice` with `tone="danger"` in a `Form`) with a way on: `onRetry`,
+`onFix`. `info` is for hints only.
+
+**Sections without content.** `FormSection`, `GroupBox` and `SheetSection` draw
+nothing, the title included, when they have no rows. Write the condition in
+the section's children (`{notes.length ? … : null}`) and no "nothing here yet"
+row; a list that is the whole screen keeps its `StateView`.
+
+**Titles.** A tab's first screen spreads `tabTitleOptions(t('inbox.title'))`:
+on iOS the large title is in the row of the header's buttons, without the
+empty strip above it. Screens with a back button keep `headerLargeTitle`.
+
+**Rows in a box.** `BoxRow` (a round icon or avatar, title, note, something
+short at the end, a chevron when it leads somewhere) in `BoxRows` (hairlines)
+in a `GroupBox padded={false}`. `SheetIcon` has a `tone`, and `ScrollBody
+grouped` puts the boxes on the grouped background. `FormChoice` is the radio
+row of a native `Form`; `SheetRow choice="radio|checkbox"` the one of a sheet.
+`FloatingBar` holds actions over a list (`NativeList bottomExtra` keeps room
+for it).
+
+**Languages and time zones.** `LanguageSheet` lists languages with their flags;
+`TimeZoneSheet` (both in `features/settings`) finds a zone by city, country or
+offset in any of the six languages. Never ask for an IANA name.
+
+**Markdown** (`src/ui/markdown`). `MarkdownEditor` (React Native content) and
+`FormMarkdownField` (native `Form`) have the toolbar, a preview and a
+whole-screen editor; `MarkdownView` renders the text (lists in lists, tables,
+rules and code included), for support and for the assistant's answers.
+
+**Dates** (`src/ui/date`). `DateTimeField` and `FormDateTimeField` take and give
+an ISO instant and pick it on the clock of the profile's time zone, which they
+name; `min` and `presets` are optional. `useTimeZone()` formats planned times
+the same way (`tz.format(iso)`, `tz.label(iso)`). Never let a person type a
+date, and never compute one with the phone's zone. The web panel's
+`DateTimePicker` follows the same rule with `useDisplayPrefs().timeZone`,
+`zonedToUtc` and `utcToZoned`.
+
+### Meta's texts
+
+`packages/meta-texts/meta-texts.ts` explains what Meta reports about an account
+(stored problems, webhook events, error codes) in the six languages: a title,
+what it means and what to do. `make meta-texts` copies it to the panel and the
+app (`src/i18n/meta-texts.gen.ts`); edit only the source. `metaProblem(locale,
+raw)` answers for a stored sentence or an error, `metaEvent` and
+`groupMetaEvents` for events. What it does not know gets an honest general text
+with Meta's code and own words.
 
 ### Chat screen
 
@@ -226,13 +344,14 @@ scale (`systemType`).
 | Thread | FlashList v2, not inverted: it starts at the bottom (`startRenderingFromBottom`), keeps the position when older pages load at the top (`onStartReached`) and follows new messages when the person is at the bottom. Rows come from `buildChat` (`chat/thread.ts`, pure and tested): bubbles of one side within ten minutes form a group (the first has the tail), day pills stick to the top (`stickyHeaderIndices`), the "N unread messages" line sits before the first unread customer message (the count when the chat opened), notes and assignment and status events are lines of their own, reactions sit on their bubble (only a reaction whose message is older than the history stays as a compact line), and the outbox's items follow as our bubbles. |
 | Bubbles | Our messages on the right in Messora's indigo, the customer's in white or graphite, with tails, the time and ticks inside the last line (clock, ✓ sent, ✓✓ delivered, blue ✓✓ read, a red mark when failed; failed outbox items retry on tap), the AI's label, the quote of a reply (tap to jump to it, briefly highlighted), photos (pinch zoom, double tap, swipe down to close), videos (the first frame as thumbnail, played full screen), voice and audio (play/pause, a waveform-style bar you can tap to seek, the time), documents (type, name, size; downloaded to the share sheet), location and contact cards, stickers without a bubble, templates as on the web. Colours are tested for 4.5:1 contrast. |
 | Wallpaper | `chat/wallpaper.tsx`: Messora's own faint doodles (speech bubble, ticks, spark, paper plane, clock) as an SVG pattern. Nothing of WhatsApp's wallpaper or logo is used. |
-| Gestures and menus | Swipe a bubble right to reply (haptic, the quote shows above the composer). Long press opens the native menu: reply, react (👍 ❤️ 😂 😮 😢 🙏, ours checked; the same emoji again or "Remove reaction" removes it), copy, save (see below), message info (a sheet with sent, delivered and read times, who sent it, the error); outbox items: retry, copy, discard. Every action is also an accessibility action. |
+| Gestures and menus | Swipe a bubble right to reply (haptic, the quote shows above the composer). Long press (`chat/hold-menu.tsx`, its geometry in `hold-logic.ts`) lifts the message over the keyboard, with a bar of six reactions (ours among them) and "+" for more above it and the menu below; the same finger can slide to a choice. Reply, copy, save (see below), message info (a sheet with sent, delivered and read times, who sent it, the error); outbox items: retry, copy, discard. There is no delete, edit, forward or star: the Cloud API has none. Every action is also an accessibility action. |
+| Long texts and links | Texts well over a dozen lines are cut with "Read more" (`chat/long-text.ts`). A message with a `link_preview` shows a card (`chat/link-card.tsx`); the backend fetches the page and serves its picture, the app never contacts the site. The card's size is known before the picture loads, so the list does not jump. |
 | Save to the phone | `chat/save-logic.ts` (what a message offers, file names; pure) and `chat/save.ts`. Photos and videos, also in a sent template's header, go to the gallery with `expo-media-library`: from the long-press menu (the result is a toast) or the full-screen viewer's button (the result shows in the viewer, which covers toasts). Documents open the share sheet. Permissions are the least the platform has: "add photos only" on iOS, none on Android 11 and later, storage access on older Android. The read permissions the module declares are blocked in `app.config.ts` (`blockedPermissions`); do not remove them, because Google Play allows broad gallery access to gallery apps only. |
 | Header | Native on phones (avatar, name, the window countdown or "closed", who replies; its own clock ticks every 15 s), drawn beside the list on tablets. A tap opens the contact panel; the menu has contact info, assign to me, take over from the AI, assign, hand off, labels, send an offer, send a template, close or reopen. |
-| Composer | `chat/composer.tsx` inside `KeyboardStickyView`; the thread's scroll view is `KeyboardChatScrollView` (`renderScrollComponent`), so the messages lift with the keyboard without a jump and follow the interactive swipe-down on iOS; Android uses `KeyboardGestureArea` and edge-to-edge insets. "+" (camera, photos and videos, document, media library, template, offer, quick replies, internal note), a field that grows to six lines (emoji from the system keyboard), `/` quick replies, the reply bar, `@` mentions in notes, send, or the mic while the field is empty. |
+| Composer | `chat/composer.tsx` moved by `chat/use-dock.ts`; the thread's scroll view is `KeyboardChatScrollView` (`renderScrollComponent`), so the messages lift with the keyboard without a jump and follow the interactive swipe-down on iOS; Android uses `KeyboardGestureArea` and edge-to-edge insets. "+" swaps the keyboard for the attachment panel (`chat/attach-panel.tsx`) of the same height and becomes a keyboard button: icons for photos, camera, document, media library, templates, quick replies, offers, hand over and an internal note. Templates, quick replies, offers and hand over open inside the panel (`chat/panel-pages.tsx`), which can grow over the chat. The thread and the composer rest on the higher of keyboard and panel, so a swap moves nothing (`dock-logic.ts`); a field that grows to six lines (emoji from the system keyboard), `/` quick replies, the reply bar, `@` mentions in notes, send, or the mic while the field is empty. |
 | Voice messages | Hold the mic to record (expo-audio, AAC in .m4a), release to send, slide left to cancel; shorter than a second is dropped. They go through the outbox as `audio/mp4`, which WhatsApp shows as an audio message (its "voice note" bubble needs OGG/Opus, which the phone's recorder cannot produce without another native module). |
 | 24-hour window | Open: the composer, the countdown in the header (amber in the last hour). Closed: the composer becomes a bar ("The 24-hour window is closed", Send a template, Internal note). |
-| Template sender | `template-sheet.tsx`: a full-height native sheet with search and category chips, the template's body in each row; then a live preview bubble on the wallpaper (header text or the library file, body filled as you type, footer, buttons, carousel cards), the category note, the header file picker, a field per variable with Meta's rules (`fieldErrors`: required, no line breaks or tabs, at most four spaces in a row, header values ≤ 60, body values ≤ 1024, URL suffixes without spaces) and Send. Replies send `params.header_media.asset_id`; a new conversation gets a one-hour link (unchanged). |
+| Template sender | `template-picker.tsx`, in the chat's panel and, for the contact panel and a new conversation, in `template-sheet.tsx`: search and category chips with the body in each row; then a live preview bubble (header text or the library file, body filled as you type, footer, buttons, carousel cards), the category note, the header file picker and the variables one by one, with the customer's own fields to choose from and filled in where the text makes it clear (`template-fields.ts`). What a template needs and the API's `params` come from `features/templates/params.ts` and `slots.ts`, as in a campaign: also a location header, a copy code, a limited-time offer's end, a one-time code and every card of a carousel. Templates with catalog products or an unknown header are refused with the reason (`unsendable`). Meta's rules are in `fieldErrors` (required, no line breaks or tabs, at most four spaces in a row, header values ≤ 60, body values ≤ 1024, URL suffixes without spaces). Replies send `params.header_media.asset_id`; a new conversation sends the same values as Meta components (`metaComponents`), with the file by its library id. |
 | Reactions | `chat/reactions.ts` (pure, tested) and `ReactionPill` in `bubble.tsx`: a pill overlapping the bubble's bottom edge with both sides' emojis (the customer's first, one per distinct emoji) and the count when both reacted; its label reads "Reactions: 👍 Ayşe, ❤️ You". A tap opens `chat/reactions-sheet.tsx` (who, the emoji, when; our own row removes it). Sending applies the change to the cached thread at once and puts the old reactions back on an error; the API's answer and `message.updated` refresh it. |
 | Realtime | The conversation's channel and `live.ts` invalidate the queries (`message.updated`, changed: reactions, refreshes the thread), the outbox sends optimistically with retry. "Jump to the latest" shows when the person scrolled up, with the number of customer messages that arrived since. |
 
@@ -282,24 +401,24 @@ Every screen now uses the kit; none draws its own header.
 
 | Module | Converted | Notes |
 |---|---|---|
-| Contacts (list, detail, new, edit) | ✓ | Header search, tag `MenuChip`, cells with a long-press menu (open, select, edit, call), the tablet split view. **Selection:** "Select" in the header or the row menu; rows show checks (`contacts/selection.ts`, a tested reducer); the header has select all (the whole search or tag filter, sent as `filter` minus `exclude_ids`) and Done, the title shows the count, and a native `ActionMenu` holds the bulk actions: add or remove tags (`contacts.update`; `bulk-tag-sheet.tsx` picks several and can create one; the API takes one tag per request, so `bulkTagSteps` sends them in turn, the tag the list is filtered by last), delete (`contacts.delete`, confirmed), start a conversation (one contact, `conversations.reply`) and share the loaded rows as a vCard (share sheet). Bulk actions go through `POST /contacts/bulk`. A new search or tag clears the selection. The actions live in the header, not a bottom bar, so the floating tab bar never covers them. **CSV export:** the header's "…" menu, for roles with `contacts.export`, sends the list's search and tag filter to `GET /contact-exports` (the panel's endpoint: same file, same `contact.export` audit entry) and opens the share sheet (`contacts/export.ts`). The contact is a `Form` (notes and tags in native sheets); new and edit are `Form`s with `FormTextField`s, inline errors and Save/Cancel in the header. No pull to refresh on the detail (native forms have none). |
+| Contacts (list, detail, new, edit) | ✓ | Header search, tag `MenuChip`, cells with a long-press menu (open, select, edit, call), the tablet split view. **Selection:** "Select" in the header or the row menu; rows show checks (`contacts/selection.ts`, a tested reducer); the header has select all (the whole search or tag filter, its size from a count query, sent as `filter` minus `exclude_ids`) and Done. The tab bar makes room (`useHideTabBar`) for a `FloatingBar` with the bulk actions, each by its permission: tags, a group, delete, a conversation with one contact, a vCard of the loaded rows. Bulk actions go through `POST /contacts/bulk`; `bulkTagSteps` sends several tags in turn. Tags are sent by **name**; the API also takes an existing tag's id, which older versions send. **CSV export:** the header's "…" menu, for roles with `contacts.export`, sends the list's search and tag filter to `GET /contact-exports` (the panel's endpoint: same file, same `contact.export` audit entry) and opens the share sheet (`contacts/export.ts`). The contact is a `Form`; a new contact, editing, tags and notes are sheets. No pull to refresh on the detail (native forms have none). |
 | Notifications (list, preferences) | ✓ | All/Unread `Segmented`, sticky day headers, swipe and long press to mark read, mark all and settings in the header. Preferences are a `Form`; quiet hours are two pickers in 15-minute steps; each event's channels open in a sheet. |
 | Search | ✓ | The tab's native header search bar; recent searches, quick actions and grouped results in one FlashList. |
 | More | ✓ (stage A) | |
 | Overview | ✓ | `ScrollBody` + `GroupBox`es, the live state in the header, two columns from 900 pt. |
-| Campaigns (list, detail, new) | ✓ | Status chips, live progress, a long-press control menu (start, pause, resume, cancel, delete); the detail is a `Form` with a header menu; the wizard is a `Form` per step with Next/Back and Start/Schedule in the header and inline errors. The search bar filters loaded campaigns (the API has no search). |
-| Templates (list, detail, new) | ✓ | Status, category and account chips, drafts with swipe delete; the builder is a `Form` with native pickers whose live preview (`templates/preview.tsx`, the chat's template bubble on the wallpaper) sits under the form on phones and beside it on tablets. |
-| Automations (list, detail, presets, run) | ✓ | The detail is a `ScrollBody` with grouped boxes, `Segmented` tabs (flow, steps, runs, failures) and the read-only canvas; run detail shows the trace on the canvas. |
+| Campaigns (list, detail, new) | ✓ | Rows with progress and result, a long-press control menu; the detail is a `ScrollBody` of `GroupBox`es and sheet rows (no drawings inside native `Form`s: they were clipped); the wizard is a step per screen with Back and Next in the header and the main button at the end. The search bar filters loaded campaigns (the API has no search). |
+| Templates (list, detail, new) | ✓ | Cards, filter chips, drafts with swipe delete; the builder is a step per screen with the live preview (`templates/preview.tsx`, the chat's template bubble on the wallpaper) above the fields on phones and beside them on tablets. |
+| Automations (list, detail, presets, run) | ✓ | The detail is a `ScrollBody` with grouped boxes, two `Segmented` tabs (flow, runs) and the flow as steps or as the read-only canvas. |
 | AI agents (list, detail) | ✓ | The agent is a `Form`; instructions are edited in place with Save/Cancel in the header. |
 | Assistant (threads, chat) | ✓ | Swipe or long press to delete, rename in a sheet; the chat uses the inbox's FlashList thread, `KeyboardChatScrollView` and a sticky composer, and covers the tabs. |
-| Analytics | ✓ | Grouped boxes, the campaign picker in a sheet, `Segmented` breakdown; the charts stay (`src/ui/charts.tsx`). |
+| Analytics | ✓ | The choice of what to look at in a sheet, `Segmented` for the period; one colour for amounts, red only for failures, and every number in words (`campaigns/results.tsx`, `Columns` in `src/ui/charts.tsx`). |
 | Offers (list, detail, new, edit) | ✓ | Header search and a status chip (both on the loaded list), swipe and long-press actions; detail, new and edit are `Form`s; the template is a `FormPicker`; sending is a native sheet. |
 | Library (grid, detail, settings) | ✓ | The grid's columns grow with the width; uploads start from a header menu; tiles show a video's length or a document's type. **The file** (`asset-detail.tsx`, helpers in `detail-format.ts`) follows the contact screen: a large preview sized to the file (photos open the chat's full-screen pinch-zoom viewer, videos play inline with the system controls, audio plays in place, documents get a card with Open), the name, then `Form` sections: actions (share or save through the share sheet, where Save Image/Save Video put it in Photos; copy a one-hour link; rename; folder and tags, both in a `NativeSheet`), details (only what the API gives: type, size, dimensions, duration, folder, tags, uploader, dates, last use), sharing, where it is used (with the use count) and delete with a confirmation (and the in-use warning). Settings are a `Form`. The **picker** is now a full-height `NativeSheet` with React Native content only (no RN `Modal`, no gesture handler), so it opens from a screen and from inside the composer's and template sender's sheets. |
 | Support (list, ticket, new) | ✓ | Status chips and the split view; a ticket is a chat thread (Markdown, attachments, a "+" menu with the formatting toolbar) that covers the tabs; close and reopen in the header; feedback in a sheet. |
 | Team | ✓ | Members, invitations and roles behind `Segmented`; invitations revoke by swipe or menu; invites in a sheet. |
-| Channels | ✓ | A `Form`: a section per account and per number; refresh in the header (forms have no pull to refresh). |
+| Channels | ✓ | A `ScrollBody`: a card per account and per number, Meta's problems as notices; refresh in the header and by pulling. |
 | Audit | ✓ | The header search filters by action; person chips; a long-press filter menu; details in a sheet. |
-| Developer (hub, API keys, MCP, webhooks, endpoint) | ✓ | `Form`s; keys and endpoints are created in sheets, the one-time secret has a copy button; webhooks are a `NativeList`; deliveries open in a sheet. |
+| AI apps | ✓ | A `ScrollBody` with grouped boxes; connecting and a connection open in sheets. |
 | Settings (index, profile, security, devices, workspace, about) | ✓ | `Form`s with `FormPicker` (theme, language) and `FormSwitch` (haptics, app lock); profile saves from the header; devices sign out by swipe, menu or accessibility action. |
 | Auth (welcome, sign-in, add workspace) | ✓ | A centred brand mark, native fields and buttons, the Google button as an outlined native button, the MFA step; adding a workspace is a modal with Cancel and Continue in its header. |
 | Inbox leftovers | ✓ | The conversation actions and quick replies are native sheets; a new conversation is a `Form`. |
@@ -319,9 +438,6 @@ error boundary (which now shows the kit's error state).
 
 **Deferred:**
 
-- Dates and times stay typed fields or React Native steppers (campaign
-  schedule, offer period): the universal Expo UI set has no date picker,
-  and a native one means per-platform `swift-ui`/`jetpack-compose` code.
 - Campaign and offer search work on the loaded list (no API parameter).
 - Native `Form`s have no pull to refresh: contact, campaign and template
   details rely on live updates or a header refresh (channels).
@@ -499,8 +615,11 @@ push to apps/mobile/** on `mobile` (preview) or `main` (production)
 |---|---|---|
 | `EXPO_TOKEN` | GitHub repository secret | Set. Robot `messora-ci`, Developer role in `messora`. Without it every release step skips. |
 | `GOOGLE_SERVICE_ACCOUNT_KEY` | EAS file variable (`preview`, `production`) | Set. Play service account with release permissions. `eas.json` uses `serviceAccountKeyPath: "$GOOGLE_SERVICE_ACCOUNT_KEY"`, and CI pulls it with `eas env:pull`. Its visibility must be **Sensitive**, not Secret: Secret values cannot be read outside EAS servers. |
-| `PLAY_FIRST_RELEASE_DONE` | GitHub repository variable | Not set yet. Set it to `true` after the first AAB has been uploaded by hand. |
-| `IOS_RELEASES_ENABLED` | GitHub repository variable | Not set yet. Set it to `true` once Apple approves the account (see below). |
+| `PLAY_FIRST_RELEASE_DONE` | GitHub repository variable | `true` (the first AAB was uploaded by hand). |
+| `IOS_RELEASES_ENABLED` | GitHub repository variable | `true` since the first TestFlight build (4 December 2026). |
+| APNs key | Expo credentials of `tech.messora.app` | Set. One key serves every app of the Apple team; revoking it stops push for all of them. |
+| FCM V1 key | Expo credentials of `tech.messora.app` (Android) | Set. The key of `firebase-adminsdk-fbsvc` in the Google project `messora-app`; Expo sends Android push with it. The app's side is `google-services.json` (see `GOOGLE_SERVICES_JSON`). Binaries built without that file (before build 8) get no push token. |
+| `GOOGLE_SERVICES_JSON` | EAS file variable (`development`, `preview`, `production`), visibility **Sensitive** | Required for Android push. The Firebase Android config (`google-services.json`) of the Google project `messora-app`. It is not committed (git-ignored since the security fixes of December 2026): `app.config.ts` uses `process.env.GOOGLE_SERVICES_JSON` on EAS Build, and the release job of `mobile.yml` copies it to `apps/mobile/google-services.json` with `eas env:pull` before it computes fingerprints, so the runtime versions of CI, `eas update` and EAS Build agree (the fingerprint hashes the file's contents, not its path). For a local build, download the file from the Firebase console (Project settings, Android app `tech.messora.app`) into `apps/mobile/`. Create it with `eas env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility sensitive --environment development --environment preview --environment production`. Restrict its API key in the Google Cloud console to the Android app (package and signing certificate SHA-1) and to the Firebase APIs. |
 | `EXPO_TOKEN` | Xcode Cloud environment secret | Required for iOS OTA updates. `ci_post_xcodebuild.sh` uses it to upload each binary and record its fingerprint, and `ci_post_clone.sh` uses it to stop builds that are not needed. Without it, every iOS release is a native build. |
 | `IOS_BINARY_FINGERPRINTS` | EAS variable (`preview`, `production`), plaintext | Written by Xcode Cloud; do not edit by hand. To force the next push to build natively, delete the fingerprint from the list. |
 | `FORCE_NATIVE_BUILD` | Xcode Cloud workflow environment | Optional. Set it to `1` to archive even when the fingerprint is already listed. |
@@ -518,10 +637,27 @@ is done by hand:
    production build is submitted to the internal track as a draft. Promote it in
    the Play Console.
 
-### iOS: Xcode Cloud (Apple approval pending)
+### iOS: first build from a Mac, then Xcode Cloud
 
-Until approval, `IOS_RELEASES_ENABLED` stays unset: the iOS steps skip with a reason
-and never fail. The scripts are committed already:
+The first TestFlight build (0.1.0, build 1) was made on a Mac, because Xcode Cloud
+needs its GitHub connection first. JS changes reach it as OTA updates. Until the
+Xcode Cloud workflows exist, a commit that changes the iOS fingerprint needs a build
+the same way, from a clean checkout of `main`:
+
+1. `npm ci`, then note the hash of `npx expo-updates fingerprint:generate --platform ios`
+   (before prebuild; CI computes the same one).
+2. `npx expo prebuild --platform ios --no-install`, set
+   `EXUpdatesRequestHeaders:expo-channel-name` to `production` in `Expo.plist` as
+   `ci_post_clone.sh` does, `git checkout -- ios/ci_scripts`, `cd ios && pod install`.
+3. `xcodebuild archive` (workspace and scheme `Messora`, Release,
+   `generic/platform=iOS`) with `DEVELOPMENT_TEAM`, a higher `CURRENT_PROJECT_VERSION`,
+   `-allowProvisioningUpdates` and the App Store Connect API key
+   (`-authenticationKeyPath/ID/IssuerID`).
+4. `xcodebuild -exportArchive` with method `app-store-connect` and destination `upload`.
+5. Check that the `fingerprint` file inside the archived app holds the hash of step 1,
+   then record it: `. ios/ci_scripts/ios-binaries.sh; record_ios_binary production <hash>`.
+
+Xcode Cloud's scripts are committed already, but have not run there yet:
 
 > **Workflow root.** The app moved from `mobile/` to `apps/mobile/` (repository
 > layout, README). Xcode Cloud looks for `ci_scripts/` next to the workspace it
@@ -572,9 +708,9 @@ keep JS-only pushes from making a new binary:
 Only `ios/ci_scripts/` is committed. The rest of `apps/mobile/ios` is generated and ignored,
 so the fingerprint still treats the project as managed.
 
-Once Apple approves the account:
+To set up Xcode Cloud:
 
-1. In App Store Connect, create the app with bundle ID `tech.messora.app` (the SKU is up to you).
+1. The app record for bundle ID `tech.messora.app` exists in App Store Connect.
 2. On a Mac, run `cd apps/mobile && npx expo prebuild --platform ios` and open
    `ios/Messora.xcworkspace` in Xcode. Under **Product → Xcode Cloud → Create Workflow**,
    connect the GitHub repository.
@@ -587,7 +723,7 @@ Once Apple approves the account:
 4. In each workflow's environment, add the secret `EXPO_TOKEN` (the same robot token)
    and select the latest stable Xcode and macOS. The robot must be allowed to write
    EAS environment variables. If `› recording failed` shows in the log, raise its role.
-5. Set the GitHub variable `IOS_RELEASES_ENABLED=true`.
+5. The GitHub variable `IOS_RELEASES_ENABLED` is already `true`.
 6. On the first TestFlight build, open **Settings → About** and check that the runtime
    matches the iOS fingerprint printed by the Xcode Cloud log (`› iOS fingerprint …`).
 
@@ -667,8 +803,51 @@ issues) and the nonce. The admin enters the Android and iOS client IDs on the Si
 page (Google card, "Mobile app"; several separated by commas). Linking
 follows P7: by `(provider, subject)`, or on
 first use by a verified address on both sides. Sign-up stays on the web
-(`403 OAUTH_NO_ACCOUNT`). TOTP is asked as after a password. No Apple
-sign-in.
+(`403 OAUTH_NO_ACCOUNT`). TOTP is asked as after a password.
+
+### Apple
+
+Apple is a provider next to GitHub and Google, on the web and in the iOS
+app. The admin enters on the Sign-in methods page (Apple card) the Services
+ID (web), the team ID, the key ID, the private key (`.p8`, sealed and
+write-only) and the bundle ID (iOS app; empty = not offered there). **Test
+the key** signs a client secret and asks Apple's token endpoint with a
+made-up code whether it accepts it for the Services ID and the bundle ID.
+
+- **Web.** Apple documents no PKCE, so the code is protected by the single
+  use state (10 minutes), the nonce in the ID token and the client secret
+  (ES256, signed for each call, 5 minutes). Apple answers with a cross-site
+  form post (`response_mode=form_post`) to
+  `https://app.<base>/auth/oauth/callback/apple`, which carries no
+  SameSite=Lax cookies. A random value in a `SameSite=None; Secure;
+  HttpOnly` cookie (`__Host-messora_oauth`, 15 minutes) ties the sign-in to
+  the browser that started it: the API keeps its hash in the state and
+  compares it at the callback. The callback answers with a page that moves
+  on, not with a redirect, so Apple's page policy does not apply to the next
+  address. A sign-in started at a Kurumsal address has no such cookie (it
+  belongs to another host) and rests on the state alone, as GitHub and
+  Google do.
+- **iOS app.** `createMobileAppleNonce` (single use, 10 minutes), Apple's own
+  button and sheet, then `mobileAppleLogin` with the ID token and the
+  authorization code. The server checks signature, issuer, audience (the
+  bundle ID), expiry and nonce.
+- **Name.** Apple sends it once, at the first consent, unsigned; it only fills
+  the sign-up form.
+- **Hidden addresses.** A relay address counts as verified when Apple says so
+  and is matched exactly, never to another account. Someone invited at their
+  own address who hides it from Apple gets `403 OAUTH_RELAY_NO_ACCOUNT`, which
+  says: sign in with the invited address, then link Apple under Account →
+  Security. Messages to relay addresses arrive only when the sending domain
+  or address is registered with Apple (Services → Sign in with Apple for
+  Email Communication).
+- **Ending a connection.** The refresh token is kept sealed; unlinking and the
+  erasure of the account revoke it at Apple (best effort). Apple reports
+  `consent-revoked` and `account-deleted` to
+  `https://hooks.<base>/webhooks/apple/sign-in`, signed: the link is removed
+  and audited (`user.identity_revoked`); the password and open sessions stay.
+  `email-disabled` and `email-enabled` mark the linked account.
+- **Older app versions** do not call the new operations, do not read linked
+  accounts and ignore the new capability fields.
 
 ### Passkeys: later
 
@@ -711,14 +890,15 @@ column.
 | Refresh token and the shared host | The token names its tenant (`msf_<tenant>_…`), so the shared host finds it under RLS; a workspace's own address accepts its own tokens only. |
 | Push provider | Expo's push service (one integration for FCM and APNs, receipts); the access token sealed in platform settings. |
 | Push content | IDs and the deep link; the words only with previews on. |
-| Apple sign-in | Not offered. |
+| Apple sign-in | Offered on iOS (native) and on the web; not on Android. |
 | Passkeys | Later (see above). |
 
 ### The mobile OpenAPI subset
 
 Operations the app uses carry `x-mobile: true` in `packages/openapi/openapi.yaml`: every
 member operation except billing (and the plan pages), platform
-administration, operations only API keys or the panel may call, and the
+administration, API keys and outgoing webhooks (for developers, in the panel),
+operations only API keys or the panel may call, and the
 browser-only flows (the panel's workspace switch, provider linking, passkey
 registration, web push subscriptions, the MCP consent page).
 `make mobile-api` writes `apps/mobile/openapi.yaml` (`apps/backend/cmd/mobileapi`,
@@ -727,3 +907,8 @@ reference, sorted, so a change elsewhere produces no diff. CI runs
 `make mobile-api-check`. The lint (also enforced by the API guard at start)
 refuses a marked billing, platform, API-key-only or panel-only operation,
 and the `mobile` scheme outside `/mobile/auth/`.
+
+**Taking an operation out** affects installed versions at once: the guard then
+answers `403 MOBILE_NOT_AVAILABLE` to every mobile session, and an older app
+shows "This is not available in the app yet." in its language. That is how the
+API key and webhook screens of versions before this change end.

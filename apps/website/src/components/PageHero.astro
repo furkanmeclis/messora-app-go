@@ -1,9 +1,12 @@
 ---
+import { translator } from '../i18n/tx';
 import type { Crumb } from '../layouts/Base.astro';
 import type { Lang } from '../data/types';
 import { t } from '../i18n/ui';
+import { r } from '../lib/site';
 interface Props { lang: Lang; eyebrow?: string; title: string; lead?: string; crumbs?: Crumb[]; split?: boolean; ai?: boolean }
 const { lang, eyebrow, title, lead, crumbs, split = false, ai = false } = Astro.props;
+const T = translator(lang);
 const u = t(lang);
 ---
 <section class:list={['page-hero', 'dark', 'lit', { 'has-aside': split }]}>
@@ -11,9 +14,9 @@ const u = t(lang);
     <div class={split ? 'hero-grid' : undefined}>
       <div>
         {crumbs && (
-          <nav aria-label={lang === 'tr' ? 'Sayfa yolu' : 'Breadcrumb'}>
+          <nav aria-label={T('Sayfa yolu', 'Breadcrumb')}>
             <ol class="crumbs">
-              <li><a href={lang === 'tr' ? '/' : '/en'}>{u.breadcrumbHome}</a></li>
+              <li><a href={r(lang, 'home')}>{u.breadcrumbHome}</a></li>
               {crumbs.map((c, i) => <li>{i === crumbs.length - 1 ? <span aria-current="page">{c.name}</span> : <a href={c.path}>{c.name}</a>}</li>)}
             </ol>
           </nav>

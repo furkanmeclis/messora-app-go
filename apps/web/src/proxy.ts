@@ -7,7 +7,10 @@ import {
     workspaceImageSource,
 } from '@/lib/platform-host';
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
+import { isTurnstilePage, TURNSTILE_ORIGIN } from '@/lib/turnstile';
 import { allowsRemoteImages } from '@/lib/remote-images';
+import { LOCALE_COOKIE } from '@/i18n/config';
+import { linkLocale } from '@/lib/link-locale';
 import { legacySettingsRedirect } from '@/lib/settings-nav';
 import {
     isBillingPage,
@@ -15,6 +18,8 @@ import {
     paytrFrameOrigin,
 } from '@/lib/paytr';
 import { hostStatus } from '@/lib/server/host-status';
+import { serverConfig } from '@/lib/server/config-core';
+import { panelCsp } from '@/lib/csp';
 import { preferredLang, unknownWorkspacePage } from '@/lib/unknown-workspace';
 import { WORKSPACE_PARAM, workspaceId } from '@/lib/workspace-link';
 
@@ -31,7 +36,9 @@ const PUBLIC = [
     '/verify-email',
     '/confirm-email',
     '/auth/handoff',
-    // Sign-in with GitHub / Google (start, callback, TOTP hand-over).
+    // Sign-in with GitHub, Google and Apple (start, callback, TOTP
+    // hand-over). Apple's callback is a cross-site form post: the page that
+    // posts is Apple's, so form-action below stays 'self'.
     '/auth/oauth',
     '/logout',
     '/api/health',
@@ -121,6 +128,29 @@ export async function proxy(req: NextRequest) {
             });
         }
     }
+    // A link from the website names the language it was read in: the
+    // sign-in screens (and a new account) continue in it.
+    const asked =
+        admin || (req.method !== 'GET' && req.method !== 'HEAD')
+            ? null
+            : linkLocale(req.nextUrl.searchParams);
+    if (asked) {
+        const url = req.nextUrl.clone();
+        url.search = asked.search;
+        const res = NextResponse.redirect(url);
+        res.headers.set('Cache-Control', 'no-store');
+        if (asked.locale) {
+            res.cookies.set(LOCALE_COOKIE, asked.locale, {
+                sameSite: 'lax',
+                path: '/',
+                secure: req.headers
+                    .get('x-forwarded-proto')
+                    ?.startsWith('https'),
+                maxAge: 60 * 60 * 24 * 365,
+            });
+        }
+        return res;
+    }
     // Pages that moved under /settings keep their old
     // addresses as permanent redirects. Only workspace hosts: the admin
     // panel has its own /users and /audit.
@@ -183,25 +213,24 @@ export async function proxy(req: NextRequest) {
         ? paytrFrameOrigin(process.env.PAYTR_FRAME_ORIGIN)
         : '';
     const framedBySelf = isPaymentReturnPage(pathname);
+    // Cloudflare Turnstile's script and challenge frame, only on the pages
+    // that show the widget (sign-up, forgot password).
+    const turnstile = isTurnstilePage(pathname) ? TURNSTILE_ORIGIN : '';
     // Template previews may show a header image from any https host.
     const remoteImages = allowsRemoteImages(pathname);
-    const csp = [
-        `default-src 'self'`,
-        `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${meta ? ' ' + SDK_CSP.script : ''}${dev ? " 'unsafe-eval'" : ''}`,
-        `style-src 'self' 'unsafe-inline'`,
-        `img-src 'self' data: blob:${remoteImages ? ' https:' : ''}${logos ? ' ' + logos : ''}${meta ? ' ' + SDK_CSP.img : ''}`,
-        `font-src 'self'`,
-        `connect-src 'self'${socket ? ' ' + socket : ''}${meta ? ' ' + SDK_CSP.connect : ''}${dev ? ' ws: wss:' : ''}`,
-        // The push-only service worker (public/push-sw.js).
-        `worker-src 'self'`,
-        `frame-src 'self'${meta ? ' ' + SDK_CSP.frame : ''}${paytr ? ' ' + paytr : ''}`,
-        `object-src 'none'`,
-        `base-uri 'self'`,
-        `form-action 'self'`,
-        // Nothing frames the panel, not even its own pages; only the card
-        // payment's frame-exit page may be opened in the payment frame.
-        framedBySelf ? `frame-ancestors 'self'` : `frame-ancestors 'none'`,
-    ].join('; ');
+    const csp = panelCsp({
+        nonce,
+        dev,
+        socket,
+        logos,
+        meta: meta ? SDK_CSP : null,
+        turnstile,
+        paytr,
+        remoteImages,
+        framedBySelf,
+        // Public files may be addressed on the CDN (PUBLIC_ASSET_BASE_URL).
+        assetOrigin: serverConfig().publicAssetOrigin,
+    });
 
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-nonce', nonce);
@@ -227,7 +256,10 @@ export const config = {
         // stream files of up to 100 MB (a proxy would buffer the body and
         // cut it at 10 MB); they check the session themselves. The AI
         // clients' logos (public/mcp-clients) are served on every host, the
-        // admin host too (its rewrite would otherwise miss them).
-        '/((?!_next/static|_next/image|favicon.ico|robots.txt|bff/contact-imports|bff/media-upload|bff/library-upload|bff/template-sample|bff/support-upload|mcp-clients/|sw\\.js|push-sw\\.js).*)',
+        // admin host too (its rewrite would otherwise miss them). The
+        // mobile app's association files are served on every host as they
+        // are: no sign-in redirect, no workspace host rules, never a
+        // redirect (Apple and Google refuse one; docs/DEEP_LINKS.md).
+        '/((?!_next/static|_next/image|favicon.ico|robots.txt|bff/contact-imports|bff/media-upload|bff/library-upload|bff/template-sample|bff/support-upload|mcp-clients/|sw\\.js|push-sw\\.js|\\.well-known/assetlinks\\.json|\\.well-known/apple-app-site-association).*)',
     ],
 };

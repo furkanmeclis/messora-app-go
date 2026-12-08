@@ -2,7 +2,7 @@ import {
     BarChart3,
     Bell,
     Bot,
-    Code2,
+    Plug,
     Contact,
     Ellipsis,
     FileText,
@@ -12,6 +12,7 @@ import {
     LifeBuoy,
     Megaphone,
     Phone,
+    Puzzle,
     ScrollText,
     Search,
     Settings,
@@ -46,8 +47,9 @@ export type ModuleKey =
     | 'analytics'
     | 'channels'
     | 'team'
-    | 'developer'
+    | 'ai-apps'
     | 'audit'
+    | 'market'
     | 'support'
     | 'settings';
 
@@ -150,6 +152,14 @@ export const modules: readonly AppModule[] = [
         group: 'tools',
     },
     {
+        // The extensions market (docs/EXTENSIONS.md): content packs.
+        key: 'market',
+        permissions: ['extensions.manage'],
+        icon: Puzzle,
+        title: 'nav.market',
+        group: 'tools',
+    },
+    {
         key: 'agents',
         permissions: ['ai.read'],
         feature: 'ai_agents',
@@ -178,9 +188,9 @@ export const modules: readonly AppModule[] = [
         group: 'account',
     },
     {
-        key: 'developer',
-        icon: Code2,
-        title: 'nav.developer',
+        key: 'ai-apps',
+        icon: Plug,
+        title: 'nav.aiApps',
         group: 'account',
     },
     {

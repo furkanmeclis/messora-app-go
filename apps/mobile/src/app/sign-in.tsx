@@ -9,7 +9,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { errorMessage } from '@/api/error-message';
 import { parseWorkspaceHost } from '@/api/host';
-import { googleClientId, GoogleSignInButton } from '@/auth/google-button';
+import { AppleSignInButton } from '@/auth/apple-button';
+import { offersApple, offersGoogle } from '@/auth/google';
+import { GoogleSignInButton } from '@/auth/google-button';
 import {
     fetchCapabilities,
     useAuthActions,
@@ -25,6 +27,8 @@ import {
     AuthLink,
 } from '@/features/auth/auth-ui';
 import { useT } from '@/i18n/i18n';
+import { linkedWorkspace } from '@/navigation/app-links';
+import { takePendingLink } from '@/navigation/pending-link';
 import { WorkspaceAvatar } from '@/navigation/workspace-switcher';
 import { MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
 import { MessoraMark } from '@/ui/logo';
@@ -45,7 +49,12 @@ export default function SignIn() {
     const toast = useToast();
     const insets = useSafeAreaInsets();
     const { colors, spacing } = useTheme();
-    const params = useLocalSearchParams<{ origin?: string }>();
+    // `workspace`: the workspace a link named (src/app/open.tsx); at the
+    // shared host the sign-in opens it when the person belongs to it.
+    const params = useLocalSearchParams<{
+        origin?: string;
+        workspace?: string;
+    }>();
     const target = useMemo<SignInTarget | null>(() => {
         const h = parseWorkspaceHost(params.origin || config.defaultHost, {
             allowInsecure: __DEV__,
@@ -72,8 +81,8 @@ export default function SignIn() {
 
     if (!target) return null;
     const workspace = caps.data?.workspace ?? null;
-    const showGoogle =
-        Boolean(caps.data?.google.enabled) && Boolean(googleClientId());
+    const showApple = offersApple(caps.data);
+    const showGoogle = offersGoogle(caps.data);
 
     const done = (ws: Workspace) => {
         toast.show(
@@ -81,7 +90,15 @@ export default function SignIn() {
             'success',
         );
         router.dismissAll();
-        router.replace('/inbox');
+        // A link that waited for this sign-in opens now (src/app/open.tsx).
+        void takePendingLink().then((url) =>
+            url
+                ? router.replace({
+                      pathname: '/open',
+                      params: { url, after: '1' },
+                  })
+                : router.replace('/inbox'),
+        );
     };
 
     const handle = async (run: () => Promise<SignInOutcome | Workspace>) => {
@@ -109,7 +126,12 @@ export default function SignIn() {
     const submitPassword = () => {
         if (!canSubmit || busy) return;
         void handle(() =>
-            auth.signInWithPassword(target, email, password, workspace?.id),
+            auth.signInWithPassword(
+                target,
+                email,
+                password,
+                workspace?.id ?? linkedWorkspace(params.workspace),
+            ),
         );
     };
 
@@ -337,33 +359,50 @@ export default function SignIn() {
                                     onPress={submitPassword}
                                 />
                             </View>
+                            {showApple || showGoogle ? (
+                                <AuthDivider label={t('auth.or')} />
+                            ) : null}
+                            {showApple ? (
+                                <AppleSignInButton
+                                    disabled={busy}
+                                    getNonce={() =>
+                                        auth.socialNonce(target, 'apple')
+                                    }
+                                    onAnswer={(answer) =>
+                                        handle(() =>
+                                            auth.signInWithApple(
+                                                target,
+                                                answer,
+                                            ),
+                                        )
+                                    }
+                                    onError={(err) =>
+                                        setError(errorMessage(t, err))
+                                    }
+                                />
+                            ) : null}
                             {showGoogle ? (
-                                <>
-                                    <AuthDivider label={t('auth.or')} />
-                                    <GoogleSignInButton
-                                        webClientId={
-                                            caps.data?.google.web_client_id ??
-                                            null
-                                        }
-                                        disabled={busy}
-                                        getNonce={async () =>
-                                            (await auth.googleNonce(target))
-                                                .nonce
-                                        }
-                                        onIdToken={(idToken, nonce) =>
-                                            handle(() =>
-                                                auth.signInWithGoogle(
-                                                    target,
-                                                    idToken,
-                                                    nonce,
-                                                ),
-                                            )
-                                        }
-                                        onError={(err) =>
-                                            setError(errorMessage(t, err))
-                                        }
-                                    />
-                                </>
+                                <GoogleSignInButton
+                                    webClientId={
+                                        caps.data?.google.web_client_id ?? null
+                                    }
+                                    disabled={busy}
+                                    getNonce={() =>
+                                        auth.socialNonce(target, 'google')
+                                    }
+                                    onIdToken={(idToken, nonce) =>
+                                        handle(() =>
+                                            auth.signInWithGoogle(
+                                                target,
+                                                idToken,
+                                                nonce,
+                                            ),
+                                        )
+                                    }
+                                    onError={(err) =>
+                                        setError(errorMessage(t, err))
+                                    }
+                                />
                             ) : null}
                         </View>
                     ) : (

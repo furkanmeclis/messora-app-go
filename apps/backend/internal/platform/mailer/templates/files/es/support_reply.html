@@ -1,0 +1,9 @@
+{{define "content"}}
+{{if .D.Excerpt}}<p {{ui "p"}}>Hay una nueva respuesta a su solicitud <strong>{{.D.TicketNumber}}</strong>, «{{.D.Subject}}».</p>
+{{template "notice" (notice "info" (or (and .D.Agent (print .D.Agent " (Soporte de Messora):")) "Soporte de Messora:") .D.Excerpt)}}
+{{else}}<p {{ui "p"}}>El estado de su solicitud <strong>{{.D.TicketNumber}}</strong>, «{{.D.Subject}}», ha cambiado.</p>
+{{end}}{{template "rows" (rows "Número de solicitud" (mono .D.TicketNumber) "Asunto" .D.Subject "Estado" (index (dict "" "" "open" "Abierta" "pending" "A la espera de su respuesta" "resolved" "Resuelta" "closed" "Cerrada") .D.Status))}}
+<p {{ui "p"}}>{{if eq .D.Status "resolved" "closed"}}Si su problema está resuelto, puede valorar nuestro soporte; si no, vuelva a abrir la solicitud.{{else}}Abra la solicitud para leer la respuesta completa y contestar.{{end}}</p>
+{{template "button" (dict "URL" .D.TicketURL "Label" "Abrir la solicitud")}}
+{{template "sig" .D.Signature}}
+{{end}}

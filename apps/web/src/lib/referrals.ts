@@ -19,9 +19,9 @@ export const REFERRAL_STATUSES = [
     'revoked',
 ] as const;
 
+/** The reward kinds a tier can give (message_balance is retired). */
 export const REFERRAL_REWARD_KINDS = [
     'ai_credits',
-    'message_balance',
     'trial_days',
     'feature',
     'period_extension',

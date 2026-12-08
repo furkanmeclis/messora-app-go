@@ -1,7 +1,8 @@
 // Package templates renders Messora's branded transactional e-mails.
 //
 // Every kind has a subject, a preheader, a plain-text body and an HTML body
-// in Turkish and English. Copy lives in embedded template files
+// in Turkish and English; the support team's mail to a customer has them in
+// every language of the panel (MoreLocales). Copy lives in embedded template files
 // (files/<locale>/<kind>.txt and .html); the shared design system (header,
 // hero, button, cards, notices, footer) lives in files/layout.* and
 // files/partials.html (see docs/EMAIL.md). HTML uses inline
@@ -19,6 +20,7 @@ import (
 	"fmt"
 	htmltemplate "html/template"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	texttemplate "text/template"
@@ -89,6 +91,9 @@ const (
 	// DataRequestReview asks the platform admins to approve one.
 	DataRequestUpdate Kind = "data_request_update"
 	DataRequestReview Kind = "data_request_review"
+	// AccountDeletionUpdate tells a person what happened to the deletion
+	// of their own account (scheduled, cancelled, completed).
+	AccountDeletionUpdate Kind = "account_deletion_update"
 	// ReferralUpdate tells a workspace's owners that a company it invited
 	// signed up, or that a referral reward was granted.
 	ReferralUpdate Kind = "referral_update"
@@ -107,7 +112,7 @@ var kinds = []Kind{
 	WebhookDisabled, PlanChangeRequest, ChannelAttention, SMTPTest, CardPaymentFailed,
 	OpsAlert, OpsRecovered, Notification, NotificationDigest,
 	DataRequestUpdate, DataRequestReview, ReferralUpdate,
-	PartnerApplicationUpdate,
+	PartnerApplicationUpdate, AccountDeletionUpdate,
 }
 
 // unsubscribable kinds are notifications the recipient may opt out of; only
@@ -120,17 +125,52 @@ func Kinds() []Kind { return append([]Kind(nil), kinds...) }
 // Locales are the supported locales; anything else falls back to English.
 var Locales = []string{"tr", "en"}
 
-// Locale normalises a locale or Accept-Language style tag ("tr-TR",
-// "tr_TR", "TR") to a supported locale, falling back to "en".
-func Locale(tag string) string {
+// MoreLocales are the further languages of the support team's mail to a
+// customer: people write to support in them, and answers come in them.
+var MoreLocales = []string{"de", "fr", "it", "es"}
+
+var inMoreLocales = map[Kind]bool{SupportTicketReceived: true, SupportReply: true, SupportEmailReply: true, SupportEmailReceived: true}
+
+// LocalesOf are the locales kind exists in.
+func LocalesOf(kind Kind) []string {
+	if inMoreLocales[kind] {
+		return append(append([]string(nil), Locales...), MoreLocales...)
+	}
+	return Locales
+}
+
+// language is the language part of a tag ("tr-TR", "tr_TR", "TR" → "tr").
+func language(tag string) string {
 	tag = strings.ToLower(strings.TrimSpace(tag))
 	if i := strings.IndexAny(tag, "-_,;"); i >= 0 {
 		tag = tag[:i]
 	}
-	if tag == "tr" {
+	return tag
+}
+
+// Locale normalises a locale or Accept-Language style tag ("tr-TR",
+// "tr_TR", "TR") to a supported locale, falling back to "en".
+func Locale(tag string) string {
+	if language(tag) == "tr" {
 		return "tr"
 	}
 	return "en"
+}
+
+// SupportLocale is Locale for the support team's mail to a customer.
+func SupportLocale(tag string) string {
+	if l := language(tag); slices.Contains(MoreLocales, l) {
+		return l
+	}
+	return Locale(tag)
+}
+
+// localeFor is the locale kind is written in for a reader of tag.
+func localeFor(kind Kind, tag string) string {
+	if inMoreLocales[kind] {
+		return SupportLocale(tag)
+	}
+	return Locale(tag)
 }
 
 // ErrInvalidData wraps every validation failure.
@@ -198,9 +238,9 @@ func New(brand Brand) (*Renderer, error) {
 	}
 	brand.AssetBaseURL = strings.TrimRight(brand.AssetBaseURL, "/")
 	r := &Renderer{brand: brand, text: map[string]*texttemplate.Template{}, html: map[string]*htmltemplate.Template{}}
-	for _, loc := range Locales {
-		fm := funcs(loc)
-		for _, k := range kinds {
+	for _, k := range kinds {
+		for _, loc := range LocalesOf(k) {
+			fm := funcs(loc)
 			key := loc + "/" + string(k)
 			tt, err := texttemplate.New("").Funcs(texttemplate.FuncMap(fm)).
 				ParseFS(files, "files/layout.txt", "files/"+key+".txt")
@@ -363,7 +403,7 @@ func (r *Renderer) Email(kind Kind, locale string, data Data) (Email, error) {
 	if err := v.err(string(kind)); err != nil {
 		return Email{}, err
 	}
-	locale = Locale(locale)
+	locale = localeFor(kind, locale)
 	key := locale + "/" + string(kind)
 	tt, ht := r.text[key], r.html[key]
 	vw := view{Brand: r.brand, L: chromes[locale], Locale: locale, Kind: kind, C: c, D: data}

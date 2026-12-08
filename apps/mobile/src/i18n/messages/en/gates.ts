@@ -4,20 +4,6 @@ const gates = {
     explain: 'The workspace owner can change the plan in the web panel.',
     existing:
         'Your plan no longer includes this module. What you set up earlier stays visible: you can review and delete it, but not change or add to it.',
-    public_api: {
-        title: 'API access',
-        body: 'Connect your store, CRM or own software to Messora over a REST API.',
-        b1: 'Send messages and templates, manage contacts from your systems',
-        b2: 'API keys with scopes and monthly quotas',
-        b3: 'An interactive reference for your workspace’s own address',
-    },
-    webhooks: {
-        title: 'Webhooks',
-        body: 'Messora tells your systems the moment something happens: signed HTTPS requests to your address.',
-        b1: 'Messages, conversations, campaigns and contacts as events',
-        b2: 'Signed requests, automatic retries and a delivery log',
-        b3: 'Test deliveries and example payloads for every event',
-    },
     ai_agents: {
         title: 'AI agents',
         body: 'AI agents answer customers around the clock with your own knowledge and hand over to your team when needed.',

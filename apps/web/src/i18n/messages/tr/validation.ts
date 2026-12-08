@@ -60,8 +60,8 @@ export const validationMessages: Record<string, string> = {
         'Passkey doğrulanamadı. Tekrar deneyin.',
     'The passkey must verify you (PIN, fingerprint or face).':
         'Passkey sizi doğrulamalı (PIN, parmak izi ya da yüz).',
-    'This sign-up link expired. Start again with GitHub or Google.':
-        'Bu kayıt bağlantısının süresi doldu. GitHub ya da Google ile yeniden başlayın.',
+    'This sign-up link expired. Start again with GitHub, Google or Apple.':
+        'Bu kayıt bağlantısının süresi doldu. GitHub, Google ya da Apple ile yeniden başlayın.',
     'Use 3–30 lowercase letters, digits or single hyphens inside':
         '3–30 küçük harf, rakam ya da aralarda tek tire kullanın.',
 
@@ -91,6 +91,26 @@ export const validationMessages: Record<string, string> = {
         '“{1}” {2} MB; WhatsApp en fazla {3} kabul eder.',
     '%q is larger than %d pixels on an edge, which WhatsApp refuses.':
         '“{1}” bir kenarında {2} pikselden büyük; WhatsApp bunu reddeder.',
+    '%q is a GIF: WhatsApp does not take GIF images (an animated one would show a single still frame). Send it as an MP4 video, or save it as a JPEG or PNG.':
+        '“{1}” bir GIF: WhatsApp GIF görsel kabul etmez (hareketli bir GIF tek bir durağan kare olarak görünür). MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
+    '%q could not be read as an image when it was uploaded, so it cannot be prepared for WhatsApp.':
+        '“{1}” yüklenirken görsel olarak okunamadı; bu yüzden WhatsApp için hazırlanamıyor.',
+    '%q is %d×%d pixels; images of up to %d megapixels are prepared for WhatsApp.':
+        '“{1}” {2}×{3} piksel; WhatsApp için en fazla {4} megapiksellik görseller hazırlanır.',
+    'Animated GIFs cannot be sent as WhatsApp images (WhatsApp would show one still frame). Send it as an MP4 video, or save it as a JPEG or PNG.':
+        'Hareketli GIF’ler WhatsApp görseli olarak gönderilemez (WhatsApp tek bir durağan kare gösterir). MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
+    'GIF images cannot be sent as WhatsApp images. Save it as a JPEG or PNG.':
+        'GIF görseller WhatsApp görseli olarak gönderilemez. JPEG veya PNG olarak kaydedin.',
+    'Animated WebP images cannot be sent as WhatsApp images. Send it as an MP4 video, or save it as a JPEG or PNG.':
+        'Hareketli WebP görseller WhatsApp görseli olarak gönderilemez. MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
+    'This file is not a JPEG, PNG or WebP image.':
+        'Bu dosya bir JPEG, PNG ya da WebP görsel değil.',
+    'The image could not be read.': 'Görsel okunamadı.',
+    'The image is %d×%d pixels; images of up to %d megapixels are converted for WhatsApp.':
+        'Görsel {1}×{2} piksel; WhatsApp için en fazla {3} megapiksellik görseller dönüştürülür.',
+    'The image is larger than 100 MB.': 'Görsel 100 MB’tan büyük.',
+    'The image could not be made small enough for WhatsApp.':
+        'Görsel WhatsApp için yeterince küçültülemedi.',
     'Template examples are images, videos or documents.':
         'Şablon örnekleri görsel, video ya da belge olabilir.',
     'A name of 1 to 240 characters is required.':
@@ -348,9 +368,8 @@ export const validationMessages: Record<string, string> = {
     'This plan cannot be chosen.': 'Bu plan seçilemez.',
     'The workspace is on this plan, contact tier and cycle already.':
         'Çalışma alanı zaten bu planda, kişi kademesinde ve ödeme döneminde.',
-    'Enter the top-up amount.': 'Yüklenecek tutarı girin.',
-    'The minimum top-up is %s TL (VAT excluded).':
-        'En az {1} TL yüklenebilir (KDV hariç).',
+    'The message balance is retired: every company pays Meta for its messages itself.':
+        "Mesaj bakiyesi kaldırıldı: her şirket mesaj ücretlerini Meta'ya kendisi öder.",
     "A company's tax number (VKN) has 10 digits.":
         'Firmanın vergi numarası (VKN) 10 hanelidir.',
     'Enter the tax office.': 'Vergi dairesini girin.',
@@ -522,8 +541,8 @@ export const validationMessages: Record<string, string> = {
         '1 ile {1} arasında Android uygulaması girin (paket adı ve imza özeti).',
     "Zero-tap needs Meta's zero-tap terms to be accepted.":
         'Sıfır dokunuş için Meta’nın sıfır dokunuş koşullarını kabul edin.',
-    'Template examples are JPEG or PNG images, MP4 videos or PDF documents.':
-        'Şablon örneği JPEG ya da PNG görsel, MP4 video ya da PDF belge olabilir.',
+    'Template examples are JPEG, PNG or WebP images, MP4 videos or PDF documents.':
+        'Şablon örnekleri JPEG, PNG ya da WebP görsel, MP4 video ya da PDF belge olabilir.',
     'Add the App ID to this WhatsApp account (Channels → Edit) to create media templates.':
         'Medyalı şablon oluşturmak için bu WhatsApp hesabına App ID’yi ekleyin (Kanallar → Düzenle).',
     'Meta rejected the file: ': 'Meta dosyayı reddetti: ',
@@ -606,6 +625,10 @@ export const validationMessages: Record<string, string> = {
     'Between 2 and %d messages.': '2 ile {1} arasında mesaj.',
     'The monthly budget is an amount in USD above 0, e.g. 50 or 12.5.':
         'Aylık bütçe 0’dan büyük bir USD tutarı olmalı, örneğin 50 ya da 12.5.',
+    "Messora's own keys cannot be DeepSeek keys; only a company can connect its own.":
+        'Messora’nın kendi anahtarı DeepSeek anahtarı olamaz; DeepSeek anahtarını yalnızca firma kendisi bağlayabilir.',
+    'A DeepSeek key cannot serve Messora AI; choose another key.':
+        'DeepSeek anahtarı Messora AI için kullanılamaz; başka bir anahtar seçin.',
     'Choose the default model of the provider.':
         'Sağlayıcının varsayılan modelini seçin.',
     'Choose the provider of the default model.':
@@ -613,8 +636,7 @@ export const validationMessages: Record<string, string> = {
     "Choose the assistant's model.": 'Asistanın modelini seçin.',
     "Choose the provider of the assistant's model.":
         'Asistan modelinin sağlayıcısını seçin.',
-    'Choose the provider of the model, or set a default provider first.':
-        'Modelin sağlayıcısını seçin ya da önce varsayılan sağlayıcıyı belirleyin.',
+    'Choose the provider of the model.': 'Modelin sağlayıcısını seçin.',
     'This number already has an AI profile.':
         'Bu numaranın zaten bir yapay zekâ profili var.',
     'Use a model id, or a prefix ending in * (letters, digits and . _ : / @ -).':
@@ -741,6 +763,18 @@ export const validationMessages: Record<string, string> = {
     'A client ID has no spaces.': 'İstemci kimliğinde boşluk olamaz.',
     'This secret looks too short (at least 8 characters, no spaces).':
         'Client secret çok kısa görünüyor (en az 8 karakter, boşluksuz).',
+    'This is not an Apple private key. Paste the whole content of the .p8 file.':
+        'Bu bir Apple özel anahtarı değil. .p8 dosyasının tüm içeriğini yapıştırın.',
+    'The team ID has 10 letters and digits.':
+        'Team ID 10 harf ve rakamdan oluşur.',
+    'The key ID has 10 letters and digits.':
+        'Key ID 10 harf ve rakamdan oluşur.',
+    'The bundle ID looks like com.example.app.':
+        'Bundle ID com.example.app biçiminde olur.',
+    'Turning Apple on needs the Services ID, team ID, key ID and private key.':
+        'Apple’ı açmak için Services ID, Team ID, Key ID ve özel anahtar gerekir.',
+    'Save the Services ID, team ID, key ID and private key first.':
+        'Önce Services ID, Team ID, Key ID ve özel anahtarı kaydedin.',
     'Turning a provider on needs its client ID and client secret.':
         'Bir giriş yöntemini açmak için client ID ve client secret gerekir.',
     'Not a valid e-mail address': 'Geçerli bir e-posta adresi değil',
@@ -755,7 +789,8 @@ export const validationMessages: Record<string, string> = {
     'Use a–z, 0–9 and _ (starting with a letter)':
         'a–z, 0–9 ve _ kullanın (harfle başlamalı)',
     'Category keys must be unique': 'Her kategorinin anahtarı farklı olmalı',
-    'Both labels are required': 'Türkçe ve İngilizce adın ikisi de zorunludur',
+    'The Turkish and the English label are required':
+        'Türkçe ve İngilizce ad gereklidir',
     'Between 1 and 8760 hours': '1 ile 8760 saat arasında olmalı',
     'The resolution target cannot be shorter than the first response target':
         'Çözüm hedefi ilk yanıt hedefinden kısa olamaz',

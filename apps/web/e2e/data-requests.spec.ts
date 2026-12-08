@@ -16,7 +16,7 @@ const PROJECT = process.env.E2E_PROJECT ?? 'messora-e2e';
 const SLUG = 'delta-privacy';
 // Used at the shared app host (like billing.spec.ts's company).
 const APP = PLATFORM.platformUrl;
-const USER = { email: 'dora@example.com', password: 'Another-strong-pass-73' };
+const USER = { email: 'dilan@example.com', password: 'Another-strong-pass-73' };
 
 function sql(query: string): string {
     return execFileSync(
@@ -66,7 +66,7 @@ test.beforeAll(() => {
         SELECT r.id, k FROM roles r, unnest(ARRAY['settings.read', 'privacy.manage']) k
         WHERE r.key = 'e2e_privacy' ON CONFLICT DO NOTHING;
         INSERT INTO users (email, name, password_hash, email_verified_at)
-        SELECT '${USER.email}', 'Dora Data', password_hash, now() FROM users WHERE email = 'ari@example.com'
+        SELECT '${USER.email}', 'Dilan Data', password_hash, now() FROM users WHERE email = 'ari@example.com'
         ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name;
         INSERT INTO tenant_memberships (tenant_id, user_id, role_id)
         SELECT t.id, u.id, r.id FROM tenants t, users u, roles r

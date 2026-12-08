@@ -2,9 +2,11 @@ package messaging
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -17,7 +19,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/imageprep"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -60,6 +65,48 @@ func mediaType(declared string, head []byte) string {
 		return sniffed
 	}
 	return declared
+}
+
+// keepMedia records a Meta media of a message and schedules its download.
+func keepMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, messageID uuid.UUID, metaID, mimeType, filename string) error {
+	f, err := q.InsertMediaFile(ctx, db.InsertMediaFileParams{MessageID: &messageID, MetaMediaID: &metaID, MimeType: mimeType, Filename: filename})
+	if err != nil {
+		return err
+	}
+	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeMediaDownload), map[string]string{"media_id": f.ID.String()}, 0)
+	return err
+}
+
+// keepSentMedia keeps a copy of the file a person sent from the inbox (POST
+// /media, then its id), so the conversation shows it like the customer sees
+// it. Library files need no copy (MediaAssetOf); automations and API
+// clients send one file to many customers, which must not be stored once
+// for each.
+func keepSentMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, messageID uuid.UUID, in SendInput) error {
+	if in.Media == nil || in.Media.ID == "" || in.Source != "panel" {
+		return nil
+	}
+	return keepMedia(ctx, tx, q, messageID, in.Media.ID, "", in.Media.Filename)
+}
+
+// MediaAssetOf is the library file an outbound message was sent with (its
+// id stays in the stored payload).
+func MediaAssetOf(m db.Message) (uuid.UUID, bool) {
+	if m.Direction != "outbound" {
+		return uuid.Nil, false
+	}
+	switch m.Type {
+	case "image", "video", "audio", "document":
+	default:
+		return uuid.Nil, false
+	}
+	var p map[string]json.RawMessage
+	var md whatsapp.Media
+	if json.Unmarshal(m.Payload, &p) != nil || json.Unmarshal(p[m.Type], &md) != nil || md.AssetID == "" {
+		return uuid.Nil, false
+	}
+	id, err := uuid.Parse(md.AssetID)
+	return id, err == nil
 }
 
 // DownloadMedia fetches inbound media from Meta into the object store,
@@ -134,7 +181,13 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 		_ = s.media.st.Delete(context.WithoutCancel(ctx), key)
 		return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr("checksum mismatch")})
 	}
-	return s.q.MarkMediaStored(ctx, db.MarkMediaStoredParams{ID: id, StorageKey: &key, SizeBytes: &n})
+	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		if err := q.MarkMediaStored(ctx, db.MarkMediaStoredParams{ID: id, StorageKey: &key, SizeBytes: &n, MimeType: declared}); err != nil {
+			return err
+		}
+		// Open threads show the file now.
+		return announceUpdated(ctx, tx, q, msg, realtime.ChangedMedia)
+	})
 }
 
 // Outbound media limits (Meta's Cloud API media reference).
@@ -162,12 +215,18 @@ type UploadedMedia struct {
 
 // Upload sends a file to Meta through the given (or default) number and
 // returns its media ID. The type and size are checked against Meta's limits
-// before anything is sent.
+// before anything is sent. A JPEG or PNG photo WhatsApp would refuse as it
+// is (over 5 MB or 4096 px, CMYK, 16-bit, rotated by EXIF) is sent as the
+// copy imageprep prepares, as a library file would be; nothing is cropped.
 func (s *Service) Upload(ctx context.Context, phoneNumberID *uuid.UUID, filename, mimeType string, size int64, body io.Reader) (UploadedMedia, error) {
 	mimeType = strings.ToLower(strings.TrimSpace(strings.SplitN(mimeType, ";", 2)[0]))
 	limit, ok := uploadLimits[mimeType]
 	if !ok {
 		return UploadedMedia{}, apperr.Validation("content_type", "WhatsApp does not accept this file type.")
+	}
+	photo := mimeType == "image/jpeg" || mimeType == "image/png"
+	if photo {
+		limit = imageprep.MaxDirectInput
 	}
 	if size > limit {
 		return UploadedMedia{}, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", limit>>20))
@@ -183,6 +242,32 @@ func (s *Service) Upload(ctx context.Context, phoneNumberID *uuid.UUID, filename
 	sender, err := s.ch.SenderFor(ctx, pn.ID)
 	if err != nil {
 		return UploadedMedia{}, err
+	}
+	if photo {
+		data, err := io.ReadAll(io.LimitReader(body, limit+1))
+		if err != nil {
+			return UploadedMedia{}, err
+		}
+		if int64(len(data)) > limit {
+			return UploadedMedia{}, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", limit>>20))
+		}
+		img, prepared, err := imageprep.ForWhatsApp(ctx, data)
+		if e := imageprep.Refusal(err); e != nil {
+			return UploadedMedia{}, apperr.Validation("file", e.Msg)
+		}
+		if err != nil {
+			return UploadedMedia{}, err
+		}
+		if img.MIME == "" { // unreadable: as it is, within WhatsApp's 5 MB
+			if len(data) > imageprep.MaxBytes {
+				return UploadedMedia{}, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", imageprep.MaxBytes>>20))
+			}
+			img.MIME = mimeType
+		}
+		body, mimeType, limit = bytes.NewReader(img.Data), img.MIME, imageprep.MaxBytes
+		if prepared {
+			filename = strings.TrimSuffix(filename, filepath.Ext(filename)) + "." + img.Ext
+		}
 	}
 	counted := &countingReader{r: io.LimitReader(body, limit+1)}
 	id, err := s.ch.Client().UploadMedia(ctx, sender.PhoneNumber.PhoneNumberID, sender.Token, filename, mimeType, counted)

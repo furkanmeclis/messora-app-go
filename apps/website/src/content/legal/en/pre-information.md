@@ -1,8 +1,8 @@
 ---
 title: "Pre-contract Information Form"
 description: "Seller, service, price and withdrawal information given before you buy a Messora subscription plan, under Article 5 of the Distance Contracts Regulation."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.1"
 ---
 
 This Pre-contract Information Form has been prepared, pursuant to Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun) and Article 5 of the Distance Contracts Regulation (Mesafeli Sözleşmeler Yönetmeliği), to inform the Buyer before the Buyer is bound by the [Distance Sales Agreement](/en/legal/distance-sales-agreement). During ordering, this form is shown together with the Buyer's order details and is confirmed electronically by the Buyer.
@@ -64,7 +64,7 @@ The name or legal name, Turkish national identity number or tax office and numbe
 
 ## 8. Complaints and dispute resolution
 
-- Complaints can be sent via {{eposta}}, {{telefon}}, {{kep}} or {{adres}}.
+- Complaints can be sent via the [Contact](/en/contact) form, {{telefon}}, {{kep}} or {{adres}}.
 - A Buyer who is a consumer may apply, within the monetary limits announced by the Ministry of Trade, to the Consumer Arbitration Committee (Tüketici Hakem Heyeti), and, for disputes exceeding those limits, to the Consumer Court (Tüketici Mahkemesi).
 - If the Buyer is a merchant, the Law does not apply; the [Terms of Service](/en/legal/terms) apply and the courts and enforcement offices of {{sehir}} have jurisdiction.
 

@@ -3,8 +3,10 @@
  * workspace has that sub-domain): a plain 404 that names the problem and
  * links to the shared app host, instead of a sign-in form under a name
  * that belongs to nobody. Self-contained HTML (the proxy answers it before
- * the app renders), Turkish or English from Accept-Language.
+ * the app renders), in the first panel language of Accept-Language.
  */
+
+import { acceptedLocale, type Locale } from '../i18n/config.ts';
 
 const TEXT = {
     tr: {
@@ -17,11 +19,33 @@ const TEXT = {
         body: 'Check the address for typos. You can also sign in to your workspace at the shared address.',
         action: 'Go to Messora',
     },
-} as const;
+    de: {
+        title: 'Unter dieser Adresse gibt es keinen Messora-Workspace',
+        body: 'Prüfen Sie die Adresse auf Tippfehler. Sie können sich auch über die gemeinsame Adresse bei Ihrem Workspace anmelden.',
+        action: 'Zu Messora',
+    },
+    fr: {
+        title: 'Aucun espace de travail Messora à cette adresse',
+        body: 'Vérifiez que l’adresse est correcte. Vous pouvez aussi vous connecter à votre espace de travail depuis l’adresse commune.',
+        action: 'Aller sur Messora',
+    },
+    it: {
+        title: 'A questo indirizzo non c’è uno spazio di lavoro Messora',
+        body: 'Controlli che l’indirizzo sia scritto correttamente. Può anche accedere al Suo spazio di lavoro dall’indirizzo comune.',
+        action: 'Vai a Messora',
+    },
+    es: {
+        title: 'No hay ningún espacio de trabajo de Messora en esta dirección',
+        body: 'Compruebe que la dirección sea correcta. También puede iniciar sesión en su espacio de trabajo desde la dirección común.',
+        action: 'Ir a Messora',
+    },
+} as const satisfies Record<
+    Locale,
+    { title: string; body: string; action: string }
+>;
 
-export function preferredLang(acceptLanguage: string | null): 'tr' | 'en' {
-    const first = (acceptLanguage ?? '').split(',')[0]?.trim().toLowerCase();
-    return first?.startsWith('tr') ? 'tr' : 'en';
+export function preferredLang(acceptLanguage: string | null): Locale {
+    return acceptedLocale(acceptLanguage) ?? 'en';
 }
 
 function esc(s: string): string {
@@ -39,10 +63,7 @@ function esc(s: string): string {
 }
 
 /** The HTML of the page; appUrl is the shared app host's sign-in page. */
-export function unknownWorkspacePage(
-    lang: 'tr' | 'en',
-    appUrl: string,
-): string {
+export function unknownWorkspacePage(lang: Locale, appUrl: string): string {
     const t = TEXT[lang];
     return `<!doctype html>
 <html lang="${lang}"><head><meta charset="utf-8">

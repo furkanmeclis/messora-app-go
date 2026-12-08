@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -39,6 +40,12 @@ type obj = map[string]any
 type Fake struct {
 	// NoData makes Analytics and Search Console answer empty reports.
 	NoData bool
+	// Since is the first day Analytics has data for (YYYY-MM-DD); "" is
+	// always. A property that started counting lately is small.
+	Since string
+	// Created is the Analytics property's creation day (YYYY-MM-DD); ""
+	// is 40 days ago. The stored figures are backfilled to it.
+	Created string
 
 	key *rsa.PrivateKey
 
@@ -110,6 +117,21 @@ func (f *Fake) Fail(part string, status int, reason, message string) {
 	}
 	b, _ := json.Marshal(obj{"error": obj{"code": status, "message": message, "errors": []obj{{"reason": reason}}}})
 	f.fails[part] = failure{status, string(b)}
+}
+
+// Control sets the state over HTTP (the E2E stack): since=YYYY-MM-DD,
+// nodata=true, and fail=<part>&status=<n>&message=<text>.
+func (f *Fake) Control(w http.ResponseWriter, r *http.Request) {
+	v := r.URL.Query()
+	f.mu.Lock()
+	f.Since, f.NoData = v.Get("since"), v.Get("nodata") == "true"
+	f.fails = map[string]failure{}
+	f.mu.Unlock()
+	if part := v.Get("fail"); part != "" {
+		status, _ := strconv.Atoi(v.Get("status"))
+		f.Fail(part, status, "", v.Get("message"))
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // Calls counts the calls whose "METHOD path" contains part.
@@ -232,7 +254,11 @@ func (f *Fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case strings.HasPrefix(p, "/analyticsdata/v1beta/properties/"+Property+":"):
 		f.analytics(w, p, in)
 	case p == "/analyticsadmin/v1beta/properties/"+Property:
-		answer(w, 200, obj{"displayName": "Example website"})
+		created := time.Now().UTC().AddDate(0, 0, -40).Format("2006-01-02")
+		if f.Created != "" {
+			created = f.Created
+		}
+		answer(w, 200, obj{"displayName": "Example website", "timeZone": "Europe/Istanbul", "createTime": created + "T09:30:00Z"})
 	case p == "/analyticsadmin/v1beta/properties/"+Property+"/keyEvents":
 		answer(w, 200, obj{"keyEvents": []obj{{"eventName": "generate_lead"}, {"eventName": "purchase"}}})
 	case strings.HasPrefix(p, "/webmasters/sites/"+url.QueryEscape(Site)):
@@ -283,10 +309,26 @@ func (f *Fake) report(q obj) obj {
 		return res
 	}
 	dim := ""
+	var dims, names []string
 	if d, ok := q["dimensions"].([]any); ok && len(d) > 0 {
 		dim, _ = d[0].(obj)["name"].(string)
+		for _, x := range d {
+			n, _ := x.(obj)["name"].(string)
+			dims = append(dims, n)
+		}
+	}
+	for _, x := range q["metrics"].([]any) {
+		n, _ := x.(obj)["name"].(string)
+		names = append(names, n)
 	}
 	metrics := len(q["metrics"].([]any))
+	// The stored reports: a day and one dimension (or the day's totals).
+	if dim == "date" && (len(dims) > 1 || slices.Contains(names, "engagedSessions")) {
+		return f.daily(res, q, dims, names)
+	}
+	if rg, ok := q["dateRanges"].([]any); ok && f.Since != "" {
+		return f.young(res, dim, metrics, rg[0].(obj))
+	}
 	switch dim {
 	case "":
 		res["rows"] = rows(metrics, []string{"412", "305", "538", "1490", "0.61", "94.5", "23"}[:metrics])
@@ -319,6 +361,122 @@ func (f *Fake) report(q obj) obj {
 	return res
 }
 
+// gaNames are the values of the stored reports' dimensions.
+var gaNames = map[string][]string{
+	"sessionDefaultChannelGroup": {"Organic Search", "Direct", "Paid Search"},
+	"sessionSourceMedium":        {"google / organic", "google / cpc", "(direct) / (none)"},
+	"sessionCampaignName":        {"(organic)", "spring-whatsapp-api", "(direct)"},
+	"landingPage":                {"/", "/pricing"},
+	"pagePath":                   {"/", "/pricing", "/en/whatsapp-business-api"},
+	"country":                    {"Türkiye", "Germany"},
+	"deviceCategory":             {"desktop", "mobile"},
+	"eventName":                  {"page_view", "generate_lead"},
+}
+
+// gaValue is a metric of a day (n: days since 1970) and a row of weight w:
+// the same day always has the same figures.
+func gaValue(metric string, n, w int) string {
+	base := 6 + (n*7)%9
+	switch metric {
+	case "activeUsers":
+		return strconv.Itoa(base * w)
+	case "newUsers":
+		return strconv.Itoa(base * w / 2)
+	case "sessions":
+		return strconv.Itoa((base + 2) * w)
+	case "engagedSessions":
+		return strconv.Itoa((base + 2) * w / 2)
+	case "screenPageViews":
+		return strconv.Itoa((base + 4) * w * 2)
+	case "eventCount":
+		return strconv.Itoa((base + 4) * w * 3)
+	case "keyEvents":
+		return strconv.Itoa(n % 3 * w)
+	case "averageSessionDuration":
+		return strconv.Itoa(60+n%30) + ".5"
+	}
+	return "0"
+}
+
+// page cuts a list to the request's offset and limit (strings, as the API
+// sends them), as the APIs do.
+func page[T any](list []T, offset, limit int) []T {
+	offset = min(max(offset, 0), len(list))
+	if limit <= 0 {
+		limit = len(list)
+	}
+	return list[offset:min(len(list), offset+limit)]
+}
+
+func number(v any) int {
+	switch x := v.(type) {
+	case string:
+		n, _ := strconv.Atoi(x)
+		return n
+	case float64:
+		return int(x)
+	}
+	return 0
+}
+
+// daily is a stored report: per day of the range (from f.Since on), the
+// day's totals or a row per value of the second dimension.
+func (f *Fake) daily(res obj, q obj, dims, metrics []string) obj {
+	rg := q["dateRanges"].([]any)[0].(obj)
+	from, to := rg["startDate"].(string), rg["endDate"].(string)
+	if f.Since != "" {
+		from = max(from, f.Since)
+	}
+	names := []string{""}
+	if len(dims) > 1 {
+		names = gaNames[dims[1]]
+	}
+	list := []obj{}
+	for _, d := range days(from, to) {
+		n := int(d.Unix() / 86400)
+		for j, name := range names {
+			dv := []obj{{"value": d.Format("20060102")}}
+			if len(dims) > 1 {
+				dv = append(dv, obj{"value": name})
+			}
+			mv := []obj{}
+			for _, m := range metrics {
+				mv = append(mv, obj{"value": gaValue(m, n, len(names)-j)})
+			}
+			list = append(list, obj{"dimensionValues": dv, "metricValues": mv})
+		}
+	}
+	res["rowCount"] = len(list)
+	res["rows"] = page(list, number(q["offset"]), number(q["limit"]))
+	return res
+}
+
+// young is a report of a property that counts since f.Since.
+func (f *Fake) young(res obj, dim string, metrics int, rg obj) obj {
+	from, to := max(rg["startDate"].(string), f.Since), rg["endDate"].(string)
+	if to < from {
+		return res
+	}
+	res["metadata"].(obj)["subjectToThresholding"] = true
+	switch dim {
+	case "":
+		res["rows"] = rows(metrics, []string{"5", "4", "7", "41", "0.43", "71.2", "0"}[:metrics])
+	case "date":
+		list := [][]string{}
+		for i, d := range days(from, to) {
+			list = append(list, []string{d.Format("20060102"), strconv.Itoa(4 - 2*(i%2)), strconv.Itoa(5 - 3*(i%2)), strconv.Itoa(31 - 21*(i%2)), "0"})
+		}
+		res["rows"] = rows(metrics, list...)
+	case "sessionSourceMedium":
+		res["rows"] = rows(metrics, []string{"(direct) / (none)", "5", "7", "0"})
+	case "pagePath":
+		res["rows"] = rows(metrics, []string{"/", "24", "5", "0"}, []string{"/pricing", "17", "3", "0"})
+	case "eventName":
+		res["rows"] = rows(metrics, []string{"page_view", "41", "5", "0"})
+	}
+	return res
+}
+
 func (f *Fake) analytics(w http.ResponseWriter, p string, in obj) {
 	switch {
 	case strings.HasSuffix(p, ":batchRunReports"):
@@ -340,6 +498,14 @@ func (f *Fake) analytics(w http.ResponseWriter, p string, in obj) {
 
 // ── Search Console ─────────────────────────────────────────────────────────
 
+// scNames are the values of the dimensions in the stored grains.
+var scNames = map[string][]string{
+	"query":   {"messora", "whatsapp business api", "whatsapp toplu mesaj"},
+	"page":    {"https://example.com/", "https://example.com/pricing"},
+	"country": {"tur", "deu"},
+	"device":  {"DESKTOP", "MOBILE"},
+}
+
 func (f *Fake) search(w http.ResponseWriter, method, rest string, in obj) {
 	switch {
 	case rest == "":
@@ -352,9 +518,15 @@ func (f *Fake) search(w http.ResponseWriter, method, rest string, in obj) {
 			"warnings": "0", "errors": "0", "contents": []obj{{"type": "web", "submitted": "3", "indexed": "0"}}}}
 		w.WriteHeader(http.StatusNoContent)
 	case rest == "/searchAnalytics/query":
+		var dims []string
+		if d, ok := in["dimensions"].([]any); ok {
+			for _, x := range d {
+				dims = append(dims, x.(string))
+			}
+		}
 		dim := ""
-		if d, ok := in["dimensions"].([]any); ok && len(d) > 0 {
-			dim = d[0].(string)
+		if len(dims) > 0 {
+			dim = dims[0]
 		}
 		row := func(clicks, impressions, position float64, keys ...string) obj {
 			return obj{"keys": keys, "clicks": clicks, "impressions": impressions, "ctr": clicks / impressions, "position": position}
@@ -370,13 +542,31 @@ func (f *Fake) search(w http.ResponseWriter, method, rest string, in obj) {
 		case "date":
 			list := []obj{}
 			all := days(in["startDate"].(string), in["endDate"].(string))
-			for i, d := range all {
-				if i == 0 {
+			for _, d := range all {
+				n := int(d.Unix() / 86400)
+				if n%17 == 0 {
 					continue // Google leaves out days without data
 				}
-				list = append(list, row(float64(i%6), float64(40+(i*13)%50), 12+float64(i%5), d.Format("2006-01-02")))
+				if len(dims) == 1 {
+					list = append(list, row(float64(n%6), float64(40+(n*13)%50), 12+float64(n%5), d.Format("2006-01-02")))
+					continue
+				}
+				// A day and one or two dimensions (the stored grains).
+				combos := [][]string{{d.Format("2006-01-02")}}
+				for _, dm := range dims[1:] {
+					var next [][]string
+					for _, c := range combos {
+						for _, v := range scNames[dm] {
+							next = append(next, append(slices.Clone(c), v))
+						}
+					}
+					combos = next
+				}
+				for j, keys := range combos {
+					list = append(list, row(float64((n+j)%4), float64(20+(n*7+j*11)%40), 2+float64((n+j)%9)+0.5, keys...))
+				}
 			}
-			res["rows"] = list
+			res["rows"] = page(list, number(in["startRow"]), number(in["rowLimit"]))
 			res["metadata"] = obj{"firstIncompleteDate": all[max(0, len(all)-2)].Format("2006-01-02")}
 		case "query":
 			res["rows"] = []obj{row(22, 180, 3.1, "messora"), row(9, 640, 18.4, "whatsapp business api"), row(4, 310, 22.8, "whatsapp toplu mesaj")}

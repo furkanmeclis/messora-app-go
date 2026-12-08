@@ -1,7 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { useState } from 'react';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useCan, useMe } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
@@ -11,7 +11,7 @@ import { planReadOnly } from '@/features/gates/gates';
 import { useT } from '@/i18n/i18n';
 import { ModuleGate } from '@/navigation/use-modules';
 import { OfflineBanner } from '@/ui/error-boundary';
-import { HeaderButton, searchBarOptions } from '@/ui/kit';
+import { HeaderButton, searchBarOptions, hasLargeTitle } from '@/ui/kit';
 
 import { NoTemplateSelected, TemplateDetail } from './template-detail';
 import { TemplateList } from './template-list';
@@ -69,7 +69,7 @@ export function TemplatesScreen({ initialId }: { initialId?: string }) {
                 <Stack.Screen
                     options={{
                         title: t('templates.title'),
-                        headerLargeTitle: Platform.OS === 'ios',
+                        headerLargeTitle: hasLargeTitle(t('templates.title')),
                         headerSearchBarOptions: searchBarOptions({
                             placeholder: t('templates.search'),
                             onChange: setQ,

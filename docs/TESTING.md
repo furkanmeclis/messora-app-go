@@ -142,6 +142,39 @@ runs it in every shard, so each shard works on its own stack.
 | Browser 1/3 to 3/3 | Images | loads the images; a stack per shard; cached Playwright browser |
 | Browser report | Browser | merges the shards' blob reports into one HTML report |
 
+### Changes gate
+
+The first job, `changes`, reads the pull request's file list and runs only
+the jobs those files need; `CI · every needed job passed` (`ci-ok`) waits
+for every job and fails only when one failed or was cancelled, so it is the
+check to require for merging. Pushes to `main`, manual runs, a pull request
+that touches `.github/**`, `Makefile` or `scripts/**`, one with a file no
+area claims and one of 3,000 files or more run everything.
+
+| Area | Paths | Jobs it runs |
+| --- | --- | --- |
+| backend | `apps/backend/**`, `.squawk.toml` | Go tests + coverage, Go static, migrations, web, website, images + stack + browser |
+| openapi | `packages/openapi/**` | Go tests + coverage, Go static (generated code, `docs/API.md`, mobile subset), web, images + stack + browser |
+| packages | `packages/**` (other) | web, images + stack + browser |
+| web | `apps/web/**` | web, website (the app's link check), images + stack + browser |
+| docs | `apps/docs/**` | API reference, images + stack + browser |
+| website | `apps/website/**` | website |
+| extensions | `extensions/**` | Go tests + coverage, Go static, images + stack + browser |
+| deploy | `deployments/**`, `docker-compose*.yml`, `.env.example`, `.trivyignore.yaml` | images + stack + browser |
+| repo docs | `docs/**` | website (the link check reads `docs/`); `docs/API.md` also Go |
+| mobile | `apps/mobile/**` | none here (`mobile.yml`); `apps/mobile/openapi.yaml` also Go, `apps/mobile/src/i18n/**` also web |
+| meta | root `*.md`, `LICENSE`, `NOTICE`, `.gitignore`, `.gitleaks.toml`, `loadtest/**`, `apps/promo-video/**` | none beyond the repository job |
+| ci | `.github/**`, `Makefile`, `scripts/**` | everything |
+
+The repository job (workflows, Dockerfiles, Compose, Caddy, secret scan)
+runs on every change. A file that another area's tests read belongs in the
+`case` of the `changes` job when a test starts reading it (the Go tests read
+`apps/web/src/lib/auth/slug.ts`, for example). CodeQL (`codeql.yml`) does
+the same per language on pull requests: Go for `apps/backend/**` and Go
+files, JavaScript/TypeScript for the Node apps, `packages/**` and script
+files, all three for `.github/**`; `main` and the weekly run analyse all
+three.
+
 A newer push to a branch or pull request cancels the run still in progress.
 Runs on `main` always finish. Branch runs restore the build caches that
 `main` saved.

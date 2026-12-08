@@ -205,18 +205,12 @@ const plans: Messages['plans'] = {
         saved: 'E-posta ayarları kaydedildi.',
     },
     ai: {
-        platformTitle: 'Messora AI anahtarları',
-        platformHint:
-            'Messora’nın anahtarları kurulum gerektirmez; kullanım AI kredisinden düşer.',
-        platformEmpty: 'Messora’nın henüz AI anahtarı yok.',
-        ownLocked:
-            'Kendi AI anahtarlarınız Kurumsal plana dahildir. Bunun yerine Messora’nın anahtarları ve planınızın AI kredisi kullanılır.',
         storedUnused:
             'Bu çalışma alanında kayıtlı kendi anahtarlarınız var. Saklanıyor ama bu planda kullanılmıyor; isterseniz silebilirsiniz.',
-        enterpriseFallback:
-            'Kendi anahtarınız olmayan sağlayıcıda Messora’nın anahtarı kullanılır ve AI kredisi sayılır.',
-        sourcePlatform: 'Messora · kredi',
-        sourceOwn: 'Kendi anahtarı',
+        ownLocked:
+            'Kendi AI anahtarlarınız Kurumsal plana dahildir. O zamana kadar Messora AI ve planınızın AI kredisi kullanılır.',
+        ownFallback:
+            'Kendi anahtarlarınızdan biri seçili değilse ya da seçili anahtar kapalıysa Messora AI kullanılır ve AI kredisi sayılır.',
     },
     metaRates: {
         publicJson:
@@ -318,6 +312,11 @@ const plans: Messages['plans'] = {
             saved: 'Anahtar kaydedildi.',
             empty: 'Henüz anahtar yok.',
             lastCheck: 'Son kontrol {date}',
+            kindsHint:
+                'DeepSeek burada sunulmaz: DeepSeek anahtarını yalnızca firma, kendi anahtarı olarak bağlayabilir.',
+            refusedTitle: 'DeepSeek anahtarları Messora AI’da kullanılamaz',
+            refusedHint:
+                '{name}: yayımlanan alt işleyen listesine göre firmaların verileri DeepSeek’e yalnızca kendi anahtarlarıyla gider. Bu anahtar hiç kullanılmaz. Anahtarı kaldırın; varsayılan anahtar buysa başka bir anahtar seçin.',
             creditsTitle: 'AI kredisi ve varsayılan model',
             creditsHint:
                 'İstek başı düşülen kredi = platform fiyat tablosundaki maliyet (USD) × kâr çarpanı ÷ kredi başı USD, 0,001 krediye yukarı yuvarlanır. Fiyatı olmayan model başarılı istek başına sabit kredi harcar.',
@@ -326,7 +325,8 @@ const plans: Messages['plans'] = {
             unpriced: 'Fiyatsız istek başı kredi',
             defaultProvider: 'Varsayılan anahtar',
             defaultModel: 'Varsayılan model',
-            defaultHint: 'Sağlayıcı seçmemiş çalışma alanlarında kullanılır.',
+            defaultHint:
+                'Messora AI: kendi yapay zekâ anahtarını kullanmayan her çalışma alanı bu anahtar ve modelle çalışır. Seçilmezse yapay zekâları çalışmaz. Çalışma alanları hangileri olduğunu görmez.',
             none: 'Yok',
             settingsSaved: 'AI ayarları kaydedildi.',
             example: 'Örnek: 0,002 $ tutan bir istek = {credits} kredi.',

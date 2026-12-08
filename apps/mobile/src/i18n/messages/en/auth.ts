@@ -13,7 +13,6 @@ const auth = {
     forgot: 'Forgot your password?',
     or: 'or',
     google: 'Continue with Google',
-    googleUnavailable: 'Google sign-in is not available right now.',
     otherAddress: 'Use another address',
     ownDomain: 'Sign in with your own address',
     ownDomainHint: 'Does your company have its own Messora address?',

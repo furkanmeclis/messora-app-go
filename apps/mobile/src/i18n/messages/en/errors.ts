@@ -5,6 +5,11 @@ const errors = {
     ACCOUNT_LOCKED:
         'Too many attempts. Your account is locked for a while; try again later.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
+    ACCOUNT_DELETION_OPEN: 'Your account is already scheduled for deletion.',
+    PLATFORM_ADMIN:
+        'Platform administrators cannot delete their own account. Remove the admin access first.',
+    MEMBER_UNAVAILABLE:
+        'The chosen member can no longer become owner. Reload and choose again.',
     ACCOUNT_DISABLED: 'Your access to this workspace was turned off.',
     TENANT_SUSPENDED: 'This workspace is suspended.',
     MFA_INVALID: 'That code did not work. Check it and try again.',
@@ -16,8 +21,11 @@ const errors = {
     PASSWORD_RESET_REQUIRED:
         'Your password must be changed. Reset it from the web panel, then sign in.',
     OAUTH_NO_ACCOUNT:
-        'No Messora account uses this Google address. Ask your workspace for an invitation.',
-    OAUTH_EMAIL_UNVERIFIED: 'Google has not verified this e-mail address.',
+        'No Messora account uses this address. Ask your workspace for an invitation.',
+    OAUTH_RELAY_NO_ACCOUNT:
+        'Apple hides your e-mail address, so Messora cannot find your account. Sign in with the address you were invited with, then link Apple in the web panel under Account → Security.',
+    OAUTH_EMAIL_UNVERIFIED:
+        'This e-mail address is not verified at the provider.',
     OAUTH_ACCOUNT_UNVERIFIED: 'Verify your Messora e-mail address first.',
     OAUTH_NONCE_INVALID: 'This sign-in attempt expired. Start again.',
     REFRESH_INVALID: 'Your session has ended. Sign in again.',

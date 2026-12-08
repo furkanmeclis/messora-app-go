@@ -46,6 +46,9 @@ fi
 
 echo "› expo prebuild"
 npx expo prebuild --platform ios --no-install
+# prebuild replaces ios/ and takes these scripts with it; Xcode Cloud still
+# needs them after the archive.
+git -C "$REPO" checkout -- apps/mobile/ios/ci_scripts
 
 # mobile → preview, main → production (as the GitHub workflow publishes);
 # pull request and other builds read preview.

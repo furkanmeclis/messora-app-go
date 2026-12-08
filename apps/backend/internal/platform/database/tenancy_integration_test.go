@@ -71,6 +71,15 @@ var platformTables = []string{
 	"partner_applications", "partner_application_events",
 	// The Google index status of the public website's pages.
 	"google_index_state", "google_url_inspections",
+	// The website's stored Search Console and Analytics figures.
+	"google_sync_state", "google_search_daily", "google_analytics_daily",
+	// The extension catalogue: published versions and the platform
+	// admin's settings, shared by every company (installations and
+	// consents are tenant-scoped).
+	"extension_versions", "extension_settings",
+	// Self-service account deletions: the account is global, like
+	// users; the record outlives it.
+	"account_deletions",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a

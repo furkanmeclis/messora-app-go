@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Separator } from '@/components/ui/separator';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { localeNames, type Locale } from '@/i18n/config';
+import { localeNames, locales, type Locale } from '@/i18n/config';
 import { useT } from '@/i18n/client';
 import { setAdminLocaleAction } from '../admin-actions';
 import { activeItem, type NavContext } from './nav';
@@ -182,7 +182,7 @@ export function AdminHeader({
                             })
                         }
                     >
-                        {(['tr', 'en'] as const).map((l) => (
+                        {locales.map((l) => (
                             <DropdownMenuRadioItem key={l} value={l}>
                                 {localeNames[l]}
                             </DropdownMenuRadioItem>

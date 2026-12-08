@@ -155,3 +155,30 @@ func (h *Handler) UpdatePlatformDataRequestSettings(w http.ResponseWriter, r *ht
 	v, err := h.svc.SaveSettings(r.Context(), req)
 	respond(h, w, r, http.StatusOK, v, err)
 }
+
+// GetAccountDeletion implements api.ServerInterface.
+func (h *Handler) GetAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.AccountDeletion(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// RequestAccountDeletion implements api.ServerInterface.
+func (h *Handler) RequestAccountDeletion(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.AccountDeletionRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.RequestAccountDeletion(r.Context(), req)
+	respond(h, w, r, http.StatusAccepted, v, err)
+}
+
+// ListPlatformAccountDeletions implements api.ServerInterface.
+func (h *Handler) ListPlatformAccountDeletions(w http.ResponseWriter, r *http.Request, params api.ListPlatformAccountDeletionsParams) {
+	var status *string
+	if params.Status != nil {
+		v := string(*params.Status)
+		status = &v
+	}
+	v, err := h.svc.PlatformAccountDeletions(r.Context(), status)
+	respond(h, w, r, http.StatusOK, v, err)
+}

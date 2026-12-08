@@ -33,7 +33,6 @@ const ACTIONS: Action[] = [
     'set_cycle',
     'set_status',
     'set_custom_price',
-    'adjust_message_balance',
     'adjust_account_credit',
 ];
 
@@ -90,16 +89,6 @@ export function TenantBilling({
                 </div>
                 <div>
                     <dt className="text-xs text-muted-foreground">
-                        {t('billing.balances.message')}
-                    </dt>
-                    <dd>
-                        {data.message_balance.used
-                            ? money(data.message_balance.balance)
-                            : '—'}
-                    </dd>
-                </div>
-                <div>
-                    <dt className="text-xs text-muted-foreground">
                         {t('billing.admin.tenant.profile')}
                     </dt>
                     <dd>
@@ -132,42 +121,46 @@ export function TenantBilling({
             <h3 className="mt-2 text-sm font-medium">
                 {t('billing.docs.invoices')}
             </h3>
-            <InvoicesTable rows={data.invoices} />
+            <InvoicesTable rows={data.invoices} showTenant={false} />
             {(data.payments.length > 0 || data.account_entries.length > 0) && (
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <div>
-                        <h3 className="mb-2 text-sm font-medium">
-                            {t('billing.admin.tenant.payments')}
-                        </h3>
-                        <ul className="grid gap-1 text-sm">
-                            {data.payments.map((x) => (
-                                <li key={x.id}>
-                                    {fmtDate(x.received_on)} · {money(x.amount)}{' '}
-                                    ·{' '}
-                                    {t(
-                                        `billing.admin.tenant.source.${x.source}`,
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                    <div>
-                        <h3 className="mb-2 text-sm font-medium">
-                            {t('billing.admin.tenant.entries')}
-                        </h3>
-                        <ul className="grid gap-1 text-sm">
-                            {data.account_entries.map((x) => (
-                                <li key={x.id}>
-                                    {fmtDate(x.created_at)} · {money(x.amount)}{' '}
-                                    ·{' '}
-                                    {t(
-                                        `billing.admin.tenant.reasons.${x.reason}`,
-                                    )}
-                                    {x.note && ` · ${x.note}`}
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
+                    {data.payments.length > 0 && (
+                        <div>
+                            <h3 className="mb-2 text-sm font-medium">
+                                {t('billing.admin.tenant.payments')}
+                            </h3>
+                            <ul className="grid gap-1 text-sm">
+                                {data.payments.map((x) => (
+                                    <li key={x.id}>
+                                        {fmtDate(x.received_on)} ·{' '}
+                                        {money(x.amount)} ·{' '}
+                                        {t(
+                                            `billing.admin.tenant.source.${x.source}`,
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
+                    {data.account_entries.length > 0 && (
+                        <div>
+                            <h3 className="mb-2 text-sm font-medium">
+                                {t('billing.admin.tenant.entries')}
+                            </h3>
+                            <ul className="grid gap-1 text-sm">
+                                {data.account_entries.map((x) => (
+                                    <li key={x.id}>
+                                        {fmtDate(x.created_at)} ·{' '}
+                                        {money(x.amount)} ·{' '}
+                                        {t(
+                                            `billing.admin.tenant.reasons.${x.reason}`,
+                                        )}
+                                        {x.note && ` · ${x.note}`}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                 </div>
             )}
         </section>
@@ -201,10 +194,7 @@ function ActionForm({ tenantId }: { tenantId: string }) {
             if (action === 'set_custom_price') {
                 body.price = amount.trim() && k !== null ? fromKurus(k) : null;
             }
-            if (
-                action === 'adjust_message_balance' ||
-                action === 'adjust_account_credit'
-            ) {
+            if (action === 'adjust_account_credit') {
                 if (k === null) return;
                 body.amount = fromKurus(k);
             }
@@ -313,7 +303,6 @@ function ActionForm({ tenantId }: { tenantId: string }) {
                         </Select>
                     )}
                     {(action === 'set_custom_price' ||
-                        action === 'adjust_message_balance' ||
                         action === 'adjust_account_credit') && (
                         <>
                             <Label htmlFor="ba-amount">

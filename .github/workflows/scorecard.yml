@@ -1,6 +1,8 @@
 name: OpenSSF Scorecard
 
 on:
+  # Re-score Branch-Protection as soon as a classic protection rule changes.
+  branch_protection_rule:
   push:
     branches: [main]
   schedule:
@@ -24,6 +26,12 @@ jobs:
         with:
           results_file: results.sarif
           results_format: sarif
+          # GITHUB_TOKEN cannot read the branch protection and ruleset
+          # settings, so Branch-Protection reports what it could not check.
+          # SCORECARD_TOKEN (optional repository secret): a fine-grained
+          # token for this repository with read-only Administration,
+          # Contents and Metadata. Without it the default token is used.
+          repo_token: ${{ secrets.SCORECARD_TOKEN || github.token }}
           publish_results: true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

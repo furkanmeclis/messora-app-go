@@ -39,12 +39,6 @@ const offers: Messages['offers'] = {
         'Teklife bağlı kampanyalar bitişi, kuponu ve görseli tekliften alır; teklif bitince dururlar.',
     fallbackNote:
         'WhatsApp’ın geri sayımını yalnızca süreli teklif şablonları gösterir. Normal bir pazarlama şablonunda teklifin görseli boş görsel başlığını doldurur.',
-    stepper: {
-        minusDay: '1 gün önce',
-        plusDay: '1 gün sonra',
-        minusHour: '1 saat önce',
-        plusHour: '1 saat sonra',
-    },
     problems: {
         title: 'Teklife bir başlık verin.',
         ends: 'Bitiş başlangıçtan sonra olmalı.',
@@ -71,6 +65,98 @@ const offers: Messages['offers'] = {
     deleteBody:
         'Teklifi kullanan kampanyalar kendi değerlerini korur; hiçbir şey yeniden gönderilmez.',
     deleted: 'Teklif silindi.',
+    approval: {
+        label: 'Meta onayı',
+        approved: 'Onaylandı',
+        pending: 'İncelemede',
+        rejected: 'Reddedildi',
+        paused: 'Duraklatıldı',
+        none: 'Şablon yok',
+    },
+    startCampaign: 'Kampanya başlat',
+    startCampaignLabel: '{title} ile kampanya başlat',
+    guide: {
+        title: 'Yeni teklif',
+        offer: 'Teklif',
+        offerHint:
+            'Müşterilerin geri sayımın üstünde gördüğü metin ve bitiş zamanı.',
+        headline: 'Teklif başlığı',
+        headlineHint:
+            'Geri sayımın üstünde kalın görünür, örn. "Kış indirimi" veya "Bugün %25".',
+        ends: 'Bitiş',
+        endsHint:
+            'WhatsApp buna kadar geri sayar; geçince kampanyalar duraklar.',
+        buttons: 'Kupon ve bağlantı',
+        buttonsHint:
+            'Kupon "Kodu kopyala" düğmesi, bağlantı web sitesi düğmesi olur.',
+        coupon: 'Kupon kodu (isteğe bağlı)',
+        couponHint: 'Müşteriler tek dokunuşla kopyalar.',
+        recent: 'Son kullanılanlar',
+        url: 'Web sitesi bağlantısı',
+        buttonText: 'Düğme metni',
+        defaultButton: 'Web sitesini ziyaret et',
+        message: 'Mesaj',
+        messageHint: 'WhatsApp mesajının metni.',
+        modes: {
+            new: 'Yeni mesaj yaz',
+            newHint: 'Messora şablonu oluşturur ve onay için Meta’ya gönderir.',
+            reuse: 'Onaylı bir şablon kullan',
+            reuseHint: 'İnceleme gerekmez: hemen kampanya başlatın.',
+        },
+        template: 'Onaylı şablon',
+        image: 'Görsel (isteğe bağlı)',
+        removeImage: 'Görseli kaldır',
+        body: 'Mesaj metni',
+        defaultBody:
+            'Güzel haber! Teklifimiz kısa bir süre için geçerli. Geri sayım bitmeden ödemede aşağıdaki kodu kullanın.',
+        bodyHint:
+            'Müşteriye göre dolan bir değer (örneğin adı) için {{1}} ekleyin ve bir örnek verin.',
+        example: '{{{n}}} için örnek',
+        advanced: 'Gelişmiş seçenekler',
+        advancedHint: 'Şablon adı, dil, başlangıç zamanı, etiketler ve taslak.',
+        account: 'WhatsApp hesabı',
+        name: 'Şablon adı',
+        namePlaceholder: 'Başlıktan oluşturulur',
+        language: 'Şablon dili',
+        starts: 'Başlangıç',
+        draft: 'Taslak olarak kaydet (henüz etkin değil)',
+        preview: 'WhatsApp önizlemesi',
+        previewHint:
+            'Siz yazdıkça güncellenir. Geri sayım mesaj ulaştığında başlar.',
+        submit: 'Onaya gönder',
+        create: 'Teklif oluştur',
+        confirmTitle: 'Şablon Meta’ya gönderilsin mi?',
+        confirmBody:
+            'Meta yeni şablonları genellikle 30 dakika içinde, en geç 48 saatte inceler. Teklif şimdi kaydedilir; şablon onaylanır onaylanmaz kampanya başlatabilirsiniz.',
+        confirm: 'Gönder',
+        fix: 'İşaretli alanları kontrol edin.',
+        done: {
+            title: 'Teklif oluşturuldu',
+            pending:
+                'Şablon Meta’da inceleniyor (genellikle 30 dakika ile 48 saat). Onaylanınca kampanyalarda kullanılabilir.',
+            approved: 'Şablon onaylı: şimdi kampanya başlatabilirsiniz.',
+            rejected: 'Meta şablonu reddetti: {reason}',
+            rejectedNoReason: 'Meta şablonu reddetti.',
+            startDisabled: 'Meta şablonu onaylayınca kullanılabilir.',
+        },
+        problems: {
+            title: 'Teklife bir başlık verin.',
+            titleLong:
+                'En fazla 16 karakter (WhatsApp’ın teklif başlığı sınırı).',
+            ends: 'Teklif gelecekte ve başladıktan sonra bitmeli.',
+            couponLong: 'Süreli teklifte en fazla 15 karakter.',
+            url: 'Tam bir web adresi girin (https://…).',
+            body: 'Mesajı yazın.',
+            bodyLong: 'En fazla 600 karakter.',
+            example: 'Bir örnek verin: Meta mesajı bununla inceler.',
+            button: 'Düğme metni gerekli (en fazla 25 karakter).',
+            template: 'Bir şablon seçin.',
+            account: 'WhatsApp hesabını seçin.',
+        },
+    },
+    linked: '{title} teklifini tanıtır',
+    linkedHint:
+        'Geri sayım, kupon ve görsel tekliften gelir; teklif bitince kampanya duraklar.',
     send: {
         action: 'Bir konuşmada gönder',
         title: '{title} gönder',
@@ -86,5 +172,7 @@ const offers: Messages['offers'] = {
         empty: 'Açık konuşma yok',
         notActive: 'Yalnızca etkin teklifler gönderilebilir.',
     },
+    changeTemplate: 'Şablonu değiştir',
+    removeTemplate: 'Şablonsuz kullan',
 };
 export default offers;

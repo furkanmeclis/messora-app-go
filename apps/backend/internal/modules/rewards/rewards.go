@@ -1,5 +1,5 @@
 // Package rewards grants a company rights instead of money: AI credits,
-// message balance, trial days or a plan feature for some days. Bonus
+// trial days, a plan feature for some days or a free period extension. Bonus
 // codes (billing, docs/BILLING.md "Discount and bonus codes") use it, and
 // the referral programme grants its rewards through the same API.
 //
@@ -23,8 +23,6 @@
 //
 //   - ai_credits: a lot of Credits AI credits (source "grant") that
 //     expires after CreditValidityMonths (the billing pricing setting);
-//   - message_balance: BalanceKurus (VAT excluded) added to the message
-//     wallet as an adjustment entry;
 //   - trial_days: Days added to a running trial; a trial that ended
 //     without a payment (read-only, never paid) starts again for Days;
 //     any other company gets ErrNotApplicable;
@@ -49,17 +47,21 @@ import (
 
 // Kinds of rewards.
 const (
-	AICredits      = "ai_credits"
-	MessageBalance = "message_balance"
-	TrialDays      = "trial_days"
-	Feature        = "feature"
+	AICredits = "ai_credits"
+	TrialDays = "trial_days"
+	Feature   = "feature"
 	// PeriodExtension moves the end of the current period (and so the
 	// next renewal) by Days or Months without a payment.
 	PeriodExtension = "period_extension"
+	// MessageBalance is retired: Messora does not pay Meta's message fees
+	// (every company pays Meta itself), so there is no message balance to
+	// give. Codes and referral tiers made earlier may still carry it; it
+	// never validates (ErrRetired).
+	MessageBalance = "message_balance"
 )
 
-// Kinds lists every reward kind.
-var Kinds = []string{AICredits, MessageBalance, TrialDays, Feature, PeriodExtension}
+// Kinds lists every reward kind that can be granted.
+var Kinds = []string{AICredits, TrialDays, Feature, PeriodExtension}
 
 // Sources of grants (tenant_feature_grants.source).
 const (
@@ -70,9 +72,8 @@ const (
 
 // Bounds of one reward.
 const (
-	MaxDays    = 366
-	MaxMonths  = 12
-	MaxBalance = 1_000_000_00 // 1,000,000 TL in kuruş
+	MaxDays   = 366
+	MaxMonths = 12
 )
 
 // Reward is a right to grant.
@@ -80,9 +81,6 @@ type Reward struct {
 	Kind string
 	// Credits is the AI credits of an ai_credits reward.
 	Credits int64
-	// BalanceKurus is the message balance (VAT excluded) of a
-	// message_balance reward.
-	BalanceKurus int64
 	// Days is the length of a trial_days, feature or period_extension
 	// reward.
 	Days int
@@ -102,9 +100,11 @@ type Source struct {
 
 // Granted is what a reward gave (stored with the redemption as JSON).
 type Granted struct {
-	Kind             string     `json:"kind"`
-	Credits          int64      `json:"credits,omitempty"`
-	CreditsExpireAt  *time.Time `json:"credits_expire_at,omitempty"`
+	Kind            string     `json:"kind"`
+	Credits         int64      `json:"credits,omitempty"`
+	CreditsExpireAt *time.Time `json:"credits_expire_at,omitempty"`
+	// BalanceKurus is the message balance a reward gave before the kind
+	// was retired (read from earlier records only).
 	BalanceKurus     int64      `json:"balance_kurus,omitempty"`
 	TrialEndsAt      *time.Time `json:"trial_ends_at,omitempty"`
 	Feature          string     `json:"feature,omitempty"`
@@ -127,6 +127,10 @@ func (g Granted) JSON() []byte {
 // ErrInvalid is a reward that cannot exist (a programming or input error).
 var ErrInvalid = errors.New("rewards: invalid reward")
 
+// ErrRetired is a reward of a retired kind (message_balance); it wraps
+// ErrInvalid.
+var ErrRetired = fmt.Errorf("%w: the message balance is retired", ErrInvalid)
+
 // ErrNotApplicable is a reward the company cannot get now (e.g. trial days
 // for a paying company).
 var ErrNotApplicable = errors.New("rewards: not applicable to this company now")
@@ -139,9 +143,7 @@ func (r Reward) Validate() error {
 			return fmt.Errorf("%w: credits between 1 and %d", ErrInvalid, credits.MaxGrant)
 		}
 	case MessageBalance:
-		if r.BalanceKurus <= 0 || r.BalanceKurus > MaxBalance {
-			return fmt.Errorf("%w: a balance between 0.01 and 1,000,000 TL", ErrInvalid)
-		}
+		return ErrRetired
 	case TrialDays:
 		if r.Days < 1 || r.Days > MaxDays {
 			return fmt.Errorf("%w: between 1 and %d days", ErrInvalid, MaxDays)
@@ -168,13 +170,6 @@ func (r Reward) Validate() error {
 	return nil
 }
 
-// Wallet adds message balance (billing's message wallet).
-type Wallet interface {
-	// AddBalance adds kurus (VAT excluded) to the wallet of the tenant q
-	// is scoped to, with a note on the wallet's entry.
-	AddBalance(ctx context.Context, q *db.Queries, kurus int64, note string, by *uuid.UUID) error
-}
-
 // Trial moves a company's trial (billing's subscription state).
 type Trial interface {
 	// CanExtendTrial reports whether tenant id is in a trial or in a
@@ -199,7 +194,6 @@ type Period interface {
 // Options wires the service.
 type Options struct {
 	Credits *credits.Service
-	Wallet  Wallet
 	Trial   Trial
 	Period  Period
 	// CreditValidityMonths is how long granted AI credits stay usable.
@@ -233,10 +227,6 @@ func (s *Service) Check(ctx context.Context, q *db.Queries, id uuid.UUID, r Rewa
 	case AICredits:
 		if s.o.Credits == nil {
 			return fmt.Errorf("%w: AI credits are not available", ErrNotApplicable)
-		}
-	case MessageBalance:
-		if s.o.Wallet == nil {
-			return fmt.Errorf("%w: the message balance is not available", ErrNotApplicable)
 		}
 	case TrialDays:
 		if s.o.Trial == nil {
@@ -284,11 +274,6 @@ func (s *Service) Grant(ctx context.Context, q *db.Queries, id uuid.UUID, r Rewa
 			return Granted{}, err
 		}
 		g.Credits, g.CreditsExpireAt = r.Credits, &exp
-	case MessageBalance:
-		if err := s.o.Wallet.AddBalance(ctx, q, r.BalanceKurus, note, src.By); err != nil {
-			return Granted{}, err
-		}
-		g.BalanceKurus = r.BalanceKurus
 	case TrialDays:
 		end, err := s.o.Trial.ExtendTrial(ctx, q, id, r.Days, note)
 		if err != nil {

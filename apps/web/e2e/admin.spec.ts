@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { PLATFORM, signInAdmin, workspaceUrl } from './platform';
+import { escapeRegExp } from './regexp';
 
 /**
  * The platform admin panel on its own host (admin.<base>): a company is
@@ -42,6 +43,7 @@ test('a company is opened, visited through support access, suspended and restore
     ).toBeVisible();
     // A new company (trial, Growth) is used at the shared app host; its
     // own sub-domain is for Kurumsal (Enterprise) only.
+    await page.getByTestId('company-tab-settings').click();
     await expect(page.getByTestId('hosting-mode')).toHaveText(
         'Shared address only',
     );
@@ -51,6 +53,7 @@ test('a company is opened, visited through support access, suspended and restore
 
     // Read-only support access opens the company's panel in a new tab, at
     // the shared host.
+    await page.getByTestId('support-access').click();
     await page
         .getByLabel('Reason (shown to the company)')
         .fill('E2E support check');
@@ -59,7 +62,7 @@ test('a company is opened, visited through support access, suspended and restore
         page.getByRole('button', { name: 'Open panel' }).click(),
     ]);
     await support.waitForURL(
-        new RegExp(`^${PLATFORM.platformUrl.replace(/\./g, '\\.')}/$`),
+        new RegExp(`^${escapeRegExp(PLATFORM.platformUrl)}/$`),
     );
     const banner = support.getByTestId('support-banner');
     await expect(banner).toBeVisible();
@@ -78,10 +81,13 @@ test('a company is opened, visited through support access, suspended and restore
     // Kurumsal: the platform turns its own sub-domain on.
     await page.goto(PLATFORM.adminUrl + '/tenants?q=' + COMPANY.slug);
     await page.getByRole('link', { name: COMPANY.name }).click();
+    await page.getByTestId('company-tab-billing').click();
     await page.getByTestId('tenant-plan-select').click();
     await page.getByRole('option', { name: 'Enterprise', exact: true }).click();
     await page.getByTestId('tenant-plan-save').click();
     await expect(page.getByText('Plan saved.')).toBeVisible();
+    await page.getByTestId('company-tab-settings').click();
+    await page.waitForURL(/tab=settings/);
     await page.reload();
     await expect(page.getByTestId('hosting-mode')).toHaveText(
         'Own addresses (Enterprise)',
@@ -117,7 +123,9 @@ test('a company is opened, visited through support access, suspended and restore
     await expect(page.getByTestId('suspended-reason')).toHaveCount(0);
     await visitor.reload();
     await expect(
-        visitor.getByRole('heading', { name: /^Sign in to|paneline giriş$/ }),
+        visitor.getByRole('heading', {
+            name: /^(?:Sign in to.*|.*paneline giriş)$/,
+        }),
     ).toBeVisible();
     await visitor.close();
 

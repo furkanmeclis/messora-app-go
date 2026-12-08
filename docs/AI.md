@@ -7,8 +7,9 @@ steps — goes through `ai.Service.Generate`, which:
 
 - refuses every call while the company switch **AI is on** is off
   (`AI_DISABLED`);
-- picks the provider and model: the call's, then the AI profile's override,
-  then the company default (Settings → AI → General);
+- picks the key and model: one of the company's own connections (the
+  call's, then the AI profile's, then the company default) or **Messora AI**
+  (below);
 - sends the request with the provider's no-retention options where they
   exist (below);
 - maps provider failures to typed errors and never retries on its own;
@@ -35,6 +36,14 @@ permissions are `ai.read` (owners, admins, managers) and `ai.manage`
   only for a call, never returned by the API (only `key_last4`), never
   written to logs or the audit log, and scrubbed from provider error
   messages before they are stored or shown.
+- **DeepSeek is never one of Messora's keys** (`platformRefused`): the
+  published sub-processor list says it is used only with a company's own key.
+  The platform admin API refuses a DeepSeek key, an OpenAI-compatible endpoint
+  on `deepseek.com`, and such a key as the default or the assistant's key. One
+  stored before this rule is never called: as the default it leaves Messora
+  AI unavailable (`AI_NOT_CONFIGURED`) until another key is chosen. It can
+  only be renamed, switched off or removed, and the admin panel warns about
+  it. The company's own DeepSeek key is not affected.
 - A custom `base_url` is accepted only for DeepSeek and OpenAI-compatible
   endpoints and must be `https`. All provider calls use Messora's SSRF-safe
   HTTP client: private and loopback addresses are refused.
@@ -163,32 +172,61 @@ Messora holds **its own key per provider kind** (`platform_ai_providers`,
 sealed with associated data `platform_ai_provider.key:<id>`), managed in
 the platform admin panel (AI keys: add, rotate, switch off, test — the test
 checks the key and refreshes the model list `platform_ai_models`). The
-platform also sets a default provider and model (`platform_settings.ai_platform`)
-for companies that chose none.
+platform also sets a default provider and model (`platform_settings.ai_platform`).
+Companies see this as **Messora AI**: they cannot choose a key or model of the
+platform and never learn which ones are used.
 
 **Which key a call uses** (`ai.Service.resolve`):
 
-1. The call's provider, else the profile's, else the company default — each
-   may be one of the company's own connections (`ai_providers`) or one of
-   Messora's keys (`platform_ai_providers`; profiles store it in
-   `ai_profiles.platform_provider_id`). Nothing chosen → the platform default.
-2. A company's own key is used only when its plan includes **`byo_ai_keys`**
-   (enterprise) and the key is enabled. Such calls are recorded with
-   `key_source = tenant` and **consume no credits** (the company's monthly
-   USD budget applies to them only).
-3. Otherwise — another plan, or an enterprise company without an (enabled)
-   own key for that kind — the call goes to **Messora's key of the same
-   kind** (`key_source = platform`) and is paid with **AI credits**. Without
-   a Messora key for the kind: `AI_NOT_CONFIGURED`.
+1. The company's chosen own connection: the call's, else the profile's, else
+   the company default. It is used only when the plan includes
+   **`byo_ai_keys`** (enterprise) and the connection is enabled. Such calls
+   are recorded with `key_source = tenant` and **consume no credits** (the
+   company's monthly USD budget applies to them only). A key the provider
+   rejects still counts as usable: the company sees the error instead of
+   spending credits unnoticed.
+2. In every other case the **platform's default provider and model**
+   (`key_source = platform`), paid with **AI credits**. That includes a
+   chosen own connection that is switched off and a plan that lost
+   `byo_ai_keys`. Without a platform default: `AI_NOT_CONFIGURED`, so the
+   platform admin has to set one.
+3. A platform key or a model without a connection that an older version
+   stored in the settings or a profile, or that a call names, is ignored.
+   Reads show the default instead, and the next save drops it (an unchanged
+   old value sent back by a client is accepted and dropped; any other id that
+   is not an own connection is refused). A stored model alone still counts
+   when the company's default own connection lists it.
 4. A plan without `ai_agents`: every call fails `not_in_plan` (403
    `FEATURE_NOT_IN_PLAN` in the API).
 
 Non-enterprise companies cannot add, change, check or sync own keys (403
 `FEATURE_NOT_IN_PLAN` `byo_ai_keys`; the panel hides the page section).
 Keys stored before a downgrade stay stored, listed and deletable, but are
-never used. `GET /ai/models` lists own-key models only with `byo_ai_keys`,
-plus Messora's models (`key_source`); `GET /ai/platform-providers` lists
-Messora's keys (never the key).
+never used. `GET /ai/models` and `GET /ai/prices` list only the models and
+price rows of the company's own connections; `AISettings.system_ai_available`
+says whether Messora AI can answer, `AIProfile.system_ai` whether it does for
+a profile.
+
+**What a company reads about Messora AI** (`ai/systemai.go`). Nothing a
+company reads carries the platform's provider id, name, kind, model ids or
+model prices; the database and the platform admin panel keep them:
+
+- results (test console, writing help, assistant, automation steps) and their
+  errors say `Messora AI` (`ai.SystemName`) as provider and model, with
+  `key_source = platform`; the operator's log has the provider's error;
+- the usage summary has one group `messora_ai` (`ai.SystemKey`) by model and
+  by provider;
+- **tokens and USD cost** are those of calls with the company's own keys only,
+  because they would tell the model: the usage summary, a campaign's
+  `ai_cost` and `total_cost`, the test console and the assistant's messages
+  answer `credits` for Messora AI. Tokens and cost are `null` where every
+  call was one of Messora AI (the fields stay for older clients);
+  `ai_usage` and the platform admin panel keep the complete figures;
+- records of older versions are neutralised when they are read: errors and
+  models in automation runs, the conversation timeline, the operations page
+  and notifications (`HideRunErrors`, `HideStepModels`, `TrimStoredError`),
+  choices in the audit log (`audit.OwnAI`) and all of them in the workspace
+  export. No data is migrated.
 
 **Credits.** A company's credits are lots in `ai_credit_lots` (millicredits;
 1 credit = 1000): the plan's monthly allowance (`ai_credits_per_month`, one
@@ -242,14 +280,14 @@ AI resumes at the monthly reset or after a grant/top-up. Usage rows keep
 ## Company AI settings
 
 `GET/PUT /api/v1/ai/settings`: the master switch (off by default), the
-default provider and model, the AI disclosure text and the data sharing
+default own connection and its model (none = Messora AI), the AI disclosure text and the data sharing
 notice (Turkish and English).
 
 ## AI profiles
 
 A profile decides how the AI behaves on one WhatsApp number (a number has
 at most one profile): the instructions (system prompt, up to 100,000
-characters), an optional provider/model override, auto reply or
+characters), an optional own connection with its model, auto reply or
 suggestions only, handoff rules, information collection, allowed actions,
 the disclosure mode and active/paused.
 
@@ -273,7 +311,8 @@ the rules Messora enforces (`ai.Instructions`), and the answer follows
 
 The **test console** (`POST /api/v1/ai/profiles/{id}/test`) runs a sample
 conversation through the saved profile exactly like a live turn and shows
-the structured reply, tokens, cost and the full instructions. Nothing is
+the structured reply, tokens and cost (AI credits with Messora AI) and the
+full instructions. Nothing is
 sent to a customer; the request is recorded with purpose `test`.
 
 ## Sohbet devri (conversation intelligence and AI handoff)
@@ -521,8 +560,9 @@ and never changes an attributed row. A call may also name its campaign
 
 The campaign's AI figures are in its **analysis center**
 (`GET /campaigns/{id}/analytics`, `ai_cost`: requests, failures,
-input/output/cached tokens, conversations and cost per currency, and
-`total_cost` = Meta estimate + AI when they share a currency; see
+conversations, input/output/cached tokens and cost of the own keys per
+currency, the AI credits of Messora AI, and `total_cost` = Meta estimate +
+the own keys' cost when they share a currency; see
 docs/CAMPAIGN_ANALYTICS.md). They sum the same `ai_usage` rows as the
 `campaign` group of the usage summary below, so the two always agree and
 a request is never counted twice.
@@ -533,12 +573,15 @@ a request is never counted twice.
 (session, `ai.read`) returns, for `[from, to)` (at most 400 days):
 requests, generated replies (successful `reply` and `suggest` requests),
 input/output/cached/cache-write tokens, USD cost (rows priced in another
-currency are left out), failed requests, average latency of successful
+currency are left out; tokens and cost of the own keys only), AI credits of
+Messora AI, failed requests, average latency of successful
 requests, the conversations the AI answered, escalations (handoffs from
 the AI) and the **handoff rate** (escalations ÷ AI conversations), in
 total and per group, plus the month's spend against the budget. Settings
-→ AI → **Kullanım** shows KPI cards, the daily cost chart and tables by
-model, provider, campaign and purpose for a preset period (7/30/90 days,
+→ AI → **Kullanım** shows KPI cards, the daily credits and cost charts (each only
+when the period has such calls) and tables by
+model, provider, campaign and purpose (calls with Messora's key are one
+"Messora AI" row) for a preset period (7/30/90 days,
 this month).
 
 ### Monthly budget

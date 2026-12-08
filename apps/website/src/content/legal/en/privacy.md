@@ -1,8 +1,8 @@
 ---
 title: "Privacy Policy"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
-updated: 2026-12-03
-version: "1.2"
+updated: 2026-12-08
+version: "1.6"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").
@@ -32,7 +32,7 @@ WhatsApp messages are delivered by Meta Platforms Ireland Ltd. (WhatsApp) under 
 
 ## 3. Data we collect
 
-- **Visit data:** IP address, browser and device information, time of visit, request logs. Usage data collected through analytics and marketing cookies (Google Analytics, Google Ads, Google Tag Manager) are processed only if you give consent. If you did, your opening an account and your first payment may also be linked to these data and reported to Google, without your name and contact details ([Cookie Policy](/en/legal/cookie-policy) 2.2 and 2.3). The product film on the home page is loaded from a content delivery network (bunny.net); your IP address reaches this provider in the process.
+- **Visit data:** IP address, browser and device information, time of visit, request logs. Usage data collected through analytics and marketing cookies (Google Analytics, Google Ads, Google Tag Manager) are processed only if you give consent. If you did, your opening an account and your first payment may also be linked to these data and reported to Google, without your name and contact details ([Cookie Policy](/en/legal/cookie-policy) 2.2 and 2.3). The product film on the home page is loaded from a content delivery network (Amazon CloudFront); your IP address reaches this provider in the process.
 - **Form and contact data:** first name, last name, e-mail, telephone, company, job title, message content.
 - **Account data:** first name, last name, e-mail, role, password hash, two-factor authentication data, session and login records.
 - **Commercial data:** plan, order, invoice details (legal name, tax office and number, address; for sole proprietorships, Turkish national identity number), payment records.
@@ -55,12 +55,12 @@ We do not sell your personal data. We do not use customer data for our own marke
 
 ## 5. Artificial intelligence features
 
-The artificial intelligence features in the Service (AI agents that answer customer questions, information collection, inbox suggestions) run **only when the Customer enables them**. The Customer selects the provider (OpenAI, Anthropic, Google Gemini or DeepSeek) itself. When these features are used, the relevant conversation content is sent only to the selected provider.
+The artificial intelligence features in the Service (AI agents that answer customer questions, information collection, inbox suggestions) run **only when the Customer enables them**. With {{marka}} AI, {{marka}} picks the provider from the published list of [Sub-processors](/en/legal/subprocessors) (OpenAI, Anthropic, Google Gemini). When the Customer connects its own provider key (Enterprise Plan), it selects the provider (OpenAI, Anthropic, Google Gemini or DeepSeek) itself and has its own contract with that provider. When these features are used, the relevant conversation content is sent only to the provider that answers the request.
 
 - Requests to OpenAI are sent with the `store: false` option; by default, OpenAI does not use API data for model training.
 - Under its commercial terms, Anthropic does not use API data for model training.
 - Google does not use Gemini API requests from projects with billing enabled (paid projects) to improve its models; a key belonging to a paid project must therefore be used.
-- DeepSeek's servers may be located in the People's Republic of China. Before using this provider for conversations containing personal data, the Customer must assess the provider's terms and the conditions for international transfers.
+- DeepSeek is used only if the Customer connects its own DeepSeek key. Its servers may be located in the People's Republic of China. Before using this provider for conversations containing personal data, the Customer must assess the provider's terms and the conditions for international transfers.
 
 Meta prohibits the use of data obtained from the WhatsApp platform for model training; {{marka}} complies with this rule.
 
@@ -68,8 +68,8 @@ Meta prohibits the use of data obtained from the WhatsApp platform for model tra
 
 The main technical and organisational measures we take are:
 
-- The Service is hosted in the Frankfurt (Germany, eu-central-1) region of Amazon Web Services.
-- Data separation between Customers is ensured by PostgreSQL row-level security; every record is tagged with the company to which it belongs.
+- The Service is hosted on Amazon Web Services in the European Union (AWS Europe).
+- The data of different Customers are kept separate from each other; every record belongs to one company.
 - Passwords are stored one-way hashed with Argon2id; the password itself is not stored.
 - Two-factor authentication (TOTP and single-use recovery codes) is supported.
 - Role-based authorisation (Owner, Admin, Manager, Agent) is applied.
@@ -104,7 +104,7 @@ Where the GDPR applies:
 
 ## 10. Your rights and requests
 
-You can find your rights under Article 11 of the KVKK and the methods of submitting a request in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice). You may submit your request through the form at {{basvuruUrl}}, to the KEP (registered electronic mail) address {{kep}}, or from your e-mail address registered in our system to {{kvkkEposta}}.
+You can find your rights under Article 11 of the KVKK and the methods of submitting a request in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice). You may submit your request through the form at {{basvuruUrl}}, to the KEP (registered electronic mail) address {{kep}}, or from your e-mail address registered in our system to {{kvkkEposta}}. You can delete your Messora account yourself in the web panel or the mobile app; the steps and what is erased and kept are on the [Delete your account](/en/delete-account) page.
 
 ## 11. Children's privacy
 

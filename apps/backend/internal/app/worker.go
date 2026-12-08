@@ -217,6 +217,13 @@ func RunWorker(ctx context.Context) error {
 		}
 		return err
 	})
+	mux.HandleFunc(google.TypeDataTick, func(ctx context.Context, _ *asynq.Task) error {
+		res, err := svc.google.DataTick(ctx)
+		for _, r := range res {
+			log.InfoContext(ctx, "google figures stored", "service", r.Service, "parts", r.Parts, "rows", r.Rows, "calls", r.Calls)
+		}
+		return err
+	})
 	mux.HandleFunc(google.TypeSignupsTick, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := svc.google.SignupsTick(ctx)
 		if n > 0 {
@@ -244,6 +251,10 @@ func RunWorker(ctx context.Context) error {
 		if n > 0 {
 			log.InfoContext(ctx, "custom domains verified", "count", n)
 		}
+		return err
+	})
+	mux.HandleFunc(queue.TypeTenantActivity, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := svc.platform.CountActivity(ctx, sysPool)
 		return err
 	})
 	mux.HandleFunc(billing.TypeFXFetch, func(ctx context.Context, _ *asynq.Task) error {
@@ -358,6 +369,13 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service) {
 			return err
 		}
 		return m.DownloadMedia(ctx, id)
+	})
+	mux.HandleFunc(messaging.TypeLinkPreview, func(ctx context.Context, t *asynq.Task) error {
+		id, err := idFrom(t, "message_id")
+		if err != nil {
+			return err
+		}
+		return m.FetchLinkPreview(ctx, id)
 	})
 }
 
@@ -649,7 +667,8 @@ func registerPrivacy(mux *asynq.ServeMux, svc *privacy.Service, sysPool *pgxpool
 		res, err := svc.Tick(ctx)
 		if res != (privacy.TickResult{}) {
 			log.InfoContext(ctx, "data requests", "started", res.Started, "retried", res.Retried, "failed", res.Failed,
-				"expired", res.Expired, "deadline_alerts", res.Alerted)
+				"expired", res.Expired, "deadline_alerts", res.Alerted, "accounts_erased", res.Accounts.Erased,
+				"accounts_retried", res.Accounts.Retried, "accounts_failed", res.Accounts.Failed)
 		}
 		return err
 	})

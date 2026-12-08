@@ -30,7 +30,6 @@ const channels: Messages['channels'] = {
         synced: '{numbers} telefon numarası ve {templates} şablon eşitlendi.',
         enable: 'Etkinleştir',
         disable: 'Devre dışı bırak',
-        lastError: 'Son hata',
         lastErrorHint:
             'Bağlantı kontrolü başarılı olana veya token değiştirilene kadar gönderimler hemen başarısız olur.',
         viewTemplates: 'Şablonları görüntüle',
@@ -89,7 +88,8 @@ const channels: Messages['channels'] = {
         checkOk: 'Bağlantı çalışıyor.',
         checkFailed: "Meta token'ı reddetti; hesaba bakın.",
         replace: "Token'ı değiştir",
-        problemTitle: 'Meta bu hesabı reddetti',
+        code: 'Kod {code}',
+        metaSays: 'Meta’nın mesajı: {text}',
         problemHint:
             'Token değiştirilene kadar bu hesaptan gönderim yapılamaz. Sıradaki mesajlar bu sebeple başarısız olur.',
     },
@@ -318,6 +318,9 @@ const channels: Messages['channels'] = {
                     'pencerede seçtiğiniz işletme portföyünü, yalnızca paylaştığınız varlıklarla sınırlı olarak okumak',
             },
             revoke: "Messora'nın erişimini istediğiniz zaman kaldırabilirsiniz: burada Bağlantıyı kes ile ya da Meta İşletme Ayarları → Entegrasyonlar'dan.",
+            billingTitle: 'Mesaj ücretlerini Meta size faturalar',
+            billingHint:
+                'WhatsApp konuşma ve mesaj ücretlerini Messora değil Meta, kendi WhatsApp Business hesabınıza keser; Messora üzerinden bağlandığınızda da böyledir. Meta penceresinde ya da hemen sonrasında WhatsApp Manager’da kendi ödeme yönteminizi ekleyin (Ödeme yöntemi ekle): ödeme yöntemi olmadan Meta, pazarlama ve hizmet şablonları gibi ücretli mesajları iletmez.',
             pinTitle: 'İki adımlı doğrulama PIN’i',
             pinHint:
                 'Meta numarayı 6 haneli bir PIN ile kaydeder. Numaranın zaten bir PIN’i varsa onu girin.',
@@ -349,6 +352,8 @@ const channels: Messages['channels'] = {
                 finish: 'Hesabı etkinleştir',
             },
             success: '{name} bağlandı.',
+            paymentMethod:
+                'Son adım: WhatsApp Manager’da kendi ödeme yönteminizi ekleyin (Ödeme yöntemi ekle). Mesaj ücretlerini Messora değil Meta, WhatsApp Business hesabınıza faturalar.',
             failed: 'Bağlantı "{step}" adımında durdu.',
             retry: 'Tekrar dene',
             retryWithMeta: 'Meta ile yeniden bağlan',

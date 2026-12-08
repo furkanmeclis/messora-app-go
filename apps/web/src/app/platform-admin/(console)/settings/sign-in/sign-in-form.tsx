@@ -20,6 +20,7 @@ import { PROVIDER_LABELS, type Provider } from '@/lib/auth/providers';
 import type { Schemas } from '@/lib/types';
 import { CopyField } from '../../copy-field';
 import { updateSignInSettingsAction } from '../../../sign-in-actions';
+import { AppleCard } from './apple-card';
 
 type Patch = Schemas['PlatformSignInProviderPatch'];
 
@@ -177,7 +178,7 @@ function ProviderCard({
     );
 }
 
-/** GitHub / Google client settings and the sign-up switch. */
+/** The providers' settings and the sign-up switch. */
 export function SignInSettingsForm({
     settings,
 }: {
@@ -212,14 +213,18 @@ export function SignInSettingsForm({
                 </CardContent>
             </Card>
             <div className="grid gap-6 lg:grid-cols-2">
-                {settings.providers.map((p) => (
-                    <ProviderCard
-                        key={`${p.provider}-${p.updated_at ?? ''}`}
-                        p={p}
-                        pending={pending}
-                        onSave={(patch) => save({ [p.provider]: patch })}
-                    />
-                ))}
+                {settings.providers.map((p) => {
+                    const ProviderForm =
+                        p.provider === 'apple' ? AppleCard : ProviderCard;
+                    return (
+                        <ProviderForm
+                            key={`${p.provider}-${p.updated_at ?? ''}`}
+                            p={p}
+                            pending={pending}
+                            onSave={(patch) => save({ [p.provider]: patch })}
+                        />
+                    );
+                })}
             </div>
         </div>
     );

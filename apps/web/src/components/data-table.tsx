@@ -80,6 +80,21 @@ function scrollToRow(el: HTMLTableRowElement | null) {
 }
 
 /**
+ * Whether a click was on the row itself. React also hands the row the clicks
+ * inside dialogs opened from it, which are elsewhere on the page, and radio
+ * groups, checkboxes and switches click a hidden input.
+ */
+function isRowClick(e: React.MouseEvent<HTMLElement>) {
+    const target = e.target as HTMLElement;
+    return (
+        e.currentTarget.contains(target) &&
+        !target.closest(
+            'a,button,input,label,select,textarea,[role="checkbox"],[role="menuitem"]',
+        )
+    );
+}
+
+/**
  * A list with selection (shift-click ranges, whole page, everything that
  * matches), sorting, column visibility, density and numbered pages. Page,
  * size and sort live in the URL so the server renders the right page.
@@ -557,13 +572,7 @@ export function DataTable<T>({
                                         onClick={
                                             onRowClick
                                                 ? (e) => {
-                                                      if (
-                                                          (
-                                                              e.target as HTMLElement
-                                                          ).closest(
-                                                              'a,button,[role="checkbox"],[role="menuitem"]',
-                                                          )
-                                                      )
+                                                      if (!isRowClick(e))
                                                           return;
                                                       onRowClick(row);
                                                   }

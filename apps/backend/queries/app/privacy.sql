@@ -5,10 +5,11 @@
 
 -- name: InsertDataRequest :one
 INSERT INTO data_requests (kind, status, note, requested_by, requester_email, requester_name, requester_locale,
-    declarations, declaration_version, declared_ip, declared_user_agent, auto_approved, due_at, run_after, decided_at)
+    declarations, declaration_version, declared_ip, declared_user_agent, auto_approved, due_at, run_after, decided_at,
+    account_deletion_id)
 VALUES (@kind, @status, @note, @requested_by, @requester_email, @requester_name, @requester_locale,
     @declarations, @declaration_version, @declared_ip, @declared_user_agent, @auto_approved, @due_at,
-    sqlc.narg(run_after), sqlc.narg(decided_at))
+    sqlc.narg(run_after), sqlc.narg(decided_at), sqlc.narg(account_deletion_id))
 RETURNING *;
 
 -- name: InsertDataRequestEvent :exec

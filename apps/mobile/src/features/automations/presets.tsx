@@ -11,13 +11,16 @@ import {
     GroupBox,
     NativeButton,
     ScrollBody,
+    SheetIcon,
     StateView,
     useToast,
 } from '@/ui/kit';
 
 import { useInstallPreset, usePresets, type Automation } from './api';
 import { triggerLabel } from './format';
+import { triggerIcon } from './look';
 import { Line, Pill } from './parts';
+import { contentLocale } from '@/i18n/config';
 
 /**
  * The automation library: ready-made automations, installed turned off.
@@ -35,7 +38,7 @@ export function PresetList({
     const presets = usePresets();
     const install = useInstallPreset();
     const [done, setDone] = useState<Set<string>>(new Set());
-    const lang = locale === 'tr' ? 'tr' : 'en';
+    const lang = contentLocale(locale);
     if (presets.isPending) return <StateView kind="loading" />;
     if (presets.isError)
         return (
@@ -57,6 +60,7 @@ export function PresetList({
     return (
         <ScrollBody
             testID="automation-presets"
+            grouped
             refreshing={presets.isRefetching}
             onRefresh={() => void presets.refetch()}
         >
@@ -68,33 +72,53 @@ export function PresetList({
                 return (
                     <GroupBox key={p.key} testID={`preset-${p.key}`}>
                         <View style={{ gap: spacing.sm }}>
-                            <Line role="headline">{p.title[lang]}</Line>
-                            <Line role="subhead" muted>
-                                {p.description[lang]}
-                            </Line>
                             <View
                                 style={{
                                     flexDirection: 'row',
-                                    flexWrap: 'wrap',
-                                    gap: spacing.xs,
+                                    alignItems: 'center',
+                                    gap: spacing.md,
                                 }}
                             >
-                                <Pill label={triggerLabel(t, p.trigger_type)} />
-                                {p.requires_ai ? (
-                                    <Pill
-                                        tone="ai"
-                                        label={t('automations.presets.needsAi')}
-                                    />
-                                ) : null}
-                                {p.setup.length > 0 ? (
-                                    <Pill
-                                        tone="warning"
-                                        label={t(
-                                            'automations.presets.needsSetup',
-                                        )}
-                                    />
-                                ) : null}
+                                <SheetIcon
+                                    icon={triggerIcon(p.trigger_type)}
+                                    tone={p.requires_ai ? 'ai' : 'primary'}
+                                />
+                                <View style={{ flex: 1, gap: 2 }}>
+                                    <Line role="headline">{p.title[lang]}</Line>
+                                    <Line role="footnote" muted>
+                                        {triggerLabel(t, p.trigger_type)}
+                                    </Line>
+                                </View>
                             </View>
+                            <Line role="subhead" muted>
+                                {p.description[lang]}
+                            </Line>
+                            {p.requires_ai || p.setup.length > 0 ? (
+                                <View
+                                    style={{
+                                        flexDirection: 'row',
+                                        flexWrap: 'wrap',
+                                        gap: spacing.xs,
+                                    }}
+                                >
+                                    {p.requires_ai ? (
+                                        <Pill
+                                            tone="ai"
+                                            label={t(
+                                                'automations.presets.needsAi',
+                                            )}
+                                        />
+                                    ) : null}
+                                    {p.setup.length > 0 ? (
+                                        <Pill
+                                            tone="warning"
+                                            label={t(
+                                                'automations.presets.needsSetup',
+                                            )}
+                                        />
+                                    ) : null}
+                                </View>
+                            ) : null}
                             {p.guidance ? (
                                 <Line role="footnote" muted>
                                     {p.guidance[lang]}

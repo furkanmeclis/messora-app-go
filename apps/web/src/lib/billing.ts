@@ -7,6 +7,8 @@
  * same rule as the API.
  */
 
+import { intlLocale, isLocale } from '../i18n/config.ts';
+
 /** Kuruş of a TL decimal string ("3588.00", "2990", "1.234,56" is not). */
 export function toKurus(amount: string | null | undefined): number | null {
     if (amount === null || amount === undefined) return null;
@@ -54,10 +56,13 @@ export function formatTL(
 ): string {
     const k = typeof value === 'number' ? value : toKurus(value ?? null);
     if (k === null) return '—';
-    const num = new Intl.NumberFormat(locale === 'tr' ? 'tr-TR' : 'en-GB', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-    }).format(k / 100);
+    const num = new Intl.NumberFormat(
+        isLocale(locale) ? intlLocale(locale) : 'en-GB',
+        {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+        },
+    ).format(k / 100);
     return locale === 'tr' ? `${num} TL` : `TRY ${num}`;
 }
 
@@ -73,7 +78,6 @@ export const BILLING_PAGE = '/settings/billing';
 /** Billing errors that point the user to the billing page. */
 export const BILLING_ERRORS = [
     'SUBSCRIPTION_READ_ONLY',
-    'MESSAGE_BALANCE_EXHAUSTED',
     'BILLING_PROFILE_REQUIRED',
 ] as const;
 
@@ -94,7 +98,6 @@ type BillingMe = {
     read_only?: boolean;
     trial_ends_at?: string | null;
     grace_ends_at?: string | null;
-    message_balance_exhausted?: boolean;
 };
 
 /** Which billing banner the panel shows (most urgent first), or null. */
@@ -105,7 +108,6 @@ export function billingBanner(
     | { kind: 'read_only' }
     | { kind: 'past_due'; until: string | null }
     | { kind: 'trial'; until: string; days: number }
-    | { kind: 'balance' }
     | null {
     if (!plan) return null;
     if (plan.read_only) return { kind: 'read_only' };
@@ -118,6 +120,5 @@ export function billingBanner(
             return { kind: 'trial', until: plan.trial_ends_at, days: d };
         }
     }
-    if (plan.message_balance_exhausted) return { kind: 'balance' };
     return null;
 }

@@ -71,6 +71,10 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['overview', '/'],
             ['tenants', '/tenants'],
             ['tenant-detail', tenantHref ?? '/tenants'],
+            [
+                'tenant-billing',
+                tenantHref ? `${tenantHref}?tab=billing` : '/tenants',
+            ],
             ['users', '/users'],
             ['user-detail', userHref ?? '/users'],
             ['plan-requests', '/plan-requests?status=all'],

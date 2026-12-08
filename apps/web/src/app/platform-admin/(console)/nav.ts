@@ -15,6 +15,7 @@ import {
     Coins,
     Cpu,
     DatabaseZap,
+    UserRoundX,
     CreditCard,
     FileText,
     Flag,
@@ -33,6 +34,7 @@ import {
     MessagesSquare,
     Palette,
     Plug,
+    Puzzle,
     ReceiptText,
     Repeat,
     SearchCheck,
@@ -122,6 +124,11 @@ export const NAV: NavGroup[] = [
                 href: '/data-requests',
                 label: 'privacy.admin.nav',
                 icon: DatabaseZap,
+            },
+            {
+                href: '/account-deletions',
+                label: 'privacy.accounts.nav',
+                icon: UserRoundX,
             },
             {
                 href: '/providers',
@@ -257,6 +264,11 @@ export const NAV: NavGroup[] = [
                 icon: Coins,
             },
             { href: '/ai-prices', label: 'platform.nav.aiPrices', icon: Cpu },
+            {
+                href: '/extensions',
+                label: 'market.admin.nav',
+                icon: Puzzle,
+            },
         ],
     },
     {

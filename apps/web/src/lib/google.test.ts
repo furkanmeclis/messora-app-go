@@ -4,6 +4,7 @@ import {
     addDays,
     change,
     conversionsQuery,
+    countingSince,
     dayIn,
     duration,
     exportQuery,
@@ -135,4 +136,26 @@ test('the conversions page and its download take only known values', () => {
         exportQuery({ from: 'x', kind: '&evil=1' }),
         '?kind=first_payments',
     );
+});
+
+test('a property that counts since lately starts its chart there', () => {
+    const days = (n: number, from: number) =>
+        Array.from({ length: n }, (_, i) => ({
+            date: addDays('2026-11-07', i),
+            visitors: i >= from ? 3 : 0,
+            page_views: i >= from ? 9 : 0,
+        }));
+    const none = { visitors: 0, page_views: 0 };
+    const late = countingSince(days(28, 26), none);
+    assert.equal(late.since, '2026-12-03');
+    assert.equal(late.counted, 2);
+    assert.equal(late.shown.length, 7);
+    assert.equal(countingSince(days(28, 10), none).shown.length, 18);
+    // Counted before the range, from its first day, or not at all.
+    assert.equal(
+        countingSince(days(28, 26), { visitors: 1, page_views: 1 }).since,
+        null,
+    );
+    assert.equal(countingSince(days(28, 0), none).since, null);
+    assert.equal(countingSince(days(28, 28), none).since, null);
 });

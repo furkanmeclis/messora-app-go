@@ -1,8 +1,8 @@
 ---
 title: "Cancellation, Refund and Withdrawal Terms"
 description: "Refund terms for the Messora free trial, monthly and yearly plan cancellation, the right of withdrawal, add-on credits and Meta fees, and how to request one."
-updated: 2026-11-29
-version: "1.0"
+updated: 2026-12-08
+version: "1.2"
 ---
 
 This page explains the cancellation, refund and withdrawal terms of the {{marka}} software service provided by {{unvan}} ("**{{marka}}**"). These terms form an integral part of the [Terms of Service](/en/legal/terms) and the [Distance Sales Agreement](/en/legal/distance-sales-agreement). For buyers who are consumers, the mandatory provisions of Law No. 6502 on Consumer Protection (Tüketicinin Korunması Hakkında Kanun) and the related regulations are reserved in all cases.
@@ -15,7 +15,7 @@ The 14-day trial period is free and no card details are required. You can close 
 
 ## 2. Monthly plans
 
-- You can cancel your monthly plan at any time by opening a support request in the panel or by notifying {{eposta}}. If you turned on automatic card renewal, you can turn it off yourself under **Settings → Billing** in the panel; once it is off, no further charge is made.
+- You can cancel your monthly plan at any time by opening a support request in the panel or through the [Contact](/en/contact) form. If you turned on automatic card renewal, you can turn it off yourself under **Settings → Billing** in the panel; once it is off, no further charge is made.
 - Cancellation takes effect at the **end** of the paid monthly period; you continue to use the Service until the end of the period.
 - No partial (pro rata) refund is made for the current month.
 
@@ -38,7 +38,7 @@ The 14-day trial period is free and no card details are required. You can close 
 
 ## 5. Add-on credits and balances
 
-If offered in the future, for AI credit packages, message balances or similar prepaid usage rights purchased in addition to a plan:
+If offered in the future, for AI credit packages or similar prepaid usage rights purchased in addition to a plan:
 
 - The used portion is not refunded.
 - The unused portion is refunded only if {{marka}} discontinues the Service.
@@ -46,7 +46,7 @@ If offered in the future, for AI credit packages, message balances or similar pr
 
 ## 6. Meta fees
 
-The fees charged by Meta for WhatsApp messages are collected by Meta directly from your Meta account. As these fees are not collected by {{marka}}, they cannot be refunded by {{marka}}. Objections relating to Meta fees are made through Meta's own processes. Where it has been separately agreed under the Enterprise plan that Meta fees are passed through {{marka}}, amounts not refunded by Meta are not refunded by {{marka}} either.
+The fees charged by Meta for WhatsApp messages are collected by Meta directly from your Meta account. As these fees are not collected by {{marka}}, they cannot be refunded by {{marka}}. Objections relating to Meta fees are made through Meta's own processes. On no plan does {{marka}} pay Meta fees on your behalf, deduct them from a balance or re-invoice them to you; for the fees to be paid you add your own payment method to your WhatsApp Business account at Meta.
 
 ## 7. Suspension and termination by {{marka}}
 
@@ -62,8 +62,7 @@ If the account is suspended or the contract is terminated because of use contrar
 ## 9. How to request a cancellation or refund
 
 - **Through the panel:** By opening a request in the **Support** section of the panel. You can turn off automatic renewal yourself under **Settings → Billing**; ending the subscription is a cancellation request that our support team processes.
-- **By e-mail:** To {{eposta}}, stating your company name in the panel (or, on Enterprise, your own address such as `firma.messora.tech`), your legal name or name, your order reference and your request.
-- **Using the contact form:** Through the form on the [Contact](/en/contact) page.
+- **Using the contact form:** Through the form on the [Contact](/en/contact) page, stating your company name in the panel (or, on Enterprise, your own address such as `firma.messora.tech`), your legal name or name, your order reference and your request.
 - **By KEP (registered electronic mail):** To {{kep}}.
 
 When your request is received, you are sent a confirmation, and your request is concluded within 15 days at the latest.

@@ -3,7 +3,7 @@ title: "WhatsApp Business API nedir, nasıl başvurulur? Adım adım rehber"
 seoTitle: "WhatsApp Business API başvurusu: adım adım"
 description: "WhatsApp Business API başvurusu için gerekenler: Meta işletme portföyü, işletme doğrulaması, numara, görünen ad, mesaj limitleri ve sık ret nedenleri."
 date: 2026-11-12
-updated: 2026-11-28
+updated: 2026-12-04
 translationKey: "api-apply"
 tags: ["WhatsApp Business API", "Başvuru", "Meta"]
 faq:
@@ -210,4 +210,4 @@ Kurulum bittiğinde işin asıl kısmı başlar. İlk günlerde şu sırayı ön
 
 Messora, resmi WhatsApp Business Cloud API üzerinde çalışır. Kendi Meta uygulamanızı App ID ve System User token ile bağlarsınız; panel token'ı Meta'ya sorarak kontrol eder, süresi yaklaşan token için sizi önceden uyarır, numaralarınızı ve şablonlarınızı içeri aktarır. Tek tıkla Embedded Signup yakında geliyor.
 
-Kurulum bittikten sonra [ekip gelen kutusu](/features/team-inbox), [şablon oluşturucu](/features/template-builder) ve [kampanyalar](/features/campaigns) aynı panelde hazır olur. Planları [fiyatlar sayfasında](/pricing) görebilir ya da kurulumu birlikte yapmak için [demo talep edebilirsiniz](/demo).
+Kurulum bittikten sonra [ekip gelen kutusu](/features/team-inbox), [şablon oluşturucu](/features/template-builder) ve [kampanyalar](/features/campaigns) aynı panelde hazır olur. Kurulumu birlikte yapmak isterseniz [demo talep edebilirsiniz](/demo).

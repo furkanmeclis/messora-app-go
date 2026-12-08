@@ -12,30 +12,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Model catalogue with today's prices
-         * @description Limits and capabilities as each provider's list endpoint reports them; `null` means the provider does not say (unknown). `price` is the price row valid today, or null when none matches.
+         * Models of the company's own AI connections with today's prices
+         * @description Empty without own connections, or when the plan does not include own AI keys: Messora AI's model is never listed. Limits and capabilities as each provider's list endpoint reports them; `null` means the provider does not say (unknown). `price` is the price row valid today, or null when none matches.
          */
         get: operations["listAIModels"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/ai/platform-providers": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Messora's AI keys a workspace can use
-         * @description The providers Messora holds keys for. Calls with them are paid with the workspace's AI credits; their models are in /ai/models with `key_source: platform`. Keys are never shown.
-         */
-        get: operations["listAIPlatformProviders"];
         put?: never;
         post?: never;
         delete?: never;
@@ -53,7 +33,7 @@ export interface paths {
         };
         /**
          * AI price table (per 1M tokens)
-         * @description No provider publishes prices through an API. Rows come from the shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin; `confirmed` rows were checked. The table is shared by every company and managed in the platform admin panel.
+         * @description No provider publishes prices through an API. Rows come from the shipped seed (unconfirmed), a LiteLLM import (unconfirmed) or a platform admin; `confirmed` rows were checked. The table is managed by Messora; a company sees the rows of the providers it has its own connections to (none without own AI keys).
          */
         get: operations["listAIPrices"];
         put?: never;
@@ -231,10 +211,13 @@ export interface paths {
         };
         /**
          * Company AI settings
-         * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the default provider and model, and the texts the AI uses to disclose itself and to explain data sharing.
+         * @description The master switch (while `enabled` is false every AI request fails with AI_DISABLED), the default of the company's own AI connections, and the texts the AI uses to disclose itself and to explain data sharing. Without a usable own connection every call uses Messora AI (`system_ai_available`), paid with AI credits; its model is chosen by Messora and never shown.
          */
         get: operations["getAISettings"];
-        /** Change the company AI settings */
+        /**
+         * Change the company AI settings
+         * @description `default_provider_id` is one of the company's own connections (/ai/providers) with its `default_model`; null with an empty model is Messora AI.
+         */
         put: operations["updateAISettings"];
         post?: never;
         delete?: never;
@@ -252,50 +235,12 @@ export interface paths {
         };
         /**
          * AI usage and cost between two dates
-         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Also returns the month's spend against the monthly AI budget.
+         * @description Requests, generated replies, tokens, cost (USD), failed requests, average latency and the handoff rate (AI escalations divided by conversations the AI answered) between `from` (inclusive) and `to` (exclusive), in total and grouped by `group_by`. Rows of the `campaign` group without a campaign are AI work outside campaigns ("kampanya dışı"). Calls paid with AI credits (Messora AI) are one row of the `model` and `provider` groups: key `messora_ai`, label `Messora AI`. Also returns the month's spend against the monthly AI budget.
          */
         get: operations["getAIUsageSummary"];
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api-keys": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** API keys (secrets are never returned again) */
-        get: operations["listApiKeys"];
-        put?: never;
-        /**
-         * Create an API key; the secret is shown once
-         * @description Requires recent re-authentication. Scopes cannot exceed the creator's permissions.
-         */
-        post: operations["createApiKey"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api-keys/{apiKeyId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Revoke an API key immediately */
-        delete: operations["revokeApiKey"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1977,7 +1922,7 @@ export interface paths {
         };
         /**
          * Download a stored media file of a message in the conversation
-         * @description Images, video and audio of common types are served inline, everything else as an attachment; always with X-Content-Type-Options nosniff and a sandboxing Content-Security-Policy. 409 MEDIA_NOT_STORED while the worker has not downloaded the file from Meta yet.
+         * @description Images, video and audio of common types are served inline, everything else as an attachment; always with X-Content-Type-Options nosniff and a sandboxing Content-Security-Policy. 409 MEDIA_NOT_STORED while the worker has not downloaded the file from Meta yet. Also serves the media library file a message was sent with and the picture of a link preview, by the ids the message history gives.
          */
         get: operations["downloadConversationMedia"];
         put?: never;
@@ -2091,6 +2036,182 @@ export interface paths {
          */
         post: operations["takeOverConversation"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extension-automation-points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The automation triggers and actions of the installed extensions
+         * @description What the automation editor offers under "extension event" and "extension action": per installed extension its events (with their options and the values they carry, `{{event:<key>}}`) and actions (with their options), and its connections to choose from.
+         */
+        get: operations["listExtensionAutomationPoints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extension-installations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The workspace's installed extensions */
+        get: operations["listExtensionInstallations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The market's extensions
+         * @description Every extension live for this workspace, featured first, with its texts in `lang` (default the workspace language; languages an extension lacks fall back to English) and whether it is installed.
+         */
+        get: operations["listExtensions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions/{extensionKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        /**
+         * An extension with its guide, privacy declaration and items
+         * @description The guide (Markdown), the privacy declaration the workspace accepts before installing it and, for a content pack, the items it adds, all in `lang`. Includes the installation when the extension is installed.
+         */
+        get: operations["getExtension"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        /** The installed extension's connections */
+        get: operations["listExtensionConnections"];
+        put?: never;
+        /**
+         * Connect an account (a store) of the third party
+         * @description The extension must be installed. `api_key` takes every field of the manifest's connection, seals the secrets and has messora-extensions test them and set up its webhooks (status connecting, then active or failing). `oauth2` takes the fields the authorization needs (e.g. the store's address) and answers `authorize_url`, where the member approves the connection; the third party hands the credentials to the extensions service, and the connection becomes connecting (pending until then, for an hour). 409 CONNECTION_EXISTS when the address is connected already; 409 SINGLE_CONNECTION when the extension allows one connection and has it.
+         */
+        post: operations["createExtensionConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/connections/{connectionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        /** A connection with its health */
+        get: operations["getExtensionConnection"];
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect an account
+         * @description The connection becomes removing: messora-extensions removes what it set up at the third party (webhooks), then deletes the connection and its credentials. Automations acting on it skip their step from now on.
+         */
+        delete: operations["deleteExtensionConnection"];
+        options?: never;
+        head?: never;
+        /** Rename a connection */
+        patch: operations["updateExtensionConnection"];
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/connections/{connectionId}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a connection now
+         * @description Queues a check (credentials and webhooks; missing webhooks are registered again). The connection's status changes when it is done.
+         */
+        post: operations["checkExtensionConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/extensions/{extensionKey}/installation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install an extension
+         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in the workspace language: tags, groups and segments that already exist under the same name are used instead; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
+         */
+        post: operations["installExtension"];
+        /**
+         * Remove an extension
+         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are never touched.
+         */
+        delete: operations["uninstallExtension"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2411,6 +2532,30 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/me/account-deletion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What deleting the signed-in account involves
+         * @description The grace period, whether a two-factor code is needed, the person's workspaces with what must happen to each (a workspace the person is the only owner of is handed to another member or deleted with the account) and the person's latest deletion. See docs/ACCOUNT_DELETION.md.
+         */
+        get: operations["getAccountDeletion"];
+        put?: never;
+        /**
+         * Delete the signed-in account (after a grace period)
+         * @description Needs the account password (and a two-factor code when the person uses two-factor authentication), `confirm: true` and a decision for every workspace the person is the only owner of. Ownership hand-overs happen at once; workspaces to delete get a company deletion request that runs with the account. Every session of the person ends (the client signs out); signing in again before `scheduled_for` cancels the deletion. Support sessions, API keys and connected apps cannot use it.
+         */
+        post: operations["requestAccountDeletion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/devices": {
         parameters: {
             query?: never;
@@ -2475,7 +2620,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** GitHub and Google accounts linked to the signed-in person */
+        /** GitHub, Google and Apple accounts linked to the signed-in person */
         get: operations["listMyIdentities"];
         put?: never;
         post?: never;
@@ -2496,8 +2641,8 @@ export interface paths {
         put?: never;
         post?: never;
         /**
-         * Unlink a GitHub or Google account
-         * @description Requires recent re-authentication.
+         * Unlink a GitHub, Google or Apple account
+         * @description Requires recent re-authentication. Apple's authorization is revoked at Apple too.
          */
         delete: operations["unlinkMyIdentity"];
         options?: never;
@@ -2754,6 +2899,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/mobile/auth/apple": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign the mobile app in with an Apple identity token
+         * @description The token's signature, issuer, audience (the app's bundle ID), expiry and nonce are checked. The authorization code is exchanged for a refresh token, kept sealed to revoke the authorization later. Accounts are linked as with Google; without one the answer is 403 OAUTH_NO_ACCOUNT, or 403 OAUTH_RELAY_NO_ACCOUNT when Apple hides the address. A second factor is asked when TOTP is on.
+         */
+        post: operations["mobileAppleLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/mobile/auth/apple/nonce": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A one-time nonce for Sign in with Apple
+         * @description The app passes the nonce to iOS's Apple sign-in; the identity token must carry it. Single use, 10 minutes.
+         */
+        post: operations["createMobileAppleNonce"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/mobile/auth/capabilities": {
         parameters: {
             query?: never;
@@ -2763,7 +2948,7 @@ export interface paths {
         };
         /**
          * Sign-in methods the mobile app may offer at this address
-         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set. `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
+         * @description Google sign-in is offered when the Google provider is on (admin panel → Sign-in methods) and an Android or iOS client ID is set; Apple's when it is on with the app's bundle ID (shown on iOS only). `workspace` names the workspace of a Kurumsal address or custom domain (null at the shared app host).
          */
         get: operations["getMobileAuthCapabilities"];
         put?: never;
@@ -2981,7 +3166,7 @@ export interface paths {
         put?: never;
         /**
          * Create an offer
-         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all.
+         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all. With template (instead of template_id) the limited-time offer template is built from the offer, submitted for Meta's review (it starts as PENDING) and linked, in one step.
          */
         post: operations["createOffer"];
         delete?: never;
@@ -3929,7 +4114,7 @@ export interface paths {
         put?: never;
         /**
          * Upload the example file of a media-header template
-         * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG) up to 5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB. Meta accepts only such an uploaded handle as a header example, not a link. API keys need the `templates.manage` scope.
+         * @description Meta reviews media-header templates with an example file. Send it as the raw body; the returned handle goes into the header component as example.header_handle. Needs the account's App ID. Images (JPEG, PNG, WebP) up to 50 MB: one WhatsApp would refuse as it is (over 5 MB or 4096 px, WebP, CMYK, 16-bit, rotated by EXIF) is sent as a prepared copy (upright, on white, scaled to fit, never cropped). Video (MP4) up to 16 MB, documents (PDF) up to 100 MB. Meta accepts only such an uploaded handle as a header example, not a link. API keys need the `templates.manage` scope.
          */
         post: operations["uploadTemplateSample"];
         delete?: never;
@@ -3990,158 +4175,6 @@ export interface paths {
         head?: never;
         /** Change a user's role or status */
         patch: operations["updateUser"];
-        trace?: never;
-    };
-    "/webhook-deliveries/{deliveryId}/redeliver": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Send a delivery again with a fresh retry budget
-         * @description The receiver gets the same event (same `Messora-Event-Id`) with a new signature. 409 DELIVERY_IN_PROGRESS while a request is in flight.
-         */
-        post: operations["redeliverWebhook"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhook-endpoints": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Registered endpoints, newest first
-         * @description Registered webhook endpoints with their event types and status, newest first. Secrets are never returned here.
-         */
-        get: operations["listWebhookEndpoints"];
-        put?: never;
-        /**
-         * Register an endpoint; the signing secret is returned once
-         * @description The URL must be https and must resolve to a public address (422 otherwise). The signing secret is generated by Messora and only shown in this response and after rotation.
-         */
-        post: operations["createWebhookEndpoint"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhook-endpoints/{endpointId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * One endpoint
-         * @description One webhook endpoint; the signing secret is not included (only its last four characters).
-         */
-        get: operations["getWebhookEndpoint"];
-        put?: never;
-        post?: never;
-        /**
-         * Delete an endpoint and its delivery log
-         * @description Deletes the endpoint and its delivery log. Pending deliveries are dropped.
-         */
-        delete: operations["deleteWebhookEndpoint"];
-        options?: never;
-        head?: never;
-        /**
-         * Change the URL, description, events or active flag
-         * @description Re-activating an endpoint (`active: true`) clears `disabled_reason` and `disabled_at` and starts its failure count over.
-         */
-        patch: operations["updateWebhookEndpoint"];
-        trace?: never;
-    };
-    "/webhook-endpoints/{endpointId}/deliveries": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Delivery log of an endpoint, newest first
-         * @description Deliveries to the endpoint, newest first, with attempts, the last HTTP status, duration, error and the start of the receiver's answer. Filter with `status`; paged with `cursor`.
-         */
-        get: operations["listWebhookDeliveries"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhook-endpoints/{endpointId}/rotate-secret": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Replace the signing secret; the new one is returned once
-         * @description For `grace_hours` (default 24, 0–168) every delivery is signed with both the new and the previous secret (two `v1` values in `Messora-Signature`), so the receiver can switch over without dropping events. With `grace_hours: 0` the old secret stops working at once, including for retries of earlier events.
-         */
-        post: operations["rotateWebhookSecret"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhook-endpoints/{endpointId}/test": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Queue a `webhook.test` event for this endpoint only
-         * @description Also works for an inactive endpoint, so a receiver can be checked before it is switched back on.
-         */
-        post: operations["sendWebhookTest"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/webhook-event-types": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Event types an endpoint can subscribe to
-         * @description Every event type an endpoint can subscribe to, with a short description. See the webhooks guide for the payload of each.
-         */
-        get: operations["listWebhookEventTypes"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
 }
@@ -4260,7 +4293,7 @@ export interface components {
             context_window: number | null;
             display_name: string;
             /**
-             * @description tenant: the company's own key (no credits); platform: Messora's key (paid with AI credits).
+             * @description tenant: the company's own key (no credits); platform: Messora's key (the platform admin panel only).
              * @enum {string}
              */
             key_source: "tenant" | "platform";
@@ -4286,19 +4319,6 @@ export interface components {
         };
         AIModelSyncResponse: {
             data: components["schemas"]["AIModelSync"];
-            meta: components["schemas"]["Meta"];
-        };
-        AIPlatformProvider: {
-            enabled: boolean;
-            /** Format: uuid */
-            id: string;
-            kind: components["schemas"]["AIProviderKind"];
-            name: string;
-            /** @enum {string} */
-            status: "unknown" | "ok" | "invalid" | "no_balance" | "error";
-        };
-        AIPlatformProviderListResponse: {
-            data: components["schemas"]["AIPlatformProvider"][];
             meta: components["schemas"]["Meta"];
         };
         AIPrice: {
@@ -4375,7 +4395,7 @@ export interface components {
             handoff: components["schemas"]["AIHandoff"];
             /** Format: uuid */
             id: string;
-            /** @description null = the company default. */
+            /** @description The own connection's model; null = the company default. */
             model: string | null;
             name: string;
             phone_display: string;
@@ -4383,11 +4403,13 @@ export interface components {
             phone_number_id: string | null;
             /**
              * Format: uuid
-             * @description null = the company default.
+             * @description One of the company's own connections; null = the company default.
              */
             provider_id: string | null;
             /** @enum {string} */
             status: "active" | "paused";
+            /** @description Messora AI answers now (paid with AI credits): neither the profile nor the company default has a usable connection of the company. */
+            system_ai: boolean;
             system_prompt: string;
             /** Format: date-time */
             updated_at: string;
@@ -4399,11 +4421,15 @@ export interface components {
             data_collection?: components["schemas"]["AIDataCollection"];
             disclosure_mode?: components["schemas"]["AIDisclosureMode"];
             handoff?: components["schemas"]["AIHandoff"];
+            /** @description A model of the own connection; not accepted without one. */
             model?: string | null;
             name: string;
             /** Format: uuid */
             phone_number_id?: string | null;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description One of the company's own connections; null = the company default.
+             */
             provider_id?: string | null;
             /** @enum {string} */
             status?: "active" | "paused";
@@ -4479,8 +4505,12 @@ export interface components {
             /** @description Recent messages an AI turn sees. */
             context_messages: number;
             data_sharing_notice: components["schemas"]["AITexts"];
+            /** @description The model of the own connection; empty with Messora AI. */
             default_model: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description One of the company's own connections; null = Messora AI.
+             */
             default_provider_id: string | null;
             disclosure: components["schemas"]["AITexts"];
             /** @description Master switch; while off no AI work runs. */
@@ -4491,6 +4521,8 @@ export interface components {
             max_replies_per_hour: number;
             /** @description Monthly AI budget in USD (calendar month, UTC); null = none. When used up, AI auto replies pause (escalation ai_budget). */
             monthly_budget: string | null;
+            /** @description Whether Messora AI (Messora's key, paid with AI credits) can be used. */
+            system_ai_available: boolean;
         };
         AISettingsResponse: {
             data: components["schemas"]["AISettings"];
@@ -4505,18 +4537,33 @@ export interface components {
             text: string;
         };
         AITestResult: {
-            /** @description Cost at today's price; null when no price matches the model. */
+            /** @description Cost at today's price; null when no price matches the model and for Messora AI. */
             cost: string | null;
+            /**
+             * Format: double
+             * @description AI credits charged for Messora AI; null with the company's own key.
+             */
+            credits: number | null;
             currency: string | null;
             /** @description A rate was missing and the input price was used instead. */
             estimated: boolean;
             /** @description The full instructions sent to the model (company prompt plus platform rules). */
             instructions: string;
+            /**
+             * @description tenant: the company's own key; platform: Messora AI, paid with AI credits.
+             * @enum {string}
+             */
+            key_source: "tenant" | "platform";
             /** Format: int64 */
             latency_ms: number;
+            /** @description `Messora AI` for calls paid with AI credits. */
             model: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The company's own connection; null with Messora AI.
+             */
             provider_id: string | null;
+            /** @description `Messora AI` for calls paid with AI credits. */
             provider_name: string;
             reply: components["schemas"]["AIReply"] | null;
             /** @description The raw model output. */
@@ -4532,7 +4579,7 @@ export interface components {
             tr: string;
         };
         AIUsageGroup: components["schemas"]["AIUsageTotals"] & {
-            /** @description The model (kind/model), provider id, purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
+            /** @description The model (kind/model), provider id, `messora_ai` (calls paid with AI credits, for the model and provider groups), purpose, campaign id (empty = outside campaigns) or day (YYYY-MM-DD). */
             key: string;
             label: string;
         };
@@ -4564,34 +4611,41 @@ export interface components {
             data: components["schemas"]["AIUsageSummary"];
             meta: components["schemas"]["Meta"];
         };
+        /** @description Tokens of a call with the company's own key; every field is null for Messora AI. */
         AIUsageTokens: {
             /** Format: int64 */
-            cache_write_1h_tokens: number;
+            cache_write_1h_tokens: number | null;
             /** Format: int64 */
-            cache_write_tokens: number;
+            cache_write_tokens: number | null;
             /** Format: int64 */
-            cached_input_tokens: number;
+            cached_input_tokens: number | null;
             /** Format: int64 */
-            input_tokens: number;
+            input_tokens: number | null;
             /** Format: int64 */
-            output_tokens: number;
+            output_tokens: number | null;
             /** Format: int64 */
-            reasoning_tokens: number;
+            reasoning_tokens: number | null;
         };
+        /** @description Tokens and cost are those of requests with the company's own keys; they are null when every request went to Messora AI, which is paid with AI credits. */
         AIUsageTotals: {
             avg_latency_ms: number;
             /** Format: int64 */
-            cache_write_tokens: number;
+            cache_write_tokens: number | null;
             /** Format: int64 */
-            cached_tokens: number;
+            cached_tokens: number | null;
             /** @description USD (requests priced in another currency are left out). */
-            cost: string;
+            cost: string | null;
+            /**
+             * Format: double
+             * @description AI credits charged for Messora AI.
+             */
+            credits: number;
             /** Format: int64 */
             failed: number;
             /** Format: int64 */
-            input_tokens: number;
+            input_tokens: number | null;
             /** Format: int64 */
-            output_tokens: number;
+            output_tokens: number | null;
             /**
              * Format: int64
              * @description Successful reply and suggestion requests.
@@ -4604,48 +4658,104 @@ export interface components {
             /** @description The edited text; omit to send the draft as written. */
             body?: string;
         };
-        /**
-         * @example {
-         *       "created_at": "2026-11-02T08:15:00Z",
-         *       "created_by": "Ayşe Yılmaz",
-         *       "expires_at": null,
-         *       "id": "019a8c2e-4f1b-7a01-9c3d-5e7a10000001",
-         *       "last_used_at": "2026-11-25T09:29:41Z",
-         *       "name": "CRM integration",
-         *       "prefix": "msk_live_3f9a",
-         *       "scopes": [
-         *         "messages.send",
-         *         "contacts.read",
-         *         "contacts.update"
-         *       ]
-         *     }
-         */
-        ApiKey: {
+        AccountDeletion: {
             /** Format: date-time */
-            created_at: string;
-            created_by?: string | null;
+            cancelled_at?: string | null;
+            /** @enum {string|null} */
+            cancelled_by?: "signed_in" | "user" | "admin" | null;
+            /** @enum {string} */
+            client: "web" | "mobile";
             /** Format: date-time */
-            expires_at?: string | null;
+            completed_at?: string | null;
             /** Format: uuid */
             id: string;
             /** Format: date-time */
-            last_used_at?: string | null;
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description The end of the grace period.
+             */
+            scheduled_for: string;
+            status: components["schemas"]["AccountDeletionStatus"];
+            workspaces: components["schemas"]["AccountDeletionWorkspace"][];
+        };
+        /**
+         * @description leave: the person's membership ends with the account (another owner stays); transfer: another member becomes owner now; delete: the workspace's data is deleted with the account.
+         * @enum {string}
+         */
+        AccountDeletionAction: "leave" | "transfer" | "delete";
+        AccountDeletionChoice: {
+            action: components["schemas"]["AccountDeletionAction"];
+            /**
+             * Format: uuid
+             * @description Required with transfer.
+             */
+            new_owner_id?: string;
+            /** Format: uuid */
+            tenant_id: string;
+        };
+        AccountDeletionOverview: {
+            /** @description False for platform admins (their admin access is removed first) and support sessions. */
+            allowed: boolean;
+            backup_retention_days: number;
+            /** @description The person's latest deletion (a cancelled one after signing in again). */
+            deletion: components["schemas"]["AccountDeletion"] | null;
+            /** @description Days between the request and the erasure. */
+            grace_days: number;
+            /** @description The person uses two-factor authentication and must enter a code. */
+            requires_code: boolean;
+            workspaces: components["schemas"]["AccountDeletionWorkspaceOption"][];
+        };
+        AccountDeletionOverviewResponse: {
+            data: components["schemas"]["AccountDeletionOverview"];
+            meta: components["schemas"]["Meta"];
+        };
+        AccountDeletionPerson: {
+            email: string;
+            /** Format: uuid */
+            id: string;
             name: string;
-            prefix: string;
-            scopes: components["schemas"]["Permission"][];
         };
-        ApiKeyCreated: {
-            api_key: components["schemas"]["ApiKey"];
-            /** @description Shown once; store it securely. */
-            secret: string;
+        AccountDeletionRequest: {
+            /** @description A two-factor or recovery code. */
+            code?: string;
+            /** @description Must be true. */
+            confirm: boolean;
+            password: string;
+            reason?: string;
+            /** @description A decision for each workspace the person is the only owner of. */
+            workspaces?: components["schemas"]["AccountDeletionChoice"][];
         };
-        ApiKeyCreatedResponse: {
-            data: components["schemas"]["ApiKeyCreated"];
+        AccountDeletionResponse: {
+            data: components["schemas"]["AccountDeletion"];
             meta: components["schemas"]["Meta"];
         };
-        ApiKeyListResponse: {
-            data: components["schemas"]["ApiKey"][];
-            meta: components["schemas"]["Meta"];
+        /** @enum {string} */
+        AccountDeletionStatus: "scheduled" | "running" | "cancelled" | "completed" | "failed";
+        AccountDeletionWorkspace: {
+            action: components["schemas"]["AccountDeletionAction"];
+            /**
+             * Format: uuid
+             * @description The company deletion request (delete).
+             */
+            data_request_id?: string | null;
+            name: string;
+            /** Format: uuid */
+            new_owner_id?: string | null;
+            role: string;
+            /** Format: uuid */
+            tenant_id: string;
+        };
+        AccountDeletionWorkspaceOption: {
+            /** @description The allowed actions; the first is the default. */
+            actions: components["schemas"]["AccountDeletionAction"][];
+            /** @description Members who can become owner (transfer). */
+            candidates: components["schemas"]["AccountDeletionPerson"][];
+            /** @description The person's role key. */
+            role: string;
+            /** @description The person is the workspace's only active owner, so it needs a decision (transfer or delete). */
+            sole_owner: boolean;
+            tenant: components["schemas"]["TenantRef"];
         };
         Appearance: {
             date_format: components["schemas"]["DateFormat"];
@@ -4681,7 +4791,7 @@ export interface components {
                 /** @description Model calls of one run at most. */
                 max_steps: number;
             };
-            /** @description The model the assistant answers with. */
+            /** @description `Messora AI` while the assistant can answer, else null: the model itself is not shown. */
             model: string | null;
             /**
              * @description Why the assistant cannot answer now (null when available).
@@ -4711,10 +4821,16 @@ export interface components {
                  * @description AI credits charged.
                  */
                 credits: number;
-                /** Format: int64 */
-                input_tokens: number;
-                /** Format: int64 */
-                output_tokens: number;
+                /**
+                 * Format: int64
+                 * @description Always null: the assistant is paid with AI credits (Messora AI).
+                 */
+                input_tokens: number | null;
+                /**
+                 * Format: int64
+                 * @description Always null.
+                 */
+                output_tokens: number | null;
                 steps: number;
                 tool_calls: number;
             };
@@ -5139,7 +5255,7 @@ export interface components {
             label: string;
             step_id: string;
         };
-        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile. HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}} and {{var:<name>}} (run variables AI steps produce). See docs/AUTOMATIONS.md. */
+        /** @description One step: reply, send_template, add_tag, remove_tag, add_to_group, set_field, condition (with if/then/else), http_request, send_email, delay, assign, close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields, ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and extension_action (extension, action, connection_id, params: an installed extension acts in the third party; omitted connection_id = the store of the event that started the run). HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run variables AI steps produce) and {{event:<key>}} (the values of an extension event). See docs/AUTOMATIONS.md. */
         AutomationStep: {
             /** @description Stable id of the step (unique within the automation; "trigger" is reserved). Optional: the server assigns one to steps without it. The canvas layout and run traces refer to steps by this id. */
             id?: string;
@@ -5151,7 +5267,16 @@ export interface components {
         AutomationTrigger: {
             /** Format: uuid */
             campaign_id?: string;
+            /**
+             * Format: uuid
+             * @description extension_event: only this connection (store); omitted = any.
+             */
+            connection_id?: string;
             cooldown_seconds?: number;
+            /** @description extension_event: the extension's event (listExtensionAutomationPoints). */
+            event?: string;
+            /** @description extension_event: the installed extension. */
+            extension?: string;
             /** @description window_closing: also when the team answered last (default: only an unanswered customer message). */
             include_answered?: boolean;
             /** @description no_reply from customer: campaign messages count as our message too (default: conversation messages only). */
@@ -5166,6 +5291,10 @@ export interface components {
              * @enum {string}
              */
             no_reply_from?: "customer" | "agent";
+            /** @description extension_event: the event's options; each one set must equal the event's value of that key ("any" or empty = every value). */
+            params?: {
+                [key: string]: string;
+            };
             /** Format: uuid */
             phone_number_id?: string;
             /**
@@ -5185,7 +5314,7 @@ export interface components {
             tag?: string;
         };
         /** @enum {string} */
-        AutomationTriggerType: "message_received" | "new_contact" | "tag_added" | "message_status" | "conversation_closed" | "subscription_request" | "window_closing" | "no_reply" | "campaign_reply" | "reaction" | "ai_escalation";
+        AutomationTriggerType: "message_received" | "new_contact" | "tag_added" | "message_status" | "conversation_closed" | "subscription_request" | "window_closing" | "no_reply" | "campaign_reply" | "reaction" | "ai_escalation" | "extension_event";
         /**
          * @example {
          *       "audience": {
@@ -5490,21 +5619,26 @@ export interface components {
             /** @description AI usage attributed to the campaign (ai_usage.campaign_id: each request belongs to the campaign that reached the contact last on the number within the attribution window, never to two), per currency; the same rows as the campaign group of GET /ai/usage/summary. Empty without AI usage. */
             ai_cost: {
                 /** Format: int64 */
-                cached_tokens: number;
+                cached_tokens: number | null;
                 /**
                  * Format: int64
                  * @description Conversations with AI requests for the campaign.
                  */
                 conversations: number;
-                cost: string;
+                cost: string | null;
+                /**
+                 * Format: double
+                 * @description AI credits charged for Messora AI.
+                 */
+                credits: number;
                 /** @description USD; requests without a price count under USD with no cost. */
                 currency: string;
                 /** Format: int64 */
                 failed: number;
                 /** Format: int64 */
-                input_tokens: number;
+                input_tokens: number | null;
                 /** Format: int64 */
-                output_tokens: number;
+                output_tokens: number | null;
                 /** Format: int64 */
                 requests: number;
             }[];
@@ -5568,7 +5702,7 @@ export interface components {
                     [key: string]: unknown;
                 };
             }[];
-            /** @description Meta estimate + AI cost (the campaign's operating cost) when they share a currency. */
+            /** @description Meta estimate + AI cost of the company's own keys (the campaign's operating cost) when they share a currency. Messora AI is paid with AI credits and not part of it. */
             total_cost?: string | null;
             /**
              * Format: int64
@@ -7156,6 +7290,7 @@ export interface components {
             email?: string;
             group_ids?: string[];
             name?: string;
+            /** @description Tag names, replacing the contact's tags. A name without a tag creates it; the id of an existing tag means that tag. */
             tags?: string[];
             var1?: string;
             var2?: string;
@@ -7585,11 +7720,6 @@ export interface components {
             kind: components["schemas"]["AIProviderKind"];
             name: string;
         };
-        CreateApiKeyRequest: {
-            expires_in_days?: number;
-            name: string;
-            scopes: components["schemas"]["Permission"][];
-        };
         CreateAutomationRequest: {
             active?: boolean;
             description?: string;
@@ -7659,6 +7789,15 @@ export interface components {
             body: string;
             /** @default false */
             for_ai: boolean;
+        };
+        CreateExtensionConnectionRequest: {
+            fields: {
+                [key: string]: string;
+            };
+            /** @enum {string} */
+            method: "api_key" | "oauth2";
+            /** @description Shown in the panel and the automation editor (default: the address). */
+            name?: string;
         };
         CreateFeedbackRequest: {
             attachment_ids?: string[];
@@ -7759,23 +7898,6 @@ export interface components {
             /** @enum {string} */
             parameter_format?: "POSITIONAL" | "NAMED";
         };
-        /**
-         * @example {
-         *       "description": "CRM sync",
-         *       "event_types": [
-         *         "message.received",
-         *         "conversation.closed"
-         *       ],
-         *       "url": "https://crm.example.com/hooks/messora"
-         *     }
-         */
-        CreateWebhookEndpointRequest: {
-            /** @default true */
-            active: boolean;
-            description?: string;
-            event_types: components["schemas"]["WebhookEventType"][];
-            url: string;
-        };
         /** @enum {string} */
         DateFormat: "dd.MM.yyyy" | "dd/MM/yyyy" | "MM/dd/yyyy" | "yyyy-MM-dd" | "d MMM yyyy";
         /** Format: email */
@@ -7835,6 +7957,258 @@ export interface components {
         ErrorEnvelope: {
             error: components["schemas"]["ErrorBody"];
             meta: components["schemas"]["Meta"];
+        };
+        Extension: {
+            categories: string[];
+            featured: boolean;
+            /** @description Installing costs nothing. */
+            free: boolean;
+            /** @description The icon's SVG source (empty: none); show it as an image, never inline. */
+            icon_svg: string;
+            installed: boolean;
+            /** @description The installed version, when installed. */
+            installed_version?: string;
+            key: string;
+            kind: components["schemas"]["ExtensionKind"];
+            name: string;
+            summary: string;
+            version: string;
+        };
+        ExtensionAutomationPoint: {
+            description?: string;
+            id: string;
+            label: string;
+            params: components["schemas"]["ExtensionPointParam"][];
+            variables: components["schemas"]["ExtensionPointVariable"][];
+        };
+        ExtensionAutomationPointConnection: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            status: components["schemas"]["ExtensionConnectionStatus"];
+        };
+        ExtensionAutomationPoints: {
+            actions: components["schemas"]["ExtensionAutomationPoint"][];
+            connections: components["schemas"]["ExtensionAutomationPointConnection"][];
+            extension: string;
+            icon_svg: string;
+            name: string;
+            triggers: components["schemas"]["ExtensionAutomationPoint"][];
+        };
+        ExtensionAutomationPointsListResponse: {
+            data: components["schemas"]["ExtensionAutomationPoints"][];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description An automation as installing would create it (disabled), for a read-only canvas. */
+        ExtensionAutomationPreview: {
+            description: string;
+            /** @description The item's id in the pack. */
+            key: string;
+            name: string;
+            steps: components["schemas"]["AutomationStep"][];
+            trigger: components["schemas"]["AutomationTrigger"];
+            trigger_type: components["schemas"]["AutomationTriggerType"];
+        };
+        ExtensionConnection: {
+            /** @description oauth2, on creation: where the member approves the connection (open it in the browser). */
+            authorize_url?: string;
+            /** Format: date-time */
+            created_at: string;
+            credentials: components["schemas"]["ExtensionConnectionCredential"][];
+            /** @description auth (credentials refused), unreachable, forbidden (missing permissions), remote_error, invalid ("" when none). */
+            error_code: string;
+            error_message: string;
+            extension: string;
+            /** @description The account's address (a store's URL), "" when it has none. */
+            external_url: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            last_checked_at?: string;
+            /** Format: date-time */
+            last_ok_at?: string;
+            /** @enum {string} */
+            method: "api_key" | "oauth2";
+            name: string;
+            status: components["schemas"]["ExtensionConnectionStatus"];
+            /** @description The last day's webhooks from the third party. */
+            webhooks?: {
+                /** Format: int64 */
+                failed: number;
+                /** Format: date-time */
+                last_received_at?: string;
+                /** Format: int64 */
+                processed: number;
+            };
+        };
+        ExtensionConnectionCredential: {
+            field: string;
+            /** @description The last four characters of a secret ("" when it is too short or not shown). */
+            hint: string;
+        };
+        ExtensionConnectionField: {
+            default?: string;
+            help?: string;
+            key: string;
+            label: string;
+            optional: boolean;
+            placeholder?: string;
+            /** @enum {string} */
+            type: "text" | "url" | "secret" | "select" | "number";
+        };
+        ExtensionConnectionListResponse: {
+            data: components["schemas"]["ExtensionConnection"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ExtensionConnectionResponse: {
+            data: components["schemas"]["ExtensionConnection"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description How a workspace connects the extension: api_key asks for every field; oauth2 asks for oauth_fields and sends the member to the third party, and with manual the fields may be entered by hand instead. */
+        ExtensionConnectionSpec: {
+            /** @enum {string} */
+            auth: "api_key" | "oauth2" | "basic" | "none";
+            fields: components["schemas"]["ExtensionConnectionField"][];
+            manual: boolean;
+            /** @description Several accounts (stores) may be connected. */
+            multiple: boolean;
+            /** @description The fields the authorization needs. */
+            oauth_fields: string[];
+        };
+        /**
+         * @description pending: waiting for the approval at the third party; connecting: credentials stored, being tested; active; failing: the last check failed (error_code, error_message); removing: being disconnected.
+         * @enum {string}
+         */
+        ExtensionConnectionStatus: "pending" | "connecting" | "active" | "failing" | "removing";
+        ExtensionDetail: {
+            categories: string[];
+            connection?: components["schemas"]["ExtensionConnectionSpec"];
+            description: string;
+            featured: boolean;
+            free: boolean;
+            /** @description The guide in Markdown. */
+            guide: string;
+            icon_svg: string;
+            installation?: components["schemas"]["InstalledExtension"];
+            installed: boolean;
+            items: components["schemas"]["ExtensionItem"][];
+            key: string;
+            kind: components["schemas"]["ExtensionKind"];
+            name: string;
+            previews?: components["schemas"]["ExtensionPreviews"];
+            privacy: components["schemas"]["ExtensionPrivacy"];
+            summary: string;
+            version: string;
+        };
+        ExtensionDetailResponse: {
+            data: components["schemas"]["ExtensionDetail"];
+            meta: components["schemas"]["Meta"];
+        };
+        /** @description An item a content pack adds, in the requested language. */
+        ExtensionItem: {
+            /**
+             * @description Template drafts only.
+             * @enum {string}
+             */
+            category?: "UTILITY" | "MARKETING";
+            description?: string;
+            /** @description The item's id in the pack. */
+            key: string;
+            kind: components["schemas"]["ExtensionItemKind"];
+            name: string;
+        };
+        /** @enum {string} */
+        ExtensionItemKind: "tag" | "group" | "segment" | "template_draft" | "automation";
+        /**
+         * @description content: a pack of ready items (no code, no connection); the others connect to a third party (later).
+         * @enum {string}
+         */
+        ExtensionKind: "integration" | "content" | "addon" | "service";
+        ExtensionListResponse: {
+            data: components["schemas"]["Extension"][];
+            meta: components["schemas"]["Meta"];
+        };
+        ExtensionPointOption: {
+            label: string;
+            value: string;
+        };
+        ExtensionPointParam: {
+            default?: string;
+            help?: string;
+            key: string;
+            label: string;
+            max_length: number;
+            options: components["schemas"]["ExtensionPointOption"][];
+            /** @description The value may hold placeholders such as {{event:order_number}}. */
+            placeholders: boolean;
+            required: boolean;
+            /** @enum {string} */
+            type: "text" | "textarea" | "select" | "number" | "toggle";
+        };
+        ExtensionPointVariable: {
+            /** @description Used as {{event:<key>}} in texts and event.data.<key> in conditions. */
+            key: string;
+            label: string;
+        };
+        /** @description A content pack's items in full, in the requested language, for the Market to show before installing. Only the sections the manifest opts into (extension.yaml `previews`) are present; reading them installs nothing and calls no one (Meta included). */
+        ExtensionPreviews: {
+            automations?: components["schemas"]["ExtensionAutomationPreview"][];
+            segments?: components["schemas"]["ExtensionSegmentPreview"][];
+            tags?: components["schemas"]["ExtensionTagPreview"][];
+            templates?: components["schemas"]["ExtensionTemplatePreview"][];
+        };
+        /** @description The privacy declaration in the requested language; installing accepts this version. */
+        ExtensionPrivacy: {
+            flows: components["schemas"]["ExtensionPrivacyFlow"][];
+            not_done: string[];
+            responsibility: string;
+            role: string;
+            stored: components["schemas"]["ExtensionPrivacyStored"][];
+            subprocessor: boolean;
+            /** @description SHA-256 of the declaration's text in this language (stored with the acceptance). */
+            text_hash: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ExtensionPrivacyFlow: {
+            data: string[];
+            destination?: string;
+            /** @enum {string} */
+            direction: "messora_to_third_party" | "third_party_to_messora";
+            id: string;
+            optional: boolean;
+            purpose: string;
+        };
+        ExtensionPrivacyStored: {
+            data: string[];
+            /** @enum {string} */
+            form: "encrypted" | "plain" | "hashed";
+            purpose?: string;
+            /** @enum {string} */
+            retention: "until_uninstalled" | "30_days" | "90_days" | "1_year";
+        };
+        ExtensionSegmentPreview: {
+            definition: components["schemas"]["SegmentDefinition"];
+            description: string;
+            key: string;
+            name: string;
+        };
+        ExtensionTagPreview: {
+            color: string;
+            key: string;
+            name: string;
+        };
+        /** @description A template draft as installing would create it (never submitted to Meta). */
+        ExtensionTemplatePreview: {
+            /** @enum {string} */
+            category: "UTILITY" | "MARKETING";
+            /** @description The template editor's components (HEADER, BODY with examples, FOOTER, BUTTONS). */
+            components: {
+                [key: string]: unknown;
+            }[];
+            key: string;
+            language: components["schemas"]["Locale"];
+            name: string;
         };
         FailedJob: {
             /** Format: date-time */
@@ -8027,6 +8401,9 @@ export interface components {
             failure_class?: components["schemas"]["FailureClass"];
             /** Format: uuid */
             id: string;
+            /** @description Text messages with a link, once the page was read; absent without one. Links that carry a credential (signed addresses, access tokens) are never opened. */
+            link_preview?: components["schemas"]["LinkPreview"];
+            /** @description The file of a media message, received or sent (also one sent from the media library); its id is served by GET /conversations/{conversationId}/media/{mediaId}. */
             media: components["schemas"]["InboxMedia"] | null;
             /** Format: date-time */
             occurred_at: string;
@@ -8072,6 +8449,49 @@ export interface components {
             /** @description Starting values for the preset's own steps (for example a sector's welcome text): `text` of a reply step or `tag` of an add_tag step. Other fields are refused. */
             values?: components["schemas"]["AutomationPresetValue"][];
         };
+        /** @description lang is the language the privacy declaration was shown in (the hash of that text is stored with the acceptance); the items are created in the workspace language. */
+        InstallExtensionRequest: {
+            /** @description Must be true: the member accepts the privacy declaration shown. */
+            accept_privacy: boolean;
+            lang?: components["schemas"]["Locale"];
+            /**
+             * Format: int64
+             * @description The declaration's version that was shown.
+             */
+            privacy_version: number;
+        };
+        InstalledExtension: {
+            icon_svg: string;
+            /** Format: date-time */
+            installed_at: string;
+            /** Format: uuid */
+            installed_by?: string;
+            items: components["schemas"]["InstalledExtensionItem"][];
+            key: string;
+            language: components["schemas"]["Locale"];
+            name: string;
+            version: string;
+        };
+        InstalledExtensionItem: {
+            /** @description false: the workspace already had an item of this name, which is used instead (never removed). */
+            created: boolean;
+            /** @description The item is still in the workspace. */
+            exists: boolean;
+            /** Format: uuid */
+            item_id: string;
+            key: string;
+            kind: components["schemas"]["ExtensionItemKind"];
+            /** @description The name the item got. */
+            name: string;
+        };
+        InstalledExtensionListResponse: {
+            data: components["schemas"]["InstalledExtension"][];
+            meta: components["schemas"]["Meta"];
+        };
+        InstalledExtensionResponse: {
+            data: components["schemas"]["InstalledExtension"];
+            meta: components["schemas"]["Meta"];
+        };
         Invitation: {
             /** Format: date-time */
             created_at: string;
@@ -8107,20 +8527,68 @@ export interface components {
             data: components["schemas"]["LibrarySettings"];
             meta: components["schemas"]["Meta"];
         };
+        /**
+         * @description What a page says about itself, for the first link of a text message. Messora reads the page once and serves the picture itself; a client never contacts the page.
+         * @example {
+         *       "description": "Seçili ürünlerde yüzde 30 indirim.",
+         *       "image": {
+         *         "height": 420,
+         *         "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000099",
+         *         "width": 800
+         *       },
+         *       "site_name": "Örnek Mağaza",
+         *       "title": "Kış indirimi başladı",
+         *       "url": "https://example.com/kampanya"
+         *     }
+         */
+        LinkPreview: {
+            /** @description Empty when the page gives none. */
+            description: string;
+            image?: components["schemas"]["LinkPreviewImage"];
+            /** @description Empty when the page gives none. */
+            site_name: string;
+            title: string;
+            /** @description The link as it is written in the message. */
+            url: string;
+        };
+        /**
+         * @description The page's picture, absent when it has none.
+         * @example {
+         *       "height": 420,
+         *       "id": "019a8c2e-4f1b-7a11-9c3d-5e7a10000099",
+         *       "width": 800
+         *     }
+         */
+        LinkPreviewImage: {
+            height: number;
+            /**
+             * Format: uuid
+             * @description The file at GET /conversations/{conversationId}/media/{mediaId} (JPEG).
+             */
+            id: string;
+            width: number;
+        };
         LinkedIdentity: {
             /** Format: date-time */
             created_at: string;
             email: string;
+            /** @description Apple only: the person stopped the forwarding of the relay address. */
+            email_disabled?: boolean;
             /** Format: date-time */
             last_used_at?: string;
+            /** @description Apple only: email is a relay address that forwards to the person's own. */
+            private_email?: boolean;
             provider: components["schemas"]["OAuthProviderName"];
         };
         LinkedIdentityListResponse: {
             data: components["schemas"]["LinkedIdentity"][];
             meta: components["schemas"]["Meta"];
         };
-        /** @enum {string} */
-        Locale: "en" | "tr";
+        /**
+         * @description A panel language. Texts the workspace or the platform writes (e-mails, plan names, consent messages) exist in Turkish and English; the other languages get the English ones.
+         * @enum {string}
+         */
+        Locale: "en" | "tr" | "de" | "fr" | "it" | "es";
         LocalizedText: {
             en: string;
             tr: string;
@@ -8231,8 +8699,6 @@ export interface components {
             /** Format: date-time */
             grace_ends_at: string | null;
             key: string;
-            /** @description A Tech Provider workspace's message balance is used up. */
-            message_balance_exhausted: boolean;
             name_en: string;
             name_tr: string;
             /** @description The subscription is read-only: sending, AI, automations and creating answer 402. */
@@ -8650,9 +9116,37 @@ export interface components {
              */
             waba_mismatches: number;
         };
+        MobileAppleLoginRequest: {
+            /** @description Apple's authorizationCode (single use, 5 minutes). */
+            authorization_code?: string;
+            device: components["schemas"]["MobileDeviceInput"];
+            /** @description Apple's identityToken. */
+            id_token: string;
+            /** @description The nonce of createMobileAppleNonce. */
+            nonce: string;
+            /** Format: uuid */
+            workspace?: string;
+        };
+        MobileAppleNonce: {
+            /** Format: date-time */
+            expires_at: string;
+            nonce: string;
+        };
+        MobileAppleNonceResponse: {
+            data: components["schemas"]["MobileAppleNonce"];
+            meta: components["schemas"]["Meta"];
+        };
         MobileAuthCapabilities: {
-            google: {
+            /** @description Absent on servers older than Apple sign-in. */
+            apple?: {
                 enabled: boolean;
+            };
+            google: {
+                /** @description An Android client ID is set. */
+                android?: boolean;
+                enabled: boolean;
+                /** @description An iOS client ID is set. */
+                ios?: boolean;
                 /** @description The web client ID, for Android's server client ID (the ID token's audience). */
                 web_client_id: string | null;
             };
@@ -8936,8 +9430,11 @@ export interface components {
             };
             meta: components["schemas"]["Meta"];
         };
-        /** @enum {string} */
-        OAuthProviderName: "github" | "google";
+        /**
+         * @description More providers may be added; a client ignores one it does not know.
+         * @enum {string}
+         */
+        OAuthProviderName: "github" | "google" | "apple";
         /**
          * @example {
          *       "coupon_code": "WINTER25",
@@ -9019,6 +9516,7 @@ export interface components {
              * @enum {string}
              */
             status?: "draft" | "scheduled";
+            template?: components["schemas"]["OfferTemplateInput"];
             /** Format: uuid */
             template_id?: string;
             title: string;
@@ -9033,6 +9531,29 @@ export interface components {
         };
         /** @enum {string} */
         OfferStatus: "draft" | "scheduled" | "active" | "expired";
+        /** @description Creates the offer's limited-time offer template in the same request (instead of template_id) and submits it for Meta's review. The template is built from the offer: the title is the offer text (16 characters at most), the coupon code the copy code button's sample (15 at most), cta_url the website button and ends_at the countdown. Nothing is stored when Meta refuses the template. */
+        OfferTemplateInput: {
+            /**
+             * Format: uuid
+             * @description The WhatsApp account; defaults to the workspace's only one.
+             */
+            account_id?: string;
+            /** @description The message; positional variables {{1}}, {{2}}… need body_examples. */
+            body: string;
+            body_examples?: string[];
+            /** @description The website button's text. */
+            button_text: string;
+            /**
+             * @description image: the offer's library image (image_asset_id) is Meta's sample; text: header_text.
+             * @enum {string}
+             */
+            header?: "none" | "image" | "text";
+            header_text?: string;
+            /** @description Template language, e.g. tr or en_US. */
+            language: string;
+            /** @description Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530). */
+            name?: string;
+        };
         OfferUpdate: {
             /** @description Unlinks the template. */
             clear_template?: boolean;
@@ -9083,6 +9604,12 @@ export interface components {
             occurred_at: string;
             /** Format: uuid */
             phone_number_id: string | null;
+            /** @description The number's or template's new quality, e.g. RED (empty when not reported). */
+            quality?: string;
+            /** @description The template's new review status, e.g. APPROVED (empty when it did not change). */
+            status?: string;
+            /** @description The message template the event is about (empty for others). */
+            template?: string;
         };
         OpsActivity: {
             /** @description Messages per hour of the last 24 hours (hours without messages are left out). */
@@ -9610,7 +10137,7 @@ export interface components {
             uptime: number | null;
         };
         /** @enum {string} */
-        QueueName: "critical" | "campaigns" | "ai" | "default" | "bulk";
+        QueueName: "critical" | "campaigns" | "ai" | "default" | "bulk" | "extensions";
         QuietHours: {
             /** @description Whether a window is in effect now. */
             active: boolean;
@@ -9785,6 +10312,7 @@ export interface components {
             };
             text?: {
                 body: string;
+                /** @description Whether WhatsApp shows the customer a preview of the first link. Default true for a public link, false for a signed one. */
                 preview_url?: boolean;
             };
             /** @enum {string} */
@@ -9817,18 +10345,6 @@ export interface components {
         };
         RotateMetaWebhookKeyRequest: {
             /** @description How long the previous callback URL keeps working. */
-            grace_hours: number;
-        };
-        /**
-         * @example {
-         *       "grace_hours": 24
-         *     }
-         */
-        RotateWebhookSecretRequest: {
-            /**
-             * @description How long deliveries are also signed with the previous secret.
-             * @default 24
-             */
             grace_hours: number;
         };
         SearchGroup: {
@@ -10802,6 +11318,22 @@ export interface components {
             data: components["schemas"]["TotpSetup"];
             meta: components["schemas"]["Meta"];
         };
+        UninstallExtensionResponse: {
+            data: components["schemas"]["UninstallExtensionResult"];
+            meta: components["schemas"]["Meta"];
+        };
+        UninstallExtensionResult: {
+            kept: components["schemas"]["UninstallKeptItem"][];
+            removed: components["schemas"]["InstalledExtensionItem"][];
+        };
+        UninstallKeptItem: {
+            item: components["schemas"]["InstalledExtensionItem"];
+            /**
+             * @description existed: the workspace had it before; modified: changed since installing; has_contacts: a contact carries the tag; has_members: the group has members; in_use: a campaign uses the segment; enabled: the automation is switched on; has_runs: the automation ran.
+             * @enum {string}
+             */
+            reason: "existed" | "modified" | "has_contacts" | "has_members" | "in_use" | "enabled" | "has_runs";
+        };
         /**
          * @description Why a campaign recipient was not reached: temporary (gave up after temporary errors), rejected_by_meta, ecosystem_limit (131049), undeliverable (131026), permanent (account, payload or missing variables), never_sent (cancelled or never queued), user_stopped_marketing (131050, hard block) and blocked_by_consent (hard block).
          * @enum {string}
@@ -10821,8 +11353,12 @@ export interface components {
             /** @description Default 20. */
             context_messages?: number;
             data_sharing_notice: components["schemas"]["AITexts"];
+            /** @description Required with an own connection, empty without one. */
             default_model: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description One of the company's own connections (/ai/providers); null = Messora AI.
+             */
             default_provider_id: string | null;
             disclosure: components["schemas"]["AITexts"];
             enabled: boolean;
@@ -10883,6 +11419,9 @@ export interface components {
         UpdateEmailSettingsRequest: {
             reply_to: components["schemas"]["Email"] | null;
         };
+        UpdateExtensionConnectionRequest: {
+            name: string;
+        };
         UpdateMeRequest: {
             locale?: string;
             name?: components["schemas"]["PersonName"];
@@ -10911,22 +11450,6 @@ export interface components {
             role?: components["schemas"]["RoleKey"];
             /** @enum {string} */
             status?: "active" | "disabled";
-        };
-        /**
-         * @example {
-         *       "active": true,
-         *       "event_types": [
-         *         "message.received",
-         *         "message.status",
-         *         "conversation.closed"
-         *       ]
-         *     }
-         */
-        UpdateWebhookEndpointRequest: {
-            active?: boolean;
-            description?: string;
-            event_types?: components["schemas"]["WebhookEventType"][];
-            url?: string;
         };
         UpdateWhatsAppAccountRequest: {
             access_token?: string;
@@ -10990,184 +11513,6 @@ export interface components {
         };
         VerifyContactFieldsRequest: {
             fields: string[];
-        };
-        /**
-         * @example {
-         *       "attempts": 1,
-         *       "created_at": "2026-11-25T08:41:00Z",
-         *       "delivered_at": "2026-11-25T08:41:01Z",
-         *       "endpoint_id": "019a8c2e-4f1b-7a17-9c3d-5e7a10000017",
-         *       "event_id": "019a8c2e-4f1b-7a16-9c3d-5e7a10000016",
-         *       "event_type": "message.received",
-         *       "id": "019a8c2e-4f1b-7a15-9c3d-5e7a10000015",
-         *       "last_attempt_at": "2026-11-25T08:41:01Z",
-         *       "last_duration_ms": 84,
-         *       "last_error": null,
-         *       "last_response_body": "{\"ok\":true}",
-         *       "last_status_code": 200,
-         *       "next_attempt_at": null,
-         *       "status": "succeeded"
-         *     }
-         */
-        WebhookDelivery: {
-            attempts: number;
-            /** Format: date-time */
-            created_at: string;
-            /** Format: date-time */
-            delivered_at?: string | null;
-            /** Format: uuid */
-            endpoint_id: string;
-            /**
-             * Format: uuid
-             * @description Sent as `Messora-Event-Id`; the same on every retry.
-             */
-            event_id: string;
-            event_type: string;
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            last_attempt_at?: string | null;
-            last_duration_ms?: number | null;
-            last_error?: string | null;
-            /** @description First KiB of the receiver's last answer. */
-            last_response_body?: string | null;
-            last_status_code?: number | null;
-            /**
-             * Format: date-time
-             * @description When the next try is due (pending and retrying only).
-             */
-            next_attempt_at?: string | null;
-            status: components["schemas"]["WebhookDeliveryStatus"];
-        };
-        WebhookDeliveryListResponse: {
-            data: components["schemas"]["WebhookDelivery"][];
-            meta: components["schemas"]["Meta"];
-        };
-        WebhookDeliveryResponse: {
-            data: components["schemas"]["WebhookDelivery"];
-            meta: components["schemas"]["Meta"];
-        };
-        /** @enum {string} */
-        WebhookDeliveryStatus: "pending" | "delivering" | "retrying" | "succeeded" | "failed";
-        /**
-         * @example {
-         *       "active": true,
-         *       "created_at": "2026-11-01T10:00:00Z",
-         *       "description": "CRM sync",
-         *       "disabled_at": null,
-         *       "disabled_reason": null,
-         *       "event_types": [
-         *         "message.received",
-         *         "conversation.closed"
-         *       ],
-         *       "failing_since": null,
-         *       "failure_streak": 0,
-         *       "id": "019a8c2e-4f1b-7a17-9c3d-5e7a10000017",
-         *       "last_failure_at": null,
-         *       "last_success_at": "2026-11-01T10:05:00Z",
-         *       "previous_secret_expires_at": null,
-         *       "secret_last4": "7b9a",
-         *       "updated_at": "2026-11-01T10:00:00Z",
-         *       "url": "https://crm.example.com/hooks/messora"
-         *     }
-         */
-        WebhookEndpoint: {
-            active: boolean;
-            /** Format: date-time */
-            created_at: string;
-            description: string;
-            /**
-             * Format: date-time
-             * @description When Messora switched the endpoint off.
-             */
-            disabled_at?: string | null;
-            /** @description Set when Messora switched the endpoint off: the receiver answered 410 Gone, or delivery attempts kept failing (20 in a row over at least 24 hours). The workspace's owners and admins get an e-mail. */
-            disabled_reason?: string | null;
-            event_types: components["schemas"]["WebhookEventType"][];
-            /**
-             * Format: date-time
-             * @description When the current run of failures began.
-             */
-            failing_since?: string | null;
-            /** @description Delivery attempts that failed in a row; a success resets it. */
-            failure_streak: number;
-            /** Format: uuid */
-            id: string;
-            /** Format: date-time */
-            last_failure_at?: string | null;
-            /** Format: date-time */
-            last_success_at?: string | null;
-            /**
-             * Format: date-time
-             * @description Until then deliveries are also signed with the secret before the last rotation.
-             */
-            previous_secret_expires_at?: string | null;
-            /** @description Last four characters of the signing secret. */
-            secret_last4: string;
-            /** Format: date-time */
-            updated_at: string;
-            url: string;
-        };
-        WebhookEndpointListResponse: {
-            data: components["schemas"]["WebhookEndpoint"][];
-            meta: components["schemas"]["Meta"];
-        };
-        WebhookEndpointResponse: {
-            data: components["schemas"]["WebhookEndpoint"];
-            meta: components["schemas"]["Meta"];
-        };
-        /**
-         * @example {
-         *       "endpoint": {
-         *         "active": true,
-         *         "created_at": "2026-11-01T10:00:00Z",
-         *         "description": "CRM sync",
-         *         "disabled_at": null,
-         *         "disabled_reason": null,
-         *         "event_types": [
-         *           "message.received",
-         *           "conversation.closed"
-         *         ],
-         *         "failing_since": null,
-         *         "failure_streak": 0,
-         *         "id": "019a8c2e-4f1b-7a17-9c3d-5e7a10000017",
-         *         "last_failure_at": null,
-         *         "last_success_at": null,
-         *         "previous_secret_expires_at": null,
-         *         "secret_last4": "7b9a",
-         *         "updated_at": "2026-11-01T10:00:00Z",
-         *         "url": "https://crm.example.com/hooks/messora"
-         *       },
-         *       "secret": "whsec_example-signing-secret"
-         *     }
-         */
-        WebhookEndpointSecret: {
-            endpoint: components["schemas"]["WebhookEndpoint"];
-            /** @description Signing secret (`whsec_…`). Shown once; store it securely. */
-            secret: string;
-        };
-        WebhookEndpointSecretResponse: {
-            data: components["schemas"]["WebhookEndpointSecret"];
-            meta: components["schemas"]["Meta"];
-        };
-        /**
-         * @description See docs/WEBHOOKS.md for each payload.
-         * @enum {string}
-         */
-        WebhookEventType: "message.received" | "message.status" | "conversation.assigned" | "conversation.closed" | "conversation.reopened" | "campaign.completed" | "campaign.failed" | "campaign.cancelled" | "contact.created" | "contact.updated" | "contact.opted_out" | "contact.opted_in" | "template.status";
-        /**
-         * @example {
-         *       "description": "A customer sent a message.",
-         *       "type": "message.received"
-         *     }
-         */
-        WebhookEventTypeInfo: {
-            description: string;
-            type: components["schemas"]["WebhookEventType"];
-        };
-        WebhookEventTypeListResponse: {
-            data: components["schemas"]["WebhookEventTypeInfo"][];
-            meta: components["schemas"]["Meta"];
         };
         WhatsAppAccount: {
             app_id?: string | null;
@@ -11367,7 +11712,6 @@ export interface components {
     };
     parameters: {
         AccountId: string;
-        ApiKeyId: string;
         AssetId: string;
         AttachmentId: string;
         AutomationId: string;
@@ -11377,10 +11721,12 @@ export interface components {
         ConversationId: string;
         /** @description Opaque cursor from `meta.next_cursor`. */
         Cursor: string;
-        DeliveryId: string;
         DeviceId: string;
         DraftId: string;
-        EndpointId: string;
+        ExtensionConnectionId: string;
+        ExtensionKey: string;
+        /** @description Language of the texts (default the workspace language). */
+        ExtensionLang: components["schemas"]["Locale"];
         GroupId: string;
         /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
         IdempotencyKey: string;
@@ -11443,27 +11789,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AIModelListResponse"];
-                };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    listAIPlatformProviders: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Platform providers */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AIPlatformProviderListResponse"];
                 };
             };
             default: components["responses"]["Error"];
@@ -11843,76 +12168,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AIUsageSummaryResponse"];
                 };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    listApiKeys: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Keys */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiKeyListResponse"];
-                };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    createApiKey: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateApiKeyRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ApiKeyCreatedResponse"];
-                };
-            };
-            default: components["responses"]["Error"];
-        };
-    };
-    revokeApiKey: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                apiKeyId: components["parameters"]["ApiKeyId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Revoked */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             default: components["responses"]["Error"];
         };
@@ -15019,6 +15274,313 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    listExtensionAutomationPoints: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The installed extensions' points */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionAutomationPointsListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listExtensionInstallations: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Installations, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstalledExtensionListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listExtensions: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Extensions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExtension: {
+        parameters: {
+            query?: {
+                /** @description Language of the texts (default the workspace language). */
+                lang?: components["parameters"]["ExtensionLang"];
+            };
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The extension */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionDetailResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    listExtensionConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connections, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionListResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateExtensionConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    getExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    deleteExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection, being removed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateExtensionConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    checkExtensionConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+                connectionId: components["parameters"]["ExtensionConnectionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The connection; the check is queued */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionConnectionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    installExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallExtensionRequest"];
+            };
+        };
+        responses: {
+            /** @description Already installed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstalledExtensionResponse"];
+                };
+            };
+            /** @description Installed */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstalledExtensionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    uninstallExtension: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extensionKey: components["parameters"]["ExtensionKey"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was removed and what was kept */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UninstallExtensionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listGroups: {
         parameters: {
             query?: never;
@@ -15604,6 +16166,52 @@ export interface operations {
             default: components["responses"]["Error"];
         };
     };
+    getAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Overview */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionOverviewResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountDeletionRequest"];
+            };
+        };
+        responses: {
+            /** @description Scheduled; every session of the person ended */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountDeletionResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
     listMyDevices: {
         parameters: {
             query?: never;
@@ -16109,6 +16717,52 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    mobileAppleLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MobileAppleLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in, or a second factor is required */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileLoginResponse"];
+                };
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    createMobileAppleNonce: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nonce */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MobileAppleNonceResponse"];
+                };
+            };
             default: components["responses"]["Error"];
         };
     };
@@ -18219,297 +18873,6 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponse"];
                 };
             };
-            default: components["responses"]["Error"];
-        };
-    };
-    redeliverWebhook: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deliveryId: components["parameters"]["DeliveryId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The re-queued delivery */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookDeliveryResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    listWebhookEndpoints: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Endpoints */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookEndpointListResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    createWebhookEndpoint: {
-        parameters: {
-            query?: never;
-            header?: {
-                /** @description Retry-safe POST: a repeated request with the same key replays the first successful response for 24 hours. Rejected requests (4xx/5xx) are not remembered, so a corrected request may reuse the key. */
-                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateWebhookEndpointRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookEndpointSecretResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    getWebhookEndpoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                endpointId: components["parameters"]["EndpointId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Endpoint */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookEndpointResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    deleteWebhookEndpoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                endpointId: components["parameters"]["EndpointId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    updateWebhookEndpoint: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                endpointId: components["parameters"]["EndpointId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateWebhookEndpointRequest"];
-            };
-        };
-        responses: {
-            /** @description Endpoint */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookEndpointResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    listWebhookDeliveries: {
-        parameters: {
-            query?: {
-                status?: components["schemas"]["WebhookDeliveryStatus"];
-                /** @description Opaque cursor from `meta.next_cursor`. */
-                cursor?: components["parameters"]["Cursor"];
-                limit?: components["parameters"]["Limit"];
-            };
-            header?: never;
-            path: {
-                endpointId: components["parameters"]["EndpointId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Deliveries */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookDeliveryListResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    rotateWebhookSecret: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                endpointId: components["parameters"]["EndpointId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": components["schemas"]["RotateWebhookSecretRequest"];
-            };
-        };
-        responses: {
-            /** @description Endpoint and its new secret */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookEndpointSecretResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    sendWebhookTest: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                endpointId: components["parameters"]["EndpointId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The queued delivery */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookDeliveryResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
-            422: components["responses"]["ValidationFailed"];
-            429: components["responses"]["RateLimited"];
-            default: components["responses"]["Error"];
-        };
-    };
-    listWebhookEventTypes: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Event catalogue */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookEventTypeListResponse"];
-                };
-            };
-            401: components["responses"]["Unauthorized"];
-            403: components["responses"]["Forbidden"];
-            429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };
     };

@@ -211,6 +211,7 @@ export function NewConversation({ contactId }: { contactId?: string }) {
                 visible={sheet}
                 onClose={() => setSheet(false)}
                 accountId={number?.account_id}
+                contact={c}
                 ws={ws}
                 headers={headers}
                 onSend={(choice) => {

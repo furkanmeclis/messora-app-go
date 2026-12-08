@@ -1,8 +1,8 @@
 ---
 title: "Data Processing Agreement"
 description: "How Messora processes customer data as a data processor: instructions, security measures, sub-processors and breach notification, under KVKK and the GDPR."
-updated: 2026-11-28
-version: "1.0"
+updated: 2026-12-04
+version: "1.2"
 ---
 
 This Data Processing Agreement (the "**DPA**") forms an integral part of the {{marka}} [Terms of Service and Service Agreement](/en/legal/terms) (the "**Main Agreement**") and enters into force upon acceptance of the Main Agreement. The DPA governs the parties' obligations under Article 12/2 of Law No. 6698 on the Protection of Personal Data ("**KVKK**") and, to the extent applicable, Article 28 of the General Data Protection Regulation (EU) 2016/679 ("**GDPR**").
@@ -56,7 +56,7 @@ If the Customer is subject to the obligation to register with VERBİS (Data Cont
 
 ### 6.1. Instructions
 
-{{marka}} processes Customer Personal Data only on the Customer's documented instructions. The Main Agreement, the DPA, the settings and actions the Customer performs in the panel (for example, launching a campaign, setting up an automation, selecting an AI provider, deleting and exporting data) and calls made through the API are deemed the Customer's instructions. If {{marka}} considers that an instruction infringes the legislation, it informs the Customer without delay. Where it is legally required to carry out processing, it notifies the Customer of that requirement before processing, unless the law prohibits this.
+{{marka}} processes Customer Personal Data only on the Customer's documented instructions. The Main Agreement, the DPA, the settings and actions the Customer performs in the panel (for example, launching a campaign, setting up an automation, enabling artificial intelligence features, connecting its own AI provider key, deleting and exporting data) and calls made through the API are deemed the Customer's instructions. If {{marka}} considers that an instruction infringes the legislation, it informs the Customer without delay. Where it is legally required to carry out processing, it notifies the Customer of that requirement before processing, unless the law prohibits this.
 
 ### 6.2. Confidentiality
 
@@ -72,16 +72,16 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 **Hosting and infrastructure**
 
-- The Service is hosted in the Amazon Web Services Frankfurt (Germany, eu-central-1) region.
-- The database, cache and real-time communication components are not directly exposed to the internet; external access is only through a reverse proxy over HTTPS.
-- Application containers run as an unprivileged user, with a read-only file system and with unnecessary privileges removed.
+- The Service is hosted on Amazon Web Services in the European Union (AWS Europe).
+- The components that store and process data are not directly exposed to the internet; external access is only over HTTPS.
+- The application runs without administrator privileges and with unnecessary privileges removed.
 - Data are backed up in encrypted form every night; backups are renewed on a cycle of at most 35 days.
 
 **Data separation and access control**
 
-- Data separation between Customers is ensured by PostgreSQL row-level security; every record is tagged with the company to which it belongs.
+- The data of different Customers are kept separate from each other; every record belongs to one company.
 - Role-based authorisation (Owner, Admin, Manager, Agent) and per-module permissions are applied; depending on the setting, the Agent role sees only conversations assigned to it.
-- Every identifier (contact, group, template, number) is verified for authorisation at the service layer.
+- Every identifier (contact, group, template, number) is verified for authorisation.
 
 **Authentication**
 
@@ -124,7 +124,7 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 8.4. {{marka}} enters into written agreements with sub-processors containing data protection obligations no less protective than those in this DPA and is liable to the Customer for the acts of its sub-processors.
 
-8.5. **Artificial intelligence providers** (OpenAI, Anthropic, Google Gemini, DeepSeek) are engaged as sub-processors only when the Customer enables artificial intelligence features and selects the relevant provider, and only for that use. Where the Customer uses its own provider key (Enterprise Plan), the contractual relationship with the relevant provider is between the Customer and the provider, and the provider is not deemed a sub-processor of {{marka}}.
+8.5. **Artificial intelligence providers** (OpenAI, Anthropic, Google Gemini) are engaged as sub-processors only when the Customer enables artificial intelligence features and uses {{marka}} AI, and only for that use; {{marka}} picks the provider that {{marka}} AI uses from the published list of [Sub-processors](/en/legal/subprocessors). Where the Customer uses its own provider key (Enterprise Plan), the contractual relationship with the relevant provider is between the Customer and the provider, and the provider is not deemed a sub-processor of {{marka}}. DeepSeek is used only if the Customer connects its own DeepSeek key.
 
 ## 9. Position of Meta
 
@@ -134,13 +134,13 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 ## 10. International transfers
 
-10.1. Customer Personal Data are processed in the AWS Frankfurt region where the Service is hosted and in the countries of the sub-processors listed on the [Sub-processors](/en/legal/subprocessors) page.
+10.1. Customer Personal Data are processed in the European Union (AWS Europe), where the Service is hosted, and in the countries of the sub-processors listed on the [Sub-processors](/en/legal/subprocessors) page.
 
 10.2. Transfers from Türkiye abroad are made under KVKK Art. 9, as amended by Law No. 7499, and the Regulation on the Procedures and Principles for the Transfer of Personal Data Abroad (Kişisel Verilerin Yurt Dışına Aktarılmasına İlişkin Usul ve Esaslar Hakkında Yönetmelik). For transfers to countries without an adequacy decision, the **standard contracts** announced by the Personal Data Protection Board are used: the controller-to-processor transfer module between the Customer and {{marka}}, and the processor-to-processor transfer module between {{marka}} and its sub-processors. The standard contracts are notified by the relevant party to the Personal Data Protection Authority (Kişisel Verileri Koruma Kurumu) within five business days of signature. The parties cooperate with each other in signing and notifying these contracts.
 
 10.3. For transfers subject to the GDPR, the standard contractual clauses (SCCs) adopted by European Commission Decision 2021/914 or the relevant adequacy decisions are relied upon.
 
-10.4. The selection of providers such as DeepSeek, whose servers may be in countries without an adequacy decision and where the achievement of an adequate level of protection through standard contracts must be separately assessed, is left to the Customer's assessment and responsibility. The Customer should assess the transfer conditions before using such providers for conversations containing personal data.
+10.4. DeepSeek is not used for {{marka}} AI; it is used only if the Customer connects its own DeepSeek key. Connecting, with its own key, providers such as DeepSeek whose servers may be in countries without an adequacy decision and where the achievement of an adequate level of protection through standard contracts must be separately assessed, is left to the Customer's assessment and responsibility. The Customer should assess the transfer conditions before using such providers for conversations containing personal data.
 
 ## 11. Support with data subject requests
 
@@ -168,7 +168,7 @@ Taking into account KVKK Art. 12 and the Personal Data Security Guide (Kişisel 
 
 ## 14. Return and deletion of data
 
-14.1. For **30 days** after the Main Agreement ends for any reason, the Customer may export Customer Personal Data using the export tools offered by the Service (CSV, XLSX, PDF) or request support from {{eposta}}.
+14.1. For **30 days** after the Main Agreement ends for any reason, the Customer may export Customer Personal Data using the export tools offered by the Service (CSV, XLSX, PDF) or request support through the [Contact](/en/contact) form.
 
 14.2. After this period expires, Customer Personal Data are deleted from live systems. Because encrypted backups are renewed on a cycle of at most **35 days**, the data are also permanently deleted from backups at the end of that period. While they remain in backups, the data are kept solely for disaster recovery purposes and are not processed for any other purpose.
 

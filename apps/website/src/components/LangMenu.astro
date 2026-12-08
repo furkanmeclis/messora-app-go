@@ -1,0 +1,70 @@
+---
+// The language menu: every language by its native name, linking to the same
+// page in that language (or that language's home page when the page does not
+// exist there). Plain links, so it works without JS and crawlers see every
+// language version.
+//   menu  — header: a <details> disclosure with a popover list (ui.ts closes
+//           it on Escape and outside clicks)
+//   grid  — mobile menu: all languages as a two-column list
+//   inline — footer: a compact row
+import Icon from './Icon.astro';
+import type { Lang } from '../data/types';
+import { LANG_INFO } from '../i18n/tx';
+import { t } from '../i18n/ui';
+
+export interface LangLink { lang: Lang; href: string; here: boolean }
+interface Props { lang: Lang; links: LangLink[]; variant: 'menu' | 'grid' | 'inline'; id?: string }
+const { lang, links, variant, id = 'lm' } = Astro.props;
+const u = t(lang);
+const cur = LANG_INFO[lang];
+const code = (l: Lang) => l.toUpperCase();
+---
+{variant === 'menu' && (
+  <details class="lm" data-lm>
+    <summary class="lang" aria-label={`${code(lang)}, ${cur.name}. ${u.chooseLanguage}`}>
+      <Icon name="globe" /><span aria-hidden="true">{code(lang)}</span><Icon name="chevron-down" />
+    </summary>
+    <div class="lm-pop">
+      <p class="lm-h" id={`${id}-h`}>{u.chooseLanguage}</p>
+      <ul aria-labelledby={`${id}-h`}>
+        {links.map((l) => (
+          <li>
+            <a href={l.href} hreflang={l.lang} lang={l.lang} aria-current={l.lang === lang ? 'true' : undefined} data-lang-pick={l.lang}>
+              <span class="n">{LANG_INFO[l.lang].name}</span>
+              <span class="c" aria-hidden="true">{code(l.lang)}</span>
+              {l.lang === lang && <Icon name="check" />}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </details>
+)}
+{variant === 'grid' && (
+  <nav class="lm-grid" aria-label={u.language}>
+    <p class="lm-gh"><Icon name="globe" />{u.language}</p>
+    <ul>
+      {links.map((l) => (
+        <li>
+          <a href={l.href} hreflang={l.lang} lang={l.lang} aria-current={l.lang === lang ? 'true' : undefined} data-lang-pick={l.lang}>
+            <span class="n">{LANG_INFO[l.lang].name}</span><span class="c" aria-hidden="true">{code(l.lang)}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
+{variant === 'inline' && (
+  <nav class="ftr-lang" aria-label={u.language}>
+    <Icon name="globe" />
+    <ul>
+      {links.map((l) => (
+        <li>
+          {l.lang === lang
+            ? <span aria-current="true" lang={l.lang}>{LANG_INFO[l.lang].name}</span>
+            : <a href={l.href} hreflang={l.lang} lang={l.lang} data-lang-pick={l.lang}>{LANG_INFO[l.lang].name}</a>}
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}

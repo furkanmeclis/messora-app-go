@@ -1,0 +1,381 @@
+import type { Messages } from '../en';
+
+const campaigns: Messages['campaigns'] = {
+    title: 'Campagne',
+    create: 'Nuova campagna',
+    filter: 'Stato',
+    emptyTitle: 'Ancora nessuna campagna',
+    emptyBody: 'Invii un modello approvato a un tag, gruppo o segmento.',
+    emptyFiltered: 'Nessuna campagna per questo filtro',
+    selectOne: 'Selezioni una campagna per vederne l’avanzamento.',
+    search: 'Cerca campagne',
+    noResults: 'Nessuna campagna corrisponde alla ricerca.',
+    open: 'Apri',
+    more: 'Azioni della campagna',
+    status: {
+        draft: 'Bozza',
+        scheduled: 'Programmata',
+        preparing: 'In preparazione',
+        running: 'In invio',
+        paused: 'In pausa',
+        paused_limit: 'In attesa del limite',
+        completed: 'Completata',
+        cancelled: 'Annullata',
+        failed: 'Non riuscita',
+    },
+    rowProgress: '{done} di {total} gestiti',
+    recipients: '{count} destinatario|{count} destinatari',
+    scheduledFor: 'Inizia {when}',
+    eta: 'Circa {time} rimanenti',
+    rate: '{rate} messaggi/s',
+    units: {
+        h: 'h',
+        min: 'min',
+        s: 's',
+    },
+    live: 'In diretta',
+    progress: 'Avanzamento',
+    stats: {
+        total: 'Destinatari',
+        sent: 'Inviati',
+        delivered: 'Consegnati',
+        read: 'Letti',
+        failed: 'Non riusciti',
+        skipped: 'Saltati',
+        pending: 'In attesa',
+        replied: 'Con risposta',
+    },
+    details: 'Dettagli',
+    template: 'Modello',
+    number: 'Numero di invio',
+    audience: 'Pubblico',
+    audienceAll: 'Tutti i contatti',
+    audienceTag: 'Tag',
+    audienceGroup: 'Gruppo',
+    audienceSegment: 'Segmento',
+    audienceContacts: 'Contatti selezionati',
+    audiencePrevious: 'Non raggiunti da una campagna precedente',
+    createdAt: 'Creata',
+    startedAt: 'Iniziata',
+    finishedAt: 'Terminata',
+    pausedReason: {
+        manual: 'Messa in pausa da un membro del team.',
+        messaging_limit: 'In attesa del limite di messaggi; riprende da sola.',
+        offer_expired: 'L’offerta collegata è terminata.',
+        system: 'Messa in pausa da Messora.',
+        spam_protection:
+            'Messa in pausa dalla protezione campagne (segnali di spam e qualità).',
+        quiet_hours:
+            'In attesa della fine delle ore di silenzio; riprende da sola.',
+        subscription_read_only: 'Lo spazio di lavoro è in sola lettura.',
+        message_balance:
+            'Messa in pausa dal precedente controllo del saldo messaggi; può riprenderla.',
+        other: 'In pausa: {reason}',
+    },
+    resumesAt: 'Riprende {when}',
+    actions: {
+        start: 'Avvia',
+        pause: 'Pausa',
+        resume: 'Riprendi',
+        cancel: 'Annulla campagna',
+        delete: 'Elimina',
+    },
+    confirm: {
+        startTitle: 'Avviare la campagna?',
+        startBody:
+            '{count} destinatari ricevono subito il messaggio. Può mettere in pausa o annullare durante l’invio, ma i messaggi inviati non possono essere richiamati.',
+        cancelTitle: 'Annullare la campagna?',
+        cancelBody:
+            'I destinatari non ancora raggiunti vengono esclusi. L’operazione è irreversibile.',
+        deleteTitle: 'Eliminare la campagna?',
+        deleteBody: 'Anche le sue statistiche vengono eliminate.',
+        startBodyAll:
+            'Tutto il pubblico riceve subito il messaggio. Può mettere in pausa o annullare durante l’invio, ma i messaggi inviati non possono essere richiamati.',
+    },
+    done: {
+        start: 'Campagna avviata',
+        pause: 'Campagna in pausa',
+        resume: 'Campagna ripresa',
+        cancel: 'Campagna annullata',
+        delete: 'Campagna eliminata',
+    },
+    readOnly:
+        'Lo spazio di lavoro è per ora in sola lettura: le campagne non possono essere avviate o riprese.',
+    showAnalytics: 'Analisi',
+    wizard: {
+        title: 'Nuova campagna',
+        next: 'Avanti',
+        startShort: 'Avvia',
+        scheduleShort: 'Programma',
+        sendLater: 'Invia più tardi',
+        steps: {
+            basics: 'Informazioni di base',
+            audience: 'Pubblico',
+            template: 'Modello',
+            variables: 'Variabili',
+            review: 'Verifica e invio',
+        },
+        name: 'Nome della campagna',
+        namePlaceholder: 'Saldi invernali',
+        number: 'Invia da',
+        noNumbers:
+            'Nessun numero di telefono collegato. Ne colleghi uno nel pannello web.',
+        audienceKind: 'Chi la riceve',
+        preview: 'Anteprima',
+        when: 'Quando',
+        inAnHour: 'Entro un’ora',
+        tomorrowMorning: 'Domani alle 09:00',
+        eligible: 'Lo riceveranno',
+        estimate: 'Durata stimata',
+        finishAt: 'Termina verso {when}',
+        checking: 'Verifica del pubblico…',
+        saveDraft: 'Salva come bozza',
+        schedule: 'Programma campagna',
+        missing: {
+            name: 'Dia un nome alla campagna.',
+            number: 'Scelga il numero di invio.',
+            audience: 'Scelga chi la riceve.',
+            template: 'Scelga un modello.',
+            values: 'Scelga un campo o scriva un testo.',
+            schedule: 'Scelga un orario futuro.',
+            classes: 'Scelga almeno un motivo.',
+            notApproved:
+                'Meta non ha approvato questo modello. Ne scelga un altro.',
+            file: 'Scelga il file.',
+            location: 'Indichi latitudine e longitudine.',
+            expiration: 'L’offerta deve terminare dopo l’avvio della campagna.',
+        },
+        reason: {
+            opted_out: 'Disiscritto',
+            meta_marketing_stopped: 'Marketing interrotto in WhatsApp',
+            undeliverable: 'Numero non recapitabile',
+            opt_out_requested: 'Ha chiesto di interrompere',
+            consent_unknown: 'Nessun consenso registrato',
+            replied_after_opt_out: 'Ha scritto di nuovo dopo la disiscrizione',
+        },
+        kinds: {
+            segment: 'Un segmento',
+            group: 'Un gruppo',
+            tag: 'Un tag',
+            all: 'Tutti i contatti',
+            previous: 'Non raggiunti in precedenza',
+        },
+        stepHints: {
+            basics: 'Dia un nome alla campagna e scelga il numero da cui viene inviata.',
+            audience:
+                'Chi riceve la campagna. I contatti disiscritti vengono sempre saltati.',
+            template:
+                'Scelga cosa inviare. Meta deve prima approvare un modello.',
+            variables:
+                'Scelga cosa inserire in ogni variabile. L’anteprima mostra un contatto reale del Suo pubblico.',
+            review: 'Controlli tutto, poi salvi come bozza, avvii ora o programmi.',
+        },
+        kindHints: {
+            segment:
+                'Contatti che rispettano regole salvate, sempre aggiornati',
+            group: 'Un elenco di contatti creato da Lei',
+            tag: 'Tutti quelli con un determinato tag',
+            all: 'Tutti quelli che non si sono disiscritti',
+            previous:
+                'Riprovi con chi non è stato raggiunto da una campagna terminata',
+        },
+        none: {
+            segment: 'Ancora nessun segmento.',
+            group: 'Ancora nessun gruppo.',
+            tag: 'Ancora nessun tag.',
+        },
+        noMatch: 'Nessun risultato.',
+        showAll: 'Mostra tutti ({count})',
+        aboutContacts: 'Circa {count} contatti',
+        skipsNote:
+            'Duplicati e contatti senza consenso vengono saltati all’avvio.',
+        nameHint: 'Lo vede solo il Suo team.',
+        continueTo: 'Continua: {step}',
+        previewFor: 'Anteprima per {name}',
+        previewNext: 'Mostra un altro contatto',
+        previewLoading: 'Ricerca di un contatto del Suo pubblico…',
+        previewNobody:
+            'Nessun contatto di questo pubblico da mostrare: i campi restano vuoti.',
+        forecast: 'Prima dell’invio',
+        ofTotal: 'su {total} contatti del pubblico',
+        nobody: 'Nessuno in questo pubblico può riceverlo.',
+        blockedTitle: '{count} contatti vengono esclusi',
+        warnedTitle: '{count} di loro non hanno un consenso registrato',
+        sendNow: 'Invia ora',
+        sendNowHint: 'Inizia appena conferma',
+        sendLaterHint: 'Si avvia da sola all’ora scelta',
+        summary: 'Le Sue scelte',
+        cannotStart:
+            'Può salvare la bozza; la invierà qualcuno autorizzato ad avviare campagne.',
+        notSaved: 'La campagna non è stata salvata',
+        draftSaved: 'Bozza salvata',
+        scheduled: 'Campagna programmata',
+        startCampaign: 'Avvia campagna',
+    },
+    analytics: {
+        title: 'Analisi',
+        pick: 'Visualizzazione',
+        pickTitle: 'Cosa vuole vedere?',
+        noCampaigns: 'Le analisi compaiono qui dopo l’invio di una campagna.',
+        reactions: 'Reazioni',
+        breakdown: 'Risultati per gruppo',
+        dimension: {
+            tag: 'Tag',
+            group: 'Gruppo',
+            segment: 'Segmento',
+            contact_type: 'Tipo di contatto',
+        },
+        noBreakdown: 'Nessun dato per questa ripartizione.',
+        forecast: 'Previsione e risultato',
+        forecastValue: 'Previsione {forecast} · effettivo {actual}',
+        provisional: 'Ancora in corso: i numeri sono provvisori.',
+        quality: 'Qualità presso Meta',
+        metric: {
+            eligible: 'Idonei',
+            sent: 'Inviati',
+            delivered: 'Consegnati',
+            read: 'Letti',
+            replied: 'Con risposta',
+            positive: 'Positive',
+            negative: 'Negative',
+            neutral: 'Neutre',
+            opted_out: 'Disiscritti',
+        },
+        all: 'Tutte le campagne',
+        allHint: 'Tutto ciò che ha inviato in un periodo',
+        period: 'Periodo',
+        days: '{count} giorno|{count} giorni',
+        partOf: '{part} su {whole}',
+        nothingInPeriod: 'Nessuna campagna avviata in questo periodo.',
+        nothingSent: 'Ancora nessun invio',
+        comeBack: 'I numeri compaiono qui appena partono i messaggi.',
+        capped: 'Sono incluse solo le {count} campagne create più di recente.',
+        sentMessages: 'Messaggi inviati: {count}',
+        byStartDay:
+            'In base al giorno di avvio della campagna. Tocchi una colonna per vederne il numero.',
+        byStartWeek:
+            'In base alla settimana di avvio della campagna. Tocchi una colonna per vederne il numero.',
+        inPeriod: '{count} campagna|{count} campagne',
+        summary:
+            '{sent} inviati su {recipients} destinatari · {failed} non riusciti',
+        overTime: 'Andamento nel tempo',
+        touchHint: 'Tocchi una colonna per vederne il numero.',
+        reactionsHint:
+            'In base ai pulsanti del modello come li ha classificati, o assegnati a mano.',
+        noGroup: 'Nessuno',
+        cost: 'Costi',
+        aiCost: 'Costo IA',
+        costHint:
+            'Stima in base al listino di Meta. Fa fede la fattura di Meta.',
+        qualityHint:
+            'Una qualità bassa può ridurre il limite di invio o mettere in pausa il modello.',
+        aiCredits: '{credits} crediti IA',
+    },
+    unreached: {
+        temporary: 'Errore temporaneo',
+        rejected_by_meta: 'Rifiutato da Meta',
+        ecosystem_limit: 'Limite di marketing per utente di Meta',
+        undeliverable: 'Numero non recapitabile',
+        permanent: 'Errore permanente',
+        never_sent: 'Mai inviato / annullato',
+        user_stopped_marketing: 'Marketing interrotto in WhatsApp',
+        blocked_by_consent: 'Bloccato dal consenso',
+    },
+    unreachedHint: {
+        temporary:
+            'Meta ha continuato a restituire errori temporanei; riprovare più tardi spesso funziona.',
+        rejected_by_meta:
+            'Meta ha rifiutato il messaggio (es. problema del modello o del numero in quel momento).',
+        ecosystem_limit:
+            'Meta ha trattenuto il messaggio di marketing per questo cliente (131049). Attenda almeno un giorno.',
+        undeliverable:
+            'Meta non è riuscita a recapitare al numero (131026). Di solito è inutile riprovare.',
+        permanent:
+            'Problema di account, payload o variabile mancante da parte nostra; lo risolva prima di riprovare.',
+        never_sent:
+            'La campagna è stata annullata o fermata prima che questi venissero inviati.',
+        user_stopped_marketing:
+            'Il cliente ha interrotto il Suo marketing in WhatsApp: non può essere raggiunto.',
+        blocked_by_consent:
+            'Le regole di consenso bloccano questi clienti: non possono essere raggiunti.',
+    },
+    previous: {
+        classes: 'Chi raggiungere di nuovo',
+        none: 'Ancora nessuna campagna terminata.',
+        hardBlocks:
+            'I contatti che hanno interrotto il Suo marketing in WhatsApp o non hanno dato il consenso non vengono mai inclusi.',
+    },
+    forecast: {
+        cost: 'Costo Meta stimato',
+        noCapacity: 'Nessuna capacità sul numero al momento.',
+        failed: 'Impossibile calcolare la previsione.',
+        loading: 'Calcolo della previsione…',
+        windows:
+            'Il limite di messaggi del portafoglio consente oggi altri {remaining} nuovi clienti: l’invio richiede {windows} finestre di 24 ore.',
+        rates: 'Prestazioni attese',
+        free: '{count} gratuiti',
+        notInRateCard: '{count} senza prezzo noto (non inclusi)',
+        costHint:
+            'Una stima in base ai Paesi dei destinatari, alla categoria del modello e al listino di Meta.',
+        basedOn:
+            'In base a {count} Sua campagna completata.|In base a {count} Sue campagne completate.',
+    },
+    failures: {
+        '130472':
+            'Non consegnato: la persona fa parte di un esperimento di Meta sui messaggi di marketing.',
+        '131026':
+            'Non consegnato: il numero potrebbe non essere su WhatsApp o non poter ricevere messaggi.',
+        '131047':
+            'La finestra di risposta di 24 ore è chiusa. Invii un modello per scrivere di nuovo.',
+        '131048':
+            'Meta ha limitato l’invio perché i Suoi messaggi sono stati segnalati come spam.',
+        '131049':
+            'Meta non ha consegnato il messaggio perché la persona ha ricevuto molti messaggi di marketing.',
+        '131050':
+            'La persona ha disattivato i messaggi di marketing in WhatsApp.',
+        '131051': 'Questo tipo di messaggio non è supportato.',
+        '131053':
+            'Impossibile caricare il contenuto multimediale. Controlli tipo e dimensione del file.',
+        '131056':
+            'Troppi messaggi a questa persona in poco tempo. Riprovi tra poco.',
+        '132000':
+            'Il numero di variabili del modello non corrisponde ai valori inviati.',
+        '132001':
+            'Il modello non esiste in questa lingua o non è ancora approvato.',
+        '132015': 'Meta ha messo in pausa il modello per bassa qualità.',
+        '132016':
+            'Meta ha disattivato definitivamente il modello per bassa qualità.',
+    },
+    filters: {
+        all: 'Tutte',
+        ongoing: 'In corso',
+        scheduled: 'Programmate',
+        draft: 'Bozze',
+        completed: 'Completate',
+        stopped: 'Annullate o non riuscite',
+    },
+    endedOn: 'Terminata: {when}',
+    startedOn: 'Avviata: {when}',
+    createdOn: 'Creata: {when}',
+    failedCount: '{count} messaggio non riuscito|{count} messaggi non riusciti',
+    results: 'Risultati',
+    shareOf: {
+        sent: 'Quota dei destinatari idonei',
+        delivered: 'Quota dei messaggi inviati',
+        read: 'Quota dei messaggi consegnati; le conferme di lettura possono essere disattivate',
+        replied: 'Quota dei messaggi consegnati',
+        failed: 'Quota dei destinatari idonei',
+    },
+    analyticsHint: 'Per ora, reazioni, costi e gruppi',
+    draftHint: 'Una bozza: non è ancora stato inviato nulla.',
+    lastErrorTitle: 'Si è verificato un problema durante l’invio',
+    deleteCampaign: 'Elimina campagna',
+    message: 'Messaggio',
+    messageFor: 'Come lo vede {name}',
+    templateGone:
+        'Il modello non esiste più, quindi il messaggio non può essere mostrato.',
+    unreachedTitle: 'Non raggiunti: {count}',
+    unreachedOther: 'Non consegnato',
+    failedPeople: 'Messaggi non riusciti',
+};
+export default campaigns;

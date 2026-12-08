@@ -1,0 +1,423 @@
+import type { Messages } from '../en';
+
+/** The provider panel (My customers) and the platform admin's provider report. */
+const provider: Messages['provider'] = {
+    nav: {
+        label: 'Sections fournisseur',
+        customers: 'Clients',
+        usage: 'Utilisation',
+        settings: 'Paramètres',
+    },
+    common: {
+        active: 'Actif',
+        suspended: 'Suspendu',
+        credits: '{count} crédits',
+        never: 'Jamais',
+        none: '—',
+        unlimited: 'Illimité',
+        estimated: 'Estimation',
+        estimatedHint:
+            'Il s’agit de l’estimation de Messora par message (catégorie tarifaire de Meta × grille tarifaire importée). Meta facture ces frais à votre propre compte WhatsApp Business, sur le moyen de paiement ajouté chez Meta, quelle que soit la façon dont le numéro est connecté ; Messora ne les facture pas.',
+        unpriced: '1 envoi sans prix connu|{count} envois sans prix connu',
+        loadError:
+            'Les données n’ont pas pu être chargées. Réessayez dans un instant.',
+        retry: 'Réessayer',
+        statuses: {
+            queued: 'En file d’attente',
+            accepted: 'Accepté',
+            sent: 'Envoyé',
+            delivered: 'Distribué',
+            read: 'Lu',
+            failed: 'Échec',
+            unknown: 'Inconnu',
+        },
+        creditStates: {
+            reserved: 'Réservé',
+            consumed: 'Débité',
+            released: 'Restitué',
+            free: 'Gratuit',
+            unlimited: 'Illimité',
+            uncounted: 'Non comptabilisé',
+        },
+    },
+    customers: {
+        title: 'Mes clients',
+        description:
+            'Vos sous-clients : leurs crédits, ce qu’ils ont envoyé ce mois-ci et leur dernier envoi.',
+        search: 'Rechercher par ID ou nom',
+        allStatuses: 'Tous les statuts',
+        empty: 'Aucun client pour le moment.',
+        emptyHint:
+            'Créez des clients ici ou via l’API partenaire ; ils apparaissent ici dès qu’ils existent.',
+        noMatch: 'Aucun client ne correspond au filtre.',
+        count: '1 client|{count} clients',
+        columns: {
+            customer: 'Client',
+            status: 'Statut',
+            balance: 'Solde',
+            month: 'Ce mois-ci',
+            lastSent: 'Dernier envoi',
+        },
+        balanceLow: 'Sous le seuil',
+        balanceEmpty: 'Aucun crédit',
+        expiringSoon: '{count} expirent dans 30 jours',
+        monthHint: '{delivered} distribués · {failed} en échec',
+        open: 'Ouvrir',
+        create: {
+            button: 'Nouveau client',
+            title: 'Nouveau client',
+            description:
+                'L’ID externe est votre propre clé pour le client (unique, non modifiable ensuite).',
+            externalId: 'ID externe',
+            name: 'Nom',
+            displayName: 'Nom d’affichage',
+            displayNameHint:
+                'Le nom d’entreprise que portent ses messages. Par défaut, le nom.',
+            submit: 'Créer',
+            done: 'Le client a été créé.',
+            exists: 'Un client avec cet ID externe existe déjà ; il a été ouvert.',
+        },
+    },
+    detail: {
+        back: 'Mes clients',
+        externalId: 'ID externe',
+        created: 'Créé le {date}',
+        tabs: {
+            overview: 'Vue d’ensemble',
+            credits: 'Crédits',
+            sends: 'Envois',
+            optOuts: 'Désinscriptions',
+        },
+        stats: {
+            unlimitedHint: '{count} crédits conservés dans le solde',
+            available: 'Disponibles',
+            reserved: 'Réservés',
+            nextExpiry: 'Prochaine expiration',
+            expiringSoon: 'Expirent dans 30 jours',
+            month: 'Envois ce mois-ci',
+        },
+        profile: {
+            title: 'Profil et limites',
+            description:
+                'Le nom d’affichage renseigne le nom d’entreprise de chaque modèle envoyé.',
+            displayName: 'Nom d’affichage',
+            dailyLimit: 'Limite quotidienne',
+            dailyLimitHint:
+                'Envois par jour, comptés dans le fuseau horaire de l’espace de travail. Les envois au-delà de la limite sont refusés. Laissez vide pour aucune limite.',
+            threshold: 'Seuil de crédit bas',
+            thresholdHint:
+                'L’événement webhook credit.low est envoyé lorsque les crédits disponibles passent sous ce seuil. Laissez vide pour utiliser votre valeur par défaut ({value}).',
+            thresholdOff: 'désactivé',
+            unlimited: 'Crédits illimités',
+            unlimitedHint:
+                'Tant que l’option est activée, les envois ignorent la vérification des crédits et ne prélèvent rien sur le solde. L’utilisation reste comptée dans le rapport et la limite quotidienne s’applique toujours. Lorsque vous la désactivez, le solde reprend là où il en était.',
+            save: 'Enregistrer',
+            saved: 'Le client a été enregistré.',
+            unchanged: 'Aucune modification.',
+        },
+        status: {
+            suspend: 'Suspendre',
+            reactivate: 'Réactiver',
+            suspendTitle: 'Suspendre ce client ?',
+            suspendDescription:
+                'Ses envois sont refusés jusqu’à ce que vous le réactiviez. Ses crédits sont conservés.',
+            reactivateTitle: 'Réactiver ce client ?',
+            reactivateDescription: 'Ses envois sont de nouveau acceptés.',
+            suspended: 'Le client a été suspendu.',
+            reactivated: 'Le client a été réactivé.',
+            banner: 'Ce client est suspendu : ses envois sont refusés.',
+        },
+        grant: {
+            button: 'Attribuer des crédits',
+            title: 'Attribuer des crédits',
+            description:
+                'Chaque attribution nécessite une date d’expiration. Les crédits qui expirent en premier sont utilisés en premier.',
+            amount: 'Crédits',
+            expires: 'Expire le',
+            expiresHint: 'Les crédits expirent à la fin de ce jour.',
+            reason: 'Motif',
+            reasonPlaceholder: 'p. ex. Pack de décembre',
+            submit: 'Attribuer',
+            done: '{count} crédit a été attribué.|{count} crédits ont été attribués.',
+        },
+        adjust: {
+            button: 'Ajuster',
+            title: 'Ajuster les crédits',
+            description:
+                'Une correction avec un motif : un montant négatif retire des crédits disponibles (expiration la plus proche d’abord), un montant positif ajoute un lot avec une date d’expiration.',
+            amount: 'Crédits (+/−)',
+            expires: 'Expire le',
+            expiresHint: 'Uniquement pour un montant positif.',
+            reason: 'Motif',
+            submit: 'Ajuster',
+            done: 'Les crédits ont été ajustés.',
+        },
+        errors: {
+            amount: 'Saisissez un nombre entier de crédits.',
+            amountNonZero: 'Le montant ne peut pas être 0.',
+            expiry: 'Choisissez le jour d’expiration des crédits.',
+            expiryPast: 'La date d’expiration doit être dans le futur.',
+            reason: 'Indiquez un motif.',
+            externalId: 'Saisissez un ID externe (128 caractères au maximum).',
+            name: 'Saisissez un nom.',
+            limit: 'Utilisez un nombre entier d’au moins 1, ou laissez vide.',
+        },
+        lots: {
+            title: 'Lots de crédits',
+            description:
+                'Les lots avec des crédits restants, dans l’ordre d’utilisation (expiration la plus proche d’abord).',
+            empty: 'Aucun crédit restant.',
+            columns: {
+                created: 'Attribué',
+                source: 'Source',
+                amount: 'Montant',
+                remaining: 'Disponible',
+                reserved: 'Réservé',
+                expires: 'Expire',
+                reason: 'Motif',
+            },
+            sources: { grant: 'Attribution', adjust: 'Ajustement' },
+            expired: 'Expiré',
+        },
+        entries: {
+            title: 'Historique',
+            description:
+                'Toutes les modifications des crédits, des plus récentes aux plus anciennes.',
+            empty: 'Aucune entrée pour le moment.',
+            columns: {
+                when: 'Date',
+                kind: 'Opération',
+                amount: 'Crédits',
+                reason: 'Motif / référence',
+                actor: 'Par',
+            },
+            kinds: {
+                grant: 'Attribution',
+                reserve: 'Réservé',
+                consume: 'Débité',
+                release: 'Restitué',
+                expire: 'Expiré',
+                adjust: 'Ajustement',
+            },
+            actors: {
+                user: 'Membre de l’équipe',
+                api_key: 'Clé API',
+                system: 'Système',
+            },
+        },
+        sends: {
+            title: 'Envois récents',
+            description:
+                'Les envois du client, des plus récents aux plus anciens, avec leur statut et leurs crédits.',
+            empty: 'Aucun envoi pour le moment.',
+            columns: {
+                when: 'Envoyé',
+                to: 'Destinataire',
+                template: 'Modèle',
+                status: 'Statut',
+                credits: 'Crédits',
+                error: 'Erreur',
+            },
+        },
+        optOuts: {
+            title: 'Désinscriptions',
+            description:
+                'Les destinataires auxquels ce client ne peut plus écrire. Un mot d’arrêt s’applique à tout le numéro (tous les clients) et figure sous « Tout le monde ».',
+            empty: 'Personne ne s’est désinscrit.',
+            columns: {
+                phone: 'Destinataire',
+                scope: 'S’applique à',
+                source: 'Source',
+                reason: 'Motif',
+                when: 'Date',
+            },
+            scopes: { customer: 'Ce client', global: 'Tout le monde' },
+            sources: { api: 'API', keyword: 'Mot d’arrêt' },
+            remove: 'Supprimer',
+            removeTitle: 'Supprimer cette désinscription ?',
+            removeDescription: 'Le client pourra de nouveau écrire à {phone}.',
+            removeGlobalDescription:
+                'Cette désinscription couvre tous vos clients : sans elle, chacun d’eux pourra de nouveau écrire à {phone}. Supprimez-la uniquement si le destinataire l’a demandé.',
+            removed: 'La désinscription a été supprimée.',
+        },
+    },
+    usage: {
+        title: 'Utilisation',
+        description:
+            'Ce que vos clients ont envoyé et dépensé, par période et par client.',
+        ranges: {
+            '7': '7 jours',
+            '30': '30 jours',
+            '90': '90 jours',
+            month: 'Ce mois-ci',
+        },
+        range: 'Période',
+        from: 'Du',
+        to: 'Au',
+        groupBy: 'Grouper par',
+        groups: { day: 'Jour', week: 'Semaine', month: 'Mois' },
+        csv: 'Télécharger le CSV',
+        kpi: {
+            messages: 'Envois',
+            messagesHint: '{customers} clients sur {total} ont envoyé',
+            delivery: 'Distribués',
+            deliveryHint: '{failed} en échec',
+            consumed: 'Crédits débités',
+            consumedHint: '{released} restitués · {granted} attribués',
+            unlimitedHint: '{count} par des clients illimités',
+            cost: 'Coût Meta (estimation)',
+        },
+        chart: {
+            title: 'Envois par période',
+            description: 'Distribués ou lus, encore en cours, et en échec.',
+            delivered: 'Distribués',
+            sent: 'En cours',
+            failed: 'En échec',
+        },
+        creditsChart: {
+            title: 'Crédits par période',
+            description: 'Débités et restitués.',
+            consumed: 'Débités',
+            released: 'Restitués',
+        },
+        breakdown: {
+            title: 'Par client',
+            empty: 'Aucun client sur cette période.',
+            columns: {
+                customer: 'Client',
+                messages: 'Envois',
+                delivered: 'Distribués',
+                failed: 'En échec',
+                consumed: 'Débités',
+                released: 'Restitués',
+                unlimited: 'Utilisation illimitée',
+                cost: 'Coût Meta',
+                balance: 'Solde',
+            },
+        },
+        noData: 'Aucun envoi sur cette période.',
+        rangeHint:
+            'Jours du fuseau horaire de l’espace de travail ({timezone}).',
+    },
+    settings: {
+        title: 'Paramètres fournisseur',
+        description:
+            'Ce que coûtent les envois à vos clients, quelle variable de modèle porte le nom de leur entreprise et comment vos systèmes se connectent.',
+        tariff: {
+            title: 'Tarif des modèles et nom d’entreprise',
+            description:
+                'Ce que coûte à un client un envoi de chaque modèle approuvé (1 crédit sans tarif), et la variable que renseigne le nom d’affichage du client.',
+            empty: 'Aucun modèle approuvé sur vos comptes WhatsApp pour le moment.',
+            columns: {
+                template: 'Modèle',
+                category: 'Catégorie',
+                credits: 'Crédits par envoi',
+                companyName: 'Variable du nom d’entreprise',
+            },
+            sources: {
+                language: 'cette langue',
+                template: 'toutes les langues',
+                default: 'par défaut',
+            },
+            companySources: {
+                mapped: 'choisie',
+                convention: 'automatique',
+                none: 'non renseignée',
+            },
+            none: 'Non renseignée',
+            edit: 'Modifier',
+            editTitle: 'Modifier {name} ({language})',
+            credits: 'Crédits par envoi',
+            creditsHint:
+                '0 rend le modèle gratuit ; cela s’applique à toutes les langues.',
+            creditsHintLanguage:
+                '0 rend le modèle gratuit. Cette langue a son propre coût : seule la langue {language} change.',
+            companyName: 'Variable du nom d’entreprise',
+            companyNameHint:
+                'Le nom d’affichage du client la renseigne, sauf si la requête fournit une valeur.',
+            automatic: 'Automatique (une variable nommée company_name)',
+            save: 'Enregistrer',
+            saved: 'Le modèle a été enregistré.',
+        },
+        threshold: {
+            title: 'Seuil de crédit bas par défaut',
+            description:
+                'L’événement webhook credit.low est envoyé lorsque les crédits disponibles d’un client passent sous ce seuil, sauf si le client a son propre seuil.',
+            label: 'Seuil',
+            hint: 'Laissez vide pour n’envoyer aucun avertissement.',
+            save: 'Enregistrer',
+            saved: 'Le seuil a été enregistré.',
+        },
+        numbers: {
+            title: 'Numéros de notification',
+            description:
+                'Un numéro en mode notification envoie uniquement des notifications : pas de boîte de réception, d’IA ni d’automatisations. Les réponses arrivent à vos webhooks sous forme de reply.received.',
+            empty: 'Aucun numéro WhatsApp pour le moment.',
+            on: 'Mode notification',
+            off: 'Normal',
+            default: 'Par défaut',
+            manage: 'Modifier dans Numéros WhatsApp',
+        },
+        connect: {
+            title: 'Clés API et webhooks',
+            description:
+                'Vos systèmes utilisent l’API partenaire avec une clé API et sont informés des envois, crédits et réponses via des points de terminaison webhook.',
+            keys: 'Clés API',
+            keysHint:
+                'partner.send permet uniquement d’envoyer et de lire les envois et les modèles ; partner.manage permet tout.',
+            webhooks: 'Webhooks',
+            webhooksHint:
+                'Abonnez un point de terminaison au groupe d’événements API partenaire.',
+            docs: 'Référence de l’API partenaire',
+            open: 'Ouvrir',
+        },
+    },
+    admin: {
+        nav: 'Rapport fournisseurs',
+        title: 'Rapport fournisseurs',
+        description:
+            'L’utilisation de chaque fournisseur : sous-clients, envois, crédits et estimation du coût Meta (jours UTC).',
+        back: 'Rapport fournisseurs',
+        applications: 'Candidatures',
+        report: 'Rapport',
+        empty: 'Aucun fournisseur pour le moment.',
+        emptyHint:
+            'Les candidatures approuvées et les espaces de travail disposant de la fonctionnalité fournisseur apparaissent ici.',
+        totals: {
+            providers: 'Fournisseurs',
+            customers: 'Sous-clients',
+            customersHint: '{active} ont envoyé sur la période',
+            messages: 'Envois',
+            messagesHint: '{failed} en échec',
+            credits: 'Crédits débités',
+            creditsHint: '{granted} attribués',
+            cost: 'Coût Meta (estimation)',
+        },
+        chart: 'Envois par période',
+        columns: {
+            provider: 'Fournisseur',
+            plan: 'Forfait',
+            customers: 'Sous-clients',
+            messages: 'Envois',
+            failed: 'En échec',
+            granted: 'Attribués',
+            consumed: 'Débités',
+            cost: 'Coût Meta',
+            lastSent: 'Dernier envoi',
+        },
+        detail: {
+            topCustomers: 'Meilleurs clients',
+            topEmpty: 'Aucun envoi sur cette période.',
+            failures: 'Échecs',
+            failuresEmpty: 'Aucun envoi en échec sur cette période.',
+            code: 'Code',
+            reason: 'Motif',
+            count: 'Envois',
+            noCode: 'Aucun code',
+            company: 'Ouvrir l’entreprise',
+            description:
+                'L’utilisation de ce fournisseur : sous-clients, envois, crédits et estimation du coût Meta (jours UTC).',
+        },
+    },
+};
+export default provider;

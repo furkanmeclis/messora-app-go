@@ -362,6 +362,53 @@ func (q *Queries) ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams
 	return items, nil
 }
 
+const listMediaAssetsAny = `-- name: ListMediaAssetsAny :many
+SELECT id, tenant_id, owner_id, visibility, name, kind, mime_type, size_bytes, width, height, duration_ms, checksum, storage_key, thumb_key, thumb_bytes, folder, tags, use_count, last_used_at, created_at, updated_at FROM media_assets WHERE id = ANY ($1::uuid[])
+`
+
+// Files by id regardless of the viewer: the media of sent messages.
+func (q *Queries) ListMediaAssetsAny(ctx context.Context, ids []uuid.UUID) ([]MediaAsset, error) {
+	rows, err := q.db.Query(ctx, listMediaAssetsAny, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MediaAsset{}
+	for rows.Next() {
+		var i MediaAsset
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.OwnerID,
+			&i.Visibility,
+			&i.Name,
+			&i.Kind,
+			&i.MimeType,
+			&i.SizeBytes,
+			&i.Width,
+			&i.Height,
+			&i.DurationMs,
+			&i.Checksum,
+			&i.StorageKey,
+			&i.ThumbKey,
+			&i.ThumbBytes,
+			&i.Folder,
+			&i.Tags,
+			&i.UseCount,
+			&i.LastUsedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockMediaChecksum = `-- name: LockMediaChecksum :exec
 SELECT pg_advisory_xact_lock(hashtextextended('messora.library:' || app_tenant_id()::text || ':' || $1::text, 0))
 `

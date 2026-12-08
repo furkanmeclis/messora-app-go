@@ -1,6 +1,13 @@
 import { RNHostView } from '@expo/ui';
 import { useRouter } from 'expo-router';
-import { Pencil, Send, Square, Trash2 } from 'lucide-react-native';
+import {
+    Megaphone,
+    Pencil,
+    Send,
+    ShieldCheck,
+    Square,
+    Trash2,
+} from 'lucide-react-native';
 import { useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
@@ -8,6 +15,7 @@ import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useI18n } from '@/i18n/i18n';
+import { useTimeZone } from '@/ui/date';
 import {
     Form,
     FormItem,
@@ -25,6 +33,7 @@ import {
     useOfferTemplates,
 } from './api';
 import type { Offer } from './form';
+import { approvalOf } from './guide';
 import { formatPeriod, OfferImage, OfferStatusBadge } from './parts';
 import { SendOfferSheet } from './send-sheet';
 
@@ -118,6 +127,7 @@ export function OfferDetail({
 
 function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
     const { t, intl } = useI18n();
+    const tz = useTimeZone();
     const { colors } = useTheme();
     const can = useCan();
     const templates = useOfferTemplates(Boolean(o.template_id));
@@ -126,7 +136,10 @@ function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
     const manage = can('templates.manage');
     const reply = can('conversations.reply');
     const tpl = templates.data?.find((x) => x.id === o.template_id);
-    const period = formatPeriod(o, intl);
+    const router = useRouter();
+    const approval = approvalOf(tpl);
+    const startable = approval === 'approved' && o.status !== 'expired';
+    const period = formatPeriod(o, intl, tz.zone);
     const icon = (I: typeof Send, color = colors.primary) => (
         <I color={color} size={20} />
     );
@@ -203,6 +216,61 @@ function Loaded({ o, onDeleted }: { o: Offer; onDeleted?: () => void }) {
                             />
                         ))}
                 </FormSection>
+                {o.template_id ? (
+                    <FormSection
+                        testID="offer-approval"
+                        footer={
+                            approval === 'pending'
+                                ? t('offers.guide.done.pending')
+                                : approval === 'rejected'
+                                  ? tpl?.rejected_reason
+                                      ? t('offers.guide.done.rejected', {
+                                            reason: tpl.rejected_reason,
+                                        })
+                                      : t('offers.guide.done.rejectedNoReason')
+                                  : !startable && can('campaigns.create')
+                                    ? t('offers.guide.done.startDisabled')
+                                    : undefined
+                        }
+                    >
+                        <FormItem
+                            testID="offer-approval-status"
+                            title={t(`offers.approval.${approval}`)}
+                            subtitle={t('offers.approval.label')}
+                            leading={icon(
+                                ShieldCheck,
+                                approval === 'approved'
+                                    ? colors.success
+                                    : approval === 'rejected'
+                                      ? colors.danger
+                                      : colors.textMuted,
+                            )}
+                        />
+                        {can('campaigns.create') ? (
+                            <FormItem
+                                testID="offer-start-campaign"
+                                title={t('offers.startCampaign')}
+                                leading={icon(
+                                    Megaphone,
+                                    startable
+                                        ? colors.primary
+                                        : colors.textMuted,
+                                )}
+                                tone={startable ? 'accent' : 'default'}
+                                chevron={startable}
+                                onPress={
+                                    startable
+                                        ? () =>
+                                              router.push({
+                                                  pathname: '/campaigns/new',
+                                                  params: { offer: o.id },
+                                              } as never)
+                                        : undefined
+                                }
+                            />
+                        ) : null}
+                    </FormSection>
+                ) : null}
                 {reply ? (
                     <FormSection
                         footer={

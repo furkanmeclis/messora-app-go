@@ -64,6 +64,7 @@ const users: Messages['users'] = {
         contacts: 'Kişiler',
         library: 'Medya kütüphanesi',
         conversations: 'Gelen kutusu',
+        extensions: 'Market',
         messages: 'Mesajlar',
         search: 'Arama',
         segments: 'Segmentler',

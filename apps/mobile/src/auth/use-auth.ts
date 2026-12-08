@@ -17,6 +17,7 @@ import {
     type Workspace,
 } from '@/workspace/workspaces';
 
+import type { AppleAnswer } from './apple-button';
 import { deviceInput } from './device';
 import { sessions } from './session';
 
@@ -45,7 +46,7 @@ export function workspaceFromSession(
     };
 }
 
-/** Public capabilities of a host: Google, password reset, its workspace. */
+/** Public capabilities of a host: Google, Apple, password reset, its workspace. */
 export async function fetchCapabilities(target: SignInTarget) {
     const api = createApiClient({ origin: target.origin });
     return (await unwrap(api.GET('/mobile/auth/capabilities'))).data;
@@ -129,23 +130,41 @@ export function useAuthActions() {
         [establish, intl, locale],
     );
 
-    const googleNonce = useCallback(
-        async (target: SignInTarget) => {
+    /** A nonce of the server for one sign-in with Apple or Google. */
+    const socialNonce = useCallback(
+        async (target: SignInTarget, provider: 'apple' | 'google') => {
             const api = createApiClient({
                 origin: target.origin,
                 locale: intl,
             });
-            return (await unwrap(api.POST('/mobile/auth/google/nonce'))).data;
+            const res = await unwrap(
+                provider === 'apple'
+                    ? api.POST('/mobile/auth/apple/nonce')
+                    : api.POST('/mobile/auth/google/nonce'),
+            );
+            return res.data.nonce;
         },
         [intl],
     );
 
-    const signInWithGoogle = useCallback(
+    const finishSocial = useCallback(
         async (
             target: SignInTarget,
-            idToken: string,
-            nonce: string,
+            res: Schemas['MobileLoginResult'],
         ): Promise<SignInOutcome> => {
+            if (res.status === 'mfa_required' && res.mfa_token)
+                return { kind: 'mfa', mfaToken: res.mfa_token };
+            if (!res.session) throw new Error('no session');
+            return {
+                kind: 'signed-in',
+                workspace: await establish(target, res.session),
+            };
+        },
+        [establish],
+    );
+
+    const signInWithGoogle = useCallback(
+        async (target: SignInTarget, idToken: string, nonce: string) => {
             const api = createApiClient({
                 origin: target.origin,
                 locale: intl,
@@ -159,15 +178,30 @@ export function useAuthActions() {
                     },
                 }),
             );
-            if (res.data.status === 'mfa_required' && res.data.mfa_token)
-                return { kind: 'mfa', mfaToken: res.data.mfa_token };
-            if (!res.data.session) throw new Error('no session');
-            return {
-                kind: 'signed-in',
-                workspace: await establish(target, res.data.session),
-            };
+            return finishSocial(target, res.data);
         },
-        [establish, intl, locale],
+        [finishSocial, intl, locale],
+    );
+
+    const signInWithApple = useCallback(
+        async (target: SignInTarget, answer: AppleAnswer) => {
+            const api = createApiClient({
+                origin: target.origin,
+                locale: intl,
+            });
+            const res = await unwrap(
+                api.POST('/mobile/auth/apple', {
+                    body: {
+                        id_token: answer.idToken,
+                        nonce: answer.nonce,
+                        authorization_code: answer.authorizationCode,
+                        device: await deviceInput(locale),
+                    },
+                }),
+            );
+            return finishSocial(target, res.data);
+        },
+        [finishSocial, intl, locale],
     );
 
     /**
@@ -242,8 +276,9 @@ export function useAuthActions() {
     return {
         signInWithPassword,
         completeMfa,
-        googleNonce,
+        socialNonce,
         signInWithGoogle,
+        signInWithApple,
         switchToMembership,
         signOut,
         signOutEverywhere,
