@@ -8,6 +8,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A store's webhooks are processed one at a time.** WooCommerce sends an
+  order's `order.created` and `order.updated` within milliseconds; processed
+  side by side, both read the order's last status before either saved it, so
+  an unpaid order got two payment checks (the reminder still went once) and
+  a status change could be missed. Each connection's deliveries now take a
+  database lock while they are processed.
 - **A slow first read of a workspace's plan no longer changes or breaks
   what it guards.** The plan was read with a fixed 2 s limit even when no
   earlier plan was at hand; past it, invitation and e-mail links quietly
