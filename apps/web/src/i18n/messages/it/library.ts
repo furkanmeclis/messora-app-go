@@ -147,6 +147,18 @@ const library: Messages['library'] = {
         chosen: 'Dalla libreria: {name}',
         loading: 'Caricamento della libreria…',
         openLibrary: 'Apri la libreria',
+        autoHint: 'Il caricamento parte appena scegli o trascini un file.',
+        decideFirst:
+            'Scegli prima queste opzioni: il file si carica appena lo selezioni.',
+        uploadingFile: 'Caricamento di {name}… {percent}%',
+        finishing: 'Completamento di {name}…',
+        cancel: 'Annulla',
+        cancelled: 'Caricamento annullato.',
+        retry: 'Riprova',
+        another: 'Scegli un altro file',
+        doneSaved: 'Caricato e salvato nella libreria: {name}',
+        doneShared: 'Caricato, salvato e condiviso con il team: {name}',
+        doneOnly: 'Caricato: {name}',
     },
     limits: {
         kind: 'Questo file è di tipo {have}; scelga un file di tipo {want}.',
@@ -159,6 +171,7 @@ const library: Messages['library'] = {
         size: 'Questo file è di {size} MB; WhatsApp accetta file di tipo {kind} fino a {max} MB.',
         edge: 'WhatsApp rifiuta immagini con un lato superiore a {max} pixel.',
         resized: 'Ridimensionato per WhatsApp all’invio.',
+        gif: 'WhatsApp non accetta immagini GIF (una animata mostrerebbe un solo fotogramma fisso). Inviala come video MP4 o salvala come JPEG o PNG.',
     },
 };
 export default library;

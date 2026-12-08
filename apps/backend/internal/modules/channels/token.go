@@ -15,6 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/imageprep"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -269,18 +270,25 @@ func (s *Service) AccountRefused(ctx context.Context, id uuid.UUID, e *whatsapp.
 
 // sampleLimits are Meta's limits for template example files.
 var sampleLimits = map[string]int64{
-	"image/jpeg": 5 << 20, "image/png": 5 << 20,
+	"image/jpeg": 5 << 20, "image/png": 5 << 20, "image/webp": 5 << 20,
 	"video/mp4":       16 << 20,
 	"application/pdf": 100 << 20,
 }
 
 // UploadTemplateSample sends the example file of a media-header template to
-// Meta and returns its handle.
+// Meta and returns its handle. An image WhatsApp would refuse as it is
+// (over 5 MB or 4096 px, a WebP, CMYK, 16-bit, rotated by EXIF) is sent
+// as the copy imageprep prepares, as for a library file; nothing is
+// cropped.
 func (s *Service) UploadTemplateSample(ctx context.Context, accountID uuid.UUID, filename, mimeType string, body io.Reader) (string, string, int64, error) {
 	mimeType = strings.ToLower(strings.TrimSpace(strings.SplitN(mimeType, ";", 2)[0]))
 	limit, ok := sampleLimits[mimeType]
 	if !ok {
-		return "", "", 0, apperr.Validation("content_type", "Template examples are JPEG or PNG images, MP4 videos or PDF documents.")
+		return "", "", 0, apperr.Validation("content_type", "Template examples are JPEG, PNG or WebP images, MP4 videos or PDF documents.")
+	}
+	isImage := strings.HasPrefix(mimeType, "image/")
+	if isImage {
+		limit = imageprep.MaxDirectInput
 	}
 	acc, token, err := s.accountToken(ctx, accountID)
 	if err != nil {
@@ -302,6 +310,25 @@ func (s *Service) UploadTemplateSample(ctx context.Context, accountID uuid.UUID,
 	name := strings.TrimSpace(filepath.Base(filename))
 	if name == "" || name == "." {
 		name = "example"
+	}
+	if isImage {
+		img, prepared, err := imageprep.ForWhatsApp(ctx, data)
+		if e := imageprep.Refusal(err); e != nil {
+			return "", "", 0, apperr.Validation("file", e.Msg)
+		}
+		if err != nil {
+			return "", "", 0, err
+		}
+		if img.MIME == "" { // unreadable: as it is, within WhatsApp's 5 MB
+			if len(data) > imageprep.MaxBytes {
+				return "", "", 0, apperr.Validation("file", fmt.Sprintf("This file type is limited to %d MB.", imageprep.MaxBytes>>20))
+			}
+			img.MIME = mimeType
+		}
+		data, mimeType = img.Data, img.MIME
+		if prepared {
+			name = strings.TrimSuffix(name, filepath.Ext(name)) + "." + img.Ext
+		}
 	}
 	handle, err := s.wa.UploadTemplateSample(ctx, *acc.AppID, token, name, mimeType, data)
 	if err != nil {
