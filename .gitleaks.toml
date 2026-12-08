@@ -58,6 +58,9 @@ regexes = [
   # Invented order number in the website's Italian sample screen (in history
   # under a field name that ended in "Key").
   '''ordine-48213''',
+  # Made-up CRM API key of the extension connection tests (the history scan
+  # reads every branch of the clone).
+  '''key-1234567890abcdef''',
   # Internal service address of the API (host:port), not a credential.
   '''9100/internal/(tls/allow|edge/traefik)''',
   # Made-up API key of the extension connection tests (on the WooCommerce
