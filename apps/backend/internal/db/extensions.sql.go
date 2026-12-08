@@ -157,6 +157,77 @@ func (q *Queries) FindContactGroupByName(ctx context.Context, name string) (Cont
 	return i, err
 }
 
+const findPackAutomation = `-- name: FindPackAutomation :one
+SELECT a.id, a.name, a.description, a.active, a.trigger_type, a.trigger, a.steps, a.program, a.version, a.created_by, a.created_at, a.updated_at, a.layout, a.setup, a.preset_key, a.preset_version, a.tenant_id FROM automations a
+WHERE a.name = $1 AND a.trigger_type = $2
+  AND NOT EXISTS (SELECT 1 FROM extension_installed_items i WHERE i.kind = 'automation' AND i.item_id = a.id)
+ORDER BY a.created_at LIMIT 1
+`
+
+type FindPackAutomationParams struct {
+	Name        string
+	TriggerType string
+}
+
+// An automation an earlier installation of the same pack left behind: the
+// same name and trigger type, not linked to another installation.
+func (q *Queries) FindPackAutomation(ctx context.Context, arg FindPackAutomationParams) (Automation, error) {
+	row := q.db.QueryRow(ctx, findPackAutomation, arg.Name, arg.TriggerType)
+	var i Automation
+	err := row.Scan(
+		&i.ID,
+		&i.Name,
+		&i.Description,
+		&i.Active,
+		&i.TriggerType,
+		&i.Trigger,
+		&i.Steps,
+		&i.Program,
+		&i.Version,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.Layout,
+		&i.Setup,
+		&i.PresetKey,
+		&i.PresetVersion,
+		&i.TenantID,
+	)
+	return i, err
+}
+
+const findPackTemplateDraft = `-- name: FindPackTemplateDraft :one
+SELECT d.id, d.tenant_id, d.name, d.language, d.category, d.components, d.source, d.created_by, d.created_at, d.updated_at FROM template_drafts d
+WHERE d.source = $1 AND d.name = $2 AND d.language = $3
+  AND NOT EXISTS (SELECT 1 FROM extension_installed_items i WHERE i.kind = 'template_draft' AND i.item_id = d.id)
+ORDER BY d.created_at LIMIT 1
+`
+
+type FindPackTemplateDraftParams struct {
+	Source   string
+	Name     string
+	Language string
+}
+
+// A template draft an earlier installation of the same pack left behind.
+func (q *Queries) FindPackTemplateDraft(ctx context.Context, arg FindPackTemplateDraftParams) (TemplateDraft, error) {
+	row := q.db.QueryRow(ctx, findPackTemplateDraft, arg.Source, arg.Name, arg.Language)
+	var i TemplateDraft
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Language,
+		&i.Category,
+		&i.Components,
+		&i.Source,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const findSegmentByName = `-- name: FindSegmentByName :one
 SELECT id, name, description, definition, created_by, created_at, updated_at, tenant_id FROM segments WHERE lower(name) = lower($1)
 `
@@ -599,6 +670,55 @@ func (q *Queries) ListLiveExtensionVersions(ctx context.Context) ([]ExtensionVer
 	return items, nil
 }
 
+const listPackMetaTemplates = `-- name: ListPackMetaTemplates :many
+SELECT id, account_id, meta_template_id, name, language, category, status, parameter_format, components, rejected_reason, quality_score, synced_at, created_at, updated_at, tenant_id FROM message_templates
+WHERE name = $1 AND (language = $2::text OR language LIKE $2::text || '\_%')
+ORDER BY language, account_id
+`
+
+type ListPackMetaTemplatesParams struct {
+	Name     string
+	Language string
+}
+
+// Meta templates of a pack's draft: its name, any account, its language or
+// a regional variant of it (en, en_US).
+func (q *Queries) ListPackMetaTemplates(ctx context.Context, arg ListPackMetaTemplatesParams) ([]MessageTemplate, error) {
+	rows, err := q.db.Query(ctx, listPackMetaTemplates, arg.Name, arg.Language)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MessageTemplate{}
+	for rows.Next() {
+		var i MessageTemplate
+		if err := rows.Scan(
+			&i.ID,
+			&i.AccountID,
+			&i.MetaTemplateID,
+			&i.Name,
+			&i.Language,
+			&i.Category,
+			&i.Status,
+			&i.ParameterFormat,
+			&i.Components,
+			&i.RejectedReason,
+			&i.QualityScore,
+			&i.SyncedAt,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.TenantID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setExtensionVersionState = `-- name: SetExtensionVersionState :one
 UPDATE extension_versions SET state = $1, state_changed_at = now(), state_changed_by = $2
 WHERE key = $3 AND version = $4
@@ -642,6 +762,32 @@ func (q *Queries) SetExtensionVersionState(ctx context.Context, arg SetExtension
 	return i, err
 }
 
+const updateExtensionInstalledItem = `-- name: UpdateExtensionInstalledItem :exec
+UPDATE extension_installed_items SET item_id = $1, name = $2, created = $3, fingerprint = $4
+WHERE id = $5
+`
+
+type UpdateExtensionInstalledItemParams struct {
+	ItemID      uuid.UUID
+	Name        string
+	Created     bool
+	Fingerprint string
+	ID          uuid.UUID
+}
+
+// A restored item: the row it is now, its name and the fingerprint of its
+// restored state.
+func (q *Queries) UpdateExtensionInstalledItem(ctx context.Context, arg UpdateExtensionInstalledItemParams) error {
+	_, err := q.db.Exec(ctx, updateExtensionInstalledItem,
+		arg.ItemID,
+		arg.Name,
+		arg.Created,
+		arg.Fingerprint,
+		arg.ID,
+	)
+	return err
+}
+
 const updateExtensionSettings = `-- name: UpdateExtensionSettings :one
 UPDATE extension_settings
 SET featured = $1, rollout = $2, workspace_ids = $3::uuid[], updated_at = now(), updated_by = $4
@@ -673,6 +819,45 @@ func (q *Queries) UpdateExtensionSettings(ctx context.Context, arg UpdateExtensi
 		&i.WorkspaceIds,
 		&i.UpdatedAt,
 		&i.UpdatedBy,
+	)
+	return i, err
+}
+
+const updateTemplateDraftContent = `-- name: UpdateTemplateDraftContent :one
+UPDATE template_drafts SET name = $1, language = $2, category = $3, components = $4, updated_at = now()
+WHERE id = $5
+RETURNING id, tenant_id, name, language, category, components, source, created_by, created_at, updated_at
+`
+
+type UpdateTemplateDraftContentParams struct {
+	Name       string
+	Language   string
+	Category   string
+	Components []byte
+	ID         uuid.UUID
+}
+
+// A restored draft gets the pack's name, category and components again.
+func (q *Queries) UpdateTemplateDraftContent(ctx context.Context, arg UpdateTemplateDraftContentParams) (TemplateDraft, error) {
+	row := q.db.QueryRow(ctx, updateTemplateDraftContent,
+		arg.Name,
+		arg.Language,
+		arg.Category,
+		arg.Components,
+		arg.ID,
+	)
+	var i TemplateDraft
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Language,
+		&i.Category,
+		&i.Components,
+		&i.Source,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
 	)
 	return i, err
 }

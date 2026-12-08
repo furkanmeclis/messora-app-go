@@ -17,7 +17,9 @@ import (
 	"fmt"
 	"log/slog"
 	"slices"
+	"strings"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -25,6 +27,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -46,17 +49,22 @@ type Options struct {
 	// Origin is the panel's origin of the request (where the third party
 	// sends the member back after an authorization).
 	Origin func(ctx context.Context) string
+	// DeleteTemplate deletes a WhatsApp template at Meta and in Messora
+	// (the channels service); nil refuses uninstall's
+	// delete_meta_templates.
+	DeleteTemplate func(ctx context.Context, id uuid.UUID) error
 }
 
 // Service reads the market and installs extensions.
 type Service struct {
-	pool      *pgxpool.Pool
-	q         *db.Queries
-	plans     func() entitlements.Provider
-	log       *slog.Logger
-	sealer    *crypto.Sealer
-	publicURL string
-	origin    func(ctx context.Context) string
+	pool           *pgxpool.Pool
+	q              *db.Queries
+	plans          func() entitlements.Provider
+	log            *slog.Logger
+	sealer         *crypto.Sealer
+	publicURL      string
+	origin         func(ctx context.Context) string
+	deleteTemplate func(ctx context.Context, id uuid.UUID) error
 }
 
 // New returns the service.
@@ -67,7 +75,8 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 	if o.PublicURL == "" {
 		o.PublicURL = connect.DefaultPublicURL
 	}
-	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin}
+	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin,
+		deleteTemplate: o.DeleteTemplate}
 }
 
 // errNotFound hides an extension the workspace may not see.
@@ -475,6 +484,9 @@ func (s *Service) Detail(ctx context.Context, key, l string) (api.ExtensionDetai
 	if out.Categories == nil {
 		out.Categories = []string{}
 	}
+	// The content language the install dialog offers first.
+	wl := api.Locale(lang(consent.WorkspaceLocale(ctx, s.q)))
+	out.WorkspaceLanguage = &wl
 	inst, err := s.q.GetExtensionInstallation(ctx, key)
 	switch {
 	case err == nil:
@@ -524,41 +536,99 @@ func (s *Service) installed(ctx context.Context, q *db.Queries, inst db.Extensio
 		return out, err
 	}
 	for _, it := range items {
-		exists, err := itemExists(ctx, q, it)
+		st, err := itemState(ctx, q, it, inst.Language)
 		if err != nil {
 			return out, err
 		}
-		out.Items = append(out.Items, itemToAPI(it, exists))
+		out.Items = append(out.Items, itemToAPI(it, st))
 	}
 	return out, nil
 }
 
-func itemToAPI(it db.ExtensionInstalledItem, exists bool) api.InstalledExtensionItem {
-	return api.InstalledExtensionItem{Kind: api.ExtensionItemKind(it.Kind), Key: it.ItemKey, Name: it.Name, ItemId: it.ItemID,
-		Created: it.Created, Exists: exists}
+// status is an installed item as it is now.
+type status struct {
+	exists   bool
+	modified bool // changed since installing (or restoring)
+	active   bool // an automation that is on
+	name     string
+	// meta are the Meta templates of a template draft's name and language
+	// (the draft is deleted when it is submitted).
+	meta []db.MessageTemplate
 }
 
-// itemExists reports whether an installed item is still in the workspace.
-func itemExists(ctx context.Context, q *db.Queries, it db.ExtensionInstalledItem) (bool, error) {
+func itemToAPI(it db.ExtensionInstalledItem, st status) api.InstalledExtensionItem {
+	out := api.InstalledExtensionItem{Kind: api.ExtensionItemKind(it.Kind), Key: it.ItemKey, Name: it.Name, ItemId: it.ItemID,
+		Created: it.Created, Exists: st.exists, Modified: st.modified, Active: st.active, State: api.InstalledExtensionItemStatePresent}
+	if st.name != "" {
+		out.Name = st.name
+	}
+	if !st.exists {
+		out.State = api.InstalledExtensionItemStateMissing
+		if len(st.meta) > 0 {
+			out.State = api.InstalledExtensionItemStateSubmitted
+		}
+	}
+	if it.Kind == kindTemplateDraft {
+		meta := make([]api.ExtensionMetaTemplate, 0, len(st.meta))
+		for _, t := range st.meta {
+			meta = append(meta, metaToAPI(t))
+		}
+		out.MetaTemplates = &meta
+	}
+	return out
+}
+
+func metaToAPI(t db.MessageTemplate) api.ExtensionMetaTemplate {
+	return api.ExtensionMetaTemplate{Id: t.ID, Name: t.Name, Language: t.Language, Status: t.Status}
+}
+
+// itemState reads an installed item as it is now; l is the installation's
+// language (a template draft's Meta templates).
+func itemState(ctx context.Context, q *db.Queries, it db.ExtensionInstalledItem, l string) (status, error) {
+	var st status
 	var err error
 	switch it.Kind {
 	case kindTag:
-		_, err = q.GetTag(ctx, it.ItemID)
+		var t db.Tag
+		if t, err = q.GetTag(ctx, it.ItemID); err == nil {
+			st = status{exists: true, name: t.Name, modified: !strings.EqualFold(t.Name, it.Fingerprint)}
+		}
 	case kindGroup:
-		_, err = q.GetContactGroup(ctx, it.ItemID)
+		var g db.ContactGroup
+		if g, err = q.GetContactGroup(ctx, it.ItemID); err == nil {
+			st = status{exists: true, name: g.Name, modified: stamp(g.UpdatedAt) != it.Fingerprint}
+		}
 	case kindSegment:
-		_, err = q.GetSegment(ctx, it.ItemID)
+		var sg db.Segment
+		if sg, err = q.GetSegment(ctx, it.ItemID); err == nil {
+			st = status{exists: true, name: sg.Name, modified: stamp(sg.UpdatedAt) != it.Fingerprint}
+		}
 	case kindTemplateDraft:
-		_, err = q.GetTemplateDraft(ctx, it.ItemID)
+		var d db.TemplateDraft
+		if d, err = q.GetTemplateDraft(ctx, it.ItemID); err == nil {
+			st = status{exists: true, name: d.Name, modified: stamp(d.UpdatedAt) != it.Fingerprint}
+		}
 	case kindAutomation:
-		_, err = q.GetAutomation(ctx, it.ItemID)
+		var a db.Automation
+		if a, err = q.GetAutomation(ctx, it.ItemID); err == nil {
+			st = status{exists: true, name: a.Name, active: a.Active, modified: automationStamp(a) != it.Fingerprint}
+		}
 	default:
-		return false, nil
+		return st, nil
 	}
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return st, err
 	}
-	return err == nil, err
+	if it.Kind == kindTemplateDraft {
+		name := it.Name
+		if st.name != "" {
+			name = st.name
+		}
+		if st.meta, err = q.ListPackMetaTemplates(ctx, db.ListPackMetaTemplatesParams{Name: name, Language: l}); err != nil {
+			return st, err
+		}
+	}
+	return st, nil
 }
 
 // Item kinds (extension_installed_items.kind).

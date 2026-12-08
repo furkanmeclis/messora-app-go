@@ -100,6 +100,29 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The Market reads like a catalogue, and an installation shows the truth
+  about its items.** The home page opens with a search and filter chips
+  (all, installed, free, each kind and category with counts); cards show the
+  icon large, the summary, free or paid and whether it is installed, and
+  open the extension with one click, in light and dark themes and on phones.
+  Installing asks for the content language (Turkish, English, German,
+  French, Italian or Spanish; the workspace language first). The detail
+  page shows each item's real state: in the workspace, edited, switched on,
+  submitted to Meta (a draft the panel deleted when it was submitted, with
+  its Meta templates and their review status) or deleted; before, a
+  submitted draft read "Removed". Automations and template drafts can be
+  restored one by one or all at once, after a confirmation that lists the
+  edited ones whose changes are overwritten (same id, automation switched
+  off; a deleted one is created again). Removing an extension can also
+  delete its templates at Meta, approved ones too: a checkbox that appears
+  only when there are any, lists them and warns that it cannot be undone.
+  Reinstalling links the pack's leftover drafts and automations instead of
+  doubling them. WooCommerce 1.0.1 has a new icon, the purple "Woo" speech
+  bubble. API: `content_language` on install, `delete_meta_templates` on
+  uninstall, `POST /extensions/{key}/installation/restore`, `state`,
+  `modified`, `active` and `meta_templates` on installed items,
+  `workspace_language` on the detail.
+
 - **Self-service account deletion.** People delete their own account on
   the web panel's profile page or in the app (Settings → Delete account):
   the password (and a two-factor or recovery code), a confirmation and a

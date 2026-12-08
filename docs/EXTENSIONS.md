@@ -440,8 +440,10 @@ connection, no third party. `extension.yaml` names its items file
 Texts are `{tr, en}` at least; de, fr, it and es fall back to English. Any
 object whose keys are only languages (with `en`) is a text per language, so
 a trigger's `keywords` can differ per language. Install creates everything
-in the **workspace language** (Settings → Workspace), English when the pack
-lacks it. Workspace quick replies do not exist yet, so packs have no
+in the **content language** the member picks in the install dialog
+(`content_language`: tr, en, de, fr, it or es; default the workspace
+language, Settings → Workspace), English when the pack lacks it. The
+installation keeps it (`language`); restoring uses it too. Workspace quick replies do not exist yet, so packs have no
 `quick_replies` section; it comes when the feature does.
 
 **Previews.** A pack may let the Market show its items in full before
@@ -470,7 +472,34 @@ text in the language shown, member, time, IP, user agent), the installation,
 every item (`extension_installed_items`: created or reused, with a
 fingerprint of its state) and the audit entry `extension.install`. Nothing
 is sent to anyone. Installing an installed extension answers 200 with the
-installation as it is.
+installation as it is. A template draft (same source, name and language) or
+an automation (same name and trigger type) an earlier installation of the
+pack left in the workspace, linked to no installation, is linked again
+instead of doubled; it counts as not created (`created: false`), so
+removing keeps it.
+
+**State of the items.** Every installed item carries `state` (`present`;
+`submitted`, a template draft that is gone because it was submitted to
+Meta: the panel deletes a draft once it is submitted; `missing`, deleted),
+`modified` (its fingerprint changed since installing or restoring) and
+`active` (an automation that is on). A template draft also lists
+`meta_templates`: the Meta templates of its name in the installation's
+language or a regional variant of it (`en`, `en_US`), any account, any
+status. The detail page shows these per item.
+
+**Restore** (`POST …/installation/restore`, `extensions.manage`) puts
+automations and template drafts back as installing created them, from the
+installed version and in the installation's language (`$tag:` references
+name the installed tags as they are now): a deleted one is created again
+(a submitted template gets a new draft; the Meta template stays), an edited
+one is overwritten in place (same id, so links and run history stay; runs
+in progress are cancelled) and an automation is switched off, as after
+installing. The item's link, name and fingerprint are updated, so it reads
+unchanged afterwards. Without `items` it restores every automation and
+template draft that is missing or modified; tags, groups and segments are
+not restored (they hold the workspace's own data: contacts, members). The
+panel confirms first and lists the edited items whose changes are
+overwritten. Audit: `extension.restore`.
 
 **Uninstall** (`DELETE …/installation`) deletes an item only when the
 installation created it and it is unchanged and unused: a tag no contact
@@ -478,8 +507,16 @@ carries and not renamed, an empty unchanged group, an unchanged segment no
 campaign uses, an unchanged template draft, an automation still disabled,
 unchanged and never run. Everything else stays and is reported with the
 reason (`existed`, `modified`, `has_contacts`, `has_members`, `in_use`,
-`enabled`, `has_runs`); templates already submitted to Meta are never
-touched. Audit: `extension.uninstall`.
+`enabled`, `has_runs`). Templates already submitted to Meta are touched
+only with `delete_meta_templates=true`: then, before anything else, every
+`meta_templates` entry of the pack's drafts (any status, approved ones
+included) is deleted through the channels service's `DeleteTemplate` (at
+Meta by name and id, then in Messora; one Meta already deleted is just
+dropped). One Meta refuses is listed in `meta_failed` with its message and
+stays; the removal goes on. The panel offers this as a checkbox only when
+such templates exist, lists them and warns that it cannot be undone (Meta
+blocks a deleted name for a while). Audit: `extension.uninstall` with
+`meta_deleted` and `meta_failed`, plus each template's `template.delete`.
 
 **Admin panel → Extensions** lists every extension with its versions, state
 switch (draft, live, disabled), install counts, featured flag and rollout

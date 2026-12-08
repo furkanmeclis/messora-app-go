@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
-	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -26,12 +25,14 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// Install is what a member asked: the declaration's version and the
-// language it was shown in.
+// Install is what a member asked: the declaration's version, the
+// language it was shown in and the language of the content (default the
+// workspace language).
 type Install struct {
-	Key            string
-	PrivacyVersion int64
-	Lang           string
+	Key             string
+	PrivacyVersion  int64
+	Lang            string
+	ContentLanguage string
 }
 
 // Install records the acceptance and installs the extension in one
@@ -46,7 +47,11 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 		if err != nil {
 			return err
 		}
-		itemsLang := lang(consent.WorkspaceLocale(ctx, q))
+		workspaceLang := lang(consent.WorkspaceLocale(ctx, q))
+		itemsLang := workspaceLang
+		if in.ContentLanguage != "" {
+			itemsLang = lang(in.ContentLanguage)
+		}
 		if existing, err := q.GetExtensionInstallation(ctx, in.Key); err == nil {
 			out, err = s.installed(ctx, q, existing, itemsLang)
 			return err
@@ -58,7 +63,7 @@ func (s *Service) Install(ctx context.Context, in Install) (out api.InstalledExt
 		}
 		shown := lang(in.Lang)
 		if in.Lang == "" {
-			shown = itemsLang
+			shown = workspaceLang
 		}
 		cp := consentParams(v, shown, actor, meta)
 		if err := q.InsertExtensionConsent(ctx, cp); err != nil {
@@ -201,23 +206,31 @@ func createItems(ctx context.Context, q *db.Queries, v version, instID uuid.UUID
 		}
 	}
 
-	if len(c.Templates) > 0 {
-		n, err := q.CountTemplateDrafts(ctx)
-		if err != nil {
+	// A draft an earlier installation of the pack left behind (it was
+	// edited, so removing kept it) is linked again instead of doubled; it is
+	// not the installation's own, so removing keeps it.
+	source := "extension:" + v.row.Key
+	left := map[string]db.TemplateDraft{}
+	for _, t := range c.Templates {
+		d, err := q.FindPackTemplateDraft(ctx, db.FindPackTemplateDraftParams{Source: source, Name: t.Name.In(l), Language: l})
+		switch {
+		case err == nil:
+			left[t.ID] = d
+		case !errors.Is(err, pgx.ErrNoRows):
 			return nil, err
-		}
-		if n+int64(len(c.Templates)) > channels.MaxTemplateDrafts {
-			return nil, apperr.Conflict("TOO_MANY_DRAFTS", fmt.Sprintf("Delete some template drafts first: the pack adds %d and a workspace keeps at most %d.",
-				len(c.Templates), channels.MaxTemplateDrafts))
 		}
 	}
+	if err := checkDraftRoom(ctx, q, len(c.Templates)-len(left)); err != nil {
+		return nil, err
+	}
 	for _, t := range c.Templates {
-		comps, err := Components(t, l)
-		if err != nil {
-			return nil, err
+		if d, ok := left[t.ID]; ok {
+			if err := record(kindTemplateDraft, t.ID, d.ID, d.Name, false, stamp(d.UpdatedAt)); err != nil {
+				return nil, err
+			}
+			continue
 		}
-		d, err := q.InsertTemplateDraft(ctx, db.InsertTemplateDraftParams{Name: t.Name.In(l), Language: l, Category: t.Category,
-			Components: comps, Source: "extension:" + v.row.Key, CreatedBy: by})
+		d, err := insertDraft(ctx, q, t, l, source, by)
 		if err != nil {
 			return nil, err
 		}
@@ -231,8 +244,19 @@ func createItems(ctx context.Context, q *db.Queries, v version, instID uuid.UUID
 		if err != nil {
 			return nil, err
 		}
+		// The same goes for an automation of the pack's name and trigger.
+		row, err := q.FindPackAutomation(ctx, db.FindPackAutomationParams{Name: d.Name, TriggerType: d.TriggerType})
+		switch {
+		case err == nil:
+			if err := record(kindAutomation, a.ID, row.ID, row.Name, false, automationStamp(row)); err != nil {
+				return nil, err
+			}
+			continue
+		case !errors.Is(err, pgx.ErrNoRows):
+			return nil, err
+		}
 		d.CreatedBy = by
-		row, err := automation.CreateDisabled(ctx, q, d)
+		row, err = automation.CreateDisabled(ctx, q, d)
 		if err != nil {
 			return nil, fmt.Errorf("extensions: automation %s: %w", a.ID, err)
 		}
@@ -241,6 +265,32 @@ func createItems(ctx context.Context, q *db.Queries, v version, instID uuid.UUID
 		}
 	}
 	return counts, nil
+}
+
+// checkDraftRoom refuses adding n template drafts past the workspace's
+// limit.
+func checkDraftRoom(ctx context.Context, q *db.Queries, n int) error {
+	if n <= 0 {
+		return nil
+	}
+	have, err := q.CountTemplateDrafts(ctx)
+	if err != nil {
+		return err
+	}
+	if have+int64(n) > channels.MaxTemplateDrafts {
+		return apperr.Conflict("TOO_MANY_DRAFTS", fmt.Sprintf("Delete some template drafts first: the pack adds %d and a workspace keeps at most %d.",
+			n, channels.MaxTemplateDrafts))
+	}
+	return nil
+}
+
+func insertDraft(ctx context.Context, q *db.Queries, t registry.ContentTemplate, l, source string, by *uuid.UUID) (db.TemplateDraft, error) {
+	comps, err := Components(t, l)
+	if err != nil {
+		return db.TemplateDraft{}, err
+	}
+	return q.InsertTemplateDraft(ctx, db.InsertTemplateDraftParams{Name: t.Name.In(l), Language: l, Category: t.Category,
+		Components: comps, Source: source, CreatedBy: by})
 }
 
 func automationStamp(a db.Automation) string {
@@ -301,8 +351,16 @@ const (
 
 // Uninstall removes the installation and the items it created that are
 // unchanged and unused; the others stay and are reported with the reason.
-func (s *Service) Uninstall(ctx context.Context, key string) (api.UninstallExtensionResult, error) {
-	out := api.UninstallExtensionResult{Removed: []api.InstalledExtensionItem{}, Kept: []api.UninstallKeptItem{}}
+// deleteMeta first deletes every Meta template of the pack's drafts (any
+// status) at Meta and in Messora; one Meta refuses is reported and stays.
+func (s *Service) Uninstall(ctx context.Context, key string, deleteMeta bool) (api.UninstallExtensionResult, error) {
+	out := api.UninstallExtensionResult{Removed: []api.InstalledExtensionItem{}, Kept: []api.UninstallKeptItem{},
+		MetaDeleted: []api.ExtensionMetaTemplate{}, MetaFailed: []api.UninstallMetaFailure{}}
+	if deleteMeta {
+		if err := s.deleteMetaTemplates(ctx, key, &out); err != nil {
+			return out, err
+		}
+	}
 	err := database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		q := db.New(tx)
 		inst, err := q.GetExtensionInstallation(ctx, key)
@@ -323,14 +381,19 @@ func (s *Service) Uninstall(ctx context.Context, key string) (api.UninstallExten
 				if order[it.Kind] != pass {
 					continue
 				}
-				reason, gone, err := removeItem(ctx, q, it)
+				st, err := itemState(ctx, q, it, inst.Language)
+				if err != nil {
+					return err
+				}
+				reason, err := removeItem(ctx, q, it, st)
 				if err != nil {
 					return err
 				}
 				if reason != "" {
-					out.Kept = append(out.Kept, api.UninstallKeptItem{Item: itemToAPI(it, true), Reason: reason})
+					out.Kept = append(out.Kept, api.UninstallKeptItem{Item: itemToAPI(it, st), Reason: reason})
 				} else {
-					out.Removed = append(out.Removed, itemToAPI(it, !gone))
+					st.exists = false
+					out.Removed = append(out.Removed, itemToAPI(it, st))
 				}
 			}
 		}
@@ -356,95 +419,254 @@ func (s *Service) Uninstall(ctx context.Context, key string) (api.UninstallExten
 		for _, k := range out.Kept {
 			kept[string(k.Item.Kind)+":"+k.Item.Key] = string(k.Reason)
 		}
+		meta := make([]string, 0, len(out.MetaDeleted))
+		for _, t := range out.MetaDeleted {
+			meta = append(meta, t.Name+"/"+t.Language)
+		}
 		return audit.Record(ctx, q, audit.Entry{Action: "extension.uninstall", EntityType: "extension_installation", EntityID: &inst.ID,
 			Changes: map[string]any{"extension": inst.ExtensionKey, "version": inst.Version, "removed": len(out.Removed), "kept": kept,
-				"connections": len(conns)}})
+				"connections": len(conns), "meta_deleted": meta, "meta_failed": len(out.MetaFailed)}})
 	})
-	for i := range out.Removed {
-		out.Removed[i].Exists = false
-	}
 	return out, err
+}
+
+// deleteMetaTemplates deletes the Meta templates of an installation's
+// template drafts through the channels service (at Meta, then in
+// Messora), outside the uninstall's transaction: Meta's answer is not
+// undone by a rollback. A template Meta refuses is reported and stays.
+func (s *Service) deleteMetaTemplates(ctx context.Context, key string, out *api.UninstallExtensionResult) error {
+	inst, err := s.q.GetExtensionInstallation(ctx, key)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperr.NotFound("The extension is not installed.")
+	}
+	if err != nil {
+		return err
+	}
+	if s.deleteTemplate == nil {
+		return apperr.Conflict("META_DELETE_UNAVAILABLE", "Templates cannot be deleted at Meta here.")
+	}
+	items, err := s.q.ListExtensionInstalledItems(ctx, inst.ID)
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, it := range items {
+		if it.Kind != kindTemplateDraft {
+			continue
+		}
+		st, err := itemState(ctx, s.q, it, inst.Language)
+		if err != nil {
+			return err
+		}
+		for _, t := range st.meta {
+			if seen[t.ID.String()] {
+				continue
+			}
+			seen[t.ID.String()] = true
+			if err := s.deleteTemplate(ctx, t.ID); err != nil {
+				msg := err.Error()
+				var ae *apperr.Error
+				if errors.As(err, &ae) {
+					msg = ae.Message
+				}
+				out.MetaFailed = append(out.MetaFailed, api.UninstallMetaFailure{Template: metaToAPI(t), Message: msg})
+				continue
+			}
+			out.MetaDeleted = append(out.MetaDeleted, metaToAPI(t))
+		}
+	}
+	return nil
 }
 
 // removeItem deletes an item when the installation created it and it is
 // unchanged and unused. It returns why it was kept ("" when removed or
-// already gone) and whether it was gone already.
-func removeItem(ctx context.Context, q *db.Queries, it db.ExtensionInstalledItem) (api.UninstallKeptItemReason, bool, error) {
-	exists, err := itemExists(ctx, q, it)
-	if err != nil || !exists {
-		return "", true, err
+// already gone).
+func removeItem(ctx context.Context, q *db.Queries, it db.ExtensionInstalledItem, st status) (api.UninstallKeptItemReason, error) {
+	if !st.exists {
+		return "", nil
 	}
 	if !it.Created {
-		return reasonExisted, false, nil
+		return reasonExisted, nil
 	}
+	if it.Kind == kindAutomation && st.active {
+		return reasonEnabled, nil
+	}
+	if st.modified {
+		return reasonModified, nil
+	}
+	var err error
 	switch it.Kind {
 	case kindTag:
-		tag, err := q.GetTag(ctx, it.ItemID)
-		if err != nil {
-			return "", false, err
-		}
-		if !strings.EqualFold(tag.Name, it.Fingerprint) {
-			return reasonModified, false, nil
-		}
 		if n, err := q.CountTagContacts(ctx, it.ItemID); err != nil || n > 0 {
-			return reasonHasContacts, false, err
+			return reasonHasContacts, err
 		}
 		_, err = q.DeleteTag(ctx, it.ItemID)
-		return "", false, err
 	case kindGroup:
-		g, err := q.GetContactGroup(ctx, it.ItemID)
-		if err != nil {
-			return "", false, err
-		}
-		if stamp(g.UpdatedAt) != it.Fingerprint {
-			return reasonModified, false, nil
-		}
 		if n, err := q.CountGroupMembers(ctx, it.ItemID); err != nil || n > 0 {
-			return reasonHasMembers, false, err
+			return reasonHasMembers, err
 		}
 		_, err = q.DeleteContactGroup(ctx, it.ItemID)
-		return "", false, err
 	case kindSegment:
-		sg, err := q.GetSegment(ctx, it.ItemID)
-		if err != nil {
-			return "", false, err
-		}
-		if stamp(sg.UpdatedAt) != it.Fingerprint {
-			return reasonModified, false, nil
-		}
 		if n, err := q.CountCampaignsWithSegment(ctx, it.ItemID.String()); err != nil || n > 0 {
-			return reasonInUse, false, err
+			return reasonInUse, err
 		}
 		_, err = q.DeleteSegment(ctx, it.ItemID)
-		return "", false, err
 	case kindTemplateDraft:
-		d, err := q.GetTemplateDraft(ctx, it.ItemID)
-		if err != nil {
-			return "", false, err
-		}
-		if stamp(d.UpdatedAt) != it.Fingerprint {
-			return reasonModified, false, nil
-		}
 		_, err = q.DeleteTemplateDraft(ctx, it.ItemID)
-		return "", false, err
 	case kindAutomation:
-		a, err := q.GetAutomation(ctx, it.ItemID)
-		if err != nil {
-			return "", false, err
-		}
-		if a.Active {
-			return reasonEnabled, false, nil
-		}
-		if automationStamp(a) != it.Fingerprint {
-			return reasonModified, false, nil
-		}
 		if n, err := q.CountAutomationRuns(ctx, it.ItemID); err != nil || n > 0 {
-			return reasonHasRuns, false, err
+			return reasonHasRuns, err
 		}
 		_, err = q.DeleteAutomation(ctx, it.ItemID)
-		return "", false, err
+	default:
+		return reasonExisted, nil
 	}
-	return reasonExisted, false, nil
+	return "", err
+}
+
+// RestoreItem names an item to restore.
+type RestoreItem struct{ Kind, Key string }
+
+// Restore puts an installation's automations and template drafts back as
+// installing created them, in the installation's language and from the
+// installed version: a deleted one is created again (a template that was
+// submitted gets a new draft; its Meta template stays), a changed one is
+// overwritten in place (same id) and an automation is switched off. No
+// items means every automation and template draft that is missing or
+// changed. Nothing is sent to anyone.
+func (s *Service) Restore(ctx context.Context, key string, only []RestoreItem) (out api.InstalledExtension, err error) {
+	by := memberID(principal.From(ctx))
+	err = database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		inst, err := q.GetExtensionInstallation(ctx, key)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return apperr.NotFound("The extension is not installed.")
+		}
+		if err != nil {
+			return err
+		}
+		row, err := q.GetExtensionVersion(ctx, db.GetExtensionVersionParams{Key: inst.ExtensionKey, Version: inst.Version})
+		if err != nil {
+			return err
+		}
+		v, err := decode(row)
+		if err != nil {
+			return err
+		}
+		items, err := q.ListExtensionInstalledItems(ctx, inst.ID)
+		if err != nil {
+			return err
+		}
+		l := inst.Language
+		// $tag: references name the tags as they are now.
+		tags := v.content.TagNames(l)
+		states := make([]status, len(items))
+		for i, it := range items {
+			if states[i], err = itemState(ctx, q, it, l); err != nil {
+				return err
+			}
+			if it.Kind == kindTag && states[i].exists {
+				tags[it.ItemKey] = states[i].name
+			}
+		}
+		want := map[string]bool{}
+		for _, r := range only {
+			want[r.Kind+":"+r.Key] = true
+		}
+		found := map[string]bool{}
+		var picked []int
+		for i, it := range items {
+			if it.Kind != kindAutomation && it.Kind != kindTemplateDraft {
+				continue
+			}
+			k := it.Kind + ":" + it.ItemKey
+			if len(only) > 0 {
+				if want[k] {
+					found[k] = true
+					picked = append(picked, i)
+				}
+			} else if !states[i].exists || states[i].modified {
+				picked = append(picked, i)
+			}
+		}
+		for _, r := range only {
+			if !found[r.Kind+":"+r.Key] {
+				return apperr.Validation("items", fmt.Sprintf("The installation has no %s %q.", r.Kind, r.Key))
+			}
+		}
+		recreate := 0
+		for _, i := range picked {
+			if items[i].Kind == kindTemplateDraft && !states[i].exists {
+				recreate++
+			}
+		}
+		if err := checkDraftRoom(ctx, q, recreate); err != nil {
+			return err
+		}
+		source := "extension:" + v.row.Key
+		restored := []string{}
+		for _, i := range picked {
+			it, st := items[i], states[i]
+			upd := db.UpdateExtensionInstalledItemParams{ID: it.ID, ItemID: it.ItemID, Created: it.Created}
+			switch it.Kind {
+			case kindTemplateDraft:
+				t, ok := v.content.Template(it.ItemKey)
+				if !ok {
+					continue
+				}
+				var d db.TemplateDraft
+				if st.exists {
+					comps, err := Components(t, l)
+					if err != nil {
+						return err
+					}
+					d, err = q.UpdateTemplateDraftContent(ctx, db.UpdateTemplateDraftContentParams{ID: it.ItemID, Name: t.Name.In(l),
+						Language: l, Category: t.Category, Components: comps})
+					if err != nil {
+						return err
+					}
+				} else {
+					if d, err = insertDraft(ctx, q, t, l, source, by); err != nil {
+						return err
+					}
+					upd.Created = true
+				}
+				upd.ItemID, upd.Name, upd.Fingerprint = d.ID, d.Name, stamp(d.UpdatedAt)
+			case kindAutomation:
+				a, ok := v.content.Automation(it.ItemKey)
+				if !ok {
+					continue
+				}
+				d, err := automationDraft(a, l, tags)
+				if err != nil {
+					return err
+				}
+				var row db.Automation
+				if st.exists {
+					row, err = automation.RestoreDisabled(ctx, q, it.ItemID, d)
+				} else {
+					d.CreatedBy = by
+					row, err = automation.CreateDisabled(ctx, q, d)
+					upd.Created = true
+				}
+				if err != nil {
+					return fmt.Errorf("extensions: automation %s: %w", a.ID, err)
+				}
+				upd.ItemID, upd.Name, upd.Fingerprint = row.ID, row.Name, automationStamp(row)
+			}
+			if err := q.UpdateExtensionInstalledItem(ctx, upd); err != nil {
+				return err
+			}
+			restored = append(restored, it.Kind+":"+it.ItemKey)
+		}
+		if err := audit.Record(ctx, q, audit.Entry{Action: "extension.restore", EntityType: "extension_installation", EntityID: &inst.ID,
+			Changes: map[string]any{"extension": inst.ExtensionKey, "version": inst.Version, "items": restored}}); err != nil {
+			return err
+		}
+		out, err = s.installed(ctx, q, inst, lang(consent.WorkspaceLocale(ctx, q)))
+		return err
+	})
+	return out, err
 }
 
 // CheckContent installs nothing: it builds every item of a content pack in

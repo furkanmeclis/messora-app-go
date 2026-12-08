@@ -2204,12 +2204,12 @@ export interface paths {
         put?: never;
         /**
          * Install an extension
-         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in the workspace language: tags, groups and segments that already exist under the same name are used instead; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
+         * @description Records the acceptance of the privacy declaration (its version, the text's hash, the member, the time and address) and installs the extension in one transaction. A content pack creates its items in `content_language` (default the workspace language): tags, groups and segments that already exist under the same name are used instead, and so are the pack's own template drafts and automations an earlier installation left in the workspace; WhatsApp templates become drafts (never submitted to Meta); automations are created disabled. Nothing is sent to anyone. Installing an installed extension answers 200 with the installation as it is. 409 PRIVACY_DECLARATION_CHANGED when `privacy_version` is not the current declaration's.
          */
         post: operations["installExtension"];
         /**
          * Remove an extension
-         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are never touched.
+         * @description Removes the installation and the items it created that are unchanged and unused since: tags no contact carries, empty groups, segments not edited and used by no campaign, template drafts not submitted, automations still disabled and unchanged. Every other item is kept and listed with the reason. Templates submitted to Meta are touched only with `delete_meta_templates=true`: then every Meta template of the pack's drafts (the item's `meta_templates`, any status, approved ones too) is deleted at Meta and in Messora first; one Meta refuses is listed in `meta_failed` and the removal goes on. Deleting at Meta cannot be undone, and Meta blocks the name for a while.
          */
         delete: operations["uninstallExtension"];
         options?: never;
@@ -8099,6 +8099,7 @@ export interface components {
             privacy: components["schemas"]["ExtensionPrivacy"];
             summary: string;
             version: string;
+            workspace_language?: components["schemas"]["Locale"];
         };
         ExtensionDetailResponse: {
             data: components["schemas"]["ExtensionDetail"];
@@ -8127,6 +8128,15 @@ export interface components {
         ExtensionListResponse: {
             data: components["schemas"]["Extension"][];
             meta: components["schemas"]["Meta"];
+        };
+        /** @description A Meta template with the name of an installed template draft (it was submitted). */
+        ExtensionMetaTemplate: {
+            /** Format: uuid */
+            id: string;
+            language: string;
+            name: string;
+            /** @description Meta's review status (APPROVED, PENDING, REJECTED …). */
+            status: string;
         };
         ExtensionPointOption: {
             label: string;
@@ -8449,10 +8459,11 @@ export interface components {
             /** @description Starting values for the preset's own steps (for example a sector's welcome text): `text` of a reply step or `tag` of an add_tag step. Other fields are refused. */
             values?: components["schemas"]["AutomationPresetValue"][];
         };
-        /** @description lang is the language the privacy declaration was shown in (the hash of that text is stored with the acceptance); the items are created in the workspace language. */
+        /** @description lang is the language the privacy declaration was shown in (the hash of that text is stored with the acceptance); the items are created in content_language, default the workspace language (a pack's texts missing in it are English). */
         InstallExtensionRequest: {
             /** @description Must be true: the member accepts the privacy declaration shown. */
             accept_privacy: boolean;
+            content_language?: components["schemas"]["Locale"];
             lang?: components["schemas"]["Locale"];
             /**
              * Format: int64
@@ -8473,6 +8484,8 @@ export interface components {
             version: string;
         };
         InstalledExtensionItem: {
+            /** @description An automation that is switched on. */
+            active: boolean;
             /** @description false: the workspace already had an item of this name, which is used instead (never removed). */
             created: boolean;
             /** @description The item is still in the workspace. */
@@ -8481,8 +8494,17 @@ export interface components {
             item_id: string;
             key: string;
             kind: components["schemas"]["ExtensionItemKind"];
-            /** @description The name the item got. */
+            /** @description Template drafts only, the Meta templates of this name and language. */
+            meta_templates?: components["schemas"]["ExtensionMetaTemplate"][];
+            /** @description Changed since installing (or restoring). */
+            modified: boolean;
+            /** @description The name the item has now (the installed name when it is gone). */
             name: string;
+            /**
+             * @description present: in the workspace; submitted: a template draft that is gone because it was submitted to Meta (see meta_templates); missing: deleted.
+             * @enum {string}
+             */
+            state: "present" | "submitted" | "missing";
         };
         InstalledExtensionListResponse: {
             data: components["schemas"]["InstalledExtension"][];
@@ -11324,6 +11346,10 @@ export interface components {
         };
         UninstallExtensionResult: {
             kept: components["schemas"]["UninstallKeptItem"][];
+            /** @description Templates deleted at Meta (delete_meta_templates=true). */
+            meta_deleted: components["schemas"]["ExtensionMetaTemplate"][];
+            /** @description Templates Meta did not delete; they stay. */
+            meta_failed: components["schemas"]["UninstallMetaFailure"][];
             removed: components["schemas"]["InstalledExtensionItem"][];
         };
         UninstallKeptItem: {
@@ -11333,6 +11359,11 @@ export interface components {
              * @enum {string}
              */
             reason: "existed" | "modified" | "has_contacts" | "has_members" | "in_use" | "enabled" | "has_runs";
+        };
+        UninstallMetaFailure: {
+            /** @description Why Meta refused. */
+            message: string;
+            template: components["schemas"]["ExtensionMetaTemplate"];
         };
         /**
          * @description Why a campaign recipient was not reached: temporary (gave up after temporary errors), rejected_by_meta, ecosystem_limit (131049), undeliverable (131026), permanent (account, payload or missing variables), never_sent (cancelled or never queued), user_stopped_marketing (131050, hard block) and blocked_by_consent (hard block).
@@ -15560,7 +15591,10 @@ export interface operations {
     };
     uninstallExtension: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Also delete the pack's templates at Meta (irreversible). */
+                delete_meta_templates?: boolean;
+            };
             header?: never;
             path: {
                 extensionKey: components["parameters"]["ExtensionKey"];

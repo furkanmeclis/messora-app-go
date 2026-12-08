@@ -72,6 +72,9 @@ func (h *Handler) InstallExtension(w http.ResponseWriter, r *http.Request, key a
 	if req.Lang != nil {
 		in.Lang = string(*req.Lang)
 	}
+	if req.ContentLanguage != nil {
+		in.ContentLanguage = string(*req.ContentLanguage)
+	}
 	out, created, err := h.svc.Install(r.Context(), in)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
@@ -85,8 +88,29 @@ func (h *Handler) InstallExtension(w http.ResponseWriter, r *http.Request, key a
 }
 
 // UninstallExtension implements api.ServerInterface.
-func (h *Handler) UninstallExtension(w http.ResponseWriter, r *http.Request, key api.ExtensionKey) {
-	out, err := h.svc.Uninstall(r.Context(), key)
+func (h *Handler) UninstallExtension(w http.ResponseWriter, r *http.Request, key api.ExtensionKey, p api.UninstallExtensionParams) {
+	out, err := h.svc.Uninstall(r.Context(), key, p.DeleteMetaTemplates != nil && *p.DeleteMetaTemplates)
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// RestoreExtensionItems implements api.ServerInterface.
+func (h *Handler) RestoreExtensionItems(w http.ResponseWriter, r *http.Request, key api.ExtensionKey) {
+	var req api.RestoreExtensionItemsRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	var only []RestoreItem
+	if req.Items != nil {
+		for _, it := range *req.Items {
+			only = append(only, RestoreItem{Kind: string(it.Kind), Key: it.Key})
+		}
+	}
+	out, err := h.svc.Restore(r.Context(), key, only)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
