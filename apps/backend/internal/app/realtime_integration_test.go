@@ -50,7 +50,7 @@ func (h *harness) inviteAgent(owner string) (token, id string) {
 	h.expect(r, 201, "")
 	link := r.data()["accept_url"].(string)
 	r = h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{
-		"token": link[strings.Index(link, "token=")+6:], "name": "Ali Agent", "password": "Correct-horse-staple-9"}}) // gitleaks:allow (test fixture)
+		"token": linkToken(link), "name": "Ali Agent", "password": "Correct-horse-staple-9"}}) // gitleaks:allow (test fixture)
 	h.expect(r, 201, "")
 	return r.data()["session_token"].(string), r.data()["user"].(map[string]any)["id"].(string)
 }

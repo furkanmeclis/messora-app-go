@@ -23,9 +23,21 @@ type fakePlans struct {
 	rows  map[uuid.UUID]db.GetTenantPlanRow
 	reads int
 	fail  error
+	// delay makes each read take this long (or until its context ends).
+	delay time.Duration
 }
 
-func (f *fakePlans) GetTenantPlan(_ context.Context, id uuid.UUID) (db.GetTenantPlanRow, error) {
+func (f *fakePlans) GetTenantPlan(ctx context.Context, id uuid.UUID) (db.GetTenantPlanRow, error) {
+	f.mu.Lock()
+	delay := f.delay
+	f.mu.Unlock()
+	if delay > 0 {
+		select {
+		case <-time.After(delay):
+		case <-ctx.Done():
+			return db.GetTenantPlanRow{}, ctx.Err()
+		}
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.reads++
@@ -163,5 +175,59 @@ func TestAllowAddAndLimitDetails(t *testing.T) {
 	// For answers the default outside a tenant (platform work).
 	if pl, _ := For(tenant.Platform(context.Background()), Static(Plan{Key: "x"})); pl.Key != "default" {
 		t.Fatalf("platform: %s", pl.Key)
+	}
+}
+
+// A slow plan read: the first read waits for it (there is nothing else to
+// answer with), a re-read falls back to the expired plan, and a first read
+// that cannot finish is ErrPlanUnavailable (503), not a refusal.
+func TestDBProviderSlowReads(t *testing.T) {
+	id := uuid.New()
+	f := &fakePlans{rows: map[uuid.UUID]db.GetTenantPlanRow{id: {ID: id, PlanKey: ptrTo("starter"), PlanOverrides: []byte(`{}`),
+		PlanLimits: []byte(starterLimits), PlanFeatures: []byte(`{}`)}}}
+	p := newDBProvider(f, nil)
+	p.staleWait = 20 * time.Millisecond
+	now := time.Date(2026, 12, 8, 12, 0, 0, 0, time.UTC)
+	p.now = func() time.Time { return now }
+	ctx := context.Background()
+
+	// First read, slower than a re-read may take: still answered.
+	f.delay = 200 * time.Millisecond
+	if pl, err := p.Limits(ctx, id); err != nil || pl.Key != "starter" {
+		t.Fatalf("slow first read: %+v %v", pl, err)
+	}
+
+	// Re-read after the TTL, as slow: the expired plan answers at once.
+	f.set(id, db.GetTenantPlanRow{ID: id, PlanKey: ptrTo("growth"), PlanOverrides: []byte(`{}`), PlanLimits: []byte(`{"users": 5}`), PlanFeatures: []byte(`{}`)})
+	now = now.Add(DBProviderTTL + time.Second)
+	start := time.Now()
+	if pl, err := p.Limits(ctx, id); err != nil || pl.Key != "starter" {
+		t.Fatalf("slow re-read: %+v %v", pl, err)
+	}
+	if d := time.Since(start); d > 150*time.Millisecond {
+		t.Fatalf("slow re-read waited %v", d)
+	}
+
+	// A first read that cannot finish within the caller's deadline.
+	other := uuid.New()
+	f.set(other, db.GetTenantPlanRow{ID: other, PlanOverrides: []byte(`{}`)})
+	short, cancel := context.WithTimeout(ctx, 30*time.Millisecond)
+	defer cancel()
+	_, err := p.Limits(short, other)
+	if !errors.Is(err, ErrPlanUnavailable) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("first read past the deadline: %v", err)
+	}
+	if e, ok := apperr.As(err); !ok || e.Status != 503 || e.Code != "PLAN_UNAVAILABLE" {
+		t.Fatalf("first read past the deadline is not a 503: %v", err)
+	}
+	// …and the same for a database that fails.
+	f.delay, f.fail = 0, errors.New("database down")
+	if _, err := p.Limits(ctx, other); !errors.Is(err, ErrPlanUnavailable) {
+		t.Fatalf("failed first read: %v", err)
+	}
+	// An unknown tenant stays ErrUnknownTenant.
+	f.fail = nil
+	if _, err := p.Limits(ctx, uuid.New()); !errors.Is(err, ErrUnknownTenant) || errors.Is(err, ErrPlanUnavailable) {
+		t.Fatalf("unknown tenant: %v", err)
 	}
 }

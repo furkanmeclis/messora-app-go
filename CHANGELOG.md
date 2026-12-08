@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A slow first read of a workspace's plan no longer changes or breaks
+  what it guards.** The plan was read with a fixed 2 s limit even when no
+  earlier plan was at hand; past it, invitation and e-mail links quietly
+  fell back to the shared app address and plan checks failed with a 500. A
+  first read now waits as long as the request does (up to 15 s), the 2 s
+  limit stays for re-reads, which fall back to the last known plan, and a
+  plan that cannot be read at all answers 503 `PLAN_UNAVAILABLE` to retry.
 - **extensions.messora.tech reaches messora-extensions.** Caddy ran the
   host's `respond "Not found" 404` before its `reverse_proxy` (directive
   order), so `/oauth/callback` and `/hooks/*` answered 404 and connecting a

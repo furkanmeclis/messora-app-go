@@ -90,6 +90,7 @@ TestInboxReplyRules 4
 TestInboxTemplateParams 3
 TestInboxVisibility 4
 TestInboxWindowAppliesToTheDeveloperAPI 3
+TestInvitationAcceptWhilePlanUnavailable 4
 TestInvitationsRolesAndLastOwner 3
 TestKeyedWebhookPerTenant 3
 TestKeywordOptOutFromInbound 3
@@ -120,6 +121,7 @@ TestOptedOutContactsGetNoTemplates 3
 TestOutboundMediaUpload 3
 TestOutboundUsesTheTenantsToken 3
 TestOwnerInvitationFlow 3
+TestOwnerInvitationWhilePlanReadIsSlow 6
 TestPasskeys 4
 TestPasswordChangeResetAndSessions 3
 TestPerWorkspaceAPIDocs 3

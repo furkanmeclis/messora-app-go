@@ -10,6 +10,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -328,6 +329,16 @@ func (h *harness) expect(r resp, status int, code string) {
 
 const ownerPassword = "Horse-battery-staple-42" // gitleaks:allow (test fixture)
 
+// linkToken is the token parameter of an e-mailed link. A link to the
+// shared app host also names the workspace, after the token.
+func linkToken(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return ""
+	}
+	return u.Query().Get("token")
+}
+
 // ownerSession makes email the owner of the harness's tenant the way a
 // platform admin does (an owner invitation, accepted through the API) and
 // returns the new session.
@@ -337,7 +348,7 @@ func (h *harness) ownerSession(email, name string) string {
 	if err != nil {
 		h.t.Fatalf("invite owner: %v", err)
 	}
-	token := inv.AcceptUrl[strings.Index(inv.AcceptUrl, "token=")+6:]
+	token := linkToken(inv.AcceptUrl)
 	r := h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": token, "name": name, "password": ownerPassword}})
 	h.expect(r, 201, "")
 	return r.data()["session_token"].(string)
@@ -487,7 +498,7 @@ func TestInvitationsRolesAndLastOwner(t *testing.T) {
 	if r.data()["email_sent"] != true || !strings.Contains(h.mail.last().Body, link) {
 		t.Fatal("invitation e-mail missing the link")
 	}
-	invToken := link[strings.Index(link, "token=")+6:]
+	invToken := linkToken(link)
 	h.expect(h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "agent@example.com", "role": "agent"}}), 409, "INVITATION_EXISTS")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "owner@example.com", "role": "agent"}}), 409, "USER_EXISTS")
 
