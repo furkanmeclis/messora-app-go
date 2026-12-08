@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A slow first read of a workspace's plan no longer changes or breaks
+  what it guards.** The plan was read with a fixed 2 s limit even when no
+  earlier plan was at hand; past it, invitation and e-mail links quietly
+  fell back to the shared app address and plan checks failed with a 500. A
+  first read now waits as long as the request does (up to 15 s), the 2 s
+  limit stays for re-reads, which fall back to the last known plan, and a
+  plan that cannot be read at all answers 503 `PLAN_UNAVAILABLE` to retry.
 - **Tag colours in the app match the panel.** The app used a tag's colour
   word (`amber`, `teal`, …) as a raw colour, so an "amber" tag (the
   E-commerce starter pack's "Abandoned cart") had no dot and the other

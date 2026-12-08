@@ -389,7 +389,7 @@ func TestOAuthSignIn(t *testing.T) {
 		if r.data()["status"] != "redirect" || !strings.HasPrefix(link, "https://"+host+"/auth/handoff?token=") {
 			t.Fatalf("result %s", r.raw)
 		}
-		tok := link[strings.Index(link, "token=")+6:]
+		tok := linkToken(link)
 		r = h.do(call{host: host, method: "POST", path: "/api/v1/auth/handoff", body: map[string]any{"token": tok}})
 		h.expect(r, 200, "")
 		me := h.do(call{host: host, method: "GET", path: "/api/v1/me", token: r.data()["session_token"].(string)}).data()
