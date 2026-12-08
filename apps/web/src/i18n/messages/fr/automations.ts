@@ -179,6 +179,11 @@ const automations: Messages['automations'] = {
             label: 'Escalade IA',
             description: 'L’IA transfère une conversation à une personne.',
         },
+        extension_event: {
+            label: 'Événement d’extension',
+            description:
+                'Une extension installée signale un événement, par exemple une commande nouvelle ou modifiée dans une boutique connectée.',
+        },
     },
     trigger: {
         when: 'Quand',
@@ -292,6 +297,10 @@ const automations: Messages['automations'] = {
         aiEscalation: 'Quand l’IA transfère une conversation à une personne',
         aiEscalationFor:
             'Quand l’IA transfère une conversation à une personne ({reasons})',
+        extensionEvent: 'Quand {extension} : {event}',
+        withParams: ' ({params})',
+        onConnection: ' sur {connection}',
+        oneConnection: ' sur une connexion',
     },
     duration: {
         seconds: '{count} seconde|{count} secondes',
@@ -402,6 +411,10 @@ const automations: Messages['automations'] = {
             label: 'IA : créer le profil client',
             hint: 'Conserve un court profil du client sur le contact.',
         },
+        extension_action: {
+            label: 'Action d’extension',
+            hint: 'Une extension installée agit dans l’application connectée, par exemple en ajoutant une note à une commande.',
+        },
     },
     contactFields: { name: 'Nom', email: 'E-mail' },
     conditionFields: {
@@ -421,6 +434,8 @@ const automations: Messages['automations'] = {
         event_reason: 'Motif d’escalade (déclencheur)',
         runVar: 'Variable d’exécution {name}',
         runVarOption: 'Variable d’exécution (résultat IA)',
+        eventData: 'Valeur d’événement {name}',
+        eventVar: '{label} (événement)',
     },
     operators: {
         contains: 'contient',
@@ -579,6 +594,7 @@ const automations: Messages['automations'] = {
         unitOf: 'Unité de {label}',
         keywordPlaceholder: 'Saisissez un mot, appuyez sur Enter',
         removeKeyword: 'Supprimer le mot-clé {keyword}',
+        eventValues: 'Valeurs de l’événement',
     },
     problems: {
         noSteps: 'Ajoutez au moins une étape et connectez-la au déclencheur.',
@@ -616,6 +632,41 @@ const automations: Messages['automations'] = {
             'Indiquez de 1 à 20 étiquettes ou groupes parmi lesquels choisir (pas les deux).',
         attribute:
             'La clé d’attribut se compose de lettres, chiffres, _ . - (64 au maximum).',
+        extensionEvent: 'Choisissez l’événement.',
+        extensionAction: 'Choisissez l’action.',
+        paramRequired: 'Cette option est obligatoire.',
+        paramTooLong: '{max} caractères au maximum.',
+        paramPlaceholders: 'Cette option n’accepte pas de variables.',
+    },
+    extension: {
+        event: 'Événement',
+        chooseEvent: 'Choisir un événement',
+        noEvents: 'Aucune extension installée ne signale d’événements',
+        action: 'Action',
+        chooseAction: 'Choisir une action',
+        noActions: 'Aucune extension installée ne propose d’actions',
+        connection: 'Connexion',
+        anyConnection: 'N’importe quelle connexion',
+        triggeringConnection: 'La connexion de l’événement déclencheur',
+        connectionHint:
+            'Limiter à une connexion, par exemple l’une de plusieurs boutiques.',
+        actionConnectionHint:
+            'Sans choix, l’action utilise la connexion d’où vient l’événement déclencheur ; choisissez-en une si l’automatisation démarre par un autre déclencheur.',
+        unknownConnection: 'Une autre connexion',
+        unknownPoint: '{extension} : {id} (non installée)',
+        notInstalled:
+            'Cette extension ou cette action n’est plus installée ; ses options sont conservées telles quelles.',
+        noConnections:
+            'Cette extension n’a pas encore de connexion. Connectez-la d’abord dans Extensions.',
+        any: 'Toutes',
+        notSet: 'Non défini',
+        yes: 'Oui',
+        no: 'Non',
+        variables: 'Valeurs de cet événement',
+        variablesHint:
+            'Insérez-les dans les textes et les variables de modèle sous la forme {{event:…}} (menu Insérer), ou comparez-les dans une condition (« … (événement) »).',
+        actionResultHint:
+            'L’exécution continue sans attendre le résultat ; celui-ci est consigné dans le journal.',
     },
     setup: {
         title: 'Terminez la configuration pour activer cette automatisation :',

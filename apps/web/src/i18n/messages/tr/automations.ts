@@ -178,6 +178,11 @@ const automations: Messages['automations'] = {
             label: 'AI devri',
             description: 'AI bir konuşmayı bir kişiye devreder.',
         },
+        extension_event: {
+            label: 'Eklenti olayı',
+            description:
+                'Yüklü bir eklenti bir olay bildirir; örneğin bağlı bir mağazada yeni ya da güncellenen bir sipariş.',
+        },
     },
     trigger: {
         when: 'Ne zaman',
@@ -295,6 +300,10 @@ const automations: Messages['automations'] = {
         aiEscalation: 'AI bir konuşmayı bir kişiye devrettiğinde',
         aiEscalationFor:
             'AI bir konuşmayı bir kişiye devrettiğinde ({reasons})',
+        extensionEvent: '{extension}: {event} olduğunda',
+        withParams: ' ({params})',
+        onConnection: ' ({connection} bağlantısında)',
+        oneConnection: ' (bir bağlantıda)',
     },
     duration: {
         seconds: '{count} saniye|{count} saniye',
@@ -399,6 +408,10 @@ const automations: Messages['automations'] = {
             label: 'AI: müşteri profili oluştur',
             hint: 'Kişide müşterinin kısa bir profilini tutar.',
         },
+        extension_action: {
+            label: 'Eklenti eylemi',
+            hint: 'Yüklü bir eklenti bağlı uygulamada işlem yapar; örneğin bir siparişe not ekler.',
+        },
     },
     contactFields: { name: 'Ad', email: 'E-posta' },
     conditionFields: {
@@ -418,6 +431,8 @@ const automations: Messages['automations'] = {
         event_reason: 'Devir nedeni (tetikleyici)',
         runVar: '{name} çalışma değişkeni',
         runVarOption: 'Çalışma değişkeni (AI sonucu)',
+        eventData: 'Olay değeri {name}',
+        eventVar: '{label} (olay)',
     },
     operators: {
         contains: 'içerir',
@@ -570,6 +585,7 @@ const automations: Messages['automations'] = {
         unitOf: '{label} birimi',
         keywordPlaceholder: 'Kelime yazıp Enter’a basın',
         removeKeyword: '{keyword} anahtar kelimesini kaldır',
+        eventValues: 'Olay değerleri',
     },
     problems: {
         noSteps: 'En az bir adım ekleyip tetikleyiciye bağlayın.',
@@ -604,6 +620,41 @@ const automations: Messages['automations'] = {
         segment:
             'Seçmek için 1 ile 20 arasında etiket ya da grup girin (ikisi birden değil).',
         attribute: 'Özellik anahtarı harf, rakam, _ . - içerir (en fazla 64).',
+        extensionEvent: 'Olayı seçin.',
+        extensionAction: 'Eylemi seçin.',
+        paramRequired: 'Bu seçenek zorunludur.',
+        paramTooLong: 'En fazla {max} karakter.',
+        paramPlaceholders: 'Bu seçenek yer tutucu kabul etmez.',
+    },
+    extension: {
+        event: 'Olay',
+        chooseEvent: 'Bir olay seçin',
+        noEvents: 'Olay bildiren yüklü bir eklenti yok',
+        action: 'Eylem',
+        chooseAction: 'Bir eylem seçin',
+        noActions: 'Eylem sunan yüklü bir eklenti yok',
+        connection: 'Bağlantı',
+        anyConnection: 'Herhangi bir bağlantı',
+        triggeringConnection: 'Tetikleyen olayın bağlantısı',
+        connectionHint:
+            'Tek bir bağlantıyla sınırlayın; örneğin birkaç mağazadan biri.',
+        actionConnectionHint:
+            'Seçim yapılmazsa eylem, tetikleyen olayın geldiği bağlantıyı kullanır; otomasyon başka bir tetikleyiciyle başlıyorsa bir bağlantı seçin.',
+        unknownConnection: 'Başka bir bağlantı',
+        unknownPoint: '{extension}: {id} (yüklü değil)',
+        notInstalled:
+            'Bu eklenti ya da eylem artık yüklü değil; seçenekleri olduğu gibi korunur.',
+        noConnections:
+            'Bu eklentinin henüz bağlantısı yok. Önce Eklentiler bölümünden bağlayın.',
+        any: 'Herhangi biri',
+        notSet: 'Ayarlanmadı',
+        yes: 'Evet',
+        no: 'Hayır',
+        variables: 'Bu olayın değerleri',
+        variablesHint:
+            'Metinlere ve şablon değişkenlerine {{event:…}} olarak ekleyin (Ekle menüsü) ya da bir koşulda karşılaştırın (“… (olay)”).',
+        actionResultHint:
+            'Çalışma sonucu beklemeden devam eder; sonuç kayda yazılır.',
     },
     setup: {
         title: 'Bu otomasyonu açmak için kurulumu tamamlayın:',

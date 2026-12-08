@@ -56,6 +56,7 @@ const automations = {
         campaign_reply: 'Campaign reply',
         reaction: 'Reaction',
         ai_escalation: 'AI escalation',
+        extension_event: 'Extension event',
     },
     triggerDetail: {
         keywords: 'Contains: {keywords}',
@@ -93,6 +94,7 @@ const automations = {
         ai_auto_reply: 'AI: auto reply',
         ai_route_to_agent: 'AI: route to an agent',
         ai_build_profile: 'AI: build customer profile',
+        extension_action: 'Extension action',
         unknown: 'Step ({type})',
     },
     runs: {

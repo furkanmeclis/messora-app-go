@@ -178,6 +178,11 @@ const automations: Messages['automations'] = {
             label: 'Escalado de la IA',
             description: 'La IA pasa una conversación a una persona.',
         },
+        extension_event: {
+            label: 'Evento de extensión',
+            description:
+                'Una extensión instalada informa de un evento, por ejemplo un pedido nuevo o actualizado en una tienda conectada.',
+        },
     },
     trigger: {
         when: 'Cuándo',
@@ -291,6 +296,10 @@ const automations: Messages['automations'] = {
         aiEscalation: 'Cuando la IA pasa una conversación a una persona',
         aiEscalationFor:
             'Cuando la IA pasa una conversación a una persona ({reasons})',
+        extensionEvent: 'Cuando {extension}: {event}',
+        withParams: ' ({params})',
+        onConnection: ' en {connection}',
+        oneConnection: ' en una conexión',
     },
     duration: {
         seconds: '{count} segundo|{count} segundos',
@@ -398,6 +407,10 @@ const automations: Messages['automations'] = {
             label: 'IA: crear perfil del cliente',
             hint: 'Mantiene un breve perfil del cliente en el contacto.',
         },
+        extension_action: {
+            label: 'Acción de extensión',
+            hint: 'Una extensión instalada actúa en la aplicación conectada, por ejemplo añadiendo una nota a un pedido.',
+        },
     },
     contactFields: { name: 'Nombre', email: 'Correo electrónico' },
     conditionFields: {
@@ -417,6 +430,8 @@ const automations: Messages['automations'] = {
         event_reason: 'Motivo de escalado (disparador)',
         runVar: 'Variable de ejecución {name}',
         runVarOption: 'Variable de ejecución (resultado de la IA)',
+        eventData: 'Valor del evento {name}',
+        eventVar: '{label} (evento)',
     },
     operators: {
         contains: 'contiene',
@@ -573,6 +588,7 @@ const automations: Messages['automations'] = {
         unitOf: 'Unidad de {label}',
         keywordPlaceholder: 'Escriba una palabra y pulse Enter',
         removeKeyword: 'Quitar la palabra clave {keyword}',
+        eventValues: 'Valores del evento',
     },
     problems: {
         noSteps: 'Añada al menos un paso y conéctelo al disparador.',
@@ -608,6 +624,41 @@ const automations: Messages['automations'] = {
             'Indique de 1 a 20 etiquetas o grupos entre los que elegir (no ambos).',
         attribute:
             'La clave del atributo consta de letras, dígitos, _ . - (hasta 64).',
+        extensionEvent: 'Elige el evento.',
+        extensionAction: 'Elige la acción.',
+        paramRequired: 'Esta opción es obligatoria.',
+        paramTooLong: 'Como máximo {max} caracteres.',
+        paramPlaceholders: 'Esta opción no admite marcadores.',
+    },
+    extension: {
+        event: 'Evento',
+        chooseEvent: 'Elige un evento',
+        noEvents: 'Ninguna extensión instalada informa de eventos',
+        action: 'Acción',
+        chooseAction: 'Elige una acción',
+        noActions: 'Ninguna extensión instalada ofrece acciones',
+        connection: 'Conexión',
+        anyConnection: 'Cualquier conexión',
+        triggeringConnection: 'La conexión del evento que inició la ejecución',
+        connectionHint:
+            'Limita a una conexión, por ejemplo una de varias tiendas.',
+        actionConnectionHint:
+            'Sin elegir, la acción usa la conexión de la que vino el evento que la inició; elige una si la automatización empieza con otro disparador.',
+        unknownConnection: 'Otra conexión',
+        unknownPoint: '{extension}: {id} (no instalada)',
+        notInstalled:
+            'Esta extensión o acción ya no está instalada; sus opciones se conservan tal cual.',
+        noConnections:
+            'Esta extensión aún no tiene conexión. Conéctala primero en Extensiones.',
+        any: 'Cualquiera',
+        notSet: 'Sin definir',
+        yes: 'Sí',
+        no: 'No',
+        variables: 'Valores de este evento',
+        variablesHint:
+            'Insértalos en textos y variables de plantilla como {{event:…}} (menú Insertar) o compáralos en una condición («… (evento)»).',
+        actionResultHint:
+            'La ejecución continúa sin esperar el resultado; el resultado se registra en el log.',
     },
     setup: {
         title: 'Termine la configuración para activar esta automatización:',

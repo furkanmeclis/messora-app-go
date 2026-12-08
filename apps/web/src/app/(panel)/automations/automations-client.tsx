@@ -21,7 +21,7 @@ import { useNumbers, useT } from '@/i18n/client';
 import { ClientDataTable } from '@/components/client-data-table';
 import type { Automation } from '@/lib/types';
 import { deleteAutomationAction, setActiveAction } from './actions';
-import { describeTrigger } from './model';
+import { describeTrigger, type ExtensionPoints } from './model';
 import { HelpLink } from '@/components/help-link';
 
 type Option = { id: string; label: string };
@@ -36,11 +36,13 @@ export function AutomationTable({
     automations,
     phones,
     campaigns,
+    extensions,
     canManage,
 }: {
     automations: Automation[];
     phones: Option[];
     campaigns: Option[];
+    extensions: ExtensionPoints[];
     canManage: boolean;
 }) {
     const t = useT();
@@ -50,6 +52,7 @@ export function AutomationTable({
     const names = {
         phones: new Map(phones.map((p) => [p.id, p.label])),
         campaigns: new Map(campaigns.map((c) => [c.id, c.label])),
+        extensions,
     };
     if (automations.length === 0) {
         return (

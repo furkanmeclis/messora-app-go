@@ -59,6 +59,7 @@ const automations: Messages['automations'] = {
         campaign_reply: 'Antwort auf Kampagne',
         reaction: 'Reaktion',
         ai_escalation: 'KI-Eskalation',
+        extension_event: 'Erweiterungsereignis',
     },
     triggerDetail: {
         keywords: 'Enthält: {keywords}',
@@ -96,6 +97,7 @@ const automations: Messages['automations'] = {
         ai_auto_reply: 'KI: Automatisch antworten',
         ai_route_to_agent: 'KI: An Agent weiterleiten',
         ai_build_profile: 'KI: Kundenprofil erstellen',
+        extension_action: 'Erweiterungsaktion',
         unknown: 'Schritt ({type})',
     },
     runs: {

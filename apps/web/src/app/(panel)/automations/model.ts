@@ -10,6 +10,7 @@ import type {
     AutomationTrigger,
     AutomationTriggerType,
     CampaignParams,
+    Schemas,
 } from '@/lib/types';
 
 /** A message key built at run time (the dictionary has every variant). */
@@ -40,6 +41,7 @@ export const TRIGGER_TYPES: AutomationTriggerType[] = [
     'campaign_reply',
     'reaction',
     'ai_escalation',
+    'extension_event',
 ];
 
 /** window_closing: minutes before the 24-hour window closes (program.go). */
@@ -62,6 +64,109 @@ export const ESCALATION_REASONS = [
     'window_closed',
     'ai_error',
 ] as const;
+
+// ── Extension points ───────────────────────────────────────────────────────
+
+/** An installed extension's triggers, actions and connections. */
+export type ExtensionPoints = Schemas['ExtensionAutomationPoints'];
+export type ExtensionPoint = Schemas['ExtensionAutomationPoint'];
+export type ExtensionParam = Schemas['ExtensionPointParam'];
+export type PointKind = 'triggers' | 'actions';
+
+/** The extension and its trigger or action, when installed. */
+export function findPoint(
+    extensions: readonly ExtensionPoints[] | undefined,
+    kind: PointKind,
+    extension: string | undefined,
+    id: string | undefined,
+): { ext: ExtensionPoints; point: ExtensionPoint } | undefined {
+    const ext = extensions?.find((e) => e.extension === extension);
+    const point = ext?.[kind].find((p) => p.id === id);
+    return ext && point ? { ext, point } : undefined;
+}
+
+/** Whether any installed extension offers a trigger (or an action). */
+export function hasPoints(
+    extensions: readonly ExtensionPoints[] | undefined,
+    kind: PointKind,
+): boolean {
+    return !!extensions?.some((e) => e[kind].length > 0);
+}
+
+/** Values of a point's params that have a default. */
+export function pointDefaults(point: ExtensionPoint): Record<string, string> {
+    return Object.fromEntries(
+        point.params.flatMap((p) => (p.default ? [[p.key, p.default]] : [])),
+    );
+}
+
+/** Non-empty values only (a trigger's "any" too means every value). */
+export function cleanParams(
+    params: Record<string, string> | undefined,
+    trigger = false,
+): Record<string, string> {
+    return Object.fromEntries(
+        Object.entries(params ?? {}).filter(
+            ([, v]) => v.trim() !== '' && !(trigger && v === 'any'),
+        ),
+    );
+}
+
+/**
+ * Problems of a point's params the server would reject
+ * (extensions/points.go checkParams): too long, placeholders where none
+ * are taken, and a required one left empty. A trigger's empty select or
+ * toggle means "any", so only its free-text params are required.
+ */
+export function paramProblems(
+    point: ExtensionPoint,
+    params: Record<string, string> | undefined,
+    action: boolean,
+    t: Translate,
+): { field: string; message: string }[] {
+    const out: { field: string; message: string }[] = [];
+    for (const p of point.params) {
+        const v = params?.[p.key] ?? '';
+        const field = `params.${p.key}`;
+        if ([...v].length > p.max_length) {
+            out.push({
+                field,
+                message: t('automations.problems.paramTooLong', {
+                    max: p.max_length,
+                }),
+            });
+        } else if (v.includes('{{') && !p.placeholders) {
+            out.push({
+                field,
+                message: t('automations.problems.paramPlaceholders'),
+            });
+        } else if (
+            p.required &&
+            !p.default &&
+            !v.trim() &&
+            (action || !['select', 'toggle'].includes(p.type))
+        ) {
+            out.push({
+                field,
+                message: t('automations.problems.paramRequired'),
+            });
+        }
+    }
+    return out;
+}
+
+/** Trigger types to offer: extension events only once one is installed. */
+export function availableTriggerTypes(
+    extensions: readonly ExtensionPoints[] | undefined,
+    current?: string,
+): AutomationTriggerType[] {
+    return TRIGGER_TYPES.filter(
+        (v) =>
+            v !== 'extension_event' ||
+            current === v ||
+            hasPoints(extensions, 'triggers'),
+    );
+}
 
 export function triggerLabel(type: string, t: Translate): string {
     return TRIGGER_TYPES.includes(type as AutomationTriggerType)
@@ -96,6 +201,13 @@ export type TriggerForm = {
     /** ai_escalation: [] = any reason. */
     reasons: string[];
     cooldown_seconds: number;
+    /** extension_event: the extension and its event. */
+    extension: string;
+    event: string;
+    /** extension_event: one connection ('' = any). */
+    connection_id: string;
+    /** extension_event: the event's options ('' or "any" = every value). */
+    params: Record<string, string>;
 };
 
 export function triggerFromApi(t: AutomationTrigger | undefined): TriggerForm {
@@ -114,6 +226,10 @@ export function triggerFromApi(t: AutomationTrigger | undefined): TriggerForm {
         reaction: t?.reaction ?? '',
         reasons: t?.reasons ?? [],
         cooldown_seconds: t?.cooldown_seconds ?? 0,
+        extension: t?.extension ?? '',
+        event: t?.event ?? '',
+        connection_id: t?.connection_id ?? '',
+        params: t?.params ?? {},
     };
 }
 
@@ -130,8 +246,27 @@ export function triggerProblems(
     type: string,
     f: TriggerForm,
     t: Translate,
+    /** The installed extensions (their events' params are checked). */
+    extensions?: readonly ExtensionPoints[],
 ): { field: string; message: string }[] {
     const out: { field: string; message: string }[] = [];
+    if (type === 'extension_event') {
+        if (!f.extension || !f.event) {
+            out.push({
+                field: 'event',
+                message: t('automations.problems.extensionEvent'),
+            });
+        } else {
+            const found = findPoint(
+                extensions,
+                'triggers',
+                f.extension,
+                f.event,
+            );
+            if (found)
+                out.push(...paramProblems(found.point, f.params, false, t));
+        }
+    }
     const m = triggerMinutes(type, f);
     if (
         type === 'window_closing' &&
@@ -206,6 +341,14 @@ export function triggerToApi(
             if (f.reasons.length)
                 t.reasons = f.reasons as AutomationTrigger['reasons'];
             break;
+        case 'extension_event': {
+            t.extension = f.extension;
+            t.event = f.event;
+            if (f.connection_id) t.connection_id = f.connection_id;
+            const params = cleanParams(f.params, true);
+            if (Object.keys(params).length) t.params = params;
+            break;
+        }
     }
     if (f.cooldown_seconds > 0) t.cooldown_seconds = f.cooldown_seconds;
     return t;
@@ -235,6 +378,7 @@ export function describeTrigger(
     names: {
         phones?: Map<string, string>;
         campaigns?: Map<string, string>;
+        extensions?: readonly ExtensionPoints[];
     } = {},
 ): string {
     const opts = trig ?? {};
@@ -338,6 +482,41 @@ export function describeTrigger(
                   })
                 : t('automations.summary.aiEscalation');
             break;
+        case 'extension_event': {
+            const found = findPoint(
+                names.extensions,
+                'triggers',
+                opts.extension,
+                opts.event,
+            );
+            s = t('automations.summary.extensionEvent', {
+                extension: found?.ext.name ?? opts.extension ?? '',
+                event: found?.point.label ?? opts.event ?? '',
+            });
+            const set = Object.entries(cleanParams(opts.params, true)).map(
+                ([k, v]) => {
+                    const p = found?.point.params.find((x) => x.key === k);
+                    const value =
+                        p?.options.find((o) => o.value === v)?.label ?? v;
+                    return `${p?.label ?? k}: ${value}`;
+                },
+            );
+            if (set.length)
+                s += t('automations.summary.withParams', {
+                    params: set.join(', '),
+                });
+            if (opts.connection_id) {
+                const c = found?.ext.connections.find(
+                    (x) => x.id === opts.connection_id,
+                );
+                s += c
+                    ? t('automations.summary.onConnection', {
+                          connection: c.name,
+                      })
+                    : t('automations.summary.oneConnection');
+            }
+            break;
+        }
         default:
             s = t('automations.summary.unknown', { type: String(type) });
     }
@@ -409,7 +588,8 @@ export type StepType =
     | 'ai_classify_segment'
     | 'ai_auto_reply'
     | 'ai_route_to_agent'
-    | 'ai_build_profile';
+    | 'ai_build_profile'
+    | 'extension_action';
 
 /** AI steps: they need the company's AI turned on. */
 export const AI_STEP_TYPES: StepType[] = [
@@ -482,7 +662,16 @@ export const STEP_TYPES: { type: StepType; category: Category }[] = [
     ...AI_STEP_TYPES.map((type) => ({ type, category: 'ai' as const })),
     { type: 'http_request', category: 'integration' },
     { type: 'send_email', category: 'integration' },
+    { type: 'extension_action', category: 'integration' },
 ];
+
+/** Step types to offer: extension actions only once one is installed. */
+export function availableStepTypes(
+    extensions: readonly ExtensionPoints[] | undefined,
+): { type: StepType; category: Category }[] {
+    const actions = hasPoints(extensions, 'actions');
+    return STEP_TYPES.filter((s) => s.type !== 'extension_action' || actions);
+}
 
 export const CATEGORIES: Exclude<Category, 'trigger'>[] = [
     'message',
@@ -585,6 +774,13 @@ export type EditorStep = {
     tags?: string[];
     group_ids?: string[];
     attribute?: string;
+    /** extension_action: the extension and its action. */
+    extension?: string;
+    action?: string;
+    /** extension_action: '' = the connection of the triggering event. */
+    connection_id?: string;
+    /** extension_action: the action's options. */
+    params?: Record<string, string>;
     /** Retry policy (HTTP, e-mail, message and AI steps); max 0 = off. */
     retry?: { max: number; backoff: number };
     /** A step type this editor does not know, kept as loaded. */
@@ -705,6 +901,18 @@ export function stepFromApi(raw: AutomationStep, id: string): EditorStep {
         tags: strings(s.tags),
         group_ids: strings(s.group_ids),
         attribute: str(s.attribute),
+        extension: str(s.extension),
+        action: str(s.action),
+        connection_id: str(s.connection_id),
+        params:
+            s.params && typeof s.params === 'object'
+                ? Object.fromEntries(
+                      Object.entries(s.params).map(([k, v]) => [
+                          k,
+                          String(v ?? ''),
+                      ]),
+                  )
+                : undefined,
         retry: retryFrom(s.retry),
     };
 }
@@ -889,6 +1097,17 @@ function baseToApi(s: EditorStep): AutomationStep {
             if (s.prompt?.trim()) out.prompt = s.prompt;
             return out;
         }
+        case 'extension_action': {
+            const out: AutomationStep = {
+                id,
+                type,
+                extension: s.extension ?? '',
+                action: s.action ?? '',
+            };
+            if (s.connection_id) out.connection_id = s.connection_id;
+            out.params = cleanParams(s.params);
+            return out;
+        }
         default:
             return { id, type };
     }
@@ -950,6 +1169,15 @@ export function newStep(type: StepType, id = newStepId()): EditorStep {
             };
         case 'ai_classify_segment':
             return { id, type, tags: [], group_ids: [] };
+        case 'extension_action':
+            return {
+                id,
+                type,
+                extension: '',
+                action: '',
+                connection_id: '',
+                params: {},
+            };
         default:
             return { id, type };
     }
@@ -1022,6 +1250,8 @@ export function stepProblems(
      * installed preset): their missing value does not block saving.
      */
     open?: ReadonlySet<string>,
+    /** The installed extensions (their actions' params are checked). */
+    extensions?: readonly ExtensionPoints[],
 ): { field: string; message: string }[] {
     const out: { field: string; message: string }[] = [];
     const add = (field: string, key: MessageKey) => {
@@ -1091,6 +1321,23 @@ export function stepProblems(
             if (s.attribute && !ATTR_RE.test(s.attribute))
                 add('attribute', 'automations.problems.attribute');
             break;
+        case 'extension_action': {
+            if (!s.extension || !s.action) {
+                add('action', 'automations.problems.extensionAction');
+                break;
+            }
+            const found = findPoint(
+                extensions,
+                'actions',
+                s.extension,
+                s.action,
+            );
+            if (found) {
+                for (const p of paramProblems(found.point, s.params, true, t))
+                    if (!open?.has(p.field)) out.push(p);
+            }
+            break;
+        }
     }
     switch (s.type) {
         case 'reply':
@@ -1163,6 +1410,7 @@ export function summarizeStep(
     lookup: {
         groups?: Map<string, string>;
         users?: Map<string, string>;
+        extensions?: readonly ExtensionPoints[];
     } = {},
 ): string {
     const q = (v: string | undefined) => (v ? `'${v}'` : '…');
@@ -1259,6 +1507,20 @@ export function summarizeStep(
         case 'ai_auto_reply':
         case 'ai_build_profile':
             return t(mk(`automations.steps.${s.type}.hint`));
+        case 'extension_action': {
+            if (!s.extension || !s.action) return t('automations.node.empty');
+            const found = findPoint(
+                lookup.extensions,
+                'actions',
+                s.extension,
+                s.action,
+            );
+            const what = `${found?.ext.name ?? s.extension}: ${found?.point.label ?? s.action}`;
+            const conn =
+                s.connection_id &&
+                found?.ext.connections.find((c) => c.id === s.connection_id);
+            return conn ? `${what} · ${conn.name}` : what;
+        }
         default:
             return t('automations.node.unknownType');
     }
@@ -1372,9 +1634,18 @@ export function isVarField(field: string): boolean {
     return field.startsWith('var.');
 }
 
+/** Condition fields of an extension event's values: event.data.<key>. */
+export function isEventDataField(field: string): boolean {
+    return field.startsWith('event.data.');
+}
+
 export function conditionFieldLabel(field: string, t: Translate): string {
     const m = /^contact\.var([1-5])$/.exec(field);
     if (m) return t('automations.conditionFields.var', { n: m[1]! });
+    if (isEventDataField(field))
+        return t('automations.conditionFields.eventData', {
+            name: field.slice('event.data.'.length),
+        });
     if (isVarField(field))
         return t('automations.conditionFields.runVar', {
             name: field.slice(4),

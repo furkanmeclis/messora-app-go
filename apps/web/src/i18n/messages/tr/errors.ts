@@ -285,6 +285,12 @@ const errors: Messages['errors'] = {
     PRIVACY_DECLARATION_CHANGED:
         'Gizlilik beyanı değişti; kurmadan önce yeniden okuyun.',
     ALREADY_INSTALLING: 'Eklenti şu anda kuruluyor; birazdan yeniden deneyin.',
+    NOT_INSTALLED: 'Önce eklentiyi kurun.',
+    CONNECTIONS_UNAVAILABLE: 'Bu kurulumda bağlantılar kullanılamıyor.',
+    CONNECTION_EXISTS: 'Bu adres zaten bağlı.',
+    SINGLE_CONNECTION:
+        'Bu eklenti tek bir hesap bağlar; önce mevcut bağlantıyı kaldırın.',
+    CONNECTION_PENDING: 'Bağlantı, diğer hizmette onay bekliyor.',
     TOO_MANY_DRAFTS: 'Önce bazı şablon taslaklarını silin (en fazla 200).',
     UNEXPECTED_RESPONSE:
         'Sunucudan beklenmeyen bir yanıt geldi. Tekrar deneyin.',
