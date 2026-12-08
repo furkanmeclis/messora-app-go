@@ -8,14 +8,6 @@ import type { Schemas } from '@/lib/types';
 
 type Deletion = Schemas['AccountDeletion'];
 
-export const ACCOUNT_DELETION_STATUSES = [
-    'scheduled',
-    'running',
-    'cancelled',
-    'completed',
-    'failed',
-] as const;
-
 /** An account deletion's status as a badge. */
 export function AccountDeletionBadge({ status }: { status: string }) {
     const t = useT();

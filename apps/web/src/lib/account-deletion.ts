@@ -3,6 +3,15 @@
  * deletion form. Unit-tested.
  */
 
+/** The statuses of an account deletion (the admin list's filter). */
+export const ACCOUNT_DELETION_STATUSES = [
+    'scheduled',
+    'running',
+    'cancelled',
+    'completed',
+    'failed',
+] as const;
+
 export type AccountDeletionAction = 'leave' | 'transfer' | 'delete';
 
 type Person = { id: string; name: string; email: string };
