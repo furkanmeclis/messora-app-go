@@ -704,25 +704,8 @@ jobs:
 
   # TEMPORARY (removed before merge): repeats the three tests that failed
   # at random, to show they hold.
-  flake-proof-go:
-    name: Flake proof · Go tests x50 (race)
-    needs: changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: apps/backend/go.mod
-          cache: false
-      - name: Repeat the two Go tests
-        working-directory: apps/backend
-        run: go test -race -tags=integration -count=50 -timeout 55m -run 'TestKeyedWebhookPerTenant$|TestRealtimeCampaignTicksStayInTheirThread$|TestAILeadCaptureBuildsProfileOfUnknownNumber$|TestConcurrentFirstTemplateSyncs$' ./internal/app/ -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|ok|FAIL|PASS)|_test.go:[0-9]+:' | tee /tmp/go.txt; grep -c -- '--- PASS' /tmp/go.txt; ! grep -q -- '--- FAIL' /tmp/go.txt
-
   flake-proof-e2e:
-    name: Flake proof · library.spec.ts:145 x20
+    name: Flake proof · library.spec.ts:150 x60
     needs: [changes, images]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -755,7 +738,7 @@ jobs:
           E2E_BASE_URL: http://localhost:8090
           E2E_PROJECT: messora-e2e
           E2E_BASE_DOMAIN: e2e.localhost
-        run: npx playwright test --no-deps --repeat-each=20 e2e/library.spec.ts -g "an image uploaded in the campaign form is saved, shared and reused"
+        run: npx playwright test --no-deps --repeat-each=60 e2e/library.spec.ts -g "an image uploaded in the campaign form is saved, shared and reused"
       - name: Stack logs on failure
         if: failure()
         run: docker compose -p messora-e2e logs --no-color > apps/web/test-results/stack.log 2>&1 || true
