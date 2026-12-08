@@ -694,6 +694,82 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+  # TEMPORARY (removed before merge): repeats the three tests that failed
+  # at random, to show they hold.
+  flake-proof-go:
+    name: Flake proof · Go tests x50 (race)
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/backend/go.mod
+          cache: false
+      - name: Repeat the two Go tests
+        working-directory: apps/backend
+        run: go test -race -tags=integration -count=50 -timeout 55m -run 'TestKeyedWebhookPerTenant$|TestRealtimeCampaignTicksStayInTheirThread$' ./internal/app/ -v 2>&1 | grep -E '^(=== RUN|--- (PASS|FAIL)|ok|FAIL|PASS)|_test.go:[0-9]+:' | tee /tmp/go.txt; grep -c -- '--- PASS' /tmp/go.txt; ! grep -q -- '--- FAIL' /tmp/go.txt
+
+  flake-hunt-go:
+    name: Flake proof · app shard ${{ matrix.index }}/4 run ${{ matrix.rep }}
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [1, 2, 3, 4]
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: apps/backend/go.mod
+          cache: false
+      - name: The shard, as go-test runs it
+        run: scripts/go-shard.sh run ${{ matrix.index }} 4
+
+  flake-proof-e2e:
+    name: Flake proof · library.spec.ts:145 x20
+    needs: [changes, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: images
+      - name: Load the images
+        run: gunzip -c images.tar.gz | docker load && rm images.tar.gz
+      - name: Install the test runner
+        working-directory: apps/web
+        run: npm ci --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Stack and identity.spec.ts
+        run: scripts/e2e.sh identity.spec.ts
+        env:
+          KEEP_STACK: "1"
+          MESSORA_VERSION: dev
+          E2E_BUILD: never
+      - name: Repeat the library journey
+        working-directory: apps/web
+        env:
+          E2E_BASE_URL: http://localhost:8090
+          E2E_PROJECT: messora-e2e
+          E2E_BASE_DOMAIN: e2e.localhost
+        run: npx playwright test --no-deps --repeat-each=20 e2e/library.spec.ts:145
+
   ci-ok:
     # The one check to require for merging: it fails when any job failed or
     # was cancelled and passes when the changes job skipped jobs on purpose.
