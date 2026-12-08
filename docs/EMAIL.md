@@ -62,7 +62,11 @@ production every link must be https.
 The platform sends through **Resend** over SMTP: host `smtp.resend.com`, port
 `465`, TLS `tls`, user `resend`, password = the Resend API key, and a From
 address on a domain verified in Resend (SPF/DKIM). The templates do not depend
-on the transport. `settings.Mail` decides per message (Phase 17 WP8):
+on the transport. Keep Resend's **click tracking off** for this domain (and no
+tracking subdomain): tracked links point at Resend's host, so e-mail buttons
+would no longer open the mobile app, and the one-time tokens of reset,
+verification and invitation links would pass through a third party
+(docs/DEEP_LINKS.md). `settings.Mail` decides per message (Phase 17 WP8):
 
 - **The platform sender** is the one set in the platform admin panel
   (E-mail sender page, `GET/PUT /platform/email`, password sealed, test send,
