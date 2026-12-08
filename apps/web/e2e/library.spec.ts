@@ -55,8 +55,12 @@ function sql(query: string): string {
     ).trim();
 }
 
-/** A small PNG with a colour gradient (decodable: the server previews it). */
-function png(width: number, height: number, hue: number): Buffer {
+/**
+ * A small PNG with a colour gradient (decodable: the server previews it).
+ * note goes into a text chunk, so each run uploads bytes of its own (the
+ * library stores equal content once).
+ */
+function png(width: number, height: number, hue: number, note = TAG): Buffer {
     const raw = Buffer.alloc((width * 3 + 1) * height);
     for (let y = 0; y < height; y++) {
         const row = y * (width * 3 + 1);
@@ -84,6 +88,7 @@ function png(width: number, height: number, hue: number): Buffer {
     return Buffer.concat([
         Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
         chunk('IHDR', ihdr),
+        chunk('tEXt', Buffer.from(`Comment\0${note}`, 'latin1')),
         chunk('IDAT', deflateSync(raw)),
         chunk('IEND', Buffer.alloc(0)),
     ]);
@@ -164,7 +169,7 @@ test('an image uploaded in the campaign form is saved, shared and reused', async
     await media.locator('input[type="file"]').setInputFiles({
         name: file,
         mimeType: 'image/png',
-        buffer: png(640, 360, Number(TAG) % 256),
+        buffer: png(640, 360, 40),
     });
     const save = media.getByTestId('param-media-picker-save');
     const share = media.getByTestId('param-media-picker-share');
@@ -217,7 +222,7 @@ test('an image uploaded in the campaign form is saved, shared and reused', async
         {
             name: `private-${TAG}.png`,
             mimeType: 'image/png',
-            buffer: png(400, 400, (Number(TAG) + 128) % 256),
+            buffer: png(400, 400, 160),
         },
         {
             name: `brosur-${TAG}.pdf`,
