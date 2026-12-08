@@ -29,6 +29,15 @@ All notable changes to this project are documented here. The format follows
   associated domain and verified intent filters. docs/DEEP_LINKS.md
   describes the design and recommends keeping Resend's click tracking off.
 
+- **Market previews.** An extension's detail page (panel and app) can show
+  what a content pack creates in full before installing: its automations on
+  a read-only flow canvas, its WhatsApp template drafts in the WhatsApp
+  preview with Meta's examples, its tags with their colours and its
+  segments with their rules. Only what the manifest opts into with the new
+  `previews` field of `extension.yaml` (default none) is shown; the registry
+  checks it and `GET /extensions/{key}` returns it as `previews`. Looking
+  installs nothing and calls no one, Meta included. The E-commerce starter
+  pack opts into all four (1.1.0). `docs/EXTENSIONS.md` §12.
 - **Market and the first extension.** Workspaces get a Market (panel, and
   the app under More): a catalogue of the extensions the platform put live,
   a detail page with the guide, what the extension adds and its privacy

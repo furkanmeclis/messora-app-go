@@ -29,6 +29,7 @@ import {
     type UninstallResult,
 } from './api';
 import { ExtensionIcon } from './parts';
+import { ExtensionPreviews } from './previews';
 
 /** One extension: what it is, its guide and privacy, install or remove. */
 export function ExtensionDetailScreen({
@@ -284,6 +285,10 @@ function Loaded({ ext }: { ext: ExtensionDetail }) {
                         />
                     ))}
                 </FormSection>
+            ) : null}
+
+            {ext.previews ? (
+                <ExtensionPreviews previews={ext.previews} />
             ) : null}
 
             <FormSection title={t('market.detail.guide')}>

@@ -306,6 +306,9 @@ func loadOne(fsys fs.FS, dir string, sch schemas) (Extension, error) {
 			fail(fmt.Errorf("%s: %w", m.Content, err))
 		}
 		ext.Content = contentJSON
+		if err := checkPreviews(m.Previews, contentJSON); err != nil {
+			fail(fmt.Errorf("extension.yaml: %w", err))
+		}
 	}
 
 	hash, err := Hash(sub)
@@ -322,6 +325,47 @@ func loadOne(fsys fs.FS, dir string, sch schemas) (Extension, error) {
 var svgUnsafe = regexp.MustCompile(`(?i)<script|<foreignobject|\son[a-z]+\s*=|javascript:|(?:xlink:)?href\s*=\s*["'](?:https?:|//)`)
 
 func unsafeSVG(raw []byte) bool { return svgUnsafe.Match(raw) }
+
+// Preview sections a manifest may opt into (extension.yaml previews): the
+// content pack's items the Market shows in full before installing.
+const (
+	PreviewAutomations = "automations"
+	PreviewTemplates   = "templates"
+	PreviewTags        = "tags"
+	PreviewSegments    = "segments"
+)
+
+// Previews are the preview sections a stored manifest opts into; none
+// without the field (the default) or when it does not decode.
+func Previews(manifestJSON json.RawMessage) []string {
+	var m struct {
+		Previews []string `json:"previews"`
+	}
+	if json.Unmarshal(manifestJSON, &m) != nil {
+		return nil
+	}
+	return m.Previews
+}
+
+// checkPreviews refuses a preview of a section the pack has no items in.
+func checkPreviews(previews []string, contentJSON json.RawMessage) error {
+	if len(previews) == 0 {
+		return nil
+	}
+	c, err := ParseContent(contentJSON)
+	if err != nil {
+		return err
+	}
+	count := map[string]int{PreviewAutomations: len(c.Automations), PreviewTemplates: len(c.Templates),
+		PreviewTags: len(c.Tags), PreviewSegments: len(c.Segments)}
+	var errs []error
+	for _, p := range previews {
+		if count[p] == 0 {
+			errs = append(errs, fmt.Errorf("previews: %q but the content has no %s", p, p))
+		}
+	}
+	return errors.Join(errs...)
+}
 
 // Hash is the SHA-256 of every file below fsys: each file's slash path and
 // content, in path order. Any change to the folder changes it.
@@ -367,6 +411,7 @@ type manifest struct {
 	Summary    string   `json:"summary"`
 	Desc       string   `json:"description"`
 	Content    string   `json:"content"`
+	Previews   []string `json:"previews"`
 	Assets     struct {
 		Icon string `json:"icon"`
 	} `json:"assets"`
