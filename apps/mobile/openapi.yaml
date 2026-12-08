@@ -10610,6 +10610,8 @@ components:
             - draft
             - scheduled
           type: string
+        template:
+          $ref: '#/components/schemas/OfferTemplateInput'
         template_id:
           format: uuid
           type: string
@@ -10651,6 +10653,61 @@ components:
         - active
         - expired
       type: string
+    OfferTemplateInput:
+      additionalProperties: false
+      description: 'Creates the offer''s limited-time offer template in the same request
+        (instead of template_id) and submits it for Meta''s review. The template is
+        built from the offer: the title is the offer text (16 characters at most),
+        the coupon code the copy code button''s sample (15 at most), cta_url the website
+        button and ends_at the countdown. Nothing is stored when Meta refuses the
+        template.'
+      properties:
+        account_id:
+          description: The WhatsApp account; defaults to the workspace's only one.
+          format: uuid
+          type: string
+        body:
+          description: The message; positional variables {{1}}, {{2}}… need body_examples.
+          maxLength: 600
+          minLength: 1
+          type: string
+        body_examples:
+          items:
+            maxLength: 200
+            type: string
+          maxItems: 20
+          type: array
+        button_text:
+          description: The website button's text.
+          maxLength: 25
+          minLength: 1
+          type: string
+        header:
+          description: 'image: the offer''s library image (image_asset_id) is Meta''s
+            sample; text: header_text.'
+          enum:
+            - none
+            - image
+            - text
+          type: string
+        header_text:
+          maxLength: 60
+          type: string
+        language:
+          description: Template language, e.g. tr or en_US.
+          maxLength: 15
+          minLength: 2
+          type: string
+        name:
+          description: 'Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530).'
+          maxLength: 512
+          pattern: ^[a-z0-9_]*$
+          type: string
+      required:
+        - language
+        - body
+        - button_text
+      type: object
     OfferUpdate:
       additionalProperties: false
       minProperties: 1
@@ -21089,7 +21146,9 @@ paths:
       description: status draft keeps the offer unpublished; scheduled publishes it
         (it becomes active at starts_at, or at once when that has passed). The scheduler
         moves offers to active and expired every minute and publishes offer.updated
-        on campaign:all.
+        on campaign:all. With template (instead of template_id) the limited-time offer
+        template is built from the offer, submitted for Meta's review (it starts as
+        PENDING) and linked, in one step.
       operationId: createOffer
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'

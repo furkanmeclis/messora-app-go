@@ -3051,7 +3051,7 @@ export interface paths {
         put?: never;
         /**
          * Create an offer
-         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all.
+         * @description status draft keeps the offer unpublished; scheduled publishes it (it becomes active at starts_at, or at once when that has passed). The scheduler moves offers to active and expired every minute and publishes offer.updated on campaign:all. With template (instead of template_id) the limited-time offer template is built from the offer, submitted for Meta's review (it starts as PENDING) and linked, in one step.
          */
         post: operations["createOffer"];
         delete?: never;
@@ -9163,6 +9163,7 @@ export interface components {
              * @enum {string}
              */
             status?: "draft" | "scheduled";
+            template?: components["schemas"]["OfferTemplateInput"];
             /** Format: uuid */
             template_id?: string;
             title: string;
@@ -9177,6 +9178,29 @@ export interface components {
         };
         /** @enum {string} */
         OfferStatus: "draft" | "scheduled" | "active" | "expired";
+        /** @description Creates the offer's limited-time offer template in the same request (instead of template_id) and submits it for Meta's review. The template is built from the offer: the title is the offer text (16 characters at most), the coupon code the copy code button's sample (15 at most), cta_url the website button and ends_at the countdown. Nothing is stored when Meta refuses the template. */
+        OfferTemplateInput: {
+            /**
+             * Format: uuid
+             * @description The WhatsApp account; defaults to the workspace's only one.
+             */
+            account_id?: string;
+            /** @description The message; positional variables {{1}}, {{2}}… need body_examples. */
+            body: string;
+            body_examples?: string[];
+            /** @description The website button's text. */
+            button_text: string;
+            /**
+             * @description image: the offer's library image (image_asset_id) is Meta's sample; text: header_text.
+             * @enum {string}
+             */
+            header?: "none" | "image" | "text";
+            header_text?: string;
+            /** @description Template language, e.g. tr or en_US. */
+            language: string;
+            /** @description Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530). */
+            name?: string;
+        };
         OfferUpdate: {
             /** @description Unlinks the template. */
             clear_template?: boolean;

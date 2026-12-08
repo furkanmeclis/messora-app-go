@@ -76,7 +76,21 @@ func (h *Handler) CreateOffer(w http.ResponseWriter, r *http.Request, _ api.Crea
 	if p := principal.From(r.Context()); p != nil && p.Kind == principal.KindUser {
 		actor = &p.ID
 	}
-	o, err := h.svc.Create(r.Context(), f, req.Status != nil && *req.Status == api.OfferInputStatusScheduled, actor)
+	publish := req.Status != nil && *req.Status == api.OfferInputStatusScheduled
+	if t := req.Template; t != nil {
+		sp := TemplateSpec{AccountID: t.AccountId, Name: deref(t.Name), Language: t.Language, HeaderText: deref(t.HeaderText),
+			Body: t.Body, ButtonText: t.ButtonText}
+		if t.Header != nil {
+			sp.Header = string(*t.Header)
+		}
+		if t.BodyExamples != nil {
+			sp.BodyExamples = *t.BodyExamples
+		}
+		o, _, err := h.svc.CreateWithTemplate(r.Context(), f, sp, publish, actor)
+		h.write(w, r, http.StatusCreated, o, err)
+		return
+	}
+	o, err := h.svc.Create(r.Context(), f, publish, actor)
 	h.write(w, r, http.StatusCreated, o, err)
 }
 

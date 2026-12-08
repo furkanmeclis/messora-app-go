@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { runAction } from '@/lib/server/actions';
-import type { ActionResult, Offer, Schemas } from '@/lib/types';
+import type { ActionResult, Offer, Schemas, Template } from '@/lib/types';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -117,4 +117,45 @@ export async function deleteOfferAction(id: string): Promise<ActionResult> {
 export async function loadOffer(id: string): Promise<ActionResult<Offer>> {
     if (!UUID.test(id)) throw new Error('invalid id');
     return runAction(async () => (await api<Offer>(`/offers/${id}`)).data);
+}
+
+/**
+ * The offer screen: the offer and (with body.template) its limited-time
+ * offer template in one request; returns the linked template too, for its
+ * Meta review status.
+ */
+export async function createGuidedOfferAction(
+    body: Schemas['OfferInput'],
+    idempotencyKey: string,
+): Promise<ActionResult<{ offer: Offer; template: Template | null }>> {
+    const t = await getT();
+    const res = await runAction(async () => {
+        const offer = (
+            await api<Offer>('/offers', {
+                method: 'POST',
+                body,
+                idempotencyKey,
+                timeoutMs: 45_000,
+            })
+        ).data;
+        const template = offer.template_id
+            ? await api<Template>(`/templates/${offer.template_id}`)
+                  .then((r) => r.data)
+                  .catch(() => null)
+            : null;
+        return { offer, template };
+    }, t('offers.created'));
+    revalidatePath('/templates/offers');
+    revalidatePath('/templates');
+    return res;
+}
+
+/** The offer's template, for its current Meta review status. */
+export async function offerTemplateAction(
+    id: string,
+): Promise<ActionResult<Template>> {
+    if (!UUID.test(id)) throw new Error('invalid id');
+    return runAction(
+        async () => (await api<Template>(`/templates/${id}`)).data,
+    );
 }

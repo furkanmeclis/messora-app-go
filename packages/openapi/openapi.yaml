@@ -2209,7 +2209,9 @@ paths:
         status draft keeps the offer unpublished; scheduled publishes it (it
         becomes active at starts_at, or at once when that has passed). The
         scheduler moves offers to active and expired every minute and
-        publishes offer.updated on campaign:all.
+        publishes offer.updated on campaign:all. With template (instead of template_id)
+        the limited-time offer template is built from the offer, submitted
+        for Meta's review (it starts as PENDING) and linked, in one step.
       security: [{ session: [templates.manage] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -16286,7 +16288,29 @@ components:
         cta_url: { type: string, maxLength: 2000 }
         coupon_code: { type: string, maxLength: 20 }
         template_id: { type: string, format: uuid }
+        template: { $ref: "#/components/schemas/OfferTemplateInput" }
         status: { type: string, enum: [draft, scheduled], description: draft (default) or scheduled to publish. }
+
+    OfferTemplateInput:
+      type: object
+      additionalProperties: false
+      required: [language, body, button_text]
+      description: >-
+        Creates the offer's limited-time offer template in the same request
+        (instead of template_id) and submits it for Meta's review. The
+        template is built from the offer: the title is the offer text (16
+        characters at most), the coupon code the copy code button's sample
+        (15 at most), cta_url the website button and ends_at the countdown.
+        Nothing is stored when Meta refuses the template.
+      properties:
+        account_id: { type: string, format: uuid, description: The WhatsApp account; defaults to the workspace's only one. }
+        name: { type: string, maxLength: 512, pattern: "^[a-z0-9_]*$", description: "Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530)." }
+        language: { type: string, minLength: 2, maxLength: 15, description: "Template language, e.g. tr or en_US." }
+        header: { type: string, enum: [none, image, text], description: "image: the offer's library image (image_asset_id) is Meta's sample; text: header_text." }
+        header_text: { type: string, maxLength: 60 }
+        body: { type: string, minLength: 1, maxLength: 600, description: "The message; positional variables {{1}}, {{2}}… need body_examples." }
+        body_examples: { type: array, maxItems: 20, items: { type: string, maxLength: 200 } }
+        button_text: { type: string, minLength: 1, maxLength: 25, description: The website button's text. }
 
     OfferUpdate:
       type: object
