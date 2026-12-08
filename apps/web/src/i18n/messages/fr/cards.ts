@@ -142,7 +142,7 @@ const cards: Messages['cards'] = {
             refund: 'Rembourser',
             refundTitle: 'Rembourser via PayTR',
             refundBody:
-                'L’argent est reversé sur la carte. Ce que le paiement a fourni (période, crédits, solde) n’est pas annulé : ajustez-le dans la facturation de l’entreprise.',
+                'L’argent est reversé sur la carte. Ce que le paiement a fourni (période, crédits) n’est pas annulé : ajustez-le dans la facturation de l’entreprise.',
             refundAmount: 'Montant ({currency})',
             refundReason: 'Motif',
             refunded_ok: 'Remboursement envoyé à PayTR.',
@@ -155,7 +155,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Taux de change',
             description:
-                'Le taux USD → TRY de la banque centrale, à titre indicatif. Les ventes, les débits par carte et les frais de messages sont en dollars et n’en dépendent pas. Avec le taux quotidien activé, le bulletin de la TCMB (today.xml) est récupéré toutes les heures.',
+                'Le taux USD → TRY de la banque centrale, à titre indicatif. Les ventes et les débits par carte sont en dollars et n’en dépendent pas. Avec le taux quotidien activé, le bulletin de la TCMB (today.xml) est récupéré toutes les heures.',
             current: 'Taux actuel',
             updated: 'Mis à jour {date}',
             lastBulletin: 'Dernier bulletin TCMB : {date}',

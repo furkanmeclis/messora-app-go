@@ -1,8 +1,8 @@
 ---
 title: "KVKK Aydınlatma Metni"
 description: "Messora'nın 6698 sayılı KVKK kapsamında kişisel verileri hangi amaçla, hangi hukuki sebeple işlediğini, kime aktardığını ve haklarınızı açıklayan metin."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-07
+version: "1.4"
 ---
 
 Bu Aydınlatma Metni, 6698 sayılı Kişisel Verilerin Korunması Kanunu'nun ("**KVKK**" veya "**Kanun**") 10. maddesi ve Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ uyarınca, {{marka}} markasıyla sunulan web sitesi ({{web}}) ve yazılım hizmeti ("**Hizmet**") kapsamında kişisel verileri işlenen gerçek kişileri bilgilendirmek amacıyla hazırlanmıştır.
@@ -43,7 +43,7 @@ Aşağıdaki tablolar, ilgili kişi grubuna göre işlediğimiz veri kategoriler
 | Web sitesinin güvenli biçimde sunulması, saldırıların ve kötüye kullanımın tespiti ve önlenmesi | Veri sorumlusunun meşru menfaati (md. 5/2-f) |
 | 5651 sayılı Kanun ve ilgili mevzuat kapsamında trafik bilgisinin saklanması | Kanunlarda açıkça öngörülmesi (md. 5/2-a) ve hukuki yükümlülüğün yerine getirilmesi (md. 5/2-ç) |
 | Çerez tercihinizin hatırlanması | Veri sorumlusunun meşru menfaati (md. 5/2-f) |
-| Ana sayfadaki tanıtım filminin ve görselinin bir içerik dağıtım ağından (bunny.net) sunulması | Veri sorumlusunun meşru menfaati (md. 5/2-f) |
+| Ana sayfadaki tanıtım filminin ve görselinin bir içerik dağıtım ağından (Amazon CloudFront) sunulması | Veri sorumlusunun meşru menfaati (md. 5/2-f) |
 | Web sitesi kullanımının ölçülmesi ve iyileştirilmesi (Google Analytics) | Açık rıza (md. 5/1) |
 | Reklam dönüşümlerinin ölçülmesi ve reklamların ilgili kişilere gösterilmesi (Google Ads, Google Etiket Yöneticisi) | Açık rıza (md. 5/1) |
 
@@ -135,7 +135,7 @@ Hizmet'in altyapısını oluşturan bazı hizmet sağlayıcıların sunucuları 
 |---|---|---|---|
 | Amazon Web Services EMEA SARL | Avrupa Birliği (AWS Avrupa) | Hizmet'in barındırılması, veri ve dosya depolama, şifreli yedekleme; Hizmet kapsamında işlenen tüm veri kategorileri | Standart sözleşme (KVKK md. 9/4-c) |
 | Resend, Inc. | Amerika Birleşik Devletleri | İşlem e-postalarının gönderimi (doğrulama, parola sıfırlama, bildirimler, form yanıtları): ad, e-posta adresi, e-posta içeriği | Standart sözleşme (KVKK md. 9/4-c) |
-| BunnyWay d.o.o. (bunny.net) | Slovenya; dosyalar ziyaretçiye yakın sunuculardan iletilir | Ana sayfadaki tanıtım filminin ve görselinin iletilmesi: IP adresi, tarayıcı bilgisi | KVKK md. 9'da öngörülen uygun güvenceler |
+| Amazon Web Services EMEA SARL (Amazon CloudFront) | Avrupa ve Kuzey Amerika; dosyalar ziyaretçiye yakın sunuculardan iletilir | Ana sayfadaki tanıtım filminin ve görselinin iletilmesi: IP adresi, tarayıcı bilgisi | Standart sözleşme (KVKK md. 9/4-c) |
 | Google LLC (Google Analytics, Google Ads, Google Etiket Yöneticisi) | Amerika Birleşik Devletleri | Yalnızca çerezlere onay veren web sitesi ziyaretçileri için kullanım ve dönüşüm ölçümü: çevrim içi tanımlayıcılar, kullanım verileri | Açık rıza ile işleme; aktarım için standart sözleşme (KVKK md. 9/4-c) |
 | Yapay zekâ sağlayıcıları (OpenAI, L.L.C.; Anthropic, PBC; Google LLC – Gemini API; DeepSeek) | Amerika Birleşik Devletleri; DeepSeek için Çin Halk Cumhuriyeti olabilir | Yalnızca Müşteri AI özelliklerini etkinleştirdiğinde ve AI özelliği kullanıldığında, ilgili istek içeriği (konuşma metni, Müşteri talimatları); {{marka}} AI'da Şirketin belirlediği sağlayıcıya, Müşterinin kendi anahtarında Müşterinin seçtiği sağlayıcıya; DeepSeek'e yalnızca Müşteri kendi DeepSeek anahtarını bağladığında | Standart sözleşme (KVKK md. 9/4-c); bu aktarımlarda Şirket çoğunlukla Müşterinin veri işleyeni sıfatıyla hareket eder |
 | Meta Platforms Ireland Ltd. (WhatsApp) | İrlanda, Amerika Birleşik Devletleri ve Meta'nın veri merkezlerinin bulunduğu diğer ülkeler | WhatsApp Business Cloud API üzerinden mesajların iletimi; Müşterinin kendi Meta hesabını bağlaması ve Meta ile yaptığı sözleşme kapsamında | Meta ile Müşteri arasındaki WhatsApp Business koşulları; ayrıntılar için [Veri İşleme Sözleşmesi](/legal/dpa) |

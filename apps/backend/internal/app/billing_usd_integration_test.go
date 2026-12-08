@@ -141,18 +141,17 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 	})
 
 	t.Run("callbacks: the currency and the amount must be the order's, once", func(t *testing.T) {
-		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "50.00"}})
+		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
 		hc.expect(r, 201, "")
 		id := r.data()["id"].(string)
 		oid, iframe := hc.cardCheckout(owner, id, map[string]any{})
-		before := hc.wallet()
-		// 60.00 TL is not 60.00 USD; PayTR's hash does not cover the currency.
-		for _, f := range []url.Values{callbackIn("TL", oid, "6000"), callbackIn("", oid, "6000"), callbackIn("EUR", oid, "6000"), callbackIn("USD", oid, "5999")} {
+		// 16.80 TL is not 16.80 USD; PayTR's hash does not cover the currency.
+		for _, f := range []url.Values{callbackIn("TL", oid, "1680"), callbackIn("", oid, "1680"), callbackIn("EUR", oid, "1680"), callbackIn("USD", oid, "1679")} {
 			if code, body := h.postCallback(f); code != 500 || body == "OK" {
 				t.Fatalf("%v answered %d %q", f, code, body)
 			}
 		}
-		if hc.proforma(owner, id)["status"] != "open" || hc.wallet() != before {
+		if hc.proforma(owner, id)["status"] != "open" {
 			t.Fatal("a payment in another currency was applied")
 		}
 		if cbs := h.callbacks("?outcome=failed&merchant_oid=" + oid); len(cbs) != 4 || !strings.Contains(string(asJSON(cbs)), "TRY") {
@@ -160,13 +159,13 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		}
 		payOnFakePage(t, iframe, "success", false)
 		for range 2 {
-			if code, body := h.postCallback(callbackIn("USD", oid, "6000")); code != 200 || body != "OK" {
+			if code, body := h.postCallback(callbackIn("USD", oid, "1680")); code != 200 || body != "OK" {
 				t.Fatalf("answered %d %q", code, body)
 			}
 		}
-		// What the tax was added to lands in the balance, once.
-		if hc.proforma(owner, id)["status"] != "paid" || hc.wallet() != before+50_000_000 || hc.count("SELECT count(*) FROM billing_payments WHERE proforma_id = $1", id) != 1 {
-			t.Fatalf("wallet %d → %d", before, hc.wallet())
+		// Applied once.
+		if hc.proforma(owner, id)["status"] != "paid" || hc.count("SELECT count(*) FROM billing_payments WHERE proforma_id = $1", id) != 1 {
+			t.Fatal("the payment was not applied once")
 		}
 		// Refunds are in the order's currency.
 		list := h.adminDo(call{method: "GET", path: "/billing/card-payments?status=paid&tenant_id=" + hc.tenantID.String()})
@@ -176,11 +175,11 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 			if p["merchant_oid"] != oid {
 				continue
 			}
-			if p["currency"] != "USD" || p["amount"] != "60.00" {
+			if p["currency"] != "USD" || p["amount"] != "16.80" {
 				t.Fatalf("card payment: %v", p)
 			}
 			path := "/billing/card-payments/" + p["id"].(string) + "/refund"
-			h.expect(h.adminDo(call{method: "POST", path: path, body: map[string]any{"amount": "60.01", "reason": "too much"}}), 422, "VALIDATION_ERROR")
+			h.expect(h.adminDo(call{method: "POST", path: path, body: map[string]any{"amount": "16.81", "reason": "too much"}}), 422, "VALIDATION_ERROR")
 			r := h.adminDo(call{method: "POST", path: path, body: map[string]any{"amount": "12.34", "reason": "goodwill"}})
 			h.expect(r, 200, "")
 			if o, _ := fake.Order(oid); r.data()["refunded"] != "12.34" || o.Refunded != 1234 {
@@ -189,25 +188,26 @@ func TestBillingChangeoverFromLira(t *testing.T) {
 		}
 	})
 
-	t.Run("a late lira top-up is booked in dollars at the recorded rate", func(t *testing.T) {
-		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "50.00"}})
+	t.Run("a late lira top-up becomes lira account credit", func(t *testing.T) {
+		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
 		hc.expect(r, 201, "")
 		id := r.data()["id"].(string)
-		if _, err := h.owner.Exec(context.Background(), `UPDATE proformas SET currency = 'TRY', net_kurus = 100000, vat_kurus = 20000, total_kurus = 120000, message_amount_kurus = 100000 WHERE id = $1`, id); err != nil {
+		// A top-up of 1,000 TL + 20 % an earlier version issued (the message
+		// balance is retired, docs/BILLING.md "Meta message fees").
+		if _, err := h.owner.Exec(context.Background(), `UPDATE proformas SET kind = 'message_balance', ai_credits = NULL, pack_key = NULL, currency = 'TRY',
+			net_kurus = 100000, vat_kurus = 20000, total_kurus = 120000, message_amount_kurus = 100000 WHERE id = $1`, id); err != nil {
 			t.Fatal(err)
 		}
-		before := hc.wallet()
 		tr := h.adminDo(call{method: "POST", path: "/billing/transfers", body: map[string]any{"amount": "1200.00", "currency": "TRY",
 			"received_on": time.Now().Format(time.DateOnly), "description": r.data()["reference"]}})
 		h.expect(tr, 201, "")
 		h.match(tr.data()["id"].(string), id)
-		// 1,000 TL at 42.00.
-		if got := hc.wallet() - before; got != 23_809_524 {
-			t.Fatalf("booked %d", got)
+		// Everything paid is kept as account credit in the proforma's currency.
+		if n := h.ownerCount(`SELECT count(*) FROM billing_account_entries WHERE proforma_id = $1 AND currency = 'TRY' AND amount_kurus = 120000`, id); n != 1 {
+			t.Fatalf("lira credit entries: %d", n)
 		}
-		e := hc.do(call{method: "GET", path: "/api/v1/billing/message-balance", token: owner}).data()["entries"].([]any)[0].(map[string]any)
-		if e["kind"] != "top_up" || e["currency"] != "USD" || !strings.HasPrefix(e["original_try"].(string), "1000.00") || !strings.HasPrefix(e["fx_rate"].(string), "42") {
-			t.Fatalf("entry: %v", e)
+		if hc.count("SELECT count(*) FROM message_wallet_entries WHERE kind = 'top_up' AND currency = 'USD'") != 0 {
+			t.Fatal("the message balance was topped up")
 		}
 	})
 
@@ -341,16 +341,15 @@ func TestTaxRates(t *testing.T) {
 	}
 	// Without a rate of its own a country gets the default.
 	profile("FR", "", 200)
-	top := ht.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "60.00"}})
-	ht.expect(top, 201, "")
-	if x := top.data(); x["tax_name"] != "KDV" || x["total"] != "60.00" || x["net"] != "50.00" {
+	pack := ht.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
+	ht.expect(pack, 201, "")
+	if x := pack.data(); x["tax_name"] != "KDV" || x["total"] != "14.00" || x["net"] != "11.67" || x["vat"] != "2.33" {
 		t.Fatalf("default rate: %v", x)
 	}
-	// Balance is bought without the tax.
-	tx = h.transfer("60.00", top.data()["reference"].(string))
-	h.match(tx["id"].(string), top.data()["id"].(string))
-	if ht.wallet() != 50_000_000 {
-		t.Fatalf("wallet %d", ht.wallet())
+	tx = h.transfer("14.00", pack.data()["reference"].(string))
+	h.match(tx["id"].(string), pack.data()["id"].(string))
+	if x := ht.proforma(owner, pack.data()["id"].(string)); x["status"] != "paid" {
+		t.Fatalf("pack: %v", x)
 	}
 	// The website shows the same.
 	p := h.do(call{method: "GET", path: "/api/v1/plans"}).list()[0].(map[string]any)["prices"].(map[string]any)

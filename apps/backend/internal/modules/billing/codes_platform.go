@@ -40,6 +40,9 @@ type codeRules struct {
 	note                             string
 }
 
+// maxCodeAmountKurus bounds a fixed discount ($100,000 in cents).
+const maxCodeAmountKurus = 100_000_00
+
 func i64(v int) *int64 {
 	x := int64(v)
 	return &x
@@ -69,7 +72,7 @@ func (s *Service) rulesOf(ctx context.Context, q *db.Queries, r api.PromoRules) 
 			return nil, apperr.Validation(field, "Enter the amount in dollars.")
 		}
 		k, err := ParseKurus(*r.Amount)
-		if err != nil || k <= 0 || k > rewards.MaxBalance {
+		if err != nil || k <= 0 || k > maxCodeAmountKurus {
 			return nil, apperr.Validation(field, "Enter a dollar amount above zero.")
 		}
 		return &k, nil
@@ -134,9 +137,7 @@ func (s *Service) rulesOf(ctx context.Context, q *db.Queries, r api.PromoRules) 
 		}
 		out.credits = r.Credits
 	case PromoMessageBalance:
-		if out.amount, err = amount("rules.amount"); err != nil {
-			return out, err
-		}
+		return out, apperr.Validation("rules.kind", "The message balance is retired: every company pays Meta for its messages itself.")
 	case PromoTrialDays:
 		if out.days, err = days(); err != nil {
 			return out, err

@@ -20,8 +20,7 @@
 //     or the company reached its monthly limit: then a platform admin
 //     approves or rejects it;
 //   - a reached tier's reward is granted once through the rewards service
-//     (billing.Service.GrantRewardTx): AI credits, message balance, trial
-//     days, a feature for some days or a period extension ("1 month
+//     (billing.Service.GrantRewardTx): AI credits, trial days, a feature for some days or a period extension ("1 month
 //     free"). A reward the company cannot get now (an overdue renewal)
 //     stays pending and is tried again by the tick.
 //

@@ -93,10 +93,10 @@ type QuietHours func(ctx context.Context) (until time.Time, quiet bool)
 // window's start (reason quiet_hours) and resumes by itself at its end.
 func (s *Service) SetQuietHours(q QuietHours) { s.quiet = q }
 
-// Pause reasons set by billing.
+// Pause reasons set by billing. Campaigns paused by the retired message
+// balance check keep their reason "message_balance" and resume by hand.
 const (
-	PauseReasonReadOnly       = "subscription_read_only"
-	PauseReasonMessageBalance = "message_balance"
+	PauseReasonReadOnly = "subscription_read_only"
 	// PauseReasonQuietHours waits for the workspace's quiet hours to end
 	// (resume_at is the window's end).
 	PauseReasonQuietHours = "quiet_hours"
@@ -107,8 +107,7 @@ const (
 // starting or resuming answers (402).
 type SendGate func(ctx context.Context, q *db.Queries, c db.Campaign) (reason string, err error)
 
-// SetSendGate installs billing's check (a read-only subscription, a used-up
-// message balance of a Tech Provider number).
+// SetSendGate installs billing's check (a read-only subscription).
 func (s *Service) SetSendGate(g SendGate) { s.sendGate = g }
 
 // SetQuotaGate installs the contact quota check of a campaign start:
@@ -995,9 +994,8 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused", offerExpiredDetail(*offer), nil, nil)
 			return err
 		}
-		// Billing: a read-only subscription or a used-up message balance
-		// pauses the campaign with its reason; resuming is refused until
-		// it is paid or topped up.
+		// Billing: a read-only subscription pauses the campaign with its
+		// reason; resuming is refused until it is paid.
 		if reason, err := s.gate(ctx, q, c); reason != "" {
 			_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused", map[string]any{"reason": reason}, nil, nil)
 			return err

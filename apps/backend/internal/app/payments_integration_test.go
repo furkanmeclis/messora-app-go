@@ -266,9 +266,9 @@ func TestCardPaymentsPaytr(t *testing.T) {
 	})
 
 	t.Run("a failed processing is retried by PayTR and re-processed by the admin", func(t *testing.T) {
-		// A top-up proforma paid on the page while its order's amount is
+		// An AI credit pack proforma paid on the page while its order's amount is
 		// tampered with: processing fails (not OK, PayTR repeats it).
-		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "message_balance", "amount": "25.00"}})
+		r := hc.do(call{method: "POST", path: "/api/v1/billing/proformas", token: owner, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}})
 		hc.expect(r, 201, "")
 		topID := r.data()["id"].(string)
 		co := hc.do(call{method: "POST", path: "/api/v1/billing/proformas/" + topID + "/card-checkout", token: owner, body: map[string]any{}})
@@ -282,14 +282,14 @@ func TestCardPaymentsPaytr(t *testing.T) {
 			t.Fatalf("failed callbacks: %v", failed)
 		}
 		if hc.proforma(owner, topID)["status"] != "open" {
-			t.Fatal("a short payment paid the top-up")
+			t.Fatal("a short payment paid the pack")
 		}
 		// PayTR's correct callback then arrives.
-		if code, body := h.postCallback(signedCallback(topOID, "success", "3000")); code != 200 || body != "OK" {
+		if code, body := h.postCallback(signedCallback(topOID, "success", "1680")); code != 200 || body != "OK" {
 			t.Fatalf("callback answered %d %q", code, body)
 		}
 		if hc.proforma(owner, topID)["status"] != "paid" {
-			t.Fatal("top-up not paid")
+			t.Fatal("pack not paid")
 		}
 		r = h.adminDo(call{method: "POST", path: "/billing/paytr/callbacks/" + failed[0].(map[string]any)["id"].(string) + "/reprocess"})
 		h.expect(r, 200, "")
@@ -538,10 +538,10 @@ func TestTCMBExchangeRate(t *testing.T) {
 	if o["usd_try"] != "42.3833" || o["last_bulletin_day"] != "2026-11-27" || len(o["history"].([]any)) != 2 {
 		t.Fatalf("after the first fetch: %v", o)
 	}
-	// It is a reference: nothing that is sold or charged follows it.
+	// It is a reference: nothing that is sold follows it.
 	_, pricing, err := billing.ReadSettings(h.ctx(), h.svc.queries)
-	if err != nil || pricing.WalletRate.String() != "42" {
-		t.Fatalf("the rate of the old lira balances moved: %v %v", pricing.WalletRate, err)
+	if p, ok := pricing.Pack("c1000"); err != nil || !ok || p.Price != 1400 {
+		t.Fatalf("a dollar price followed the rate: %+v %v", p, err)
 	}
 	// Weekends and holidays: today.xml keeps the last bulletin; nothing new.
 	if o := fetch(); len(o["history"].([]any)) != 2 || o["usd_try"] != "42.3833" {

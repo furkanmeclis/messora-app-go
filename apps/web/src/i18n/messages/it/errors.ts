@@ -2,6 +2,11 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'L’eliminazione del Suo account è già programmata.',
+    PLATFORM_ADMIN:
+        'Gli amministratori della piattaforma non possono eliminare il proprio account. Rimuova prima l’accesso da amministratore.',
+    MEMBER_UNAVAILABLE:
+        'Il membro scelto non può più diventare proprietario. Ricarichi la pagina e scelga di nuovo.',
     ACCOUNT_DISABLED: 'Questo account è disattivato.',
     ACCOUNT_EXISTS: 'Questo account WhatsApp è già collegato.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -108,8 +113,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'I crediti IA di questo mese sono esauriti.',
     SUBSCRIPTION_READ_ONLY:
         'Lo spazio di lavoro è in sola lettura finché l’abbonamento non viene pagato: lettura ed esportazioni funzionano, invii e creazione no.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Il saldo messaggi è esaurito; lo ricarichi in Fatturazione per inviare di nuovo i modelli.',
     BILLING_PROFILE_REQUIRED: 'Inserisca prima i dati di fatturazione.',
     CURRENCY_MISMATCH:
         'Bonifico e proforma sono in valute diverse. Lo abbini all’azienda: resta come credito nella propria valuta.',
@@ -320,6 +323,14 @@ const errors: Messages['errors'] = {
         'La dichiarazione sulla privacy è cambiata; rileggila prima di installare.',
     ALREADY_INSTALLING:
         'L’estensione è in fase di installazione; riprova tra un momento.',
+    NOT_INSTALLED: "Installa prima l'estensione.",
+    CONNECTIONS_UNAVAILABLE:
+        'Le connessioni non sono disponibili in questa installazione.',
+    CONNECTION_EXISTS: 'Questo indirizzo è già collegato.',
+    SINGLE_CONNECTION:
+        'Questa estensione collega un solo account; rimuovi prima la connessione attuale.',
+    CONNECTION_PENDING:
+        "La connessione attende l'approvazione sull'altro servizio.",
     TOO_MANY_DRAFTS: 'Elimini prima alcune bozze di modelli (massimo 200).',
     UNEXPECTED_RESPONSE: 'Il server ha inviato una risposta inattesa. Riprovi.',
     WEB_PUSH_DISABLED: 'Le notifiche push web non sono disponibili.',

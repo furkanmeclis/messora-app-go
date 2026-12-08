@@ -68,21 +68,59 @@ when a campaign, automation or offer is saved:
 
 | Use | Accepted |
 |---|---|
-| image | JPEG, PNG; ≤ 5 MB; ≤ 4096 px on an edge — or any JPEG, PNG or WebP measured at upload (≤ 40 M pixels), sent as a prepared copy |
+| image | JPEG, PNG; ≤ 5 MB; ≤ 4096 px on an edge; 8-bit RGB or RGBA — or any JPEG, PNG or WebP measured at upload (≤ 40 M pixels), sent as a prepared copy |
 | video | MP4, 3GPP (H.264 + AAC); ≤ 16 MB |
 | audio | AAC, AMR, MP3, M4A, OGG (Opus); ≤ 16 MB |
 | document | PDF, Word, Excel, PowerPoint, text; ≤ 100 MB |
 
-Source: Meta's Cloud API media reference, "Supported media types".
+Source: Meta's Cloud API media reference, "Supported media types"
+(checked December 2026): images are JPEG, PNG or static WebP of at most
+5 MB, "Images must be 8-bit, RGB or RGBA", and "Animated WebP images, files
+that cannot be decoded as valid WebP, and images over 4,096 pixels on an
+edge are rejected." Meta turns a static WebP into a JPEG itself; Messora
+sends its own prepared copy instead, so a WebP behaves the same in messages
+and template examples.
 
-An image beyond these limits (a 5120 px phone photo, a 9 MB JPEG, a WebP)
-is still usable when it decoded at upload: when it is sent (and when it
-becomes a template example) the server uploads a copy instead of the
-original, scaled to fit 4096×4096 on white and encoded as a JPEG of at most
-5 MB (quality 85 stepping down, then smaller). The stored original stays as
-it is; the copy is made once per sending number, like any Meta upload
-below. GIFs (their animation would be lost), images that never decoded and
-images over 40 M pixels are refused as before.
+### Prepared copies (`internal/platform/imageprep`)
+
+An image WhatsApp would refuse as it is goes out as a prepared copy; the
+stored original is never changed and **nothing is ever cropped** — the
+whole picture always stays in the frame. The server reads the file's header
+first (format, size, bit depth, colour model, EXIF orientation, frames) and
+sends the original when it already fits (JPEG or PNG, ≤ 5 MB, ≤ 4096 px,
+8-bit RGB/RGBA, upright). Otherwise the copy is:
+
+1. **upright** — the EXIF orientation (1–8, JPEG APP1, PNG `eXIf`, WebP
+   `EXIF`) is applied, so a portrait phone photo is not sent sideways (the
+   copy carries no orientation tag); library previews are turned the same
+   way;
+2. **on white** — transparent pixels (PNG, WebP alpha) become white;
+3. **fitted** — scaled down (never up) to fit 4096×4096 with its aspect
+   ratio, Catmull-Rom;
+4. **encoded within 5 MB** — a PNG that needs no scaling first tries to stay
+   a lossless 8-bit RGB PNG (a 16-bit, grayscale or palette PNG within the
+   limit stays a PNG); otherwise a JPEG, quality 90, 85 … 60, and only when
+   quality 60 is still too big is the image made smaller (by the square root
+   of the overshoot, 10–50 % at a time) and tried again.
+
+CMYK and YCCK JPEGs (print exports), grayscale JPEGs and 12-bit JPEGs are
+converted to RGB; progressive JPEGs are read like any other. GIFs are never
+sent as images (an animated GIF would show one still frame): the message
+says to send it as an MP4 video or save it as a JPEG or PNG; animated WebPs
+get the same answer.
+
+Memory stays bounded: the pixel count is read from the header before
+anything is decoded — at most 40 M pixels, and 20 M for 16-bit images
+(8 bytes a pixel), so one decode takes at most 160 MB — and at most two
+images are decoded at once per process (the others wait, cancellable with
+their request).
+
+The copy is made when a library file is sent (once per sending number, like
+any Meta upload below) and when it becomes a template example. **Direct
+uploads** outside the library use the same engine: a template example
+uploaded with "Save to library" off (`POST /templates/samples`, images up
+to 50 MB) and a JPEG or PNG attached in the inbox or a campaign without
+saving (`POST /media`, up to 50 MB).
 
 ## Sending library files
 
@@ -121,6 +159,32 @@ template messages showed it, even if it is another member's private file
 (the message was sent). Without `conversation_id`, or for a conversation
 that never showed it or the viewer cannot read, visibility applies as
 usual (404); it never reaches another tenant's file.
+
+## The picker
+
+Every place that chooses a file for WhatsApp uses the same picker
+(`apps/web/src/components/media-library/picker.tsx`): template headers and
+carousel cards, campaign and automation media, the inbox composer and
+template sender, offers. Its Upload tab uploads **as soon as a file is
+chosen or dropped** — there is no separate "Upload" step — with a progress
+bar, Cancel, and "Try again" when it fails. "Save to library" and "Share
+with the team" are chosen **before** the file, above the drop area: they
+start from the defaults (images and videos saved, sharing from the
+workspace setting), and left untouched the file's own type decides (a PDF
+in the inbox is not saved). A saved file goes through the same upload as
+the library page (`uploadToLibrary`: measuring, the "already in the
+library" notice, WhatsApp's limits on the stored file, the preview); with
+saving off the caller's own upload runs (Meta directly). The file is
+checked before anything is sent: kind, GIFs, the type, and the upload
+limits (100 MB into the library, 50 MB for a direct image); a big photo or
+a WebP is not refused there, the server prepares it. The template builder
+says "wait until the example has finished uploading" instead of "upload an
+example" when the form is submitted mid-upload.
+
+The app's picker (`apps/mobile/src/features/library/picker.tsx`) also
+uploads at once from the camera, photos or files, with "Share with the
+team" chosen first, progress, Cancel, "Try again", the "already in the
+library" notice and the same WhatsApp limits (`limits.ts`).
 
 ## Template examples
 
@@ -168,5 +232,12 @@ the in-use delete warning; automations, forced delete and the shared
 object; tenant-bound links; tenant isolation; settings and the storage
 quota; template headers from the library (snapshot, a private header
 opened through its conversation, another conversation or tenant refused).
-Frontend unit tests for the WhatsApp limits and the picker's
-save/share choices; E2E `library.spec.ts`.
+`apps/backend/internal/platform/imageprep`: oversized JPEGs scaled without
+cropping, quality stepping before scaling, transparent PNGs on white, PNGs
+over the size only, 16-bit PNGs, CMYK, grayscale and progressive JPEGs, all
+eight EXIF orientations, WebP, animated GIF/WebP refusals, huge pixel counts
+refused from the header, the decode slots. Frontend unit tests for the
+WhatsApp limits, the checks on a picked file and the picker's save/share
+choices (`media-library.test.ts`), the app's limits
+(`library-limits.test.ts`); E2E `library.spec.ts` (a file picked in a
+campaign or a template header uploads with no second click).

@@ -112,13 +112,7 @@ test('the most urgent billing banner wins', () => {
         ),
         null,
     );
-    assert.deepEqual(
-        billingBanner({
-            subscription_status: 'active',
-            message_balance_exhausted: true,
-        }),
-        { kind: 'balance' },
-    );
+    assert.equal(billingBanner({ subscription_status: 'active' }), null);
     assert.equal(isBillingError('SUBSCRIPTION_READ_ONLY'), true);
     assert.equal(isBillingError('NOT_FOUND'), false);
 });

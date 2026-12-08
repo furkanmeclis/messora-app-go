@@ -52,7 +52,7 @@ const codes: Messages['codes'] = {
         percent: 'Yüzde indirim',
         fixed: 'Sabit tutar indirimi',
         ai_credits: 'AI kredisi',
-        message_balance: 'Mesaj bakiyesi',
+        message_balance: 'Mesaj bakiyesi (kullanımdan kalktı)',
         trial_days: 'Deneme süresi uzatma',
         feature: 'Süreli özellik',
     },

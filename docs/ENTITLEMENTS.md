@@ -126,7 +126,7 @@ Example (staging): `UPDATE platform_settings SET value = '{"api_calls_per_month"
 ## The plan catalogue (WP8)
 
 Migration 00034 seeds four plans (docs/design/rakip-fiyat-analizi.md; prices
-in US dollars since migration 00098; billing charges them, docs/BILLING.md). `0` = no limit.
+in US dollars since migration 00102; billing charges them, docs/BILLING.md). `0` = no limit.
 
 | | Başlangıç (`starter`) | Büyüme (`growth`) | Pro (`pro`) | Kurumsal (`enterprise`) |
 |---|---|---|---|---|

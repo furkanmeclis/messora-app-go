@@ -318,10 +318,8 @@ function SubscriptionCard({
 function Balances({ overview: o }: { overview: Overview }) {
     const t = useT();
     const locale = useLocale();
-    const money = useMoney();
     const fmtDate = useFormatDate();
     const ai = o.ai_credits;
-    const mb = o.message_balance;
     return (
         <Section title={t('billing.balances.title')}>
             <div className="grid gap-4 md:grid-cols-2">
@@ -349,42 +347,14 @@ function Balances({ overview: o }: { overview: Overview }) {
                         })}
                     </p>
                 </div>
-                <div
-                    className="rounded-xl border p-4"
-                    data-testid="message-balance"
-                    data-used={String(mb.used)}
-                >
+                <div className="rounded-xl border p-4" data-testid="meta-fees">
                     <div className="mb-1 flex items-center gap-2 text-sm font-medium">
                         <MessageCircle className="size-4 text-primary" />
-                        {t('billing.balances.message')}
-                        {mb.used && mb.exhausted && (
-                            <Badge variant="destructive">
-                                {t('billing.balances.exhausted')}
-                            </Badge>
-                        )}
-                        {mb.used && !mb.exhausted && mb.low && (
-                            <Badge variant="outline" className="text-warning">
-                                {t('billing.balances.low')}
-                            </Badge>
-                        )}
+                        {t('billing.balances.metaFees')}
                     </div>
-                    {mb.used ? (
-                        <>
-                            <div className="text-2xl font-semibold">
-                                {money(mb.balance, 'USD')}
-                            </div>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                                {t('billing.balances.messageRates', {
-                                    markup: mb.marketing_markup,
-                                    usd: mb.other_markup_usd,
-                                })}
-                            </p>
-                        </>
-                    ) : (
-                        <p className="text-sm text-muted-foreground">
-                            {t('billing.balances.messageNotUsed')}
-                        </p>
-                    )}
+                    <p className="text-sm text-muted-foreground">
+                        {t('billing.balances.metaFeesHint')}
+                    </p>
                 </div>
             </div>
         </Section>
@@ -695,8 +665,6 @@ function Purchases({ overview: o }: { overview: Overview }) {
     const money = useMoney();
     const router = useRouter();
     const [pending, start] = useTransition();
-    const min = o.offer.min_message_topup;
-    const [amount, setAmount] = useState(o.offer.message_topups[0] ?? min);
     const tax = o.offer.tax;
     const buy = (body: Schemas['CreateBillingProformaRequest']) =>
         start(async () => {
@@ -730,8 +698,6 @@ function Purchases({ overview: o }: { overview: Overview }) {
                   price: money(withTax(price, tax)?.total ?? 0, 'USD'),
                   tax: tax.name,
               });
-    const custom = toMinor(amount);
-    const tooLow = custom === null || custom < (toMinor(min) ?? 0);
     return (
         <Section title={t('billing.buy.title')}>
             <div className="grid gap-6 lg:grid-cols-2">
@@ -771,73 +737,6 @@ function Purchases({ overview: o }: { overview: Overview }) {
                             </Button>
                         </div>
                     ))}
-                </div>
-                <div className="grid content-start gap-3">
-                    <h3 className="text-sm font-medium">
-                        {t('billing.buy.topup')}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                        {t('billing.buy.topupHint', {
-                            min: money(min, 'USD'),
-                        })}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                        {o.offer.message_topups.map((a) => (
-                            <Button
-                                key={a}
-                                size="sm"
-                                variant={a === amount ? 'default' : 'outline'}
-                                onClick={() => setAmount(a)}
-                            >
-                                {money(a, 'USD')}
-                            </Button>
-                        ))}
-                    </div>
-                    <Row label={t('billing.buy.custom')} htmlFor="topup-amount">
-                        <Input
-                            id="topup-amount"
-                            inputMode="decimal"
-                            value={amount}
-                            onChange={(e) => setAmount(e.target.value)}
-                            className="max-w-48"
-                        />
-                    </Row>
-                    {custom !== null && !tooLow && (
-                        <p className="text-xs text-muted-foreground">
-                            {total(fromMinor(custom))}
-                            {tax.included &&
-                                ' · ' +
-                                    t('billing.buy.added', {
-                                        amount: money(
-                                            withTax(fromMinor(custom), tax)
-                                                ?.net ?? 0,
-                                            'USD',
-                                        ),
-                                    })}
-                        </p>
-                    )}
-                    {tooLow && (
-                        <p className="text-xs text-destructive">
-                            {t('billing.buy.minimum', {
-                                min: money(min, 'USD'),
-                            })}
-                        </p>
-                    )}
-                    <div>
-                        <Button
-                            size="sm"
-                            disabled={pending || tooLow}
-                            onClick={() =>
-                                custom !== null &&
-                                buy({
-                                    kind: 'message_balance',
-                                    amount: fromMinor(custom),
-                                })
-                            }
-                        >
-                            {t('billing.buy.topupButton')}
-                        </Button>
-                    </div>
                 </div>
             </div>
         </Section>

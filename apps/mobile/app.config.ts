@@ -1,5 +1,7 @@
 import type { ExpoConfig } from 'expo/config';
 
+import appLinks from './src/navigation/app-links.json';
+
 /**
  * Messora mobile app config. Keep it free of anything that differs between
  * machines or CI runs: it is part of the native fingerprint (the runtime
@@ -21,6 +23,25 @@ const MICROPHONE =
 const PHOTOS =
     'Messora attaches the photos and videos you choose to WhatsApp replies.';
 
+// Universal links and App Links (docs/DEEP_LINKS.md): the shared app host
+// only, and on Android only the paths of the allow-list the panel's
+// apple-app-site-association is built from. A constant: it is part of the
+// native fingerprint. src/navigation/app-links.ts names the same host.
+const APP_LINK_HOST = 'app.messora.tech';
+
+const appLinkData = [
+    ...appLinks.exact.map((path) => ({
+        scheme: 'https',
+        host: APP_LINK_HOST,
+        path,
+    })),
+    ...[...appLinks.prefixes, ...appLinks.tokens].map((pathPrefix) => ({
+        scheme: 'https',
+        host: APP_LINK_HOST,
+        pathPrefix,
+    })),
+];
+
 const config: ExpoConfig = {
     name: 'Messora',
     slug: 'messora',
@@ -41,19 +62,35 @@ const config: ExpoConfig = {
         bundleIdentifier: 'tech.messora.app',
         supportsTablet: true,
         usesAppleSignIn: true,
+        associatedDomains: [`applinks:${APP_LINK_HOST}`],
         config: { usesNonExemptEncryption: false },
     },
     android: {
         package: 'tech.messora.app',
-        // Firebase Cloud Messaging (push). Not a secret: every APK contains
-        // it. The key that sends is in the Expo credentials (docs/MOBILE.md).
-        googleServicesFile: './google-services.json',
+        // Firebase Cloud Messaging (push). The file is not committed: EAS
+        // builds get it from the EAS file variable GOOGLE_SERVICES_JSON (an
+        // absolute path on the build server), CI and local builds copy it to
+        // ./google-services.json (git-ignored). The fingerprint hashes only
+        // the file's contents, so the differing path changes nothing there.
+        // The key that sends push is in the Expo credentials (docs/MOBILE.md).
+        googleServicesFile:
+            process.env.GOOGLE_SERVICES_JSON ?? './google-services.json',
         adaptiveIcon: {
             backgroundColor: BRAND_NIGHT,
             foregroundImage: './assets/images/adaptive-icon.png',
             monochromeImage: './assets/images/adaptive-icon-monochrome.png',
         },
         predictiveBackGestureEnabled: true,
+        // Verified at install against
+        // https://app.messora.tech/.well-known/assetlinks.json.
+        intentFilters: [
+            {
+                action: 'VIEW',
+                autoVerify: true,
+                category: ['BROWSABLE', 'DEFAULT'],
+                data: appLinkData,
+            },
+        ],
         // expo-media-library declares read access to the gallery. Messora
         // only adds files to it and picks them with the system picker, and
         // Google Play allows broad gallery access to gallery apps only.

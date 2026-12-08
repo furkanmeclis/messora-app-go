@@ -1,6 +1,7 @@
 # syntax=docker/dockerfile:1
 # messora-extensions (docs/EXTENSIONS.md): publishes the extensions registry
-# into the database for the market, then serves /healthz and /readyz.
+# into the database for the market, then runs the installed integrations
+# (public :8090) and serves /healthz and /readyz (:9100).
 # Build context: the repository root, so the backend's code and the
 # registry (extensions/) are both in it:
 #   docker build -f deployments/extensions/Dockerfile .
@@ -28,7 +29,7 @@ COPY --from=build /out/messora-extensions /usr/local/bin/messora-extensions
 COPY --from=build /out/extensions /usr/share/messora/extensions
 ENV EXTENSIONS_REGISTRY_DIR=/usr/share/messora/extensions
 USER nonroot:nonroot
-EXPOSE 9100
+EXPOSE 8090 9100
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["/usr/local/bin/messora-extensions", "healthcheck", "http://127.0.0.1:9100/healthz"]
 ENTRYPOINT ["/usr/local/bin/messora-extensions"]

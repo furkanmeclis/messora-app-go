@@ -16,7 +16,6 @@ import (
 func TestValidate(t *testing.T) {
 	ok := []Reward{
 		{Kind: AICredits, Credits: 1},
-		{Kind: MessageBalance, BalanceCents: 1},
 		{Kind: TrialDays, Days: MaxDays},
 		{Kind: Feature, Days: 7, Feature: entitlements.PublicAPI},
 		{Kind: PeriodExtension, Months: 1},
@@ -30,7 +29,7 @@ func TestValidate(t *testing.T) {
 	}
 	bad := []Reward{
 		{Kind: AICredits},
-		{Kind: MessageBalance, BalanceCents: MaxBalance + 1},
+		{Kind: MessageBalance},
 		{Kind: TrialDays, Days: 0},
 		{Kind: TrialDays, Days: MaxDays + 1},
 		{Kind: Feature, Days: 7, Feature: "teleport"},

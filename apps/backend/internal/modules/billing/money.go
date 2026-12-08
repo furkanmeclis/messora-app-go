@@ -11,10 +11,8 @@ import (
 // Money math (docs/BILLING.md "Money"). Amounts are integer minor units of
 // their document's currency: cents, and kuruş on what was issued before the
 // change to US dollars (names ending in Kurus hold either; the row's
-// currency says which). The message balance is micro-dollars (1 USD =
-// 1,000,000) because one message costs a fraction of a cent. Every division
-// rounds half up (away from zero for the positive amounts billing uses):
-// half a cent becomes a cent. Tax is computed once on a proforma's total,
+// currency says which). Every division rounds half up (away from zero for
+// the positive amounts billing uses): half a cent becomes a cent. Tax is computed once on a proforma's total,
 // never per line.
 
 // Currencies. Everything sold is in USD; TRY is the currency of the
@@ -87,18 +85,6 @@ func FormatKurus(k int64) string {
 	}
 	return fmt.Sprintf("%s%d.%02d", sign, k/100, k%100)
 }
-
-// FormatMicros renders micros with six decimals ("1842.600000").
-func FormatMicros(m int64) string {
-	sign := ""
-	if m < 0 {
-		sign, m = "-", -m
-	}
-	return fmt.Sprintf("%s%d.%06d", sign, m/1_000_000, m%1_000_000)
-}
-
-// MicrosToKurus rounds micros to minor units (half up), for display.
-func MicrosToKurus(m int64) int64 { return roundHalfUp(big.NewRat(m, MicrosPerKurus)) }
 
 // Totals is a proforma's amount without tax, its tax and its total.
 type Totals struct {
@@ -197,21 +183,4 @@ func (r Rate) IsZero() bool { return r.rat().Sign() == 0 }
 // String renders the rate with up to six decimals.
 func (r Rate) String() string {
 	return strings.TrimRight(strings.TrimRight(r.rat().FloatString(6), "0"), ".")
-}
-
-// MessageCharge is the charge, in micro-dollars, of one message Meta billed
-// at usdMicros (Meta's price in micro-dollars): marketing costs price ×
-// marketingMarkup, every other category price + otherMarkupUSD, rounded half
-// up.
-func MessageCharge(usdMicros int64, category string, marketingMarkup, otherMarkupUSD Rate) int64 {
-	if usdMicros <= 0 {
-		return 0
-	}
-	usd := big.NewRat(usdMicros, 1) // micro-USD
-	if strings.EqualFold(category, "marketing") || strings.EqualFold(category, "marketing_lite") {
-		usd.Mul(usd, marketingMarkup.rat())
-	} else {
-		usd.Add(usd, new(big.Rat).Mul(otherMarkupUSD.rat(), big.NewRat(1_000_000, 1)))
-	}
-	return roundHalfUp(usd)
 }

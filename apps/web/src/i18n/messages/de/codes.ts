@@ -56,7 +56,7 @@ const codes: Messages['codes'] = {
         percent: 'Prozentrabatt',
         fixed: 'Festbetragsrabatt',
         ai_credits: 'KI-Credits',
-        message_balance: 'Nachrichtenguthaben',
+        message_balance: 'Nachrichtenguthaben (eingestellt)',
         trial_days: 'Verlängerung der Testphase',
         feature: 'Funktion für einige Tage',
     },

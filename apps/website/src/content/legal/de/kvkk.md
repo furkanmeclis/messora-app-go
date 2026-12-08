@@ -1,8 +1,8 @@
 ---
 title: "Datenschutzhinweise (KVKK)"
 description: "Wie Messora personenbezogene Daten nach dem türkischen Gesetz Nr. 6698 (KVKK) verarbeitet: Zwecke, Rechtsgrundlagen, Empfänger, Fristen und Ihre Rechte."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-07
+version: "1.4"
 ---
 
 Diese Datenschutzhinweise wurden nach Artikel 10 des türkischen Gesetzes Nr. 6698 zum Schutz personenbezogener Daten (Kişisel Verilerin Korunması Kanunu, „**KVKK**“ oder das „**Gesetz**“) und der Bekanntmachung über die bei der Erfüllung der Informationspflicht einzuhaltenden Verfahren und Grundsätze (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ) erstellt, um die natürlichen Personen zu informieren, deren personenbezogene Daten im Zusammenhang mit der unter der Marke {{marka}} angebotenen Website ({{web}}) und dem Softwaredienst (der „**Dienst**“) verarbeitet werden.
@@ -45,7 +45,7 @@ Die folgenden Tabellen zeigen für jede Gruppe betroffener Personen, welche Date
 | Sichere Bereitstellung der Website, Erkennung und Verhinderung von Angriffen und Missbrauch | Berechtigtes Interesse des Verantwortlichen (Art. 5/2-f) |
 | Aufbewahrung von Verkehrsdaten nach dem Gesetz Nr. 5651 und den zugehörigen Rechtsvorschriften | Ausdrückliche gesetzliche Regelung (Art. 5/2-a) und Erfüllung einer rechtlichen Verpflichtung (Art. 5/2-ç) |
 | Speicherung Ihrer Cookie-Einstellung | Berechtigtes Interesse des Verantwortlichen (Art. 5/2-f) |
-| Auslieferung des Produktfilms und seines Bildes auf der Startseite über ein Content Delivery Network (bunny.net) | Berechtigtes Interesse des Verantwortlichen (Art. 5/2-f) |
+| Auslieferung des Produktfilms und seines Bildes auf der Startseite über ein Content Delivery Network (Amazon CloudFront) | Berechtigtes Interesse des Verantwortlichen (Art. 5/2-f) |
 | Messung und Verbesserung der Nutzung der Website (Google Analytics) | Ausdrückliche Einwilligung (Art. 5/1) |
 | Messung von Werbekonversionen und Anzeige von Werbung für die richtigen Personen (Google Ads, Google Tag Manager) | Ausdrückliche Einwilligung (Art. 5/1) |
 
@@ -137,7 +137,7 @@ Die Server einiger Dienstleister, die die Infrastruktur des Dienstes bilden, bef
 |---|---|---|---|
 | Amazon Web Services EMEA SARL | Europäische Union (AWS Europa) | Hosting des Dienstes, Daten- und Dateispeicherung, verschlüsselte Sicherungen; alle im Rahmen des Dienstes verarbeiteten Datenkategorien | Standardvertrag (KVKK Art. 9/4-c) |
 | Resend, Inc. | Vereinigte Staaten von Amerika | Versand transaktionaler E-Mails (Verifizierung, Zurücksetzen des Passworts, Mitteilungen, Antworten auf Formulare): Name, E-Mail-Adresse, Inhalt der E-Mail | Standardvertrag (KVKK Art. 9/4-c) |
-| BunnyWay d.o.o. (bunny.net) | Slowenien; Dateien werden von Servern in der Nähe des Besuchers ausgeliefert | Auslieferung des Produktfilms und seines Bildes auf der Startseite: IP-Adresse, Browserinformationen | In KVKK Art. 9 vorgesehene geeignete Garantien |
+| Amazon Web Services EMEA SARL (Amazon CloudFront) | Europa und Nordamerika; Dateien werden von Servern in der Nähe des Besuchers ausgeliefert | Auslieferung des Produktfilms und seines Bildes auf der Startseite: IP-Adresse, Browserinformationen | Standardvertrag (KVKK Art. 9/4-c) |
 | Google LLC (Google Analytics, Google Ads, Google Tag Manager) | Vereinigte Staaten von Amerika | Nutzungs- und Konversionsmessung nur für Website-Besucher, die in Cookies einwilligen: Online-Kennungen, Nutzungsdaten | Verarbeitung auf Grundlage ausdrücklicher Einwilligung; Standardvertrag für die Übermittlung (KVKK Art. 9/4-c) |
 | KI-Anbieter (OpenAI, L.L.C.; Anthropic, PBC; Google LLC – Gemini API; DeepSeek) | Vereinigte Staaten von Amerika; bei DeepSeek möglicherweise die Volksrepublik China | Nur wenn der Kunde KI-Funktionen aktiviert und eine KI-Funktion genutzt wird: der Inhalt der betreffenden Anfrage (Unterhaltungstext, Anweisungen des Kunden); bei {{marka}} AI an den von der Gesellschaft bestimmten Anbieter, bei eigenem Schlüssel des Kunden an den vom Kunden gewählten Anbieter; an DeepSeek nur, wenn der Kunde seinen eigenen DeepSeek-Schlüssel verbindet | Standardvertrag (KVKK Art. 9/4-c); bei diesen Übermittlungen handelt die Gesellschaft überwiegend als Auftragsverarbeiter des Kunden |
 | Meta Platforms Ireland Ltd. (WhatsApp) | Irland, die Vereinigten Staaten von Amerika und andere Länder, in denen sich Rechenzentren von Meta befinden | Zustellung von Nachrichten über die WhatsApp Business Cloud API; im Rahmen der Verbindung des eigenen Meta-Kontos durch den Kunden und seines Vertrags mit Meta | WhatsApp-Business-Bedingungen zwischen Meta und dem Kunden; Einzelheiten im [Auftragsverarbeitungsvertrag](/de/legal/dpa) |

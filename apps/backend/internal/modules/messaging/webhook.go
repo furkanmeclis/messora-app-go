@@ -259,10 +259,10 @@ func (s *Service) ingestTechProvider(w http.ResponseWriter, r *http.Request, app
 		switch {
 		case !ok:
 			channels.RecordUnrouted(id)
-			s.log.WarnContext(ctx, "tech provider webhook entry for an unknown WhatsApp Business Account dropped", "waba_id", truncate(id, 64))
+			s.log.WarnContext(ctx, "tech provider webhook entry for an unknown WhatsApp Business Account dropped", "waba_id", logger.Safe(truncate(id, 64)))
 			continue
 		case route.Status != tenant.StatusActive:
-			s.log.WarnContext(ctx, "tech provider webhook entry of a suspended workspace dropped", "waba_id", id, "tenant_id", route.TenantID)
+			s.log.WarnContext(ctx, "tech provider webhook entry of a suspended workspace dropped", "waba_id", logger.Safe(id), "tenant_id", route.TenantID)
 			continue
 		}
 		if _, seen := parts[route.TenantID]; !seen {
@@ -302,7 +302,7 @@ func (s *Service) techProviderPart(ctx context.Context, env envelope, ids []stri
 			kept = append(kept, env.Entry[i])
 			continue
 		}
-		s.log.WarnContext(ctx, "tech provider webhook entry for a WABA without a Tech Provider account dropped", "waba_id", ids[i])
+		s.log.WarnContext(ctx, "tech provider webhook entry for a WABA without a Tech Provider account dropped", "waba_id", logger.Safe(ids[i]))
 	}
 	switch {
 	case len(kept) == 0:
@@ -339,7 +339,7 @@ func (s *Service) ownEntries(ctx context.Context, body []byte, env envelope) ([]
 		return body, nil
 	}
 	s.log.WarnContext(ctx, "webhook entries for WhatsApp Business Accounts this tenant has not connected were dropped",
-		"waba_ids", foreign, "kept", len(kept))
+		"waba_ids", logger.SafeAll(foreign), "kept", len(kept))
 	waba := truncate(foreign[0], 64)
 	if err := s.q.RecordMetaWABAMismatch(ctx, &waba); err != nil {
 		s.log.WarnContext(ctx, "record webhook WABA mismatch", "error", err)
@@ -641,11 +641,6 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, st *what
 		pricing := metacost.Pricing{Type: p.Type, Category: p.Category, Model: p.PricingModel, Billable: p.Billable}
 		if err := metacost.PriceMessage(ctx, q, updated, pricing, c.PhoneE164); err != nil {
 			return false, fmt.Errorf("price message: %w", err)
-		}
-		if s.charge != nil {
-			if err := s.charge(ctx, tx, q, updated, pricing, c.PhoneE164); err != nil {
-				return false, fmt.Errorf("charge message: %w", err)
-			}
 		}
 	}
 	if updated.Source == SourcePartner && s.partner.State != nil {

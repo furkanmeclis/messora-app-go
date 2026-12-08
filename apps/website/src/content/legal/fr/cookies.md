@@ -1,8 +1,8 @@
 ---
 title: "Politique relative aux cookies"
 description: "Les cookies nécessaires, de mesure d’audience et de marketing utilisés sur le site Messora, leur durée et la façon de modifier vos préférences de cookies."
-updated: 2026-12-04
-version: "1.2"
+updated: 2026-12-07
+version: "1.3"
 ---
 
 La présente Politique relative aux cookies a été établie pour vous informer sur les cookies et technologies similaires utilisés sur le site web {{web}} exploité par {{unvan}} (« **{{marka}}** »), en tenant compte de la loi n° 6698 relative à la protection des données à caractère personnel (KVKK) et du guide sur les pratiques en matière de cookies (Çerez Uygulamaları Hakkında Rehber) publié en 2022 par l’Autorité de protection des données à caractère personnel (Kişisel Verileri Koruma Kurumu). Des informations détaillées sur les données à caractère personnel traitées au moyen de cookies figurent dans la [Notice d’information (KVKK)](/fr/legal/kvkk-notice).
@@ -55,7 +55,7 @@ Dans le panneau (app.messora.tech et adresses appartenant aux Clients), seuls de
 
 ### 4.1. Un tiers sans cookies : les fichiers multimédias
 
-Le film de présentation de la page d’accueil et son image de couverture sont chargés depuis les serveurs de bunny.net, un réseau de diffusion de contenu (BunnyWay d.o.o., Slovénie). Votre adresse IP et les informations de votre navigateur parviennent à ce prestataire afin que le fichier puisse être transmis. Ces requêtes ne déposent aucun cookie et ne sont pas utilisées à des fins de publicité ou de suivi.
+Le film de présentation de la page d’accueil et son image de couverture sont chargés depuis les serveurs d’Amazon CloudFront, le réseau de diffusion de contenu d’Amazon Web Services. Votre adresse IP et les informations de votre navigateur parviennent à ce prestataire afin que le fichier puisse être transmis. Ces requêtes ne déposent aucun cookie et ne sont pas utilisées à des fins de publicité ou de suivi.
 
 ## 5. Comment modifier vos préférences
 

@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
 import { PLATFORM, signInAdmin, workspaceUrl } from './platform';
+import { escapeRegExp } from './regexp';
 
 /**
  * Plans and entitlements. The workspace's Plan & usage page
@@ -78,9 +79,7 @@ async function supportPanel(
         ctx.waitForEvent('page'),
         page.getByRole('button', { name: 'Open panel' }).click(),
     ]);
-    await support.waitForURL(
-        new RegExp(`^${origin.replace(/\./g, '\\.')}/(\\?|$)`),
-    );
+    await support.waitForURL(new RegExp(`^${escapeRegExp(origin)}/(\\?|$)`));
     await expect(support.getByTestId('support-banner')).toBeVisible();
     return support;
 }

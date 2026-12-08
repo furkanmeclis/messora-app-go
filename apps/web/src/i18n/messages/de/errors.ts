@@ -2,6 +2,11 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'Ihr Konto ist bereits zur Löschung vorgemerkt.',
+    PLATFORM_ADMIN:
+        'Plattform-Administratoren können ihr eigenes Konto nicht löschen. Entfernen Sie zuerst den Administratorzugang.',
+    MEMBER_UNAVAILABLE:
+        'Das gewählte Mitglied kann nicht mehr Inhaber werden. Laden Sie die Seite neu und wählen Sie erneut.',
     ACCOUNT_DISABLED: 'Dieses Konto ist deaktiviert.',
     ACCOUNT_EXISTS: 'Dieses WhatsApp-Konto ist bereits verbunden.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -120,8 +125,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
     SUBSCRIPTION_READ_ONLY:
         'Der Workspace ist schreibgeschützt, bis das Abonnement bezahlt ist: Lesen und Exporte funktionieren, Senden und Erstellen nicht.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Das Nachrichten-Guthaben ist aufgebraucht; laden Sie es unter Abrechnung auf, um wieder Vorlagen zu senden.',
     BILLING_PROFILE_REQUIRED: 'Geben Sie zuerst die Rechnungsdaten ein.',
     CURRENCY_MISMATCH:
         'Überweisung und Proforma-Rechnung haben verschiedene Währungen. Ordnen Sie die Überweisung dem Unternehmen zu: Sie bleibt als Guthaben in ihrer Währung erhalten.',
@@ -351,6 +354,14 @@ const errors: Messages['errors'] = {
         'Die Datenschutzerklärung hat sich geändert; lesen Sie sie vor der Installation erneut.',
     ALREADY_INSTALLING:
         'Die Erweiterung wird gerade installiert; versuchen Sie es gleich noch einmal.',
+    NOT_INSTALLED: 'Installieren Sie zuerst die Erweiterung.',
+    CONNECTIONS_UNAVAILABLE:
+        'Verbindungen sind in dieser Installation nicht verfügbar.',
+    CONNECTION_EXISTS: 'Diese Adresse ist bereits verbunden.',
+    SINGLE_CONNECTION:
+        'Diese Erweiterung verbindet ein Konto; entfernen Sie zuerst die bestehende Verbindung.',
+    CONNECTION_PENDING:
+        'Die Verbindung wartet auf die Freigabe beim anderen Dienst.',
     TOO_MANY_DRAFTS:
         'Löschen Sie zuerst einige Vorlagenentwürfe (höchstens 200).',
     UNEXPECTED_RESPONSE:

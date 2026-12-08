@@ -91,6 +91,26 @@ export const validationMessages: Record<string, string> = {
         '“{1}” {2} MB; WhatsApp en fazla {3} kabul eder.',
     '%q is larger than %d pixels on an edge, which WhatsApp refuses.':
         '“{1}” bir kenarında {2} pikselden büyük; WhatsApp bunu reddeder.',
+    '%q is a GIF: WhatsApp does not take GIF images (an animated one would show a single still frame). Send it as an MP4 video, or save it as a JPEG or PNG.':
+        '“{1}” bir GIF: WhatsApp GIF görsel kabul etmez (hareketli bir GIF tek bir durağan kare olarak görünür). MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
+    '%q could not be read as an image when it was uploaded, so it cannot be prepared for WhatsApp.':
+        '“{1}” yüklenirken görsel olarak okunamadı; bu yüzden WhatsApp için hazırlanamıyor.',
+    '%q is %d×%d pixels; images of up to %d megapixels are prepared for WhatsApp.':
+        '“{1}” {2}×{3} piksel; WhatsApp için en fazla {4} megapiksellik görseller hazırlanır.',
+    'Animated GIFs cannot be sent as WhatsApp images (WhatsApp would show one still frame). Send it as an MP4 video, or save it as a JPEG or PNG.':
+        'Hareketli GIF’ler WhatsApp görseli olarak gönderilemez (WhatsApp tek bir durağan kare gösterir). MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
+    'GIF images cannot be sent as WhatsApp images. Save it as a JPEG or PNG.':
+        'GIF görseller WhatsApp görseli olarak gönderilemez. JPEG veya PNG olarak kaydedin.',
+    'Animated WebP images cannot be sent as WhatsApp images. Send it as an MP4 video, or save it as a JPEG or PNG.':
+        'Hareketli WebP görseller WhatsApp görseli olarak gönderilemez. MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
+    'This file is not a JPEG, PNG or WebP image.':
+        'Bu dosya bir JPEG, PNG ya da WebP görsel değil.',
+    'The image could not be read.': 'Görsel okunamadı.',
+    'The image is %d×%d pixels; images of up to %d megapixels are converted for WhatsApp.':
+        'Görsel {1}×{2} piksel; WhatsApp için en fazla {3} megapiksellik görseller dönüştürülür.',
+    'The image is larger than 100 MB.': 'Görsel 100 MB’tan büyük.',
+    'The image could not be made small enough for WhatsApp.':
+        'Görsel WhatsApp için yeterince küçültülemedi.',
     'Template examples are images, videos or documents.':
         'Şablon örnekleri görsel, video ya da belge olabilir.',
     'A name of 1 to 240 characters is required.':
@@ -348,7 +368,8 @@ export const validationMessages: Record<string, string> = {
     'This plan cannot be chosen.': 'Bu plan seçilemez.',
     'The workspace is on this plan, contact tier and cycle already.':
         'Çalışma alanı zaten bu planda, kişi kademesinde ve ödeme döneminde.',
-    'Enter the top-up amount.': 'Yüklenecek tutarı girin.',
+    'The message balance is retired: every company pays Meta for its messages itself.':
+        "Mesaj bakiyesi kaldırıldı: her şirket mesaj ücretlerini Meta'ya kendisi öder.",
     "A company's tax number (VKN) has 10 digits.":
         'Firmanın vergi numarası (VKN) 10 hanelidir.',
     'Enter the tax office.': 'Vergi dairesini girin.',
@@ -520,8 +541,8 @@ export const validationMessages: Record<string, string> = {
         '1 ile {1} arasında Android uygulaması girin (paket adı ve imza özeti).',
     "Zero-tap needs Meta's zero-tap terms to be accepted.":
         'Sıfır dokunuş için Meta’nın sıfır dokunuş koşullarını kabul edin.',
-    'Template examples are JPEG or PNG images, MP4 videos or PDF documents.':
-        'Şablon örneği JPEG ya da PNG görsel, MP4 video ya da PDF belge olabilir.',
+    'Template examples are JPEG, PNG or WebP images, MP4 videos or PDF documents.':
+        'Şablon örnekleri JPEG, PNG ya da WebP görsel, MP4 video ya da PDF belge olabilir.',
     'Add the App ID to this WhatsApp account (Channels → Edit) to create media templates.':
         'Medyalı şablon oluşturmak için bu WhatsApp hesabına App ID’yi ekleyin (Kanallar → Düzenle).',
     'Meta rejected the file: ': 'Meta dosyayı reddetti: ',
@@ -790,7 +811,6 @@ export const validationMessages: Record<string, string> = {
     'This is not a VAT number of the chosen country; leave it empty when you have none.':
         'Bu, seçilen ülkenin KDV numarası biçiminde değil; numaranız yoksa boş bırakın.',
     'At most %s can be refunded.': 'En çok {1} iade edilebilir.',
-    'The minimum top-up is %s.': 'En az {1} yüklenebilir.',
     'Enter a dollar amount.': 'Dolar olarak bir tutar girin.',
     'Enter a dollar amount above zero.':
         'Sıfırdan büyük bir dolar tutarı girin.',
@@ -800,8 +820,6 @@ export const validationMessages: Record<string, string> = {
     'Enter the amount in dollars.': 'Tutarı dolar olarak girin.',
     'Enter a price in dollars, e.g. 29 or 29.50':
         'Dolar olarak bir fiyat girin, örneğin 29 ya da 29.50',
-    'Every top-up amount is a dollar amount at least the minimum top-up.':
-        'Her yükleme tutarı, en düşük yüklemeden az olmayan bir dolar tutarı olmalı.',
     'Enter a percentage between 0 and 100, e.g. 20.':
         '0 ile 100 arasında bir yüzde girin, örneğin 20.',
     'Name the tax as it is printed on documents, e.g. KDV or VAT.':

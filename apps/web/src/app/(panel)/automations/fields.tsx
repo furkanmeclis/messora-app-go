@@ -1,5 +1,6 @@
 'use client';
 
+import { use } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -7,11 +8,13 @@ import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { NumberField } from '@/components/ui/number-field';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { AutomationTriggerType } from '@/lib/types';
 import type { EditorOptions } from './data';
 import {
     DurationInput,
+    EventVariablesContext,
     FieldMessage,
     KeywordsInput,
     PlaceholderText,
@@ -19,6 +22,7 @@ import {
     SuggestInput,
 } from './inputs';
 import {
+    availableTriggerTypes,
     CONDITION_FIELDS,
     CONTACT_FIELDS,
     conditionFieldLabel,
@@ -27,7 +31,11 @@ import {
     DEFAULT_WINDOW_MINUTES,
     type EditorStep,
     ESCALATION_REASONS,
+    type ExtensionPoint,
+    type ExtensionPoints,
+    findPoint,
     HTTP_METHODS,
+    isEventDataField,
     isRetryable,
     isVarField,
     MATCH_MODES,
@@ -51,10 +59,11 @@ import {
     operatorLabel,
     operatorNeedsValue,
     operatorsFor,
+    pointDefaults,
+    type PointKind,
     type StepError,
     type TemplateVars,
     templateVariables,
-    TRIGGER_TYPES,
     SUBSCRIPTION_KINDS,
     type TriggerForm,
 } from './model';
@@ -424,6 +433,8 @@ function StepForm(props: Props) {
                     {t('automations.fields.autoReplyHint')}
                 </p>
             );
+        case 'extension_action':
+            return <ExtensionActionFields {...props} />;
         case 'ai_build_profile':
             return (
                 <div className="grid gap-4">
@@ -475,6 +486,20 @@ function ConditionFields({ step, edit, errors, options, readOnly }: Props) {
         edit((s) => ({ ...s, if: { ...(s.if ?? cond), ...patch } }), group);
     const id = (f: string) => `${step.id}-${f}`;
     const ops = operatorsFor(cond.field);
+    const eventVars = use(EventVariablesContext);
+    const eventOptions = eventVars.map((v) => ({
+        value: `event.data.${v.key}`,
+        label: t('automations.conditionFields.eventVar', { label: v.label }),
+    }));
+    if (
+        isEventDataField(cond.field) &&
+        !eventOptions.some((o) => o.value === cond.field)
+    ) {
+        eventOptions.push({
+            value: cond.field,
+            label: conditionFieldLabel(cond.field, t),
+        });
+    }
     return (
         <div className="grid gap-4">
             <SelectField
@@ -497,6 +522,7 @@ function ConditionFields({ step, edit, errors, options, readOnly }: Props) {
                         value: f.value,
                         label: conditionFieldLabel(f.value, t),
                     })),
+                    ...eventOptions,
                     {
                         value: 'var.',
                         label: t('automations.conditionFields.runVarOption'),
@@ -1398,6 +1424,477 @@ function writeVar(
 
 // ── Trigger ────────────────────────────────────────────────────────────────
 
+// ── Extension events and actions ───────────────────────────────────────────
+
+/** Select value of an extension's trigger or action. */
+function pointValue(extension: string, id: string): string {
+    return `${extension}/${id}`;
+}
+
+function splitPoint(v: string): [string, string] {
+    const i = v.indexOf('/');
+    return i < 0 ? [v, ''] : [v.slice(0, i), v.slice(i + 1)];
+}
+
+/** "<Extension>: <label>" for every installed extension's points. */
+function pointOptions(
+    extensions: readonly ExtensionPoints[],
+    kind: PointKind,
+    extension: string,
+    id: string,
+    t: ReturnType<typeof useT>,
+) {
+    const opts = extensions.flatMap((e) =>
+        e[kind].map((p) => ({
+            value: pointValue(e.extension, p.id),
+            label: `${e.name}: ${p.label}`,
+        })),
+    );
+    if (
+        extension &&
+        id &&
+        !opts.some((o) => o.value === pointValue(extension, id))
+    ) {
+        opts.push({
+            value: pointValue(extension, id),
+            label: t('automations.extension.unknownPoint', { extension, id }),
+        });
+    }
+    return opts;
+}
+
+/** The extension's connections after a "none" entry ('' when chosen). */
+function connectionOptions(
+    ext: ExtensionPoints | undefined,
+    current: string,
+    none: string,
+    t: ReturnType<typeof useT>,
+) {
+    const opts = [
+        { value: 'none', label: none },
+        ...(ext?.connections ?? []).map((c) => ({
+            value: c.id,
+            label: c.name,
+        })),
+    ];
+    if (current && !opts.some((o) => o.value === current)) {
+        opts.push({
+            value: current,
+            label: t('automations.extension.unknownConnection'),
+        });
+    }
+    return opts;
+}
+
+const UNSET = '__unset';
+
+/**
+ * Inputs for a trigger's or action's params. A trigger's select and
+ * toggle params offer "Any" (every value matches).
+ */
+function PointParams({
+    idPrefix,
+    point,
+    values,
+    onChange,
+    error,
+    readOnly,
+    kind,
+}: {
+    idPrefix: string;
+    point: ExtensionPoint;
+    values: Record<string, string>;
+    onChange: (key: string, value: string, group?: string) => void;
+    error: (key: string) => string | undefined;
+    readOnly: boolean;
+    kind: PointKind;
+}) {
+    const t = useT();
+    const trigger = kind === 'triggers';
+    return (
+        <>
+            {point.params.map((p) => {
+                const id = `${idPrefix}-param-${p.key}`;
+                const value = values[p.key] ?? '';
+                const err = error(p.key);
+                const hint = p.help;
+                const set = (v: string, group?: string) =>
+                    onChange(p.key, v, group);
+                if (p.type === 'select' || (trigger && p.type === 'toggle')) {
+                    const none = trigger
+                        ? {
+                              value: 'any',
+                              label: t('automations.extension.any'),
+                          }
+                        : p.required
+                          ? null
+                          : {
+                                value: UNSET,
+                                label: t('automations.extension.notSet'),
+                            };
+                    const choices =
+                        p.type === 'toggle'
+                            ? [
+                                  {
+                                      value: 'true',
+                                      label: t('automations.extension.yes'),
+                                  },
+                                  {
+                                      value: 'false',
+                                      label: t('automations.extension.no'),
+                                  },
+                              ]
+                            : p.options;
+                    const opts = [...(none ? [none] : []), ...choices];
+                    if (value && !opts.some((o) => o.value === value)) {
+                        opts.push({ value, label: value });
+                    }
+                    return (
+                        <SelectField
+                            key={p.key}
+                            id={id}
+                            label={p.label}
+                            value={value || (none?.value ?? '')}
+                            onChange={(v) =>
+                                set(
+                                    v === UNSET || (trigger && v === 'any')
+                                        ? ''
+                                        : v,
+                                )
+                            }
+                            options={opts}
+                            disabled={readOnly}
+                            error={err}
+                            hint={hint}
+                        />
+                    );
+                }
+                if (p.type === 'toggle') {
+                    return (
+                        <div key={p.key} className="grid gap-1">
+                            <SwitchField
+                                id={id}
+                                label={p.label}
+                                hint={hint}
+                                checked={(value || p.default) === 'true'}
+                                onChange={(v) => set(v ? 'true' : 'false')}
+                                disabled={readOnly}
+                            />
+                            <FieldMessage id={id} error={err} />
+                        </div>
+                    );
+                }
+                if (p.placeholders && p.type !== 'number') {
+                    return (
+                        <PlaceholderText
+                            key={p.key}
+                            id={id}
+                            label={p.label}
+                            multiline={p.type === 'textarea'}
+                            maxLength={p.max_length}
+                            value={value}
+                            onChange={(v) => set(v, `params.${p.key}`)}
+                            error={err}
+                            hint={hint}
+                            readOnly={readOnly}
+                        />
+                    );
+                }
+                const common = {
+                    id,
+                    value,
+                    readOnly,
+                    'aria-invalid': err ? true : undefined,
+                };
+                return (
+                    <Field key={p.key} data-invalid={err ? true : undefined}>
+                        <FieldLabel htmlFor={id}>{p.label}</FieldLabel>
+                        {p.type === 'textarea' ? (
+                            <Textarea
+                                {...common}
+                                rows={3}
+                                maxLength={p.max_length}
+                                onChange={(e) =>
+                                    set(e.target.value, `params.${p.key}`)
+                                }
+                            />
+                        ) : (
+                            <Input
+                                {...common}
+                                type={p.type === 'number' ? 'number' : 'text'}
+                                inputMode={
+                                    p.type === 'number' ? 'decimal' : undefined
+                                }
+                                maxLength={
+                                    p.type === 'number'
+                                        ? undefined
+                                        : p.max_length
+                                }
+                                onChange={(e) =>
+                                    set(e.target.value, `params.${p.key}`)
+                                }
+                            />
+                        )}
+                        {hint && !err && (
+                            <FieldDescription>{hint}</FieldDescription>
+                        )}
+                        <FieldMessage id={id} error={err} />
+                    </Field>
+                );
+            })}
+        </>
+    );
+}
+
+/** extension_action: the action, the connection it acts on, its options. */
+function ExtensionActionFields({
+    step,
+    edit,
+    errors,
+    options,
+    readOnly,
+}: Props) {
+    const t = useT();
+    const err = useErr(errors);
+    const id = (f: string) => `${step.id}-${f}`;
+    const extension = step.extension ?? '';
+    const action = step.action ?? '';
+    const found = findPoint(options.extensions, 'actions', extension, action);
+    const ext = options.extensions.find((e) => e.extension === extension);
+    const choices = pointOptions(
+        options.extensions,
+        'actions',
+        extension,
+        action,
+        t,
+    );
+    return (
+        <div className="grid gap-4">
+            <SelectField
+                id={id('action')}
+                label={t('automations.extension.action')}
+                value={extension && action ? pointValue(extension, action) : ''}
+                onChange={(v) => {
+                    const [x, a] = splitPoint(v);
+                    const p = findPoint(options.extensions, 'actions', x, a);
+                    edit((s) => ({
+                        ...s,
+                        extension: x,
+                        action: a,
+                        connection_id:
+                            x === s.extension ? (s.connection_id ?? '') : '',
+                        params: p ? pointDefaults(p.point) : {},
+                    }));
+                }}
+                options={choices}
+                disabled={readOnly}
+                placeholder={
+                    choices.length
+                        ? t('automations.extension.chooseAction')
+                        : t('automations.extension.noActions')
+                }
+                error={err('action', 'extension')}
+                hint={found?.point.description}
+            />
+            {extension && (
+                <SelectField
+                    id={id('connection')}
+                    label={t('automations.extension.connection')}
+                    value={step.connection_id || 'none'}
+                    onChange={(v) =>
+                        edit((s) => ({
+                            ...s,
+                            connection_id: v === 'none' ? '' : v,
+                        }))
+                    }
+                    options={connectionOptions(
+                        ext,
+                        step.connection_id ?? '',
+                        t('automations.extension.triggeringConnection'),
+                        t,
+                    )}
+                    disabled={readOnly}
+                    error={err('connection_id')}
+                    hint={t('automations.extension.actionConnectionHint')}
+                />
+            )}
+            {ext && ext.connections.length === 0 && (
+                <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                    {t('automations.extension.noConnections')}
+                </p>
+            )}
+            {found ? (
+                <PointParams
+                    kind="actions"
+                    idPrefix={step.id}
+                    point={found.point}
+                    values={step.params ?? {}}
+                    onChange={(key, value, group) =>
+                        edit(
+                            (s) => ({
+                                ...s,
+                                params: { ...s.params, [key]: value },
+                            }),
+                            group,
+                        )
+                    }
+                    error={(k) => err(`params.${k}`)}
+                    readOnly={readOnly}
+                />
+            ) : (
+                extension &&
+                action && (
+                    <p className="text-sm text-muted-foreground">
+                        {t('automations.extension.notInstalled')}
+                    </p>
+                )
+            )}
+            {err('params') && (
+                <p role="alert" className="text-sm text-destructive">
+                    {err('params')}
+                </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+                {t('automations.extension.actionResultHint')}
+            </p>
+        </div>
+    );
+}
+
+/** extension_event: the event, the connection and the event's options. */
+function ExtensionEventFields({
+    trigger,
+    onChange,
+    extensions,
+    readOnly,
+    tErr,
+}: {
+    trigger: TriggerForm;
+    onChange: (patch: Partial<TriggerForm>, group?: string) => void;
+    extensions: readonly ExtensionPoints[];
+    readOnly: boolean;
+    tErr: (f: string) => string | undefined;
+}) {
+    const t = useT();
+    const found = findPoint(
+        extensions,
+        'triggers',
+        trigger.extension,
+        trigger.event,
+    );
+    const ext = extensions.find((e) => e.extension === trigger.extension);
+    const choices = pointOptions(
+        extensions,
+        'triggers',
+        trigger.extension,
+        trigger.event,
+        t,
+    );
+    const variables = found?.point.variables ?? [];
+    return (
+        <>
+            <SelectField
+                id="trigger-event"
+                label={t('automations.extension.event')}
+                value={
+                    trigger.extension && trigger.event
+                        ? pointValue(trigger.extension, trigger.event)
+                        : ''
+                }
+                onChange={(v) => {
+                    const [extension, event] = splitPoint(v);
+                    onChange({
+                        extension,
+                        event,
+                        params: {},
+                        connection_id:
+                            extension === trigger.extension
+                                ? trigger.connection_id
+                                : '',
+                    });
+                }}
+                options={choices}
+                disabled={readOnly}
+                placeholder={
+                    choices.length
+                        ? t('automations.extension.chooseEvent')
+                        : t('automations.extension.noEvents')
+                }
+                error={tErr('event') ?? tErr('extension')}
+                hint={found?.point.description}
+            />
+            {trigger.extension && (
+                <SelectField
+                    id="trigger-connection"
+                    label={t('automations.extension.connection')}
+                    value={trigger.connection_id || 'none'}
+                    onChange={(v) =>
+                        onChange({ connection_id: v === 'none' ? '' : v })
+                    }
+                    options={connectionOptions(
+                        ext,
+                        trigger.connection_id,
+                        t('automations.extension.anyConnection'),
+                        t,
+                    )}
+                    disabled={readOnly}
+                    error={tErr('connection_id')}
+                    hint={t('automations.extension.connectionHint')}
+                />
+            )}
+            {ext && ext.connections.length === 0 && (
+                <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-300">
+                    {t('automations.extension.noConnections')}
+                </p>
+            )}
+            {found && (
+                <PointParams
+                    kind="triggers"
+                    idPrefix="trigger"
+                    point={found.point}
+                    values={trigger.params}
+                    onChange={(key, value, group) =>
+                        onChange(
+                            { params: { ...trigger.params, [key]: value } },
+                            group,
+                        )
+                    }
+                    error={(k) => tErr(`params.${k}`)}
+                    readOnly={readOnly}
+                />
+            )}
+            {tErr('params') && (
+                <p role="alert" className="text-sm text-destructive">
+                    {tErr('params')}
+                </p>
+            )}
+            {variables.length > 0 && (
+                <div
+                    className="rounded-lg border bg-muted/40 p-3 text-xs text-muted-foreground"
+                    data-testid="event-variables"
+                >
+                    <p className="mb-1.5 font-medium text-foreground">
+                        {t('automations.extension.variables')}
+                    </p>
+                    <ul className="grid gap-1">
+                        {variables.map((v) => (
+                            <li key={v.key}>
+                                <code className="rounded bg-muted px-1 font-mono">
+                                    {`{{event:${v.key}}}`}
+                                </code>{' '}
+                                {v.label}
+                            </li>
+                        ))}
+                    </ul>
+                    <p className="mt-1.5">
+                        {t('automations.extension.variablesHint')}
+                    </p>
+                </div>
+            )}
+        </>
+    );
+}
+
 const TRIGGER_FIELDS = [
     'trigger.match',
     'trigger.keywords',
@@ -1411,6 +1908,10 @@ const TRIGGER_FIELDS = [
     'trigger.reaction',
     'trigger.reasons',
     'trigger.cooldown_seconds',
+    'trigger.extension',
+    'trigger.event',
+    'trigger.connection_id',
+    'trigger.params',
 ];
 
 /** The trigger form in the inspector. */
@@ -1433,7 +1934,16 @@ export function TriggerFields({
     readOnly: boolean;
 }) {
     const t = useT();
-    const local = triggerProblems(type, trigger, t);
+    const local = triggerProblems(type, trigger, t, options.extensions);
+    const shownParams =
+        type === 'extension_event'
+            ? (findPoint(
+                  options.extensions,
+                  'triggers',
+                  trigger.extension,
+                  trigger.event,
+              )?.point.params.map((p) => `trigger.params.${p.key}`) ?? [])
+            : [];
     const tErr = (f: string) =>
         errors[`trigger.${f}`] ?? local.find((p) => p.field === f)?.message;
     const other = Object.entries(errors)
@@ -1441,6 +1951,7 @@ export function TriggerFields({
             ([k]) =>
                 (k === 'trigger' || k.startsWith('trigger.')) &&
                 !TRIGGER_FIELDS.includes(k) &&
+                !shownParams.includes(k) &&
                 !k.startsWith('trigger.keywords.'),
         )
         .map(([, v]) => v);
@@ -1480,13 +1991,24 @@ export function TriggerFields({
                 value={type}
                 disabled={readOnly}
                 onChange={(v) => onType(v as AutomationTriggerType)}
-                options={TRIGGER_TYPES.map((v) => ({
-                    value: v,
-                    label: t(mk(`automations.triggers.${v}.label`)),
-                }))}
+                options={availableTriggerTypes(options.extensions, type).map(
+                    (v) => ({
+                        value: v,
+                        label: t(mk(`automations.triggers.${v}.label`)),
+                    }),
+                )}
                 hint={t(mk(`automations.triggers.${type}.description`))}
                 error={errors.trigger_type}
             />
+            {type === 'extension_event' && (
+                <ExtensionEventFields
+                    trigger={trigger}
+                    onChange={onChange}
+                    extensions={options.extensions}
+                    readOnly={readOnly}
+                    tErr={tErr}
+                />
+            )}
             {type === 'message_received' && (
                 <>
                     <SelectField

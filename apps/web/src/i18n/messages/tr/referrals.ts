@@ -220,7 +220,6 @@ const referrals: Messages['referrals'] = {
             feature: 'Özellik',
             kinds: {
                 ai_credits: 'AI kredisi',
-                message_balance: 'Mesaj bakiyesi (USD)',
                 trial_days: 'Deneme günü',
                 feature: 'Süreli özellik',
                 period_extension: 'Ücretsiz dönem (uzatma)',

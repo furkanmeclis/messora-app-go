@@ -190,16 +190,6 @@ func (h *Handler) DownloadBillingInvoicePdf(w http.ResponseWriter, r *http.Reque
 	h.serveInvoice(w, r, r.Context(), id, false)
 }
 
-// GetMessageBalance implements api.ServerInterface.
-func (h *Handler) GetMessageBalance(w http.ResponseWriter, r *http.Request, p api.GetMessageBalanceParams) {
-	limit := int32(100)
-	if p.Limit != nil {
-		limit = int32(*p.Limit) //nolint:gosec // bounded by the spec
-	}
-	v, err := h.svc.MessageBalanceDetail(r.Context(), limit)
-	respond(h, w, r, http.StatusOK, v, err)
-}
-
 // ── Platform ───────────────────────────────────────────────────────────────
 
 // GetPlatformBillingOverview implements api.ServerInterface.

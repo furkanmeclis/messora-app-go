@@ -5,6 +5,7 @@ import {
     CheckCircle2,
     CircleAlert,
     Copy,
+    CreditCard,
     Link2Off,
     Loader2,
     RotateCcw,
@@ -344,6 +345,16 @@ export function TechProviderCard({
                     </p>
                 </section>
 
+                <section className="space-y-2" data-testid="tp-billing">
+                    <h4 className="flex items-center gap-2 font-medium">
+                        <CreditCard className="size-4" />
+                        {t('channels.meta.tp.billingTitle')}
+                    </h4>
+                    <p className="text-muted-foreground">
+                        {t('channels.meta.tp.billingHint')}
+                    </p>
+                </section>
+
                 <section className="space-y-2">
                     <h4 className="font-medium" id="tp-pin">
                         {t('channels.meta.tp.pinTitle')}
@@ -541,6 +552,10 @@ function Success({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
             </AlertTitle>
             <AlertDescription className="space-y-2">
                 <StepList onboarding={o} />
+                <p className="flex gap-2" data-testid="tp-payment-method">
+                    <CreditCard className="mt-0.5 size-4 shrink-0" />
+                    {t('channels.meta.tp.paymentMethod')}
+                </p>
                 {o.pin && (
                     <p className="flex flex-wrap items-center gap-2">
                         {t('channels.meta.tp.pinShown', { pin: o.pin })}

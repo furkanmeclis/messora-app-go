@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
@@ -22,7 +23,7 @@ func (s *Service) mailApplicant(ctx context.Context, a db.PartnerApplication, st
 	}
 	event, note := "email_sent", stage
 	if err := s.o.Identity.SendSupportEmail(tenant.System(ctx), a.Email, a.Locale, templates.PartnerApplicationUpdate, d, nil); err != nil {
-		s.o.Logger.WarnContext(ctx, "partner application e-mail", "application_id", a.ID, "stage", stage, "err", err)
+		s.o.Logger.WarnContext(ctx, "partner application e-mail", "application_id", a.ID, "stage", stage, "err", logger.SafeErr(err))
 		event, note = "email_failed", stage+": "+clip(err.Error(), 200)
 	}
 	c := pctx(ctx)

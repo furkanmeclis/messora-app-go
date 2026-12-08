@@ -99,7 +99,7 @@ Sahte Meta ile yazılmış testler (`apps/backend/internal/app/tech_provider_int
 4. Başka bir telefondan numaraya yazın → gelen kutusunda görünür (webhook `/meta/tp` → doğru firma).
 5. Yanıt gönderin → teslim/okundu durumları gelir.
 6. **Bağlantıyı kes** → WhatsApp Manager'da uygulama listeden kalkar; yeni mesaj Messora'ya düşmez.
-7. Meta ücretlerini Messora'nın Meta hesabı öder ve firmaya **mesaj bakiyesi** üzerinden yansıtır (bkz. [BILLING.md](BILLING.md) → Message balance): Meta'nın ücretlendirdiği her mesaj firma bakiyesinden bir kez düşülür, bakiye sıfırsa Tech Provider numarasından şablon gönderilemez (`402 MESSAGE_BALANCE_EXHAUSTED`), müşteri hizmet penceresindeki yanıtlar ücretsiz sürer. Testte firmaya bakiye yükleyip ücretli bir şablon gönderin ve düşümü `GET /billing/message-balance` ile doğrulayın. Kendi Meta uygulamasıyla bağlanan firmaları Meta doğrudan faturalar; bakiye kullanılmaz.
+7. **Meta ücretlerini firma kendisi öder** (sahip kararı, 2026-12-08): Messora kredi sağlayıcısı değildir, Solution Partner kredi hattı yoktur ve Meta'ya firma adına ödeme yapmaz. Meta, konuşma ve mesaj ücretlerini doğrudan firmanın WhatsApp Business hesabına (WABA) faturalar; firma WhatsApp Manager → **Add payment method** ile kendi ödeme yöntemini ekler. Panel bunu Meta ile bağlan sayfasında ve başarı kartında söyler; Messora bunu denetlemez ve hiçbir bakiyeden Meta ücreti düşmez (bkz. [BILLING.md](BILLING.md) → Meta message fees). Testte test WABA'sına ödeme yöntemi ekleyip ücretli bir şablon gönderin: mesaj teslim edilmeli ve ücret Meta'da WABA'nın faturasında görünmeli; Messora'da hiçbir bakiye ya da kayıt değişmemeli.
 
 ## Riskler ve bilinen sınırlar
 

@@ -4,7 +4,7 @@ seoTitle: "Referral programme: invite companies, earn rewards | Messora"
 description: "Share your workspace's invitation link. Invited companies get extra trial days or a first-purchase discount; you earn AI credits or free months once they pay."
 category: "account"
 order: 5
-updated: 2026-11-30
+updated: 2026-12-08
 howto:
   name: "How to invite a company to Messora and earn a reward"
   steps:
@@ -61,7 +61,6 @@ Rewards are tiers: each one is reached once, when the number of referrals that c
 Rewards can be:
 
 - **AI credits**, usable for the period shown with them;
-- **message balance** for WhatsApp message fees through Messora's connection;
 - **trial days** or **a feature for some days**;
 - **free time**: your current paid period (and so your next renewal) moves by the days or months of the reward, with no payment. A discount in effect keeps its periods.
 

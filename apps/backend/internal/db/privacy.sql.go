@@ -16,7 +16,7 @@ import (
 const cancelDataRequest = `-- name: CancelDataRequest :one
 UPDATE data_requests SET status = 'cancelled', cancelled_at = now(), updated_at = now()
 WHERE id = $1 AND status IN ('pending_approval', 'cooling_off')
-RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at
+RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id
 `
 
 func (q *Queries) CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error) {
@@ -56,6 +56,7 @@ func (q *Queries) CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequ
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
@@ -63,7 +64,7 @@ func (q *Queries) CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequ
 const claimDataRequest = `-- name: ClaimDataRequest :one
 UPDATE data_requests SET status = 'running', started_at = now(), attempts = attempts + 1, error = '', updated_at = now()
 WHERE id = $1 AND status IN ('queued', 'cooling_off') AND (run_after IS NULL OR run_after <= $2)
-RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at
+RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id
 `
 
 type ClaimDataRequestParams struct {
@@ -108,6 +109,7 @@ func (q *Queries) ClaimDataRequest(ctx context.Context, arg ClaimDataRequestPara
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
@@ -115,7 +117,7 @@ func (q *Queries) ClaimDataRequest(ctx context.Context, arg ClaimDataRequestPara
 const completeDataRequest = `-- name: CompleteDataRequest :one
 UPDATE data_requests SET status = 'completed', completed_at = now(), updated_at = now()
 WHERE id = $1 AND status = 'running'
-RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at
+RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id
 `
 
 func (q *Queries) CompleteDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error) {
@@ -155,6 +157,7 @@ func (q *Queries) CompleteDataRequest(ctx context.Context, id uuid.UUID) (DataRe
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
@@ -169,7 +172,7 @@ func (q *Queries) CountDataRequestDownload(ctx context.Context, id uuid.UUID) er
 }
 
 const dataRequestsToAlert = `-- name: DataRequestsToAlert :many
-SELECT r.id, r.tenant_id, r.kind, r.status, r.note, r.requested_by, r.requester_email, r.requester_name, r.requester_locale, r.declarations, r.declaration_version, r.declared_at, r.declared_ip, r.declared_user_agent, r.auto_approved, r.decided_by, r.decided_at, r.decision_reason, r.due_at, r.alerted_at, r.run_after, r.started_at, r.completed_at, r.cancelled_at, r.attempts, r.error, r.file_key, r.file_size, r.password_enc, r.expires_at, r.download_count, r.created_at, r.updated_at, t.name AS tenant_name
+SELECT r.id, r.tenant_id, r.kind, r.status, r.note, r.requested_by, r.requester_email, r.requester_name, r.requester_locale, r.declarations, r.declaration_version, r.declared_at, r.declared_ip, r.declared_user_agent, r.auto_approved, r.decided_by, r.decided_at, r.decision_reason, r.due_at, r.alerted_at, r.run_after, r.started_at, r.completed_at, r.cancelled_at, r.attempts, r.error, r.file_key, r.file_size, r.password_enc, r.expires_at, r.download_count, r.created_at, r.updated_at, r.account_deletion_id, t.name AS tenant_name
 FROM data_requests r
 JOIN tenants t ON t.id = r.tenant_id
 WHERE r.status IN ('pending_approval', 'queued', 'running', 'cooling_off') AND r.due_at <= $1 AND r.alerted_at IS NULL
@@ -226,6 +229,7 @@ func (q *Queries) DataRequestsToAlert(ctx context.Context, before time.Time) ([]
 			&i.DataRequest.DownloadCount,
 			&i.DataRequest.CreatedAt,
 			&i.DataRequest.UpdatedAt,
+			&i.DataRequest.AccountDeletionID,
 			&i.TenantName,
 		); err != nil {
 			return nil, err
@@ -242,7 +246,7 @@ const decideDataRequest = `-- name: DecideDataRequest :one
 UPDATE data_requests SET status = $1, decided_by = $2, decided_at = now(), decision_reason = $3,
     run_after = $4, updated_at = now()
 WHERE id = $5 AND status = 'pending_approval'
-RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at
+RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id
 `
 
 type DecideDataRequestParams struct {
@@ -297,12 +301,13 @@ func (q *Queries) DecideDataRequest(ctx context.Context, arg DecideDataRequestPa
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
 
 const dueDataRequests = `-- name: DueDataRequests :many
-SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at FROM data_requests
+SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id FROM data_requests
 WHERE status IN ('queued', 'cooling_off') AND (run_after IS NULL OR run_after <= $1)
 ORDER BY run_after NULLS FIRST, created_at
 LIMIT 100
@@ -353,6 +358,7 @@ func (q *Queries) DueDataRequests(ctx context.Context, now *time.Time) ([]DataRe
 			&i.DownloadCount,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AccountDeletionID,
 		); err != nil {
 			return nil, err
 		}
@@ -367,7 +373,7 @@ func (q *Queries) DueDataRequests(ctx context.Context, now *time.Time) ([]DataRe
 const expireDataExport = `-- name: ExpireDataExport :one
 UPDATE data_requests SET status = 'expired', file_key = NULL, password_enc = NULL, updated_at = now()
 WHERE id = $1 AND status = 'ready'
-RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at
+RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id
 `
 
 func (q *Queries) ExpireDataExport(ctx context.Context, id uuid.UUID) (DataRequest, error) {
@@ -407,12 +413,13 @@ func (q *Queries) ExpireDataExport(ctx context.Context, id uuid.UUID) (DataReque
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
 
 const expiredDataExports = `-- name: ExpiredDataExports :many
-SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at FROM data_requests WHERE status = 'ready' AND expires_at <= $1
+SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id FROM data_requests WHERE status = 'ready' AND expires_at <= $1
 `
 
 func (q *Queries) ExpiredDataExports(ctx context.Context, now *time.Time) ([]DataRequest, error) {
@@ -458,6 +465,7 @@ func (q *Queries) ExpiredDataExports(ctx context.Context, now *time.Time) ([]Dat
 			&i.DownloadCount,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AccountDeletionID,
 		); err != nil {
 			return nil, err
 		}
@@ -472,7 +480,7 @@ func (q *Queries) ExpiredDataExports(ctx context.Context, now *time.Time) ([]Dat
 const failDataRequest = `-- name: FailDataRequest :one
 UPDATE data_requests SET status = $1, error = $2, updated_at = now()
 WHERE id = $3 AND status = 'running'
-RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at
+RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id
 `
 
 type FailDataRequestParams struct {
@@ -518,6 +526,7 @@ func (q *Queries) FailDataRequest(ctx context.Context, arg FailDataRequestParams
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
@@ -526,7 +535,7 @@ const finishDataExport = `-- name: FinishDataExport :one
 UPDATE data_requests SET status = 'ready', file_key = $1, file_size = $2, password_enc = $3,
     expires_at = $4, completed_at = now(), updated_at = now()
 WHERE id = $5 AND status = 'running'
-RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at
+RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id
 `
 
 type FinishDataExportParams struct {
@@ -580,12 +589,13 @@ func (q *Queries) FinishDataExport(ctx context.Context, arg FinishDataExportPara
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
 
 const getDataRequest = `-- name: GetDataRequest :one
-SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at FROM data_requests WHERE id = $1
+SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id FROM data_requests WHERE id = $1
 `
 
 func (q *Queries) GetDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error) {
@@ -625,6 +635,7 @@ func (q *Queries) GetDataRequest(ctx context.Context, id uuid.UUID) (DataRequest
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
@@ -632,11 +643,12 @@ func (q *Queries) GetDataRequest(ctx context.Context, id uuid.UUID) (DataRequest
 const insertDataRequest = `-- name: InsertDataRequest :one
 
 INSERT INTO data_requests (kind, status, note, requested_by, requester_email, requester_name, requester_locale,
-    declarations, declaration_version, declared_ip, declared_user_agent, auto_approved, due_at, run_after, decided_at)
+    declarations, declaration_version, declared_ip, declared_user_agent, auto_approved, due_at, run_after, decided_at,
+    account_deletion_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
     $8, $9, $10, $11, $12, $13,
-    $14, $15)
-RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at
+    $14, $15, $16)
+RETURNING id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id
 `
 
 type InsertDataRequestParams struct {
@@ -655,6 +667,7 @@ type InsertDataRequestParams struct {
 	DueAt              time.Time
 	RunAfter           *time.Time
 	DecidedAt          *time.Time
+	AccountDeletionID  *uuid.UUID
 }
 
 // Company data requests (internal/modules/privacy). The company reads and
@@ -678,6 +691,7 @@ func (q *Queries) InsertDataRequest(ctx context.Context, arg InsertDataRequestPa
 		arg.DueAt,
 		arg.RunAfter,
 		arg.DecidedAt,
+		arg.AccountDeletionID,
 	)
 	var i DataRequest
 	err := row.Scan(
@@ -714,6 +728,7 @@ func (q *Queries) InsertDataRequest(ctx context.Context, arg InsertDataRequestPa
 		&i.DownloadCount,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AccountDeletionID,
 	)
 	return i, err
 }
@@ -781,7 +796,7 @@ func (q *Queries) ListDataRequestEvents(ctx context.Context, ids []uuid.UUID) ([
 }
 
 const listDataRequests = `-- name: ListDataRequests :many
-SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at FROM data_requests ORDER BY created_at DESC, id DESC LIMIT 200
+SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id FROM data_requests ORDER BY created_at DESC, id DESC LIMIT 200
 `
 
 func (q *Queries) ListDataRequests(ctx context.Context) ([]DataRequest, error) {
@@ -827,6 +842,7 @@ func (q *Queries) ListDataRequests(ctx context.Context) ([]DataRequest, error) {
 			&i.DownloadCount,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AccountDeletionID,
 		); err != nil {
 			return nil, err
 		}
@@ -848,7 +864,7 @@ func (q *Queries) MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) erro
 }
 
 const platformGetDataRequest = `-- name: PlatformGetDataRequest :one
-SELECT r.id, r.tenant_id, r.kind, r.status, r.note, r.requested_by, r.requester_email, r.requester_name, r.requester_locale, r.declarations, r.declaration_version, r.declared_at, r.declared_ip, r.declared_user_agent, r.auto_approved, r.decided_by, r.decided_at, r.decision_reason, r.due_at, r.alerted_at, r.run_after, r.started_at, r.completed_at, r.cancelled_at, r.attempts, r.error, r.file_key, r.file_size, r.password_enc, r.expires_at, r.download_count, r.created_at, r.updated_at, t.name AS tenant_name, t.slug AS tenant_slug
+SELECT r.id, r.tenant_id, r.kind, r.status, r.note, r.requested_by, r.requester_email, r.requester_name, r.requester_locale, r.declarations, r.declaration_version, r.declared_at, r.declared_ip, r.declared_user_agent, r.auto_approved, r.decided_by, r.decided_at, r.decision_reason, r.due_at, r.alerted_at, r.run_after, r.started_at, r.completed_at, r.cancelled_at, r.attempts, r.error, r.file_key, r.file_size, r.password_enc, r.expires_at, r.download_count, r.created_at, r.updated_at, r.account_deletion_id, t.name AS tenant_name, t.slug AS tenant_slug
 FROM data_requests r
 JOIN tenants t ON t.id = r.tenant_id
 WHERE r.id = $1
@@ -897,6 +913,7 @@ func (q *Queries) PlatformGetDataRequest(ctx context.Context, id uuid.UUID) (Pla
 		&i.DataRequest.DownloadCount,
 		&i.DataRequest.CreatedAt,
 		&i.DataRequest.UpdatedAt,
+		&i.DataRequest.AccountDeletionID,
 		&i.TenantName,
 		&i.TenantSlug,
 	)
@@ -904,7 +921,7 @@ func (q *Queries) PlatformGetDataRequest(ctx context.Context, id uuid.UUID) (Pla
 }
 
 const platformListDataRequests = `-- name: PlatformListDataRequests :many
-SELECT r.id, r.tenant_id, r.kind, r.status, r.note, r.requested_by, r.requester_email, r.requester_name, r.requester_locale, r.declarations, r.declaration_version, r.declared_at, r.declared_ip, r.declared_user_agent, r.auto_approved, r.decided_by, r.decided_at, r.decision_reason, r.due_at, r.alerted_at, r.run_after, r.started_at, r.completed_at, r.cancelled_at, r.attempts, r.error, r.file_key, r.file_size, r.password_enc, r.expires_at, r.download_count, r.created_at, r.updated_at, t.name AS tenant_name, t.slug AS tenant_slug
+SELECT r.id, r.tenant_id, r.kind, r.status, r.note, r.requested_by, r.requester_email, r.requester_name, r.requester_locale, r.declarations, r.declaration_version, r.declared_at, r.declared_ip, r.declared_user_agent, r.auto_approved, r.decided_by, r.decided_at, r.decision_reason, r.due_at, r.alerted_at, r.run_after, r.started_at, r.completed_at, r.cancelled_at, r.attempts, r.error, r.file_key, r.file_size, r.password_enc, r.expires_at, r.download_count, r.created_at, r.updated_at, r.account_deletion_id, t.name AS tenant_name, t.slug AS tenant_slug
 FROM data_requests r
 JOIN tenants t ON t.id = r.tenant_id
 WHERE ($1::text IS NULL OR r.status = $1::text)
@@ -969,6 +986,7 @@ func (q *Queries) PlatformListDataRequests(ctx context.Context, arg PlatformList
 			&i.DataRequest.DownloadCount,
 			&i.DataRequest.CreatedAt,
 			&i.DataRequest.UpdatedAt,
+			&i.DataRequest.AccountDeletionID,
 			&i.TenantName,
 			&i.TenantSlug,
 		); err != nil {
@@ -983,7 +1001,7 @@ func (q *Queries) PlatformListDataRequests(ctx context.Context, arg PlatformList
 }
 
 const staleDataRequests = `-- name: StaleDataRequests :many
-SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at FROM data_requests WHERE status = 'running' AND started_at < $1
+SELECT id, tenant_id, kind, status, note, requested_by, requester_email, requester_name, requester_locale, declarations, declaration_version, declared_at, declared_ip, declared_user_agent, auto_approved, decided_by, decided_at, decision_reason, due_at, alerted_at, run_after, started_at, completed_at, cancelled_at, attempts, error, file_key, file_size, password_enc, expires_at, download_count, created_at, updated_at, account_deletion_id FROM data_requests WHERE status = 'running' AND started_at < $1
 `
 
 // Jobs that did not finish (a worker stopped): retried or failed.
@@ -1030,6 +1048,7 @@ func (q *Queries) StaleDataRequests(ctx context.Context, before *time.Time) ([]D
 			&i.DownloadCount,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AccountDeletionID,
 		); err != nil {
 			return nil, err
 		}

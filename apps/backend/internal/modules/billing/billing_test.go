@@ -25,9 +25,6 @@ func TestKurusParseAndFormat(t *testing.T) {
 	if FormatKurus(358800) != "3588.00" || FormatKurus(-5) != "-0.05" || FormatKurus(0) != "0.00" {
 		t.Fatal("FormatKurus")
 	}
-	if FormatMicros(1_842_600_000) != "1842.600000" || FormatMicros(-660) != "-0.000660" {
-		t.Fatal("FormatMicros")
-	}
 	if amountTR(358800, TRY) != "3.588,00 TL" || amountTR(123456789, USD) != "1.234.567,89 USD" || amountTR(-5, USD) != "-0,05 USD" {
 		t.Fatalf("amountTR: %s %s", amountTR(358800, TRY), amountTR(123456789, USD))
 	}
@@ -137,41 +134,17 @@ func TestAddCycleKeepsMonthEnds(t *testing.T) {
 	}
 }
 
-// Message charges: marketing at Meta × 1.20, other categories Meta +
-// $0.0006, in micro-dollars, rounded half up.
-func TestMessageCharge(t *testing.T) {
-	mk, _ := ParseRate("1.20")
-	other, _ := ParseRate("0.0006")
-	for _, c := range []struct {
-		usd      int64
-		category string
-		want     int64
-	}{{10_900, "marketing", 13_080}, {900, "utility", 1_500}, {900, "authentication", 1_500}, {0, "marketing", 0}} {
-		if got := MessageCharge(c.usd, c.category, mk, other); got != c.want {
-			t.Errorf("%s at %d: %d, want %d", c.category, c.usd, got, c.want)
-		}
-	}
-	half, _ := ParseRate("0.5")
-	if got := MessageCharge(1, "marketing", half, other); got != 1 {
-		t.Fatalf("half up: %d", got)
-	}
-	// What was charged in lira before and the converted balance buy the same
-	// number of messages: both use the one rate.
-	rate, _ := ParseRate("42.18")
-	if got := ToUSD(551_714, rate); got != 13_080 {
-		t.Fatalf("a message of 0.551714 TL is %d micro-dollars", got)
-	}
-	if ToUSD(100_00, rate) != 237 || ToUSD(-100_00, rate) != -237 || ToUSD(1, Rate{}) != 0 {
-		t.Fatal("ToUSD")
-	}
+// Rates parse with up to six decimals and render without trailing zeros.
+func TestParseRate(t *testing.T) {
 	if _, err := ParseRate("-1"); err == nil {
 		t.Fatal("negative rate accepted")
 	}
 	if r, _ := ParseRate("42,1800"); r.String() != "42.18" {
 		t.Fatalf("rate string %q", r.String())
 	}
-	if MicrosToKurus(1_842_605_000) != 184_261 || MicrosToKurus(4_999) != 0 || MicrosToKurus(5_000) != 1 {
-		t.Fatal("MicrosToKurus")
+	rate, _ := ParseRate("42.18")
+	if ToUSD(100_00, rate) != 237 || ToUSD(-100_00, rate) != -237 || ToUSD(1, Rate{}) != 0 {
+		t.Fatal("ToUSD")
 	}
 }
 
@@ -307,15 +280,10 @@ func TestPricingValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.API.PricesIncludeTax || p.MinTopUp != 2500 || p.LowThreshold != 500 || len(p.Packs) != 3 || p.Packs[0].Price != 1400 {
+	if p.API.PricesIncludeTax || len(p.Packs) != 3 || p.Packs[0].Price != 1400 {
 		t.Fatalf("defaults: %+v", p)
 	}
 	bad := DefaultPricing()
-	bad.MessageTopups = append(bad.MessageTopups, "10.00")
-	if _, err := ParsePricing(bad); err == nil {
-		t.Fatal("a top-up below the minimum was accepted")
-	}
-	bad = DefaultPricing()
 	bad.RenewalLeadDays = 3
 	if _, err := ParsePricing(bad); err == nil {
 		t.Fatal("a lead time shorter than the first reminder was accepted")

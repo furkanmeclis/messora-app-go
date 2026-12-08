@@ -146,7 +146,7 @@ const cards: Messages['cards'] = {
             refund: 'Erstatten',
             refundTitle: 'Über PayTR erstatten',
             refundBody:
-                'Das Geld geht zurück auf die Karte. Was die Zahlung geliefert hat (Zeitraum, Credits, Guthaben), wird nicht rückgängig gemacht: Passen Sie es in der Abrechnung des Unternehmens an.',
+                'Das Geld geht zurück auf die Karte. Was die Zahlung geliefert hat (Zeitraum, Credits), wird nicht rückgängig gemacht: Passen Sie es in der Abrechnung des Unternehmens an.',
             refundAmount: 'Betrag ({currency})',
             refundReason: 'Grund',
             refunded_ok: 'Erstattung an PayTR gesendet.',
@@ -159,7 +159,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Wechselkurs',
             description:
-                'Der USD → TRY-Kurs der Zentralbank, als Referenz. Verkäufe, Kartenbelastungen und Nachrichtengebühren erfolgen in Dollar und hängen nicht davon ab. Mit aktivem Tageskurs wird das TCMB-Bulletin (today.xml) stündlich abgerufen.',
+                'Der USD → TRY-Kurs der Zentralbank, als Referenz. Verkäufe und Kartenbelastungen erfolgen in Dollar und hängen nicht davon ab. Mit aktivem Tageskurs wird das TCMB-Bulletin (today.xml) stündlich abgerufen.',
             current: 'Aktueller Kurs',
             updated: 'Aktualisiert {date}',
             lastBulletin: 'Letztes TCMB-Bulletin: {date}',

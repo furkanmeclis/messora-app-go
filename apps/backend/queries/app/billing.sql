@@ -304,50 +304,7 @@ SELECT count(*) FROM invoices WHERE status = 'pending';
 -- name: CountUnmatchedTransfers :one
 SELECT count(*) FROM bank_transfers WHERE status = 'unmatched';
 
--- ── Message balance ─────────────────────────────────────────────────────────
-
--- name: EnsureMessageWallet :exec
-INSERT INTO message_wallets (tenant_id) VALUES (app_tenant_id()) ON CONFLICT (tenant_id) DO NOTHING;
-
--- name: GetMessageWallet :one
-SELECT * FROM message_wallets WHERE tenant_id = app_tenant_id();
-
--- name: AddMessageWalletBalance :one
--- Concurrent debits and top-ups queue on the wallet row: no update is lost.
-UPDATE message_wallets SET balance_usd_micros = balance_usd_micros + @amount, updated_at = now()
-WHERE tenant_id = app_tenant_id()
-RETURNING *;
-
--- name: ConvertMessageWallet :exec
--- Converts the wallet's lira that is not converted yet (migration 00099).
-SELECT message_wallet_convert((@rate::text)::numeric);
-
--- name: InsertMessageCharge :one
--- A message's charge, once (a repeated pricing webhook inserts nothing).
-INSERT INTO message_wallet_entries (kind, amount_micros, balance_after, currency, message_id, category, meta_usd_micros)
-VALUES ('charge', @amount_micros, 0, 'USD', @message_id, @category, @meta_usd_micros)
-ON CONFLICT (tenant_id, message_id) WHERE kind = 'charge' DO NOTHING
-RETURNING id;
-
--- name: SetWalletEntryBalance :exec
-UPDATE message_wallet_entries SET balance_after = @balance_after WHERE id = @id;
-
--- name: InsertMessageWalletEntry :one
-INSERT INTO message_wallet_entries (kind, amount_micros, balance_after, currency, original_try_micros, fx_rate, proforma_id, note, created_by)
-VALUES (@kind, @amount_micros, @balance_after, 'USD', sqlc.narg(original_try_micros), (sqlc.narg(fx_rate)::text)::numeric(14, 6), sqlc.narg(proforma_id), @note, sqlc.narg(created_by))
-RETURNING *;
-
--- name: ListMessageWalletEntries :many
-SELECT * FROM message_wallet_entries ORDER BY created_at DESC LIMIT @lim;
-
--- name: MarkWalletLowNotified :execrows
-UPDATE message_wallets SET low_notified_at = now() WHERE tenant_id = app_tenant_id() AND low_notified_at IS NULL;
-
--- name: ClearWalletLowNotified :exec
-UPDATE message_wallets SET low_notified_at = NULL WHERE tenant_id = app_tenant_id();
-
--- name: AccountConnectionMethod :one
-SELECT a.connection_method FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id WHERE p.id = @phone_number_id;
+-- ── Tech Provider ───────────────────────────────────────────────────────────
 
 -- name: UsesTechProvider :one
 SELECT EXISTS (SELECT 1 FROM whatsapp_accounts WHERE connection_method = 'tech_provider' AND status <> 'disabled');

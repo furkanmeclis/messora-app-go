@@ -33,7 +33,6 @@ const ACTIONS: Action[] = [
     'set_cycle',
     'set_status',
     'set_custom_price',
-    'adjust_message_balance',
     'adjust_account_credit',
     'convert_account_credit',
 ];
@@ -91,16 +90,6 @@ export function TenantBilling({
                         {money(s.account_credit, 'USD')}
                         {Number(s.account_credit_try) > 0 &&
                             ` + ${money(s.account_credit_try, 'TRY')}`}
-                    </dd>
-                </div>
-                <div>
-                    <dt className="text-xs text-muted-foreground">
-                        {t('billing.balances.message')}
-                    </dt>
-                    <dd>
-                        {data.message_balance.used
-                            ? money(data.message_balance.balance, 'USD')
-                            : '—'}
                     </dd>
                 </div>
                 <div>
@@ -211,10 +200,7 @@ function ActionForm({ tenantId }: { tenantId: string }) {
             if (action === 'set_custom_price') {
                 body.price = amount.trim() && k !== null ? fromMinor(k) : null;
             }
-            if (
-                action === 'adjust_message_balance' ||
-                action === 'adjust_account_credit'
-            ) {
+            if (action === 'adjust_account_credit') {
                 if (k === null) return;
                 body.amount = fromMinor(k);
             }
@@ -326,7 +312,6 @@ function ActionForm({ tenantId }: { tenantId: string }) {
                         </Select>
                     )}
                     {(action === 'set_custom_price' ||
-                        action === 'adjust_message_balance' ||
                         action === 'adjust_account_credit') && (
                         <>
                             <Label htmlFor="ba-amount">

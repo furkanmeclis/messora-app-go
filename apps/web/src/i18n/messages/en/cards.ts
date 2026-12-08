@@ -134,7 +134,7 @@ const cards = {
             refund: 'Refund',
             refundTitle: 'Refund through PayTR',
             refundBody:
-                'The money goes back to the card. What the payment delivered (period, credits, balance) is not undone: adjust it in the company’s billing.',
+                'The money goes back to the card. What the payment delivered (period, credits) is not undone: adjust it in the company’s billing.',
             refundAmount: 'Amount ({currency})',
             refundReason: 'Reason',
             refunded_ok: 'Refund sent to PayTR.',
@@ -147,7 +147,7 @@ const cards = {
         fx: {
             title: 'Exchange rate',
             description:
-                'The central bank’s USD → TRY rate, for reference. Sales, card charges and message fees are in dollars; none of them uses it. With the daily rate on, TCMB’s bulletin (today.xml) is fetched every hour.',
+                'The central bank’s USD → TRY rate, for reference. Sales and card charges are in dollars; neither uses it. With the daily rate on, TCMB’s bulletin (today.xml) is fetched every hour.',
             current: 'Current rate',
             updated: 'Updated {date}',
             lastBulletin: 'Last TCMB bulletin: {date}',

@@ -56,7 +56,7 @@ const codes: Messages['codes'] = {
         percent: 'Descuento porcentual',
         fixed: 'Descuento fijo',
         ai_credits: 'Créditos de IA',
-        message_balance: 'Saldo de mensajes',
+        message_balance: 'Saldo de mensajes (retirado)',
         trial_days: 'Ampliación de la prueba',
         feature: 'Función durante unos días',
     },

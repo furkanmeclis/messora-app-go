@@ -12,6 +12,7 @@ const failedJobs: Messages['failedJobs'] = {
         ai: 'KI',
         default: 'Standard',
         bulk: 'Massenverarbeitung',
+        extensions: 'Erweiterungen',
     },
     columns: {
         type: 'Job',

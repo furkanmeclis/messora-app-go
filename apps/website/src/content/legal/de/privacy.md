@@ -1,8 +1,8 @@
 ---
 title: "Datenschutzerklärung"
 description: "So schützen wir personenbezogene Daten auf der Messora-Website und im WhatsApp-Business-API-Dienst: unsere Rollen, erhobene Daten, Sicherheit und Ihre Rechte."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 Diese Datenschutzerklärung erläutert in allgemeiner Form, wie personenbezogene Daten verarbeitet und geschützt werden, wenn Sie die von {{unvan}} („**{{marka}}**“, „**wir**“) betriebene Website {{web}} und den auf der offiziellen WhatsApp Business Cloud API aufbauenden Softwaredienst {{marka}} (der „**Dienst**“) nutzen.
@@ -32,7 +32,7 @@ WhatsApp-Nachrichten werden von Meta Platforms Ireland Ltd. (WhatsApp) im Rahmen
 
 ## 3. Daten, die wir erheben
 
-- **Besuchsdaten:** IP-Adresse, Browser- und Geräteinformationen, Zeitpunkt des Besuchs, Anfrageprotokolle. Nutzungsdaten, die über Analyse- und Marketing-Cookies (Google Analytics, Google Ads, Google Tag Manager) erhoben werden, werden nur verarbeitet, wenn Sie einwilligen. Der Produktfilm auf der Startseite wird über ein Content Delivery Network (bunny.net) geladen; dabei erreicht Ihre IP-Adresse diesen Anbieter.
+- **Besuchsdaten:** IP-Adresse, Browser- und Geräteinformationen, Zeitpunkt des Besuchs, Anfrageprotokolle. Nutzungsdaten, die über Analyse- und Marketing-Cookies (Google Analytics, Google Ads, Google Tag Manager) erhoben werden, werden nur verarbeitet, wenn Sie einwilligen. Der Produktfilm auf der Startseite wird über ein Content Delivery Network (Amazon CloudFront) geladen; dabei erreicht Ihre IP-Adresse diesen Anbieter.
 - **Formular- und Kontaktdaten:** Vorname, Nachname, E-Mail, Telefon, Unternehmen, Position, Inhalt der Nachricht.
 - **Kontodaten:** Vorname, Nachname, E-Mail, Rolle, Passwort-Hash, Daten der Zwei-Faktor-Authentifizierung, Sitzungs- und Anmeldeprotokolle.
 - **Geschäftliche Daten:** Tarif, Bestellung, Rechnungsangaben (Firma, Finanzamt und Steuernummer, Anschrift; bei Einzelunternehmen die türkische Identitätsnummer), Zahlungsaufzeichnungen.
@@ -104,7 +104,7 @@ Soweit die DSGVO anwendbar ist:
 
 ## 10. Ihre Rechte und Anträge
 
-Ihre Rechte nach Artikel 11 des KVKK und die Wege der Antragstellung finden Sie in den [Datenschutzhinweisen (KVKK)](/de/legal/kvkk-notice). Sie können Ihren Antrag über das Formular unter {{basvuruUrl}}, an die KEP-Adresse (türkische registrierte elektronische Post) {{kep}} oder von Ihrer in unserem System registrierten E-Mail-Adresse aus an {{kvkkEposta}} stellen.
+Ihre Rechte nach Artikel 11 des KVKK und die Wege der Antragstellung finden Sie in den [Datenschutzhinweisen (KVKK)](/de/legal/kvkk-notice). Sie können Ihren Antrag über das Formular unter {{basvuruUrl}}, an die KEP-Adresse (türkische registrierte elektronische Post) {{kep}} oder von Ihrer in unserem System registrierten E-Mail-Adresse aus an {{kvkkEposta}} stellen. Sie können Ihr Messora-Konto selbst im Web-Panel oder in der mobilen App löschen; die Schritte sowie was gelöscht und was aufbewahrt wird, finden Sie auf der Seite [Konto löschen](/de/delete-account).
 
 ## 11. Datenschutz bei Kindern
 

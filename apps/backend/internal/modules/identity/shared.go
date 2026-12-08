@@ -13,6 +13,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -62,7 +63,7 @@ func (s *Service) CredentialTenant(ctx context.Context, token string) (uuid.UUID
 	}
 	var lookup func(context.Context, []byte) (uuid.UUID, error)
 	switch {
-	case strings.HasPrefix(token, APIKeyPrefix):
+	case strings.HasPrefix(token, LiveKeyPrefix):
 		lookup = s.q.APIKeyTenantByHash
 	case strings.HasPrefix(token, SessionTokenPrefix), strings.HasPrefix(token, MobileAccessPrefix):
 		lookup = s.q.SessionTenantByHash
@@ -90,7 +91,7 @@ func (s *Service) CredentialTenant(ctx context.Context, token string) (uuid.UUID
 func (s *Service) ownHosts(ctx context.Context, id uuid.UUID) bool {
 	own, err := entitlements.OwnHosts(ctx, s.plans, id)
 	if err != nil {
-		s.o.Logger.WarnContext(ctx, "plan of workspace for its links", "tenant_id", id, "err", err)
+		s.o.Logger.WarnContext(ctx, "plan of workspace for its links", "tenant_id", logger.Safe(id.String()), "err", logger.SafeErr(err))
 		return false
 	}
 	return own

@@ -1,8 +1,8 @@
 ---
 title: "Política de privacidad"
 description: "Cómo se protegen los datos personales en el sitio web y el servicio de Messora: nuestras funciones, los datos que recogemos, la seguridad y sus derechos."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 Esta Política de privacidad explica en términos generales cómo se tratan y protegen los datos personales cuando utiliza el sitio web {{web}}, gestionado por {{unvan}} («**{{marka}}**», «**nosotros**»), y el servicio de software {{marka}} basado en la WhatsApp Business Cloud API oficial (el «**Servicio**»).
@@ -32,7 +32,7 @@ Los mensajes de WhatsApp los entrega Meta Platforms Ireland Ltd. (WhatsApp) conf
 
 ## 3. Datos que recogemos
 
-- **Datos de visita:** dirección IP, información del navegador y del dispositivo, hora de la visita, registros de peticiones. Los datos de uso recogidos mediante cookies analíticas y de marketing (Google Analytics, Google Ads, Google Tag Manager) solo se tratan si usted da su consentimiento. El vídeo del producto de la página de inicio se carga desde una red de distribución de contenidos (bunny.net); en ese proceso, su dirección IP llega a este proveedor.
+- **Datos de visita:** dirección IP, información del navegador y del dispositivo, hora de la visita, registros de peticiones. Los datos de uso recogidos mediante cookies analíticas y de marketing (Google Analytics, Google Ads, Google Tag Manager) solo se tratan si usted da su consentimiento. El vídeo del producto de la página de inicio se carga desde una red de distribución de contenidos (Amazon CloudFront); en ese proceso, su dirección IP llega a este proveedor.
 - **Datos de formularios y contacto:** nombre, apellidos, correo electrónico, teléfono, empresa, cargo, contenido del mensaje.
 - **Datos de la cuenta:** nombre, apellidos, correo electrónico, rol, hash de la contraseña, datos de autenticación en dos pasos, registros de sesión y de inicio de sesión.
 - **Datos comerciales:** plan, pedido, datos de facturación (razón social, oficina tributaria y número, dirección; en el caso de empresarios individuales, número de identidad nacional turco), registros de pagos.
@@ -104,7 +104,7 @@ Cuando sea aplicable el RGPD:
 
 ## 10. Sus derechos y solicitudes
 
-Encontrará sus derechos conforme al artículo 11 de la KVKK y las formas de presentar una solicitud en el [Aviso de privacidad (KVKK)](/es/legal/kvkk-notice). Puede presentar su solicitud a través del formulario en {{basvuruUrl}}, a la dirección KEP (correo electrónico certificado) {{kep}} o desde su dirección de correo electrónico registrada en nuestro sistema a {{kvkkEposta}}.
+Encontrará sus derechos conforme al artículo 11 de la KVKK y las formas de presentar una solicitud en el [Aviso de privacidad (KVKK)](/es/legal/kvkk-notice). Puede presentar su solicitud a través del formulario en {{basvuruUrl}}, a la dirección KEP (correo electrónico certificado) {{kep}} o desde su dirección de correo electrónico registrada en nuestro sistema a {{kvkkEposta}}. Puede eliminar usted mismo su cuenta de Messora en el panel web o en la aplicación móvil; los pasos y lo que se borra y se conserva figuran en la página [Eliminar su cuenta](/es/delete-account).
 
 ## 11. Privacidad de los menores
 

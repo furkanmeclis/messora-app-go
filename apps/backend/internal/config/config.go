@@ -11,6 +11,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/netip"
 	"net/url"
@@ -64,11 +65,23 @@ type Config struct {
 	LogFormat   string
 	ServiceName string
 
+	// AccountDeletionGraceDays is the grace period of a self-service
+	// account deletion: signing in before it ends cancels it
+	// (ACCOUNT_DELETION_GRACE_DAYS, 1-90, default 30).
+	AccountDeletionGraceDays int
+
 	HTTPAddr        string // public API listener (api role)
 	InternalAddr    string // metrics + health listener (all long-running roles)
 	ShutdownTimeout time.Duration
 
 	PublicAppURL string
+	// ExtensionsPublicURL is messora-extensions' public address
+	// (EXTENSIONS_PUBLIC_URL): third-party webhooks (/hooks/…) and the
+	// single authorization callback (/oauth/callback) of the extensions.
+	ExtensionsPublicURL string
+	// ExtensionsAddr is messora-extensions' public listener
+	// (EXTENSIONS_ADDR, extensions role).
+	ExtensionsAddr string
 	// TenantBaseDomain is the platform domain whose sub-domains are the
 	// tenants' addresses (TENANT_BASE_DOMAIN, e.g. messora.tech); empty
 	// registers no sub-domain for tenant #1.
@@ -355,15 +368,17 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 	l := &loader{getenv: getenv, file: file}
 
 	cfg := &Config{
-		Env:              l.str("APP_ENV", EnvProduction),
-		LogLevel:         l.str("LOG_LEVEL", "info"),
-		LogFormat:        l.str("LOG_FORMAT", "json"),
-		ServiceName:      l.str("OTEL_SERVICE_NAME", "messora"),
-		HTTPAddr:         l.str("API_ADDR", ":8080"),
-		InternalAddr:     l.str("INTERNAL_ADDR", ":9100"),
-		ShutdownTimeout:  l.duration("SHUTDOWN_TIMEOUT", 30*time.Second),
-		PublicAppURL:     strings.TrimRight(l.str("PUBLIC_APP_URL", "http://localhost"), "/"),
-		TenantBaseDomain: strings.Trim(strings.ToLower(l.str("TENANT_BASE_DOMAIN", "")), "."),
+		Env:                 l.str("APP_ENV", EnvProduction),
+		LogLevel:            l.str("LOG_LEVEL", "info"),
+		LogFormat:           l.str("LOG_FORMAT", "json"),
+		ServiceName:         l.str("OTEL_SERVICE_NAME", "messora"),
+		HTTPAddr:            l.str("API_ADDR", ":8080"),
+		InternalAddr:        l.str("INTERNAL_ADDR", ":9100"),
+		ShutdownTimeout:     l.duration("SHUTDOWN_TIMEOUT", 30*time.Second),
+		PublicAppURL:        strings.TrimRight(l.str("PUBLIC_APP_URL", "http://localhost"), "/"),
+		ExtensionsPublicURL: strings.TrimRight(l.str("EXTENSIONS_PUBLIC_URL", "https://extensions.messora.tech"), "/"),
+		ExtensionsAddr:      l.str("EXTENSIONS_ADDR", ":8090"),
+		TenantBaseDomain:    strings.Trim(strings.ToLower(l.str("TENANT_BASE_DOMAIN", "")), "."),
 		Database: DatabaseConfig{
 			URL: Secret(l.str("DATABASE_URL", "")),
 			App: RoleLogin{User: l.str("POSTGRES_APP_USER", "messora_app"), Password: Secret(l.str("POSTGRES_APP_PASSWORD", "")),
@@ -396,6 +411,7 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			MasterKey:   Secret(l.str("MEILI_MASTER_KEY", "")),
 			IndexPrefix: l.str("MEILI_INDEX_PREFIX", "messora_"),
 		},
+		AccountDeletionGraceDays: int(l.int32Range("ACCOUNT_DELETION_GRACE_DAYS", 30, 1, 90)),
 		Worker: WorkerConfig{
 			Concurrency:             l.int("WORKER_CONCURRENCY", 20),
 			CampaignReservedPercent: l.int("CAMPAIGN_RESERVED_PERCENT", 20),
@@ -611,6 +627,15 @@ func (c *Config) Validate(role Role) error {
 			errs = append(errs, fmt.Errorf("CAMPAIGN_RESERVED_PERCENT must be between 5 and 90 (got %d)", p))
 		}
 	}
+	if role == RoleExtensions && len(c.EncryptionKey) > 0 {
+		// APP_ENCRYPTION_KEY turns the integrations on (docs/EXTENSIONS.md
+		// §13): they need the queue too.
+		req(len(c.EncryptionKey) == 32, "APP_ENCRYPTION_KEY (32 bytes)")
+		req(c.Redis.URL.IsSet() || c.Redis.Addr != "", "REDIS_URL or REDIS_ADDR")
+		if u, err := url.Parse(c.ExtensionsPublicURL); err != nil || u.Host == "" || (u.Scheme != "https" && (u.Scheme != "http" || u.Hostname() != "localhost")) {
+			errs = append(errs, fmt.Errorf("EXTENSIONS_PUBLIC_URL must be an https URL (got %q)", c.ExtensionsPublicURL))
+		}
+	}
 	if role == RoleAPI || role == RoleWorker {
 		errs = append(errs, c.validateStorage()...)
 	}
@@ -714,7 +739,7 @@ func (l *loader) int(key string, def int) int {
 // int32Range reads an integer that must lie within [lo, hi].
 func (l *loader) int32Range(key string, def, lo, hi int32) int32 {
 	v := l.int(key, int(def))
-	if v < int(lo) || v > int(hi) {
+	if v < math.MinInt32 || v > math.MaxInt32 || v < int(lo) || v > int(hi) {
 		l.errs = append(l.errs, fmt.Errorf("%s: must be between %d and %d", key, lo, hi))
 		return def
 	}

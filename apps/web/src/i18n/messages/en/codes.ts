@@ -54,7 +54,7 @@ const codes = {
         percent: 'Percentage discount',
         fixed: 'Fixed discount',
         ai_credits: 'AI credits',
-        message_balance: 'Message balance',
+        message_balance: 'Message balance (retired)',
         trial_days: 'Trial extension',
         feature: 'Feature for some days',
     },

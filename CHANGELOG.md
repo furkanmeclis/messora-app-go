@@ -6,8 +6,119 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **A file picked for a template header uploads at once.** The media picker
+  (panel) waited for a second click on "Upload" after a file was chosen, so
+  a customer who picked an image for a template header and submitted got
+  "Upload an example file for the header." Picking or dropping a file now
+  starts the upload straight away, with progress, Cancel and "Try again";
+  "Save to library" and "Share with the team" are chosen before the file.
+  The same picker serves template headers and carousel cards, campaign and
+  automation media, the inbox and offers; the app's picker gains the same
+  share choice, progress, Cancel, "Try again", the "already in the library"
+  notice and WhatsApp's limits. Uploads from those places go through the
+  library's own upload (checks, duplicate notice, limits, preview).
+
+### Changed
+
+- **Creating an offer is one guided screen** (panel: Templates → Offers →
+  New offer; app: More → Offers → New). Offer title and end (a week ahead by
+  default, quick choices), coupon (recently used codes offered) and link,
+  the message with a live WhatsApp preview, then *Submit for approval* with
+  a short confirmation of Meta's review time. Messora creates the offer and
+  its limited-time offer template in one request (`POST /offers` takes an
+  optional `template`; the coupon becomes the copy code button, the end the
+  countdown, the link the website button, the library image the header), or
+  reuses an approved one. The offer then shows the template's Meta approval
+  and **Start a campaign**, which opens the campaign wizard with the offer,
+  its template, a matching sender and the name filled in
+  (`/campaigns/new?offer=`). Template name, language, account, start,
+  labels and draft are under *Advanced*. The offers list shows each
+  template's approval; the app's campaign wizard now links the offer. The
+  persona review with before/after step counts is in `docs/OFFERS.md`.
+
+- **Images are prepared for WhatsApp without cropping.** A new image engine
+  (`internal/platform/imageprep`) sends a copy of any image WhatsApp would
+  refuse as it is — over 5 MB or 4096 px, a WebP, CMYK, grayscale or 16-bit,
+  or rotated by its EXIF orientation: upright, transparent areas white,
+  scaled to fit (never cropped), a lossless PNG when that fits or a JPEG
+  stepping its quality down before it is made smaller. The original is kept.
+  It serves library files and direct template-example and inbox uploads
+  (images up to 50 MB). Animated GIFs and WebPs are refused with a message
+  that says to send an MP4 video or a JPEG/PNG; decoding is bounded by the
+  pixel count read from the header and two decodes at a time.
+  `docs/LIBRARY.md` "WhatsApp limits".
+- **Every company pays Meta for its WhatsApp messages itself** (owner
+  decision, 2026-12-08). Meta bills conversation and message fees to the
+  company's own WhatsApp Business Account through the payment method added
+  in WhatsApp Manager, also on Messora's Tech Provider connection; Messora
+  never pays, collects, reserves or deducts Meta's fees. The **Connect with
+  Meta** page and its success card tell the company to add its payment
+  method at Meta; the billing page shows a "WhatsApp message fees" card
+  saying so. Sends and campaigns are gated only by the subscription. Help
+  articles, the refund terms (version 1.2, six languages; the Enterprise
+  pass-through sentence is gone), the partner guides and docs follow.
+- **The website's film and posters come from Amazon CloudFront**
+  (`cdn.messora.tech/site`) instead of bunny.net; the cookie policy, privacy
+  policy, KVKK notice and sub-processor list name Amazon CloudFront (AWS)
+  instead of BunnyWay in all six languages.
+
+### Removed
+
+- **The message balance.** No debit of Meta's fees, no balance check
+  (`402 MESSAGE_BALANCE_EXHAUSTED` and the `message_balance` campaign pause
+  are gone), no low balance e-mail, no `GET /billing/message-balance`, no
+  top-up proformas, no `adjust_message_balance` platform action, no message
+  balance pricing settings (markups, top-ups, minimum, threshold), no
+  `message_balance` promo codes or referral rewards (creating one answers
+  422; an existing code answers `409 CODE_INACTIVE`). The wallet tables keep
+  their history; a top-up proforma issued earlier and paid later becomes
+  account credit; campaigns paused for the balance keep a legacy reason and
+  can be resumed.
+
+
 ### Added
 
+- **Self-service account deletion.** People delete their own account on
+  the web panel's profile page or in the app (Settings → Delete account):
+  the password (and a two-factor or recovery code), a confirmation and a
+  decision for each workspace they own alone (hand it to another member or
+  delete it with the account; shared workspaces are left). Every session
+  ends at once; signing in again during the grace period
+  (`ACCOUNT_DELETION_GRACE_DAYS`, default 30) cancels it. Afterwards the
+  privacy tick deletes the person and everything tied to them (sessions,
+  devices and push tokens, passkeys, sign-in links, API keys they created);
+  invoices stay without contact details and audit logs keep only an
+  anonymous ID. Deleted workspaces go through the existing company erasure.
+  E-mails at each step (TR/EN), audit entries, the admin panel's **Account
+  deletions** page and a card on the user page. The website explains it at
+  `/delete-account` in six languages (the store listing URL), linked from
+  the footer, the legal index and the privacy policy (version 1.5).
+  Migration 00099. `docs/ACCOUNT_DELETION.md`.
+- **Links open the mobile app.** E-mail buttons, push taps and copied panel
+  links on `app.messora.tech` open the exact screen in the iOS and Android
+  app when it is installed, and the panel page otherwise. A conversation, a
+  campaign report or a support ticket opens directly. An invitation, a
+  password reset or a verification link opens the page in the app, then the
+  sign-in for that workspace. The app picks the link's workspace, and a link
+  that needs a sign-in waits for it. Billing, developer settings and the
+  sign-in pages stay in the browser. The panel serves
+  `/.well-known/assetlinks.json` and `/.well-known/apple-app-site-association`
+  from `MOBILE_ANDROID_CERT_SHA256`, `MOBILE_ANDROID_PACKAGE` and
+  `MOBILE_APPLE_APP_IDS` (404 while they are unset). The app declares the
+  associated domain and verified intent filters. docs/DEEP_LINKS.md
+  describes the design and recommends keeping Resend's click tracking off.
+
+- **Market previews.** An extension's detail page (panel and app) can show
+  what a content pack creates in full before installing: its automations on
+  a read-only flow canvas, its WhatsApp template drafts in the WhatsApp
+  preview with Meta's examples, its tags with their colours and its
+  segments with their rules. Only what the manifest opts into with the new
+  `previews` field of `extension.yaml` (default none) is shown; the registry
+  checks it and `GET /extensions/{key}` returns it as `previews`. Looking
+  installs nothing and calls no one, Meta included. The E-commerce starter
+  pack opts into all four (1.1.0). `docs/EXTENSIONS.md` §12.
 - **Market and the first extension.** Workspaces get a Market (panel, and
   the app under More): a catalogue of the extensions the platform put live,
   a detail page with the guide, what the extension adds and its privacy
@@ -110,6 +221,15 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The panel allows the public files' CDN.** `PUBLIC_ASSET_BASE_URL` now
+  goes to `messora-web` too (docker-compose.yml): every page's CSP adds its
+  origin (scheme and host only; https unless the panel runs on plain http;
+  an unusable value is left out with an error in the log) to `img-src` and
+  a new `media-src`, nothing else. `media-src` also allows `blob:`, so a
+  picked video or audio file is measured before upload again (the default
+  `'self'` blocked the object URL). Set the variable for both the API and
+  the panel; the CDN needs no CORS, as the panel never reads the files'
+  bytes from it.
 - **Contact tags sent by id became tags named like an id.** The app sends
   names now, and the API resolves the id of an existing tag.
 - **Audit logs say what happened.** The panel and the platform admin show
@@ -137,6 +257,14 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **CI runs only what a pull request needs.** A first `changes` job maps the
+  pull request's files to areas (backend, OpenAPI, web, website, API
+  reference, mobile, extensions, deployment, CI) and skips the jobs none of
+  them needs: a website-only change no longer runs the Go suite, the images
+  or the browser journeys. Pushes to `main`, manual runs and changes to CI
+  itself run everything. The new `CI · every needed job passed` (`ci-ok`)
+  check fails only when a job failed or was cancelled. CodeQL analyses only
+  the changed languages on pull requests. `docs/TESTING.md`, "Changes gate".
 - **Mobile: API keys and webhooks are only in the web panel.** Their
   operations left the mobile API subset, so older app versions answer "not
   available in the app" on those screens.

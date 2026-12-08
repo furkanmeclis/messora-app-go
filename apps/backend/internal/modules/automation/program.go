@@ -112,6 +112,16 @@ type Step struct {
 	// (default ai_profile).
 	Attribute string `json:"attribute,omitempty"`
 
+	// extension_action: the extension, its action, the connection it acts
+	// on (nil = the connection of the extension event that started the
+	// run) and the action's options (placeholders are filled per run).
+	// Extension and ConnectionID are shared with nothing else; Params
+	// likewise.
+	Extension    string            `json:"extension,omitempty"`
+	Action       string            `json:"action,omitempty"`
+	ConnectionID *uuid.UUID        `json:"connection_id,omitempty"`
+	Params       map[string]string `json:"params,omitempty"`
+
 	// Retry repeats a failed external step (HTTP, e-mail, sends, AI).
 	Retry *RetryPolicy `json:"retry,omitempty"`
 }
@@ -192,6 +202,13 @@ type Trigger struct {
 	Reaction string `json:"reaction,omitempty"`
 	// ai_escalation: only these handoff reasons (empty = any).
 	Reasons []string `json:"reasons,omitempty"`
+	// extension_event: the extension, its event, only this connection
+	// (nil = any of the workspace's connections) and the event's options
+	// (each set one must equal the event's value of the same key).
+	Extension    string            `json:"extension,omitempty"`
+	Event        string            `json:"event,omitempty"`
+	ConnectionID *uuid.UUID        `json:"connection_id,omitempty"`
+	Params       map[string]string `json:"params,omitempty"`
 	// At most one run per contact within this many seconds (0 = no limit).
 	CooldownSeconds int `json:"cooldown_seconds,omitempty"`
 }
@@ -235,13 +252,15 @@ var EscalationReasons = []string{"customer_request", "no_answer", "low_confidenc
 
 var (
 	fields        = map[string]bool{"name": true, "email": true, "var1": true, "var2": true, "var3": true, "var4": true, "var5": true}
-	condFields    = regexp.MustCompile(`^(message\.(body|type)|contact\.(name|email|phone|var[1-5]|tag|opted_out)|conversation\.window_open|event\.(tag|status|subscription|reaction|reason)|var\.[a-z][a-z0-9_]{0,39})$`)
+	condFields    = regexp.MustCompile(`^(message\.(body|type)|contact\.(name|email|phone|var[1-5]|tag|opted_out)|conversation\.window_open|event\.(tag|status|subscription|reaction|reason)|event\.data\.[a-z][a-z0-9_]{0,39}|var\.[a-z][a-z0-9_]{0,39})$`)
 	condOperators = map[string]bool{"contains": true, "not_contains": true, "equals": true, "not_equals": true, "starts_with": true, "is_set": true, "is_not_set": true, "is_true": true, "is_false": true}
 	actionTypes   = map[string]bool{"reply": true, "send_template": true, "add_tag": true, "remove_tag": true, "add_to_group": true, "set_field": true,
 		"http_request": true, "send_email": true, "delay": true, "assign": true, "close_conversation": true, "mute": true,
-		"handoff_to_ai": true, "handoff_to_human": true, "add_internal_note": true}
+		"handoff_to_ai": true, "handoff_to_human": true, "add_internal_note": true, ExtensionAction: true}
 	triggerMatches = map[string]bool{"": true, "any": true, "contains": true, "exact": true, "starts_with": true}
 	variableRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
+	extensionKeyRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,39}$`)
+	pointIDRe      = regexp.MustCompile(`^[a-z][a-z0-9_]{0,39}$`)
 	intentRe       = regexp.MustCompile(`^[a-z0-9_]{1,40}$`)
 	attrKeyRe      = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,64}$`)
 )
@@ -304,6 +323,16 @@ func ValidateTrigger(typ string, t Trigger) error {
 			if !slices.Contains(EscalationReasons, r) {
 				return bad("trigger.reasons", fmt.Sprintf("Unknown escalation reason %q.", r))
 			}
+		}
+	case trigger.ExtensionEvent:
+		if !extensionKeyRe.MatchString(t.Extension) {
+			return bad("trigger.extension", "Choose the extension.")
+		}
+		if !pointIDRe.MatchString(t.Event) {
+			return bad("trigger.event", "Choose the event.")
+		}
+		if err := validParams(t.Params, "trigger.params"); err != nil {
+			return err
 		}
 	case trigger.NewContact, trigger.ConversationClosed, trigger.CampaignReply:
 	default:
@@ -496,6 +525,16 @@ func validateAction(s *Step, p string) error {
 		if s.Seconds < 60 || s.Seconds > MaxMuteSecs {
 			return bad(p+".seconds", "Mute is 1 minute to 90 days.")
 		}
+	case ExtensionAction:
+		if !extensionKeyRe.MatchString(s.Extension) {
+			return bad(p+".extension", "Choose the extension.")
+		}
+		if !pointIDRe.MatchString(s.Action) {
+			return bad(p+".action", "Choose the action.")
+		}
+		if err := validParams(s.Params, p+".params"); err != nil {
+			return err
+		}
 	case "add_internal_note":
 		if strings.TrimSpace(s.Text) == "" || len([]rune(s.Text)) > 4000 {
 			return bad(p+".text", "The note is required (up to 4000 characters).")
@@ -598,6 +637,44 @@ func MatchTrigger(t Trigger, e trigger.Event) bool {
 		return (t.Reaction == "" || t.Reaction == e.Reaction) && campaign
 	case trigger.AIEscalation:
 		return len(t.Reasons) == 0 || slices.Contains(t.Reasons, e.Reason)
+	case trigger.ExtensionEvent:
+		if t.Extension != e.Extension || t.Event != e.Event {
+			return false
+		}
+		if t.ConnectionID != nil && (e.ConnectionID == nil || *e.ConnectionID != *t.ConnectionID) {
+			return false
+		}
+		for k, want := range t.Params {
+			if want = strings.TrimSpace(want); want != "" && want != "any" && !strings.EqualFold(want, strings.TrimSpace(e.Data[k])) {
+				return false
+			}
+		}
+		return true
 	}
 	return true
+}
+
+// ExtensionAction is the step that acts in a third party through an
+// installed extension (Step.Extension, Step.Action, Step.Params).
+const ExtensionAction = "extension_action"
+
+// Limits of an extension trigger's or action's options.
+const (
+	maxParams     = 20
+	maxParamValue = 4096
+)
+
+func validParams(params map[string]string, path string) error {
+	if len(params) > maxParams {
+		return bad(path, fmt.Sprintf("At most %d options.", maxParams))
+	}
+	for k, v := range params {
+		if !variableRe.MatchString(k) {
+			return bad(path, fmt.Sprintf("Unknown option %q.", k))
+		}
+		if len([]rune(v)) > maxParamValue {
+			return bad(path+"."+k, "The value is too long.")
+		}
+	}
+	return nil
 }

@@ -54,13 +54,9 @@ const billing: Messages['billing'] = {
         aiUnlimited: 'Illimitati',
         aiResets:
             'I crediti del piano si rinnovano il {date}; i pacchetti acquistati durano 12 mesi.',
-        message: 'Saldo messaggi',
-        messageNotUsed:
-            'Il Suo numero WhatsApp usa la Sua app Meta: Meta Le addebita direttamente le tariffe dei messaggi, quindi non serve un saldo messaggi.',
-        messageRates:
-            'Marketing: Meta × {markup} · altre categorie: Meta + ${usd} per messaggio. I messaggi di servizio gratuiti non costano nulla.',
-        low: 'Basso',
-        exhausted: 'Esaurito: messaggi modello e campagne sono sospesi.',
+        metaFees: 'Costi dei messaggi WhatsApp',
+        metaFeesHint:
+            'Meta addebita i costi di conversazioni e messaggi WhatsApp direttamente al Suo account WhatsApp Business, sul metodo di pagamento che aggiunge in Meta (WhatsApp Manager → Aggiungi metodo di pagamento). Messora non addebita, non incassa e non rifattura questi costi; qui vengono fatturati solo il Suo piano e i crediti IA.',
     },
     choose: {
         title: 'Piani',
@@ -79,18 +75,11 @@ const billing: Messages['billing'] = {
         included: '{tax} inclusa',
     },
     buy: {
-        title: 'Crediti IA e saldo messaggi',
+        title: 'Crediti IA',
         packs: 'Pacchetti di crediti IA',
         credits: '{credits} crediti IA',
         buy: 'Acquista',
-        topup: 'Ricarica il saldo messaggi',
-        topupHint:
-            'Per le tariffe dei messaggi di Meta (numeri Tech Provider). Minimo {min}.',
-        custom: 'Altro importo (USD)',
-        topupButton: 'Crea proforma',
         created: 'Proforma {number} creata.',
-        minimum: 'La ricarica minima è {min}.',
-        added: '{amount} vengono aggiunti al saldo',
     },
     proforma: {
         open: 'Proforma aperte',
@@ -120,7 +109,7 @@ const billing: Messages['billing'] = {
             subscription: 'Abbonamento',
             upgrade: 'Upgrade del piano',
             ai_credits: 'Pacchetto di crediti IA',
-            message_balance: 'Saldo messaggi',
+            message_balance: 'Saldo messaggi (dismesso)',
         },
         state: {
             open: 'In attesa di pagamento',
@@ -177,8 +166,6 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'Il rinnovo non è ancora stato pagato.',
         trial: 'La prova termina tra {days} giorni.',
         trialToday: 'La prova termina oggi.',
-        balance:
-            'Il saldo messaggi è esaurito: messaggi modello e campagne sono sospesi.',
         link: 'Vai a Fatturazione',
     },
     admin: {
@@ -323,16 +310,11 @@ const billing: Messages['billing'] = {
             addBank: 'Aggiungi conto',
             remove: 'Rimuovi',
             pricing: 'Prezzi (USD)',
-            marketingMarkup: 'Ricarico marketing (× Meta)',
-            otherMarkup: 'Altre categorie (+ USD per messaggio)',
             packs: 'Pacchetti di crediti IA',
             packKey: 'Chiave',
             packCredits: 'Crediti',
             packPrice: 'Prezzo (USD)',
             addPack: 'Aggiungi pacchetto',
-            topups: 'Importi di ricarica (USD, separati da virgola)',
-            minTopup: 'Ricarica minima (USD)',
-            lowThreshold: 'Avviso saldo basso (USD)',
             leadDays: 'Proforma di rinnovo (giorni prima della fine)',
             dueDays: 'Termine di pagamento (giorni)',
             graceDays: 'Periodo di tolleranza (giorni)',
@@ -365,7 +347,6 @@ const billing: Messages['billing'] = {
                 set_cycle: 'Cambia il ciclo',
                 set_status: 'Imposta lo stato',
                 set_custom_price: 'Imposta un prezzo aziendale',
-                adjust_message_balance: 'Rettifica il saldo messaggi',
                 adjust_account_credit: 'Rettifica il credito sul conto',
                 convert_account_credit:
                     'Converti il credito in lire turche in dollari',

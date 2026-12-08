@@ -316,17 +316,21 @@ services:
         condition: service_healthy
     networks: [internal]
 
-  # The extensions registry (docs/EXTENSIONS.md, optional: profile
+  # The extensions service (docs/EXTENSIONS.md, optional: profile
   # "extensions"): publishes the extensions/ folder baked into its image
-  # into the database for the market, then only answers health checks.
-  # New versions start as drafts; the admin panel ("Extensions") puts them
-  # live. Without it the market is empty and nothing else changes.
+  # into the database for the market (new versions start as drafts; the
+  # admin panel, "Extensions", puts them live) and runs the installed
+  # integrations (§13): the public endpoints of extensions.<TENANT_BASE_DOMAIN>
+  # on :8090 (third-party webhooks, the authorization callback; Caddy
+  # routes them), the "extensions" queue and the connections' health
+  # checks. Integrations need APP_ENCRYPTION_KEY from the secrets file and
+  # Redis. Without the service the market is empty and nothing else changes.
   messora-extensions:
     profiles: [extensions]
     deploy:
       resources:
         limits:
-          memory: "${MEM_MESSORA_EXTENSIONS:-96m}"
+          memory: "${MEM_MESSORA_EXTENSIONS:-128m}"
           cpus: "0.25"
     image: ${MESSORA_EXTENSIONS_IMAGE:-messora/messora-extensions}:${MESSORA_VERSION:-dev}
     pull_policy: ${MESSORA_INIT_PULL:-build}
@@ -342,6 +346,9 @@ services:
       POSTGRES_HOST: postgres
       APP_ENV: ${APP_ENV:-production}
       EXTENSIONS_INITIAL_STATE: ${EXTENSIONS_INITIAL_STATE:-draft}
+      REDIS_ADDR: redis:6379
+      EXTENSIONS_PUBLIC_URL: ${EXTENSIONS_PUBLIC_URL:-https://extensions.messora.tech}
+      EXTENSIONS_ADDR: ":8090"
     volumes:
       - type: volume
         source: messora-secrets
@@ -358,7 +365,10 @@ services:
     depends_on:
       messora-migrate:
         condition: service_completed_successfully
-    networks: [internal]
+      redis:
+        condition: service_healthy
+    # edge: it reaches the third parties (stores) and Caddy reaches it.
+    networks: [internal, edge]
     read_only: true
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
@@ -390,6 +400,16 @@ services:
       # Cloudflare Turnstile site key (public) for the sign-up / reset widget;
       # the matching TURNSTILE_SECRET goes to the API through .env.
       TURNSTILE_SITEKEY: ${TURNSTILE_SITEKEY:-}
+      # The CDN in front of the public bucket (the API's variable): public
+      # files may be addressed there, so the pages' CSP allows its origin
+      # for images and media.
+      PUBLIC_ASSET_BASE_URL: ${PUBLIC_ASSET_BASE_URL:-}
+      # The mobile app's link association files (docs/DEEP_LINKS.md):
+      # /.well-known/assetlinks.json and apple-app-site-association. Empty
+      # answers 404 (no app links).
+      MOBILE_ANDROID_PACKAGE: ${MOBILE_ANDROID_PACKAGE:-}
+      MOBILE_ANDROID_CERT_SHA256: ${MOBILE_ANDROID_CERT_SHA256:-}
+      MOBILE_APPLE_APP_IDS: ${MOBILE_APPLE_APP_IDS:-}
     volumes:
       - type: volume
         source: messora-secrets

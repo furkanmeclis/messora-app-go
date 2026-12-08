@@ -2,6 +2,11 @@ import type { Messages } from '../en';
 
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
+    ACCOUNT_DELETION_OPEN: 'La eliminación de su cuenta ya está programada.',
+    PLATFORM_ADMIN:
+        'Los administradores de la plataforma no pueden eliminar su propia cuenta. Retire primero el acceso de administrador.',
+    MEMBER_UNAVAILABLE:
+        'El miembro elegido ya no puede ser propietario. Recargue la página y vuelva a elegir.',
     ACCOUNT_DISABLED: 'Esta cuenta está desactivada.',
     ACCOUNT_EXISTS: 'Esta cuenta de WhatsApp ya está conectada.',
     ACCOUNT_HAS_CAMPAIGNS:
@@ -120,8 +125,6 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Se han agotado los créditos de IA de este mes.',
     SUBSCRIPTION_READ_ONLY:
         'El espacio de trabajo está en solo lectura hasta que se pague su suscripción: la consulta y las exportaciones funcionan; los envíos y la creación, no.',
-    MESSAGE_BALANCE_EXHAUSTED:
-        'Se ha agotado el saldo de mensajes; recárguelo en Facturación para volver a enviar plantillas.',
     BILLING_PROFILE_REQUIRED: 'Introduzca primero los datos de facturación.',
     CURRENCY_MISMATCH:
         'La transferencia y la proforma están en monedas distintas. Asóciela a la empresa: se conserva como saldo en su propia moneda.',
@@ -340,6 +343,13 @@ const errors: Messages['errors'] = {
         'La declaración de privacidad ha cambiado; vuelve a leerla antes de instalar.',
     ALREADY_INSTALLING:
         'La extensión se está instalando; inténtalo de nuevo en un momento.',
+    NOT_INSTALLED: 'Instala primero la extensión.',
+    CONNECTIONS_UNAVAILABLE:
+        'Las conexiones no están disponibles en esta instalación.',
+    CONNECTION_EXISTS: 'Esta dirección ya está conectada.',
+    SINGLE_CONNECTION:
+        'Esta extensión conecta una sola cuenta; elimina primero la conexión actual.',
+    CONNECTION_PENDING: 'La conexión espera la aprobación en el otro servicio.',
     TOO_MANY_DRAFTS:
         'Elimine primero algunos borradores de plantilla (200 como máximo).',
     UNEXPECTED_RESPONSE:

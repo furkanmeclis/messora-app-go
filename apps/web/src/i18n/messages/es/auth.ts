@@ -74,6 +74,8 @@ const auth: Messages['auth'] = {
         remember: 'Mantener la sesión iniciada',
         passwordChanged:
             'Su contraseña se ha cambiado. Inicie sesión con la nueva.',
+        accountDeleted:
+            'La eliminación de su cuenta está programada y se cerró su sesión en todas partes. Vuelva a iniciar sesión antes de la fecha del correo para cancelarla.',
         expired:
             'El intento de inicio de sesión ha caducado. Vuelva a iniciar sesión.',
         verified:

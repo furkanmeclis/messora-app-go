@@ -4,7 +4,7 @@ seoTitle: "Faturalama, planlar ve ödeme | Messora"
 description: "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
 category: "account"
 order: 2
-updated: 2026-12-04
+updated: 2026-12-08
 howto:
   name: "Messora aboneliğini kartla ödeme"
   steps:
@@ -18,7 +18,7 @@ faq:
   - q: "Deneme süresi bitince verilerim silinir mi?"
     a: "Hayır. Ödeme yapılmazsa çalışma alanı salt okunur olur: her şeyi görüntüleyip dışa aktarabilirsiniz, gönderim ve yeni kayıt oluşturma duraklar. Ödeme yapıldığında çalışma alanı hemen eski hâline döner."
   - q: "WhatsApp mesaj ücretleri plan fiyatına dahil mi?"
-    a: "Hayır. Meta'nın mesaj başı ücretleri plandan ayrıdır. Kendi Meta uygulamanızla bağlıysanız Meta size doğrudan fatura eder; Messora'nın Tech Provider bağlantısını kullanıyorsanız ücretler mesaj bakiyenizden düşülür."
+    a: "Hayır. Meta'nın mesaj başı ücretleri plandan ayrıdır. Hangi yöntemle bağlanırsanız bağlanın Meta bu ücretleri kendi WhatsApp Business hesabınıza, Meta'da eklediğiniz ödeme yöntemiyle faturalar. Messora bu ücretleri tahsil etmez ve hiçbir bakiyeden düşmez."
   - q: "Kartım saklanıyor mu?"
     a: "Kart numaranız ve CVV hiçbir zaman Messora'da saklanmaz. Kartı kaydetmeyi seçerseniz yalnızca PayTR'nin kart anahtarı, son dört hane, marka ve son kullanma tarihi tutulur."
 ---
@@ -71,7 +71,7 @@ Proformada banka hesap bilgileri ve bir **Ödeme referansı** gösterilir. Ödem
 ## Proformalar ve faturalar
 
 - **Açık proformalar**: ödenmeyi bekleyen belgeler, son ödeme tarihi, vergi dahil toplam ve kalan tutar. Her proformanın PDF'ini indirebilirsiniz.
-- **Proformalar**: abonelik, plan yükseltme, AI kredi paketi ve mesaj bakiyesi proformalarının geçmişi.
+- **Proformalar**: abonelik, plan yükseltme ve AI kredi paketi proformalarının geçmişi.
 - **Faturalar**: ödeme alındığında faturanız burada **Düzenleniyor** olarak görünür; resmî fatura düzenlendiğinde fatura numarasıyla **Düzenlendi** olur ve **İndir** ile alabilirsiniz.
 
 Proformalar, hatırlatmalar ve ödeme bildirimleri fatura e-postasına ve çalışma alanının sahiplerine gönderilir.
@@ -82,14 +82,15 @@ Messora önceden Türk lirasıyla fiyatlandırıyordu. O dönemde düzenlenen pr
 
 ## AI kredisi
 
-Her plan her ay belirli bir AI kredisi içerir; kredi Messora'nın anahtarlarıyla yapılan yapay zekâ isteklerinde harcanır ve her ay yenilenir. Daha fazlasına ihtiyacınız olursa **AI kredisi ve mesaj bakiyesi** bölümünden **AI kredi paketleri** satın alabilirsiniz; satın alınan paketler 12 ay geçerlidir. Kalan krediyi **Bakiyeler** bölümünde görürsünüz.
+Her plan her ay belirli bir AI kredisi içerir; kredi Messora'nın anahtarlarıyla yapılan yapay zekâ isteklerinde harcanır ve her ay yenilenir. Daha fazlasına ihtiyacınız olursa **AI kredileri** bölümünden **AI kredi paketleri** satın alabilirsiniz; satın alınan paketler 12 ay geçerlidir. Kalan krediyi **Bakiyeler** bölümünde görürsünüz.
 
 ## Meta mesaj ücretleri ayrıdır
 
 Meta, WhatsApp mesajları için mesaj başı ücret alır ve bu ücretler Messora planına dahil değildir.
 
-- **Kendi Meta uygulamanızla bağlıysanız** Meta size doğrudan fatura eder; Messora'da mesaj bakiyesi gerekmez.
-- **Messora'nın Tech Provider bağlantısını kullanıyorsanız** Meta ücretleri **Mesaj bakiyesi**'nden düşülür. Bakiyeyi **Mesaj bakiyesi yükle** ile ABD doları bir proforma oluşturup yüklersiniz; bakiyeye vergisiz tutar eklenir. Bakiye biterse şablon mesajları ve kampanyalar duraklar; 24 saatlik müşteri hizmeti penceresindeki ücretsiz yanıtlar çalışmaya devam eder.
+- **Meta size doğrudan fatura eder**; kendi Meta uygulamanızla da, Messora'nın **Meta ile bağlan** (Tech Provider) bağlantısıyla da bağlansanız böyledir. Ücretler WhatsApp Business hesabınıza yansır ve WhatsApp Manager'da eklediğiniz ödeme yöntemiyle (**Ödeme yöntemi ekle**) ödenir.
+- **Messora Meta ücretlerini ödemez ve yeniden satmaz.** Yüklenecek bir mesaj bakiyesi yoktur ve Messora, Meta ücretlerini Messora bakiyelerinizden düşmez; Messora faturaları yalnızca planı ve AI kredilerini kapsar.
+- **Meta'da ödeme yöntemi yoksa** Meta pazarlama ve hizmet şablonları gibi ücretli mesajları teslim etmez. 24 saatlik müşteri hizmeti penceresindeki ücretsiz yanıtlar çalışmaya devam eder.
 
 Ücret kategorileri için [WhatsApp fiyatlandırma rehberi](/blog/whatsapp-pricing-2026-guide) yazımıza ve [Fiyatlandırma](/pricing) sayfasına bakabilirsiniz.
 

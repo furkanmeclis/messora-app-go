@@ -31,7 +31,6 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -175,7 +174,6 @@ type Service struct {
 	limits      *notify.Limits
 	// quiet reports the workspace's quiet hours (nil: none).
 	quiet  func(ctx context.Context) (time.Time, bool)
-	charge MessageCharge
 	assets Assets
 	// links reads the previews of links in messages.
 	links LinkFetcher
@@ -199,20 +197,13 @@ func (s *Service) SetQuietHours(fn func(ctx context.Context) (time.Time, bool)) 
 // a contact quota refusal once its transaction rolled back.
 func (s *Service) SetLimits(l *notify.Limits) { s.limits = l }
 
-// SendGate is billing's check before a message is queued:
-// a read-only subscription refuses every send, a used-up message balance
-// of a Tech Provider number refuses templates (402).
-type SendGate func(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, template bool) error
+// SendGate is billing's check before a message is queued: a read-only
+// subscription refuses every send (402). Meta's message fees are never
+// checked: every company pays Meta itself.
+type SendGate func(ctx context.Context) error
 
 // SetSendGate installs the check.
 func (s *Service) SetSendGate(g SendGate) { s.sendGate = g }
-
-// MessageCharge debits the message balance when Meta prices a message (in
-// the status webhook's transaction).
-type MessageCharge func(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, p metacost.Pricing, recipient string) error
-
-// SetMessageCharge installs the debit.
-func (s *Service) SetMessageCharge(c MessageCharge) { s.charge = c }
 
 // New returns the service.
 func New(pool *pgxpool.Pool, ch *channels.Service, media *MediaStore, log *slog.Logger) *Service {
@@ -421,7 +412,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 	var out db.Message
 	q := db.New(tx)
 	if s.sendGate != nil {
-		if err := s.sendGate(ctx, q, pn.ID, in.Type == "template"); err != nil {
+		if err := s.sendGate(ctx); err != nil {
 			return db.Message{}, err
 		}
 	}

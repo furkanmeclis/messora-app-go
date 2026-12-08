@@ -7,6 +7,11 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED:
         'Çok fazla deneme yapıldı. Hesabınız bir süreliğine kilitlendi; daha sonra tekrar deneyin.',
     RATE_LIMITED: 'Çok fazla istek gönderildi. Biraz bekleyip tekrar deneyin.',
+    ACCOUNT_DELETION_OPEN: 'Hesabınız zaten silinmek üzere planlandı.',
+    PLATFORM_ADMIN:
+        'Platform yöneticileri kendi hesaplarını silemez. Önce yönetici erişimini kaldırın.',
+    MEMBER_UNAVAILABLE:
+        'Seçilen üye artık sahip olamıyor. Sayfayı yenileyip yeniden seçin.',
     ACCOUNT_DISABLED: 'Bu çalışma alanına erişiminiz kapatıldı.',
     TENANT_SUSPENDED: 'Bu çalışma alanı askıya alındı.',
     MFA_INVALID: 'Kod çalışmadı. Kontrol edip tekrar deneyin.',

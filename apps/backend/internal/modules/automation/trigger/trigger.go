@@ -46,6 +46,11 @@ const (
 	// AIEscalation: the AI handed a conversation to a person (Event.Reason
 	// is the handoff reason).
 	AIEscalation = "ai_escalation"
+	// ExtensionEvent: an installed extension reported an event of the third
+	// party (Event.Extension, Event.Event, Event.ConnectionID and the
+	// event's values in Event.Data), e.g. WooCommerce's "order status
+	// changed". Emitted by messora-extensions.
+	ExtensionEvent = "extension_event"
 )
 
 // Event is something that happened to a contact.
@@ -72,6 +77,14 @@ type Event struct {
 	Source   string `json:"source,omitempty"`
 	// Reason is the handoff reason of an ai_escalation.
 	Reason string `json:"reason,omitempty"`
+	// Extension, Event and ConnectionID name an extension_event: the
+	// extension's key, its event id and the connection (store) it came
+	// from; Data are the event's values ({{event:<key>}} in texts,
+	// event.data.<key> in conditions).
+	Extension    string            `json:"extension,omitempty"`
+	Event        string            `json:"event,omitempty"`
+	ConnectionID *uuid.UUID        `json:"connection_id,omitempty"`
+	Data         map[string]string `json:"data,omitempty"`
 }
 
 // Checker reports whether any active automation listens to a trigger type

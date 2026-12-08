@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -127,7 +128,7 @@ func (s *Service) NotifyPlanChangeRequest(ctx context.Context, n PlanChangeNotic
 			RequestedBy: n.RequestedBy, Message: n.Message, RequestedAt: n.RequestedAt.In(userLocation("")), InboxURL: inbox}
 		msg, err := s.renderer(ctx).Message(a.Email, templates.PlanChangeRequest, a.Locale, d)
 		if err != nil {
-			s.o.Logger.ErrorContext(ctx, "render e-mail", "kind", templates.PlanChangeRequest, "err", err)
+			s.o.Logger.ErrorContext(ctx, "render e-mail", "kind", templates.PlanChangeRequest, "err", logger.SafeErr(err))
 			continue
 		}
 		if err := s.mail.Send(pctx, msg); err != nil {

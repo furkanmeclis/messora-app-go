@@ -29,6 +29,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/database"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -358,7 +359,7 @@ func (s *Service) send(ctx context.Context, recipients []string, a Alert, sev Se
 		}
 		msg, err := s.tpl.Message(to, kind, loc, data)
 		if err != nil {
-			s.o.Logger.ErrorContext(ctx, "render alert", "kind", a.Kind, "err", err)
+			s.o.Logger.ErrorContext(ctx, "render alert", "kind", a.Kind, "err", logger.SafeErr(err))
 			continue
 		}
 		if err := s.o.Mail.Send(ctx, msg); err != nil {

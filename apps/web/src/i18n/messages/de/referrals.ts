@@ -225,7 +225,6 @@ const referrals: Messages['referrals'] = {
             feature: 'Funktion',
             kinds: {
                 ai_credits: 'KI-Credits',
-                message_balance: 'Nachrichten-Guthaben (USD)',
                 trial_days: 'Testtage',
                 feature: 'Funktion für einige Tage',
                 period_extension: 'Kostenloser Zeitraum (Verlängerung)',

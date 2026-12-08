@@ -1,10 +1,10 @@
 ---
 title: "Discount and bonus codes"
 seoTitle: "Discount and bonus codes | Messora"
-description: "Use a Messora discount code when you choose a plan, or redeem a bonus code for AI credits, message balance, extra trial days or a feature for some days."
+description: "Use a Messora discount code when you choose a plan, or redeem a bonus code for AI credits, extra trial days or a feature for some days."
 category: "account"
 order: 3
-updated: 2026-11-30
+updated: 2026-12-08
 howto:
   name: "How to use a discount code on a Messora plan"
   steps:
@@ -15,7 +15,7 @@ howto:
     - "Pay the proforma: the discount is a line of its own, before tax."
 faq:
   - q: "Can I use two discount codes together?"
-    a: "No. One discount applies at a time. Bonus codes (AI credits, message balance, trial days, a feature for some days) can be redeemed next to a discount."
+    a: "No. One discount applies at a time. Bonus codes (AI credits, trial days, a feature for some days) can be redeemed next to a discount."
   - q: "Does the discount apply to my renewals?"
     a: "If the code is for several billing periods or for every period, the renewals carry it until its periods are used, including renewals paid automatically by card. A code for one period applies to the first payment only."
   - q: "I changed my mind before paying. Is my code lost?"
@@ -25,7 +25,7 @@ faq:
 Codes come from Messora: in a campaign, at an event, from your account manager. There are two kinds:
 
 - **Discount codes** take a percentage or a fixed amount off the plan price, for the first billing period, for a number of periods or for every period.
-- **Bonus codes** add something right away: AI credits, message balance, extra trial days or a feature of a higher plan for some days.
+- **Bonus codes** add something right away: AI credits, extra trial days or a feature of a higher plan for some days.
 
 Codes are not case-sensitive: `SPRING25` and `spring25` are the same code.
 
@@ -49,7 +49,6 @@ If you are already in a paid period, enter the discount code under **Redeem a co
 What you get is added at once:
 
 - **AI credits** appear in your AI credit balance and stay usable for the period shown with them.
-- **Message balance** is added to the balance used for WhatsApp message fees through Messora's connection.
 - **Trial days** extend your trial. If your trial has just ended without a payment, the code starts it again; a paying workspace cannot use a trial code.
 - **A feature for some days** switches the feature on whatever your plan; when the days are over, your plan's own features apply again.
 

@@ -45,6 +45,7 @@ export default async function AutomationRunsPage({
                         campaigns: new Map(
                             names.campaigns.map((c) => [c.id, c.label]),
                         ),
+                        extensions: names.extensions,
                     },
                 )}
                 actions={

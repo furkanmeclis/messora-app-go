@@ -20,8 +20,12 @@ func NewToken(prefix string) (string, error) {
 	return prefix + base64.RawURLEncoding.EncodeToString(b), nil
 }
 
-// HashToken returns SHA-256(token). Tokens have 256 bits of entropy, so a
-// fast hash is appropriate (no dictionary to attack).
+// HashToken returns SHA-256(token), the lookup key stored for a bearer
+// credential or nonce. Callers hash random values (NewToken: 256 bits from
+// crypto/rand; recovery codes: about 50 bits, behind login rate limits), never
+// a password a person chose (those go through HashPassword), so a fast hash
+// is right: there is no dictionary to attack, and lookups by hash must stay
+// deterministic.
 func HashToken(token string) []byte {
 	sum := sha256.Sum256([]byte(token))
 	return sum[:]
@@ -108,7 +112,9 @@ func (s *Sealer) Seal(plaintext []byte, ad string) ([]byte, error) {
 	if _, err := rand.Read(nonce); err != nil {
 		return nil, err
 	}
-	out := make([]byte, 0, 1+len(nonce)+len(plaintext)+s.aead.Overhead())
+	// Seal appends the ciphertext and tag, growing out once; sizing it from
+	// len(plaintext) would let a huge input overflow the capacity sum.
+	out := make([]byte, 0, 1+len(nonce))
 	out = append(out, s.version)
 	out = append(out, nonce...)
 	return s.aead.Seal(out, nonce, plaintext, []byte(ad)), nil

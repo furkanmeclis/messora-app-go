@@ -1,0 +1,14 @@
+{{define "subject"}}{{if eq .D.Stage "scheduled"}}Hesabınız {{date .D.ScheduledFor}} tarihinde silinecek{{else if eq .D.Stage "cancelled"}}Hesabınızın silinmesi iptal edildi{{else}}Hesabınız silindi{{end}}{{end}}
+{{define "preheader"}}{{if eq .D.Stage "scheduled"}}Hesabınızı korumak için {{date .D.ScheduledFor}} tarihinden önce giriş yapın.{{else if eq .D.Stage "cancelled"}}Hesabınız olduğu gibi duruyor.{{else}}Messora hesabınız ve kişisel verileri silindi.{{end}}{{end}}
+{{define "title"}}{{template "subject" .}}{{end}}
+{{define "reason"}}Bu e-postayı Messora hesabınızın silinmesi istendiği için alıyorsunuz. Güvenlik bildirimleri kapatılamaz.{{end}}
+{{define "content"}}{{if eq .D.Stage "scheduled"}}Messora hesabınızı silme talebinizi aldık. Tüm oturumlarınız kapatıldı. Hesabınız ve verileri bekleme süresinin sonunda silinecek.
+
+Fikrinizi mi değiştirdiniz? Aşağıdaki tarihten önce yeniden giriş yaparsanız silme iptal edilir. O zamana kadar hiçbir şey kaybolmaz.
+{{else if eq .D.Stage "cancelled"}}Yeniden giriş yaptığınız için hesabınızın silinmesi iptal edildi. Hesabınız olduğu gibi duruyor. Yaptığınız sahiplik devirleri geçerli kalır.
+{{else}}Messora hesabınız silindi: profiliniz, giriş yöntemleriniz, oturumlarınız, cihazlarınız ve kişisel ayarlarınız kaldırıldı. Çalışma alanlarının faturaları vergi mevzuatı gereği anonimleştirilerek saklanır; silinen veriler yedek döngüsü (30 gün) tamamlanana kadar yedeklerde kalır. Bu adrese hesapla ilgili gönderdiğimiz son e-postadır.
+{{end}}
+{{template "rows" (rows "Talep" (datetime .D.RequestedAt) "Silinme tarihi" (opt (eq .D.Stage "scheduled") (datetime .D.ScheduledFor)) "Hesapla birlikte silinecek çalışma alanları" .D.DeletedWorkspaces)}}
+{{with .D.SignInURL}}{{if eq $.D.Stage "scheduled"}}İptal etmek için giriş yapın:{{else}}Profilinizi açın:{{end}}
+{{.}}
+{{end}}{{end}}

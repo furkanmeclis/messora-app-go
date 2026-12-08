@@ -28,7 +28,14 @@ import { useT } from '@/i18n/client';
 import type { ActionResult, FailedJob } from '@/lib/types';
 import { deleteFailedJobAction, retryFailedJobAction } from '../../actions';
 
-const QUEUES = ['critical', 'campaigns', 'ai', 'default', 'bulk'] as const;
+const QUEUES = [
+    'critical',
+    'campaigns',
+    'ai',
+    'default',
+    'bulk',
+    'extensions',
+] as const;
 
 const key = (j: FailedJob) => `${j.queue}/${j.id}`;
 

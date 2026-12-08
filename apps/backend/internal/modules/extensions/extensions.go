@@ -14,6 +14,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"slices"
 
@@ -22,7 +23,9 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/connect"
 	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/crypto"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -34,14 +37,26 @@ type Options struct {
 	// some plans only); nil shows every extension to every plan.
 	Plans  func() entitlements.Provider
 	Logger *slog.Logger
+	// Sealer seals connection credentials (APP_ENCRYPTION_KEY); nil
+	// refuses connections.
+	Sealer *crypto.Sealer
+	// PublicURL is messora-extensions' public address (the authorization
+	// callback; default connect.DefaultPublicURL).
+	PublicURL string
+	// Origin is the panel's origin of the request (where the third party
+	// sends the member back after an authorization).
+	Origin func(ctx context.Context) string
 }
 
 // Service reads the market and installs extensions.
 type Service struct {
-	pool  *pgxpool.Pool
-	q     *db.Queries
-	plans func() entitlements.Provider
-	log   *slog.Logger
+	pool      *pgxpool.Pool
+	q         *db.Queries
+	plans     func() entitlements.Provider
+	log       *slog.Logger
+	sealer    *crypto.Sealer
+	publicURL string
+	origin    func(ctx context.Context) string
 }
 
 // New returns the service.
@@ -49,7 +64,10 @@ func New(pool *pgxpool.Pool, o Options) *Service {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
-	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger}
+	if o.PublicURL == "" {
+		o.PublicURL = connect.DefaultPublicURL
+	}
+	return &Service{pool: pool, q: db.New(pool), plans: o.Plans, log: o.Logger, sealer: o.Sealer, publicURL: o.PublicURL, origin: o.Origin}
 }
 
 // errNotFound hides an extension the workspace may not see.
@@ -226,6 +244,83 @@ func (v version) items(l string) []api.ExtensionItem {
 	return out
 }
 
+// previews are the content pack's items in full, in lang, for the sections
+// the manifest opts into (extension.yaml previews); nil when it opts into
+// none, the default. They are built from the stored version only: nothing
+// is created and nothing is sent to anyone.
+func (v version) previews(l string) (*api.ExtensionPreviews, error) {
+	sections := registry.Previews(v.row.Manifest)
+	if len(sections) == 0 {
+		return nil, nil
+	}
+	c := v.content
+	tags := c.TagNames(l)
+	out := &api.ExtensionPreviews{}
+	for _, section := range sections {
+		switch section {
+		case registry.PreviewAutomations:
+			list := make([]api.ExtensionAutomationPreview, 0, len(c.Automations))
+			for _, a := range c.Automations {
+				d, err := automationDraft(a, l, tags)
+				if err != nil {
+					return nil, err
+				}
+				p := api.ExtensionAutomationPreview{Key: a.ID, Name: d.Name, Description: d.Description,
+					TriggerType: api.AutomationTriggerType(d.TriggerType), Steps: []api.AutomationStep{}}
+				if len(d.Trigger) > 0 {
+					if err := json.Unmarshal(d.Trigger, &p.Trigger); err != nil {
+						return nil, fmt.Errorf("automation %s: trigger: %w", a.ID, err)
+					}
+				}
+				if len(d.Steps) > 0 {
+					if err := json.Unmarshal(d.Steps, &p.Steps); err != nil {
+						return nil, fmt.Errorf("automation %s: steps: %w", a.ID, err)
+					}
+				}
+				list = append(list, p)
+			}
+			out.Automations = &list
+		case registry.PreviewTemplates:
+			list := make([]api.ExtensionTemplatePreview, 0, len(c.Templates))
+			for _, t := range c.Templates {
+				raw, err := Components(t, l)
+				if err != nil {
+					return nil, err
+				}
+				p := api.ExtensionTemplatePreview{Key: t.ID, Name: t.Name.In(l),
+					Category: api.ExtensionTemplatePreviewCategory(t.Category), Language: api.Locale(l)}
+				if err := json.Unmarshal(raw, &p.Components); err != nil {
+					return nil, fmt.Errorf("template %s: %w", t.ID, err)
+				}
+				list = append(list, p)
+			}
+			out.Templates = &list
+		case registry.PreviewTags:
+			list := make([]api.ExtensionTagPreview, 0, len(c.Tags))
+			for _, t := range c.Tags {
+				list = append(list, api.ExtensionTagPreview{Key: t.ID, Name: t.Name.In(l), Color: t.Color})
+			}
+			out.Tags = &list
+		case registry.PreviewSegments:
+			list := make([]api.ExtensionSegmentPreview, 0, len(c.Segments))
+			for _, sg := range c.Segments {
+				raw, err := registry.Localize(sg.Definition, l, tags)
+				if err != nil {
+					return nil, fmt.Errorf("segment %s: %w", sg.ID, err)
+				}
+				p := api.ExtensionSegmentPreview{Key: sg.ID, Name: sg.Name.In(l), Description: sg.Description.In(l),
+					Definition: api.SegmentDefinition{}}
+				if err := json.Unmarshal(raw, &p.Definition); err != nil {
+					return nil, fmt.Errorf("segment %s: %w", sg.ID, err)
+				}
+				list = append(list, p)
+			}
+			out.Segments = &list
+		}
+	}
+	return out, nil
+}
+
 // visible returns the newest live version of every extension the
 // workspace may see, by key, in key order.
 func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error) {
@@ -370,7 +465,13 @@ func (s *Service) Detail(ctx context.Context, key, l string) (api.ExtensionDetai
 	out := api.ExtensionDetail{Key: v.row.Key, Version: v.row.Version, Kind: api.ExtensionKind(v.row.Kind), Categories: v.row.Categories,
 		Name: v.text(l, v.manifest.Name), Summary: v.text(l, v.manifest.Summary), Description: v.text(l, v.manifest.Description),
 		IconSvg: v.row.Icon, Featured: s.featured(ctx, s.q)[v.row.Key], Free: v.free(), Guide: v.guide(l),
-		Privacy: v.privacyIn(l), Items: v.items(l)}
+		Privacy: v.privacyIn(l), Items: v.items(l), Connection: connectionSpec(v, v.row.Manifest, l)}
+	if pv, err := v.previews(l); err != nil {
+		// A preview that does not build hides the previews, not the page.
+		s.log.ErrorContext(ctx, "extensions: a preview does not build", "key", v.row.Key, "version", v.row.Version, "err", err)
+	} else {
+		out.Previews = pv
+	}
 	if out.Categories == nil {
 		out.Categories = []string{}
 	}

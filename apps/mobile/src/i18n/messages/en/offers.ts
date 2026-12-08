@@ -63,6 +63,98 @@ const offers = {
     deleteBody:
         'Campaigns that used it keep their own values; nothing is sent again.',
     deleted: 'Offer deleted.',
+    approval: {
+        label: 'Meta approval',
+        approved: 'Approved',
+        pending: 'In review',
+        rejected: 'Rejected',
+        paused: 'Paused',
+        none: 'No template',
+    },
+    startCampaign: 'Start a campaign',
+    startCampaignLabel: 'Start a campaign with {title}',
+    guide: {
+        title: 'New offer',
+        offer: 'The offer',
+        offerHint: 'What customers see above the countdown, and until when.',
+        headline: 'Offer title',
+        headlineHint:
+            'Shown in bold above the countdown, e.g. "Winter sale" or "25% off today".',
+        ends: 'Ends',
+        endsHint:
+            'WhatsApp counts down to this; campaigns pause when it passes.',
+        buttons: 'Coupon and link',
+        buttonsHint:
+            'The coupon becomes the "Copy code" button; the link the website button.',
+        coupon: 'Coupon code (optional)',
+        couponHint: 'Customers copy it with one tap.',
+        recent: 'Recently used',
+        url: 'Website link',
+        buttonText: 'Button text',
+        defaultButton: 'Visit website',
+        message: 'Message',
+        messageHint: 'The text of the WhatsApp message.',
+        modes: {
+            new: 'Write a new message',
+            newHint:
+                'Messora creates the template and sends it to Meta for approval.',
+            reuse: 'Use an approved template',
+            reuseHint: 'No review needed: start a campaign right away.',
+        },
+        template: 'Approved template',
+        image: 'Image (optional)',
+        removeImage: 'Remove image',
+        body: 'Message text',
+        defaultBody:
+            'Good news! Our offer is on for a limited time. Use the code below at checkout before the countdown ends.',
+        bodyHint:
+            'Add {{1}} for a value filled per customer (for example their first name) and give an example.',
+        example: 'Example for {{{n}}}',
+        advanced: 'Advanced options',
+        advancedHint: 'Template name, language, start time, labels and draft.',
+        account: 'WhatsApp account',
+        name: 'Template name',
+        namePlaceholder: 'Made from the title',
+        language: 'Template language',
+        starts: 'Starts',
+        draft: 'Save as a draft (not active yet)',
+        preview: 'WhatsApp preview',
+        previewHint:
+            'Updates as you type. The countdown starts when the message arrives.',
+        submit: 'Submit for approval',
+        create: 'Create offer',
+        confirmTitle: 'Submit the template to Meta?',
+        confirmBody:
+            'Meta reviews new templates, usually within 30 minutes and at most 48 hours. The offer is saved now; you can start a campaign as soon as the template is approved.',
+        confirm: 'Submit',
+        fix: 'Check the highlighted fields.',
+        done: {
+            title: 'Offer created',
+            pending:
+                'The template is in review at Meta (usually 30 minutes to 48 hours). Campaigns can use it once it is approved.',
+            approved: 'The template is approved: you can start a campaign now.',
+            rejected: 'Meta rejected the template: {reason}',
+            rejectedNoReason: 'Meta rejected the template.',
+            startDisabled: 'Available once Meta approves the template.',
+        },
+        problems: {
+            title: 'Give the offer a title.',
+            titleLong:
+                'At most 16 characters (WhatsApp’s limit for the offer title).',
+            ends: 'The offer must end in the future, after it starts.',
+            couponLong: 'At most 15 characters for a limited-time offer.',
+            url: 'Enter a full web address (https://…).',
+            body: 'Write the message.',
+            bodyLong: 'At most 600 characters.',
+            example: 'Give an example: Meta reviews the message with it.',
+            button: 'Button text is required (at most 25 characters).',
+            template: 'Choose a template.',
+            account: 'Choose the WhatsApp account.',
+        },
+    },
+    linked: 'Promotes the offer {title}',
+    linkedHint:
+        'The countdown, the coupon and the image come from the offer; the campaign pauses when it ends.',
     send: {
         action: 'Send in a conversation',
         title: 'Send {title}',

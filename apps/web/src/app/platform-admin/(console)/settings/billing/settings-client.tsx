@@ -101,13 +101,8 @@ export function BillingSettingsForm({
     const [pending, start] = useTransition();
     const [seller, setSeller] = useState<Seller>(settings.seller);
     const [pricing, setPricing] = useState<Pricing>(settings.pricing);
-    const [topups, setTopups] = useState(
-        settings.pricing.message_topups.join(', '),
-    );
     const s = (k: keyof Seller) => (v: string) =>
         setSeller({ ...seller, [k]: v });
-    const p = (k: keyof Pricing) => (v: string) =>
-        setPricing({ ...pricing, [k]: v });
     const n = (k: keyof Pricing) => (v: string) =>
         setPricing({ ...pricing, [k]: Number(v) || 0 });
     const save = (body: Schemas['UpdatePlatformBillingSettingsRequest']) =>
@@ -128,12 +123,6 @@ export function BillingSettingsForm({
         save({
             pricing: {
                 ...pricing,
-                min_message_topup: money(pricing.min_message_topup),
-                low_balance_threshold: money(pricing.low_balance_threshold),
-                message_topups: topups
-                    .split(/[,;\s]+/)
-                    .filter(Boolean)
-                    .map(money),
                 ai_credit_packs: pricing.ai_credit_packs.map((x) => ({
                     ...x,
                     price: money(x.price),
@@ -388,34 +377,6 @@ export function BillingSettingsForm({
                 </label>
                 <div className="grid items-start gap-3 sm:grid-cols-3">
                     <Field
-                        id="p-mk"
-                        label={t('billing.admin.settings.marketingMarkup')}
-                        value={pricing.marketing_markup}
-                        onChange={p('marketing_markup')}
-                        inputMode="decimal"
-                    />
-                    <Field
-                        id="p-other"
-                        label={t('billing.admin.settings.otherMarkup')}
-                        value={pricing.other_markup_usd}
-                        onChange={p('other_markup_usd')}
-                        inputMode="decimal"
-                    />
-                    <Field
-                        id="p-min"
-                        label={t('billing.admin.settings.minTopup')}
-                        value={pricing.min_message_topup}
-                        onChange={p('min_message_topup')}
-                        inputMode="decimal"
-                    />
-                    <Field
-                        id="p-low"
-                        label={t('billing.admin.settings.lowThreshold')}
-                        value={pricing.low_balance_threshold}
-                        onChange={p('low_balance_threshold')}
-                        inputMode="decimal"
-                    />
-                    <Field
                         id="p-lead"
                         label={t('billing.admin.settings.leadDays')}
                         value={pricing.renewal_lead_days}
@@ -444,12 +405,6 @@ export function BillingSettingsForm({
                         type="number"
                     />
                 </div>
-                <Field
-                    id="p-topups"
-                    label={t('billing.admin.settings.topups')}
-                    value={topups}
-                    onChange={setTopups}
-                />
                 <div className="grid gap-3">
                     <h3 className="text-sm font-medium">
                         {t('billing.admin.settings.packs')}

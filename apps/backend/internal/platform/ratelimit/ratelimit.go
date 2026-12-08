@@ -5,6 +5,7 @@ package ratelimit
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -67,7 +68,8 @@ func (l *Limiter) Allow(ctx context.Context, key string, lim Limit) (Result, err
 // prefix), e.g. a tenant-namespaced key (tenant.RedisKey).
 func (l *Limiter) AllowRaw(ctx context.Context, redisKey string, lim Limit) (Result, error) {
 	if lim.Rate <= 0 || lim.Period <= 0 {
-		return Result{}, fmt.Errorf("ratelimit: invalid limit %+v", lim)
+		// No values in the message: limits come from configuration and plans.
+		return Result{}, errors.New("ratelimit: invalid limit (rate and period must be positive)")
 	}
 	burst := lim.Burst
 	if burst < 1 {

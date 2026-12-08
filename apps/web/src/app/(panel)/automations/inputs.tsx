@@ -1,7 +1,7 @@
 'use client';
 
 import { fold } from '@/i18n/text';
-import { useId, useRef, useState } from 'react';
+import { createContext, use, useId, useRef, useState } from 'react';
 import { Braces, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -39,6 +39,14 @@ import {
     splitDuration,
     unitSeconds,
 } from './model';
+
+/**
+ * Values the automation's extension event carries ({{event:<key>}} in
+ * texts, event.data.<key> in conditions); empty for other triggers.
+ */
+export const EventVariablesContext = createContext<
+    readonly { key: string; label: string }[]
+>([]);
 
 export function FieldMessage({ id, error }: { id: string; error?: string }) {
     if (!error) return null;
@@ -81,6 +89,7 @@ export function PlaceholderText({
     readOnly?: boolean;
 }) {
     const t = useT();
+    const eventVars = use(EventVariablesContext);
     const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
     const insert = (ph: string) => {
         const el = ref.current;
@@ -147,6 +156,27 @@ export function PlaceholderText({
                                     </DropdownMenuItem>
                                 ))}
                             </div>
+                            {eventVars.length > 0 && (
+                                <>
+                                    <DropdownMenuLabel>
+                                        {t('automations.inputs.eventValues')}
+                                    </DropdownMenuLabel>
+                                    <div className="flex flex-wrap gap-1 p-1">
+                                        {eventVars.map((v) => (
+                                            <DropdownMenuItem
+                                                key={v.key}
+                                                title={v.label}
+                                                onSelect={() =>
+                                                    insert(`{{event:${v.key}}}`)
+                                                }
+                                                className="rounded-md border bg-muted px-1.5 py-0.5 font-mono text-xs"
+                                            >
+                                                {`{{event:${v.key}}}`}
+                                            </DropdownMenuItem>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
                         </DropdownMenuContent>
                     </DropdownMenu>
                 )}

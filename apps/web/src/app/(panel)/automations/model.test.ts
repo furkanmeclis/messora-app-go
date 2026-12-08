@@ -1,12 +1,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    availableStepTypes,
+    availableTriggerTypes,
     describeTrigger,
+    type ExtensionPoints,
     newStep,
     pendingSetup,
     stepFromApi,
     stepProblems,
     stepToApi,
+    summarizeStep,
     triggerFromApi,
     triggerProblems,
     triggerToApi,
@@ -201,5 +205,194 @@ test('new triggers convert to and from the API', () => {
     assert.equal(
         describeTrigger('window_closing', { minutes: 60 }, t),
         'automations.summary.windowClosing',
+    );
+});
+
+const shop: ExtensionPoints = {
+    extension: 'woocommerce',
+    name: 'WooCommerce',
+    icon_svg: '',
+    connections: [
+        { id: 'c1', name: 'Main store', status: 'active' },
+        { id: 'c2', name: 'Outlet', status: 'active' },
+    ],
+    triggers: [
+        {
+            id: 'order_status_changed',
+            label: 'Order status changed',
+            params: [
+                {
+                    key: 'status',
+                    type: 'select',
+                    label: 'Status',
+                    required: true,
+                    placeholders: false,
+                    max_length: 500,
+                    options: [{ value: 'completed', label: 'Completed' }],
+                },
+            ],
+            variables: [{ key: 'order_number', label: 'Order number' }],
+        },
+    ],
+    actions: [
+        {
+            id: 'add_order_note',
+            label: 'Add order note',
+            params: [
+                {
+                    key: 'note',
+                    type: 'textarea',
+                    label: 'Note',
+                    required: true,
+                    placeholders: true,
+                    max_length: 10,
+                    options: [],
+                },
+                {
+                    key: 'status',
+                    type: 'select',
+                    label: 'Status',
+                    required: false,
+                    placeholders: false,
+                    max_length: 500,
+                    options: [{ value: 'completed', label: 'Completed' }],
+                },
+            ],
+            variables: [],
+        },
+    ],
+};
+
+// Interpolating stand-in: the key followed by its values.
+const tv = ((key: string, vars?: Record<string, unknown>) =>
+    vars
+        ? `${key}(${Object.values(vars).join('|')})`
+        : key) as unknown as Parameters<typeof stepProblems>[1];
+
+test('extension events convert to and from the API', () => {
+    const f = triggerFromApi({
+        extension: 'woocommerce',
+        event: 'order_status_changed',
+        connection_id: 'c2',
+        params: { status: 'completed' },
+    });
+    assert.deepEqual(triggerToApi('extension_event', f), {
+        extension: 'woocommerce',
+        event: 'order_status_changed',
+        connection_id: 'c2',
+        params: { status: 'completed' },
+    });
+    // "Any" store and "any" or empty options are left out.
+    assert.deepEqual(
+        triggerToApi('extension_event', {
+            ...f,
+            connection_id: '',
+            params: { status: 'any', other: '' },
+        }),
+        { extension: 'woocommerce', event: 'order_status_changed' },
+    );
+    assert.deepEqual(
+        triggerProblems('extension_event', triggerFromApi({}), t).map(
+            (p) => p.field,
+        ),
+        ['event'],
+    );
+    // A select left at "any" is fine for a trigger.
+    assert.deepEqual(
+        triggerProblems('extension_event', { ...f, params: {} }, t, [shop]),
+        [],
+    );
+    assert.equal(
+        describeTrigger(
+            'extension_event',
+            triggerToApi('extension_event', f),
+            tv,
+            {
+                extensions: [shop],
+            },
+        ),
+        'automations.summary.extensionEvent(WooCommerce|Order status changed)' +
+            'automations.summary.withParams(Status: Completed)' +
+            'automations.summary.onConnection(Outlet)',
+    );
+    // Without the catalogue the ids stand in for the names.
+    assert.equal(
+        describeTrigger(
+            'extension_event',
+            { extension: 'woocommerce', event: 'order_created' },
+            tv,
+        ),
+        'automations.summary.extensionEvent(woocommerce|order_created)',
+    );
+});
+
+test('extension actions convert, validate and summarize', () => {
+    const raw = {
+        id: 'e1',
+        type: 'extension_action',
+        extension: 'woocommerce',
+        action: 'add_order_note',
+        connection_id: 'c1',
+        params: { note: 'Hi {{event:order_number}}' },
+    };
+    const s = stepFromApi(raw, 'e1');
+    assert.deepEqual(stepToApi(s), raw);
+    // Not retryable: a retry policy is dropped.
+    assert.deepEqual(
+        stepToApi({ ...s, connection_id: '', retry: { max: 2, backoff: 5 } }),
+        {
+            id: 'e1',
+            type: 'extension_action',
+            extension: 'woocommerce',
+            action: 'add_order_note',
+            params: { note: 'Hi {{event:order_number}}' },
+        },
+    );
+    assert.deepEqual(fields(newStep('extension_action', 'n')), ['action']);
+    const empty = { ...s, params: {} };
+    assert.deepEqual(
+        stepProblems(empty, t, undefined, [shop]).map((p) => p.field),
+        ['params.note'],
+    );
+    // Without the catalogue the options cannot be checked.
+    assert.deepEqual(stepProblems(empty, t).length, 0);
+    assert.deepEqual(
+        stepProblems(
+            { ...s, params: { note: 'ok', status: '{{x}}' } },
+            t,
+            undefined,
+            [shop],
+        ).map((p) => p.message),
+        ['automations.problems.paramPlaceholders'],
+    );
+    assert.deepEqual(
+        stepProblems(
+            { ...s, params: { note: 'far too long' } },
+            tv,
+            undefined,
+            [shop],
+        ).map((p) => p.message),
+        ['automations.problems.paramTooLong(10)'],
+    );
+    assert.equal(
+        summarizeStep(s, t, { extensions: [shop] }),
+        'WooCommerce: Add order note · Main store',
+    );
+    assert.equal(summarizeStep(s, t), 'woocommerce: add_order_note');
+});
+
+test('extension nodes are offered only when an extension has them', () => {
+    const types = (x?: ExtensionPoints[]) =>
+        availableStepTypes(x).map((s) => s.type);
+    assert.ok(!types().includes('extension_action'));
+    assert.ok(!types([{ ...shop, actions: [] }]).includes('extension_action'));
+    assert.ok(types([shop]).includes('extension_action'));
+    assert.ok(!availableTriggerTypes([]).includes('extension_event'));
+    assert.ok(availableTriggerTypes([shop]).includes('extension_event'));
+    // An automation that already starts with one keeps it.
+    assert.ok(
+        availableTriggerTypes([], 'extension_event').includes(
+            'extension_event',
+        ),
     );
 });

@@ -1,4 +1,4 @@
-{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI kredisi{{else if eq .D.RewardKind "message_balance"}}{{money .D.Balance}} mesaj bakiyesi{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} gün ek deneme süresi{{else if eq .D.RewardKind "feature"}}{{.D.Days}} gün boyunca {{.D.Feature}}{{else if gt .D.Months 0}}{{.D.Months}} ay ücretsiz kullanım{{else}}{{.D.Days}} gün ücretsiz kullanım{{end}}{{end}}
+{{define "reward"}}{{if eq .D.RewardKind "ai_credits"}}{{num .D.Credits}} AI kredisi{{else if eq .D.RewardKind "trial_days"}}{{.D.Days}} gün ek deneme süresi{{else if eq .D.RewardKind "feature"}}{{.D.Days}} gün boyunca {{.D.Feature}}{{else if gt .D.Months 0}}{{.D.Months}} ay ücretsiz kullanım{{else}}{{.D.Days}} gün ücretsiz kullanım{{end}}{{end}}
 {{define "subject"}}{{if eq .D.Stage "joined"}}Davet ettiğiniz bir firma Messora'ya katıldı{{else}}Davet ödülü kazandınız{{end}}{{end}}
 {{define "preheader"}}{{if eq .D.Stage "joined"}}İlk ödemesinden sonra ödüllerinize sayılır.{{else}}{{.D.Referrals}} ödeme yapan davet için {{template "reward" .}}.{{end}}{{end}}
 {{define "title"}}{{template "subject" .}}{{end}}

@@ -89,6 +89,26 @@ const apiTexts: ApiTexts = {
             '„{1}“ ist {2} MB groß; WhatsApp akzeptiert {3}.',
         '%q is larger than %d pixels on an edge, which WhatsApp refuses.':
             '„{1}“ ist an einer Kante größer als {2} Pixel, was WhatsApp ablehnt.',
+        '%q is a GIF: WhatsApp does not take GIF images (an animated one would show a single still frame). Send it as an MP4 video, or save it as a JPEG or PNG.':
+            '„{1}“ ist ein GIF: WhatsApp nimmt keine GIF-Bilder an (ein animiertes zeigte nur ein Standbild). Senden Sie es als MP4-Video oder speichern Sie es als JPEG oder PNG.',
+        '%q could not be read as an image when it was uploaded, so it cannot be prepared for WhatsApp.':
+            '„{1}“ konnte beim Hochladen nicht als Bild gelesen werden und kann daher nicht für WhatsApp vorbereitet werden.',
+        '%q is %d×%d pixels; images of up to %d megapixels are prepared for WhatsApp.':
+            '„{1}“ hat {2}×{3} Pixel; für WhatsApp werden Bilder bis {4} Megapixel vorbereitet.',
+        'Animated GIFs cannot be sent as WhatsApp images (WhatsApp would show one still frame). Send it as an MP4 video, or save it as a JPEG or PNG.':
+            'Animierte GIFs können nicht als WhatsApp-Bilder gesendet werden (WhatsApp zeigte nur ein Standbild). Senden Sie es als MP4-Video oder speichern Sie es als JPEG oder PNG.',
+        'GIF images cannot be sent as WhatsApp images. Save it as a JPEG or PNG.':
+            'GIF-Bilder können nicht als WhatsApp-Bilder gesendet werden. Speichern Sie es als JPEG oder PNG.',
+        'Animated WebP images cannot be sent as WhatsApp images. Send it as an MP4 video, or save it as a JPEG or PNG.':
+            'Animierte WebP-Bilder können nicht als WhatsApp-Bilder gesendet werden. Senden Sie es als MP4-Video oder speichern Sie es als JPEG oder PNG.',
+        'This file is not a JPEG, PNG or WebP image.':
+            'Diese Datei ist kein JPEG-, PNG- oder WebP-Bild.',
+        'The image could not be read.': 'Das Bild konnte nicht gelesen werden.',
+        'The image is %d×%d pixels; images of up to %d megapixels are converted for WhatsApp.':
+            'Das Bild hat {1}×{2} Pixel; für WhatsApp werden Bilder bis {3} Megapixel umgewandelt.',
+        'The image is larger than 100 MB.': 'Das Bild ist größer als 100 MB.',
+        'The image could not be made small enough for WhatsApp.':
+            'Das Bild konnte nicht klein genug für WhatsApp gemacht werden.',
         'Template examples are images, videos or documents.':
             'Vorlagenbeispiele sind Bilder, Videos oder Dokumente.',
         'A name of 1 to 240 characters is required.':
@@ -351,7 +371,8 @@ const apiTexts: ApiTexts = {
             'Dieser Tarif kann nicht gewählt werden.',
         'The workspace is on this plan, contact tier and cycle already.':
             'Der Workspace hat diesen Tarif, diese Kontaktstufe und diesen Abrechnungszeitraum bereits.',
-        'Enter the top-up amount.': 'Geben Sie den Aufladebetrag ein.',
+        'The message balance is retired: every company pays Meta for its messages itself.':
+            'Das Nachrichtenguthaben wurde eingestellt: Jedes Unternehmen bezahlt seine Nachrichten selbst bei Meta.',
         "A company's tax number (VKN) has 10 digits.":
             'Die Steuernummer (VKN) eines Unternehmens hat 10 Ziffern.',
         'Enter the tax office.': 'Geben Sie das Finanzamt ein.',
@@ -524,8 +545,8 @@ const apiTexts: ApiTexts = {
             'Nennen Sie 1 bis {1} Android-Apps (Paketname und Signatur-Hash).',
         "Zero-tap needs Meta's zero-tap terms to be accepted.":
             'Zero-Tap erfordert, dass die Zero-Tap-Bedingungen von Meta akzeptiert werden.',
-        'Template examples are JPEG or PNG images, MP4 videos or PDF documents.':
-            'Vorlagenbeispiele sind JPEG- oder PNG-Bilder, MP4-Videos oder PDF-Dokumente.',
+        'Template examples are JPEG, PNG or WebP images, MP4 videos or PDF documents.':
+            'Vorlagenbeispiele sind JPEG-, PNG- oder WebP-Bilder, MP4-Videos oder PDF-Dokumente.',
         'Add the App ID to this WhatsApp account (Channels → Edit) to create media templates.':
             'Fügen Sie diesem WhatsApp-Konto die App ID hinzu (Kanäle → Bearbeiten), um Medienvorlagen zu erstellen.',
         'Meta rejected the file: ': 'Meta hat die Datei abgelehnt: ',
@@ -803,7 +824,6 @@ const apiTexts: ApiTexts = {
         'This is not a VAT number of the chosen country; leave it empty when you have none.':
             'Das ist keine USt-IdNr. des gewählten Landes; lassen Sie das Feld leer, wenn Sie keine haben.',
         'At most %s can be refunded.': 'Höchstens {1} können erstattet werden.',
-        'The minimum top-up is %s.': 'Die Mindestaufladung beträgt {1}.',
         'Enter a dollar amount.': 'Geben Sie einen Betrag in Dollar ein.',
         'Enter a dollar amount above zero.':
             'Geben Sie einen Dollarbetrag über null ein.',
@@ -814,8 +834,6 @@ const apiTexts: ApiTexts = {
         'Enter the amount in dollars.': 'Geben Sie den Betrag in Dollar ein.',
         'Enter a price in dollars, e.g. 29 or 29.50':
             'Geben Sie einen Preis in Dollar ein, z. B. 29 oder 29.50',
-        'Every top-up amount is a dollar amount at least the minimum top-up.':
-            'Jeder Aufladebetrag ist ein Dollarbetrag von mindestens der Mindestaufladung.',
         'Enter a percentage between 0 and 100, e.g. 20.':
             'Geben Sie einen Prozentsatz zwischen 0 und 100 ein, z. B. 20.',
         'Name the tax as it is printed on documents, e.g. KDV or VAT.':

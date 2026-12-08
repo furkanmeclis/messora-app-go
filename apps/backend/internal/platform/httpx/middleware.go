@@ -196,8 +196,8 @@ func AccessLog(log *slog.Logger, m *HTTPMetrics) func(http.Handler) http.Handler
 				level = slog.LevelError
 			}
 			log.Log(r.Context(), level, "http request",
-				"method", r.Method, "route", route, "status", rec.status,
-				"duration_ms", elapsed.Milliseconds(), "bytes", rec.bytes)
+				"method", r.Method, "route", route, slog.Int("status", rec.status),
+				slog.Int64("duration_ms", elapsed.Milliseconds()), slog.Int("bytes", rec.bytes))
 		})
 	}
 }

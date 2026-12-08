@@ -497,6 +497,7 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 	}
 	id := f.TenantID
 	now := s.now()
+	invoiced := true
 	switch f.Kind {
 	case KindSubscription:
 		t, err := q.GetTenantForUpdate(ctx, id)
@@ -570,18 +571,24 @@ func (s *Service) fulfil(ctx context.Context, q *db.Queries, sub *db.Subscriptio
 			return err
 		}
 	case KindMessageBalance:
-		if f.MessageAmountKurus == nil {
-			return errors.New("billing: the top-up has no amount")
-		}
-		if err := s.topUp(ctx, q, *f.MessageAmountKurus, f.Currency, &f.ID, "Top-up "+f.Number, nil); err != nil {
+		// A message balance top-up issued before the balance was retired
+		// (every company pays Meta itself, docs/BILLING.md "Meta message
+		// fees"): nothing is delivered, so no invoice is issued for it, and
+		// everything paid for it is kept as account credit, which pays the
+		// company's next proformas (and is invoiced with them).
+		if err := s.addCredit(ctx, q, sub, f.PaidKurus, f.Currency, "adjustment", nil, &f.ID,
+			"Retired message balance top-up "+f.Number+" kept as account credit", nil); err != nil {
 			return err
 		}
+		invoiced = false
 	}
 	if err := q.MarkProformaFulfilled(ctx, f.ID); err != nil {
 		return err
 	}
-	if err := s.invoice(ctx, q, f); err != nil {
-		return err
+	if invoiced {
+		if err := s.invoice(ctx, q, f); err != nil {
+			return err
+		}
 	}
 	ch := map[string]any{"proforma": f.Number, "kind": f.Kind, "total": FormatKurus(f.TotalKurus), "currency": f.Currency}
 	if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.proforma_paid", EntityType: "proforma", EntityID: &f.ID, Changes: ch}); err != nil {

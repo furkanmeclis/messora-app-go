@@ -204,6 +204,9 @@ func (h *Handler) CreateAutomation(w http.ResponseWriter, r *http.Request) {
 		err = h.references(r.Context(), def.steps)
 	}
 	if err == nil {
+		err = h.svc.checkExtensions(r.Context(), string(req.TriggerType), def.trigger, def.steps)
+	}
+	if err == nil {
 		err = h.svc.checkLibrary(r.Context(), def.steps)
 	}
 	if err != nil {
@@ -312,6 +315,9 @@ func (h *Handler) UpdateAutomation(w http.ResponseWriter, r *http.Request, id ap
 		def, err := definition(typ, trig, steps, pending)
 		if err == nil {
 			err = h.references(r.Context(), def.steps)
+		}
+		if err == nil {
+			err = h.svc.checkExtensions(r.Context(), typ, def.trigger, def.steps)
 		}
 		if err == nil {
 			err = h.svc.checkLibrary(r.Context(), def.steps)

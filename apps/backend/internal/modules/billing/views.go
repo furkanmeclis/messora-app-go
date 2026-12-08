@@ -170,13 +170,9 @@ func (s *Service) offer(ctx context.Context, q *db.Queries, currentKey *string) 
 	if err != nil {
 		return api.BillingOffer{}, err
 	}
-	out := api.BillingOffer{Tax: taxToAPI(tax), AiCreditPacks: pricing.API.AiCreditPacks,
-		MessageTopups: pricing.API.MessageTopups, MinMessageTopup: pricing.API.MinMessageTopup, Plans: []api.BillingOfferPlan{}}
+	out := api.BillingOffer{Tax: taxToAPI(tax), AiCreditPacks: pricing.API.AiCreditPacks, Plans: []api.BillingOfferPlan{}}
 	if out.AiCreditPacks == nil {
 		out.AiCreditPacks = []api.AICreditPack{}
-	}
-	if out.MessageTopups == nil {
-		out.MessageTopups = []api.Amount{}
 	}
 	plans, err := q.ListPublicPlans(ctx)
 	if err != nil {
@@ -231,9 +227,6 @@ func (s *Service) Overview(ctx context.Context) (api.BillingOverview, error) {
 			out.AiCredits = api.AICreditBalance{MonthStart: b.MonthStart, ResetsAt: b.ResetsAt, Included: float64(b.Included) / 1000,
 				Granted: float64(b.Granted) / 1000, Used: float64(b.Used) / 1000, Remaining: float64(b.Remaining) / 1000,
 				UsedThisMonth: float64(b.UsedThisMonth) / 1000, Unlimited: b.Unlimited, Exhausted: b.Exhausted()}
-		}
-		if out.MessageBalance, err = s.messageBalance(ctx, q); err != nil {
-			return err
 		}
 		rows, err := q.ListProformas(ctx, 50)
 		if err != nil {
@@ -298,11 +291,10 @@ func (s *Service) Invoices(ctx context.Context) ([]api.Invoice, error) {
 
 // MeBilling is what /me tells the panel for its banners.
 type MeBilling struct {
-	Status                  string
-	ReadOnly                bool
-	TrialEndsAt             *time.Time
-	GraceEndsAt             *time.Time
-	MessageBalanceExhausted bool
+	Status      string
+	ReadOnly    bool
+	TrialEndsAt *time.Time
+	GraceEndsAt *time.Time
 }
 
 // Me is the banner summary of tenant id.
@@ -318,6 +310,5 @@ func (s *Service) Me(ctx context.Context, id uuid.UUID) MeBilling {
 	if sub, err := s.q.GetSubscription(ctx); err == nil {
 		out.GraceEndsAt = sub.GraceEndsAt
 	}
-	out.MessageBalanceExhausted = s.MessageBalanceExhausted(ctx)
 	return out
 }

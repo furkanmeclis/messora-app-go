@@ -2209,7 +2209,9 @@ paths:
         status draft keeps the offer unpublished; scheduled publishes it (it
         becomes active at starts_at, or at once when that has passed). The
         scheduler moves offers to active and expired every minute and
-        publishes offer.updated on campaign:all.
+        publishes offer.updated on campaign:all. With template (instead of template_id)
+        the limited-time offer template is built from the offer, submitted
+        for Meta's review (it starts as PENDING) and linked, in one step.
       security: [{ session: [templates.manage] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -2326,8 +2328,11 @@ paths:
       description: >-
         Meta reviews media-header templates with an example file. Send it as
         the raw body; the returned handle goes into the header component as
-        example.header_handle. Needs the account's App ID. Images (JPEG, PNG)
-        up to 5 MB, video (MP4) up to 16 MB, documents (PDF) up to 100 MB.
+        example.header_handle. Needs the account's App ID. Images (JPEG, PNG,
+        WebP) up to 50 MB: one WhatsApp would refuse as it is (over 5 MB or
+        4096 px, WebP, CMYK, 16-bit, rotated by EXIF) is sent as a prepared
+        copy (upright, on white, scaled to fit, never cropped). Video (MP4) up
+        to 16 MB, documents (PDF) up to 100 MB.
         Meta accepts only such an uploaded handle as a header example, not a
         link. API keys need the `templates.manage` scope.
       security: [{ session: [templates.manage] }, { apiKey: [templates.manage] }]
@@ -5857,6 +5862,53 @@ paths:
         "202": { description: "Confirmation e-mail sent to the new address" }
         default: { $ref: "#/components/responses/Error" }
 
+  /me/account-deletion:
+    get:
+      operationId: getAccountDeletion
+      x-mobile: true
+      tags: [me]
+      summary: What deleting the signed-in account involves
+      description: >-
+        The grace period, whether a two-factor code is needed, the person's
+        workspaces with what must happen to each (a workspace the person is
+        the only owner of is handed to another member or deleted with the
+        account) and the person's latest deletion. See docs/ACCOUNT_DELETION.md.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountDeletionOverviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: requestAccountDeletion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [me]
+      summary: Delete the signed-in account (after a grace period)
+      description: >-
+        Needs the account password (and a two-factor code when the person uses
+        two-factor authentication), `confirm: true` and a decision for every
+        workspace the person is the only owner of. Ownership hand-overs happen
+        at once; workspaces to delete get a company deletion request that runs
+        with the account. Every session of the person ends (the client signs
+        out); signing in again before `scheduled_for` cancels the deletion.
+        Support sessions, API keys and connected apps cannot use it.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountDeletionRequest" }
+      responses:
+        "202":
+          description: Scheduled; every session of the person ended
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountDeletionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   # ── Passkeys and external sign-in ───────────────────────────────────────
   /auth/passkey/options:
     post:
@@ -8652,13 +8704,13 @@ paths:
     get:
       operationId: getBilling
       tags: [billing]
-      summary: The workspace's subscription, balances and open proformas
+      summary: The workspace's subscription, AI credits and open proformas
       description: >-
         The subscription (plan, cycle, status, period, next renewal), the
-        billing details, Messora's bank accounts, the AI credit and message
-        balances, the open proformas and the prices a workspace can buy
-        (AI credit packs, message balance top-ups; US dollars, the tax shown
-        apart).
+        billing details, Messora's bank accounts, the AI credit balance, the
+        open proformas and the prices a workspace can buy (AI credit packs;
+        TL, VAT shown apart). Meta's WhatsApp message fees are not part of
+        it: every workspace pays Meta itself.
       security: [{ session: [settings.read] }]
       responses:
         "200":
@@ -8754,11 +8806,11 @@ paths:
     post:
       operationId: createBillingProforma
       tags: [billing]
-      summary: Buy an AI credit pack or top up the message balance
+      summary: Buy an AI credit pack
       description: >-
-        A proforma for a pack of the catalogue (`pack_key`) or a message
-        balance top-up (`amount`, US dollars, at least the platform's
-        minimum; the wallet gets it without tax). Paid by bank transfer with the proforma's reference.
+        A proforma for a pack of the catalogue (`pack_key`). Paid by bank
+        transfer with the proforma's reference. Messora sells no message
+        balance: every workspace pays Meta for its messages itself.
       security: [{ session: [settings.update] }]
       x-messora-read-only: allow
       requestBody:
@@ -8849,26 +8901,6 @@ paths:
           content:
             application/pdf:
               schema: { type: string, format: binary }
-        default: { $ref: "#/components/responses/Error" }
-
-  /billing/message-balance:
-    get:
-      operationId: getMessageBalance
-      tags: [billing]
-      summary: The message balance and its latest movements
-      description: >-
-        Only workspaces sending through Messora's Tech Provider connection
-        use the message balance (used = false otherwise: Meta bills a
-        workspace's own app directly).
-      security: [{ session: [settings.read] }]
-      parameters:
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 500, default: 100 } }
-      responses:
-        "200":
-          description: Balance and entries
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/MessageBalanceDetailResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /billing/proformas/{proformaId}/card-checkout:
@@ -9040,8 +9072,9 @@ paths:
       tags: [billing]
       summary: Redeem a bonus code (or a discount for the renewals)
       description: >-
-        A bonus code grants its right at once (AI credits, message balance,
-        trial days or a plan feature for some days). A discount code entered
+        A bonus code grants its right at once (AI credits, trial days, a
+        plan feature for some days or a free period extension); a retired
+        message balance code answers 409 CODE_INACTIVE. A discount code entered
         here during a paid period applies to the next renewals; without a
         paid period it is entered with the plan choice (POST
         /billing/plan-change, discount_code). Errors as for the preview.
@@ -9401,7 +9434,7 @@ paths:
     post:
       operationId: applyPlatformBillingAction
       tags: [platform]
-      summary: Extend, comp, change the cycle or status, set a price or adjust a balance
+      summary: Extend, comp, change the cycle or status, set a price or adjust the account credit
       description: Every action needs a reason and is recorded in both audit logs.
       security: [{ platform: [] }]
       x-messora-host: platform
@@ -10827,9 +10860,8 @@ paths:
         template's company-name variable unless `variables` gives it. The
         `Idempotency-Key` header is required and unique per provider for
         good: the same key returns the first send (`200`), a different
-        request with it is `409 IDEMPOTENCY_KEY_REUSED`. A number connected
-        through Messora's Meta app also needs your workspace's message
-        balance: without one, `402 MESSAGE_BALANCE_EXHAUSTED`.
+        request with it is `409 IDEMPOTENCY_KEY_REUSED`. Meta bills its fee
+        for the message to your WhatsApp Business Account, not to Messora.
       security: [{ session: [partner.manage] }, { apiKey: [partner.manage] }, { session: [partner.send] }, { apiKey: [partner.send] }]
       x-messora-feature: partner
       parameters:
@@ -12309,6 +12341,150 @@ paths:
               schema: { $ref: "#/components/schemas/InstalledExtensionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # Connections of an installed integration (docs/EXTENSIONS.md §13): one
+  # generic flow for every extension. api_key stores the fields (sealed) and
+  # messora-extensions tests them; oauth2 answers the address where the
+  # member approves the connection at the third party (WooCommerce: wc-auth),
+  # whose callback reaches extensions.messora.tech. The panel polls the
+  # connection until it is active or failing.
+  /extensions/{extensionKey}/connections:
+    parameters: [{ $ref: "#/components/parameters/ExtensionKey" }]
+    get:
+      operationId: listExtensionConnections
+      x-mobile: true
+      tags: [extensions]
+      summary: The installed extension's connections
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: Connections, oldest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: Connect an account (a store) of the third party
+      description: >-
+        The extension must be installed. `api_key` takes every field of the manifest's connection,
+        seals the secrets and has messora-extensions test them and set up its webhooks (status
+        connecting, then active or failing). `oauth2` takes the fields the authorization needs
+        (e.g. the store's address) and answers `authorize_url`, where the member approves the
+        connection; the third party hands the credentials to the extensions service, and the
+        connection becomes connecting (pending until then, for an hour). 409 CONNECTION_EXISTS
+        when the address is connected already; 409 SINGLE_CONNECTION when the extension allows one
+        connection and has it.
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateExtensionConnectionRequest" }
+      responses:
+        "201":
+          description: The connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/connections/{connectionId}:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { $ref: "#/components/parameters/ExtensionConnectionId" }
+    get:
+      operationId: getExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: A connection with its health
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: Rename a connection
+      security: [{ session: [extensions.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateExtensionConnectionRequest" }
+      responses:
+        "200":
+          description: The connection
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: Disconnect an account
+      description: >-
+        The connection becomes removing: messora-extensions removes what it set up at the third
+        party (webhooks), then deletes the connection and its credentials. Automations acting on
+        it skip their step from now on.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "200":
+          description: The connection, being removed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extensions/{extensionKey}/connections/{connectionId}/check:
+    parameters:
+      - { $ref: "#/components/parameters/ExtensionKey" }
+      - { $ref: "#/components/parameters/ExtensionConnectionId" }
+    post:
+      operationId: checkExtensionConnection
+      x-mobile: true
+      tags: [extensions]
+      summary: Check a connection now
+      description: >-
+        Queues a check (credentials and webhooks; missing webhooks are registered again). The
+        connection's status changes when it is done.
+      security: [{ session: [extensions.manage] }]
+      responses:
+        "202":
+          description: The connection; the check is queued
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionConnectionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /extension-automation-points:
+    get:
+      operationId: listExtensionAutomationPoints
+      x-mobile: true
+      tags: [extensions]
+      summary: The automation triggers and actions of the installed extensions
+      description: >-
+        What the automation editor offers under "extension event" and "extension action": per
+        installed extension its events (with their options and the values they carry,
+        `{{event:<key>}}`) and actions (with their options), and its connections to choose from.
+      security: [{ session: [automations.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/ExtensionLang" }
+      responses:
+        "200":
+          description: The installed extensions' points
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ExtensionAutomationPointsListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/extensions:
     get:
       operationId: listPlatformExtensions
@@ -12496,6 +12672,24 @@ paths:
           content:
             application/zip:
               schema: { type: string, format: binary }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/account-deletions:
+    get:
+      operationId: listPlatformAccountDeletions
+      tags: [platform]
+      summary: Self-service account deletions
+      description: Newest first (at most 500). Completed ones keep the former account ID only.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/AccountDeletionStatus" } }
+      responses:
+        "200":
+          description: Deletions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAccountDeletionListResponse" }
         default: { $ref: "#/components/responses/Error" }
 
   /platform/data-requests:
@@ -12782,6 +12976,11 @@ components:
       in: path
       required: true
       schema: { type: string, pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?$", maxLength: 64 }
+    ExtensionConnectionId:
+      name: connectionId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     ExtensionLang:
       name: lang
       in: query
@@ -13199,9 +13398,7 @@ components:
     InsufficientCredits:
       description: >-
         The sub-customer does not have that many credits available
-        (`INSUFFICIENT_CREDITS`), or, for a send from a number connected
-        through Messora's Meta app, your workspace's message balance is used
-        up (`MESSAGE_BALANCE_EXHAUSTED`).
+        (`INSUFFICIENT_CREDITS`).
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ErrorEnvelope" }
@@ -13372,6 +13569,126 @@ components:
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/DataRequest" } }
         meta: { $ref: "#/components/schemas/Meta" }
+    # ── Account deletion (docs/ACCOUNT_DELETION.md) ─────────────────────────
+    AccountDeletionStatus:
+      type: string
+      enum: [scheduled, running, cancelled, completed, failed]
+    AccountDeletionAction:
+      type: string
+      description: >-
+        leave: the person's membership ends with the account (another owner
+        stays); transfer: another member becomes owner now; delete: the
+        workspace's data is deleted with the account.
+      enum: [leave, transfer, delete]
+    AccountDeletionPerson:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+    AccountDeletionWorkspaceOption:
+      type: object
+      required: [tenant, role, sole_owner, actions, candidates]
+      properties:
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        role: { type: string, description: The person's role key. }
+        sole_owner:
+          type: boolean
+          description: The person is the workspace's only active owner, so it needs a decision (transfer or delete).
+        actions:
+          type: array
+          description: The allowed actions; the first is the default.
+          items: { $ref: "#/components/schemas/AccountDeletionAction" }
+        candidates:
+          type: array
+          description: Members who can become owner (transfer).
+          items: { $ref: "#/components/schemas/AccountDeletionPerson" }
+    AccountDeletionWorkspace:
+      type: object
+      required: [tenant_id, name, role, action]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string }
+        action: { $ref: "#/components/schemas/AccountDeletionAction" }
+        new_owner_id: { type: [string, "null"], format: uuid }
+        data_request_id: { type: [string, "null"], format: uuid, description: The company deletion request (delete). }
+    AccountDeletion:
+      type: object
+      required: [id, status, client, requested_at, scheduled_for, workspaces]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/AccountDeletionStatus" }
+        client: { type: string, enum: [web, mobile] }
+        requested_at: { type: string, format: date-time }
+        scheduled_for: { type: string, format: date-time, description: The end of the grace period. }
+        cancelled_at: { type: [string, "null"], format: date-time }
+        cancelled_by: { type: [string, "null"], enum: [signed_in, user, admin, null] }
+        completed_at: { type: [string, "null"], format: date-time }
+        workspaces: { type: array, items: { $ref: "#/components/schemas/AccountDeletionWorkspace" } }
+    AccountDeletionOverview:
+      type: object
+      required: [grace_days, backup_retention_days, requires_code, allowed, workspaces, deletion]
+      properties:
+        grace_days: { type: integer, description: Days between the request and the erasure. }
+        backup_retention_days: { type: integer }
+        requires_code: { type: boolean, description: The person uses two-factor authentication and must enter a code. }
+        allowed:
+          type: boolean
+          description: False for platform admins (their admin access is removed first) and support sessions.
+        workspaces: { type: array, items: { $ref: "#/components/schemas/AccountDeletionWorkspaceOption" } }
+        deletion:
+          description: The person's latest deletion (a cancelled one after signing in again).
+          oneOf: [{ $ref: "#/components/schemas/AccountDeletion" }, { type: "null" }]
+    AccountDeletionChoice:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, action]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        action: { $ref: "#/components/schemas/AccountDeletionAction" }
+        new_owner_id: { type: string, format: uuid, description: Required with transfer. }
+    AccountDeletionRequest:
+      type: object
+      additionalProperties: false
+      required: [password, confirm]
+      properties:
+        password: { type: string, minLength: 1, maxLength: 256 }
+        code: { type: string, maxLength: 20, description: A two-factor or recovery code. }
+        confirm: { type: boolean, description: Must be true. }
+        reason: { type: string, maxLength: 1000 }
+        workspaces:
+          type: array
+          maxItems: 200
+          description: A decision for each workspace the person is the only owner of.
+          items: { $ref: "#/components/schemas/AccountDeletionChoice" }
+    AccountDeletionOverviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AccountDeletionOverview" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AccountDeletionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AccountDeletion" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformAccountDeletion:
+      allOf:
+        - { $ref: "#/components/schemas/AccountDeletion" }
+        - type: object
+          required: [user_id, email, name, reason, attempts, error]
+          properties:
+            user_id: { type: string, format: uuid, description: The account (gone once completed). }
+            email: { type: [string, "null"], description: Cleared once completed. }
+            name: { type: string }
+            reason: { type: string }
+            attempts: { type: integer }
+            error: { type: string }
+    PlatformAccountDeletionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformAccountDeletion" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     # ── Market (docs/EXTENSIONS.md) ──────────────────────────────────────────
     ExtensionKind:
       type: string
@@ -13405,6 +13722,56 @@ components:
         name: { type: string }
         description: { type: string }
         category: { type: string, enum: [UTILITY, MARKETING], description: Template drafts only. }
+    ExtensionPreviews:
+      type: object
+      description: >-
+        A content pack's items in full, in the requested language, for the Market to show before
+        installing. Only the sections the manifest opts into (extension.yaml `previews`) are
+        present; reading them installs nothing and calls no one (Meta included).
+      properties:
+        automations: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPreview" } }
+        templates: { type: array, items: { $ref: "#/components/schemas/ExtensionTemplatePreview" } }
+        tags: { type: array, items: { $ref: "#/components/schemas/ExtensionTagPreview" } }
+        segments: { type: array, items: { $ref: "#/components/schemas/ExtensionSegmentPreview" } }
+    ExtensionAutomationPreview:
+      type: object
+      required: [key, name, description, trigger_type, trigger, steps]
+      description: An automation as installing would create it (disabled), for a read-only canvas.
+      properties:
+        key: { type: string, description: The item's id in the pack. }
+        name: { type: string }
+        description: { type: string }
+        trigger_type: { $ref: "#/components/schemas/AutomationTriggerType" }
+        trigger: { $ref: "#/components/schemas/AutomationTrigger" }
+        steps: { type: array, items: { $ref: "#/components/schemas/AutomationStep" } }
+    ExtensionTemplatePreview:
+      type: object
+      required: [key, name, category, language, components]
+      description: A template draft as installing would create it (never submitted to Meta).
+      properties:
+        key: { type: string }
+        name: { type: string }
+        category: { type: string, enum: [UTILITY, MARKETING] }
+        language: { $ref: "#/components/schemas/Locale" }
+        components:
+          type: array
+          description: The template editor's components (HEADER, BODY with examples, FOOTER, BUTTONS).
+          items: { type: object, additionalProperties: true }
+    ExtensionTagPreview:
+      type: object
+      required: [key, name, color]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        color: { type: string }
+    ExtensionSegmentPreview:
+      type: object
+      required: [key, name, description, definition]
+      properties:
+        key: { type: string }
+        name: { type: string }
+        description: { type: string }
+        definition: { $ref: "#/components/schemas/SegmentDefinition" }
     ExtensionPrivacyFlow:
       type: object
       required: [id, direction, data, purpose, optional]
@@ -13454,7 +13821,9 @@ components:
         guide: { type: string, description: The guide in Markdown. }
         privacy: { $ref: "#/components/schemas/ExtensionPrivacy" }
         items: { type: array, items: { $ref: "#/components/schemas/ExtensionItem" } }
+        previews: { $ref: "#/components/schemas/ExtensionPreviews" }
         installation: { $ref: "#/components/schemas/InstalledExtension" }
+        connection: { $ref: "#/components/schemas/ExtensionConnectionSpec" }
     InstalledExtensionItem:
       type: object
       required: [kind, key, name, item_id, created, exists]
@@ -13535,6 +13904,158 @@ components:
       required: [data, meta]
       properties:
         data: { $ref: "#/components/schemas/UninstallExtensionResult" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionConnectionField:
+      type: object
+      required: [key, type, label, optional]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [text, url, secret, select, number] }
+        label: { type: string }
+        help: { type: string }
+        placeholder: { type: string }
+        default: { type: string }
+        optional: { type: boolean }
+    ExtensionConnectionSpec:
+      type: object
+      required: [auth, multiple, manual, fields, oauth_fields]
+      description: >-
+        How a workspace connects the extension: api_key asks for every field; oauth2 asks for
+        oauth_fields and sends the member to the third party, and with manual the fields may be
+        entered by hand instead.
+      properties:
+        auth: { type: string, enum: [api_key, oauth2, basic, none] }
+        multiple: { type: boolean, description: Several accounts (stores) may be connected. }
+        manual: { type: boolean }
+        fields: { type: array, items: { $ref: "#/components/schemas/ExtensionConnectionField" } }
+        oauth_fields: { type: array, items: { type: string }, description: The fields the authorization needs. }
+    ExtensionConnectionCredential:
+      type: object
+      required: [field, hint]
+      properties:
+        field: { type: string }
+        hint: { type: string, description: "The last four characters of a secret (\"\" when it is too short or not shown)." }
+    ExtensionConnectionStatus:
+      type: string
+      enum: [pending, connecting, active, failing, removing]
+      description: >-
+        pending: waiting for the approval at the third party; connecting: credentials stored, being
+        tested; active; failing: the last check failed (error_code, error_message); removing: being
+        disconnected.
+    ExtensionConnection:
+      type: object
+      required: [id, extension, name, external_url, method, status, error_code, error_message, created_at, credentials]
+      properties:
+        id: { type: string, format: uuid }
+        extension: { type: string }
+        name: { type: string }
+        external_url: { type: string, description: "The account's address (a store's URL), \"\" when it has none." }
+        method: { type: string, enum: [api_key, oauth2] }
+        status: { $ref: "#/components/schemas/ExtensionConnectionStatus" }
+        error_code:
+          type: string
+          description: "auth (credentials refused), unreachable, forbidden (missing permissions), remote_error, invalid (\"\" when none)."
+        error_message: { type: string }
+        last_checked_at: { type: string, format: date-time }
+        last_ok_at: { type: string, format: date-time }
+        created_at: { type: string, format: date-time }
+        credentials: { type: array, items: { $ref: "#/components/schemas/ExtensionConnectionCredential" } }
+        authorize_url:
+          type: string
+          description: "oauth2, on creation: where the member approves the connection (open it in the browser)."
+        webhooks:
+          type: object
+          required: [processed, failed]
+          description: The last day's webhooks from the third party.
+          properties:
+            processed: { type: integer, format: int64 }
+            failed: { type: integer, format: int64 }
+            last_received_at: { type: string, format: date-time }
+    CreateExtensionConnectionRequest:
+      type: object
+      required: [method, fields]
+      additionalProperties: false
+      properties:
+        name: { type: string, maxLength: 120, description: "Shown in the panel and the automation editor (default: the address)." }
+        method: { type: string, enum: [api_key, oauth2] }
+        fields:
+          type: object
+          maxProperties: 20
+          additionalProperties: { type: string, maxLength: 4096 }
+    UpdateExtensionConnectionRequest:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+    ExtensionConnectionResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { $ref: "#/components/schemas/ExtensionConnection" }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionConnectionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ExtensionConnection" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    ExtensionPointOption:
+      type: object
+      required: [value, label]
+      properties:
+        value: { type: string }
+        label: { type: string }
+    ExtensionPointParam:
+      type: object
+      required: [key, type, label, required, placeholders, max_length, options]
+      properties:
+        key: { type: string }
+        type: { type: string, enum: [text, textarea, select, number, toggle] }
+        label: { type: string }
+        help: { type: string }
+        required: { type: boolean }
+        default: { type: string }
+        placeholders: { type: boolean, description: "The value may hold placeholders such as {{event:order_number}}." }
+        max_length: { type: integer }
+        options: { type: array, items: { $ref: "#/components/schemas/ExtensionPointOption" } }
+    ExtensionPointVariable:
+      type: object
+      required: [key, label]
+      properties:
+        key: { type: string, description: "Used as {{event:<key>}} in texts and event.data.<key> in conditions." }
+        label: { type: string }
+    ExtensionAutomationPoint:
+      type: object
+      required: [id, label, params, variables]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        description: { type: string }
+        params: { type: array, items: { $ref: "#/components/schemas/ExtensionPointParam" } }
+        variables: { type: array, items: { $ref: "#/components/schemas/ExtensionPointVariable" } }
+    ExtensionAutomationPointConnection:
+      type: object
+      required: [id, name, status]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/ExtensionConnectionStatus" }
+    ExtensionAutomationPoints:
+      type: object
+      required: [extension, name, icon_svg, connections, triggers, actions]
+      properties:
+        extension: { type: string }
+        name: { type: string }
+        icon_svg: { type: string }
+        connections: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPointConnection" } }
+        triggers: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPoint" } }
+        actions: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPoint" } }
+    ExtensionAutomationPointsListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ExtensionAutomationPoints" } }
         meta: { $ref: "#/components/schemas/Meta" }
     ExtensionVersionState:
       type: string
@@ -14023,9 +14544,9 @@ components:
       description: >-
         Meta's cost of the sends as Messora estimates it per message (Meta's
         pricing category × the imported rate card), one amount per currency.
-        This is an estimate, not an invoice: Meta bills a number connected with
-        your own Meta app to you; one connected through Messora's is paid from
-        your message balance.
+        This is an estimate, not an invoice: Meta bills your WhatsApp Business
+        Account directly, to the payment method you added in Meta, however the
+        number is connected (your own Meta app or Messora's).
       required: [estimated, amounts, priced, unpriced]
       properties:
         estimated: { type: boolean, description: Always true. }
@@ -15525,7 +16046,7 @@ components:
 
     QueueName:
       type: string
-      enum: [critical, campaigns, ai, default, bulk]
+      enum: [critical, campaigns, ai, default, bulk, extensions]
 
     FailedJob:
       type: object
@@ -16310,7 +16831,29 @@ components:
         cta_url: { type: string, maxLength: 2000 }
         coupon_code: { type: string, maxLength: 20 }
         template_id: { type: string, format: uuid }
+        template: { $ref: "#/components/schemas/OfferTemplateInput" }
         status: { type: string, enum: [draft, scheduled], description: draft (default) or scheduled to publish. }
+
+    OfferTemplateInput:
+      type: object
+      additionalProperties: false
+      required: [language, body, button_text]
+      description: >-
+        Creates the offer's limited-time offer template in the same request
+        (instead of template_id) and submits it for Meta's review. The
+        template is built from the offer: the title is the offer text (16
+        characters at most), the coupon code the copy code button's sample
+        (15 at most), cta_url the website button and ends_at the countdown.
+        Nothing is stored when Meta refuses the template.
+      properties:
+        account_id: { type: string, format: uuid, description: The WhatsApp account; defaults to the workspace's only one. }
+        name: { type: string, maxLength: 512, pattern: "^[a-z0-9_]*$", description: "Template name; empty: made from the title (e.g. offer_winter_sale_1208_1530)." }
+        language: { type: string, minLength: 2, maxLength: 15, description: "Template language, e.g. tr or en_US." }
+        header: { type: string, enum: [none, image, text], description: "image: the offer's library image (image_asset_id) is Meta's sample; text: header_text." }
+        header_text: { type: string, maxLength: 60 }
+        body: { type: string, minLength: 1, maxLength: 600, description: "The message; positional variables {{1}}, {{2}}… need body_examples." }
+        body_examples: { type: array, maxItems: 20, items: { type: string, maxLength: 200 } }
+        button_text: { type: string, minLength: 1, maxLength: 25, description: The website button's text. }
 
     OfferUpdate:
       type: object
@@ -19907,9 +20450,9 @@ components:
     AutomationTriggerType:
       type: string
       enum: [message_received, new_contact, tag_added, message_status, conversation_closed, subscription_request,
-        window_closing, no_reply, campaign_reply, reaction, ai_escalation]
+        window_closing, no_reply, campaign_reply, reaction, ai_escalation, extension_event]
       x-enum-varnames: [TriggerMessageReceived, TriggerNewContact, TriggerTagAdded, TriggerMessageStatus, TriggerConversationClosed, TriggerSubscriptionRequest,
-        TriggerWindowClosing, TriggerNoReply, TriggerCampaignReply, TriggerReaction, TriggerAIEscalation]
+        TriggerWindowClosing, TriggerNoReply, TriggerCampaignReply, TriggerReaction, TriggerAIEscalation, TriggerExtensionEvent]
 
     AutomationTrigger:
       type: object
@@ -19957,6 +20500,14 @@ components:
           items:
             type: string
             enum: [customer_request, no_answer, low_confidence, critical_intent, unauthorized_action, window_closed, ai_error]
+        extension: { type: string, pattern: "^[a-z0-9][a-z0-9-]{1,39}$", description: "extension_event: the installed extension." }
+        event: { type: string, pattern: "^[a-z][a-z0-9_]{0,39}$", description: "extension_event: the extension's event (listExtensionAutomationPoints)." }
+        connection_id: { type: string, format: uuid, description: "extension_event: only this connection (store); omitted = any." }
+        params:
+          type: object
+          maxProperties: 20
+          additionalProperties: { type: string, maxLength: 4096 }
+          description: "extension_event: the event's options; each one set must equal the event's value of that key (\"any\" or empty = every value)."
         cooldown_seconds: { type: integer, minimum: 0, maximum: 7776000 }
 
     AutomationStep:
@@ -19966,10 +20517,13 @@ components:
         condition (with if/then/else), http_request, send_email, delay, assign,
         close_conversation, mute, handoff_to_ai, handoff_to_human, add_internal_note, and the
         AI steps ai_generate_message, ai_analyze_message, ai_detect_intent, ai_extract_fields,
-        ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile. HTTP, e-mail,
-        message and AI steps accept retry {max, backoff}. Text values accept placeholders such
-        as {{name}}, {{first_name}}, {{var1}}, {{message}} and {{var:<name>}} (run variables AI
-        steps produce). See docs/AUTOMATIONS.md.
+        ai_classify_segment, ai_auto_reply, ai_route_to_agent, ai_build_profile, and
+        extension_action (extension, action, connection_id, params: an installed extension acts in
+        the third party; omitted connection_id = the store of the event that started the run).
+        HTTP, e-mail, message and AI steps accept retry {max, backoff}. Text values accept
+        placeholders such as {{name}}, {{first_name}}, {{var1}}, {{message}}, {{var:<name>}} (run
+        variables AI steps produce) and {{event:<key>}} (the values of an extension event). See
+        docs/AUTOMATIONS.md.
       required: [type]
       additionalProperties: true
       properties:
@@ -21488,6 +22042,9 @@ components:
       required: [user, memberships]
       properties:
         user: { $ref: "#/components/schemas/PlatformUser" }
+        account_deletion:
+          description: The account's latest self-service deletion.
+          oneOf: [{ $ref: "#/components/schemas/AccountDeletion" }, { type: "null" }]
         memberships:
           type: array
           items:
@@ -21953,7 +22510,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/PlanOverview" }, meta: { $ref: "#/components/schemas/Meta" } }
     MePlan:
       type: object
-      required: [key, name_tr, name_en, features, ai_credits_exhausted, subscription_status, read_only, trial_ends_at, grace_ends_at, message_balance_exhausted]
+      required: [key, name_tr, name_en, features, ai_credits_exhausted, subscription_status, read_only, trial_ends_at, grace_ends_at]
       description: What the panel needs to show or hide gated features and billing banners (the API checks them too).
       properties:
         key: { type: string }
@@ -21965,7 +22522,6 @@ components:
         read_only: { type: boolean, description: "The subscription is read-only: sending, AI, automations and creating answer 402." }
         trial_ends_at: { type: [string, "null"], format: date-time }
         grace_ends_at: { type: [string, "null"], format: date-time }
-        message_balance_exhausted: { type: boolean, description: "A Tech Provider workspace's message balance is used up." }
 
     EmailSettings:
       type: object
@@ -22697,20 +23253,14 @@ components:
     BillingPricing:
       type: object
       additionalProperties: false
-      required: [prices_include_tax, marketing_markup, other_markup_usd, ai_credit_packs, message_topups, min_message_topup,
-                 low_balance_threshold, renewal_lead_days, due_days, grace_days, ai_credit_validity_months]
+      required: [prices_include_tax, ai_credit_packs, renewal_lead_days, due_days, grace_days, ai_credit_validity_months]
       properties:
         prices_include_tax:
           type: boolean
           description: >-
             Whether every price a customer sees (plans, contact tiers, packs,
-            top-ups, company prices) contains the tax. Off: the tax is added.
-        marketing_markup: { type: string, pattern: '^[0-9]{1,3}(\.[0-9]{1,4})?$', description: Marketing messages cost Meta's price × this. }
-        other_markup_usd: { type: string, pattern: '^[0-9]{1,3}(\.[0-9]{1,6})?$', description: Other categories cost Meta's price + this (USD per message). }
+            company prices) contains the tax. Off: the tax is added.
         ai_credit_packs: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/AICreditPack" } }
-        message_topups: { type: array, maxItems: 10, items: { $ref: "#/components/schemas/Amount" } }
-        min_message_topup: { $ref: "#/components/schemas/Amount" }
-        low_balance_threshold: { $ref: "#/components/schemas/Amount" }
         renewal_lead_days: { type: integer, minimum: 7, maximum: 60 }
         due_days: { type: integer, minimum: 1, maximum: 60 }
         grace_days: { type: integer, minimum: 0, maximum: 60 }
@@ -22752,7 +23302,10 @@ components:
         number: { type: string, description: "Document number, e.g. PF-2026-000112." }
         reference: { type: string, description: The payment reference to write in the transfer description. }
         reference_display: { type: string, description: "The reference grouped for reading, e.g. MSR-4F8K-002C-7." }
-        kind: { type: string, enum: [subscription, upgrade, ai_credits, message_balance] }
+        kind:
+          type: string
+          enum: [subscription, upgrade, ai_credits, message_balance]
+          description: "message_balance: a retired message balance top-up (earlier proformas only; none is issued any more)."
         status: { $ref: "#/components/schemas/ProformaStatus" }
         renewal: { type: boolean }
         lines: { type: array, items: { $ref: "#/components/schemas/ProformaLine" } }
@@ -22775,6 +23328,7 @@ components:
         period_end: { type: [string, "null"], format: date-time }
         ai_credits: { type: [integer, "null"], format: int64 }
         message_amount:
+          description: The amount of a retired message balance top-up (earlier proformas only).
           oneOf:
             - { $ref: "#/components/schemas/Amount" }
             - { type: "null" }
@@ -22853,52 +23407,13 @@ components:
         issued_on: { type: string, format: date }
         try_rate: { type: string, pattern: '^[0-9]{1,6}(\.[0-9]{1,6})?$', description: "A dollar invoice's TL equivalent, when one must be recorded: TL per US dollar." }
         try_rate_on: { type: string, format: date, description: The day of try_rate (default issued_on). }
-    MessageBalance:
-      type: object
-      required: [used, balance, balance_exact, low, exhausted, low_threshold, marketing_markup, other_markup_usd]
-      properties:
-        used: { type: boolean, description: "The workspace sends through Messora's Tech Provider connection (Messora pays Meta)." }
-        balance: { $ref: "#/components/schemas/Amount" }
-        balance_exact: { type: string, description: US dollars with six decimals. }
-        low: { type: boolean }
-        exhausted: { type: boolean }
-        low_threshold: { $ref: "#/components/schemas/Amount" }
-        marketing_markup: { type: string }
-        other_markup_usd: { type: string }
-    MessageBalanceEntry:
-      type: object
-      required: [id, kind, amount, currency, balance_after, category, meta_usd, fx_rate, original_try, note, created_at]
-      properties:
-        id: { type: string, format: uuid }
-        kind: { type: string, enum: [top_up, charge, adjustment, conversion], description: "conversion: a TL balance of before the change turned into dollars." }
-        amount: { type: string, description: Six decimals in the entry's currency (negative for charges). }
-        currency: { $ref: "#/components/schemas/BillingCurrency" }
-        balance_after: { type: string }
-        category: { type: [string, "null"] }
-        meta_usd: { type: [string, "null"], description: "Meta's price of a charged message (USD)." }
-        fx_rate: { type: [string, "null"], description: TL per US dollar (charges and conversions of before the change). }
-        original_try: { type: [string, "null"], description: "A conversion's TL amount." }
-        note: { type: string }
-        created_at: { type: string, format: date-time }
-    MessageBalanceDetail:
-      type: object
-      required: [balance, entries]
-      properties:
-        balance: { $ref: "#/components/schemas/MessageBalance" }
-        entries: { type: array, items: { $ref: "#/components/schemas/MessageBalanceEntry" } }
-    MessageBalanceDetailResponse:
-      type: object
-      required: [data, meta]
-      properties: { data: { $ref: "#/components/schemas/MessageBalanceDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
     BillingOffer:
       type: object
-      required: [tax, ai_credit_packs, message_topups, min_message_topup, plans]
+      required: [tax, ai_credit_packs, plans]
       description: What a workspace can buy, in US dollars.
       properties:
         tax: { $ref: "#/components/schemas/Tax", description: The workspace's tax (by the country of its invoice details). }
         ai_credit_packs: { type: array, items: { $ref: "#/components/schemas/AICreditPack" } }
-        message_topups: { type: array, items: { $ref: "#/components/schemas/Amount" } }
-        min_message_topup: { $ref: "#/components/schemas/Amount" }
         plans: { type: array, items: { $ref: "#/components/schemas/BillingOfferPlan" } }
     BillingOfferPlan:
       type: object
@@ -22920,7 +23435,7 @@ components:
         current: { type: boolean }
     BillingOverview:
       type: object
-      required: [subscription, profile, seller, offer, ai_credits, message_balance, open_proformas, card_payments, cards]
+      required: [subscription, profile, seller, offer, ai_credits, open_proformas, card_payments, cards]
       properties:
         card_payments: { $ref: "#/components/schemas/CardPaymentsInfo" }
         cards: { type: array, items: { $ref: "#/components/schemas/SavedCard" } }
@@ -22932,7 +23447,6 @@ components:
         seller: { $ref: "#/components/schemas/BillingSeller" }
         offer: { $ref: "#/components/schemas/BillingOffer" }
         ai_credits: { $ref: "#/components/schemas/AICreditBalance" }
-        message_balance: { $ref: "#/components/schemas/MessageBalance" }
         open_proformas: { type: array, items: { $ref: "#/components/schemas/Proforma" } }
     BillingOverviewResponse:
       type: object
@@ -22975,15 +23489,16 @@ components:
       additionalProperties: false
       required: [kind]
       properties:
-        kind: { type: string, enum: [ai_credits, message_balance] }
+        kind: { type: string, enum: [ai_credits] }
         pack_key: { type: string, maxLength: 30, description: An AI credit pack of the catalogue. }
-        amount: { $ref: "#/components/schemas/Amount" }
     PromoCodeKind:
       type: string
       enum: [percent, fixed, ai_credits, message_balance, trial_days, feature]
       description: >-
         percent and fixed are discounts on a plan period;
-        the others are bonus codes that grant a right.
+        the others are bonus codes that grant a right. message_balance is
+        retired: earlier codes keep it, new ones are refused and it is no
+        longer redeemed.
     PromoDuration:
       type: string
       enum: [once, repeating, forever]
@@ -23293,10 +23808,11 @@ components:
       type: string
       enum: [ai_credits, message_balance, trial_days, feature, period_extension]
       description: >-
-        What a reward tier gives: AI credits, message balance (US
-        dollars, without tax), trial days, a plan feature for some days, or a free
-        extension of the current paid period (days or months; the next
-        renewal moves by as much).
+        What a reward tier gives: AI credits, trial days, a plan feature for
+        some days, or a free extension of the current paid period (days or
+        months; the next renewal moves by as much). message_balance is
+        retired: earlier programmes may still show it, new tiers are refused
+        and it is not granted.
     ReferralReward:
       type: object
       additionalProperties: false
@@ -23752,7 +24268,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/PlatformBillingOverview" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformTenantBilling:
       type: object
-      required: [tenant, subscription, profile, proformas, invoices, payments, account_entries, message_balance]
+      required: [tenant, subscription, profile, proformas, invoices, payments, account_entries]
       properties:
         tenant: { $ref: "#/components/schemas/TenantRef" }
         subscription: { $ref: "#/components/schemas/BillingSubscription" }
@@ -23764,7 +24280,6 @@ components:
         invoices: { type: array, items: { $ref: "#/components/schemas/Invoice" } }
         payments: { type: array, items: { $ref: "#/components/schemas/BillingPayment" } }
         account_entries: { type: array, items: { $ref: "#/components/schemas/BillingAccountEntry" } }
-        message_balance: { $ref: "#/components/schemas/MessageBalance" }
     PlatformTenantBillingResponse:
       type: object
       required: [data, meta]
@@ -23776,7 +24291,7 @@ components:
       properties:
         action:
           type: string
-          enum: [extend_days, comp_months, set_cycle, set_status, set_custom_price, adjust_message_balance, adjust_account_credit, convert_account_credit]
+          enum: [extend_days, comp_months, set_cycle, set_status, set_custom_price, adjust_account_credit, convert_account_credit]
           description: >-
             convert_account_credit turns the whole TL account credit of before
             the change into US dollars at rate.

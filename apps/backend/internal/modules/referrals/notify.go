@@ -34,7 +34,7 @@ func (s *Service) mailJoined(ctx context.Context, referrer uuid.UUID, company st
 
 func (s *Service) mailRewarded(ctx context.Context, referrer uuid.UUID, tier int, r rewards.Reward, g rewards.Granted) {
 	d := templates.ReferralUpdateData{Stage: templates.ReferralRewarded, Referrals: tier, RewardKind: r.Kind, Credits: r.Credits,
-		Balance: templates.Money{Minor: r.BalanceCents, Currency: "USD"}, Days: r.Days, Months: r.Months, Feature: string(r.Feature)}
+		Days: r.Days, Months: r.Months, Feature: string(r.Feature)}
 	for _, t := range []*time.Time{g.CreditsExpireAt, g.FeatureExpiresAt, g.PeriodEndsAt, g.TrialEndsAt} {
 		if t != nil {
 			d.Until = *t

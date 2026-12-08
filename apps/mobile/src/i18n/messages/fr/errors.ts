@@ -6,6 +6,12 @@ const errors: Messages['errors'] = {
     ACCOUNT_LOCKED:
         'Trop de tentatives. Votre compte est verrouillé temporairement ; réessayez plus tard.',
     RATE_LIMITED: 'Trop de requêtes. Patientez un instant et réessayez.',
+    ACCOUNT_DELETION_OPEN:
+        'La suppression de votre compte est déjà programmée.',
+    PLATFORM_ADMIN:
+        'Les administrateurs de la plateforme ne peuvent pas supprimer leur propre compte. Retirez d’abord l’accès administrateur.',
+    MEMBER_UNAVAILABLE:
+        'Le membre choisi ne peut plus devenir propriétaire. Rechargez la page et choisissez à nouveau.',
     ACCOUNT_DISABLED: 'Votre accès à cet espace de travail a été désactivé.',
     TENANT_SUSPENDED: 'Cet espace de travail est suspendu.',
     MFA_INVALID: 'Ce code n’a pas fonctionné. Vérifiez-le et réessayez.',

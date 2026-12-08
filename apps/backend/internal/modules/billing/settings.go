@@ -26,19 +26,19 @@ const (
 	SellerKey  = "billing_seller"
 	PricingKey = "billing_pricing_usd"
 	// ChangeoverKey records the rates the lira prices and balances were
-	// converted at (migration 00100).
+	// converted at (migration 00102).
 	ChangeoverKey = "billing_changeover"
 )
 
 // DefaultPricing is the launch proposal (docs/design/rakip-fiyat-analizi.md):
-// marketing at Meta × 1.20, other categories Meta + $0.0006, AI credit packs
-// 1,000 / 5,000 / 20,000 credits for $14 / $59 / $189, message top-ups from
-// $25. The tax is added to the prices; its rates are in tax_rates.
+// AI credit packs 1,000 / 5,000 / 20,000 credits for $14 / $59 / $189. The
+// tax is added to the prices; its rates are in tax_rates. Meta's message
+// fees are not priced here: every company pays Meta itself (docs/BILLING.md
+// "Meta message fees").
 func DefaultPricing() api.BillingPricing {
-	return api.BillingPricing{PricesIncludeTax: false, MarketingMarkup: "1.20", OtherMarkupUsd: "0.0006",
+	return api.BillingPricing{PricesIncludeTax: false,
 		AiCreditPacks: []api.AICreditPack{{Key: "c1000", Credits: 1000, Price: "14.00"}, {Key: "c5000", Credits: 5000, Price: "59.00"},
 			{Key: "c20000", Credits: 20000, Price: "189.00"}},
-		MessageTopups: []api.Amount{"25.00", "50.00", "100.00", "250.00"}, MinMessageTopup: "25.00", LowBalanceThreshold: "5.00",
 		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12}
 }
 
@@ -53,14 +53,7 @@ type Pricing struct {
 	API api.BillingPricing
 	// TaxRates are every tax rate (TaxFor picks one).
 	TaxRates []db.TaxRate
-	// WalletRate (lira per dollar) converts message balance still in lira.
-	WalletRate      Rate
-	MarketingMarkup Rate
-	OtherMarkupUSD  Rate
-	MinTopUp        int64
-	LowThreshold    int64
-	TopUps          []int64
-	Packs           []Pack
+	Packs    []Pack
 }
 
 // Pack is an AI credit pack of the catalogue.
@@ -85,26 +78,6 @@ func fieldErr(field, msg string) error { return apperr.Validation(field, msg) }
 // ParsePricing validates a pricing setting.
 func ParsePricing(in api.BillingPricing) (Pricing, error) {
 	p := Pricing{API: in}
-	var err error
-	if p.MarketingMarkup, err = ParseRate(in.MarketingMarkup); err != nil || p.MarketingMarkup.IsZero() {
-		return p, fieldErr("pricing.marketing_markup", "Enter a factor such as 1.20.")
-	}
-	if p.OtherMarkupUSD, err = ParseRate(in.OtherMarkupUsd); err != nil {
-		return p, fieldErr("pricing.other_markup_usd", "Enter a USD amount such as 0.0006.")
-	}
-	if p.MinTopUp, err = ParseKurus(in.MinMessageTopup); err != nil || p.MinTopUp <= 0 {
-		return p, fieldErr("pricing.min_message_topup", "Enter a dollar amount above 0.")
-	}
-	if p.LowThreshold, err = ParseKurus(in.LowBalanceThreshold); err != nil || p.LowThreshold < 0 {
-		return p, fieldErr("pricing.low_balance_threshold", "Enter a dollar amount.")
-	}
-	for _, t := range in.MessageTopups {
-		k, err := ParseKurus(t)
-		if err != nil || k < p.MinTopUp {
-			return p, fieldErr("pricing.message_topups", "Every top-up amount is a dollar amount at least the minimum top-up.")
-		}
-		p.TopUps = append(p.TopUps, k)
-	}
 	seen := map[string]bool{}
 	for _, x := range in.AiCreditPacks {
 		k, err := ParseKurus(x.Price)
@@ -235,13 +208,6 @@ func (s *Service) configured(ctx context.Context, seller api.BillingSeller) bool
 	return err == nil && Configured(seller, c.On())
 }
 
-// changeover is the ChangeoverKey setting.
-type changeover struct {
-	ListUSDTRY   string    `json:"list_usd_try"`
-	WalletUSDTRY string    `json:"wallet_usd_try"`
-	At           time.Time `json:"at"`
-}
-
 // settingsTTL is how long the settings are used before they are read again
 // (a change in the panel applies on this replica at once).
 const settingsTTL = 30 * time.Second
@@ -288,13 +254,6 @@ func ReadSettings(ctx context.Context, q db.Querier) (api.BillingSeller, Pricing
 	}
 	if p.TaxRates, err = q.ListTaxRates(tenant.System(ctx)); err != nil {
 		return seller, p, err
-	}
-	co, err := readSetting(ctx, q, ChangeoverKey, changeover{})
-	if err != nil {
-		return seller, p, err
-	}
-	if p.WalletRate, err = ParseRate(co.WalletUSDTRY); err != nil || p.WalletRate.IsZero() {
-		p.WalletRate, _ = ParseRate("42.00")
 	}
 	return seller, p, nil
 }

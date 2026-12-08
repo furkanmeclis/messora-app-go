@@ -53,13 +53,9 @@ const billing: Messages['billing'] = {
         aiUnlimited: 'Sınırsız',
         aiResets:
             'Plan kredisi {date} tarihinde yenilenir; satın alınan paketler 12 ay geçerlidir.',
-        message: 'Mesaj bakiyesi',
-        messageNotUsed:
-            'WhatsApp numaranız kendi Meta uygulamanızla bağlı: mesaj ücretlerini Meta size doğrudan fatura eder, mesaj bakiyesi gerekmez.',
-        messageRates:
-            'Pazarlama: Meta × {markup} · diğer kategoriler: mesaj başı Meta + ${usd}. Ücretsiz servis mesajlarından ücret alınmaz.',
-        low: 'Azaldı',
-        exhausted: 'Bitti: şablon mesajları ve kampanyalar duraklatıldı.',
+        metaFees: 'WhatsApp mesaj ücretleri',
+        metaFeesHint:
+            'Meta, WhatsApp konuşma ve mesaj ücretlerini doğrudan WhatsApp Business hesabınıza, Meta’da eklediğiniz ödeme yöntemine yansıtır (WhatsApp Manager → Ödeme yöntemi ekle). Messora bu ücretleri tahsil etmez, sizin adınıza ödemez ve size yansıtmaz; burada yalnızca planınız ve AI kredileriniz faturalanır.',
     },
     choose: {
         title: 'Planlar',
@@ -78,18 +74,11 @@ const billing: Messages['billing'] = {
         included: '{tax} dahil',
     },
     buy: {
-        title: 'AI kredisi ve mesaj bakiyesi',
+        title: 'AI kredileri',
         packs: 'AI kredi paketleri',
         credits: '{credits} AI kredisi',
         buy: 'Satın al',
-        topup: 'Mesaj bakiyesi yükle',
-        topupHint:
-            'Meta mesaj ücretleri için (Tech Provider numaraları). En az {min}.',
-        custom: 'Başka tutar (USD)',
-        topupButton: 'Proforma oluştur',
         created: '{number} numaralı proforma oluşturuldu.',
-        minimum: 'En düşük yükleme tutarı {min}.',
-        added: 'bakiyeye {amount} eklenir',
     },
     proforma: {
         open: 'Açık proformalar',
@@ -119,7 +108,7 @@ const billing: Messages['billing'] = {
             subscription: 'Abonelik',
             upgrade: 'Plan yükseltme',
             ai_credits: 'AI kredi paketi',
-            message_balance: 'Mesaj bakiyesi',
+            message_balance: 'Mesaj bakiyesi (kullanımdan kalktı)',
         },
         state: {
             open: 'Ödeme bekliyor',
@@ -173,8 +162,6 @@ const billing: Messages['billing'] = {
         pastDueNoDate: 'Yenileme henüz ödenmedi.',
         trial: 'Denemenizin bitmesine {days} gün kaldı.',
         trialToday: 'Denemeniz bugün bitiyor.',
-        balance:
-            'Mesaj bakiyesi bitti: şablon mesajları ve kampanyalar duraklatıldı.',
         link: 'Faturalama’ya git',
     },
     admin: {
@@ -319,16 +306,11 @@ const billing: Messages['billing'] = {
             addBank: 'Hesap ekle',
             remove: 'Kaldır',
             pricing: 'Fiyatlar (USD)',
-            marketingMarkup: 'Pazarlama marjı (× Meta)',
-            otherMarkup: 'Diğer kategoriler (mesaj başı + USD)',
             packs: 'AI kredi paketleri',
             packKey: 'Anahtar',
             packCredits: 'Kredi',
             packPrice: 'Fiyat (USD)',
             addPack: 'Paket ekle',
-            topups: 'Yükleme tutarları (USD, virgülle)',
-            minTopup: 'En düşük yükleme (USD)',
-            lowThreshold: 'Düşük bakiye uyarısı (USD)',
             leadDays: 'Yenileme proforması (bitişten kaç gün önce)',
             dueDays: 'Ödeme süresi (gün)',
             graceDays: 'Ek süre (gün)',
@@ -361,7 +343,6 @@ const billing: Messages['billing'] = {
                 set_cycle: 'Dönemi değiştir',
                 set_status: 'Durumu değiştir',
                 set_custom_price: 'Firmaya özel fiyat',
-                adjust_message_balance: 'Mesaj bakiyesini düzelt',
                 adjust_account_credit: 'Hesap alacağını düzelt',
                 convert_account_credit: 'TL alacağını dolara çevir',
             },

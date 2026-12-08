@@ -46,11 +46,12 @@ stay out of the inbox, no AI or automation answers on it, and no auto-reply
 is sent. Replies are still stored and reach your webhooks as
 \`reply.received\`.
 
-**Who pays Meta** depends on how the number is connected. With your own
-Meta app, Meta bills your WhatsApp account directly. Through Messora's
-Meta app, the messages are paid from your workspace's **message balance**
-(under Billing in the panel): top it up before the first send, because
-without a balance a send answers \`402 MESSAGE_BALANCE_EXHAUSTED\`.
+**Who pays Meta**: you do, directly. However the number is connected
+(your own Meta app or Messora's Meta app), Meta bills the message fees to
+your WhatsApp Business Account, through the payment method you add in
+WhatsApp Manager. Add it before the first paid send: without one, Meta does
+not deliver marketing and utility templates. Messora never charges, collects
+or deducts Meta's fees.
 
 ### Your templates
 
@@ -339,9 +340,9 @@ credits are held, nothing is queued).
 5. **Cost** from your tariff.
 6. **Daily limit**, else \`429 PARTNER_DAILY_LIMIT\`.
 7. **Credits** reserved, else \`402 INSUFFICIENT_CREDITS\`.
-8. **The regular sender's checks**, as for every message: the message
-   balance of a number connected through Messora's Meta app, else
-   \`402 MESSAGE_BALANCE_EXHAUSTED\`; and what is known about the recipient,
+8. **The regular sender's checks**, as for every message: the workspace
+   is not read-only, else \`402 SUBSCRIPTION_READ_ONLY\`; and what is known
+   about the recipient,
    else \`422 CONTACT_UNDELIVERABLE\`, \`CONTACT_OPTED_OUT\` or
    \`MARKETING_STOPPED\` (see [Error codes](/partner/guides/errors)). Then it is
    queued.
@@ -652,8 +653,8 @@ it, priced with the imported rate card in your account's currency. It is
 always \`estimated: true\`, with one amount per currency. \`priced\` counts the
 sends with a cost (free ones count with 0); \`unpriced\` the sends Meta took
 without a known price (no rate yet, or no pricing reported yet). The
-estimate is not an invoice: with your own Meta app, Meta's billing is
-authoritative; through Messora's, what was taken from your message balance.
+estimate is not an invoice: Meta bills your WhatsApp Business Account
+directly, and its billing is authoritative.
 
 ## CSV export
 
@@ -700,7 +701,6 @@ These codes are the Partner API's own.
 | \`PARTNER_NOT_ENABLED\` | 403 | The workspace's plan does not include the partner feature (\`details\`: \`{"field": "feature", "code": "partner"}\`). |
 | \`FORBIDDEN\` | 403 | The key lacks the operation's scope (\`partner.read\`, \`partner.manage\` or \`partner.send\`). |
 | \`INSUFFICIENT_CREDITS\` | 402 | A send or a negative adjustment needs more than the available credits (\`details\`: the available amount). |
-| \`MESSAGE_BALANCE_EXHAUSTED\` | 402 | A send from a number connected through Messora's Meta app while your workspace's message balance is used up. Top it up under Billing; the customer's credits are not touched. |
 | \`CREDIT_EXPIRY_REQUIRED\` | 422 | A grant or positive adjustment without a future \`expires_at\` (at most ten years ahead). |
 | \`PARTNER_CUSTOMER_SUSPENDED\` | 409 | A send for a suspended customer. |
 | \`RECIPIENT_OPTED_OUT\` | 422 | A send to a recipient that opted out of every customer or of this one. |

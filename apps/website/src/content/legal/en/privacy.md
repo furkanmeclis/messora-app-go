@@ -1,8 +1,8 @@
 ---
 title: "Privacy Policy"
 description: "How personal data are protected on the Messora website and WhatsApp Business API service: our roles, the data we collect, security measures and your rights."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 This Privacy Policy explains in general terms how personal data are processed and protected when you use the {{web}} website operated by {{unvan}} ("**{{marka}}**", "**we**") and the {{marka}} software service built on the official WhatsApp Business Cloud API (the "**Service**").
@@ -32,7 +32,7 @@ WhatsApp messages are delivered by Meta Platforms Ireland Ltd. (WhatsApp) under 
 
 ## 3. Data we collect
 
-- **Visit data:** IP address, browser and device information, time of visit, request logs. Usage data collected through analytics and marketing cookies (Google Analytics, Google Ads, Google Tag Manager) are processed only if you give consent. The product film on the home page is loaded from a content delivery network (bunny.net); your IP address reaches this provider in the process.
+- **Visit data:** IP address, browser and device information, time of visit, request logs. Usage data collected through analytics and marketing cookies (Google Analytics, Google Ads, Google Tag Manager) are processed only if you give consent. The product film on the home page is loaded from a content delivery network (Amazon CloudFront); your IP address reaches this provider in the process.
 - **Form and contact data:** first name, last name, e-mail, telephone, company, job title, message content.
 - **Account data:** first name, last name, e-mail, role, password hash, two-factor authentication data, session and login records.
 - **Commercial data:** plan, order, invoice details (legal name, tax office and number, address; for sole proprietorships, Turkish national identity number), payment records.
@@ -104,7 +104,7 @@ Where the GDPR applies:
 
 ## 10. Your rights and requests
 
-You can find your rights under Article 11 of the KVKK and the methods of submitting a request in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice). You may submit your request through the form at {{basvuruUrl}}, to the KEP (registered electronic mail) address {{kep}}, or from your e-mail address registered in our system to {{kvkkEposta}}.
+You can find your rights under Article 11 of the KVKK and the methods of submitting a request in the [Privacy Notice (KVKK)](/en/legal/kvkk-notice). You may submit your request through the form at {{basvuruUrl}}, to the KEP (registered electronic mail) address {{kep}}, or from your e-mail address registered in our system to {{kvkkEposta}}. You can delete your Messora account yourself in the web panel or the mobile app; the steps and what is erased and kept are on the [Delete your account](/en/delete-account) page.
 
 ## 11. Children's privacy
 

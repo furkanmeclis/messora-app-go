@@ -397,7 +397,7 @@ func TestPromoCodesLimitsAndBonuses(t *testing.T) {
 	})
 
 	t.Run("a per-company limit holds under parallel redemptions", func(t *testing.T) {
-		h.createCode("BAKIYE", map[string]any{"kind": "message_balance", "amount": "25.00", "per_company_limit": 2})
+		h.createCode("KREDI25", map[string]any{"kind": "ai_credits", "credits": 25, "per_company_limit": 2})
 		hp := h.tenant("percomp")
 		var wg sync.WaitGroup
 		errs := make([]error, 6)
@@ -405,7 +405,7 @@ func TestPromoCodesLimitsAndBonuses(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				errs[i] = hp.redeemAs("BAKIYE")
+				errs[i] = hp.redeemAs("KREDI25")
 			}()
 		}
 		wg.Wait()
@@ -417,8 +417,10 @@ func TestPromoCodesLimitsAndBonuses(t *testing.T) {
 				t.Errorf("unexpected: %v", err)
 			}
 		}
-		if ok != 2 || hp.wallet() != 2*25*1_000_000 {
-			t.Fatalf("%d redeemed, wallet %d", ok, hp.wallet())
+		var granted int64
+		if err := h.owner.QueryRow(context.Background(), `SELECT coalesce(sum(granted), 0) FROM ai_credit_lots WHERE tenant_id = $1 AND source = 'grant'`,
+			hp.tenantID).Scan(&granted); err != nil || ok != 2 || granted != 2*25*1000 {
+			t.Fatalf("%d redeemed, credit lots %d %v", ok, granted, err)
 		}
 	})
 
@@ -439,28 +441,36 @@ func TestPromoCodesLimitsAndBonuses(t *testing.T) {
 		clk.set(start)
 	})
 
-	t.Run("AI credits and message balance land in the company's balances", func(t *testing.T) {
+	t.Run("AI credits land in the company's balance; the message balance is retired", func(t *testing.T) {
 		hb := h.tenant("bonusco")
 		h.createCode("KREDI500", map[string]any{"kind": "ai_credits", "credits": 500})
-		h.createCode("BAKIYE100", map[string]any{"kind": "message_balance", "amount": "100.00"})
 		if err := hb.redeemAs("kredi500"); err != nil {
 			t.Fatal(err)
 		}
-		if err := hb.redeemAs("bakiye100"); err != nil {
+		// No new message balance code: every company pays Meta itself.
+		h.expect(h.adminDo(call{method: "POST", path: "/billing/codes",
+			body: map[string]any{"code": "BAKIYE100", "rules": map[string]any{"kind": "message_balance", "amount": "100.00"}}}), 422, "VALIDATION_ERROR")
+		// One made before the retirement is no longer valid, and grants nothing.
+		h.createCode("ESKIBAKIYE", map[string]any{"kind": "ai_credits", "credits": 1})
+		if _, err := h.owner.Exec(context.Background(), `UPDATE promo_codes SET kind = 'message_balance', credits = NULL, amount_kurus = 10000
+			WHERE code = 'ESKIBAKIYE'`); err != nil {
 			t.Fatal(err)
+		}
+		if err := hb.redeemAs("ESKIBAKIYE"); errCodeOf(err) != billing.CodeInactive {
+			t.Fatalf("legacy message balance code: %v", err)
 		}
 		var granted int64
 		if err := h.owner.QueryRow(context.Background(), `SELECT coalesce(sum(granted), 0) FROM ai_credit_lots WHERE tenant_id = $1 AND source = 'grant'`,
 			hb.tenantID).Scan(&granted); err != nil || granted != 500*1000 {
 			t.Fatalf("credit lots %d %v", granted, err)
 		}
-		if hb.wallet() != 100*1_000_000 {
+		if hb.wallet() != 0 {
 			t.Fatalf("wallet %d", hb.wallet())
 		}
 		if err := hb.redeemAs("KREDI500"); errCodeOf(err) != billing.CodeAlreadyUsed {
 			t.Fatalf("twice: %v", err)
 		}
-		if hb.count("SELECT count(*) FROM audit_logs WHERE action = 'billing.code_redeem'") != 2 {
+		if hb.count("SELECT count(*) FROM audit_logs WHERE action = 'billing.code_redeem'") != 1 {
 			t.Fatal("redemptions not audited")
 		}
 	})

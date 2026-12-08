@@ -21,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/mailer/templates"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -244,7 +245,7 @@ func (s *Service) InboundHandler() http.Handler {
 		}
 		status, err := s.receive(context.WithoutCancel(ctx), st, sec, ev)
 		if err != nil {
-			s.o.Logger.ErrorContext(ctx, "inbound e-mail", "email_id", ev.Data.EmailID, "err", err)
+			s.o.Logger.ErrorContext(ctx, "inbound e-mail", "email_id", logger.Safe(ev.Data.EmailID), "err", logger.SafeErr(err))
 			reply(http.StatusInternalServerError, "error")
 			return
 		}
@@ -761,7 +762,7 @@ func (s *Service) afterEmailTicket(ctx context.Context, st api.SupportSettings, 
 	err := s.o.Identity.SendSupportEmail(ctx, *t.RequesterEmail, loc, templates.SupportEmailReceived, data,
 		s.threading(ctx, t, newMessageID(t, domainOf(deref(t.InboundAddress)))))
 	if err != nil {
-		s.o.Logger.WarnContext(ctx, "acknowledge inbound e-mail", "ticket", Number(t.Number), "err", err)
+		s.o.Logger.WarnContext(ctx, "acknowledge inbound e-mail", "ticket", Number(t.Number), "err", logger.SafeErr(err))
 	}
 }
 

@@ -50,7 +50,9 @@ async function walk(dir) {
   return out;
 }
 
-const decodeEntities = (s) => s.replace(/&amp;/g, '&').replace(/&#38;/g, '&').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+// One pass, so an entity that decodes to '&' is never decoded a second time.
+const ENTITIES = { '&amp;': '&', '&#38;': '&', '&quot;': '"', '&#39;': "'" };
+const decodeEntities = (s) => s.replace(/&(?:amp|#38|quot|#39);/g, (e) => ENTITIES[e]);
 
 /** ids and anchor names of an HTML page */
 function idsOf(html) {

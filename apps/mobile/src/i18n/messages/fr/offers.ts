@@ -65,6 +65,100 @@ const offers: Messages['offers'] = {
     deleteBody:
         'Les campagnes qui l’utilisaient gardent leurs propres valeurs ; rien n’est renvoyé.',
     deleted: 'Offre supprimée.',
+    approval: {
+        label: 'Validation Meta',
+        approved: 'Approuvé',
+        pending: 'En examen',
+        rejected: 'Refusé',
+        paused: 'En pause',
+        none: 'Aucun modèle',
+    },
+    startCampaign: 'Lancer une campagne',
+    startCampaignLabel: 'Lancer une campagne avec {title}',
+    guide: {
+        title: 'Nouvelle offre',
+        offer: 'L’offre',
+        offerHint:
+            'Ce que les clients voient au-dessus du compte à rebours, et jusqu’à quand.',
+        headline: 'Titre de l’offre',
+        headlineHint:
+            'Affiché en gras au-dessus du compte à rebours, p. ex. « Soldes d’hiver » ou « -25 % aujourd’hui ».',
+        ends: 'Fin',
+        endsHint:
+            'WhatsApp décompte jusqu’à cette date ; les campagnes se mettent en pause ensuite.',
+        buttons: 'Code promo et lien',
+        buttonsHint:
+            'Le code devient le bouton « Copier le code », le lien le bouton du site.',
+        coupon: 'Code promo (facultatif)',
+        couponHint: 'Les clients le copient d’un toucher.',
+        recent: 'Utilisés récemment',
+        url: 'Lien du site',
+        buttonText: 'Texte du bouton',
+        defaultButton: 'Visiter le site',
+        message: 'Message',
+        messageHint: 'Le texte du message WhatsApp.',
+        modes: {
+            new: 'Écrire un nouveau message',
+            newHint:
+                'Messora crée le modèle et le soumet à Meta pour validation.',
+            reuse: 'Utiliser un modèle approuvé',
+            reuseHint: 'Aucun examen : lancez une campagne tout de suite.',
+        },
+        template: 'Modèle approuvé',
+        image: 'Image (facultative)',
+        removeImage: 'Retirer l’image',
+        body: 'Texte du message',
+        defaultBody:
+            'Bonne nouvelle ! Notre offre est valable pour une durée limitée. Utilisez le code ci-dessous lors du paiement avant la fin du compte à rebours.',
+        bodyHint:
+            'Ajoutez {{1}} pour une valeur propre à chaque client (son prénom par exemple) et donnez un exemple.',
+        example: 'Exemple pour {{{n}}}',
+        advanced: 'Options avancées',
+        advancedHint: 'Nom du modèle, langue, début, libellés et brouillon.',
+        account: 'Compte WhatsApp',
+        name: 'Nom du modèle',
+        namePlaceholder: 'Tiré du titre',
+        language: 'Langue du modèle',
+        starts: 'Début',
+        draft: 'Enregistrer comme brouillon (pas encore active)',
+        preview: 'Aperçu WhatsApp',
+        previewHint:
+            'Se met à jour pendant la saisie. Le compte à rebours démarre à la réception du message.',
+        submit: 'Soumettre pour validation',
+        create: 'Créer l’offre',
+        confirmTitle: 'Soumettre le modèle à Meta ?',
+        confirmBody:
+            'Meta examine les nouveaux modèles en général en 30 minutes, au plus en 48 heures. L’offre est enregistrée maintenant ; vous pourrez lancer une campagne dès que le modèle est approuvé.',
+        confirm: 'Soumettre',
+        fix: 'Vérifiez les champs signalés.',
+        done: {
+            title: 'Offre créée',
+            pending:
+                'Le modèle est en examen chez Meta (en général 30 minutes à 48 heures). Les campagnes pourront l’utiliser une fois approuvé.',
+            approved:
+                'Le modèle est approuvé : vous pouvez lancer une campagne.',
+            rejected: 'Meta a refusé le modèle : {reason}',
+            rejectedNoReason: 'Meta a refusé le modèle.',
+            startDisabled: 'Disponible dès que Meta approuve le modèle.',
+        },
+        problems: {
+            title: 'Donnez un titre à l’offre.',
+            titleLong:
+                '16 caractères au plus (limite de WhatsApp pour le titre de l’offre).',
+            ends: 'L’offre doit se terminer dans le futur, après son début.',
+            couponLong: '15 caractères au plus pour une offre à durée limitée.',
+            url: 'Saisissez une adresse web complète (https://…).',
+            body: 'Rédigez le message.',
+            bodyLong: '600 caractères au plus.',
+            example: 'Donnez un exemple : Meta examine le message avec.',
+            button: 'Texte du bouton requis (25 caractères au plus).',
+            template: 'Choisissez un modèle.',
+            account: 'Choisissez le compte WhatsApp.',
+        },
+    },
+    linked: 'Promeut l’offre {title}',
+    linkedHint:
+        'Le compte à rebours, le code promo et l’image viennent de l’offre ; la campagne se met en pause à sa fin.',
     send: {
         action: 'Envoyer dans une conversation',
         title: 'Envoyer {title}',

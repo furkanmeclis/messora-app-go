@@ -69,7 +69,8 @@ const campaigns: Messages['campaigns'] = {
         quiet_hours:
             'Sessiz saatlerin bitmesi bekleniyor; kendiliğinden devam eder.',
         subscription_read_only: 'Çalışma alanı salt okunur.',
-        message_balance: 'Mesaj bakiyesi bitti.',
+        message_balance:
+            'Eski mesaj bakiyesi kontrolü nedeniyle duraklatıldı; devam ettirebilirsiniz.',
         other: 'Duraklatıldı: {reason}',
     },
     resumesAt: '{when} devam eder',

@@ -1,8 +1,8 @@
 ---
 title: "Unterauftragsverarbeiter"
 description: "Die Unterauftragsverarbeiter von Messora: Anbieter für Hosting, E-Mail, KI und Zahlung, ihre Standorte und wie wir Sie über Änderungen der Liste informieren."
-updated: 2026-12-04
-version: "1.3"
+updated: 2026-12-07
+version: "1.4"
 ---
 
 Diese Seite führt die Drittanbieter auf, die bei der Erbringung des Dienstes durch {{unvan}} („**{{marka}}**“) personenbezogene Daten verarbeiten. Die Liste wird nach Ziffer 8 des [Auftragsverarbeitungsvertrags](/de/legal/dpa) veröffentlicht.
@@ -49,7 +49,7 @@ PayTR kann hinsichtlich seiner eigenen Pflichten nach den Rechtsvorschriften üb
 
 | Anbieter | Standort | Leistung | Wann |
 |---|---|---|---|
-| BunnyWay d.o.o. (bunny.net) | Slowenien; Dateien werden von Servern in der Nähe des Besuchers ausgeliefert | Auslieferung des Produktfilms und seines Bildes auf der Startseite von {{web}} | Beim Öffnen der Startseite. Verwendet keine Cookies. Wird nicht im Panel und nicht für Kundendaten verwendet. |
+| Amazon Web Services EMEA SARL (Amazon CloudFront) | Europa und Nordamerika; Dateien werden von Servern in der Nähe des Besuchers ausgeliefert | Auslieferung des Produktfilms und seines Bildes auf der Startseite von {{web}} | Beim Öffnen der Startseite. Verwendet keine Cookies. Wird nicht im Panel und nicht für Kundendaten verwendet. |
 | Google LLC — Google Analytics, Google Ads, Google Tag Manager | Vereinigte Staaten von Amerika | Messung der Nutzung und der Werbekonversionen auf der Website {{web}} | Nur für Besucher, die in Cookies einwilligen. Wird nicht im Panel und nicht für Kundendaten verwendet. Einzelheiten: [Cookie-Richtlinie](/de/legal/cookie-policy) |
 
 ## 6. Übermittlungen ins Ausland

@@ -40,6 +40,7 @@ function settingsRoute(page: string | undefined): AppRoute {
         case 'team':
             return { href: '/team', native: true };
         case 'phone-numbers':
+        case 'meta':
             return { href: '/channels', native: true };
         case 'audit-log':
             return { href: '/audit', native: true };
@@ -95,6 +96,9 @@ export function routeForPath(path: string | null | undefined): AppRoute {
         case undefined:
             return { href: '/overview', native: true };
         case 'campaigns':
+            if (second === 'new')
+                return { href: '/campaigns/new', native: true };
+            return withId(first, second);
         case 'automations':
         case 'library':
         case 'assistant':

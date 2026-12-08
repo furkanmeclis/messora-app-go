@@ -285,15 +285,6 @@ func RewardOf(r api.ReferralReward) (rewards.Reward, error) {
 	switch out.Kind {
 	case rewards.AICredits:
 		out.Credits = deref(r.Credits)
-	case rewards.MessageBalance:
-		if r.Balance == nil {
-			return out, fmt.Errorf("%w: a balance", rewards.ErrInvalid)
-		}
-		k, err := billing.ParseKurus(*r.Balance)
-		if err != nil {
-			return out, fmt.Errorf("%w: a balance like 5.00", rewards.ErrInvalid)
-		}
-		out.BalanceCents = k
 	case rewards.TrialDays:
 		out.Days = derefInt(r.Days)
 	case rewards.Feature:
@@ -313,8 +304,6 @@ func rewardSpec(r api.ReferralReward) api.ReferralReward {
 	switch string(r.Kind) {
 	case rewards.AICredits:
 		out.Credits = r.Credits
-	case rewards.MessageBalance:
-		out.Balance = r.Balance
 	case rewards.TrialDays:
 		out.Days = r.Days
 	case rewards.Feature:

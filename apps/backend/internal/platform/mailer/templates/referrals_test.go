@@ -16,17 +16,15 @@ func TestReferralUpdate(t *testing.T) {
 		{Stage: ReferralJoined, Company: "Ac** Gı**", HoldDays: 14},
 		{Stage: ReferralJoined, Company: "Ac**", HoldDays: 0},
 		{Stage: ReferralRewarded, Referrals: 1, RewardKind: RewardAICredits, Credits: 500, Until: until},
-		{Stage: ReferralRewarded, Referrals: 3, RewardKind: RewardMessageBalance, Balance: Money{Minor: 25000, Currency: "TRY"}},
 		{Stage: ReferralRewarded, Referrals: 2, RewardKind: RewardTrialDays, Days: 14},
 		{Stage: ReferralRewarded, Referrals: 5, RewardKind: RewardFeature, Feature: "public_api", Days: 30, Until: until},
 		{Stage: ReferralRewarded, Referrals: 10, RewardKind: RewardPeriodExtension, Months: 1, Until: until},
 		{Stage: ReferralRewarded, Referrals: 10, RewardKind: RewardPeriodExtension, Days: 15, Until: until},
 	}
 	want := map[string][2]string{
-		RewardAICredits:      {"500 AI kredisi", "500 AI credits"},
-		RewardMessageBalance: {"mesaj bakiyesi", "message balance"},
-		RewardTrialDays:      {"14 gün ek deneme", "14 extra trial days"},
-		RewardFeature:        {"30 gün boyunca public_api", "public_api for 30 days"},
+		RewardAICredits: {"500 AI kredisi", "500 AI credits"},
+		RewardTrialDays: {"14 gün ek deneme", "14 extra trial days"},
+		RewardFeature:   {"30 gün boyunca public_api", "public_api for 30 days"},
 	}
 	for _, d := range cases {
 		d.Common, d.PanelURL = Common{Name: "Ayşe", TenantName: "Acme"}, panel

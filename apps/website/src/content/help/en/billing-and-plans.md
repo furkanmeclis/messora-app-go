@@ -4,7 +4,7 @@ seoTitle: "Billing, plans and payment | Messora"
 description: "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, AI credits and Meta fees."
 category: "account"
 order: 2
-updated: 2026-12-04
+updated: 2026-12-08
 howto:
   name: "How to pay for a Messora subscription by card"
   steps:
@@ -18,7 +18,7 @@ faq:
   - q: "Is my data deleted when the trial ends?"
     a: "No. If nothing is paid, the workspace turns read-only: you can view and export everything, while sending and creating new records pause. Once a payment is made, the workspace is back to normal at once."
   - q: "Are WhatsApp message fees included in the plan price?"
-    a: "No. Meta's per-message fees are separate from the plan. If you connect with your own Meta app, Meta bills you directly; if you use Messora's Tech Provider connection, the fees are taken from your message balance."
+    a: "No. Meta's per-message fees are separate from the plan. Meta bills them to your own WhatsApp Business Account, through the payment method you add at Meta, whichever way you connect. Messora never charges, collects or deducts them."
   - q: "Is my card stored?"
     a: "Your card number and CVV are never stored at Messora. If you choose to save the card, only PayTR's card token, the last four digits, the brand and the expiry date are kept."
 ---
@@ -71,7 +71,7 @@ The proforma shows the bank account details and a **Payment reference**. Write t
 ## Proformas and invoices
 
 - **Open proformas**: documents waiting for payment, with due date, total including tax and what is left to pay. You can download each proforma's PDF.
-- **Proformas**: the history of subscription, plan upgrade, AI credit pack and message balance proformas.
+- **Proformas**: the history of subscription, plan upgrade and AI credit pack proformas.
 - **Invoices**: once a payment is received your invoice appears here as **Being issued**; when the official invoice is issued it shows **Issued** with its number and you can get it with **Download**.
 
 Proformas, reminders and payment notices go to the billing e-mail and to the workspace's owners.
@@ -82,14 +82,15 @@ Messora used to charge in Turkish lira. Proformas and invoices issued then keep 
 
 ## AI credits
 
-Every plan includes a monthly amount of AI credits, spent on AI requests made with Messora's keys and renewed every month. If you need more, buy **AI credit packs** in the **AI credits and message balance** section; purchased packs are valid for 12 months. The remaining credits are shown under **Balances**.
+Every plan includes a monthly amount of AI credits, spent on AI requests made with Messora's keys and renewed every month. If you need more, buy **AI credit packs** in the **AI credits** section; purchased packs are valid for 12 months. The remaining credits are shown under **Balances**.
 
 ## Meta's message fees are separate
 
 Meta charges per message for WhatsApp, and these fees are not part of the Messora plan.
 
-- **If you connect with your own Meta app**, Meta bills you directly; no message balance is needed in Messora.
-- **If you use Messora's Tech Provider connection**, Meta's fees are taken from your **Message balance**. You top it up with **Top up the message balance**, which creates a proforma in US dollars; the amount before tax is added to the balance. When the balance runs out, template messages and campaigns pause; free replies inside the 24-hour customer service window keep working.
+- **Meta bills you directly**, whether you connect with your own Meta app or with Messora's **Connect with Meta** (Tech Provider) connection. The fees go to your WhatsApp Business Account and are paid with the payment method you add in WhatsApp Manager (**Add payment method**).
+- **Messora does not pay or resell Meta's fees.** There is no message balance to top up, and Messora never deducts Meta's fees from your Messora balances; your Messora invoices cover only the plan and AI credits.
+- **Without a payment method at Meta**, Meta does not deliver paid messages such as marketing and utility templates. Free replies inside the 24-hour customer service window keep working.
 
 For the fee categories, see our [WhatsApp pricing guide](/en/blog/whatsapp-pricing-2026-guide) and the [Pricing](/en/pricing) page.
 

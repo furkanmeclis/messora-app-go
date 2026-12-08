@@ -23,6 +23,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/alerts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/billing/paytr"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -548,7 +549,7 @@ func (s *Service) HandleCallback(ctx context.Context, form url.Values, ip netip.
 		return CallbackResult{Status: 500, Message: "could not record"}
 	}
 	if row.Outcome == OutcomeRejected {
-		s.o.Logger.WarnContext(ctx, "PayTR callback rejected", "merchant_oid", cb.OrderID, "ip", ip.String(), "reason", row.Error)
+		s.o.Logger.WarnContext(ctx, "PayTR callback rejected", "merchant_oid", logger.Safe(cb.OrderID), "ip", ip.String(), "reason", logger.Safe(row.Error))
 		s.alertCallback(ctx, cb.OrderID, row.Error, "rejected", ip)
 		status := 400
 		if !ipOK {
@@ -576,7 +577,7 @@ type processed struct {
 func (s *Service) processRecorded(ctx context.Context, recID uuid.UUID, cb paytr.Callback, tok callbackTokens) processed {
 	out := s.applyCallback(ctx, cb, tok)
 	if out.Outcome == OutcomeFailed {
-		s.o.Logger.ErrorContext(ctx, "PayTR callback processing failed", "merchant_oid", cb.OrderID, "err", out.Err)
+		s.o.Logger.ErrorContext(ctx, "PayTR callback processing failed", "merchant_oid", logger.Safe(cb.OrderID), "err", logger.Safe(out.Err))
 	}
 	if err := s.platformTx(ctx, func(ctx context.Context, q *db.Queries, _ *effects) error {
 		_, err := q.SetPaytrCallbackOutcome(ctx, db.SetPaytrCallbackOutcomeParams{ID: recID, Outcome: out.Outcome, Error: truncate(out.Err, 1000),

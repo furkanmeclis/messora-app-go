@@ -3,7 +3,7 @@ SET LOCAL lock_timeout = '5s';
 SET LOCAL statement_timeout = '2min';
 
 -- Prices in US dollars and managed taxes (docs/BILLING.md "Currency",
--- "Taxes"). This migration only adds: 00098 converts the stored prices.
+-- "Taxes"). This migration only adds: 00102 converts the stored prices.
 --
 -- It runs while the previous release still serves, so it is written for
 -- both. The old release reads the lira columns, which keep their values;
@@ -167,7 +167,7 @@ ALTER TABLE promo_redemptions VALIDATE CONSTRAINT promo_redemptions_cents;
 
 -- ── Message balance ────────────────────────────────────────────────────────
 -- The balance is dollars from here (micro-dollars, like Meta's prices).
--- balance_micros stays the lira ledger: 00098 converts what is on it, and a
+-- balance_micros stays the lira ledger: 00102 converts what is on it, and a
 -- lira top-up paid later (an open lira proforma, or one the old release
 -- applies during the deploy) is converted when the new release next touches
 -- the wallet. try_converted_micros is how much of balance_micros has been

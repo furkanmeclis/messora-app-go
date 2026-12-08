@@ -79,6 +79,9 @@ var platformTables = []string{
 	// admin's settings, shared by every company (installations and
 	// consents are tenant-scoped).
 	"extension_versions", "extension_settings",
+	// Self-service account deletions: the account is global, like
+	// users; the record outlives it.
+	"account_deletions",
 }
 
 // routingTables are platform tables whose tenant_id names the tenant a

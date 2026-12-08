@@ -1,0 +1,9 @@
+{{define "content"}}
+{{if eq .D.Stage "scheduled"}}<p {{ui "p"}}>We received the request to delete your Messora account. Every session was signed out. The account and its data are erased after the grace period.</p>
+{{template "notice" (notice "info" "Changed your mind?" "Sign in again before the date below and the deletion is cancelled. Nothing is lost until then.")}}
+{{else if eq .D.Stage "cancelled"}}<p {{ui "p"}}>You signed in again, so the deletion of your account was cancelled. Your account stays as it was. Ownership hand-overs you made are kept.</p>
+{{else}}<p {{ui "p"}}>Your Messora account was deleted: your profile, sign-in methods, sessions, devices and personal settings are gone. Invoices of the workspaces are kept, anonymized, as tax law requires; deleted data stays in backups until they rotate (30 days). This is the last e-mail we send to this address about the account.</p>
+{{end}}
+{{template "rows" (rows "Requested" (datetime .D.RequestedAt) "Deletion date" (opt (eq .D.Stage "scheduled") (datetime .D.ScheduledFor)) "Workspaces deleted with it" .D.DeletedWorkspaces)}}
+{{with .D.SignInURL}}{{template "button" (dict "URL" . "Label" (index (dict "scheduled" "Sign in to cancel" "cancelled" "Open my profile" "completed" "") $.D.Stage))}}{{end}}
+{{end}}

@@ -13,7 +13,7 @@ repository.
 | Server | EC2 eu-central-1, Ubuntu 24.04, 8 GB / 2 vCPU, Elastic IP `35.156.227.62` |
 | Dokploy | `https://dokploy.messora.tech`; its Traefik owns ports 80/443 |
 | DNS (name.com) | `messora.tech` A → `35.156.227.62`, `*.messora.tech` A → `35.156.227.62` |
-| S3 | `messora-media-ACCOUNT_ID` (private), `messora-public-ACCOUNT_ID` (public through CloudFront, pending AWS verification; `cdn.messora.tech` will be a CNAME to it) |
+| S3 | `messora-media-ACCOUNT_ID` (private), `messora-public-ACCOUNT_ID` (private; served through the CloudFront distribution `cdn.messora.tech`, which alone may read it (origin access control). The website's film and posters live under `site/`) |
 | Credentials for S3 | EC2 instance role with read/write on both buckets; IMDSv2 hop limit 2, so containers reach it |
 | Mail | Resend SMTP `smtp.resend.com:465`, TLS, user `resend` |
 
@@ -192,9 +192,21 @@ starts on its own and never waits for the API.
    custom domain (Kurumsal only), CNAME it to `custom.messora.tech`,
    verify it in the admin panel, wait one provider poll (30 s), open it
    over HTTPS.
-5. **CloudFront**, once AWS verifies the account: CNAME `cdn.messora.tech`
-   to the distribution, add `PUBLIC_ASSET_BASE_URL=https://cdn.messora.tech`
-   to the environment, redeploy.
+5. **CloudFront** (done 2026-12-07): `cdn.messora.tech` is a CNAME to the
+   distribution (certificate in ACM us-east-1, price class 100, origin
+   access control on the public bucket); the stack's environment has
+   `PUBLIC_ASSET_BASE_URL=https://cdn.messora.tech`. The variable must
+   reach both the backend (API, worker, scheduler: through `.env`) and
+   `messora-web`: the panel's CSP allows the CDN's origin for images and
+   media only when it knows it, otherwise logos, library images and
+   template samples addressed there are blocked. docker-compose.yml passes
+   the same `.env` line to `messora-web` (and its standby), so one line in
+   Dokploy's *Environment* tab covers both; redeploy the whole stack after
+   changing it. Check: the `Content-Security-Policy` header of any panel
+   page lists `https://cdn.messora.tech` in `img-src` and `media-src`
+   (`curl -sI https://app.messora.tech/login | grep -i content-security`).
+   No CORS rule is needed on the bucket or the distribution: the panel
+   only shows the files, it never reads their bytes with `fetch`.
 6. **Google in the admin panel** ([GOOGLE.md](GOOGLE.md)): the six
    `GOOGLE_*` lines of `deployments/dokploy/messora.env.example` in the
    stack's environment, then redeploy. `GOOGLE_SERVICE_ACCOUNT` is the

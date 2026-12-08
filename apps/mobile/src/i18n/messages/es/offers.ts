@@ -66,6 +66,102 @@ const offers: Messages['offers'] = {
     deleteBody:
         'Las campañas que la usaron conservan sus propios valores; no se vuelve a enviar nada.',
     deleted: 'Oferta eliminada.',
+    approval: {
+        label: 'Aprobación de Meta',
+        approved: 'Aprobada',
+        pending: 'En revisión',
+        rejected: 'Rechazada',
+        paused: 'En pausa',
+        none: 'Sin plantilla',
+    },
+    startCampaign: 'Iniciar una campaña',
+    startCampaignLabel: 'Iniciar una campaña con {title}',
+    guide: {
+        title: 'Nueva oferta',
+        offer: 'La oferta',
+        offerHint:
+            'Lo que ven los clientes sobre la cuenta atrás, y hasta cuándo.',
+        headline: 'Título de la oferta',
+        headlineHint:
+            'En negrita sobre la cuenta atrás, p. ej. «Rebajas de invierno» o «-25 % hoy».',
+        ends: 'Termina',
+        endsHint:
+            'WhatsApp cuenta atrás hasta aquí; después las campañas se pausan.',
+        buttons: 'Cupón y enlace',
+        buttonsHint:
+            'El cupón se convierte en el botón «Copiar código» y el enlace en el botón del sitio web.',
+        coupon: 'Código de cupón (opcional)',
+        couponHint: 'Los clientes lo copian con un toque.',
+        recent: 'Usados recientemente',
+        url: 'Enlace del sitio web',
+        buttonText: 'Texto del botón',
+        defaultButton: 'Visitar el sitio web',
+        message: 'Mensaje',
+        messageHint: 'El texto del mensaje de WhatsApp.',
+        modes: {
+            new: 'Escribir un mensaje nuevo',
+            newHint:
+                'Messora crea la plantilla y la envía a Meta para su aprobación.',
+            reuse: 'Usar una plantilla aprobada',
+            reuseHint: 'Sin revisión: inicia una campaña ahora mismo.',
+        },
+        template: 'Plantilla aprobada',
+        image: 'Imagen (opcional)',
+        removeImage: 'Quitar imagen',
+        body: 'Texto del mensaje',
+        defaultBody:
+            '¡Buenas noticias! Nuestra oferta es por tiempo limitado. Usa el código de abajo al pagar antes de que termine la cuenta atrás.',
+        bodyHint:
+            'Añade {{1}} para un valor distinto por cliente (por ejemplo su nombre) y da un ejemplo.',
+        example: 'Ejemplo para {{{n}}}',
+        advanced: 'Opciones avanzadas',
+        advancedHint:
+            'Nombre de la plantilla, idioma, inicio, etiquetas y borrador.',
+        account: 'Cuenta de WhatsApp',
+        name: 'Nombre de la plantilla',
+        namePlaceholder: 'A partir del título',
+        language: 'Idioma de la plantilla',
+        starts: 'Empieza',
+        draft: 'Guardar como borrador (aún no activa)',
+        preview: 'Vista previa de WhatsApp',
+        previewHint:
+            'Se actualiza mientras escribes. La cuenta atrás empieza cuando llega el mensaje.',
+        submit: 'Enviar para aprobación',
+        create: 'Crear oferta',
+        confirmTitle: '¿Enviar la plantilla a Meta?',
+        confirmBody:
+            'Meta revisa las plantillas nuevas normalmente en 30 minutos y como máximo en 48 horas. La oferta se guarda ahora; podrás iniciar una campaña en cuanto se apruebe la plantilla.',
+        confirm: 'Enviar',
+        fix: 'Revisa los campos marcados.',
+        done: {
+            title: 'Oferta creada',
+            pending:
+                'La plantilla está en revisión en Meta (normalmente de 30 minutos a 48 horas). Las campañas podrán usarla cuando se apruebe.',
+            approved:
+                'La plantilla está aprobada: ya puedes iniciar una campaña.',
+            rejected: 'Meta rechazó la plantilla: {reason}',
+            rejectedNoReason: 'Meta rechazó la plantilla.',
+            startDisabled: 'Disponible cuando Meta apruebe la plantilla.',
+        },
+        problems: {
+            title: 'Ponle un título a la oferta.',
+            titleLong:
+                'Como máximo 16 caracteres (el límite de WhatsApp para el título de la oferta).',
+            ends: 'La oferta debe terminar en el futuro, después de empezar.',
+            couponLong:
+                'Como máximo 15 caracteres en una oferta por tiempo limitado.',
+            url: 'Introduce una dirección web completa (https://…).',
+            body: 'Escribe el mensaje.',
+            bodyLong: 'Como máximo 600 caracteres.',
+            example: 'Da un ejemplo: Meta revisa el mensaje con él.',
+            button: 'El texto del botón es obligatorio (como máximo 25 caracteres).',
+            template: 'Elige una plantilla.',
+            account: 'Elige la cuenta de WhatsApp.',
+        },
+    },
+    linked: 'Promociona la oferta {title}',
+    linkedHint:
+        'La cuenta atrás, el cupón y la imagen vienen de la oferta; la campaña se pausa cuando termina.',
     send: {
         action: 'Enviar en una conversación',
         title: 'Enviar {title}',

@@ -153,6 +153,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 | [docs/AUTOMATIONS.md](docs/AUTOMATIONS.md) | Automation triggers, steps and guarantees |
 | [docs/GOOGLE.md](docs/GOOGLE.md) | Analytics, Search Console and Tag Manager in the admin panel |
 | [docs/WEBHOOKS.md](docs/WEBHOOKS.md) | Outgoing webhooks for integrators |
+| [docs/ACCOUNT_DELETION.md](docs/ACCOUNT_DELETION.md) | Self-service account deletion: rules, erasure, what is kept |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases and exit criteria |
 | `packages/openapi/openapi.yaml` | Developer API (OpenAPI 3.1) |
 

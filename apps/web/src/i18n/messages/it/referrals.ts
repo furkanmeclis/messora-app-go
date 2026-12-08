@@ -224,7 +224,6 @@ const referrals: Messages['referrals'] = {
             feature: 'Funzionalità',
             kinds: {
                 ai_credits: 'Crediti IA',
-                message_balance: 'Saldo messaggi (USD)',
                 trial_days: 'Giorni di prova',
                 feature: 'Funzionalità per alcuni giorni',
                 period_extension: 'Periodo gratuito (estensione)',

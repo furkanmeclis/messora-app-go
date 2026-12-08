@@ -71,6 +71,8 @@ const auth = {
         forgot: 'Forgot your password?',
         remember: 'Keep me signed in',
         passwordChanged: 'Your password was changed. Sign in with the new one.',
+        accountDeleted:
+            'Your account is scheduled for deletion and you were signed out everywhere. Signing in again before the date in the e-mail cancels the deletion.',
         expired: 'The sign-in attempt expired. Please sign in again.',
         verified: 'Your e-mail address is verified. You can sign in now.',
         noAccount: 'New to Messora?',

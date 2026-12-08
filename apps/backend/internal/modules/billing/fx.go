@@ -19,8 +19,8 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
-// The reference exchange rate (docs/BILLING.md "Exchange rate"). Prices,
-// cards and message charges are in US dollars and use no rate; TCMB's USD
+// The reference exchange rate (docs/BILLING.md "Exchange rate"). Prices
+// and cards are in US dollars and use no rate; TCMB's USD
 // and EUR rates are kept as a reference, e.g. for the lira equivalent of an
 // official invoice. A platform job fetches TCMB's bulletin (today.xml) every
 // hour and stores each bulletin once, with every field. With the daily rate
