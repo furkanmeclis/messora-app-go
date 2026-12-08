@@ -72,7 +72,11 @@ export default function OpenLink() {
                 if (switching) switchTo(next.workspaceId);
                 // After a workspace switch the shell remounts; go after it.
                 setTimeout(
-                    () => router.replace(next.href as never),
+                    () =>
+                        // withAnchor: a More screen gets the module list under it.
+                        router.replace(next.href as never, {
+                            withAnchor: true,
+                        }),
                     switching ? 350 : 0,
                 );
                 return;

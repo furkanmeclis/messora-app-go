@@ -146,6 +146,16 @@ describe('nativeIntentPath', () => {
         );
     });
 
+    it('treats a bare app scheme as a normal start', () => {
+        // How the system starts the app with no link (e.g. from TestFlight):
+        // it must open the app's start, not the overview in the More tab.
+        expect(nativeIntentPath('messora://')).toBe('/');
+        expect(nativeIntentPath('messora:///')).toBe('/');
+        expect(nativeIntentPath('messora:///?x=1')).toBe(
+            `/open?url=${encodeURIComponent('messora:///?x=1')}`,
+        );
+    });
+
     it('leaves internal paths and other URLs alone', () => {
         for (const p of [
             '/inbox',

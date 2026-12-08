@@ -66,7 +66,7 @@ export function InboxScreen({ initialId }: { initialId?: string }) {
         // Beside the list, a found conversation opens in its place.
         const id = /^\/inbox\/([0-9a-f-]{36})$/.exec(target.href)?.[1];
         if (split && id) setSelected(id);
-        else router.push(target.href as never);
+        else router.push(target.href as never, { withAnchor: true });
     };
     const list = q.trim() ? (
         <InboxSearch text={q} query={debounced} onOpen={open} fallback={all} />
