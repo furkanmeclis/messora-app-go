@@ -9411,6 +9411,46 @@ export interface components {
              */
             category?: 'UTILITY' | 'MARKETING';
         };
+        /** @description A content pack's items in full, in the requested language, for the Market to show before installing. Only the sections the manifest opts into (extension.yaml `previews`) are present; reading them installs nothing and calls no one (Meta included). */
+        ExtensionPreviews: {
+            automations?: components['schemas']['ExtensionAutomationPreview'][];
+            templates?: components['schemas']['ExtensionTemplatePreview'][];
+            tags?: components['schemas']['ExtensionTagPreview'][];
+            segments?: components['schemas']['ExtensionSegmentPreview'][];
+        };
+        /** @description An automation as installing would create it (disabled), for a read-only canvas. */
+        ExtensionAutomationPreview: {
+            /** @description The item's id in the pack. */
+            key: string;
+            name: string;
+            description: string;
+            trigger_type: components['schemas']['AutomationTriggerType'];
+            trigger: components['schemas']['AutomationTrigger'];
+            steps: components['schemas']['AutomationStep'][];
+        };
+        /** @description A template draft as installing would create it (never submitted to Meta). */
+        ExtensionTemplatePreview: {
+            key: string;
+            name: string;
+            /** @enum {string} */
+            category: 'UTILITY' | 'MARKETING';
+            language: components['schemas']['Locale'];
+            /** @description The template editor's components (HEADER, BODY with examples, FOOTER, BUTTONS). */
+            components: {
+                [key: string]: unknown;
+            }[];
+        };
+        ExtensionTagPreview: {
+            key: string;
+            name: string;
+            color: string;
+        };
+        ExtensionSegmentPreview: {
+            key: string;
+            name: string;
+            description: string;
+            definition: components['schemas']['SegmentDefinition'];
+        };
         ExtensionPrivacyFlow: {
             id: string;
             /** @enum {string} */
@@ -9457,6 +9497,7 @@ export interface components {
             guide: string;
             privacy: components['schemas']['ExtensionPrivacy'];
             items: components['schemas']['ExtensionItem'][];
+            previews?: components['schemas']['ExtensionPreviews'];
             installation?: components['schemas']['InstalledExtension'];
             connection?: components['schemas']['ExtensionConnectionSpec'];
         };

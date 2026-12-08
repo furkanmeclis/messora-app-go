@@ -48,6 +48,21 @@ const market: Messages['market'] = {
         privacy: 'Dichiarazione sulla privacy',
         privacyVersion: 'Versione {version} della dichiarazione',
     },
+    preview: {
+        title: 'Anteprima',
+        hint: 'Ciò che l’installazione crea, esattamente come apparirà. L’anteprima non installa nulla e non invia nulla; i modelli non vengono inviati a Meta.',
+        tabs: {
+            automations: 'Automazioni',
+            templates: 'Modelli',
+            tags: 'Tag',
+            segments: 'Segmenti',
+        },
+        disabled: 'Creata disattivata',
+        draft: 'Bozza, non inviata',
+        segmentAll: 'Contatti che soddisfano tutte queste condizioni:',
+        segmentAny: 'Contatti che soddisfano una di queste condizioni:',
+        segmentNone: 'Esclusi i contatti che soddisfano:',
+    },
     items: {
         tag: 'Tag',
         group: 'Gruppi di contatti',

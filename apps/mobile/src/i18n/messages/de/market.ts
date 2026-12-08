@@ -24,6 +24,18 @@ const market: Messages['market'] = {
         privacy: 'Datenschutzerklärung',
         privacyVersion: 'Version {version} der Erklärung',
     },
+    preview: {
+        title: 'Vorschau',
+        hint: 'Was die Installation anlegt, genau so, wie es aussehen wird. Die Vorschau installiert nichts und sendet nichts; Vorlagen werden nicht bei Meta eingereicht.',
+        tabs: {
+            automations: 'Automatisierungen',
+            templates: 'Vorlagen',
+            tags: 'Tags',
+            segments: 'Segmente',
+        },
+        disabled: 'Wird deaktiviert angelegt.',
+        draft: 'Wird als Entwurf angelegt, nicht eingereicht.',
+    },
     items: {
         tag: 'Tags',
         group: 'Kontaktgruppen',
