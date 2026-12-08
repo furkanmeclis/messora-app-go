@@ -37,6 +37,11 @@ const crumbs = [{ name: u.footer.legal, path: r(lang, 'legal') }];
           <h2 class="h3">{meta.dataRequest[lang].title}</h2>
           <p>{meta.dataRequest[lang].description}</p>
         </a>
+        <a class="card" href={r(lang, 'deleteAccount')}>
+          <span class="ibox"><Icon name="user" /></span>
+          <h2 class="h3">{meta.deleteAccount[lang].title}</h2>
+          <p>{meta.deleteAccount[lang].description}</p>
+        </a>
       </div>
     </div>
   </section>

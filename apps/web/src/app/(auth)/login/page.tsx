@@ -42,7 +42,9 @@ export default async function LoginPage({
           ? { icon: CheckCircle2, text: t('auth.login.verified') }
           : sp.expired
             ? { icon: Clock, text: t('auth.login.expired') }
-            : null;
+            : sp.account_deleted
+              ? { icon: CheckCircle2, text: t('auth.login.accountDeleted') }
+              : null;
     const oauthError = oauthErrorCode(sp.oauth_error);
     const providers = (caps.oauth_providers ?? []).filter(isProvider);
     const next = safeNext(sp.next);

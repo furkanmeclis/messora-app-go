@@ -8,6 +8,10 @@ import { getT } from '@/i18n/server';
 import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
+import {
+    AccountDeletionBadge,
+    AccountDeletionDetails,
+} from '../../account-deletions/account-deletion-ui';
 import { Heading } from '../../heading';
 import { UserBadges } from '../user-badges';
 import { UserActions } from './user-actions';
@@ -99,7 +103,26 @@ export default async function UserPage({
                         )}
                     </CardContent>
                 </Card>
-                <UserActions user={u} />
+                <div className="grid gap-6">
+                    <UserActions user={u} />
+                    {detail.account_deletion && (
+                        <Card data-testid="user-account-deletion">
+                            <CardHeader>
+                                <CardTitle className="flex items-center gap-2">
+                                    {t('privacy.accounts.card')}
+                                    <AccountDeletionBadge
+                                        status={detail.account_deletion.status}
+                                    />
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent>
+                                <AccountDeletionDetails
+                                    deletion={detail.account_deletion}
+                                />
+                            </CardContent>
+                        </Card>
+                    )}
+                </div>
             </div>
         </>
     );

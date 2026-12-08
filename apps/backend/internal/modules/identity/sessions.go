@@ -123,8 +123,16 @@ func (s *Service) memberSession(ctx context.Context, u db.User) (api.SessionCrea
 	})
 	if err == nil {
 		s.alertNewSignIn(ctx, alert)
+		s.signedIn(ctx, u.ID)
 	}
 	return sess, err
+}
+
+// signedIn runs Options.SignedIn after a sign-in committed.
+func (s *Service) signedIn(ctx context.Context, userID uuid.UUID) {
+	if s.o.SignedIn != nil {
+		s.o.SignedIn(context.WithoutCancel(ctx), userID)
+	}
 }
 
 // AuthenticateSession resolves a session token into a principal of the

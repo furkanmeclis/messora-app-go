@@ -140,5 +140,50 @@ const account: Messages['account'] = {
         code: '…o código de autenticación',
         confirm: 'Confirmar',
     },
+    deletion: {
+        title: 'Eliminar cuenta',
+        intro: 'Su cuenta se elimina {days} días después de solicitarlo. Hasta entonces, volver a iniciar sesión cancela la eliminación. Después no se puede deshacer.',
+        cancelled:
+            'Volvió a iniciar sesión el {date}, así que se canceló la eliminación de su cuenta. Su cuenta sigue igual.',
+        whatSessions:
+            'Se cierra su sesión en todos los dispositivos de inmediato.',
+        whatErase:
+            'A los {days} días se borran su perfil, sus métodos de inicio de sesión, llaves de acceso, dispositivos, ajustes de notificaciones y las claves de API que creó.',
+        whatWorkspaces:
+            'Los espacios de trabajo que comparte con otro propietario siguen sin usted. Para un espacio del que es el único propietario, usted elige: cederlo a otro miembro o eliminarlo con su cuenta.',
+        whatKept:
+            'Las facturas y demás registros de facturación que exige la ley se conservan sin sus datos de contacto. Los registros de auditoría solo guardan un ID anónimo. Las copias de seguridad se sobrescriben en {backupDays} días.',
+        button: 'Eliminar mi cuenta…',
+        notAllowed:
+            'Los administradores de la plataforma no pueden eliminar su cuenta aquí. Pida primero a otro administrador que retire su acceso de administrador.',
+        dialogTitle: '¿Eliminar su cuenta?',
+        dialogDescription:
+            'Confirme con su contraseña. Puede cancelar en un plazo de {days} días volviendo a iniciar sesión.',
+        workspaces: 'Sus espacios de trabajo',
+        workspacesHint:
+            'Decida qué ocurre con cada espacio del que es el único propietario.',
+        actions: {
+            leave: 'Salir',
+            transfer: 'Ceder',
+            delete: 'Eliminar el espacio',
+        },
+        actionHints: {
+            leave: 'Sale de este espacio, que sigue con sus otros propietarios.',
+            transfer:
+                'El miembro que elija pasa a ser propietario ahora. El cambio se mantiene aunque cancele la eliminación.',
+            delete: 'Se elimina con su cuenta: se desconectan los números de WhatsApp, se detienen las campañas y automatizaciones, termina la suscripción y se borran los datos del espacio.',
+        },
+        newOwner: 'Nuevo propietario',
+        password: 'Contraseña',
+        code: 'Código de autenticación o de recuperación',
+        codeHint: 'Su cuenta tiene activada la autenticación en dos pasos.',
+        reason: '¿Por qué se va? (opcional)',
+        confirm:
+            'Entiendo que mi cuenta se eliminará de forma definitiva en {days} días si no vuelvo a iniciar sesión antes.',
+        confirmWithWorkspaces:
+            'Entiendo que mi cuenta y los espacios {workspaces} se eliminarán de forma definitiva en {days} días si no vuelvo a iniciar sesión antes.',
+        submit: 'Eliminar mi cuenta',
+        wrongPassword: 'La contraseña es incorrecta.',
+    },
 };
 export default account;

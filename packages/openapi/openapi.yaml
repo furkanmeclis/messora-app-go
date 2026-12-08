@@ -5862,6 +5862,53 @@ paths:
         "202": { description: "Confirmation e-mail sent to the new address" }
         default: { $ref: "#/components/responses/Error" }
 
+  /me/account-deletion:
+    get:
+      operationId: getAccountDeletion
+      x-mobile: true
+      tags: [me]
+      summary: What deleting the signed-in account involves
+      description: >-
+        The grace period, whether a two-factor code is needed, the person's
+        workspaces with what must happen to each (a workspace the person is
+        the only owner of is handed to another member or deleted with the
+        account) and the person's latest deletion. See docs/ACCOUNT_DELETION.md.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Overview
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountDeletionOverviewResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: requestAccountDeletion
+      x-mobile: true
+      x-messora-read-only: allow
+      tags: [me]
+      summary: Delete the signed-in account (after a grace period)
+      description: >-
+        Needs the account password (and a two-factor code when the person uses
+        two-factor authentication), `confirm: true` and a decision for every
+        workspace the person is the only owner of. Ownership hand-overs happen
+        at once; workspaces to delete get a company deletion request that runs
+        with the account. Every session of the person ends (the client signs
+        out); signing in again before `scheduled_for` cancels the deletion.
+        Support sessions, API keys and connected apps cannot use it.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AccountDeletionRequest" }
+      responses:
+        "202":
+          description: Scheduled; every session of the person ended
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AccountDeletionResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   # ── Passkeys and external sign-in ───────────────────────────────────────
   /auth/passkey/options:
     post:
@@ -12425,6 +12472,24 @@ paths:
               schema: { type: string, format: binary }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/account-deletions:
+    get:
+      operationId: listPlatformAccountDeletions
+      tags: [platform]
+      summary: Self-service account deletions
+      description: Newest first (at most 500). Completed ones keep the former account ID only.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/AccountDeletionStatus" } }
+      responses:
+        "200":
+          description: Deletions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAccountDeletionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/data-requests:
     get:
       operationId: listPlatformDataRequests
@@ -13298,6 +13363,126 @@ components:
       required: [data, meta]
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/DataRequest" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    # ── Account deletion (docs/ACCOUNT_DELETION.md) ─────────────────────────
+    AccountDeletionStatus:
+      type: string
+      enum: [scheduled, running, cancelled, completed, failed]
+    AccountDeletionAction:
+      type: string
+      description: >-
+        leave: the person's membership ends with the account (another owner
+        stays); transfer: another member becomes owner now; delete: the
+        workspace's data is deleted with the account.
+      enum: [leave, transfer, delete]
+    AccountDeletionPerson:
+      type: object
+      required: [id, name, email]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string }
+    AccountDeletionWorkspaceOption:
+      type: object
+      required: [tenant, role, sole_owner, actions, candidates]
+      properties:
+        tenant: { $ref: "#/components/schemas/TenantRef" }
+        role: { type: string, description: The person's role key. }
+        sole_owner:
+          type: boolean
+          description: The person is the workspace's only active owner, so it needs a decision (transfer or delete).
+        actions:
+          type: array
+          description: The allowed actions; the first is the default.
+          items: { $ref: "#/components/schemas/AccountDeletionAction" }
+        candidates:
+          type: array
+          description: Members who can become owner (transfer).
+          items: { $ref: "#/components/schemas/AccountDeletionPerson" }
+    AccountDeletionWorkspace:
+      type: object
+      required: [tenant_id, name, role, action]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        name: { type: string }
+        role: { type: string }
+        action: { $ref: "#/components/schemas/AccountDeletionAction" }
+        new_owner_id: { type: [string, "null"], format: uuid }
+        data_request_id: { type: [string, "null"], format: uuid, description: The company deletion request (delete). }
+    AccountDeletion:
+      type: object
+      required: [id, status, client, requested_at, scheduled_for, workspaces]
+      properties:
+        id: { type: string, format: uuid }
+        status: { $ref: "#/components/schemas/AccountDeletionStatus" }
+        client: { type: string, enum: [web, mobile] }
+        requested_at: { type: string, format: date-time }
+        scheduled_for: { type: string, format: date-time, description: The end of the grace period. }
+        cancelled_at: { type: [string, "null"], format: date-time }
+        cancelled_by: { type: [string, "null"], enum: [signed_in, user, admin, null] }
+        completed_at: { type: [string, "null"], format: date-time }
+        workspaces: { type: array, items: { $ref: "#/components/schemas/AccountDeletionWorkspace" } }
+    AccountDeletionOverview:
+      type: object
+      required: [grace_days, backup_retention_days, requires_code, allowed, workspaces, deletion]
+      properties:
+        grace_days: { type: integer, description: Days between the request and the erasure. }
+        backup_retention_days: { type: integer }
+        requires_code: { type: boolean, description: The person uses two-factor authentication and must enter a code. }
+        allowed:
+          type: boolean
+          description: False for platform admins (their admin access is removed first) and support sessions.
+        workspaces: { type: array, items: { $ref: "#/components/schemas/AccountDeletionWorkspaceOption" } }
+        deletion:
+          description: The person's latest deletion (a cancelled one after signing in again).
+          oneOf: [{ $ref: "#/components/schemas/AccountDeletion" }, { type: "null" }]
+    AccountDeletionChoice:
+      type: object
+      additionalProperties: false
+      required: [tenant_id, action]
+      properties:
+        tenant_id: { type: string, format: uuid }
+        action: { $ref: "#/components/schemas/AccountDeletionAction" }
+        new_owner_id: { type: string, format: uuid, description: Required with transfer. }
+    AccountDeletionRequest:
+      type: object
+      additionalProperties: false
+      required: [password, confirm]
+      properties:
+        password: { type: string, minLength: 1, maxLength: 256 }
+        code: { type: string, maxLength: 20, description: A two-factor or recovery code. }
+        confirm: { type: boolean, description: Must be true. }
+        reason: { type: string, maxLength: 1000 }
+        workspaces:
+          type: array
+          maxItems: 200
+          description: A decision for each workspace the person is the only owner of.
+          items: { $ref: "#/components/schemas/AccountDeletionChoice" }
+    AccountDeletionOverviewResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AccountDeletionOverview" }, meta: { $ref: "#/components/schemas/Meta" } }
+    AccountDeletionResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/AccountDeletion" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformAccountDeletion:
+      allOf:
+        - { $ref: "#/components/schemas/AccountDeletion" }
+        - type: object
+          required: [user_id, email, name, reason, attempts, error]
+          properties:
+            user_id: { type: string, format: uuid, description: The account (gone once completed). }
+            email: { type: [string, "null"], description: Cleared once completed. }
+            name: { type: string }
+            reason: { type: string }
+            attempts: { type: integer }
+            error: { type: string }
+    PlatformAccountDeletionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformAccountDeletion" } }
         meta: { $ref: "#/components/schemas/Meta" }
     # ── Market (docs/EXTENSIONS.md) ──────────────────────────────────────────
     ExtensionKind:
@@ -21483,6 +21668,9 @@ components:
       required: [user, memberships]
       properties:
         user: { $ref: "#/components/schemas/PlatformUser" }
+        account_deletion:
+          description: The account's latest self-service deletion.
+          oneOf: [{ $ref: "#/components/schemas/AccountDeletion" }, { type: "null" }]
         memberships:
           type: array
           items:

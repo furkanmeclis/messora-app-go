@@ -1,5 +1,10 @@
 /** Messages for API error codes. */
 const errors = {
+    ACCOUNT_DELETION_OPEN: 'Your account is already scheduled for deletion.',
+    PLATFORM_ADMIN:
+        'Platform administrators cannot delete their own account. Remove the admin access first.',
+    MEMBER_UNAVAILABLE:
+        'The chosen member can no longer become owner. Reload and choose again.',
     ACCOUNT_DISABLED: 'This account is disabled.',
     ACCOUNT_EXISTS: 'This WhatsApp account is already connected.',
     ACCOUNT_HAS_CAMPAIGNS:

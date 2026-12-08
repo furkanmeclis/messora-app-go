@@ -65,6 +65,11 @@ type Config struct {
 	LogFormat   string
 	ServiceName string
 
+	// AccountDeletionGraceDays is the grace period of a self-service
+	// account deletion: signing in before it ends cancels it
+	// (ACCOUNT_DELETION_GRACE_DAYS, 1-90, default 30).
+	AccountDeletionGraceDays int
+
 	HTTPAddr        string // public API listener (api role)
 	InternalAddr    string // metrics + health listener (all long-running roles)
 	ShutdownTimeout time.Duration
@@ -397,6 +402,7 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			MasterKey:   Secret(l.str("MEILI_MASTER_KEY", "")),
 			IndexPrefix: l.str("MEILI_INDEX_PREFIX", "messora_"),
 		},
+		AccountDeletionGraceDays: int(l.int32Range("ACCOUNT_DELETION_GRACE_DAYS", 30, 1, 90)),
 		Worker: WorkerConfig{
 			Concurrency:             l.int("WORKER_CONCURRENCY", 20),
 			CampaignReservedPercent: l.int("CAMPAIGN_RESERVED_PERCENT", 20),

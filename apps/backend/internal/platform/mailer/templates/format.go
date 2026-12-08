@@ -62,7 +62,7 @@ var categories = map[Kind]category{
 	SupportEmailReply: catSupport, SupportEmailReceived: catSupport,
 	ChannelAttention: catChannels, SMTPTest: catEmail, OpsAlert: catPlatform, OpsRecovered: catPlatform,
 	Notification: catNotify, NotificationDigest: catNotify,
-	DataRequestUpdate: catPrivacy, DataRequestReview: catPlatform,
+	DataRequestUpdate: catPrivacy, DataRequestReview: catPlatform, AccountDeletionUpdate: catPrivacy,
 	ReferralUpdate:           catReferral,
 	PartnerApplicationUpdate: catPartner,
 }

@@ -10,6 +10,11 @@ const errors: Messages['errors'] = {
         'Demasiados intentos. Su cuenta está bloqueada durante un tiempo; inténtelo más tarde.',
     RATE_LIMITED:
         'Demasiadas solicitudes. Espere un momento e inténtelo de nuevo.',
+    ACCOUNT_DELETION_OPEN: 'La eliminación de su cuenta ya está programada.',
+    PLATFORM_ADMIN:
+        'Los administradores de la plataforma no pueden eliminar su propia cuenta. Retire primero el acceso de administrador.',
+    MEMBER_UNAVAILABLE:
+        'El miembro elegido ya no puede ser propietario. Recargue la página y vuelva a elegir.',
     ACCOUNT_DISABLED: 'Se ha desactivado su acceso a este espacio de trabajo.',
     TENANT_SUSPENDED: 'Este espacio de trabajo está suspendido.',
     MFA_INVALID: 'Ese código no ha funcionado. Revíselo e inténtelo de nuevo.',

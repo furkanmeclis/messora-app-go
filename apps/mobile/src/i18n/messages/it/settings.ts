@@ -125,5 +125,51 @@ const settings: Messages['settings'] = {
         Indian: 'Oceano Indiano',
         Pacific: 'Pacifico',
     },
+    deletion: {
+        title: 'Elimina account',
+        intro: 'Il Suo account viene eliminato {days} giorni dopo la richiesta. Fino ad allora, un nuovo accesso annulla l’eliminazione. Dopo non è più possibile tornare indietro.',
+        cancelled:
+            'Ha effettuato di nuovo l’accesso il {date}, quindi l’eliminazione del Suo account è stata annullata. L’account resta invariato.',
+        whatSessions: 'Viene disconnesso subito da tutti i dispositivi.',
+        whatErase:
+            'Dopo {days} giorni vengono cancellati il Suo profilo, i metodi di accesso, le passkey, i dispositivi, le impostazioni delle notifiche e le chiavi API che ha creato.',
+        whatWorkspaces:
+            'Gli spazi di lavoro condivisi con un altro proprietario continuano senza di Lei. Per uno spazio di cui è l’unico proprietario, decide Lei: cederlo a un altro membro o eliminarlo con il Suo account.',
+        whatKept:
+            'Le fatture e gli altri documenti di fatturazione richiesti dalla legge vengono conservati senza i Suoi dati di contatto. I registri di audit mantengono solo un ID anonimo. I backup vengono sovrascritti entro {backupDays} giorni.',
+        notAllowed:
+            'Gli amministratori della piattaforma non possono eliminare il proprio account da qui. Chieda prima a un altro amministratore di rimuovere il Suo accesso da amministratore.',
+        workspaces: 'I Suoi spazi di lavoro',
+        workspacesHint:
+            'Decida cosa succede a ogni spazio di cui è l’unico proprietario.',
+        actions: {
+            leave: 'Esci',
+            transfer: 'Cedi',
+            delete: 'Elimina lo spazio',
+        },
+        actionHints: {
+            leave: 'Lascia questo spazio, che continua con gli altri proprietari.',
+            transfer:
+                'Il membro scelto diventa subito proprietario. La modifica resta anche se annulla l’eliminazione.',
+            delete: 'Eliminato con il Suo account: i numeri WhatsApp vengono scollegati, campagne e automazioni si fermano, l’abbonamento termina e i dati dello spazio vengono cancellati.',
+        },
+        password: 'Password',
+        code: 'Codice di autenticazione o di recupero',
+        codeHint: 'Sul Suo account è attiva l’autenticazione a due fattori.',
+        reason: 'Perché se ne va? (facoltativo)',
+        confirm:
+            'Comprendo che il mio account sarà eliminato definitivamente tra {days} giorni, a meno che non acceda di nuovo prima.',
+        confirmWithWorkspaces:
+            'Comprendo che il mio account e gli spazi {workspaces} saranno eliminati definitivamente tra {days} giorni, a meno che non acceda di nuovo prima.',
+        submit: 'Elimina il mio account',
+        wrongPassword: 'La password non è corretta.',
+        entry: 'Elimina account',
+        entryHint: 'Cancelli il Suo account e i Suoi dati personali',
+        alertTitle: 'Eliminare il Suo account?',
+        alertBody:
+            'Viene disconnesso ovunque. L’account viene cancellato tra {days} giorni, a meno che non acceda di nuovo prima.',
+        done: 'Il Suo account sarà eliminato il {date}. Un nuovo accesso prima di allora annulla l’eliminazione.',
+        chooseOwner: 'Scelga un membro',
+    },
 };
 export default settings;
