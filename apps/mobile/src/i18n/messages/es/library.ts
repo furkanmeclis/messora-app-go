@@ -67,6 +67,22 @@ const library: Messages['library'] = {
     uploaded: 'Archivo añadido a la biblioteca',
     deduplicated: 'Este archivo ya estaba en la biblioteca como {name}.',
     uploadFailed: 'No se ha podido añadir el archivo',
+    uploadingPercent: 'Subiendo… {percent} %',
+    cancelUpload: 'Cancelar',
+    uploadCancelled: 'Subida cancelada',
+    retryUpload: 'Reintentar',
+    limits: {
+        gif: 'WhatsApp no acepta imágenes GIF (uno animado mostraría un solo fotograma fijo). Envíalo como vídeo MP4 o guárdalo como JPEG o PNG.',
+        type: {
+            image: 'WhatsApp solo acepta imágenes JPEG o PNG.',
+            video: 'WhatsApp solo acepta vídeos MP4 o 3GPP.',
+            audio: 'WhatsApp solo acepta audio AAC, AMR, MP3, M4A u OGG (Opus).',
+            document:
+                'WhatsApp solo acepta documentos PDF, de Office y de texto.',
+        },
+        size: 'Este archivo tiene {size} MB; WhatsApp acepta aquí hasta {max} MB.',
+        edge: 'WhatsApp rechaza las imágenes de más de {max} píxeles en un lado.',
+    },
     settings: 'Configuración de la biblioteca',
     settingsTitle: 'Biblioteca y almacenamiento',
     files: 'Archivos',

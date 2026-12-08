@@ -65,6 +65,22 @@ const library: Messages['library'] = {
     uploaded: 'Dosya kütüphaneye eklendi',
     deduplicated: 'Bu dosya kütüphanede zaten {name} adıyla vardı.',
     uploadFailed: 'Dosya eklenemedi',
+    uploadingPercent: 'Yükleniyor… %{percent}',
+    cancelUpload: 'İptal',
+    uploadCancelled: 'Yükleme iptal edildi',
+    retryUpload: 'Tekrar dene',
+    limits: {
+        gif: 'WhatsApp GIF görsel kabul etmez (hareketli bir GIF tek bir durağan kare olarak görünür). MP4 video olarak gönderin ya da JPEG veya PNG olarak kaydedin.',
+        type: {
+            image: 'WhatsApp yalnızca JPEG ya da PNG görsel kabul eder.',
+            video: 'WhatsApp yalnızca MP4 ya da 3GPP video kabul eder.',
+            audio: 'WhatsApp yalnızca AAC, AMR, MP3, M4A ya da OGG (Opus) ses kabul eder.',
+            document:
+                'WhatsApp yalnızca PDF, Office ve metin belgeleri kabul eder.',
+        },
+        size: 'Bu dosya {size} MB; WhatsApp burada en fazla {max} MB kabul eder.',
+        edge: 'WhatsApp bir kenarı {max} pikselden büyük görselleri reddeder.',
+    },
     settings: 'Kütüphane ayarları',
     settingsTitle: 'Kütüphane ve depolama',
     files: 'Dosyalar',

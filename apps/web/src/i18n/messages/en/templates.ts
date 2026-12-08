@@ -315,6 +315,7 @@ const templates = {
     validation: {
         headerText: 'Type the header text.',
         headerSample: 'Upload an example file for the header.',
+        sampleUploading: 'Wait until the example file has finished uploading.',
         chooseAccount: 'Choose an account.',
         name: 'Use lowercase letters (a–z), digits and underscores.',
         language: 'Language code, e.g. en_US.',

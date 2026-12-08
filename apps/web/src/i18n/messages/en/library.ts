@@ -143,6 +143,18 @@ const library = {
         chosen: 'From the library: {name}',
         loading: 'Loading the library…',
         openLibrary: 'Open the library',
+        autoHint: 'Uploads as soon as you choose or drop a file.',
+        decideFirst:
+            'Choose these first: the file uploads as soon as you pick it.',
+        uploadingFile: 'Uploading {name}… {percent}%',
+        finishing: 'Finishing {name}…',
+        cancel: 'Cancel',
+        cancelled: 'Upload cancelled.',
+        retry: 'Try again',
+        another: 'Choose another file',
+        doneSaved: 'Uploaded and saved to the library: {name}',
+        doneShared: 'Uploaded, saved and shared with the team: {name}',
+        doneOnly: 'Uploaded: {name}',
     },
     limits: {
         kind: 'This is a {have} file; choose a {want}.',
@@ -155,6 +167,7 @@ const library = {
         size: 'This file is {size} MB; WhatsApp accepts {kind} files up to {max} MB.',
         edge: 'WhatsApp refuses images larger than {max} pixels on an edge.',
         resized: 'Resized for WhatsApp when sent.',
+        gif: 'WhatsApp does not take GIF images (an animated one would show a single still frame). Send it as an MP4 video, or save it as a JPEG or PNG.',
     },
 };
 export default library;
