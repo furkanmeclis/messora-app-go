@@ -747,7 +747,7 @@ jobs:
           E2E_BASE_URL: http://localhost:8090
           E2E_PROJECT: messora-e2e
           E2E_BASE_DOMAIN: e2e.localhost
-        run: npx playwright test --no-deps --repeat-each=20 e2e/library.spec.ts:145
+        run: npx playwright test --no-deps --repeat-each=20 e2e/library.spec.ts -g "an image uploaded in the campaign form is saved, shared and reused"
 
   ci-ok:
     # The one check to require for merging: it fails when any job failed or
