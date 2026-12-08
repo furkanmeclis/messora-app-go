@@ -8,6 +8,13 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The app starts in the inbox again, and More always shows its list.** A
+  plain start from TestFlight or the home screen hands the app a bare
+  `messora://`; the link handler read it as a link to the root and opened
+  the overview as the first screen of the More tab, with no module list
+  under it, so tapping More stayed on the overview. A bare scheme is a
+  normal start now, and every screen opened from a link, a notification or
+  search gets the More list underneath (`withAnchor`).
 - **A store's webhooks are processed one at a time.** WooCommerce sends an
   order's `order.created` and `order.updated` within milliseconds; processed
   side by side, both read the order's last status before either saved it, so

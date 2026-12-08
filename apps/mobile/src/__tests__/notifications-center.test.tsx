@@ -233,6 +233,7 @@ test('a tap marks it read and opens the conversation in the app', async () => {
     );
     expect(mockPush).toHaveBeenCalledWith(
         '/inbox/22222222-2222-4222-8222-222222222222',
+        { withAnchor: true },
     );
 });
 
@@ -243,6 +244,7 @@ test('a campaign notification opens the campaign in the app', async () => {
     );
     expect(mockPush).toHaveBeenCalledWith(
         '/campaigns/44444444-4444-4444-8444-444444444444',
+        { withAnchor: true },
     );
     expect(mockOpen).not.toHaveBeenCalled();
     // Already read: no second read call.
