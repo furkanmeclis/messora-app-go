@@ -8,6 +8,8 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Template example files (an image, video or PDF header) upload to Meta again. Meta's upload session id carries a signature query (`upload:…?sig=…`) that was sent as part of the path, so every upload failed with "Meta could not be reached".
+
 - **The app starts in the inbox again, and More always shows its list.** A
   plain start from TestFlight or the home screen hands the app a bare
   `messora://`; the link handler read it as a link to the root and opened

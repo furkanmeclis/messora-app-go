@@ -647,6 +647,10 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	// /upload:<id> takes the bytes and returns the handle.
 	if strings.HasPrefix(parts[1], "upload:") && r.Method == http.MethodPost {
 		data, _ := io.ReadAll(r.Body)
+		if r.URL.Query().Get("sig") != "mock-sig" {
+			graphError(w, http.StatusBadRequest, 100, "Invalid upload session signature")
+			return
+		}
 		if r.Header.Get("file_offset") != "0" || len(data) == 0 {
 			graphError(w, http.StatusBadRequest, 100, "Invalid upload")
 			return
@@ -655,7 +659,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(parts) == 3 && parts[2] == "uploads" && r.Method == http.MethodPost {
-		writeJSON(w, http.StatusOK, map[string]any{"id": newID("upload:")})
+		writeJSON(w, http.StatusOK, map[string]any{"id": newID("upload:") + "?sig=mock-sig"})
 		return
 	}
 	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
