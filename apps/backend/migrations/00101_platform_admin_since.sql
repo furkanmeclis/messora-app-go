@@ -15,4 +15,5 @@ UPDATE users u SET platform_admin_since = coalesce(
 WHERE u.is_platform_admin;
 
 -- +goose Down
+-- squawk-ignore ban-drop-column
 ALTER TABLE users DROP COLUMN IF EXISTS platform_admin_since;
