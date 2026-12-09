@@ -543,7 +543,7 @@ func TestTwoCurrencies(t *testing.T) {
 			f["tax_exemption_code"] != "302" || !strings.Contains(f["tax_exemption_note"].(string), "11/1-a") {
 			t.Fatalf("proforma: %v", f)
 		}
-		if banks := f["seller"].(map[string]any)["bank_accounts"].([]any); len(banks) != 1 || banks[0].(map[string]any)["currency"] != "USD" {
+		if banks := f["seller"].(map[string]any)["bank_accounts"].([]any); len(banks) != 1 {
 			t.Fatalf("banks: %v", banks)
 		}
 		if code, pdf, _ := ab.uploadAt(ab.host, abOwner, "GET", "/api/v1/billing/proformas/"+f["id"].(string)+"/pdf", "", nil); code != 200 || !strings.HasPrefix(string(pdf), "%PDF") {

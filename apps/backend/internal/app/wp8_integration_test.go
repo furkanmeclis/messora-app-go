@@ -330,7 +330,7 @@ func TestPlansAndEntitlements(t *testing.T) {
 			t.Fatalf("custom_domain is enterprise only (00036): %v / %v", pro["features"], ent["features"])
 		}
 		if p := ent["prices"].(map[string]any); p["custom_pricing"] != true || p["monthly_usd"] != float64(349) || p["yearly_usd"] != nil ||
-			p["tax_rate"] != 0.2 || p["tax_name"] != "KDV" || p["tax_included"] != false || p["currency"] != "USD" {
+			p["tax_rate"] != float64(0) || p["tax_rate_try"] != 0.2 || p["monthly_try"] != float64(349) || p["tax_name"] != "KDV" || p["tax_included"] != false || p["currency"] != "USD" {
 			t.Fatalf("enterprise prices: %v", p)
 		}
 		if l := ent["limits"].(map[string]any); l["users"] != nil || l["webhook_endpoints"] != float64(50) {

@@ -537,8 +537,8 @@ func TestBillingSubscriptions(t *testing.T) {
 		if hd.proforma(ownerD, f["id"].(string))["status"] != "paid" {
 			t.Fatal("the legacy top-up is not paid")
 		}
-		if s := sub(hd.billingOverview(ownerD)); s["account_credit"] != "16.80" {
-			t.Fatalf("account credit: %v", s["account_credit"])
+		if s := sub(hd.billingOverview(ownerD)); s["account_credit_try"] != "16.80" {
+			t.Fatalf("account credit: %v", s["account_credit_try"])
 		}
 		if hd.count("SELECT count(*) FROM invoices WHERE proforma_id = $1", f["id"]) != 0 {
 			t.Fatal("an invoice was issued for a top-up that delivers nothing")
@@ -571,18 +571,18 @@ func TestBillingSubscriptions(t *testing.T) {
 			t.Fatalf("overpayment suggestion: %v", tr)
 		}
 		h.match(tr["id"].(string), fb["id"].(string))
-		if s := sub(hb.billingOverview(ownerB)); s["account_credit"] != "13.20" {
-			t.Fatalf("account credit: %v", s["account_credit"])
+		if s := sub(hb.billingOverview(ownerB)); s["account_credit_try"] != "13.20" {
+			t.Fatalf("account credit: %v", s["account_credit_try"])
 		}
 		f := hb.do(call{method: "POST", path: "/api/v1/billing/proformas", token: ownerB, body: map[string]any{"kind": "ai_credits", "pack_key": "c1000"}}).data()
-		if f["status"] != "partially_paid" || f["paid"] != "13.20" || f["due"] != "3.60" || sub(hb.billingOverview(ownerB))["account_credit"] != "0.00" {
+		if f["status"] != "partially_paid" || f["paid"] != "13.20" || f["due"] != "3.60" || sub(hb.billingOverview(ownerB))["account_credit_try"] != "0.00" {
 			t.Fatalf("credit applied: %v", f)
 		}
 		// A transfer for a company only goes to its account credit.
 		tr = h.transfer("50.00", "bilinmeyen")
 		h.expect(h.adminDo(call{method: "POST", path: "/billing/transfers/" + tr["id"].(string) + "/match", body: map[string]any{}}), 422, "VALIDATION_ERROR")
 		h.expect(h.adminDo(call{method: "POST", path: "/billing/transfers/" + tr["id"].(string) + "/match", body: map[string]any{"tenant_id": hc.tenantID}}), 200, "")
-		if s := sub(hc.billingOverview(ownerC)); s["account_credit"] != "50.00" {
+		if s := sub(hc.billingOverview(ownerC)); s["account_credit_try"] != "50.00" {
 			t.Fatalf("company credit: %v", s)
 		}
 		// Not a customer payment.

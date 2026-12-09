@@ -44,7 +44,7 @@ func (h *harness) codeRow(code string) (count, max int64) {
 
 func (h *harness) redemptionStatus(code string) (status string, used int64, discount int64) {
 	h.t.Helper()
-	if err := h.owner.QueryRow(context.Background(), `SELECT status, periods_used, discount_cents FROM promo_redemptions
+	if err := h.owner.QueryRow(context.Background(), `SELECT status, periods_used, discount_cents + discount_kurus FROM promo_redemptions
 		WHERE tenant_id = $1 AND code = $2 ORDER BY created_at DESC LIMIT 1`, h.tenantID, code).Scan(&status, &used, &discount); err != nil {
 		h.t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		list := hc.do(call{method: "GET", path: "/api/v1/billing/codes", token: owner})
 		hc.expect(list, 200, "")
 		if x := list.list()[0].(map[string]any); x["code"] != "BAHAR25" || x["status"] != "active" || x["periods_total"] != float64(2) ||
-			x["discount_total"] != "17.25" {
+			x["discount_total_try"] != "17.25" {
 			t.Fatalf("codes: %s", list.raw)
 		}
 		if len(hc.billingOverview(owner)["cards"].([]any)) != 1 {
@@ -315,7 +315,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		}
 		st := h.adminDo(call{method: "GET", path: "/billing/codes/stats"})
 		h.expect(st, 200, "")
-		if st.data()["discount_total"] != "34.50" || len(st.data()["by_code"].([]any)) == 0 {
+		if st.data()["discount_total_try"] != "34.50" || len(st.data()["by_code"].([]any)) == 0 {
 			t.Fatalf("stats: %s", st.raw)
 		}
 		rel := h.adminDo(call{method: "POST", path: "/billing/code-redemptions/" + sadik + "/release", body: map[string]any{"reason": "goodwill ended"}})
@@ -330,7 +330,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 		}
 		codes := h.adminDo(call{method: "GET", path: "/billing/codes?q=bahar"})
 		h.expect(codes, 200, "")
-		if c := codes.list()[0].(map[string]any); c["discount_total"] != "34.50" || c["redemption_count"] != float64(1) {
+		if c := codes.list()[0].(map[string]any); c["discount_total_try"] != "34.50" || c["redemption_count"] != float64(1) {
 			t.Fatalf("code list: %v", c)
 		}
 		// Switching a code off: no new redemption.
@@ -339,7 +339,7 @@ func TestPromoCodesDiscounts(t *testing.T) {
 			"cycles": []string{"monthly"}, "starts_at": nil, "ends_at": nil, "max_redemptions": nil, "per_company_limit": 1,
 			"first_purchase_only": false, "min_amount": nil, "note": "closed"}})
 		h.expect(up, 200, "")
-		if up.data()["state"] != "inactive" || up.data()["discount_total"] != "34.50" {
+		if up.data()["state"] != "inactive" || up.data()["discount_total_try"] != "34.50" {
 			t.Fatalf("update: %s", up.raw)
 		}
 		ho := h.tenant("codeoff")
