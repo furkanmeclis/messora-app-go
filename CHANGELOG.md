@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Platform admins can manage each other in the admin panel.** Platform
+  settings → Platform admins lists every admin (name, e-mail, two-factor
+  status, last sign-in, admin since) and adds or removes one
+  (`GET /platform/admins`, `POST /platform/admins`,
+  `POST /platform/admins/{userId}/revoke`). Both steps are confirmed with a
+  current authenticator code and recorded in the platform audit log
+  (`platform.admin_grant`, `platform.admin_revoke`). Only an existing,
+  active account can be added (the admin panel has no invitation e-mail of
+  its own: the person signs up first, or `messora admin create` opens the
+  account). Nobody removes their own role and the last active admin stays;
+  the transaction locks the active admins, so two admins removing each
+  other at once leave one. Removal ends the account's admin panel sessions
+  at once; its workspaces are unaffected. A new column,
+  `users.platform_admin_since`, records when the role was granted
+  (existing admins take their bootstrap or `messora admin create` time).
+
 ### Fixed
 
 - Template example files (an image, video or PDF header) upload to Meta again. Meta's upload session id carries a signature query (`upload:…?sig=…`) that was sent as part of the path, so every upload failed with "Meta could not be reached".

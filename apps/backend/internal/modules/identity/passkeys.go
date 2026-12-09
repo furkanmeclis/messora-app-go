@@ -210,18 +210,8 @@ func (s *Service) StartPasskeyRegistration(ctx context.Context, p *principal.Pri
 		return api.PasskeyOptions{}, err
 	}
 	if p.Platform {
-		if totpCode == nil {
-			return api.PasskeyOptions{}, apperr.Validation("code", "Enter the code from your authenticator app")
-		}
-		if err := s.rateLimit(ctx, "reauth:"+p.ID.String(), loginPerEmail); err != nil {
+		if err := s.platformStepUp(ctx, u, totpCode); err != nil {
 			return api.PasskeyOptions{}, err
-		}
-		ok, err := s.checkSecondFactor(ctx, s.q, u, totpCode, nil)
-		if err != nil {
-			return api.PasskeyOptions{}, err
-		}
-		if !ok {
-			return api.PasskeyOptions{}, errMFAInvalid
 		}
 	} else if err := s.requireReauth(p); err != nil {
 		return api.PasskeyOptions{}, err
@@ -401,20 +391,7 @@ func (s *Service) DeletePasskey(ctx context.Context, p *principal.Principal, id 
 	}
 	ctx = s.passkeyCtx(ctx, p)
 	if p.Platform {
-		u, err := s.q.GetUserByID(ctx, p.ID)
-		if err != nil {
-			return err
-		}
-		if totpCode == nil {
-			return apperr.Validation("code", "Enter the code from your authenticator app")
-		}
-		if err := s.rateLimit(ctx, "reauth:"+p.ID.String(), loginPerEmail); err != nil {
-			return err
-		}
-		if ok, err := s.checkSecondFactor(ctx, s.q, u, totpCode, nil); err != nil || !ok {
-			if err == nil {
-				err = errMFAInvalid
-			}
+		if err := s.ConfirmPlatformStepUp(ctx, p, totpCode); err != nil {
 			return err
 		}
 	} else if err := s.requireReauth(p); err != nil {

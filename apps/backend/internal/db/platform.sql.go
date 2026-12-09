@@ -793,6 +793,53 @@ func (q *Queries) ListMembershipsOfUser(ctx context.Context, userID uuid.UUID) (
 	return items, nil
 }
 
+const listPlatformAdminAccounts = `-- name: ListPlatformAdminAccounts :many
+SELECT id, email, name, status, totp_confirmed_at, last_login_at, platform_admin_since, created_at
+FROM users WHERE is_platform_admin
+ORDER BY platform_admin_since NULLS FIRST, created_at, id
+`
+
+type ListPlatformAdminAccountsRow struct {
+	ID                 uuid.UUID
+	Email              string
+	Name               string
+	Status             string
+	TotpConfirmedAt    *time.Time
+	LastLoginAt        *time.Time
+	PlatformAdminSince *time.Time
+	CreatedAt          time.Time
+}
+
+// Every platform admin, disabled accounts included (the panel's list).
+func (q *Queries) ListPlatformAdminAccounts(ctx context.Context) ([]ListPlatformAdminAccountsRow, error) {
+	rows, err := q.db.Query(ctx, listPlatformAdminAccounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPlatformAdminAccountsRow{}
+	for rows.Next() {
+		var i ListPlatformAdminAccountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Email,
+			&i.Name,
+			&i.Status,
+			&i.TotpConfirmedAt,
+			&i.LastLoginAt,
+			&i.PlatformAdminSince,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPlatformAuditLogs = `-- name: ListPlatformAuditLogs :many
 SELECT a.id, a.occurred_at, a.actor_id, a.actor_email, a.action, a.entity_type, a.entity_id, a.tenant_id, a.request_id, a.ip, a.user_agent, a.changes, t.slug AS tenant_slug
 FROM platform_audit_logs a LEFT JOIN tenants t ON t.id = a.tenant_id
@@ -1090,6 +1137,32 @@ func (q *Queries) ListTenants(ctx context.Context, arg ListTenantsParams) ([]Lis
 	return items, nil
 }
 
+const lockActivePlatformAdmins = `-- name: LockActivePlatformAdmins :many
+SELECT id FROM users WHERE is_platform_admin AND status = 'active' ORDER BY id FOR UPDATE
+`
+
+// Locks the active platform admins, in a fixed order, for the last-admin
+// check of a revocation: two revocations at once cannot both pass it.
+func (q *Queries) LockActivePlatformAdmins(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockActivePlatformAdmins)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markPlatformSessionReauthenticated = `-- name: MarkPlatformSessionReauthenticated :one
 UPDATE platform_sessions SET reauth_at = now() WHERE id = $1 RETURNING reauth_at
 `
@@ -1286,7 +1359,7 @@ func (q *Queries) RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUs
 
 const searchUsers = `-- name: SearchUsers :many
 
-SELECT u.id, u.email, u.name, u.password_hash, u.status, u.totp_secret_enc, u.totp_confirmed_at, u.locale, u.timezone, u.failed_logins, u.locked_until, u.last_login_at, u.created_at, u.updated_at, u.email_verified_at, u.is_platform_admin, u.password_reset_required,
+SELECT u.id, u.email, u.name, u.password_hash, u.status, u.totp_secret_enc, u.totp_confirmed_at, u.locale, u.timezone, u.failed_logins, u.locked_until, u.last_login_at, u.created_at, u.updated_at, u.email_verified_at, u.is_platform_admin, u.password_reset_required, u.platform_admin_since,
        (SELECT count(*) FROM tenant_memberships m WHERE m.user_id = u.id) AS membership_count
 FROM users u
 WHERE ($1::text IS NULL
@@ -1321,6 +1394,7 @@ type SearchUsersRow struct {
 	EmailVerifiedAt       *time.Time
 	IsPlatformAdmin       bool
 	PasswordResetRequired bool
+	PlatformAdminSince    *time.Time
 	MembershipCount       int64
 }
 
@@ -1352,6 +1426,7 @@ func (q *Queries) SearchUsers(ctx context.Context, arg SearchUsersParams) ([]Sea
 			&i.EmailVerifiedAt,
 			&i.IsPlatformAdmin,
 			&i.PasswordResetRequired,
+			&i.PlatformAdminSince,
 			&i.MembershipCount,
 		); err != nil {
 			return nil, err
@@ -1379,7 +1454,10 @@ func (q *Queries) SessionTenantByHash(ctx context.Context, tokenHash []byte) (uu
 }
 
 const setPlatformAdmin = `-- name: SetPlatformAdmin :exec
-UPDATE users SET is_platform_admin = $1, updated_at = now() WHERE id = $2
+UPDATE users SET is_platform_admin = $1,
+    platform_admin_since = CASE WHEN $1::boolean THEN coalesce(platform_admin_since, now()) END,
+    updated_at = now()
+WHERE id = $2
 `
 
 type SetPlatformAdminParams struct {
@@ -1387,6 +1465,8 @@ type SetPlatformAdminParams struct {
 	ID              uuid.UUID
 }
 
+// platform_admin_since keeps the first grant (a repeated grant changes
+// nothing) and is cleared on revocation.
 func (q *Queries) SetPlatformAdmin(ctx context.Context, arg SetPlatformAdminParams) error {
 	_, err := q.db.Exec(ctx, setPlatformAdmin, arg.IsPlatformAdmin, arg.ID)
 	return err

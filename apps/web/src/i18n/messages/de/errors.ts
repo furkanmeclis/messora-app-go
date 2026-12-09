@@ -3,6 +3,8 @@ import type { Messages } from '../en';
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
     ACCOUNT_DELETION_OPEN: 'Ihr Konto ist bereits zur Löschung vorgemerkt.',
+    LAST_PLATFORM_ADMIN:
+        'Die Plattform braucht mindestens einen aktiven Admin.',
     PLATFORM_ADMIN:
         'Plattform-Administratoren können ihr eigenes Konto nicht löschen. Entfernen Sie zuerst den Administratorzugang.',
     MEMBER_UNAVAILABLE:
@@ -83,6 +85,11 @@ const errors: Messages['errors'] = {
         'Das Anbieterprogramm ist für diesen Workspace nicht aktiviert.',
     PARTNER_RESERVATION_SETTLED:
         'Diese Credits wurden bereits belastet oder erstattet.',
+    PLATFORM_ADMIN_ACCOUNT_DISABLED:
+        'Dieses Konto ist deaktiviert. Aktivieren Sie es zuerst.',
+    PLATFORM_ADMIN_EXISTS: 'Dieses Konto ist bereits Plattform-Admin.',
+    PLATFORM_ADMIN_NO_ACCOUNT:
+        'Kein Konto nutzt diese Adresse. Die Person registriert sich zuerst, dann fügen Sie sie hier hinzu.',
     RATE_LIMITED:
         'Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es erneut.',
     RECIPIENT_OPTED_OUT:
