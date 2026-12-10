@@ -132,8 +132,21 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Les crédits IA de ce mois sont épuisés.',
     SUBSCRIPTION_READ_ONLY:
         'L’espace de travail est en lecture seule jusqu’au paiement de son abonnement : la consultation et les exports fonctionnent, l’envoi et la création non.',
+    TRY_RATE_REQUIRED:
+        'Les prix en TL ne peuvent pas encore être calculés. Réessayez sous peu.',
+    TRY_RATE_IN_EFFECT:
+        'Ce taux est entré en vigueur et reste dans l’historique. Fixez plutôt un nouveau taux.',
+    TCMB_RATE_MISSING:
+        'Aucun bulletin de la TCMB n’est encore enregistré. Saisissez le taux ou récupérez d’abord les taux de la TCMB.',
     BILLING_PROFILE_REQUIRED:
         'Saisissez d’abord les informations de facturation.',
+    CURRENCY_MISMATCH:
+        'Le virement et la facture proforma sont dans des devises différentes. Rapprochez-le de l’entreprise : il est conservé comme avoir dans sa devise.',
+    NO_TRY_CREDIT: 'Cette entreprise n’a pas d’avoir en livres turques.',
+    TAX_RATE_OVERLAP:
+        'Un autre taux pour ce pays, ou un autre taux par défaut, est en vigueur certains de ces jours. Mettez-y d’abord fin.',
+    TAX_RATE_REQUIRED:
+        'Aucun taux de taxe n’est en vigueur. Rien ne peut être vendu sans taux par défaut.',
     BILLING_NOT_CONFIGURED: 'Les paiements ne sont pas encore configurés.',
     PLAN_NOT_SELF_SERVE:
         'Ce forfait est proposé sur devis ; demandez un devis à Messora.',

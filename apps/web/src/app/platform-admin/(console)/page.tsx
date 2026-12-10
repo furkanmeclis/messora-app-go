@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getLocale, getT } from '@/i18n/server';
 import type { MessageKey } from '@/i18n/translate';
-import { formatTL } from '@/lib/billing';
+import { formatMoney, PRICE_CURRENCY } from '@/lib/billing';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from './heading';
@@ -203,7 +203,7 @@ async function CompaniesCard({
                     {b && (
                         <Link href="/billing" className="group text-right">
                             <span className="block text-lg font-semibold tabular-nums group-hover:underline">
-                                {formatTL(b.mrr, locale)}
+                                {formatMoney(b.mrr, PRICE_CURRENCY, locale)}
                             </span>
                             <span className="text-xs text-muted-foreground">
                                 {t('adminHome.companies.mrr')}

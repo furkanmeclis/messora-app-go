@@ -8,7 +8,7 @@ const cards = {
         title: 'Pay by card',
         description:
             'You pay on PayTR’s secure page; 3-D Secure runs inside it. Messora never sees your card number.',
-        amount: 'Amount (VAT included)',
+        amount: 'Amount (tax included)',
         store: 'Save my card for automatic renewals',
         storeHint:
             'Only PayTR’s card token is kept. You can delete the card at any time.',
@@ -135,7 +135,7 @@ const cards = {
             refundTitle: 'Refund through PayTR',
             refundBody:
                 'The money goes back to the card. What the payment delivered (period, credits) is not undone: adjust it in the company’s billing.',
-            refundAmount: 'Amount (TL)',
+            refundAmount: 'Amount ({currency})',
             refundReason: 'Reason',
             refunded_ok: 'Refund sent to PayTR.',
             inquiry: 'Ask PayTR',
@@ -147,8 +147,8 @@ const cards = {
         fx: {
             title: 'Exchange rate',
             description:
-                'The USD → TL rate in effect. With the daily rate on, TCMB’s bulletin (today.xml) is fetched every hour and a new bulletin’s rate applies.',
-            current: 'Rate in effect',
+                'The central bank’s USD → TRY forex buying rate. Sales do not use it directly: TL prices come from the TL price rate in the billing settings, which it can prefill. With the daily rate on, TCMB’s bulletin (today.xml) is fetched every hour.',
+            current: 'Current rate',
             updated: 'Updated {date}',
             lastBulletin: 'Last TCMB bulletin: {date}',
             fetchError:
@@ -161,7 +161,7 @@ const cards = {
             fetched: 'TCMB bulletin fetched.',
             manual: 'Set the rate by hand',
             manualHint:
-                'Applies at once. With the daily rate on, the next bulletin replaces it.',
+                'Recorded at once. With the daily rate on, the next bulletin replaces it.',
             apply: 'Apply',
             applied: 'Rate applied.',
             settingsSaved: 'Exchange rate settings saved.',
@@ -176,11 +176,11 @@ const cards = {
         tiers: {
             title: 'Contact tiers',
             description:
-                'Ranges this plan is sold in. A tier’s price is added to the plan’s (VAT excluded); its upper end is the company’s contact limit. Leave the list empty for no tiers.',
+                'Ranges this plan is sold in. A tier’s price is added to the plan’s; its upper end is the company’s contact limit. Leave the list empty for no tiers.',
             key: 'Key',
             max: 'Up to (contacts; 0 = no limit)',
-            monthly: 'Monthly (TL)',
-            yearly: 'Yearly (TL, empty = 10 months)',
+            monthly: 'Monthly (USD)',
+            yearly: 'Yearly (USD, empty = 10 months)',
             add: 'Add tier',
             remove: 'Remove',
             save: 'Save tiers',

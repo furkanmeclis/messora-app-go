@@ -10,7 +10,7 @@ const cards: Messages['cards'] = {
         title: 'Mit Karte zahlen',
         description:
             'Sie zahlen auf der sicheren Seite von PayTR; 3-D Secure läuft darin. Messora sieht Ihre Kartennummer nie.',
-        amount: 'Betrag (inkl. MwSt.)',
+        amount: 'Betrag (inkl. Steuer)',
         store: 'Meine Karte für automatische Verlängerungen speichern',
         storeHint:
             'Nur das Karten-Token von PayTR wird gespeichert. Sie können die Karte jederzeit löschen.',
@@ -146,8 +146,8 @@ const cards: Messages['cards'] = {
             refund: 'Erstatten',
             refundTitle: 'Über PayTR erstatten',
             refundBody:
-                'Das Geld geht auf die Karte zurück. Was die Zahlung gebracht hat (Zeitraum, Credits), wird nicht rückgängig gemacht: Passen Sie es in der Abrechnung des Unternehmens an.',
-            refundAmount: 'Betrag (TL)',
+                'Das Geld geht zurück auf die Karte. Was die Zahlung geliefert hat (Zeitraum, Credits), wird nicht rückgängig gemacht: Passen Sie es in der Abrechnung des Unternehmens an.',
+            refundAmount: 'Betrag ({currency})',
             refundReason: 'Grund',
             refunded_ok: 'Erstattung an PayTR gesendet.',
             inquiry: 'Bei PayTR abfragen',
@@ -159,8 +159,8 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Wechselkurs',
             description:
-                'Der geltende USD → TL-Kurs. Mit aktiviertem Tageskurs wird das TCMB-Bulletin (today.xml) stündlich abgerufen und der Kurs eines neuen Bulletins angewendet.',
-            current: 'Geltender Kurs',
+                'Der USD → TRY-Devisenankaufskurs der Zentralbank. Verkäufe nutzen ihn nicht direkt: TL-Preise kommen aus dem TL-Preiskurs in den Abrechnungseinstellungen, den er vorausfüllen kann. Mit aktivem Tageskurs wird das TCMB-Bulletin (today.xml) stündlich abgerufen.',
+            current: 'Aktueller Kurs',
             updated: 'Aktualisiert {date}',
             lastBulletin: 'Letztes TCMB-Bulletin: {date}',
             fetchError:
@@ -173,7 +173,7 @@ const cards: Messages['cards'] = {
             fetched: 'TCMB-Bulletin abgerufen.',
             manual: 'Kurs manuell festlegen',
             manualHint:
-                'Gilt sofort. Mit aktivem Tageskurs ersetzt ihn das nächste Bulletin.',
+                'Wird sofort übernommen. Mit aktivem Tageskurs ersetzt ihn das nächste Bulletin.',
             apply: 'Anwenden',
             applied: 'Kurs angewendet.',
             settingsSaved: 'Wechselkurseinstellungen gespeichert.',
@@ -188,11 +188,11 @@ const cards: Messages['cards'] = {
         tiers: {
             title: 'Kontaktstufen',
             description:
-                'Bereiche, in denen dieser Tarif verkauft wird. Der Preis einer Stufe wird zum Tarifpreis addiert (ohne MwSt.); ihre Obergrenze ist das Kontaktlimit des Unternehmens. Lassen Sie die Liste leer, um keine Stufen zu verwenden.',
+                'Bereiche, in denen dieser Tarif verkauft wird. Der Preis einer Stufe wird zum Tarifpreis addiert; ihre Obergrenze ist das Kontaktlimit des Unternehmens. Lassen Sie die Liste leer, um keine Stufen zu verwenden.',
             key: 'Schlüssel',
             max: 'Bis (Kontakte; 0 = unbegrenzt)',
-            monthly: 'Monatlich (TL)',
-            yearly: 'Jährlich (TL, leer = 10 Monate)',
+            monthly: 'Monatlich (USD)',
+            yearly: 'Jährlich (USD, leer = 10 Monate)',
             add: 'Stufe hinzufügen',
             remove: 'Entfernen',
             save: 'Stufen speichern',

@@ -8,8 +8,8 @@
 -- ── Card payments ───────────────────────────────────────────────────────────
 
 -- name: InsertCardPayment :one
-INSERT INTO card_payments (proforma_id, merchant_oid, kind, amount_kurus, store_card, card_id, attempt, test_mode, created_by)
-VALUES (@proforma_id, @merchant_oid, @kind, @amount_kurus, @store_card, sqlc.narg(card_id), @attempt, @test_mode, sqlc.narg(created_by))
+INSERT INTO card_payments (proforma_id, merchant_oid, kind, amount_kurus, currency, store_card, card_id, attempt, test_mode, created_by)
+VALUES (@proforma_id, @merchant_oid, @kind, @amount_kurus, @currency, @store_card, sqlc.narg(card_id), @attempt, @test_mode, sqlc.narg(created_by))
 RETURNING *;
 
 -- name: GetCardPaymentByOid :one
@@ -158,6 +158,17 @@ ON CONFLICT (day, currency) WHERE source = 'tcmb' DO NOTHING;
 -- name: InsertManualRate :exec
 INSERT INTO fx_rates (day, currency, source, rate, applied, created_by)
 VALUES (@day, @currency, 'manual', (@rate::text)::numeric, true, sqlc.narg(created_by));
+
+-- name: LatestAppliedRate :one
+-- The reference rate: the newest one applied (TCMB's or set by hand).
+SELECT rate::text AS rate, created_at FROM fx_rates WHERE currency = @currency AND applied ORDER BY created_at DESC LIMIT 1;
+
+-- name: LatestTCMBBuying :one
+-- TCMB's newest stored forex buying rate of the dollar (döviz alış): what
+-- the TL price rate is prefilled from.
+SELECT day, forex_buying::text AS forex_buying, bulletin FROM fx_rates
+WHERE currency = 'USD' AND source = 'tcmb' AND forex_buying > 0
+ORDER BY day DESC LIMIT 1;
 
 -- name: MarkRateApplied :exec
 UPDATE fx_rates SET applied = true WHERE day = @day AND currency = @currency AND source = 'tcmb';

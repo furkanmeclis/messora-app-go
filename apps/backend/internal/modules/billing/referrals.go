@@ -43,7 +43,7 @@ func (s *Service) Now() time.Time { return s.now() }
 // autoDiscount reserves the referral discount for a first plan proforma
 // entered without a code; a code that does not apply (expired, used up,
 // another plan) is silently left out.
-func (s *Service) autoDiscount(ctx context.Context, q *db.Queries, id uuid.UUID, plan, cycle string, net int64) (*codeUse, error) {
+func (s *Service) autoDiscount(ctx context.Context, q *db.Queries, id uuid.UUID, plan, cycle string, net int64, pr Prices) (*codeUse, error) {
 	if s.o.Referrals == nil {
 		return nil, nil
 	}
@@ -51,7 +51,7 @@ func (s *Service) autoDiscount(ctx context.Context, q *db.Queries, id uuid.UUID,
 	if err != nil || code == "" {
 		return nil, err
 	}
-	use, err := s.reserveDiscount(ctx, q, nil, code, plan, cycle, net)
+	use, err := s.reserveDiscount(ctx, q, nil, code, plan, cycle, net, pr)
 	if _, ok := apperr.As(err); ok {
 		return nil, nil
 	}

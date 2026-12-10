@@ -46,11 +46,11 @@ A plan can be sold in contact ranges; a higher range adds an amount to the plan'
 
 ## Choosing and changing a plan
 
-1. On the Billing page, fill in **Invoice details**: company (company title, tax office, VKN) or individual (full name, TCKN), address and billing e-mail. This is required before the first proforma.
+1. On the Billing page, fill in **Invoice details**: company or individual, country, address and billing e-mail. In Türkiye a company also enters its tax office and VKN and an individual the TCKN; elsewhere the tax or VAT number is optional. This is required before the first proforma.
 2. In **Plans**, pick the plan and the cycle (**Monthly** or **Yearly**) and click **Choose**.
 3. A proforma is created; the plan applies when it is paid.
 
-A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. Prices are shown VAT excluded; the proforma shows the amount with VAT.
+A higher plan applies as soon as its prorated proforma is paid. A lower plan or another cycle applies at the next renewal; you can drop a scheduled change with **Keep the current plan**. The currency follows the country in your invoice details: businesses in Türkiye are priced, invoiced and charged in Turkish lira plus VAT (KDV); businesses abroad in US dollars, without Turkish VAT. The proforma shows the tax's name, rate and amount on a line of its own.
 
 If you have a discount code, enter it in **Discount code** above the plans before you choose; see [Discount and bonus codes](/en/help/discount-and-bonus-codes). Invited by another Messora customer? The invitation's first-purchase discount applies on its own; see [Referral programme](/en/help/referral-programme).
 
@@ -70,11 +70,17 @@ The proforma shows the bank account details and a **Payment reference**. Write t
 
 ## Proformas and invoices
 
-- **Open proformas**: documents waiting for payment, with due date, total incl. VAT and what is left to pay. You can download each proforma's PDF.
-- **Proformas**: the history of subscription, plan upgrade, AI credit pack proformas.
+- **Open proformas**: documents waiting for payment, with due date, total including tax and what is left to pay. You can download each proforma's PDF.
+- **Proformas**: the history of subscription, plan upgrade and AI credit pack proformas.
 - **Invoices**: once a payment is received your invoice appears here as **Being issued**; when the official invoice is issued it shows **Issued** with its number and you can get it with **Download**.
 
 Proformas, reminders and payment notices go to the billing e-mail and to the workspace's owners.
+
+### Currencies
+
+Every proforma and invoice is in one currency. Lira prices are calculated from the dollar list at a rate fixed for a pricing period (the Billing page shows since when it applies), so the amount of a proforma does not change before you pay it. A lira document never shows a dollar amount. An invoice abroad carries no Turkish VAT and states the export of services exemption.
+
+A transfer pays only proformas in its own currency: pay a lira proforma to the lira account and a dollar proforma to the dollar account. If the country in your invoice details changes, the next proforma uses the new currency; credit in the other currency is shown separately, and support can convert it on request.
 
 ## AI credits
 

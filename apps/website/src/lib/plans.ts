@@ -8,9 +8,10 @@ import * as core from '../../server/plans-core.mjs';
 import { fallbackPlans } from '../data/plans';
 
 export type Plan = {
-  key: string; custom: boolean; vat: number;
+  key: string; custom: boolean; tax: number; taxName: string; included: boolean;
   name: { tr: string; en: string }; desc: { tr: string; en: string };
   monthly: number | null; yearly: number | null;
+  lira: { monthly: number | null; yearly: number | null; tax: number; taxName: string } | null;
   limits: Record<string, number | null>; features: Record<string, boolean>;
 };
 

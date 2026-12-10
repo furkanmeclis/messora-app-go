@@ -271,7 +271,7 @@ func TestReferralProgramme(t *testing.T) {
 		// The first plan proforma gets the programme's discount on its own.
 		f := hb.payPlan(ownerB)
 		lines := f["lines"].([]any)
-		if f["discount"] != "299.00" || !strings.Contains(lines[len(lines)-1].(map[string]any)["description_en"].(string), "DAVET10") {
+		if f["discount"] != "6.90" || !strings.Contains(lines[len(lines)-1].(map[string]any)["description_en"].(string), "DAVET10") {
 			t.Fatalf("first purchase: %v", f)
 		}
 		status, _, hold := h.referralOf(hb.tenantID)

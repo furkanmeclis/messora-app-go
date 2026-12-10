@@ -93,7 +93,7 @@ export function PayByCard({ proforma: f }: { proforma: Schemas['Proforma'] }) {
                                     {t('cards.pay.amount')}
                                 </span>
                                 <span className="text-lg font-semibold">
-                                    {money(f.due)}
+                                    {money(f.due, f.currency)}
                                 </span>
                             </div>
                             <div className="flex items-start gap-3">

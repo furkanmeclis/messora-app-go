@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"github.com/google/uuid"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -253,10 +254,70 @@ func (h *Handler) DownloadPlatformProformaPdf(w http.ResponseWriter, r *http.Req
 	h.servePDF(w, r, f, err)
 }
 
+// ListPlatformTaxRates implements api.ServerInterface.
+func (h *Handler) ListPlatformTaxRates(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.TaxRates(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// CreatePlatformTaxRate implements api.ServerInterface.
+func (h *Handler) CreatePlatformTaxRate(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.TaxRateInput](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.CreateTaxRate(r.Context(), req)
+	respond(h, w, r, http.StatusCreated, v, err)
+}
+
+// UpdatePlatformTaxRate implements api.ServerInterface.
+func (h *Handler) UpdatePlatformTaxRate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	req, ok := decode[api.TaxRateInput](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.UpdateTaxRate(r.Context(), id, req)
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// DeletePlatformTaxRate implements api.ServerInterface.
+func (h *Handler) DeletePlatformTaxRate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	if err := h.svc.DeleteTaxRate(r.Context(), id); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// GetPlatformTryPriceRates implements api.ServerInterface.
+func (h *Handler) GetPlatformTryPriceRates(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.TryPriceRates(r.Context())
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// CreatePlatformTryPriceRate implements api.ServerInterface.
+func (h *Handler) CreatePlatformTryPriceRate(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.TryPriceRateInput](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.SetTryPriceRate(r.Context(), req)
+	respond(h, w, r, http.StatusCreated, v, err)
+}
+
+// DeletePlatformTryPriceRate implements api.ServerInterface.
+func (h *Handler) DeletePlatformTryPriceRate(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
+	if err := h.svc.DeleteTryPriceRate(r.Context(), id); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // transferView renders a transfer with its suggestion and, when the amount
 // alone is ambiguous, the candidates.
 func (h *Handler) transferView(ctx context.Context, t db.BankTransfer, slug, name *string) api.BankTransfer {
-	out := api.BankTransfer{Id: t.ID, Amount: FormatKurus(t.AmountKurus), ReceivedOn: *datePtr(t.ReceivedOn), SenderName: t.SenderName,
+	out := api.BankTransfer{Id: t.ID, Amount: FormatKurus(t.AmountKurus), Currency: api.BillingCurrency(t.Currency), ReceivedOn: *datePtr(t.ReceivedOn), SenderName: t.SenderName,
 		SenderIban: t.SenderIban, Description: t.Description, Reference: t.Reference, Source: api.BankTransferSource(t.Source),
 		Status: api.BankTransferStatus(t.Status), MatchMethod: t.MatchMethod, ProformaId: t.ProformaID, Note: t.Note, CreatedAt: t.CreatedAt,
 		MatchedAt: t.MatchedAt, Candidates: []api.Proforma{}}
@@ -276,7 +337,7 @@ func (h *Handler) transferView(ctx context.Context, t db.BankTransfer, slug, nam
 			out.SuggestedProforma = &v
 		}
 	} else if t.Reference == nil {
-		if rows, err := h.svc.q.OpenProformasByAmount(tenant.Platform(ctx), t.AmountKurus); err == nil && len(rows) > 1 {
+		if rows, err := h.svc.q.OpenProformasByAmount(tenant.Platform(ctx), db.OpenProformasByAmountParams{Currency: t.Currency, Amount: t.AmountKurus}); err == nil && len(rows) > 1 {
 			for _, f := range rows {
 				out.Candidates = append(out.Candidates, h.svc.ProformaWithTenant(ctx, f))
 			}
@@ -322,6 +383,14 @@ func (h *Handler) transferResponse(w http.ResponseWriter, r *http.Request, statu
 	httpx.JSON(w, r, status, h.transferView(r.Context(), t, slug, name))
 }
 
+// currencyOf is a request's currency (lira when absent).
+func currencyOf(c *api.BillingCurrency) string {
+	if c == nil {
+		return TRY
+	}
+	return string(*c)
+}
+
 // CreatePlatformTransfer implements api.ServerInterface.
 func (h *Handler) CreatePlatformTransfer(w http.ResponseWriter, r *http.Request) {
 	req, ok := decode[api.CreateBankTransferRequest](h, w, r)
@@ -333,15 +402,15 @@ func (h *Handler) CreatePlatformTransfer(w http.ResponseWriter, r *http.Request)
 		httpx.WriteError(w, r, apperr.Validation("amount", err.Error()), h.log)
 		return
 	}
-	t, err := h.svc.RecordTransfer(r.Context(), principal.From(r.Context()), TransferInput{AmountKurus: amount, ReceivedOn: req.ReceivedOn.Time,
+	t, err := h.svc.RecordTransfer(r.Context(), principal.From(r.Context()), TransferInput{AmountKurus: amount, Currency: currencyOf(req.Currency), ReceivedOn: req.ReceivedOn.Time,
 		SenderName: deref(req.SenderName, ""), SenderIBAN: deref(req.SenderIban, ""), Description: deref(req.Description, ""),
 		Reference: deref(req.Reference, ""), Note: deref(req.Note, "")})
 	h.transferResponse(w, r, http.StatusCreated, t, err)
 }
 
 // ImportPlatformTransfers implements api.ServerInterface.
-func (h *Handler) ImportPlatformTransfers(w http.ResponseWriter, r *http.Request) {
-	res, err := h.svc.ImportCSV(r.Context(), principal.From(r.Context()), r.Body)
+func (h *Handler) ImportPlatformTransfers(w http.ResponseWriter, r *http.Request, p api.ImportPlatformTransfersParams) {
+	res, err := h.svc.ImportCSV(r.Context(), principal.From(r.Context()), currencyOf(p.Currency), r.Body)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
@@ -394,7 +463,7 @@ func (h *Handler) RecordPlatformInvoice(w http.ResponseWriter, r *http.Request, 
 	if !ok {
 		return
 	}
-	v, err := h.svc.RecordInvoice(r.Context(), id, req.OfficialNumber, req.IssuedOn)
+	v, err := h.svc.RecordInvoice(r.Context(), id, req)
 	respond(h, w, r, http.StatusOK, v, err)
 }
 

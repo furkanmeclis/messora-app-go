@@ -200,7 +200,8 @@ const admin: Messages['admin'] = {
                 'Firmalara ve fiyatlar sayfasında kendi dillerinde gösterilir.',
             visibility: 'Kullanılabilirlik',
             pricing: 'Liste fiyatları',
-            pricingHint: 'KDV hariç. Boş: gösterilmez.',
+            pricingHint:
+                'ABD doları olarak. Vergi dahil olup olmadığı Faturalama ayarlarından belirlenir. Boş bırakılırsa plan gösterilmez ve satılmaz.',
         },
         limitGroups: {
             workspace: 'Çalışma alanı',
@@ -238,8 +239,7 @@ const admin: Messages['admin'] = {
             key: 'Küçük harf, rakam, - ve _; harfle başlayan 2–31 karakter.',
             required: 'Zorunlu.',
             tooLong: 'Çok uzun.',
-            price: '1990 ya da 1990.50 gibi bir fiyat.',
-            currency: 'Üç harfli para birimi kodu, ör. TRY.',
+            price: '29 ya da 29.50 gibi bir fiyat.',
             limit: '0 ya da daha büyük bir tam sayı.',
         },
         tiers: {

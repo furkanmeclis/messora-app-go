@@ -5,15 +5,52 @@ import { toast } from 'sonner';
 import { useFormatDate } from '@/components/display-preferences';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { useLocale, useT } from '@/i18n/client';
-import { formatIBAN, formatTL } from '@/lib/billing';
+import { formatIBAN, formatMoney, type Currency } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-/** Money in the viewer's language ("3.588,00 TL"). */
+/**
+ * Money in the viewer's language. The currency is always given: a document's
+ * own, or USD for prices and balances.
+ */
 export function useMoney() {
     const locale = useLocale();
-    return (v: string | number | null | undefined) => formatTL(v, locale);
+    return (v: string | number | null | undefined, currency: Currency) =>
+        formatMoney(v, currency, locale);
+}
+
+/** The two currencies a transfer or a bank account can be in. */
+export function CurrencySelect({
+    id,
+    value,
+    onValueChange,
+}: {
+    id: string;
+    value: Currency;
+    onValueChange: (v: Currency) => void;
+}) {
+    return (
+        <Select
+            value={value}
+            onValueChange={(v) => onValueChange(v as Currency)}
+        >
+            <SelectTrigger id={id} data-testid={id}>
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+                <SelectItem value="USD">USD</SelectItem>
+                <SelectItem value="TRY">TRY</SelectItem>
+            </SelectContent>
+        </Select>
+    );
 }
 
 const STATUS_TONE: Record<string, string> = {
@@ -126,11 +163,15 @@ function Line({
     );
 }
 
-type Bank = { bank_name?: string; account_holder?: string; iban?: string };
+type Bank = {
+    bank_name?: string;
+    account_holder?: string;
+    iban?: string;
+};
 
 /**
  * An open proforma with what is needed to pay it by bank transfer: the
- * KDV-inclusive amount, the due date, the reference and Messora's IBANs
+ * amount with tax, the due date, the reference and Messora's IBANs
  * (from the proforma's seller snapshot), each with a copy button.
  */
 export function ProformaPayCard({
@@ -143,7 +184,9 @@ export function ProformaPayCard({
     actions?: React.ReactNode;
 }) {
     const t = useT();
-    const money = useMoney();
+    const format = useMoney();
+    const money = (v: string) => format(v, f.currency);
+    const tr = useLocale() === 'tr';
     const fmtDate = useFormatDate();
     const banks = (
         (f.seller as { bank_accounts?: Bank[] }).bank_accounts ?? []
@@ -182,7 +225,7 @@ export function ProformaPayCard({
                         .filter((l) => l.kind !== 'discount')
                         .map((l, i) => (
                             <p key={i} className="mb-2 text-sm">
-                                {l.description_tr}
+                                {tr ? l.description_tr : l.description_en}
                             </p>
                         ))}
                     <div className="divide-y">
@@ -191,7 +234,11 @@ export function ProformaPayCard({
                                 label={t('billing.proforma.beforeDiscount')}
                                 value={money(
                                     (
-                                        Number(f.net) + Number(f.discount)
+                                        Number(
+                                            f.prices_include_tax
+                                                ? f.total
+                                                : f.net,
+                                        ) + Number(f.discount)
                                     ).toFixed(2),
                                 )}
                             />
@@ -201,7 +248,9 @@ export function ProformaPayCard({
                             .map((l, i) => (
                                 <Line
                                     key={i}
-                                    label={l.description_tr}
+                                    label={
+                                        tr ? l.description_tr : l.description_en
+                                    }
                                     value={money(l.net)}
                                     testId="proforma-discount"
                                 />
@@ -212,6 +261,7 @@ export function ProformaPayCard({
                         />
                         <Line
                             label={t('billing.proforma.vat', {
+                                tax: f.tax_name,
                                 rate: f.vat_rate_percent,
                             })}
                             value={money(f.vat)}

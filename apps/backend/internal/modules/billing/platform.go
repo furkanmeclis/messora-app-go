@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/big"
 	"net/mail"
 	"strings"
 	"time"
@@ -63,26 +64,29 @@ func digits(s string, n int) bool {
 
 // SetProfile stores the context tenant's invoice details.
 func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in api.BillingProfileInput) (api.BillingProfile, error) {
-	p := db.UpsertBillingProfileParams{Kind: string(in.Kind), Title: strings.TrimSpace(in.Title), TaxNumber: strings.TrimSpace(in.TaxNumber),
-		Address: strings.TrimSpace(in.Address), Email: strings.TrimSpace(string(in.Email)), Country: "TR", UpdatedBy: actorID(actor)}
+	p := db.UpsertBillingProfileParams{Kind: string(in.Kind), Title: strings.TrimSpace(in.Title), TaxNumber: NormalizeTaxNumber(deref(in.TaxNumber, "")),
+		Address: strings.TrimSpace(in.Address), Email: strings.TrimSpace(string(in.Email)), Country: HomeCountry, UpdatedBy: actorID(actor)}
 	p.TaxOffice, p.City, p.Phone = strings.TrimSpace(deref(in.TaxOffice, "")), strings.TrimSpace(deref(in.City, "")), strings.TrimSpace(deref(in.Phone, ""))
 	if in.Country != nil {
-		p.Country = *in.Country
+		p.Country = strings.ToUpper(strings.TrimSpace(*in.Country))
+	}
+	if !ValidCountry(p.Country) {
+		return api.BillingProfile{}, apperr.Validation("country", "Choose a country.")
 	}
 	switch in.Kind {
 	case api.BillingProfileInputKindCompany:
-		if !digits(p.TaxNumber, 10) {
-			return api.BillingProfile{}, apperr.Validation("tax_number", "A company's tax number (VKN) has 10 digits.")
-		}
-		if p.TaxOffice == "" {
+		if p.Country == HomeCountry && p.TaxOffice == "" {
 			return api.BillingProfile{}, apperr.Validation("tax_office", "Enter the tax office.")
 		}
 	case api.BillingProfileInputKindIndividual:
-		if !validTCKN(p.TaxNumber) {
-			return api.BillingProfile{}, apperr.Validation("tax_number", "Enter a valid 11-digit Turkish identity number (TCKN).")
-		}
 	default:
 		return api.BillingProfile{}, apperr.Validation("kind", "Choose company or individual.")
+	}
+	if p.Country != HomeCountry {
+		p.TaxOffice = "" // only Turkish invoices name one
+	}
+	if err := CheckTaxNumber(p.Country, p.Kind, p.TaxNumber); err != nil {
+		return api.BillingProfile{}, err
 	}
 	if len([]rune(p.Title)) < 2 {
 		return api.BillingProfile{}, apperr.Validation("title", "Enter the company title or the full name.")
@@ -100,7 +104,7 @@ func (s *Service) SetProfile(ctx context.Context, actor *principal.Principal, in
 			return err
 		}
 		return audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.profile_update", EntityType: "billing_profile",
-			Changes: map[string]any{"kind": p.Kind, "title": p.Title, "tax_office": p.TaxOffice, "email": p.Email}})
+			Changes: map[string]any{"kind": p.Kind, "title": p.Title, "country": p.Country, "tax_office": p.TaxOffice, "email": p.Email}})
 	})
 	return profileToAPI(out), err
 }
@@ -135,26 +139,9 @@ func (s *Service) UpdatePlatformSettings(ctx context.Context, req api.UpdatePlat
 			changes["seller"] = map[string]any{"company_name": sel.CompanyName, "tax_number": sel.TaxNumber, "ibans": ibans}
 		}
 		if req.Pricing != nil {
-			_, cur, err := ReadSettings(ctx, q)
-			if err != nil {
-				return err
-			}
 			in := *req.Pricing
-			p, err := ParsePricing(in)
-			if err != nil {
+			if _, err := ParsePricing(in); err != nil {
 				return err
-			}
-			in.FxUpdatedAt = cur.API.FxUpdatedAt
-			if cur.FX.String() != p.FX.String() || in.FxUpdatedAt == nil {
-				now := s.now()
-				in.FxUpdatedAt = &now
-			}
-			if cur.FX.String() != p.FX.String() {
-				// A rate typed in the pricing form is a manual rate too.
-				if err := q.InsertManualRate(ctx, db.InsertManualRateParams{Day: pgDate(s.now()), Currency: "USD", Rate: p.FX.String(),
-					CreatedBy: actorID(principal.From(ctx))}); err != nil {
-					return err
-				}
 			}
 			if err := saveSetting(ctx, q, PricingKey, in); err != nil {
 				return err
@@ -170,43 +157,32 @@ func (s *Service) UpdatePlatformSettings(ctx context.Context, req api.UpdatePlat
 	return s.PlatformSettings(ctx)
 }
 
-// FXSource is where the USD → TL rate comes from. The launch source is
-// the platform admin's daily entry (pricing.fx_usd_try); a TCMB (Central
-// Bank) fetcher can implement it later and call SetFXRate.
-type FXSource interface {
-	Rate(ctx context.Context, day time.Time) (Rate, error)
-}
-
-// SetFXRate stores a new USD → TL rate (the hook for an automatic source).
-func (s *Service) SetFXRate(ctx context.Context, r Rate) error {
-	_, pricing, err := ReadSettings(ctx, s.q)
-	if err != nil {
-		return err
-	}
-	in := pricing.API
-	in.FxUsdTry = r.String()
-	_, err = s.UpdatePlatformSettings(ctx, api.UpdatePlatformBillingSettingsRequest{Pricing: &in})
-	return err
-}
-
 // ── Lists and numbers ──────────────────────────────────────────────────────
 
-func rowMonthly(r db.ListBillingSubscriptionsRow) int64 {
-	cycle := deref(r.BillingCycle, CycleMonthly)
-	if r.CustomPriceKurus != nil {
-		return monthlyValue(*r.CustomPriceKurus, cycle)
+// rowCurrency is a row's currency (TL for invoice details in Türkiye).
+func rowCurrency(r db.ListBillingSubscriptionsRow) string {
+	if c := CurrencyOf(r.BuyerCountry); c != "" {
+		return c
 	}
-	if cycle == CycleYearly {
-		if y, err := ParseKurus(r.PlanPriceYearly); err == nil {
-			return monthlyValue(y, cycle)
-		}
-		if m, err := ParseKurus(r.PlanPriceMonthly); err == nil {
-			return monthlyValue(m*10, cycle)
-		}
+	return TRY // no invoice details: the default country's
+}
+
+// rowMonthly is a row's monthly recurring value in its currency's minor
+// units without tax (at the buyer's rate when the prices contain it), at
+// today's TL price rate for TL.
+func rowMonthly(r db.ListBillingSubscriptionsRow, p Pricing, now time.Time) int64 {
+	cycle := deref(r.BillingCycle, CycleMonthly)
+	pr, ok := p.PricesIn(rowCurrency(r), now)
+	if !ok {
 		return 0
 	}
-	m, _ := ParseKurus(r.PlanPriceMonthly)
-	return max(m, 0)
+	price, ok := PlanPriceIn(pr, db.Plan{PriceMonthlyCents: r.PlanPriceMonthly, PriceYearlyCents: r.PlanPriceYearly}, cycle,
+		pr.custom(db.Subscription{CustomPriceCents: r.CustomPriceCents, CustomPriceKurus: r.CustomPriceKurus}))
+	if !ok {
+		return 0
+	}
+	t, _ := p.TaxFor(r.BuyerCountry, now)
+	return monthlyValue(Taxed(price, t.RateBP, t.Included).Net, cycle)
 }
 
 // paying reports whether a subscription brings recurring revenue: a paid
@@ -215,16 +191,20 @@ func paying(r db.ListBillingSubscriptionsRow) bool {
 	return (r.SubscriptionStatus == StatusActive || r.SubscriptionStatus == StatusPastDue) && r.PeriodEnd != nil
 }
 
-func subscriptionRowToAPI(r db.ListBillingSubscriptionsRow) api.PlatformSubscription {
+func subscriptionRowToAPI(r db.ListBillingSubscriptionsRow, p Pricing, now time.Time) api.PlatformSubscription {
 	out := api.PlatformSubscription{Tenant: api.TenantRef{Id: r.ID, Slug: r.Slug, Name: r.Name}, Status: api.SubscriptionStatus(r.SubscriptionStatus),
 		PlanKey: r.PlanKey, PlanNameTr: r.PlanNameTr, PlanNameEn: r.PlanNameEn, BillingCycle: cyclePtr(r.BillingCycle), PeriodEnd: r.PeriodEnd,
 		GraceEndsAt: r.GraceEndsAt, ReadOnlySince: r.ReadOnlySince, TrialEndsAt: r.TrialEndsAt, StatusReason: deref(r.StatusReason, ""),
-		OpenAmount: FormatKurus(r.OpenKurus), AccountCredit: FormatKurus(0), MonthlyValue: FormatKurus(0)}
+		OpenAmount: FormatKurus(r.OpenCents), OpenAmountTry: FormatKurus(r.OpenKurus), AccountCredit: FormatKurus(0), AccountCreditTry: FormatKurus(0), MonthlyValue: FormatKurus(0),
+		Currency: api.BillingCurrency(rowCurrency(r))}
 	if r.AccountCreditKurus != nil {
-		out.AccountCredit = FormatKurus(*r.AccountCreditKurus)
+		out.AccountCreditTry = FormatKurus(*r.AccountCreditKurus)
+	}
+	if r.AccountCreditCents != nil {
+		out.AccountCredit = FormatKurus(*r.AccountCreditCents)
 	}
 	if paying(r) {
-		out.MonthlyValue = FormatKurus(rowMonthly(r))
+		out.MonthlyValue = FormatKurus(rowMonthly(r, p, now))
 	}
 	return out
 }
@@ -235,9 +215,13 @@ func (s *Service) Subscriptions(ctx context.Context, status *string, f ListFilte
 	if err != nil {
 		return nil, err
 	}
+	_, pricing, err := s.settings(ctx)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]api.PlatformSubscription, len(rows))
 	for i, r := range rows {
-		out[i] = subscriptionRowToAPI(r)
+		out[i] = subscriptionRowToAPI(r, pricing, s.now())
 	}
 	return out, nil
 }
@@ -254,7 +238,11 @@ func (s *Service) PlatformOverview(ctx context.Context) (api.PlatformBillingOver
 	if err != nil {
 		return api.PlatformBillingOverview{}, err
 	}
-	var mrr, open int64
+	_, pricing, err := s.settings(ctx)
+	if err != nil {
+		return api.PlatformBillingOverview{}, err
+	}
+	var mrr, mrrTRY, open, openTRY int64
 	var out api.PlatformBillingOverview
 	for _, r := range rows {
 		switch r.SubscriptionStatus {
@@ -270,22 +258,28 @@ func (s *Service) PlatformOverview(ctx context.Context) (api.PlatformBillingOver
 			out.Counts.Canceled++
 		}
 		if paying(r) {
-			mrr += rowMonthly(r)
+			if rowCurrency(r) == TRY {
+				mrrTRY += rowMonthly(r, pricing, s.now())
+			} else {
+				mrr += rowMonthly(r, pricing, s.now())
+			}
 		}
-		open += r.OpenKurus
+		open += r.OpenCents
+		openTRY += r.OpenKurus
 	}
 	this := monthStart(s.now())
 	last := this.AddDate(0, -1, 0)
-	collected := func(from, to time.Time) (int64, error) {
-		return s.q.CollectedBetween(pctx, db.CollectedBetweenParams{FromDay: dateOnly(from), ToDay: dateOnly(to)})
-	}
-	thisMonth, err := collected(this, this.AddDate(0, 1, 0))
-	if err != nil {
-		return out, err
-	}
-	lastMonth, err := collected(last, this)
-	if err != nil {
-		return out, err
+	for _, c := range []struct {
+		dst      *string
+		from, to time.Time
+		currency string
+	}{{&out.CollectedThisMonth, this, this.AddDate(0, 1, 0), USD}, {&out.CollectedLastMonth, last, this, USD},
+		{&out.CollectedThisMonthTry, this, this.AddDate(0, 1, 0), TRY}, {&out.CollectedLastMonthTry, last, this, TRY}} {
+		n, err := s.q.CollectedBetween(pctx, db.CollectedBetweenParams{FromDay: dateOnly(c.from), ToDay: dateOnly(c.to), Currency: c.currency})
+		if err != nil {
+			return out, err
+		}
+		*c.dst = FormatKurus(n)
 	}
 	if out.UnmatchedTransfers, err = s.q.CountUnmatchedTransfers(pctx); err != nil {
 		return out, err
@@ -294,7 +288,8 @@ func (s *Service) PlatformOverview(ctx context.Context) (api.PlatformBillingOver
 		return out, err
 	}
 	out.Mrr, out.Arr = FormatKurus(mrr), FormatKurus(mrr*12)
-	out.CollectedThisMonth, out.CollectedLastMonth, out.OpenAmount = FormatKurus(thisMonth), FormatKurus(lastMonth), FormatKurus(open)
+	out.MrrTry, out.ArrTry = FormatKurus(mrrTRY), FormatKurus(mrrTRY*12)
+	out.OpenAmount, out.OpenAmountTry = FormatKurus(open), FormatKurus(openTRY)
 	return out, nil
 }
 
@@ -309,10 +304,11 @@ func (s *Service) PlatformProformas(ctx context.Context, status *string, tenantI
 	for i, r := range rows {
 		v := ProformaToAPI(db.Proforma{ID: r.ID, TenantID: r.TenantID, Number: r.Number, Reference: r.Reference, Kind: r.Kind, Status: r.Status,
 			Renewal: r.Renewal, Lines: r.Lines, NetKurus: r.NetKurus, VatRateBp: r.VatRateBp, VatKurus: r.VatKurus, TotalKurus: r.TotalKurus,
-			PaidKurus: r.PaidKurus, Currency: r.Currency, PlanKey: r.PlanKey, BillingCycle: r.BillingCycle, PeriodStart: r.PeriodStart,
+			PaidKurus: r.PaidKurus, Currency: r.Currency, TaxName: r.TaxName, TaxCountry: r.TaxCountry, PricesIncludeTax: r.PricesIncludeTax,
+			DiscountKurus: r.DiscountKurus, ContactTier: r.ContactTier, PlanKey: r.PlanKey, BillingCycle: r.BillingCycle, PeriodStart: r.PeriodStart,
 			PeriodEnd: r.PeriodEnd, AiCredits: r.AiCredits, PackKey: r.PackKey, MessageAmountKurus: r.MessageAmountKurus, Buyer: r.Buyer,
 			Seller: r.Seller, DueAt: r.DueAt, PaidAt: r.PaidAt, FulfilledAt: r.FulfilledAt, VoidedAt: r.VoidedAt, VoidReason: r.VoidReason,
-			CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt})
+			CreatedBy: r.CreatedBy, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, TaxExemptionCode: r.TaxExemptionCode, TaxExemptionNote: r.TaxExemptionNote})
 		v.Tenant = &api.TenantRef{Id: r.TenantID, Slug: r.TenantSlug, Name: r.TenantName}
 		out[i] = v
 	}
@@ -351,7 +347,9 @@ func (s *Service) PlatformInvoices(ctx context.Context, status *string, tenantID
 	for i, r := range rows {
 		v := invoiceToAPI(db.Invoice{ID: r.ID, TenantID: r.TenantID, ProformaID: r.ProformaID, Issuer: r.Issuer, Status: r.Status,
 			OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
-			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus}, r.ProformaNumber, r.ProformaKind)
+			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus, Currency: r.Currency, TaxName: r.TaxName,
+			TaxCountry: r.TaxCountry, TaxRateBp: r.TaxRateBp, PricesIncludeTax: r.PricesIncludeTax, TryRate: r.TryRate, TryRateOn: r.TryRateOn,
+			TryTotalKurus: r.TryTotalKurus, TaxExemptionCode: r.TaxExemptionCode, TaxExemptionNote: r.TaxExemptionNote}, r.ProformaNumber, r.ProformaKind)
 		v.Tenant = &api.TenantRef{Id: r.TenantID, Slug: r.TenantSlug, Name: r.TenantName}
 		out[i] = v
 	}
@@ -379,22 +377,37 @@ func (s *Service) invoiceView(ctx context.Context, inv db.Invoice) api.Invoice {
 }
 
 // RecordInvoice stores the official invoice number of an invoice record.
-func (s *Service) RecordInvoice(ctx context.Context, id uuid.UUID, number string, issuedOn openapi_types.Date) (api.Invoice, error) {
+// For a dollar invoice tryRate (lira per dollar) and its day may be
+// recorded with the total in lira: what the official invoice states, not
+// used for anything here.
+func (s *Service) RecordInvoice(ctx context.Context, id uuid.UUID, req api.RecordInvoiceRequest) (api.Invoice, error) {
 	inv, err := s.platformInvoice(ctx, id)
 	if err != nil {
 		return api.Invoice{}, err
 	}
-	number = strings.TrimSpace(number)
+	number, issuedOn := strings.TrimSpace(req.OfficialNumber), req.IssuedOn
 	if number == "" {
 		return api.Invoice{}, apperr.Validation("official_number", "Enter the official invoice number.")
 	}
+	p := db.SetInvoiceOfficialParams{ID: id, OfficialNumber: &number, IssuedOn: dateOnly(issuedOn.Time), IssuedBy: actorID(principal.From(ctx))}
+	ch := map[string]any{"official_number": number, "issued_on": issuedOn.Format(time.DateOnly)}
+	if v := strings.TrimSpace(deref(req.TryRate, "")); v != "" {
+		rate, err := ParseRate(v)
+		if err != nil || rate.IsZero() || inv.Currency != USD {
+			return api.Invoice{}, apperr.Validation("try_rate", "Enter the lira per dollar of a dollar invoice, e.g. 42.38.")
+		}
+		str, total, on := rate.String(), roundHalfUp(new(big.Rat).Mul(big.NewRat(inv.TotalKurus, 1), rate.rat())), issuedOn.Time
+		if req.TryRateOn != nil {
+			on = req.TryRateOn.Time
+		}
+		p.TryRate, p.TryRateOn, p.TryTotalKurus = &str, dateOnly(on), &total
+		ch["try_rate"], ch["try_total"] = str, FormatKurus(total)
+	}
 	err = s.tenantTx(ctx, inv.TenantID, func(ctx context.Context, q *db.Queries, _ *effects) error {
 		var err error
-		if inv, err = q.SetInvoiceOfficial(ctx, db.SetInvoiceOfficialParams{ID: id, OfficialNumber: &number, IssuedOn: dateOnly(issuedOn.Time),
-			IssuedBy: actorID(principal.From(ctx))}); err != nil {
+		if inv, err = q.SetInvoiceOfficial(ctx, p); err != nil {
 			return err
 		}
-		ch := map[string]any{"official_number": number, "issued_on": issuedOn.Format(time.DateOnly)}
 		if err := audit.RecordInTenant(ctx, q, audit.Entry{Action: "billing.invoice_issued", EntityType: "invoice", EntityID: &id, Changes: ch}); err != nil {
 			return err
 		}
@@ -519,7 +532,9 @@ func (s *Service) TenantBilling(ctx context.Context, id uuid.UUID) (api.Platform
 		for _, r := range invs {
 			out.Invoices = append(out.Invoices, invoiceToAPI(db.Invoice{ID: r.ID, TenantID: r.TenantID, ProformaID: r.ProformaID, Issuer: r.Issuer,
 				Status: r.Status, OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
-				TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus}, r.ProformaNumber, r.ProformaKind))
+				TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus, Currency: r.Currency, TaxName: r.TaxName,
+				TaxCountry: r.TaxCountry, TaxRateBp: r.TaxRateBp, PricesIncludeTax: r.PricesIncludeTax, TryRate: r.TryRate, TryRateOn: r.TryRateOn,
+				TryTotalKurus: r.TryTotalKurus, TaxExemptionCode: r.TaxExemptionCode, TaxExemptionNote: r.TaxExemptionNote}, r.ProformaNumber, r.ProformaKind))
 		}
 		pays, err := q.ListBillingPayments(ctx, 100)
 		if err != nil {
@@ -527,14 +542,14 @@ func (s *Service) TenantBilling(ctx context.Context, id uuid.UUID) (api.Platform
 		}
 		for _, p := range pays {
 			out.Payments = append(out.Payments, api.BillingPayment{Id: p.ID, ProformaId: p.ProformaID, Source: api.BillingPaymentSource(p.Source),
-				Amount: FormatKurus(p.AmountKurus), ReceivedOn: openapi_types.Date{Time: p.ReceivedOn.Time}, CreatedAt: p.CreatedAt})
+				Amount: FormatKurus(p.AmountKurus), Currency: api.BillingCurrency(p.Currency), ReceivedOn: openapi_types.Date{Time: p.ReceivedOn.Time}, CreatedAt: p.CreatedAt})
 		}
 		entries, err := q.ListAccountEntries(ctx, 100)
 		if err != nil {
 			return err
 		}
 		for _, e := range entries {
-			out.AccountEntries = append(out.AccountEntries, api.BillingAccountEntry{Id: e.ID, Amount: FormatKurus(e.AmountKurus),
+			out.AccountEntries = append(out.AccountEntries, api.BillingAccountEntry{Id: e.ID, Amount: FormatKurus(e.AmountKurus), Currency: api.BillingCurrency(e.Currency),
 				BalanceAfter: FormatKurus(e.BalanceAfter), Reason: api.BillingAccountEntryReason(e.Reason), Note: e.Note, CreatedAt: e.CreatedAt})
 		}
 		return nil
@@ -639,12 +654,31 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			if req.Price != nil {
 				v, err := ParseKurus(*req.Price)
 				if err != nil || v < 0 {
-					return apperr.Validation("price", "Enter a TL amount (VAT excluded).")
+					return apperr.Validation("price", "Enter an amount.")
 				}
 				k = &v
 			}
-			ch["custom_price"] = []any{amountPtr(sub.CustomPriceKurus), amountPtr(k)}
-			sub.CustomPriceKurus = k
+			// The company's currency unless named: a company in Türkiye
+			// agrees a TL price (Decree No. 32).
+			var cur string
+			if req.Currency != nil {
+				cur = string(*req.Currency)
+			} else if p, err := q.GetBillingProfile(ctx); err == nil {
+				cur = CurrencyOf(p.Country)
+			} else if !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if cur == "" {
+				cur = TRY
+			}
+			ch["currency"] = cur
+			if cur == TRY {
+				ch["custom_price"] = []any{amountPtr(sub.CustomPriceKurus), amountPtr(k)}
+				sub.CustomPriceKurus = k
+			} else {
+				ch["custom_price"] = []any{amountPtr(sub.CustomPriceCents), amountPtr(k)}
+				sub.CustomPriceCents = k
+			}
 			if err := s.save(ctx, q, &sub); err != nil {
 				return err
 			}
@@ -653,13 +687,31 @@ func (s *Service) Action(ctx context.Context, admin *principal.Principal, id uui
 			if err != nil {
 				return err
 			}
-			if err := s.addCredit(ctx, q, &sub, k, "adjustment", nil, nil, reason, actorID(admin)); err != nil {
+			cur := USD
+			if req.Currency != nil && *req.Currency == api.BillingCurrencyTRY {
+				cur = TRY
+			}
+			ch["currency"] = cur
+			if err := s.addCredit(ctx, q, &sub, k, cur, "adjustment", nil, nil, reason, actorID(admin)); err != nil {
 				return err
 			}
 			if err := s.applyCredit(ctx, q, &sub, fx); err != nil {
 				return err
 			}
 			ch["amount"] = FormatKurus(k)
+		case api.ConvertAccountCredit:
+			rate, err := ParseRate(deref(req.Rate, ""))
+			if err != nil || rate.IsZero() {
+				return apperr.Validation("rate", "Enter the lira per dollar, e.g. 42.38.")
+			}
+			lira, usd, err := s.convertCredit(ctx, q, &sub, rate, reason, actorID(admin))
+			if err != nil {
+				return err
+			}
+			if err := s.applyCredit(ctx, q, &sub, fx); err != nil {
+				return err
+			}
+			ch["from"], ch["to"], ch["rate"] = Money(lira, TRY), Money(usd, USD), rate.String()
 		default:
 			return apperr.Validation("action", fmt.Sprintf("Unknown action %q.", req.Action))
 		}
@@ -676,7 +728,7 @@ func signedAmount(a *api.Amount) (int64, error) {
 	}
 	k, err := ParseKurus(*a)
 	if err != nil || k == 0 {
-		return 0, apperr.Validation("amount", "Enter a TL amount other than zero.")
+		return 0, apperr.Validation("amount", "Enter an amount other than zero.")
 	}
 	return k, nil
 }

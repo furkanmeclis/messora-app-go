@@ -5,7 +5,7 @@ const billing: Messages['billing'] = {
     tab: 'Abrechnung',
     title: 'Abrechnung',
     description:
-        'Ihr Abonnement, Guthaben, Proforma-Rechnungen und Rechnungen. Die Zahlung erfolgt per Banküberweisung.',
+        'Ihr Abonnement, Guthaben, Proforma-Rechnungen und Rechnungen. Die Preise sind in türkischer Lira bei Rechnungsdaten in der Türkei, sonst in US-Dollar.',
     status: {
         trial: 'Testphase',
         active: 'Aktiv',
@@ -28,7 +28,10 @@ const billing: Messages['billing'] = {
         pendingCanceled: 'Die geplante Änderung wurde verworfen.',
         accountCredit: 'Kontoguthaben',
         code: 'Zahlungscode',
-        price: '{price} + MwSt. pro {per}',
+        price: '{price} + {tax} pro {per}',
+        priceIncluded: '{price} pro {per}, inkl. {tax}',
+        accountCreditTry: 'Guthaben aus Zahlungen in türkischer Lira',
+        accountCreditUsd: 'Guthaben aus Zahlungen in US-Dollar',
     },
     alert: {
         readOnlyTitle: 'Der Workspace ist schreibgeschützt',
@@ -42,6 +45,8 @@ const billing: Messages['billing'] = {
         profileTitle: 'Rechnungsdaten sind erforderlich',
         profile:
             'Geben Sie vor der ersten Proforma-Rechnung an, wer die Rechnung erhält (Unternehmen oder Person, Steuernummer, Adresse).',
+        noTryRate:
+            'Die TL-Preise werden aktualisiert. Pläne und Pakete sind in Kürze wieder buchbar.',
         notConfigured:
             'Zahlungen sind noch nicht eingerichtet. Bitte versuchen Sie es später erneut oder kontaktieren Sie Messora.',
     },
@@ -59,10 +64,10 @@ const billing: Messages['billing'] = {
     choose: {
         title: 'Tarife',
         description:
-            'Preise ohne MwSt.; die Proforma-Rechnung zeigt sie inklusive MwSt. Ein höherer Tarif gilt, sobald seine anteilige Proforma-Rechnung bezahlt ist, ein niedrigerer Tarif oder ein anderer Zyklus ab der nächsten Verlängerung.',
+            'Die Preise sind in türkischer Lira bei Rechnungsdaten in der Türkei (zzgl. KDV), sonst in US-Dollar (ohne türkische MwSt.: Dienstleistungsexport). Die Steuer wird auf der Proforma-Rechnung gesondert ausgewiesen. Ein höherer Tarif gilt, sobald seine anteilige Proforma-Rechnung bezahlt ist, ein niedrigerer Tarif oder ein anderer Zyklus ab der nächsten Verlängerung.',
         yearlyHint: 'Jährlich: 12 Monate zum Preis von 10',
-        net: '{price} + MwSt.',
-        gross: '{price} inkl. MwSt.',
+        net: '{price} + {tax}',
+        gross: '{price} inkl. {tax}',
         select: 'Auswählen',
         current: 'Ihr Tarif',
         custom: 'Preis auf Angebot',
@@ -71,6 +76,7 @@ const billing: Messages['billing'] = {
             'Proforma-Rechnung {number} ist bereit: Zahlen Sie {total} mit der unten stehenden Referenz.',
         scheduled:
             'Gespeichert: Die Änderung gilt ab der nächsten Verlängerung.',
+        included: 'inkl. {tax}',
     },
     buy: {
         title: 'KI-Credits',
@@ -86,8 +92,8 @@ const billing: Messages['billing'] = {
         due: 'Fällig am {date}',
         net: 'Zwischensumme',
         beforeDiscount: 'Preis vor Rabatt',
-        vat: 'MwSt. {rate} %',
-        total: 'Gesamt inkl. MwSt.',
+        vat: '{tax} {rate} %',
+        total: 'Gesamt inkl. Steuer',
         paid: 'Bezahlt',
         remaining: 'Noch zu zahlen',
         reference: 'Zahlungsreferenz',
@@ -135,6 +141,10 @@ const billing: Messages['billing'] = {
             'Proforma-Rechnungen, Erinnerungen und Belege gehen an diese Adresse und an die Inhaber.',
         phone: 'Telefon',
         saved: 'Rechnungsdaten gespeichert.',
+        country: 'Land',
+        countryHint: 'Bestimmt, welche Steuer gilt.',
+        taxNumber:
+            'Steuernummer bzw. USt-IdNr. (falls vorhanden, mit Länderkürzel)',
     },
     docs: {
         proformas: 'Proforma-Rechnungen',
@@ -190,7 +200,7 @@ const billing: Messages['billing'] = {
             description:
                 'Eingehende Banküberweisungen: Erfassen Sie sie, prüfen Sie die vorgeschlagene Zuordnung und bestätigen Sie.',
             record: 'Überweisung erfassen',
-            amount: 'Betrag (TL)',
+            amount: 'Betrag',
             receivedOn: 'Datum',
             sender: 'Absender',
             senderIban: 'IBAN des Absenders',
@@ -234,6 +244,8 @@ const billing: Messages['billing'] = {
             ignoreReason: 'Warum ist dies keine Kundenzahlung?',
             ignored: 'Überweisung ignoriert.',
             matchedTo: '{tenant} zugeordnet',
+            currency: 'Währung',
+            statementCurrency: 'Währung des Kontoauszugs',
         },
         subs: {
             title: 'Abonnements',
@@ -269,11 +281,16 @@ const billing: Messages['billing'] = {
             uploaded: 'PDF angehängt.',
             all: 'Alle',
             empty: 'Keine Rechnungen.',
+            tryRate: 'Kurs für den Lira-Gegenwert (optional)',
+            tryRateOn: 'Kursdatum',
+            tryRateHint:
+                'Tragen Sie Kurs und Datum ein, wenn Ihre Buchhaltung den Lira-Gegenwert festhalten möchte; der Betrag wird mit der Rechnung gespeichert.',
+            tryTotal: 'Erfasster Lira-Gegenwert: {total}',
         },
         settings: {
             title: 'Abrechnungseinstellungen',
             description:
-                'Wer verkauft und Rechnungen stellt, die Bankkonten auf Proforma-Rechnungen und die Preise.',
+                'Steuern, wer verkauft und Rechnungen stellt, die Bankkonten auf Proforma-Rechnungen und die Preise.',
             seller: 'Verkäufer',
             companyName: 'Firmenname',
             taxOffice: 'Finanzamt',
@@ -298,20 +315,31 @@ const billing: Messages['billing'] = {
             iban: 'IBAN',
             addBank: 'Konto hinzufügen',
             remove: 'Entfernen',
-            pricing: 'Preise',
-            vat: 'MwSt. (%)',
-            fx: 'USD → TL-Kurs',
-            fxUpdated: 'Aktualisiert {date}',
+            pricing: 'Preise (USD)',
             packs: 'KI-Credit-Pakete',
             packKey: 'Schlüssel',
             packCredits: 'Credits',
-            packPrice: 'Preis (TL, ohne MwSt.)',
+            packPrice: 'Preis (USD)',
             addPack: 'Paket hinzufügen',
             leadDays: 'Verlängerungs-Proforma (Tage vor Ende)',
             dueDays: 'Zahlungsfrist (Tage)',
             graceDays: 'Kulanzfrist (Tage)',
             validity: 'Gültigkeit gekaufter KI-Credits (Monate)',
             saved: 'Abrechnungseinstellungen gespeichert.',
+            bankCurrency: 'Währung',
+            banksHint:
+                'Eine Proforma-Rechnung führt nur Konten in ihrer eigenen Währung auf. Käufer in der Türkei zahlen in TL, Käufer im Ausland in Dollar: Fügen Sie ein TRY- und ein USD-Konto hinzu, um in beiden Überweisungen zu erhalten.',
+            includeTax: 'Preise enthalten die Steuer',
+            tryRounding: 'Rundung der TL-Preise',
+            tryRoundingHint:
+                'TL-Listenpreise sind die Dollarliste zum TL-Preiskurs, kaufmännisch gerundet. Jeder Preis wird einzeln umgerechnet: Der TL-Jahrespreis ist der umgerechnete Dollar-Jahrespreis.',
+            tryRoundingOption: {
+                kurus: 'Auf Kuruş (1.232,50 TL)',
+                lira: 'Auf Lira (1.233 TL)',
+                ten_lira: 'Auf zehn Lira (1.230 TL)',
+            },
+            includeTaxHint:
+                'Ein: Der Listenpreis ist der Zahlbetrag, die Steuer wird herausgerechnet. Aus: Die Steuer kommt zum Preis hinzu. Gilt für Tarife, Kontaktstufen, Credit-Pakete und Aufladungen; bereits ausgestellte Dokumente ändern sich nicht.',
         },
         tenant: {
             title: 'Abrechnung',
@@ -325,8 +353,8 @@ const billing: Messages['billing'] = {
             applied: 'Erledigt.',
             days: 'Tage',
             months: 'Monate',
-            price: 'Preis pro Zyklus (TL, ohne MwSt.; leer = Listenpreis)',
-            amount: 'Betrag (TL; negativ zum Abziehen)',
+            price: 'Preis pro Zyklus (in der Währung des Unternehmens; leer = Listenpreis)',
+            amount: 'Betrag (USD; negativ zum Abziehen)',
             actions: {
                 extend_days: 'Zeitraum verlängern',
                 comp_months: 'Gratismonate gewähren',
@@ -334,6 +362,7 @@ const billing: Messages['billing'] = {
                 set_status: 'Status festlegen',
                 set_custom_price: 'Unternehmenspreis festlegen',
                 adjust_account_credit: 'Kontoguthaben anpassen',
+                convert_account_credit: 'Lira-Guthaben in Dollar umrechnen',
             },
             source: {
                 transfer: 'Überweisung',
@@ -346,7 +375,79 @@ const billing: Messages['billing'] = {
                 applied: 'Verrechnet',
                 adjustment: 'Korrektur',
                 card: 'Kartenzahlung',
+                conversion: 'Umrechnung in Dollar',
             },
+            rate: 'Kurs (Lira pro Dollar)',
+            convertHint:
+                'Das gesamte Lira-Guthaben des Unternehmens wird zu diesem Kurs in Dollar umgerechnet. Beide Beträge und der Kurs werden in den Kontobewegungen festgehalten; dies lässt sich nicht rückgängig machen.',
+        },
+        tryRate: {
+            title: 'TL-Preiskurs',
+            description:
+                'Käufer mit Rechnungsdaten in der Türkei sehen, zahlen und erhalten Rechnungen in TL (Dekret Nr. 32): Ihre Preise sind die Dollarliste zu diesem Kurs. Er gilt für einen Zeitraum (alle 15 Tage oder monatlich), nie ein Tageskurs je Zahlung. Ausgestellte Proforma-Rechnungen behalten ihre Beträge.',
+            current: 'Gültiger Kurs',
+            since: 'Seit {at}',
+            nextUpdate: 'Nächste Aktualisierung geplant am {day}',
+            overdue: 'Fällig',
+            example: '{usd} sind {try}',
+            none: 'Kein TL-Preiskurs festgelegt: Käufer in der Türkei können erst danach kaufen.',
+            set: 'Neuen Kurs festlegen',
+            prefill: 'Aus dem TCMB-Ankaufskurs übernehmen',
+            tcmbLatest: 'TCMB-Devisenankaufskurs {rate} ({day})',
+            tcmbMissing:
+                'Noch kein TCMB-Bulletin gespeichert; geben Sie den Kurs ein.',
+            margin: 'Sicherheitsaufschlag (%)',
+            rate: 'Lira pro Dollar',
+            from: 'Gültig ab (optional)',
+            fromHint:
+                'Leer: sofort. Ein späterer Tag beginnt um Mitternacht Istanbuler Zeit.',
+            next: 'Nächste Aktualisierung',
+            inDays: 'in {n} Tagen',
+            note: 'Notiz (optional)',
+            consumerHint:
+                'Ein Aufschlag ist Teil des TL-Preises, nie eine eigene Rechnungszeile; TL-Belege zeigen keinen Dollarbetrag.',
+            save: 'Kurs festlegen',
+            validFrom: 'Gültig ab',
+            source: 'Quelle',
+            setAt: 'Festgelegt am',
+            scheduled: 'Geplant',
+            delete: 'Geplanten Kurs löschen',
+            deleteConfirm: 'Den Kurs {rate} ab {day} löschen?',
+            fromTcmbOf: 'TCMB {rate} ({day}) + {margin} %',
+            manual: 'Eingegeben',
+            saved: 'TL-Preiskurs festgelegt.',
+            deleted: 'Geplanter Kurs gelöscht.',
+        },
+        taxes: {
+            title: 'Steuern',
+            description:
+                'Die Sätze nach dem Land in den Rechnungsdaten des Käufers. Ein Land ohne eigenen Satz erhält den Satz „Alle anderen Länder“, falls vorhanden, sonst den Standardsatz. Klären Sie mit Ihrer Steuerberatung, wo welche Steuer zu berechnen ist.',
+            others: 'Alle anderen Länder',
+            country: 'Land',
+            name: 'Name auf Dokumenten',
+            rate: 'Satz',
+            validity: 'Gültigkeit',
+            always: 'Unbefristet',
+            from: 'Erster Tag (optional)',
+            to: 'Letzter Tag (optional)',
+            default: 'Standard',
+            defaultHint:
+                'Gilt, solange das Land des Käufers noch nicht bekannt ist (etwa auf der Website), und wo kein anderer Satz greift.',
+            inactive: 'Derzeit nicht gültig',
+            add: 'Satz hinzufügen',
+            edit: 'Satz bearbeiten',
+            delete: 'Satz löschen',
+            frozen: 'Eine Änderung gilt für neue Dokumente; bereits ausgestellte Proforma-Rechnungen und Rechnungen behalten ihre Steuer. Ändert sich ein Satz zu einem bestimmten Tag, beenden Sie den alten und legen Sie den neuen an.',
+            deleteConfirm: 'Satz {name} für {country} löschen?',
+            deleteHint:
+                'Bereits ausgestellte Dokumente ändern sich nicht. Für dieses Land gilt künftig der Satz der anderen Länder oder der Standardsatz.',
+            exempt: 'Befreit · Code {code}',
+            exemptionCode: 'Befreiungscode',
+            exemptionNote: 'Befreiungshinweis auf Belegen',
+            exemptionHint:
+                'Nur für einen Satz von 0 %. Käufer im Ausland: 302 (Dienstleistungsexport, KDV Kanunu 11/1-a). Code und Hinweis werden auf Proforma-Rechnungen und Rechnungen übernommen.',
+            saved: 'Steuersatz gespeichert.',
+            deleted: 'Steuersatz gelöscht.',
         },
     },
 };

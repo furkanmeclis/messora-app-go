@@ -40,7 +40,9 @@ func (s *Service) notify(ctx context.Context, id uuid.UUID, kind templates.Kind,
 	s.o.Notify(ctx, identity.BillingNotice{Kind: kind, Contact: contact, Build: build})
 }
 
-func money(k int64) templates.Money { return templates.Money{Minor: k, Currency: "TRY"} }
+func money(minor int64, currency string) templates.Money {
+	return templates.Money{Minor: minor, Currency: currency}
+}
 
 // bankOf is the e-mail's bank transfer block: the proforma's first account
 // and its reference.
@@ -67,14 +69,14 @@ func periodOf(f db.Proforma) (start, end time.Time) {
 func (s *Service) mailIssued(ctx context.Context, f db.Proforma) {
 	s.notify(ctx, f.TenantID, templates.InvoiceIssued, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
 		start, end := periodOf(f)
-		return templates.InvoiceIssuedData{Common: c, InvoiceNo: f.Number, PeriodStart: start, PeriodEnd: end, Amount: money(f.TotalKurus - f.PaidKurus),
+		return templates.InvoiceIssuedData{Common: c, InvoiceNo: f.Number, PeriodStart: start, PeriodEnd: end, Amount: money(f.TotalKurus-f.PaidKurus, f.Currency),
 			DueDate: f.DueAt.In(loc), Bank: bankOf(f), InvoiceURL: link(BillingPath)}
 	})
 }
 
 func (s *Service) mailReminder(ctx context.Context, id uuid.UUID, f db.Proforma, overdue bool, grace time.Time) {
 	s.notify(ctx, id, templates.PaymentReminder, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
-		d := templates.PaymentReminderData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus - f.PaidKurus), DueDate: f.DueAt.In(loc),
+		d := templates.PaymentReminderData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus-f.PaidKurus, f.Currency), DueDate: f.DueAt.In(loc),
 			Overdue: overdue, Bank: bankOf(f), PayURL: link(BillingPath)}
 		if overdue {
 			d.GraceEndsAt = grace.In(loc)
@@ -93,7 +95,7 @@ func (s *Service) mailPaid(ctx context.Context, id uuid.UUID, f db.Proforma, met
 		at = *f.PaidAt
 	}
 	s.notify(ctx, id, templates.PaymentReceived, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
-		return templates.PaymentReceivedData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus), PaidAt: at.In(loc),
+		return templates.PaymentReceivedData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus, f.Currency), PaidAt: at.In(loc),
 			Method: m, InvoiceURL: link(BillingPath)}
 	})
 }
@@ -103,7 +105,7 @@ func (s *Service) mailSuspended(ctx context.Context, id uuid.UUID, f *db.Proform
 	s.notify(ctx, id, templates.SubscriptionSuspended, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
 		d := templates.SubscriptionSuspendedData{Common: c, SuspendedAt: at.In(loc), BillingURL: link(BillingPath)}
 		if f != nil {
-			d.InvoiceNo, d.Amount = f.Number, money(f.TotalKurus-f.PaidKurus)
+			d.InvoiceNo, d.Amount = f.Number, money(f.TotalKurus-f.PaidKurus, f.Currency)
 		}
 		return d
 	})
@@ -113,7 +115,7 @@ func (s *Service) mailSuspended(ctx context.Context, id uuid.UUID, f *db.Proform
 // when the next attempt is (zero: none left) and how to pay otherwise.
 func (s *Service) mailCardFailed(ctx context.Context, id uuid.UUID, f db.Proforma, card, reason string, next *time.Time) {
 	s.notify(ctx, id, templates.CardPaymentFailed, func(c templates.Common, link func(string) string, loc *time.Location) templates.Data {
-		d := templates.CardPaymentFailedData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus - f.PaidKurus), Card: card, Reason: reason,
+		d := templates.CardPaymentFailedData{Common: c, InvoiceNo: f.Number, Amount: money(f.TotalKurus-f.PaidKurus, f.Currency), Card: card, Reason: reason,
 			DueDate: f.DueAt.In(loc), Bank: bankOf(f), PayURL: link(BillingPath)}
 		if next != nil {
 			d.NextAttempt = next.In(loc)
@@ -155,7 +157,7 @@ func day(t time.Time, lang string) string {
 // automatic renewal on, which card is charged; otherwise how much is due
 // when. It names the last four digits at most, never more of the card.
 func (s *Service) noticePaymentDue(ctx context.Context, id uuid.UUID, f db.Proforma, card string) {
-	amount := money(f.TotalKurus - f.PaidKurus)
+	amount := money(f.TotalKurus-f.PaidKurus, f.Currency)
 	tr, en := fmt.Sprintf("%s numaralı fatura: %s, son ödeme %s.", f.Number, templates.FormatMoney(amount, "tr"), day(f.DueAt, "tr")),
 		fmt.Sprintf("Invoice %s: %s, due on %s.", f.Number, templates.FormatMoney(amount, "en"), day(f.DueAt, "en"))
 	if card != "" {
@@ -171,7 +173,7 @@ func (s *Service) noticePaymentDue(ctx context.Context, id uuid.UUID, f db.Profo
 // attempt (cp): the invoice, the amount, the card's last four digits and
 // when the next automatic attempt is (none: pay another way).
 func (s *Service) noticePaymentFailed(ctx context.Context, id uuid.UUID, f db.Proforma, cp db.CardPayment, card string, next *time.Time) {
-	amount := money(cp.AmountKurus)
+	amount := money(cp.AmountKurus, cp.Currency)
 	tr, en := fmt.Sprintf("%s numaralı fatura, %s, %s kartından alınamadı.", f.Number, templates.FormatMoney(amount, "tr"), card),
 		fmt.Sprintf("Invoice %s, %s, could not be charged to the card %s.", f.Number, templates.FormatMoney(amount, "en"), card)
 	switch {

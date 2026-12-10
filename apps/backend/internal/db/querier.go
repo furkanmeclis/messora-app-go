@@ -173,7 +173,8 @@ type Querier interface {
 	// A rate is valid until the next effective date of the same currency,
 	// market and category.
 	CloseSupersededMetaRates(ctx context.Context) error
-	// Money received by transfer across companies in [from, to) (platform).
+	// Money received by transfer across companies in [from, to) in one currency
+	// (platform).
 	CollectedBetween(ctx context.Context, arg CollectedBetweenParams) (int64, error)
 	// Companies that sent or received a message in the period and in the one
 	// before it.
@@ -391,10 +392,13 @@ type Querier interface {
 	DeleteSupportAttachment(ctx context.Context, id uuid.UUID) error
 	DeleteSupportCannedResponse(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTag(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteTaxRate(ctx context.Context, id uuid.UUID) (TaxRate, error)
 	DeleteTemplate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplatesNotSynced(ctx context.Context, arg DeleteTemplatesNotSyncedParams) (int64, error)
 	DeleteTenantDomain(ctx context.Context, id uuid.UUID) (int64, error)
+	// Only a rate that has not taken effect yet.
+	DeleteTryPriceRate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteUnlistedGooglePages(ctx context.Context, arg DeleteUnlistedGooglePagesParams) (int64, error)
 	DeleteWebhookEndpoint(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteWhatsAppAccount(ctx context.Context, id uuid.UUID) (int64, error)
@@ -908,6 +912,7 @@ type Querier interface {
 	// ── Exchange rates (platform) ───────────────────────────────────────────────
 	// One row per bulletin day and currency: a bulletin fetched again adds nothing.
 	InsertTCMBRate(ctx context.Context, arg InsertTCMBRateParams) (int64, error)
+	InsertTaxRate(ctx context.Context, arg InsertTaxRateParams) (TaxRate, error)
 	// ── Tech Provider / Embedded Signup ────────────────────────────────────────
 	// The account of an Embedded Signup; disabled until the onboarding finishes.
 	InsertTechProviderAccount(ctx context.Context, arg InsertTechProviderAccountParams) (WhatsappAccount, error)
@@ -915,6 +920,7 @@ type Querier interface {
 	// Sign-up attribution (migration 00038). Platform role only:
 	// written by the sign-up, read by the platform admin panel.
 	InsertTenantAttribution(ctx context.Context, arg InsertTenantAttributionParams) error
+	InsertTryPriceRate(ctx context.Context, arg InsertTryPriceRateParams) (uuid.UUID, error)
 	InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (WebhookDelivery, error)
 	InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEndpointParams) (WebhookEndpoint, error)
 	// ── Webhook events ──────────────────────────────────────────────────────────
@@ -947,6 +953,8 @@ type Querier interface {
 	// When an operator last resumed the campaign from a spam protection pause.
 	LastSpamResume(ctx context.Context, campaignID uuid.UUID) (time.Time, error)
 	LatestAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
+	// The reference rate: the newest one applied (TCMB's or set by hand).
+	LatestAppliedRate(ctx context.Context, currency string) (LatestAppliedRateRow, error)
 	// ── Campaign attribution ────────────────────────────────────────────────────
 	// The latest campaign message that reached the contact on the number at or
 	// before @at (accepted by Meta, not failed). Attribution then applies the
@@ -965,6 +973,9 @@ type Querier interface {
 	// at, with its campaign's number and reaction map: the only campaign an
 	// inbound message or opt-out at that moment may be attributed to.
 	LatestReachedRecipient(ctx context.Context, arg LatestReachedRecipientParams) (LatestReachedRecipientRow, error)
+	// TCMB's newest stored forex buying rate of the dollar (döviz alış): what
+	// the TL price rate is prefilled from.
+	LatestTCMBBuying(ctx context.Context) (LatestTCMBBuyingRow, error)
 	LatestVerificationTenant(ctx context.Context, userID uuid.UUID) (uuid.UUID, error)
 	// Links @uploaded_by's unlinked uploads to a ticket (and a message) or a
 	// feedback item.
@@ -1225,6 +1236,8 @@ type Querier interface {
 	ListSupportTickets(ctx context.Context, arg ListSupportTicketsParams) ([]ListSupportTicketsRow, error)
 	// ── Tags ────────────────────────────────────────────────────────────────────
 	ListTags(ctx context.Context) ([]ListTagsRow, error)
+	// ── Taxes ───────────────────────────────────────────────────────────────────
+	ListTaxRates(ctx context.Context) ([]TaxRate, error)
 	ListTechProviderWABAIDs(ctx context.Context) ([]string, error)
 	ListTemplateDrafts(ctx context.Context) ([]TemplateDraft, error)
 	ListTemplates(ctx context.Context, arg ListTemplatesParams) ([]ListTemplatesRow, error)
@@ -1244,6 +1257,9 @@ type Querier interface {
 	ListTenantsWithStalePartnerSends(ctx context.Context, arg ListTenantsWithStalePartnerSendsParams) ([]uuid.UUID, error)
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
+	// ── The TL price rate ───────────────────────────────────────────────────────
+	// Every rate, newest first (about two a month: read whole).
+	ListTryPriceRates(ctx context.Context) ([]ListTryPriceRatesRow, error)
 	// Usage rows of conversations without a campaign since @since (the
 	// reconcile job retries them for late-arriving campaign data).
 	ListUnattributedAIUsage(ctx context.Context, arg ListUnattributedAIUsageParams) ([]ListUnattributedAIUsageRow, error)
@@ -1279,8 +1295,9 @@ type Querier interface {
 	// Serialises two uploads of the same content in one tenant.
 	LockMediaChecksum(ctx context.Context, checksum string) error
 	LockOffer(ctx context.Context, id uuid.UUID) (Offer, error)
-	// The company's open proformas in the order money is applied to them.
-	LockOpenProformas(ctx context.Context) ([]Proforma, error)
+	// The company's open proformas of one currency in the order money is
+	// applied to them.
+	LockOpenProformas(ctx context.Context, currency string) ([]Proforma, error)
 	// Serializes changes that could remove an owner, so two concurrent
 	// demotions cannot both pass the "at least one owner" check.
 	LockOwnerChanges(ctx context.Context) error
@@ -1295,6 +1312,8 @@ type Querier interface {
 	// Redeeming takes the code's lock first: concurrent redemptions of one
 	// code count one after the other.
 	LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
+	// Serializes changes of the rates (their overlaps are checked in Go).
+	LockTaxRates(ctx context.Context) error
 	// Serialises the creating transactions of one counted resource of the
 	// tenant (count-then-insert under the same lock).
 	LockTenantPlanCounter(ctx context.Context, resource string) error
@@ -1390,8 +1409,8 @@ type Querier interface {
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
 	// Open proformas of every company still owing exactly amount (matching a
-	// transfer without a reference).
-	OpenProformasByAmount(ctx context.Context, amount int64) ([]Proforma, error)
+	// transfer without a reference) in its currency.
+	OpenProformasByAmount(ctx context.Context, arg OpenProformasByAmountParams) ([]Proforma, error)
 	// Open conversations the AI answers, visible to the viewer.
 	OpsAIActiveCount(ctx context.Context, arg OpsAIActiveCountParams) (int64, error)
 	// Meta's account alerts since since (restrictions, quality changes, …),
@@ -1591,7 +1610,8 @@ type Querier interface {
 	ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanChangeRequestParams) (PlanChangeRequest, error)
 	// A failed attempt of the current step: wait, then run the same step again.
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error
-	// Money received, by card and by transfer; an account credit is none.
+	// Money received, by card and by transfer; an account credit is none. Lira
+	// only comes in for documents of before the dollar prices.
 	RevenueByDay(ctx context.Context, since pgtype.Date) ([]RevenueByDayRow, error)
 	RevokeApiKey(ctx context.Context, id uuid.UUID) (string, error)
 	RevokeInvitation(ctx context.Context, id uuid.UUID) (int64, error)
@@ -1873,6 +1893,7 @@ type Querier interface {
 	UpdateSupportCannedResponse(ctx context.Context, arg UpdateSupportCannedResponseParams) (SupportCannedResponse, error)
 	UpdateSupportTicketFields(ctx context.Context, arg UpdateSupportTicketFieldsParams) (SupportTicket, error)
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
+	UpdateTaxRate(ctx context.Context, arg UpdateTaxRateParams) (TaxRate, error)
 	// A restored draft gets the pack's name, category and components again.
 	UpdateTemplateDraftContent(ctx context.Context, arg UpdateTemplateDraftContentParams) (TemplateDraft, error)
 	// Meta's message_template_status_update: the changed rows with the status

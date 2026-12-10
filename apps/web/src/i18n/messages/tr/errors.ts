@@ -139,7 +139,20 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Bu ayın AI kredisi bitti.',
     SUBSCRIPTION_READ_ONLY:
         'Çalışma alanı abonelik ödenene kadar salt okunur: görüntüleme ve dışa aktarma çalışır, gönderim ve yeni kayıt oluşturma çalışmaz.',
+    TRY_RATE_REQUIRED:
+        'TL fiyatlar şu anda hesaplanamıyor. Lütfen biraz sonra yeniden deneyin.',
+    TRY_RATE_IN_EFFECT:
+        'Bu kur yürürlüğe girdiği için değiştirilemez ya da silinemez. Bunun yerine yeni bir kur girin.',
+    TCMB_RATE_MISSING:
+        'Henüz kayıtlı TCMB bülteni yok. Kuru elle girin ya da önce TCMB kurlarını çekin.',
     BILLING_PROFILE_REQUIRED: 'Önce fatura bilgilerini girin.',
+    CURRENCY_MISMATCH:
+        'Havale ile proforma farklı para birimlerinde. Havaleyi firmayla eşleştirin; tutar kendi para biriminde alacak olarak kaydedilir.',
+    NO_TRY_CREDIT: 'Bu firmanın TL alacağı yok.',
+    TAX_RATE_OVERLAP:
+        'Bu tarihlerin bir kısmında aynı ülke için ya da varsayılan olarak başka bir oran geçerli. Önce o oranı sonlandırın.',
+    TAX_RATE_REQUIRED:
+        'Geçerli bir vergi oranı yok. Satış yapılabilmesi için geçerli bir varsayılan oran olmalı.',
     BILLING_NOT_CONFIGURED: 'Ödeme altyapısı henüz hazır değil.',
     PLAN_NOT_SELF_SERVE:
         'Bu plan teklifle fiyatlandırılır; Messora’dan teklif isteyin.',

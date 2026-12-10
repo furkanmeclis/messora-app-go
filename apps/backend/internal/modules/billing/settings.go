@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math/big"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -23,19 +24,22 @@ import (
 // entity is not settled yet, so it is data, not code) and the prices.
 const (
 	SellerKey  = "billing_seller"
-	PricingKey = "billing_pricing"
+	PricingKey = "billing_pricing_usd"
+	// ChangeoverKey records the rates the lira prices and balances were
+	// converted at (migration 00105).
+	ChangeoverKey = "billing_changeover"
 )
 
 // DefaultPricing is the launch proposal (docs/design/rakip-fiyat-analizi.md):
-// 20 % VAT, AI credit packs 1,000 / 5,000 / 20,000 credits for 590 / 2,490 /
-// 7,990 TL. The FX rate is a placeholder until the platform admin sets the
-// day's rate. Meta's message fees are not priced here: every company pays
-// Meta itself (docs/BILLING.md "Meta message fees").
+// AI credit packs 1,000 / 5,000 / 20,000 credits for $14 / $59 / $189. The
+// tax is added to the prices; its rates are in tax_rates. Meta's message
+// fees are not priced here: every company pays Meta itself (docs/BILLING.md
+// "Meta message fees").
 func DefaultPricing() api.BillingPricing {
-	return api.BillingPricing{VatRatePercent: "20", FxUsdTry: "42.00",
-		AiCreditPacks: []api.AICreditPack{{Key: "c1000", Credits: 1000, Price: "590.00"}, {Key: "c5000", Credits: 5000, Price: "2490.00"},
-			{Key: "c20000", Credits: 20000, Price: "7990.00"}},
-		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12}
+	return api.BillingPricing{PricesIncludeTax: false,
+		AiCreditPacks: []api.AICreditPack{{Key: "c1000", Credits: 1000, Price: "14.00"}, {Key: "c5000", Credits: 5000, Price: "59.00"},
+			{Key: "c20000", Credits: 20000, Price: "189.00"}},
+		RenewalLeadDays: 10, DueDays: 7, GraceDays: 7, AiCreditValidityMonths: 12, TryRounding: ptrTo(api.Lira)}
 }
 
 // DefaultSeller is empty: proformas need the platform admin to set the
@@ -46,17 +50,19 @@ func DefaultSeller() api.BillingSeller {
 
 // Pricing is the parsed pricing setting.
 type Pricing struct {
-	API       api.BillingPricing
-	VATRateBP int64
-	FX        Rate
-	Packs     []Pack
+	API api.BillingPricing
+	// TaxRates are every tax rate (TaxFor picks one).
+	TaxRates []db.TaxRate
+	// TryRates are every TL price rate, newest first (TryRateAt picks one).
+	TryRates []db.ListTryPriceRatesRow
+	Packs    []Pack
 }
 
 // Pack is an AI credit pack of the catalogue.
 type Pack struct {
 	Key     string
 	Credits int64
-	Price   int64 // kuruş, VAT excluded
+	Price   int64 // cents
 }
 
 // Pack returns the pack with key.
@@ -74,13 +80,6 @@ func fieldErr(field, msg string) error { return apperr.Validation(field, msg) }
 // ParsePricing validates a pricing setting.
 func ParsePricing(in api.BillingPricing) (Pricing, error) {
 	p := Pricing{API: in}
-	var err error
-	if p.VATRateBP, err = ParseRateBP(in.VatRatePercent); err != nil {
-		return p, fieldErr("pricing.vat_rate_percent", err.Error())
-	}
-	if p.FX, err = ParseRate(in.FxUsdTry); err != nil || p.FX.IsZero() {
-		return p, fieldErr("pricing.fx_usd_try", "Enter the USD → TL rate, e.g. 42.18.")
-	}
 	seen := map[string]bool{}
 	for _, x := range in.AiCreditPacks {
 		k, err := ParseKurus(x.Price)
@@ -92,6 +91,9 @@ func ParsePricing(in api.BillingPricing) (Pricing, error) {
 	}
 	if in.RenewalLeadDays < 7 || in.RenewalLeadDays > 60 {
 		return p, fieldErr("pricing.renewal_lead_days", "Between 7 and 60 days (the first reminder goes 7 days before the due date).")
+	}
+	if r := in.TryRounding; r != nil && *r != api.Kurus && *r != api.Lira && *r != api.TenLira {
+		return p, fieldErr("pricing.try_rounding", "Choose kurus, lira or ten_lira.")
 	}
 	if in.DueDays < 1 || in.DueDays > 60 || in.GraceDays < 0 || in.GraceDays > 60 || in.AiCreditValidityMonths < 1 || in.AiCreditValidityMonths > 60 {
 		return p, fieldErr("pricing", "Due days 1–60, grace days 0–60, AI credit validity 1–60 months.")
@@ -168,6 +170,14 @@ func ValidateSeller(in api.BillingSeller) (api.BillingSeller, error) {
 		if b.BankName == "" || b.AccountHolder == "" {
 			return in, fieldErr(fmt.Sprintf("seller.bank_accounts[%d]", i), "Name the bank and the account holder.")
 		}
+		cur := api.BillingCurrencyTRY
+		if b.Currency != nil {
+			cur = *b.Currency
+		}
+		if cur != api.BillingCurrencyTRY && cur != api.BillingCurrencyUSD {
+			return in, fieldErr(fmt.Sprintf("seller.bank_accounts[%d].currency", i), "Choose USD or TRY.")
+		}
+		b.Currency = &cur
 		in.BankAccounts[i] = b
 	}
 	if len(in.BankAccounts) > 0 && in.CompanyName == "" {
@@ -176,9 +186,32 @@ func ValidateSeller(in api.BillingSeller) (api.BillingSeller, error) {
 	return in, nil
 }
 
-// Configured reports whether proformas can be issued: a seller with at
-// least one bank account.
-func Configured(s api.BillingSeller) bool { return s.CompanyName != "" && len(s.BankAccounts) > 0 }
+// BankCurrency is the currency of a seller's account (accounts of before
+// the change have none: lira).
+func BankCurrency(b api.BankAccount) string {
+	if b.Currency != nil && *b.Currency == api.BillingCurrencyUSD {
+		return USD
+	}
+	return TRY
+}
+
+// Configured reports whether proformas in currency can be issued: a seller
+// that can be paid in it, to an account in that currency or by card.
+func Configured(s api.BillingSeller, cards bool, currency string) bool {
+	if s.CompanyName == "" {
+		return false
+	}
+	return cards || slices.ContainsFunc(s.BankAccounts, func(b api.BankAccount) bool { return BankCurrency(b) == currency })
+}
+
+// configured is Configured with the current card settings.
+func (s *Service) configured(ctx context.Context, seller api.BillingSeller, currency string) bool {
+	if Configured(seller, false, currency) {
+		return true
+	}
+	c, err := s.Paytr(ctx)
+	return err == nil && Configured(seller, c.On(), currency)
+}
 
 // settingsTTL is how long the settings are used before they are read again
 // (a change in the panel applies on this replica at once).
@@ -223,6 +256,12 @@ func ReadSettings(ctx context.Context, q db.Querier) (api.BillingSeller, Pricing
 	p, perr := ParsePricing(raw)
 	if perr != nil {
 		p, _ = ParsePricing(DefaultPricing())
+	}
+	if p.TaxRates, err = q.ListTaxRates(tenant.System(ctx)); err != nil {
+		return seller, p, err
+	}
+	if p.TryRates, err = q.ListTryPriceRates(tenant.System(ctx)); err != nil {
+		return seller, p, err
 	}
 	return seller, p, nil
 }

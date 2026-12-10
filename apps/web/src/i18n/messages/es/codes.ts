@@ -76,7 +76,7 @@ const codes: Messages['codes'] = {
         nav: 'Códigos',
         title: 'Códigos de descuento y bonificación',
         description:
-            'Descuentos en periodos del plan (antes del IVA, en una línea propia de la proforma y la factura) y códigos de bonificación que añaden créditos, saldo, días de prueba o una función. Los códigos no distinguen mayúsculas de minúsculas.',
+            'Descuentos en periodos del plan (se restan del precio, en una línea propia de la proforma y la factura) y códigos de bonificación que añaden créditos, saldo, días de prueba o una función. Los códigos no distinguen mayúsculas de minúsculas.',
         tabs: {
             codes: 'Códigos',
             batches: 'Lotes',
@@ -132,7 +132,7 @@ const codes: Messages['codes'] = {
             codeHint: 'Letras, dígitos, - y _ (3–40). Se guarda en mayúsculas.',
             kind: 'Tipo',
             percent: 'Porcentaje',
-            amount: 'Importe (TL, IVA no incluido)',
+            amount: 'Importe (USD)',
             credits: 'Créditos de IA',
             days: 'Días',
             feature: 'Función',
@@ -149,7 +149,7 @@ const codes: Messages['codes'] = {
             maxHint: 'Vacío: sin límite.',
             perCompany: 'Por empresa',
             firstPurchase: 'Solo primera compra',
-            minAmount: 'Precio mínimo (TL, IVA no incluido)',
+            minAmount: 'Precio mínimo del plan (USD)',
             note: 'Nota',
             active: 'Código activo',
             batchName: 'Nombre del lote',

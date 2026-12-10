@@ -36,7 +36,15 @@ type Request struct {
 	Reference      string
 	Buyer, Seller  Party
 	Lines          []Line
-	// NetKurus is after DiscountKurus (the discount lines' total).
+	// Currency of every amount (USD; TRY for a proforma of before the
+	// change to dollars). Amounts are its minor units.
+	Currency string
+	// TaxName is the tax as applied (KDV); PricesIncludeTax: the lines'
+	// amounts contain it.
+	TaxName          string
+	PricesIncludeTax bool
+	// NetKurus is without tax, after DiscountKurus (the discount lines'
+	// total, in the lines' terms).
 	NetKurus      int64
 	DiscountKurus int64
 	VATRateBP     int64

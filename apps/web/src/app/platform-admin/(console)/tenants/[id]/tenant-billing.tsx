@@ -20,7 +20,7 @@ import {
 } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
-import { fromKurus, toKurus } from '@/lib/billing';
+import { fromMinor, toMinor } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 import { billingActionAction } from '../../../billing-actions';
 import { ProformasTable } from '../../proformas/proformas-client';
@@ -34,6 +34,7 @@ const ACTIONS: Action[] = [
     'set_status',
     'set_custom_price',
     'adjust_account_credit',
+    'convert_account_credit',
 ];
 
 /** A company's billing in the platform panel, with the admin's actions. */
@@ -85,7 +86,11 @@ export function TenantBilling({
                     <dt className="text-xs text-muted-foreground">
                         {t('billing.plan.accountCredit')}
                     </dt>
-                    <dd>{money(s.account_credit)}</dd>
+                    <dd>
+                        {money(s.account_credit, 'USD')}
+                        {Number(s.account_credit_try) > 0 &&
+                            ` + ${money(s.account_credit_try, 'TRY')}`}
+                    </dd>
                 </div>
                 <div>
                     <dt className="text-xs text-muted-foreground">
@@ -133,7 +138,7 @@ export function TenantBilling({
                                 {data.payments.map((x) => (
                                     <li key={x.id}>
                                         {fmtDate(x.received_on)} ·{' '}
-                                        {money(x.amount)} ·{' '}
+                                        {money(x.amount, x.currency)} ·{' '}
                                         {t(
                                             `billing.admin.tenant.source.${x.source}`,
                                         )}
@@ -151,7 +156,7 @@ export function TenantBilling({
                                 {data.account_entries.map((x) => (
                                     <li key={x.id}>
                                         {fmtDate(x.created_at)} ·{' '}
-                                        {money(x.amount)} ·{' '}
+                                        {money(x.amount, x.currency)} ·{' '}
                                         {t(
                                             `billing.admin.tenant.reasons.${x.reason}`,
                                         )}
@@ -179,6 +184,7 @@ function ActionForm({ tenantId }: { tenantId: string }) {
         'active',
     );
     const [amount, setAmount] = useState('');
+    const [rate, setRate] = useState('');
     const [reason, setReason] = useState('');
     const apply = () =>
         start(async () => {
@@ -190,13 +196,16 @@ function ActionForm({ tenantId }: { tenantId: string }) {
             if (action === 'comp_months') body.months = months;
             if (action === 'set_cycle') body.cycle = cycle;
             if (action === 'set_status') body.status = status;
-            const k = toKurus(amount);
+            const k = toMinor(amount);
             if (action === 'set_custom_price') {
-                body.price = amount.trim() && k !== null ? fromKurus(k) : null;
+                body.price = amount.trim() && k !== null ? fromMinor(k) : null;
             }
             if (action === 'adjust_account_credit') {
                 if (k === null) return;
-                body.amount = fromKurus(k);
+                body.amount = fromMinor(k);
+            }
+            if (action === 'convert_account_credit') {
+                body.rate = rate.trim().replace(',', '.');
             }
             if (notify(await billingActionAction(tenantId, body))) {
                 setReason('');
@@ -317,6 +326,23 @@ function ActionForm({ tenantId }: { tenantId: string }) {
                                 onChange={(e) => setAmount(e.target.value)}
                                 className="w-44"
                             />
+                        </>
+                    )}
+                    {action === 'convert_account_credit' && (
+                        <>
+                            <Label htmlFor="ba-rate">
+                                {t('billing.admin.tenant.rate')}
+                            </Label>
+                            <Input
+                                id="ba-rate"
+                                inputMode="decimal"
+                                value={rate}
+                                onChange={(e) => setRate(e.target.value)}
+                                className="w-44"
+                            />
+                            <p className="text-xs text-muted-foreground">
+                                {t('billing.admin.tenant.convertHint')}
+                            </p>
                         </>
                     )}
                 </div>

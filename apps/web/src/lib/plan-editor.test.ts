@@ -22,8 +22,7 @@ const plan: PlanLike = {
     sort_order: 20,
     limits: { users: 5, storage_bytes: 20 * GIB },
     features: { webhooks: true },
-    currency: 'TRY',
-    price_monthly: '1990.00',
+    price_monthly: '69.00',
     price_yearly: null,
     custom_pricing: false,
     active: true,
@@ -57,13 +56,13 @@ test('only changes are patched', () => {
     const d = {
         ...base,
         name_en: ' Growth+ ',
-        price_yearly: '19900,5',
+        price_yearly: '690,5',
         limits: { ...base.limits, users: 10 },
         features: { ...base.features, public_api: true },
     };
     assert.deepEqual(patchOf(base, d), {
         name_en: 'Growth+',
-        price_yearly: '19900.5',
+        price_yearly: '690.5',
         limits: { users: 10 },
         features: { public_api: true },
     });
@@ -95,8 +94,8 @@ test('validation names the broken fields', () => {
 
 test('a yearly price above twelve months is flagged', () => {
     const d = draftOf(plan, [], []);
-    assert.equal(yearlyWarning({ ...d, price_yearly: '19900' }), false);
-    assert.equal(yearlyWarning({ ...d, price_yearly: '30000' }), true);
+    assert.equal(yearlyWarning({ ...d, price_yearly: '690' }), false);
+    assert.equal(yearlyWarning({ ...d, price_yearly: '900' }), true);
 });
 
 test('storage converts between GiB and bytes', () => {

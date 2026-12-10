@@ -289,8 +289,7 @@ function Compare({ plans, current }: { plans: Plan[]; current: string }) {
                                                     {t('plans.perMonth', {
                                                         price: monthly,
                                                     })}
-                                                </span>{' '}
-                                                {t('plans.plusVat')}
+                                                </span>
                                                 {yearly && (
                                                     <div>
                                                         {t('plans.perYear', {

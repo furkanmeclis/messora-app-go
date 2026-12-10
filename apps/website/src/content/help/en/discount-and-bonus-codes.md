@@ -12,7 +12,7 @@ howto:
     - "In the Plans section, choose the billing cycle and the contact range."
     - "Type the code in the Discount code field and click Apply."
     - "Check the discounted price on each plan and click Choose."
-    - "Pay the proforma: the discount is a line of its own, before VAT."
+    - "Pay the proforma: the discount is a line of its own, before tax."
 faq:
   - q: "Can I use two discount codes together?"
     a: "No. One discount applies at a time. Bonus codes (AI credits, trial days, a feature for some days) can be redeemed next to a discount."
@@ -34,7 +34,7 @@ Codes are not case-sensitive: `SPRING25` and `spring25` are the same code.
 1. Open **Settings** → **Billing**.
 2. In **Plans**, choose the billing cycle (**Monthly** or **Yearly**) and, if your plan has them, the contact range.
 3. Type the code in **Discount code** and click **Apply**. Each plan now shows its price after the discount; a plan the code is not valid for says so.
-4. Click **Choose** on the plan you want. The proforma shows the discount as a line of its own; VAT is calculated on the discounted amount.
+4. Click **Choose** on the plan you want. The proforma shows the discount as a line of its own; the tax is calculated on the discounted amount.
 5. Pay the proforma by card or bank transfer. The card payment and the invoice are for the discounted amount.
 
 A discount code may be limited to some plans, to the monthly or yearly cycle, to a first purchase, to a minimum price or to dates. If a code does not apply, the panel tells you why.
@@ -60,5 +60,5 @@ What you get is added at once:
 
 - Only people who can change the workspace's settings can use codes.
 - A code can be used once per workspace unless Messora says otherwise, and every code has its own total limit and dates.
-- A discount never makes a period completely free; at least 1 TL (VAT excluded) remains to pay.
+- A discount never makes a period completely free; at least 1 TL (in Türkiye) or 1 US dollar (abroad), before tax, remains to pay.
 - If a payment is refunded, the discount is not given back automatically; contact Messora support.

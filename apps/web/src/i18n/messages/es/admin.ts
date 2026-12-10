@@ -202,7 +202,8 @@ const admin: Messages['admin'] = {
                 'Se muestra a las empresas y en la página de precios en su idioma.',
             visibility: 'Disponibilidad',
             pricing: 'Precios de lista',
-            pricingHint: 'IVA no incluido. Vacío: no se muestra.',
+            pricingHint:
+                'En dólares estadounidenses. La configuración de facturación decide si el impuesto está incluido. Vacío: no se muestra ni se vende.',
         },
         limitGroups: {
             workspace: 'Espacio de trabajo',
@@ -240,8 +241,7 @@ const admin: Messages['admin'] = {
             key: 'Letras minúsculas, dígitos, - y _; de 2 a 31 caracteres, empezando por una letra.',
             required: 'Obligatorio.',
             tooLong: 'Demasiado largo.',
-            price: 'Un precio como 1990 o 1990.50.',
-            currency: 'Un código de moneda de tres letras, p. ej. TRY.',
+            price: 'Un precio como 29 o 29.50.',
             limit: 'Un número entero, 0 o mayor.',
         },
         tiers: {

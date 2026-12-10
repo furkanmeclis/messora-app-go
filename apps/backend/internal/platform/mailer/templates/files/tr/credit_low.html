@@ -1,6 +1,6 @@
 {{define "content"}}
 <p {{ui "p"}}>{{with .C.TenantName}}<strong>{{.}}</strong> çalışma alanındaki{{else}}Çalışma alanınızdaki{{end}} {{credit .D.CreditType}} bakiyesi belirlediğiniz eşiğin altına düştü.</p>
-{{template "rows" (rows "Kalan bakiye" (num .D.Balance) "Uyarı eşiği" (num .D.Threshold))}}
+{{template "rows" (rows "Kalan bakiye" (quantity .D.Balance .D.BalanceMoney) "Uyarı eşiği" (quantity .D.Threshold .D.ThresholdMoney))}}
 <p {{ui "p"}}>Bakiye bittiğinde {{if eq .D.CreditType "ai"}}AI yanıtları ve önerileri{{else}}kampanya ve mesaj gönderimi{{end}} duraklar. Kesinti yaşamamak için şimdiden yükleme yapabilirsiniz.</p>
 {{template "button" (dict "URL" .D.TopUpURL "Label" "Kredi yükle")}}
 {{end}}

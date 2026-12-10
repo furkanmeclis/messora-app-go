@@ -10,7 +10,7 @@ const cards: Messages['cards'] = {
         title: 'Pagar con tarjeta',
         description:
             'Paga en la página segura de PayTR; 3-D Secure se ejecuta dentro de ella. Messora nunca ve el número de su tarjeta.',
-        amount: 'Importe (IVA incluido)',
+        amount: 'Importe (impuesto incluido)',
         store: 'Guardar mi tarjeta para las renovaciones automáticas',
         storeHint:
             'Solo se guarda el token de tarjeta de PayTR. Puede eliminar la tarjeta en cualquier momento.',
@@ -141,8 +141,8 @@ const cards: Messages['cards'] = {
             refund: 'Reembolsar',
             refundTitle: 'Reembolsar a través de PayTR',
             refundBody:
-                'El dinero vuelve a la tarjeta. Lo que aportó el pago (periodo, créditos) no se deshace: ajústelo en la facturación de la empresa.',
-            refundAmount: 'Importe (TL)',
+                'El dinero se devuelve a la tarjeta. Lo que aportó el pago (periodo, créditos) no se deshace: ajústelo en la facturación de la empresa.',
+            refundAmount: 'Importe ({currency})',
             refundReason: 'Motivo',
             refunded_ok: 'Reembolso enviado a PayTR.',
             inquiry: 'Consultar a PayTR',
@@ -154,8 +154,8 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Tipo de cambio',
             description:
-                'El tipo USD → TL vigente. Con el tipo diario activado, el boletín del TCMB (today.xml) se consulta cada hora y se aplica el tipo de un boletín nuevo.',
-            current: 'Tipo vigente',
+                'El tipo de compra de divisas USD → TRY del banco central. Las ventas no lo usan directamente: los precios en TL salen del tipo de precios en TL de los ajustes de facturación, que puede rellenar. Con el tipo diario activado, el boletín del TCMB (today.xml) se descarga cada hora.',
+            current: 'Tipo actual',
             updated: 'Actualizado el {date}',
             lastBulletin: 'Último boletín del TCMB: {date}',
             fetchError:
@@ -168,7 +168,7 @@ const cards: Messages['cards'] = {
             fetched: 'Boletín del TCMB descargado.',
             manual: 'Fijar el tipo manualmente',
             manualHint:
-                'Se aplica de inmediato. Con el tipo diario activado, el siguiente boletín lo sustituye.',
+                'Se registra de inmediato. Con el tipo diario activado, el siguiente boletín lo sustituye.',
             apply: 'Aplicar',
             applied: 'Tipo aplicado.',
             settingsSaved: 'Configuración del tipo de cambio guardada.',
@@ -183,11 +183,11 @@ const cards: Messages['cards'] = {
         tiers: {
             title: 'Tramos de contactos',
             description:
-                'Rangos en los que se vende este plan. El precio de un tramo se suma al del plan (sin IVA); su límite superior es el límite de contactos de la empresa. Deje la lista vacía para no usar tramos.',
+                'Rangos en los que se vende este plan. El precio de un tramo se suma al del plan; su límite superior es el límite de contactos de la empresa. Deje la lista vacía para no usar tramos.',
             key: 'Clave',
             max: 'Hasta (contactos; 0 = sin límite)',
-            monthly: 'Mensual (TL)',
-            yearly: 'Anual (TL, vacío = 10 meses)',
+            monthly: 'Mensual (USD)',
+            yearly: 'Anual (USD, vacío = 10 meses)',
             add: 'Añadir tramo',
             remove: 'Quitar',
             save: 'Guardar tramos',

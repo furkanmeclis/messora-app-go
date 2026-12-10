@@ -1,8 +1,8 @@
 ---
 title: "Termini di servizio"
 description: "Condizioni d’uso del servizio software Messora per la WhatsApp Business API: account, prova gratuita, prezzi, regole Meta, dati, responsabilità e cessazione."
-updated: 2026-12-04
-version: "1.2"
+updated: 2026-12-09
+version: "1.3"
 ---
 
 I presenti Termini di servizio e Contratto di servizio (il “**Contratto**”) disciplinano i diritti e gli obblighi relativi all’utilizzo del servizio software {{marka}}. Il Contratto si conclude quando lo accetta durante la creazione di un account, acquista un piano a pagamento o inizia a utilizzare il Servizio. Se accetta il Contratto per conto di una società o di un’organizzazione, dichiara di essere autorizzato a vincolare tale società.
@@ -105,7 +105,7 @@ Il Servizio non può essere utilizzato per le seguenti finalità:
 
 ## 8. Prezzi, pagamento e fatturazione
 
-8.1. I prezzi dei Piani sono indicati nella pagina [Prezzi](/it/pricing) in lire turche e al netto dell’IVA (KDV); l’IVA all’aliquota applicabile è aggiunta in fattura. I prezzi del Piano Enterprise sono determinati mediante preventivo e accordo scritto.
+8.1. I prezzi dei Piani sono indicati nella pagina [Prezzi](/it/pricing). Ai clienti stabiliti in Turchia secondo i dati di fatturazione si applicano prezzi, fatture e addebiti in lire turche; tali prezzi sono al netto dell’IVA (KDV), aggiunta in fattura all’aliquota applicabile. I prezzi in lire turche sono calcolati dai prezzi di listino in dollari statunitensi a un cambio fissato per ciascun periodo tariffario e non cambiano tra l’ordine e il pagamento. Ai clienti stabiliti fuori dalla Turchia si applicano prezzi, fatture e addebiti in dollari statunitensi; quando si applica l’esenzione per l’esportazione di servizi, non viene addebitata l’IVA turca e la fattura indica l’esenzione. I prezzi del Piano Enterprise sono determinati mediante preventivo e accordo scritto.
 
 8.2. I Piani sono venduti con pagamento anticipato per periodi mensili o annuali. Per il pagamento annuale si applica lo sconto indicato nella pagina [Prezzi](/it/pricing).
 

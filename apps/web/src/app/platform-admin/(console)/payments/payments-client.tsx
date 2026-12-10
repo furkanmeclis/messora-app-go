@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Check, Eye, Landmark } from 'lucide-react';
 import { ClientDataTable } from '@/components/client-data-table';
 import { toast } from 'sonner';
-import { useMoney } from '@/components/billing';
+import { CurrencySelect, useMoney } from '@/components/billing';
 import { useFormatDate } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
 import { Badge } from '@/components/ui/badge';
@@ -16,7 +16,7 @@ import { FileDrop } from '@/components/ui/file-drop';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useT } from '@/i18n/client';
-import { fromKurus, toKurus } from '@/lib/billing';
+import { fromMinor, toMinor } from '@/lib/billing';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import {
@@ -68,7 +68,7 @@ export function PaymentsClient({ transfers }: { transfers: Transfer[] }) {
             csv: (tr) => tr.amount,
             cell: (tr) => (
                 <span className="font-semibold tabular-nums">
-                    {money(tr.amount)}
+                    {money(tr.amount, tr.currency)}
                 </span>
             ),
         },
@@ -276,7 +276,7 @@ export function PaymentsClient({ transfers }: { transfers: Transfer[] }) {
             <DetailSheet
                 open={open !== null}
                 onOpenChange={(o) => !o && setOpen(null)}
-                title={open ? money(open.amount) : ''}
+                title={open ? money(open.amount, open.currency) : ''}
                 description={
                     open
                         ? `${fmtDate(open.received_on)}${open.sender_name ? ' · ' + open.sender_name : ''}`
@@ -303,14 +303,16 @@ function RecordForm() {
         note: '',
     };
     const [v, setV] = useState(empty);
+    const [currency, setCurrency] = useState<Schemas['BillingCurrency']>('TRY');
     const set = (k: keyof typeof v) => (e: { target: { value: string } }) =>
         setV({ ...v, [k]: e.target.value });
-    const kurus = toKurus(v.amount);
+    const minor = toMinor(v.amount);
     const submit = () =>
         start(async () => {
-            if (kurus === null || kurus <= 0) return;
+            if (minor === null || minor <= 0) return;
             const r = await recordTransferAction({
-                amount: fromKurus(kurus),
+                amount: fromMinor(minor),
+                currency,
                 received_on: v.received_on,
                 sender_name: v.sender_name || undefined,
                 sender_iban: v.sender_iban || undefined,
@@ -347,11 +349,21 @@ function RecordForm() {
             <h2 className="mb-4 font-semibold">
                 {t('billing.admin.payments.record')}
             </h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {field('amount', t('billing.admin.payments.amount'), {
                     inputMode: 'decimal',
-                    placeholder: '3588.00',
+                    placeholder: '82.80',
                 })}
+                <div className="grid gap-1.5">
+                    <Label htmlFor="tr-currency">
+                        {t('billing.admin.payments.currency')}
+                    </Label>
+                    <CurrencySelect
+                        id="tr-currency"
+                        value={currency}
+                        onValueChange={setCurrency}
+                    />
+                </div>
                 <div className="grid gap-1.5">
                     <Label htmlFor="tr-received_on">
                         {t('billing.admin.payments.receivedOn')}
@@ -376,7 +388,7 @@ function RecordForm() {
             <div className="mt-4 flex justify-end">
                 <Button
                     onClick={submit}
-                    disabled={pending || kurus === null || kurus <= 0}
+                    disabled={pending || minor === null || minor <= 0}
                     data-testid="record-transfer-submit"
                 >
                     {t('billing.admin.payments.save')}
@@ -390,14 +402,18 @@ function ImportCSV() {
     const t = useT();
     const router = useRouter();
     const [busy, setBusy] = useState(false);
+    const [currency, setCurrency] = useState<Schemas['BillingCurrency']>('TRY');
     const upload = async (file: File) => {
         setBusy(true);
         try {
-            const res = await fetch('/bff/billing/transfers', {
-                method: 'POST',
-                headers: { 'Content-Type': 'text/csv' },
-                body: file,
-            });
+            const res = await fetch(
+                `/bff/billing/transfers?currency=${currency}`,
+                {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/csv' },
+                    body: file,
+                },
+            );
             const body = (await res.json().catch(() => null)) as {
                 data?: Schemas['BankTransferImport'];
                 error?: { message?: string };
@@ -434,6 +450,16 @@ function ImportCSV() {
             <p className="mb-4 text-sm text-muted-foreground">
                 {t('billing.admin.payments.importHint')}
             </p>
+            <div className="mb-3 grid gap-1.5">
+                <Label htmlFor="import-currency">
+                    {t('billing.admin.payments.statementCurrency')}
+                </Label>
+                <CurrencySelect
+                    id="import-currency"
+                    value={currency}
+                    onValueChange={setCurrency}
+                />
+            </div>
             <FileDrop
                 name="statement"
                 accept=".csv,text/csv"
@@ -462,7 +488,7 @@ function ProformaLine({ f }: { f: Proforma }) {
                 </Link>
             )}{' '}
             · {f.number} · {t(`billing.proforma.kind.${f.kind}`)} ·{' '}
-            {money(f.due)} ·{' '}
+            {money(f.due, f.currency)} ·{' '}
             {t('billing.proforma.due', { date: fmtDate(f.due_at) })}
         </span>
     );
@@ -500,7 +526,7 @@ function TransferCard({
                 <div className="grid gap-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="text-lg font-semibold">
-                            {money(tr.amount)}
+                            {money(tr.amount, tr.currency)}
                         </span>
                         <span className="text-sm text-muted-foreground">
                             {fmtDate(tr.received_on)}

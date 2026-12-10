@@ -74,7 +74,7 @@ const codes = {
         nav: 'Codes',
         title: 'Discount and bonus codes',
         description:
-            'Discounts on plan periods (before VAT, a line of their own on the proforma and invoice) and bonus codes that add credits, balance, trial days or a feature. Codes are case-insensitive.',
+            'Discounts on plan periods (taken off the price, a line of their own on the proforma and invoice) and bonus codes that add credits, balance, trial days or a feature. Codes are case-insensitive.',
         tabs: {
             codes: 'Codes',
             batches: 'Batches',
@@ -130,7 +130,7 @@ const codes = {
             codeHint: 'Letters, digits, - and _ (3–40). Stored in capitals.',
             kind: 'Kind',
             percent: 'Percent',
-            amount: 'Amount (TL, VAT excluded)',
+            amount: 'Amount (USD)',
             credits: 'AI credits',
             days: 'Days',
             feature: 'Feature',
@@ -147,7 +147,7 @@ const codes = {
             maxHint: 'Empty: no limit.',
             perCompany: 'Per company',
             firstPurchase: 'First purchase only',
-            minAmount: 'Minimum price (TL, VAT excluded)',
+            minAmount: 'Minimum plan price (USD)',
             note: 'Note',
             active: 'Code is on',
             batchName: 'Batch name',

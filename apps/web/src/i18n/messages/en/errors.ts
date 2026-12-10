@@ -111,7 +111,20 @@ const errors = {
     AI_CREDITS_EXHAUSTED: 'This month’s AI credits are used up.',
     SUBSCRIPTION_READ_ONLY:
         'The workspace is read-only until its subscription is paid: reading and exports work, sending and creating do not.',
+    TRY_RATE_REQUIRED:
+        'TL prices cannot be quoted yet. Please try again shortly.',
+    TRY_RATE_IN_EFFECT:
+        'This rate has taken effect and stays in the history. Set a new rate instead.',
+    TCMB_RATE_MISSING:
+        'No TCMB bulletin is stored yet. Type the rate or fetch TCMB’s rates first.',
     BILLING_PROFILE_REQUIRED: 'Enter the invoice details first.',
+    CURRENCY_MISMATCH:
+        'The transfer and the proforma are in different currencies. Match it to the company: it is kept as credit in its own currency.',
+    NO_TRY_CREDIT: 'This company has no lira credit.',
+    TAX_RATE_OVERLAP:
+        'Another rate of this country, or another default, is in effect on some of these days. End that one first.',
+    TAX_RATE_REQUIRED:
+        'No tax rate is in effect. Nothing can be sold without a default rate.',
     BILLING_NOT_CONFIGURED: 'Payments are not set up yet.',
     PLAN_NOT_SELF_SERVE:
         'This plan is priced per offer; ask Messora for an offer.',

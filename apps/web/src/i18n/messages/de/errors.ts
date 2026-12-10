@@ -134,7 +134,20 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Die KI-Credits dieses Monats sind aufgebraucht.',
     SUBSCRIPTION_READ_ONLY:
         'Der Workspace ist schreibgeschützt, bis das Abonnement bezahlt ist: Lesen und Exporte funktionieren, Senden und Erstellen nicht.',
+    TRY_RATE_REQUIRED:
+        'TL-Preise können derzeit nicht berechnet werden. Bitte versuchen Sie es in Kürze erneut.',
+    TRY_RATE_IN_EFFECT:
+        'Dieser Kurs ist bereits in Kraft und bleibt im Verlauf. Legen Sie stattdessen einen neuen Kurs fest.',
+    TCMB_RATE_MISSING:
+        'Noch kein TCMB-Bulletin gespeichert. Geben Sie den Kurs ein oder rufen Sie zuerst die TCMB-Kurse ab.',
     BILLING_PROFILE_REQUIRED: 'Geben Sie zuerst die Rechnungsdaten ein.',
+    CURRENCY_MISMATCH:
+        'Überweisung und Proforma-Rechnung haben verschiedene Währungen. Ordnen Sie die Überweisung dem Unternehmen zu: Sie bleibt als Guthaben in ihrer Währung erhalten.',
+    NO_TRY_CREDIT: 'Dieses Unternehmen hat kein Lira-Guthaben.',
+    TAX_RATE_OVERLAP:
+        'An einigen dieser Tage gilt bereits ein anderer Satz für dieses Land oder ein anderer Standardsatz. Beenden Sie diesen zuerst.',
+    TAX_RATE_REQUIRED:
+        'Es ist kein Steuersatz gültig. Ohne Standardsatz kann nichts verkauft werden.',
     BILLING_NOT_CONFIGURED: 'Zahlungen sind noch nicht eingerichtet.',
     PLAN_NOT_SELF_SERVE:
         'Dieser Tarif wird auf Angebot berechnet; fordern Sie bei Messora ein Angebot an.',

@@ -1,8 +1,8 @@
 ---
 title: "Terms of Service"
 description: "Terms of use for the Messora WhatsApp Business API software service: account, free trial, fees, Meta policies, data, limitation of liability and termination."
-updated: 2026-12-04
-version: "1.2"
+updated: 2026-12-09
+version: "1.3"
 ---
 
 These Terms of Service and Service Agreement (the "**Agreement**") set out the rights and obligations relating to the use of the {{marka}} software service. The Agreement is concluded when you accept it while creating an account, purchase a paid plan or start using the Service. If you accept the Agreement on behalf of a company or organisation, you represent that you are authorised to bind that company.
@@ -105,7 +105,7 @@ The Service may not be used for the following purposes:
 
 ## 8. Fees, payment and invoicing
 
-8.1. Plan fees are shown on the [Pricing](/en/pricing) page in Turkish lira and exclusive of VAT (KDV); VAT at the applicable rate is added on the invoice. Enterprise Plan fees are determined by quote and written agreement.
+8.1. Plan fees are shown on the [Pricing](/en/pricing) page. Customers established in Türkiye according to their billing details are priced, invoiced and charged in Turkish lira; these prices exclude VAT (KDV), which is added on the invoice at the applicable rate. Turkish lira prices are derived from the US dollar list prices at a rate fixed for each pricing period and do not change between the order and the payment. Customers established outside Türkiye are priced, invoiced and charged in US dollars; where the export of services exemption applies, no Turkish VAT is charged and the invoice states the exemption. Enterprise Plan fees are determined by quote and written agreement.
 
 8.2. Plans are sold in advance for monthly or yearly periods. For yearly payment, the discount stated on the [Pricing](/en/pricing) page applies.
 

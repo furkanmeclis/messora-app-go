@@ -76,7 +76,7 @@ const codes: Messages['codes'] = {
         nav: 'Codici',
         title: 'Codici sconto e bonus',
         description:
-            'Sconti sui periodi del piano (prima dell’IVA, con una riga dedicata su proforma e fattura) e codici bonus che aggiungono crediti, saldo, giorni di prova o una funzionalità. I codici non distinguono tra maiuscole e minuscole.',
+            'Sconti sui periodi del piano (detratti dal prezzo, con una riga dedicata su proforma e fattura) e codici bonus che aggiungono crediti, saldo, giorni di prova o una funzionalità. I codici non distinguono tra maiuscole e minuscole.',
         tabs: {
             codes: 'Codici',
             batches: 'Lotti',
@@ -132,7 +132,7 @@ const codes: Messages['codes'] = {
             codeHint: 'Lettere, cifre, - e _ (3–40). Salvato in maiuscolo.',
             kind: 'Tipo',
             percent: 'Percentuale',
-            amount: 'Importo (TL, IVA esclusa)',
+            amount: 'Importo (USD)',
             credits: 'Crediti IA',
             days: 'Giorni',
             feature: 'Funzionalità',
@@ -149,7 +149,7 @@ const codes: Messages['codes'] = {
             maxHint: 'Vuoto: nessun limite.',
             perCompany: 'Per azienda',
             firstPurchase: 'Solo primo acquisto',
-            minAmount: 'Prezzo minimo (TL, IVA esclusa)',
+            minAmount: 'Prezzo minimo del piano (USD)',
             note: 'Nota',
             active: 'Codice attivo',
             batchName: 'Nome del lotto',

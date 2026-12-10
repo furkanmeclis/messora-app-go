@@ -184,12 +184,15 @@ const (
 )
 
 // CreditLowData is the payload for message or AI credit balance below a threshold.
+// AI credits are counted; the message balance is money.
 type CreditLowData struct {
 	Common
-	CreditType string // CreditMessage or CreditAI
-	Balance    int64
-	Threshold  int64
-	TopUpURL   string
+	CreditType     string // CreditMessage or CreditAI
+	Balance        int64  // CreditAI
+	Threshold      int64  // CreditAI
+	BalanceMoney   Money  // CreditMessage
+	ThresholdMoney Money  // CreditMessage
+	TopUpURL       string
 }
 
 // PlanChangeRequestData is the payload for a workspace's request for
@@ -468,10 +471,10 @@ func (d CreditLowData) validate(v *validator) {
 	if d.CreditType != CreditMessage && d.CreditType != CreditAI {
 		v.fail("CreditType must be message or ai")
 	}
-	if d.Balance < 0 {
+	if d.Balance < 0 || d.BalanceMoney.Minor < 0 {
 		v.fail("Balance must not be negative")
 	}
-	if d.Threshold <= 0 {
+	if d.Threshold <= 0 && d.ThresholdMoney.Minor <= 0 {
 		v.missing("Threshold")
 	}
 	v.url("TopUpURL", d.TopUpURL, true)

@@ -232,8 +232,10 @@ export function RedeemCodes({
                                 </TableCell>
                                 <TableCell className="text-right">
                                     {Number(r.discount_total) > 0
-                                        ? money(r.discount_total)
-                                        : '—'}
+                                        ? money(r.discount_total, 'USD')
+                                        : Number(r.discount_total_try) > 0
+                                          ? money(r.discount_total_try, 'TRY')
+                                          : '—'}
                                 </TableCell>
                                 <TableCell>{fmtDate(r.created_at)}</TableCell>
                             </TableRow>

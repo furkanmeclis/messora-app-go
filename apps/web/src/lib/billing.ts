@@ -2,15 +2,16 @@
  * Billing helpers shared by the workspace panel and the platform admin
  * panel (docs/BILLING.md). Pure functions: unit-tested.
  *
- * Amounts travel as TL decimal strings with two decimals ("3588.00");
- * every computation here works in integer kuruş and rounds half up, the
- * same rule as the API.
+ * Amounts travel as decimal strings with two decimals ("82.80") next to a
+ * currency: USD, or TRY on documents and payments of before the changeover.
+ * Every computation here works in integer minor units (cents, kuruş) and
+ * rounds half up, the same rule as the API.
  */
 
 import { intlLocale, isLocale } from '../i18n/config.ts';
 
-/** Kuruş of a TL decimal string ("3588.00", "2990", "1.234,56" is not). */
-export function toKurus(amount: string | null | undefined): number | null {
+/** Minor units of a decimal string ("82.80", "69"; "1.234,56" is not one). */
+export function toMinor(amount: string | null | undefined): number | null {
     if (amount === null || amount === undefined) return null;
     const s = amount.trim().replace(',', '.');
     if (!/^-?\d+(\.\d{1,2})?$/.test(s)) return null;
@@ -20,50 +21,68 @@ export function toKurus(amount: string | null | undefined): number | null {
     return neg ? -k : k;
 }
 
-/** A TL decimal string with two decimals from kuruş ("3588.00"). */
-export function fromKurus(k: number): string {
+/** The decimal string with two decimals of minor units ("82.80"). */
+export function fromMinor(k: number): string {
     const neg = k < 0;
     const a = Math.abs(Math.round(k));
     const s = `${Math.floor(a / 100)}.${String(a % 100).padStart(2, '0')}`;
     return neg ? `-${s}` : s;
 }
 
-/** The VAT of net kuruş at a percentage, rounded half up to a kuruş. */
-export function vatKurus(net: number, ratePercent: string | number): number {
-    const bp = Math.round(Number(ratePercent) * 100);
-    if (!Number.isFinite(bp)) return 0;
-    const num = net * bp;
-    // Half up for positive amounts, away from zero for negative ones.
-    const q = Math.floor((2 * Math.abs(num) + 10_000) / 20_000);
-    return num < 0 ? -q : q;
+export type Currency = 'USD' | 'TRY';
+
+/** What is sold is priced in US dollars. */
+export const PRICE_CURRENCY: Currency = 'USD';
+
+/** n / d rounded half up (away from zero for a negative n). */
+function divRound(n: number, d: number): number {
+    const q = Math.floor((2 * Math.abs(n) + d) / (2 * d));
+    return n < 0 ? -q : q;
 }
 
-/** Net, VAT and total of a net TL amount. */
-export function withVAT(
-    net: string,
-    ratePercent: string | number,
-): { net: number; vat: number; total: number } | null {
-    const n = toKurus(net);
-    if (n === null) return null;
-    const v = vatKurus(n, ratePercent);
-    return { net: n, vat: v, total: n + v };
+/**
+ * Net, tax and total in minor units of a price at a percentage: the tax is
+ * added to the price, or contained in it when prices include it.
+ */
+export function withTax(
+    price: string,
+    tax: { rate_percent: string; included: boolean },
+): { net: number; tax: number; total: number } | null {
+    const p = toMinor(price);
+    const bp = Math.round(Number(tax.rate_percent) * 100);
+    if (p === null || !Number.isFinite(bp)) return null;
+    if (tax.included) {
+        const net = divRound(p * 10_000, 10_000 + bp);
+        return { net, tax: p - net, total: p };
+    }
+    const t = divRound(p * bp, 10_000);
+    return { net: p, tax: t, total: p + t };
 }
 
-/** Kuruş (or a TL decimal string) as Turkish money: "3.588,00 TL". */
-export function formatTL(
+/**
+ * Minor units (or a decimal string) as money: "$82.80", and "3.588,00 TL"
+ * on documents of before the changeover.
+ */
+export function formatMoney(
     value: number | string | null | undefined,
+    currency: Currency,
     locale = 'tr',
 ): string {
-    const k = typeof value === 'number' ? value : toKurus(value ?? null);
+    const k = typeof value === 'number' ? value : toMinor(value ?? null);
     if (k === null) return '—';
-    const num = new Intl.NumberFormat(
-        isLocale(locale) ? intlLocale(locale) : 'en-GB',
-        {
+    const intl = isLocale(locale) ? intlLocale(locale) : 'en-GB';
+    if (currency === 'TRY') {
+        const num = new Intl.NumberFormat(intl, {
             minimumFractionDigits: 2,
             maximumFractionDigits: 2,
-        },
-    ).format(k / 100);
-    return locale === 'tr' ? `${num} TL` : `TRY ${num}`;
+        }).format(k / 100);
+        return locale === 'tr' ? `${num} TL` : `TRY ${num}`;
+    }
+    return new Intl.NumberFormat(intl, {
+        style: 'currency',
+        currency,
+        currencyDisplay: 'narrowSymbol',
+    }).format(k / 100);
 }
 
 /** An IBAN in groups of four: "TR33 0006 1005 …". */

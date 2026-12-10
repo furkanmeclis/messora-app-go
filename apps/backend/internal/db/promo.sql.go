@@ -45,7 +45,7 @@ func (q *Queries) CountTenantCodeRedemptions(ctx context.Context, codeID uuid.UU
 }
 
 const getLiveDiscount = `-- name: GetLiveDiscount :one
-SELECT id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at FROM promo_redemptions
+SELECT id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at, discount_cents FROM promo_redemptions
 WHERE tenant_id = app_tenant_id() AND kind IN ('percent', 'fixed') AND status IN ('reserved', 'active')
 FOR UPDATE
 `
@@ -71,12 +71,13 @@ func (q *Queries) GetLiveDiscount(ctx context.Context) (PromoRedemption, error) 
 		&i.ReleaseReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountCents,
 	)
 	return i, err
 }
 
 const getPlatformPromoRedemption = `-- name: GetPlatformPromoRedemption :one
-SELECT id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at FROM promo_redemptions WHERE id = $1
+SELECT id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at, discount_cents FROM promo_redemptions WHERE id = $1
 `
 
 func (q *Queries) GetPlatformPromoRedemption(ctx context.Context, id uuid.UUID) (PromoRedemption, error) {
@@ -99,6 +100,7 @@ func (q *Queries) GetPlatformPromoRedemption(ctx context.Context, id uuid.UUID) 
 		&i.ReleaseReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountCents,
 	)
 	return i, err
 }
@@ -125,7 +127,7 @@ func (q *Queries) GetPromoBatch(ctx context.Context, id uuid.UUID) (PromoBatch, 
 }
 
 const getPromoCode = `-- name: GetPromoCode :one
-SELECT id, code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount_kurus, redemption_count, active, note, created_by, created_at, updated_at FROM promo_codes WHERE id = $1
+SELECT id, code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount_kurus, redemption_count, active, note, created_by, created_at, updated_at, amount_cents, min_amount_cents FROM promo_codes WHERE id = $1
 `
 
 func (q *Queries) GetPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error) {
@@ -157,12 +159,14 @@ func (q *Queries) GetPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, er
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AmountCents,
+		&i.MinAmountCents,
 	)
 	return i, err
 }
 
 const getPromoCodeByCode = `-- name: GetPromoCodeByCode :one
-SELECT c.id, c.code, c.batch_id, c.kind, c.percent_bp, c.amount_kurus, c.credits, c.days, c.feature, c.duration, c.duration_periods, c.plan_keys, c.cycles, c.starts_at, c.ends_at, c.max_redemptions, c.per_company_limit, c.first_purchase_only, c.min_amount_kurus, c.redemption_count, c.active, c.note, c.created_by, c.created_at, c.updated_at, coalesce(b.active, true)::boolean AS batch_active
+SELECT c.id, c.code, c.batch_id, c.kind, c.percent_bp, c.amount_kurus, c.credits, c.days, c.feature, c.duration, c.duration_periods, c.plan_keys, c.cycles, c.starts_at, c.ends_at, c.max_redemptions, c.per_company_limit, c.first_purchase_only, c.min_amount_kurus, c.redemption_count, c.active, c.note, c.created_by, c.created_at, c.updated_at, c.amount_cents, c.min_amount_cents, coalesce(b.active, true)::boolean AS batch_active
 FROM promo_codes c LEFT JOIN promo_batches b ON b.id = c.batch_id
 WHERE c.code = $1
 `
@@ -193,6 +197,8 @@ type GetPromoCodeByCodeRow struct {
 	CreatedBy         *uuid.UUID
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	AmountCents       *int64
+	MinAmountCents    *int64
 	BatchActive       bool
 }
 
@@ -225,13 +231,15 @@ func (q *Queries) GetPromoCodeByCode(ctx context.Context, code string) (GetPromo
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AmountCents,
+		&i.MinAmountCents,
 		&i.BatchActive,
 	)
 	return i, err
 }
 
 const getPromoRedemptionForUpdate = `-- name: GetPromoRedemptionForUpdate :one
-SELECT id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at FROM promo_redemptions WHERE tenant_id = app_tenant_id() AND id = $1 FOR UPDATE
+SELECT id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at, discount_cents FROM promo_redemptions WHERE tenant_id = app_tenant_id() AND id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetPromoRedemptionForUpdate(ctx context.Context, id uuid.UUID) (PromoRedemption, error) {
@@ -254,6 +262,7 @@ func (q *Queries) GetPromoRedemptionForUpdate(ctx context.Context, id uuid.UUID)
 		&i.ReleaseReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountCents,
 	)
 	return i, err
 }
@@ -351,9 +360,9 @@ func (q *Queries) InsertPromoBatch(ctx context.Context, arg InsertPromoBatchPara
 }
 
 const insertPromoBatchCodes = `-- name: InsertPromoBatchCodes :many
-INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods,
+INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_cents, credits, days, feature, duration, duration_periods,
                          plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only,
-                         min_amount_kurus, active, note, created_by)
+                         min_amount_cents, active, note, created_by)
 SELECT c, $1::uuid, $2::text, $3::bigint, $4::bigint, $5::bigint,
        $6::bigint, $7::text, $8::text, $9::bigint,
        $10::text[], $11::text[], $12::timestamptz, $13::timestamptz,
@@ -368,7 +377,7 @@ type InsertPromoBatchCodesParams struct {
 	BatchID           uuid.UUID
 	Kind              string
 	PercentBp         *int64
-	AmountKurus       *int64
+	AmountCents       *int64
 	Credits           *int64
 	Days              *int64
 	Feature           *string
@@ -381,7 +390,7 @@ type InsertPromoBatchCodesParams struct {
 	MaxRedemptions    *int64
 	PerCompanyLimit   int64
 	FirstPurchaseOnly bool
-	MinAmountKurus    *int64
+	MinAmountCents    *int64
 	Note              string
 	CreatedBy         *uuid.UUID
 	Codes             []string
@@ -394,7 +403,7 @@ func (q *Queries) InsertPromoBatchCodes(ctx context.Context, arg InsertPromoBatc
 		arg.BatchID,
 		arg.Kind,
 		arg.PercentBp,
-		arg.AmountKurus,
+		arg.AmountCents,
 		arg.Credits,
 		arg.Days,
 		arg.Feature,
@@ -407,7 +416,7 @@ func (q *Queries) InsertPromoBatchCodes(ctx context.Context, arg InsertPromoBatc
 		arg.MaxRedemptions,
 		arg.PerCompanyLimit,
 		arg.FirstPurchaseOnly,
-		arg.MinAmountKurus,
+		arg.MinAmountCents,
 		arg.Note,
 		arg.CreatedBy,
 		arg.Codes,
@@ -433,15 +442,15 @@ func (q *Queries) InsertPromoBatchCodes(ctx context.Context, arg InsertPromoBatc
 const insertPromoCode = `-- name: InsertPromoCode :one
 
 
-INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods,
+INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_cents, credits, days, feature, duration, duration_periods,
                          plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only,
-                         min_amount_kurus, active, note, created_by)
+                         min_amount_cents, active, note, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
         $8, $9, $10, $11, $12, $13,
         $14, $15, $16, $17, $18,
         $19, $20, $21)
 ON CONFLICT (code) DO NOTHING
-RETURNING id, code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount_kurus, redemption_count, active, note, created_by, created_at, updated_at
+RETURNING id, code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount_kurus, redemption_count, active, note, created_by, created_at, updated_at, amount_cents, min_amount_cents
 `
 
 type InsertPromoCodeParams struct {
@@ -449,7 +458,7 @@ type InsertPromoCodeParams struct {
 	BatchID           *uuid.UUID
 	Kind              string
 	PercentBp         *int64
-	AmountKurus       *int64
+	AmountCents       *int64
 	Credits           *int64
 	Days              *int64
 	Feature           *string
@@ -462,7 +471,7 @@ type InsertPromoCodeParams struct {
 	MaxRedemptions    *int64
 	PerCompanyLimit   int64
 	FirstPurchaseOnly bool
-	MinAmountKurus    *int64
+	MinAmountCents    *int64
 	Active            bool
 	Note              string
 	CreatedBy         *uuid.UUID
@@ -481,7 +490,7 @@ func (q *Queries) InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams
 		arg.BatchID,
 		arg.Kind,
 		arg.PercentBp,
-		arg.AmountKurus,
+		arg.AmountCents,
 		arg.Credits,
 		arg.Days,
 		arg.Feature,
@@ -494,7 +503,7 @@ func (q *Queries) InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams
 		arg.MaxRedemptions,
 		arg.PerCompanyLimit,
 		arg.FirstPurchaseOnly,
-		arg.MinAmountKurus,
+		arg.MinAmountCents,
 		arg.Active,
 		arg.Note,
 		arg.CreatedBy,
@@ -526,6 +535,8 @@ func (q *Queries) InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AmountCents,
+		&i.MinAmountCents,
 	)
 	return i, err
 }
@@ -533,7 +544,7 @@ func (q *Queries) InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams
 const insertPromoRedemption = `-- name: InsertPromoRedemption :one
 INSERT INTO promo_redemptions (code_id, code, kind, status, periods_total, reward, redeemed_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at
+RETURNING id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at, discount_cents
 `
 
 type InsertPromoRedemptionParams struct {
@@ -574,6 +585,7 @@ func (q *Queries) InsertPromoRedemption(ctx context.Context, arg InsertPromoRede
 		&i.ReleaseReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountCents,
 	)
 	return i, err
 }
@@ -634,7 +646,7 @@ func (q *Queries) ListActiveFeatureGrants(ctx context.Context, now time.Time) ([
 }
 
 const listPlatformPromoRedemptions = `-- name: ListPlatformPromoRedemptions :many
-SELECT r.id, r.tenant_id, r.code_id, r.code, r.kind, r.status, r.periods_total, r.periods_used, r.discount_kurus, r.proforma_id, r.reward, r.redeemed_by, r.released_at, r.release_reason, r.created_at, r.updated_at, t.slug AS tenant_slug, t.name AS tenant_name, u.email AS redeemed_by_email, f.number AS proforma_number
+SELECT r.id, r.tenant_id, r.code_id, r.code, r.kind, r.status, r.periods_total, r.periods_used, r.discount_kurus, r.proforma_id, r.reward, r.redeemed_by, r.released_at, r.release_reason, r.created_at, r.updated_at, r.discount_cents, t.slug AS tenant_slug, t.name AS tenant_name, u.email AS redeemed_by_email, f.number AS proforma_number
 FROM promo_redemptions r
 JOIN tenants t ON t.id = r.tenant_id
 LEFT JOIN users u ON u.id = r.redeemed_by
@@ -670,6 +682,7 @@ type ListPlatformPromoRedemptionsRow struct {
 	ReleaseReason   string
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	DiscountCents   int64
 	TenantSlug      string
 	TenantName      string
 	RedeemedByEmail *string
@@ -707,6 +720,7 @@ func (q *Queries) ListPlatformPromoRedemptions(ctx context.Context, arg ListPlat
 			&i.ReleaseReason,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DiscountCents,
 			&i.TenantSlug,
 			&i.TenantName,
 			&i.RedeemedByEmail,
@@ -778,7 +792,8 @@ func (q *Queries) ListPromoBatches(ctx context.Context, lim int32) ([]ListPromoB
 }
 
 const listPromoCodes = `-- name: ListPromoCodes :many
-SELECT c.id, c.code, c.batch_id, c.kind, c.percent_bp, c.amount_kurus, c.credits, c.days, c.feature, c.duration, c.duration_periods, c.plan_keys, c.cycles, c.starts_at, c.ends_at, c.max_redemptions, c.per_company_limit, c.first_purchase_only, c.min_amount_kurus, c.redemption_count, c.active, c.note, c.created_by, c.created_at, c.updated_at, b.name AS batch_name, coalesce(b.active, true)::boolean AS batch_active,
+SELECT c.id, c.code, c.batch_id, c.kind, c.percent_bp, c.amount_kurus, c.credits, c.days, c.feature, c.duration, c.duration_periods, c.plan_keys, c.cycles, c.starts_at, c.ends_at, c.max_redemptions, c.per_company_limit, c.first_purchase_only, c.min_amount_kurus, c.redemption_count, c.active, c.note, c.created_by, c.created_at, c.updated_at, c.amount_cents, c.min_amount_cents, b.name AS batch_name, coalesce(b.active, true)::boolean AS batch_active,
+       coalesce((SELECT sum(r.discount_cents) FROM promo_redemptions r WHERE r.code_id = c.id), 0)::bigint AS discount_total_cents,
        coalesce((SELECT sum(r.discount_kurus) FROM promo_redemptions r WHERE r.code_id = c.id), 0)::bigint AS discount_total_kurus
 FROM promo_codes c LEFT JOIN promo_batches b ON b.id = c.batch_id
 WHERE ($1::uuid IS NULL OR c.batch_id = $1::uuid)
@@ -823,8 +838,11 @@ type ListPromoCodesRow struct {
 	CreatedBy          *uuid.UUID
 	CreatedAt          time.Time
 	UpdatedAt          time.Time
+	AmountCents        *int64
+	MinAmountCents     *int64
 	BatchName          *string
 	BatchActive        bool
+	DiscountTotalCents int64
 	DiscountTotalKurus int64
 }
 
@@ -871,8 +889,11 @@ func (q *Queries) ListPromoCodes(ctx context.Context, arg ListPromoCodesParams) 
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AmountCents,
+			&i.MinAmountCents,
 			&i.BatchName,
 			&i.BatchActive,
+			&i.DiscountTotalCents,
 			&i.DiscountTotalKurus,
 		); err != nil {
 			return nil, err
@@ -886,7 +907,7 @@ func (q *Queries) ListPromoCodes(ctx context.Context, arg ListPromoCodesParams) 
 }
 
 const listPromoCodesForExport = `-- name: ListPromoCodesForExport :many
-SELECT c.id, c.code, c.batch_id, c.kind, c.percent_bp, c.amount_kurus, c.credits, c.days, c.feature, c.duration, c.duration_periods, c.plan_keys, c.cycles, c.starts_at, c.ends_at, c.max_redemptions, c.per_company_limit, c.first_purchase_only, c.min_amount_kurus, c.redemption_count, c.active, c.note, c.created_by, c.created_at, c.updated_at, b.name AS batch_name
+SELECT c.id, c.code, c.batch_id, c.kind, c.percent_bp, c.amount_kurus, c.credits, c.days, c.feature, c.duration, c.duration_periods, c.plan_keys, c.cycles, c.starts_at, c.ends_at, c.max_redemptions, c.per_company_limit, c.first_purchase_only, c.min_amount_kurus, c.redemption_count, c.active, c.note, c.created_by, c.created_at, c.updated_at, c.amount_cents, c.min_amount_cents, b.name AS batch_name
 FROM promo_codes c LEFT JOIN promo_batches b ON b.id = c.batch_id
 WHERE ($1::uuid IS NULL OR c.batch_id = $1::uuid)
 ORDER BY c.created_at, c.code
@@ -919,6 +940,8 @@ type ListPromoCodesForExportRow struct {
 	CreatedBy         *uuid.UUID
 	CreatedAt         time.Time
 	UpdatedAt         time.Time
+	AmountCents       *int64
+	MinAmountCents    *int64
 	BatchName         *string
 }
 
@@ -957,6 +980,8 @@ func (q *Queries) ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUI
 			&i.CreatedBy,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.AmountCents,
+			&i.MinAmountCents,
 			&i.BatchName,
 		); err != nil {
 			return nil, err
@@ -970,7 +995,7 @@ func (q *Queries) ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUI
 }
 
 const listTenantPromoRedemptions = `-- name: ListTenantPromoRedemptions :many
-SELECT r.id, r.tenant_id, r.code_id, r.code, r.kind, r.status, r.periods_total, r.periods_used, r.discount_kurus, r.proforma_id, r.reward, r.redeemed_by, r.released_at, r.release_reason, r.created_at, r.updated_at, c.percent_bp, c.amount_kurus, c.credits, c.days, c.feature, c.duration
+SELECT r.id, r.tenant_id, r.code_id, r.code, r.kind, r.status, r.periods_total, r.periods_used, r.discount_kurus, r.proforma_id, r.reward, r.redeemed_by, r.released_at, r.release_reason, r.created_at, r.updated_at, r.discount_cents, c.percent_bp, c.amount_cents, c.credits, c.days, c.feature, c.duration
 FROM promo_redemptions r JOIN promo_codes c ON c.id = r.code_id
 WHERE r.tenant_id = app_tenant_id()
 ORDER BY r.created_at DESC
@@ -994,8 +1019,9 @@ type ListTenantPromoRedemptionsRow struct {
 	ReleaseReason string
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
+	DiscountCents int64
 	PercentBp     *int64
-	AmountKurus   *int64
+	AmountCents   *int64
 	Credits       *int64
 	Days          *int64
 	Feature       *string
@@ -1028,8 +1054,9 @@ func (q *Queries) ListTenantPromoRedemptions(ctx context.Context, lim int32) ([]
 			&i.ReleaseReason,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.DiscountCents,
 			&i.PercentBp,
-			&i.AmountKurus,
+			&i.AmountCents,
 			&i.Credits,
 			&i.Days,
 			&i.Feature,
@@ -1046,7 +1073,7 @@ func (q *Queries) ListTenantPromoRedemptions(ctx context.Context, lim int32) ([]
 }
 
 const lockPromoCode = `-- name: LockPromoCode :one
-SELECT id, code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount_kurus, redemption_count, active, note, created_by, created_at, updated_at FROM promo_codes WHERE id = $1 FOR UPDATE
+SELECT id, code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount_kurus, redemption_count, active, note, created_by, created_at, updated_at, amount_cents, min_amount_cents FROM promo_codes WHERE id = $1 FOR UPDATE
 `
 
 // Redeeming takes the code's lock first: concurrent redemptions of one
@@ -1080,6 +1107,8 @@ func (q *Queries) LockPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, e
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AmountCents,
+		&i.MinAmountCents,
 	)
 	return i, err
 }
@@ -1088,8 +1117,10 @@ const promoStats = `-- name: PromoStats :one
 SELECT count(*) FILTER (WHERE status <> 'released')::bigint AS redemptions,
        count(*) FILTER (WHERE status = 'released')::bigint AS released,
        count(*) FILTER (WHERE kind IN ('percent', 'fixed') AND status IN ('reserved', 'active'))::bigint AS live_discounts,
+       coalesce(sum(discount_cents), 0)::bigint AS discount_total_cents,
        coalesce(sum(discount_kurus), 0)::bigint AS discount_total_kurus,
        coalesce(sum((reward ->> 'credits')::bigint) FILTER (WHERE kind = 'ai_credits' AND status <> 'released'), 0)::bigint AS credits_total,
+       coalesce(sum((reward ->> 'balance_cents')::bigint) FILTER (WHERE kind = 'message_balance' AND status <> 'released'), 0)::bigint AS balance_total_cents,
        coalesce(sum((reward ->> 'balance_kurus')::bigint) FILTER (WHERE kind = 'message_balance' AND status <> 'released'), 0)::bigint AS balance_total_kurus,
        count(*) FILTER (WHERE kind = 'trial_days' AND status <> 'released')::bigint AS trial_extensions,
        count(*) FILTER (WHERE kind = 'feature' AND status <> 'released')::bigint AS feature_unlocks
@@ -1100,8 +1131,10 @@ type PromoStatsRow struct {
 	Redemptions        int64
 	Released           int64
 	LiveDiscounts      int64
+	DiscountTotalCents int64
 	DiscountTotalKurus int64
 	CreditsTotal       int64
+	BalanceTotalCents  int64
 	BalanceTotalKurus  int64
 	TrialExtensions    int64
 	FeatureUnlocks     int64
@@ -1114,8 +1147,10 @@ func (q *Queries) PromoStats(ctx context.Context) (PromoStatsRow, error) {
 		&i.Redemptions,
 		&i.Released,
 		&i.LiveDiscounts,
+		&i.DiscountTotalCents,
 		&i.DiscountTotalKurus,
 		&i.CreditsTotal,
+		&i.BalanceTotalCents,
 		&i.BalanceTotalKurus,
 		&i.TrialExtensions,
 		&i.FeatureUnlocks,
@@ -1125,10 +1160,11 @@ func (q *Queries) PromoStats(ctx context.Context) (PromoStatsRow, error) {
 
 const promoStatsByCode = `-- name: PromoStatsByCode :many
 SELECT r.code_id, r.code, r.kind, count(*) FILTER (WHERE r.status <> 'released')::bigint AS redemptions,
+       coalesce(sum(r.discount_cents), 0)::bigint AS discount_total_cents,
        coalesce(sum(r.discount_kurus), 0)::bigint AS discount_total_kurus
 FROM promo_redemptions r
 GROUP BY r.code_id, r.code, r.kind
-ORDER BY 5 DESC, 4 DESC
+ORDER BY 5 DESC, 6 DESC, 4 DESC
 LIMIT $1
 `
 
@@ -1137,6 +1173,7 @@ type PromoStatsByCodeRow struct {
 	Code               string
 	Kind               string
 	Redemptions        int64
+	DiscountTotalCents int64
 	DiscountTotalKurus int64
 }
 
@@ -1154,6 +1191,7 @@ func (q *Queries) PromoStatsByCode(ctx context.Context, lim int32) ([]PromoStats
 			&i.Code,
 			&i.Kind,
 			&i.Redemptions,
+			&i.DiscountTotalCents,
 			&i.DiscountTotalKurus,
 		); err != nil {
 			return nil, err
@@ -1243,9 +1281,9 @@ func (q *Queries) SetTenantTrialEnd(ctx context.Context, arg SetTenantTrialEndPa
 const updatePromoCode = `-- name: UpdatePromoCode :one
 UPDATE promo_codes SET plan_keys = $1, cycles = $2, starts_at = $3, ends_at = $4,
     max_redemptions = $5, per_company_limit = $6, first_purchase_only = $7,
-    min_amount_kurus = $8, active = $9, note = $10, updated_at = now()
+    min_amount_cents = $8, active = $9, note = $10, updated_at = now()
 WHERE id = $11
-RETURNING id, code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount_kurus, redemption_count, active, note, created_by, created_at, updated_at
+RETURNING id, code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods, plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only, min_amount_kurus, redemption_count, active, note, created_by, created_at, updated_at, amount_cents, min_amount_cents
 `
 
 type UpdatePromoCodeParams struct {
@@ -1256,7 +1294,7 @@ type UpdatePromoCodeParams struct {
 	MaxRedemptions    *int64
 	PerCompanyLimit   int64
 	FirstPurchaseOnly bool
-	MinAmountKurus    *int64
+	MinAmountCents    *int64
 	Active            bool
 	Note              string
 	ID                uuid.UUID
@@ -1271,7 +1309,7 @@ func (q *Queries) UpdatePromoCode(ctx context.Context, arg UpdatePromoCodeParams
 		arg.MaxRedemptions,
 		arg.PerCompanyLimit,
 		arg.FirstPurchaseOnly,
-		arg.MinAmountKurus,
+		arg.MinAmountCents,
 		arg.Active,
 		arg.Note,
 		arg.ID,
@@ -1303,21 +1341,24 @@ func (q *Queries) UpdatePromoCode(ctx context.Context, arg UpdatePromoCodeParams
 		&i.CreatedBy,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.AmountCents,
+		&i.MinAmountCents,
 	)
 	return i, err
 }
 
 const updatePromoRedemption = `-- name: UpdatePromoRedemption :one
-UPDATE promo_redemptions SET status = $1, periods_used = $2, discount_kurus = $3,
-    reward = $4, released_at = $5, release_reason = $6, updated_at = now()
-WHERE tenant_id = app_tenant_id() AND id = $7
-RETURNING id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at
+UPDATE promo_redemptions SET status = $1, periods_used = $2, discount_kurus = $3, discount_cents = $4,
+    reward = $5, released_at = $6, release_reason = $7, updated_at = now()
+WHERE tenant_id = app_tenant_id() AND id = $8
+RETURNING id, tenant_id, code_id, code, kind, status, periods_total, periods_used, discount_kurus, proforma_id, reward, redeemed_by, released_at, release_reason, created_at, updated_at, discount_cents
 `
 
 type UpdatePromoRedemptionParams struct {
 	Status        string
 	PeriodsUsed   int64
 	DiscountKurus int64
+	DiscountCents int64
 	Reward        []byte
 	ReleasedAt    *time.Time
 	ReleaseReason string
@@ -1329,6 +1370,7 @@ func (q *Queries) UpdatePromoRedemption(ctx context.Context, arg UpdatePromoRede
 		arg.Status,
 		arg.PeriodsUsed,
 		arg.DiscountKurus,
+		arg.DiscountCents,
 		arg.Reward,
 		arg.ReleasedAt,
 		arg.ReleaseReason,
@@ -1352,6 +1394,7 @@ func (q *Queries) UpdatePromoRedemption(ctx context.Context, arg UpdatePromoRede
 		&i.ReleaseReason,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DiscountCents,
 	)
 	return i, err
 }

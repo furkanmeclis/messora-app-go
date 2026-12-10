@@ -4,6 +4,8 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -47,10 +49,11 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 	out := api.Proforma{Id: f.ID, Number: f.Number, Reference: f.Reference, ReferenceDisplay: DisplayReference(f.Reference),
 		Kind: api.ProformaKind(f.Kind), Status: api.ProformaStatus(f.Status), Renewal: f.Renewal, Lines: make([]api.ProformaLine, len(lines)),
 		Net: FormatKurus(f.NetKurus), VatRatePercent: FormatRateBP(f.VatRateBp), Vat: FormatKurus(f.VatKurus), Total: FormatKurus(f.TotalKurus),
-		Paid: FormatKurus(f.PaidKurus), Due: FormatKurus(f.TotalKurus - f.PaidKurus), Currency: f.Currency, PlanKey: f.PlanKey,
+		Paid: FormatKurus(f.PaidKurus), Due: FormatKurus(f.TotalKurus - f.PaidKurus), Currency: api.BillingCurrency(f.Currency), PlanKey: f.PlanKey,
 		BillingCycle: cyclePtr(f.BillingCycle), PeriodStart: f.PeriodStart, PeriodEnd: f.PeriodEnd, AiCredits: f.AiCredits,
 		MessageAmount: amountPtr(f.MessageAmountKurus), Buyer: map[string]any{}, Seller: map[string]any{}, DueAt: f.DueAt, PaidAt: f.PaidAt,
-		VoidedAt: f.VoidedAt, VoidReason: f.VoidReason, CreatedAt: f.CreatedAt, ContactTier: f.ContactTier, Discount: FormatKurus(f.DiscountKurus)}
+		VoidedAt: f.VoidedAt, VoidReason: f.VoidReason, CreatedAt: f.CreatedAt, ContactTier: f.ContactTier, Discount: FormatKurus(f.DiscountKurus),
+		TaxName: f.TaxName, TaxCountry: f.TaxCountry, PricesIncludeTax: f.PricesIncludeTax, TaxExemptionCode: f.TaxExemptionCode, TaxExemptionNote: f.TaxExemptionNote}
 	if f.Status == "void" || f.Status == "paid" {
 		out.Due = FormatKurus(0)
 	}
@@ -68,10 +71,26 @@ func ProformaToAPI(f db.Proforma) api.Proforma {
 }
 
 func invoiceToAPI(i db.Invoice, number, kind string) api.Invoice {
-	return api.Invoice{Id: i.ID, ProformaId: i.ProformaID, ProformaNumber: number, ProformaKind: kind, Issuer: i.Issuer,
+	out := api.Invoice{Id: i.ID, ProformaId: i.ProformaID, ProformaNumber: number, ProformaKind: kind, Issuer: i.Issuer,
 		Status: api.InvoiceStatus(i.Status), OfficialNumber: i.OfficialNumber, IssuedOn: datePtr(i.IssuedOn), HasPdf: i.PdfKey != nil,
 		Net: FormatKurus(i.NetKurus), Vat: FormatKurus(i.VatKurus), Total: FormatKurus(i.TotalKurus), CreatedAt: i.CreatedAt,
-		Discount: FormatKurus(i.DiscountKurus)}
+		Discount: FormatKurus(i.DiscountKurus), Currency: api.BillingCurrency(i.Currency), TaxName: i.TaxName, TaxCountry: i.TaxCountry, TaxExemptionCode: i.TaxExemptionCode, TaxExemptionNote: i.TaxExemptionNote,
+		PricesIncludeTax: i.PricesIncludeTax}
+	if i.TaxRateBp != nil {
+		v := FormatRateBP(*i.TaxRateBp)
+		out.TaxRatePercent = &v
+	}
+	if i.TryTotalKurus != nil && i.TryRateOn.Valid {
+		rate := ""
+		if v, err := i.TryRate.Value(); err == nil && v != nil {
+			rate = fmt.Sprint(v)
+			if strings.Contains(rate, ".") { // the column's six decimals
+				rate = strings.TrimRight(strings.TrimRight(rate, "0"), ".")
+			}
+		}
+		out.TryEquivalent = &api.InvoiceTryEquivalent{Rate: rate, RateOn: openapi_types.Date{Time: i.TryRateOn.Time}, Total: FormatKurus(*i.TryTotalKurus)}
+	}
+	return out
 }
 
 func profileToAPI(p db.BillingProfile) api.BillingProfile {
@@ -86,10 +105,19 @@ func (s *Service) subscriptionView(ctx context.Context, q *db.Queries, id uuid.U
 	if err != nil {
 		return api.BillingSubscription{}, err
 	}
+	_, pricing, err := s.settings(ctx)
+	if err != nil {
+		return api.BillingSubscription{}, err
+	}
+	pr, rated, err := s.viewPrices(ctx, q, pricing)
+	if err != nil {
+		return api.BillingSubscription{}, err
+	}
 	out := api.BillingSubscription{Status: api.SubscriptionStatus(t.SubscriptionStatus), Code: sub.Code, PlanKey: t.PlanKey,
 		BillingCycle: api.BillingCycle(sub.BillingCycle), PeriodStart: sub.PeriodStart, PeriodEnd: sub.PeriodEnd, TrialEndsAt: t.TrialEndsAt,
 		GraceEndsAt: sub.GraceEndsAt, ReadOnlySince: sub.ReadOnlySince, StatusReason: sub.StatusReason, PendingPlanKey: sub.PendingPlanKey,
-		PendingCycle: cyclePtr(sub.PendingCycle), AccountCredit: FormatKurus(sub.AccountCreditKurus), CustomPrice: amountPtr(sub.CustomPriceKurus),
+		PendingCycle: cyclePtr(sub.PendingCycle), Currency: api.BillingCurrency(pr.Currency), AccountCredit: FormatKurus(sub.AccountCreditCents),
+		AccountCreditTry:   FormatKurus(sub.AccountCreditKurus),
 		PendingContactTier: sub.PendingContactTier, AutoRenew: sub.AutoRenew}
 	out.ReadOnly, _ = s.readOnly(ctx, id, s.now())
 	if p, err := planOf(ctx, q, t.PlanKey); err != nil {
@@ -101,19 +129,18 @@ func (s *Service) subscriptionView(ctx context.Context, q *db.Queries, id uuid.U
 		if len(tiers) > 0 {
 			tt, i, _ := entitlements.FindTier(tiers, sub.ContactTier)
 			tier = &tt
-			v := ContactTierToAPI(tiers, i)
+			v := ContactTierToAPIIn(pr, tiers, i)
 			out.ContactTier = &v
 		}
-		if pp, tp, ok := TermsPrice(*p, tier, sub.BillingCycle, sub.CustomPriceKurus); ok {
+		if pp, tp, ok := TermsPriceIn(pr, *p, tier, sub.BillingCycle, pr.custom(sub)); ok && rated {
 			price := pp + tp
 			out.Price = amountPtr(&price)
 		}
 	}
+	if rated {
+		out.CustomPrice = amountPtr(pr.custom(sub))
+	}
 	if sub.PeriodEnd != nil && (t.SubscriptionStatus == StatusActive || t.SubscriptionStatus == StatusPastDue) {
-		_, pricing, err := s.settings(ctx)
-		if err != nil {
-			return out, err
-		}
 		at := sub.PeriodEnd.AddDate(0, 0, -pricing.API.RenewalLeadDays)
 		out.NextRenewalAt = &at
 	}
@@ -146,10 +173,24 @@ func (s *Service) offer(ctx context.Context, q *db.Queries, currentKey *string) 
 	if err != nil {
 		return api.BillingOffer{}, err
 	}
-	out := api.BillingOffer{VatRatePercent: FormatRateBP(pricing.VATRateBP), AiCreditPacks: pricing.API.AiCreditPacks,
+	tax, err := buyerTax(ctx, q, pricing, s.now())
+	if err != nil {
+		return api.BillingOffer{}, err
+	}
+	pr, rated, err := s.viewPrices(ctx, q, pricing)
+	if err != nil {
+		return api.BillingOffer{}, err
+	}
+	if _, perr := q.GetBillingProfile(ctx); errors.Is(perr, pgx.ErrNoRows) && pr.Currency == USD {
+		tax, _ = pricing.ForeignTax(s.now()) // not known yet: a buyer abroad
+	}
+	out := api.BillingOffer{Tax: taxToAPI(tax), Currency: api.BillingCurrency(pr.Currency), Available: rated, AiCreditPacks: []api.AICreditPack{},
 		Plans: []api.BillingOfferPlan{}}
-	if out.AiCreditPacks == nil {
-		out.AiCreditPacks = []api.AICreditPack{}
+	if !rated {
+		return out, nil
+	}
+	for _, k := range pricing.Packs {
+		out.AiCreditPacks = append(out.AiCreditPacks, api.AICreditPack{Key: k.Key, Credits: k.Credits, Price: FormatKurus(pr.List(k.Price))})
 	}
 	plans, err := q.ListPublicPlans(ctx)
 	if err != nil {
@@ -157,11 +198,11 @@ func (s *Service) offer(ctx context.Context, q *db.Queries, currentKey *string) 
 	}
 	for _, p := range plans {
 		item := api.BillingOfferPlan{Key: p.Key, NameTr: p.NameTr, NameEn: p.NameEn, CustomPricing: p.CustomPricing,
-			Current: currentKey != nil && *currentKey == p.Key, ContactTiers: ContactTiersToAPI(PlanTiers(p))}
-		if m, ok := PlanPrice(p, CycleMonthly, nil); ok {
+			Current: currentKey != nil && *currentKey == p.Key, ContactTiers: ContactTiersToAPIIn(pr, PlanTiers(p))}
+		if m, ok := PlanPriceIn(pr, p, CycleMonthly, nil); ok {
 			item.Monthly = amountPtr(&m)
 		}
-		if y, ok := PlanPrice(p, CycleYearly, nil); ok {
+		if y, ok := PlanPriceIn(pr, p, CycleYearly, nil); ok {
 			item.Yearly = amountPtr(&y)
 		}
 		out.Plans = append(out.Plans, item)
@@ -259,7 +300,9 @@ func (s *Service) Invoices(ctx context.Context) ([]api.Invoice, error) {
 	for i, r := range rows {
 		out[i] = invoiceToAPI(db.Invoice{ID: r.ID, TenantID: r.TenantID, ProformaID: r.ProformaID, Issuer: r.Issuer, Status: r.Status,
 			OfficialNumber: r.OfficialNumber, IssuedOn: r.IssuedOn, PdfKey: r.PdfKey, NetKurus: r.NetKurus, VatKurus: r.VatKurus,
-			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus}, r.ProformaNumber, r.ProformaKind)
+			TotalKurus: r.TotalKurus, CreatedAt: r.CreatedAt, DiscountKurus: r.DiscountKurus, Currency: r.Currency, TaxName: r.TaxName,
+			TaxCountry: r.TaxCountry, TaxRateBp: r.TaxRateBp, PricesIncludeTax: r.PricesIncludeTax, TryRate: r.TryRate, TryRateOn: r.TryRateOn,
+			TryTotalKurus: r.TryTotalKurus, TaxExemptionCode: r.TaxExemptionCode, TaxExemptionNote: r.TaxExemptionNote}, r.ProformaNumber, r.ProformaKind)
 	}
 	return out, nil
 }

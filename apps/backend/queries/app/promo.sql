@@ -8,12 +8,12 @@
 
 -- name: InsertPromoCode :one
 -- A taken code inserts nothing.
-INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods,
+INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_cents, credits, days, feature, duration, duration_periods,
                          plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only,
-                         min_amount_kurus, active, note, created_by)
-VALUES (@code, sqlc.narg(batch_id), @kind, sqlc.narg(percent_bp), sqlc.narg(amount_kurus), sqlc.narg(credits), sqlc.narg(days),
+                         min_amount_cents, active, note, created_by)
+VALUES (@code, sqlc.narg(batch_id), @kind, sqlc.narg(percent_bp), sqlc.narg(amount_cents), sqlc.narg(credits), sqlc.narg(days),
         sqlc.narg(feature), sqlc.narg(duration), sqlc.narg(duration_periods), @plan_keys, @cycles, sqlc.narg(starts_at),
-        sqlc.narg(ends_at), sqlc.narg(max_redemptions), @per_company_limit, @first_purchase_only, sqlc.narg(min_amount_kurus),
+        sqlc.narg(ends_at), sqlc.narg(max_redemptions), @per_company_limit, @first_purchase_only, sqlc.narg(min_amount_cents),
         @active, @note, sqlc.narg(created_by))
 ON CONFLICT (code) DO NOTHING
 RETURNING *;
@@ -21,13 +21,13 @@ RETURNING *;
 -- name: InsertPromoBatchCodes :many
 -- One code per element of codes with the batch's rules; taken codes
 -- insert nothing (the caller generates others for them).
-INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_kurus, credits, days, feature, duration, duration_periods,
+INSERT INTO promo_codes (code, batch_id, kind, percent_bp, amount_cents, credits, days, feature, duration, duration_periods,
                          plan_keys, cycles, starts_at, ends_at, max_redemptions, per_company_limit, first_purchase_only,
-                         min_amount_kurus, active, note, created_by)
-SELECT c, @batch_id::uuid, @kind::text, sqlc.narg(percent_bp)::bigint, sqlc.narg(amount_kurus)::bigint, sqlc.narg(credits)::bigint,
+                         min_amount_cents, active, note, created_by)
+SELECT c, @batch_id::uuid, @kind::text, sqlc.narg(percent_bp)::bigint, sqlc.narg(amount_cents)::bigint, sqlc.narg(credits)::bigint,
        sqlc.narg(days)::bigint, sqlc.narg(feature)::text, sqlc.narg(duration)::text, sqlc.narg(duration_periods)::bigint,
        @plan_keys::text[], @cycles::text[], sqlc.narg(starts_at)::timestamptz, sqlc.narg(ends_at)::timestamptz,
-       sqlc.narg(max_redemptions)::bigint, @per_company_limit::bigint, @first_purchase_only::boolean, sqlc.narg(min_amount_kurus)::bigint,
+       sqlc.narg(max_redemptions)::bigint, @per_company_limit::bigint, @first_purchase_only::boolean, sqlc.narg(min_amount_cents)::bigint,
        true, @note::text, sqlc.narg(created_by)::uuid
 FROM unnest(@codes::text[]) AS c
 ON CONFLICT (code) DO NOTHING
@@ -54,7 +54,7 @@ RETURNING redemption_count;
 -- name: UpdatePromoCode :one
 UPDATE promo_codes SET plan_keys = @plan_keys, cycles = @cycles, starts_at = sqlc.narg(starts_at), ends_at = sqlc.narg(ends_at),
     max_redemptions = sqlc.narg(max_redemptions), per_company_limit = @per_company_limit, first_purchase_only = @first_purchase_only,
-    min_amount_kurus = sqlc.narg(min_amount_kurus), active = @active, note = @note, updated_at = now()
+    min_amount_cents = sqlc.narg(min_amount_cents), active = @active, note = @note, updated_at = now()
 WHERE id = @id
 RETURNING *;
 
@@ -62,6 +62,7 @@ RETURNING *;
 -- Codes with their batch and the discount given with them (platform
 -- panel), newest first.
 SELECT c.*, b.name AS batch_name, coalesce(b.active, true)::boolean AS batch_active,
+       coalesce((SELECT sum(r.discount_cents) FROM promo_redemptions r WHERE r.code_id = c.id), 0)::bigint AS discount_total_cents,
        coalesce((SELECT sum(r.discount_kurus) FROM promo_redemptions r WHERE r.code_id = c.id), 0)::bigint AS discount_total_kurus
 FROM promo_codes c LEFT JOIN promo_batches b ON b.id = c.batch_id
 WHERE (sqlc.narg(batch_id)::uuid IS NULL OR c.batch_id = sqlc.narg(batch_id)::uuid)
@@ -131,13 +132,13 @@ UPDATE promo_redemptions SET proforma_id = @proforma_id, updated_at = now()
 WHERE tenant_id = app_tenant_id() AND id = @id;
 
 -- name: UpdatePromoRedemption :one
-UPDATE promo_redemptions SET status = @status, periods_used = @periods_used, discount_kurus = @discount_kurus,
+UPDATE promo_redemptions SET status = @status, periods_used = @periods_used, discount_kurus = @discount_kurus, discount_cents = @discount_cents,
     reward = @reward, released_at = sqlc.narg(released_at), release_reason = @release_reason, updated_at = now()
 WHERE tenant_id = app_tenant_id() AND id = @id
 RETURNING *;
 
 -- name: ListTenantPromoRedemptions :many
-SELECT r.*, c.percent_bp, c.amount_kurus, c.credits, c.days, c.feature, c.duration
+SELECT r.*, c.percent_bp, c.amount_cents, c.credits, c.days, c.feature, c.duration
 FROM promo_redemptions r JOIN promo_codes c ON c.id = r.code_id
 WHERE r.tenant_id = app_tenant_id()
 ORDER BY r.created_at DESC
@@ -159,8 +160,10 @@ LIMIT @lim;
 SELECT count(*) FILTER (WHERE status <> 'released')::bigint AS redemptions,
        count(*) FILTER (WHERE status = 'released')::bigint AS released,
        count(*) FILTER (WHERE kind IN ('percent', 'fixed') AND status IN ('reserved', 'active'))::bigint AS live_discounts,
+       coalesce(sum(discount_cents), 0)::bigint AS discount_total_cents,
        coalesce(sum(discount_kurus), 0)::bigint AS discount_total_kurus,
        coalesce(sum((reward ->> 'credits')::bigint) FILTER (WHERE kind = 'ai_credits' AND status <> 'released'), 0)::bigint AS credits_total,
+       coalesce(sum((reward ->> 'balance_cents')::bigint) FILTER (WHERE kind = 'message_balance' AND status <> 'released'), 0)::bigint AS balance_total_cents,
        coalesce(sum((reward ->> 'balance_kurus')::bigint) FILTER (WHERE kind = 'message_balance' AND status <> 'released'), 0)::bigint AS balance_total_kurus,
        count(*) FILTER (WHERE kind = 'trial_days' AND status <> 'released')::bigint AS trial_extensions,
        count(*) FILTER (WHERE kind = 'feature' AND status <> 'released')::bigint AS feature_unlocks
@@ -168,10 +171,11 @@ FROM promo_redemptions;
 
 -- name: PromoStatsByCode :many
 SELECT r.code_id, r.code, r.kind, count(*) FILTER (WHERE r.status <> 'released')::bigint AS redemptions,
+       coalesce(sum(r.discount_cents), 0)::bigint AS discount_total_cents,
        coalesce(sum(r.discount_kurus), 0)::bigint AS discount_total_kurus
 FROM promo_redemptions r
 GROUP BY r.code_id, r.code, r.kind
-ORDER BY 5 DESC, 4 DESC
+ORDER BY 5 DESC, 6 DESC, 4 DESC
 LIMIT @lim;
 
 -- ── Rewards ─────────────────────────────────────────────────────────────────

@@ -22,7 +22,7 @@ func Sample(kind Kind, locale string) Data {
 		IBAN:          "TR330006100519786457841326",
 		Reference:     "MSR-2026-0142",
 	}
-	amount := Money{Minor: 249000, Currency: "TRY"}
+	amount := Money{Minor: 6900, Currency: "USD"}
 	switch kind {
 	case VerifyEmail:
 		return VerifyEmailData{Common: Common{Name: "Ayşe"}, Code: "482913",
@@ -141,7 +141,7 @@ func Sample(kind Kind, locale string) Data {
 	case CreditLow:
 		c := tenant
 		c.UnsubscribeURL = app + "/settings/notifications/unsubscribe?k=credit_low&t=9a7e"
-		return CreditLowData{Common: c, CreditType: CreditMessage, Balance: 1250, Threshold: 2000,
+		return CreditLowData{Common: c, CreditType: CreditMessage, BalanceMoney: Money{Minor: 412, Currency: "USD"}, ThresholdMoney: Money{Minor: 500, Currency: "USD"},
 			TopUpURL: app + "/billing/credits"}
 	case Notification:
 		c := tenant

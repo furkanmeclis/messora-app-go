@@ -76,7 +76,7 @@ const codes: Messages['codes'] = {
         nav: 'Codes',
         title: 'Rabatt- und Bonuscodes',
         description:
-            'Rabatte auf Tarifzeiträume (vor MwSt., eine eigene Zeile auf Proforma und Rechnung) und Bonuscodes, die Credits, Guthaben, Tage der Testphase oder eine Funktion hinzufügen. Groß-/Kleinschreibung spielt bei Codes keine Rolle.',
+            'Rabatte auf Tarifzeiträume (vom Preis abgezogen, eine eigene Zeile auf Proforma und Rechnung) und Bonuscodes, die Credits, Guthaben, Tage der Testphase oder eine Funktion hinzufügen. Groß-/Kleinschreibung spielt bei Codes keine Rolle.',
         tabs: {
             codes: 'Codes',
             batches: 'Serien',
@@ -133,7 +133,7 @@ const codes: Messages['codes'] = {
                 'Buchstaben, Ziffern, - und _ (3–40). Wird in Großbuchstaben gespeichert.',
             kind: 'Art',
             percent: 'Prozent',
-            amount: 'Betrag (TL, ohne MwSt.)',
+            amount: 'Betrag (USD)',
             credits: 'KI-Credits',
             days: 'Tage',
             feature: 'Funktion',
@@ -150,7 +150,7 @@ const codes: Messages['codes'] = {
             maxHint: 'Leer: kein Limit.',
             perCompany: 'Pro Unternehmen',
             firstPurchase: 'Nur Erstkauf',
-            minAmount: 'Mindestpreis (TL, ohne MwSt.)',
+            minAmount: 'Mindestpreis des Tarifs (USD)',
             note: 'Notiz',
             active: 'Code ist aktiv',
             batchName: 'Name der Serie',

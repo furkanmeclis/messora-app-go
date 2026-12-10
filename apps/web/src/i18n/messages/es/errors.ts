@@ -134,7 +134,20 @@ const errors: Messages['errors'] = {
     AI_CREDITS_EXHAUSTED: 'Se han agotado los créditos de IA de este mes.',
     SUBSCRIPTION_READ_ONLY:
         'El espacio de trabajo está en solo lectura hasta que se pague su suscripción: la consulta y las exportaciones funcionan; los envíos y la creación, no.',
+    TRY_RATE_REQUIRED:
+        'Aún no se pueden calcular los precios en TL. Vuelva a intentarlo en breve.',
+    TRY_RATE_IN_EFFECT:
+        'Este tipo ya está en vigor y queda en el historial. Fije un tipo nuevo en su lugar.',
+    TCMB_RATE_MISSING:
+        'Aún no hay ningún boletín del TCMB guardado. Escriba el tipo u obtenga primero los tipos del TCMB.',
     BILLING_PROFILE_REQUIRED: 'Introduzca primero los datos de facturación.',
+    CURRENCY_MISMATCH:
+        'La transferencia y la proforma están en monedas distintas. Asóciela a la empresa: se conserva como saldo en su propia moneda.',
+    NO_TRY_CREDIT: 'Esta empresa no tiene saldo en liras.',
+    TAX_RATE_OVERLAP:
+        'En algunos de estos días ya está vigente otro tipo para este país u otro predeterminado. Finalícelo primero.',
+    TAX_RATE_REQUIRED:
+        'No hay ningún tipo impositivo vigente. Sin un tipo predeterminado no se puede vender nada.',
     BILLING_NOT_CONFIGURED: 'Los pagos aún no están configurados.',
     PLAN_NOT_SELF_SERVE:
         'Este plan tiene precio según oferta; solicite una oferta a Messora.',

@@ -25,41 +25,52 @@ func TestKurusParseAndFormat(t *testing.T) {
 	if FormatKurus(358800) != "3588.00" || FormatKurus(-5) != "-0.05" || FormatKurus(0) != "0.00" {
 		t.Fatal("FormatKurus")
 	}
-	if tl(358800) != "3.588,00 TL" || tl(123456789) != "1.234.567,89 TL" || tl(5) != "0,05 TL" {
-		t.Fatalf("tl: %s %s", tl(358800), tl(123456789))
+	if amountTR(358800, TRY) != "3.588,00 TL" || amountTR(123456789, USD) != "1.234.567,89 USD" || amountTR(-5, USD) != "-0,05 USD" {
+		t.Fatalf("amountTR: %s %s", amountTR(358800, TRY), amountTR(123456789, USD))
 	}
 }
 
-// VAT is computed once on the net total and rounded half up to a kuruş:
-// 0.5 kuruş becomes 1 (never banker's rounding).
-func TestVATRoundsHalfUp(t *testing.T) {
+// Tax is computed once on the total and rounded half up to a cent: half a
+// cent becomes one (never banker's rounding).
+func TestTaxRoundsHalfUp(t *testing.T) {
 	cases := []struct {
-		net, vat int64
-		bp       int64
+		amount, bp      int64
+		included        bool
+		net, tax, total int64
 	}{
-		{299000, 59800, 2000}, // 2,990 TL → 598 TL
-		{129000, 25800, 2000}, // 1,290 TL
-		{1, 0, 2000},          // 0.2 kuruş → 0
-		{3, 1, 2000},          // 0.6 kuruş → 1
-		{25, 5, 2000},         // exactly 5
-		{2, 0, 2000},          // 0.4 → 0
-		{125, 25, 2000},       // 25
-		{12, 2, 2000},         // 2.4 → 2
-		{13, 3, 2000},         // 2.6 → 3
-		{105, 11, 1000},       // 10.5 → 11 (half up; banker's would give 10)
-		{125, 13, 1000},       // 12.5 → 13 (banker's would give 12)
-		{59900, 5990, 1000},   // 10 %
-		{100, 1, 50},          // 0.5 % of 1 TL = 0.5 kuruş → 1
-		{299000 * 10, 598000, 2000},
+		{6900, 2000, false, 6900, 1380, 8280},        // $69 + 20 %
+		{2900, 2000, false, 2900, 580, 3480},         // $29
+		{299000, 2000, false, 299000, 59800, 358800}, // as before the change
+		{1, 2000, false, 1, 0, 1},                    // 0.2 cents
+		{3, 2000, false, 3, 1, 4},                    // 0.6 cents
+		{105, 1000, false, 105, 11, 116},             // 10.5 (banker's would give 10)
+		{125, 1000, false, 125, 13, 138},             // 12.5 (banker's would give 12)
+		{100, 50, false, 100, 1, 101},                // 0.5 % of a dollar
+		{6900, 0, false, 6900, 0, 6900},              // a 0 % rate
+		{6900, 2000, true, 5750, 1150, 6900},         // $69 contains $11.50
+		{2900, 2000, true, 2417, 483, 2900},          // 2416.67
+		{1190, 1900, true, 1000, 190, 1190},          // 19 %
+		{100, 2500, true, 80, 20, 100},               // 25 %
+		{1, 2000, true, 1, 0, 1},                     // 0.83
+		{6900, 0, true, 6900, 0, 6900},               // a 0 % rate
+		{6900, 10000, true, 3450, 3450, 6900},        // 100 %
+		{900_000_000_000_000, 2000, false, 900_000_000_000_000, 180_000_000_000_000, 1_080_000_000_000_000}, // no overflow on the way
 	}
 	for _, c := range cases {
-		if got := VAT(c.net, c.bp); got != c.vat {
-			t.Errorf("VAT(%d, %d) = %d, want %d", c.net, c.bp, got, c.vat)
+		got := Taxed(c.amount, c.bp, c.included)
+		if got != (Totals{Net: c.net, VAT: c.tax, Total: c.total, RateBP: c.bp}) {
+			t.Errorf("Taxed(%d, %d, %v) = %+v, want %d + %d = %d", c.amount, c.bp, c.included, got, c.net, c.tax, c.total)
 		}
 	}
-	tot := WithVAT(299000, 2000)
-	if tot.Total != 358800 || tot.Net+tot.VAT != tot.Total {
-		t.Fatalf("totals: %+v", tot)
+	// In both directions the parts are the total, and what is paid for a
+	// price that contains the tax is the price.
+	for amount := int64(0); amount < 3000; amount++ {
+		for _, bp := range []int64{0, 100, 700, 1800, 1900, 2000, 2250, 2700} {
+			a, b := Taxed(amount, bp, false), Taxed(amount, bp, true)
+			if a.Net+a.VAT != a.Total || a.Net != amount || b.Net+b.VAT != b.Total || b.Total != amount || b.VAT < 0 {
+				t.Fatalf("%d at %d: %+v %+v", amount, bp, a, b)
+			}
+		}
 	}
 	if FormatRateBP(2000) != "20" || FormatRateBP(1850) != "18.5" || FormatRateBP(1825) != "18.25" {
 		t.Fatal("FormatRateBP")
@@ -77,7 +88,7 @@ func TestProrate(t *testing.T) {
 	if !end.Equal(time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)) {
 		t.Fatalf("end %v", end)
 	}
-	diff := int64(350000) // growth → pro: 6,490 − 2,990 TL
+	diff := int64(350000) // a difference of 3,500 a month
 	cases := []struct {
 		now  time.Time
 		want int64
@@ -130,6 +141,10 @@ func TestParseRate(t *testing.T) {
 	}
 	if r, _ := ParseRate("42,1800"); r.String() != "42.18" {
 		t.Fatalf("rate string %q", r.String())
+	}
+	rate, _ := ParseRate("42.18")
+	if ToUSD(100_00, rate) != 237 || ToUSD(-100_00, rate) != -237 || ToUSD(1, Rate{}) != 0 {
+		t.Fatal("ToUSD")
 	}
 }
 
@@ -265,7 +280,7 @@ func TestPricingValidation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p.VATRateBP != 2000 || len(p.Packs) != 3 || p.Packs[0].Price != 59000 {
+	if p.API.PricesIncludeTax || len(p.Packs) != 3 || p.Packs[0].Price != 1400 {
 		t.Fatalf("defaults: %+v", p)
 	}
 	bad := DefaultPricing()
@@ -277,14 +292,22 @@ func TestPricingValidation(t *testing.T) {
 
 func TestPlanPriceYearlyIsTenMonths(t *testing.T) {
 	var p db.Plan
+	if _, ok := PlanPrice(p, CycleMonthly, nil); ok {
+		t.Fatal("a plan without a dollar price was priced")
+	}
+	// A lira list price of before is never read.
 	_ = p.PriceMonthly.Scan("2990")
+	if _, ok := PlanPrice(p, CycleYearly, nil); ok {
+		t.Fatal("a lira price was read")
+	}
+	p.PriceMonthlyCents = p64(299000)
 	if m, ok := PlanPrice(p, CycleMonthly, nil); !ok || m != 299000 {
 		t.Fatalf("monthly %d", m)
 	}
 	if y, ok := PlanPrice(p, CycleYearly, nil); !ok || y != 2990000 {
 		t.Fatalf("yearly without a list price: %d", y)
 	}
-	_ = p.PriceYearly.Scan("29000")
+	p.PriceYearlyCents = p64(2900000)
 	if y, _ := PlanPrice(p, CycleYearly, nil); y != 2900000 {
 		t.Fatalf("yearly list price: %d", y)
 	}
@@ -298,7 +321,7 @@ func TestPlanPriceYearlyIsTenMonths(t *testing.T) {
 }
 
 func TestProformaPDF(t *testing.T) {
-	f := db.Proforma{Number: "PF-2026-000001", Reference: "MSR4F8K00017", Status: "open", NetKurus: 299000, VatRateBp: 2000, VatKurus: 59800,
+	f := db.Proforma{Currency: USD, TaxName: "KDV", TaxCountry: "TR", Number: "PF-2026-000001", Reference: "MSR4F8K00017", Status: "open", NetKurus: 299000, VatRateBp: 2000, VatKurus: 59800,
 		TotalKurus: 358800, CreatedAt: time.Now(), DueAt: time.Now().AddDate(0, 0, 7),
 		Lines:  []byte(`[{"description_tr":"Messora Büyüme planı · aylık","description_en":"Messora Growth plan · monthly","quantity":1,"unit_kurus":299000,"net_kurus":299000}]`),
 		Buyer:  []byte(`{"name":"Acme Gıda Ltd. Şti.","tax_office":"Kadıköy","tax_number":"1234567890","address":"Moda Cd. 1, İstanbul","email":"muhasebe@acme.test"}`),

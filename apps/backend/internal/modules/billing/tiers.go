@@ -24,24 +24,29 @@ func PlanTiers(p db.Plan) []entitlements.ContactTier {
 	return t
 }
 
-// TierPrice is a tier's price for one period of cycle, VAT excluded: the
-// yearly price, else ten monthly prices.
+// TierPrice is a tier's dollar price for one period of cycle in cents.
 func TierPrice(t entitlements.ContactTier, cycle string) (int64, bool) {
-	monthly, err := ParseKurus(t.MonthlyPrice)
+	return TierPriceIn(USDPrices, t, cycle)
+}
+
+// TierPriceIn is a tier's price for one period of cycle in pr's currency:
+// the yearly price, else ten monthly prices.
+func TierPriceIn(pr Prices, t entitlements.ContactTier, cycle string) (int64, bool) {
+	monthly, err := ParseKurus(t.MonthlyUSD)
 	if err != nil || monthly < 0 {
 		return 0, false
 	}
 	if cycle == CycleYearly {
-		if t.YearlyPrice != nil {
-			y, err := ParseKurus(*t.YearlyPrice)
-			return y, err == nil && y >= 0
+		if t.YearlyUSD != nil {
+			y, err := ParseKurus(*t.YearlyUSD)
+			return pr.List(y), err == nil && y >= 0
 		}
-		return monthly * 10, true
+		return pr.List(monthly) * 10, true
 	}
-	return monthly, true
+	return pr.List(monthly), true
 }
 
-// ValidPrice reports a TL decimal price of zero or more.
+// ValidPrice reports a decimal price of zero or more.
 func ValidPrice(s string) bool {
 	k, err := ParseKurus(s)
 	return err == nil && k >= 0
@@ -100,11 +105,16 @@ func chooseTier(want db.Plan, requested *string, cur *db.Plan, curTier *entitlem
 // in cycle: custom (the company's own price) covers everything; otherwise
 // the plan's price plus the tier's.
 func TermsPrice(p db.Plan, t *entitlements.ContactTier, cycle string, custom *int64) (plan, tier int64, ok bool) {
-	plan, ok = PlanPrice(p, cycle, custom)
+	return TermsPriceIn(USDPrices, p, t, cycle, custom)
+}
+
+// TermsPriceIn is TermsPrice in pr's currency (custom already in it).
+func TermsPriceIn(pr Prices, p db.Plan, t *entitlements.ContactTier, cycle string, custom *int64) (plan, tier int64, ok bool) {
+	plan, ok = PlanPriceIn(pr, p, cycle, custom)
 	if !ok || custom != nil || t == nil {
 		return plan, 0, ok
 	}
-	tier, ok = TierPrice(*t, cycle)
+	tier, ok = TierPriceIn(pr, *t, cycle)
 	return plan, tier, ok
 }
 
@@ -163,20 +173,30 @@ func termsLines(p db.Plan, t *entitlements.ContactTier, cycle string, plan, tier
 	return out
 }
 
-// ContactTierToAPI renders tier i of tiers.
+// ContactTierToAPI renders tier i of tiers (dollar prices).
 func ContactTierToAPI(tiers []entitlements.ContactTier, i int) api.ContactTier {
+	return ContactTierToAPIIn(USDPrices, tiers, i)
+}
+
+// ContactTierToAPIIn renders tier i of tiers with prices in pr's currency.
+func ContactTierToAPIIn(pr Prices, tiers []entitlements.ContactTier, i int) api.ContactTier {
 	t := tiers[i]
-	y, _ := TierPrice(t, CycleYearly)
-	m, _ := TierPrice(t, CycleMonthly)
+	y, _ := TierPriceIn(pr, t, CycleYearly)
+	m, _ := TierPriceIn(pr, t, CycleMonthly)
 	return api.ContactTier{Key: t.Key, MinContacts: entitlements.TierMin(tiers, i), MaxContacts: t.MaxContacts,
 		MonthlyPrice: FormatKurus(m), YearlyPrice: FormatKurus(y)}
 }
 
-// ContactTiersToAPI renders a plan's tiers.
+// ContactTiersToAPI renders a plan's tiers (dollar prices).
 func ContactTiersToAPI(tiers []entitlements.ContactTier) []api.ContactTier {
+	return ContactTiersToAPIIn(USDPrices, tiers)
+}
+
+// ContactTiersToAPIIn renders a plan's tiers in pr's currency.
+func ContactTiersToAPIIn(pr Prices, tiers []entitlements.ContactTier) []api.ContactTier {
 	out := make([]api.ContactTier, len(tiers))
 	for i := range tiers {
-		out[i] = ContactTierToAPI(tiers, i)
+		out[i] = ContactTierToAPIIn(pr, tiers, i)
 	}
 	return out
 }

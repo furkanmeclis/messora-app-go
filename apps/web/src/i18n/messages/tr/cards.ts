@@ -6,7 +6,7 @@ const cards: Messages['cards'] = {
         title: 'Kartla öde',
         description:
             'Ödemeyi PayTR’nin güvenli sayfasında yaparsınız; 3-D Secure bu sayfada çalışır. Messora kart numaranızı hiçbir zaman görmez.',
-        amount: 'Tutar (KDV dahil)',
+        amount: 'Tutar (vergi dahil)',
         store: 'Kartımı otomatik yenilemeler için kaydet',
         storeHint:
             'Yalnızca PayTR’nin kart anahtarı saklanır. Kartı istediğiniz zaman silebilirsiniz.',
@@ -137,7 +137,7 @@ const cards: Messages['cards'] = {
             refundTitle: 'PayTR üzerinden iade',
             refundBody:
                 'Tutar karta geri döner. Ödemenin sağladıkları (dönem, kredi) geri alınmaz: firmanın faturalamasından düzeltin.',
-            refundAmount: 'Tutar (TL)',
+            refundAmount: 'Tutar ({currency})',
             refundReason: 'Gerekçe',
             refunded_ok: 'İade PayTR’ye gönderildi.',
             inquiry: 'PayTR’ye sor',
@@ -149,8 +149,8 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Döviz kuru',
             description:
-                'Geçerli USD → TL kuru. Günlük kur açıkken TCMB bülteni (today.xml) saatte bir alınır ve yeni bültenin kuru uygulanır.',
-            current: 'Geçerli kur',
+                'Merkez Bankası’nın USD → TL döviz alış kuru. Satışlar bu kura doğrudan bağlı değildir: TL fiyatlar, Faturalama ayarlarındaki TL fiyat kurundan hesaplanır ve bu kur yalnızca onu doldurmak için kullanılabilir. Günlük kur açıkken TCMB bülteni (today.xml) saatte bir çekilir.',
+            current: 'Güncel kur',
             updated: '{date} tarihinde güncellendi',
             lastBulletin: 'Son TCMB bülteni: {date}',
             fetchError: 'Son alım başarısız: {error} — son kur geçerli kalır.',
@@ -162,7 +162,7 @@ const cards: Messages['cards'] = {
             fetched: 'TCMB bülteni alındı.',
             manual: 'Kuru elle gir',
             manualHint:
-                'Hemen uygulanır. Günlük kur açıkken bir sonraki bülten bunun yerini alır.',
+                'Hemen kaydedilir. Günlük kur açıkken bir sonraki bülten bunun yerini alır.',
             apply: 'Uygula',
             applied: 'Kur uygulandı.',
             settingsSaved: 'Döviz kuru ayarları kaydedildi.',
@@ -177,11 +177,11 @@ const cards: Messages['cards'] = {
         tiers: {
             title: 'Kişi aralıkları',
             description:
-                'Planın satıldığı kişi aralıkları. Aralığın fiyatı planın fiyatına eklenir (KDV hariç); üst sınırı firmanın kişi limitidir. Aralık istemiyorsanız listeyi boş bırakın.',
+                'Planın satıldığı kişi aralıkları. Aralığın fiyatı planın fiyatına eklenir; üst sınırı firmanın kişi limitidir. Aralık istemiyorsanız listeyi boş bırakın.',
             key: 'Anahtar',
             max: 'En çok (kişi; 0 = sınırsız)',
-            monthly: 'Aylık (TL)',
-            yearly: 'Yıllık (TL, boş = 10 ay)',
+            monthly: 'Aylık (USD)',
+            yearly: 'Yıllık (USD, boş = 10 ay)',
             add: 'Aralık ekle',
             remove: 'Kaldır',
             save: 'Aralıkları kaydet',

@@ -10,7 +10,7 @@ const cards: Messages['cards'] = {
         title: 'Payer par carte',
         description:
             'Vous payez sur la page sécurisée de PayTR ; 3-D Secure s’exécute sur cette page. Messora ne voit jamais votre numéro de carte.',
-        amount: 'Montant (TVA incluse)',
+        amount: 'Montant (taxe comprise)',
         store: 'Enregistrer ma carte pour les renouvellements automatiques',
         storeHint:
             'Seul le jeton de carte de PayTR est conservé. Vous pouvez supprimer la carte à tout moment.',
@@ -142,8 +142,8 @@ const cards: Messages['cards'] = {
             refund: 'Rembourser',
             refundTitle: 'Rembourser via PayTR',
             refundBody:
-                'L’argent revient sur la carte. Ce que le paiement a apporté (période, crédits) n’est pas annulé : ajustez-le dans la facturation de l’entreprise.',
-            refundAmount: 'Montant (TL)',
+                'L’argent est reversé sur la carte. Ce que le paiement a fourni (période, crédits) n’est pas annulé : ajustez-le dans la facturation de l’entreprise.',
+            refundAmount: 'Montant ({currency})',
             refundReason: 'Motif',
             refunded_ok: 'Remboursement envoyé à PayTR.',
             inquiry: 'Interroger PayTR',
@@ -155,8 +155,8 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Taux de change',
             description:
-                'Le taux USD → TL en vigueur. Avec le taux quotidien activé, le bulletin de la TCMB (today.xml) est récupéré toutes les heures et le taux d’un nouveau bulletin s’applique.',
-            current: 'Taux en vigueur',
+                'Le cours acheteur USD → TRY de la banque centrale. Les ventes ne l’utilisent pas directement : les prix en TL viennent du taux des prix en TL des réglages de facturation, qu’il peut pré-remplir. Avec le taux quotidien activé, le bulletin de la TCMB (today.xml) est récupéré toutes les heures.',
+            current: 'Taux actuel',
             updated: 'Mis à jour {date}',
             lastBulletin: 'Dernier bulletin TCMB : {date}',
             fetchError:
@@ -169,7 +169,7 @@ const cards: Messages['cards'] = {
             fetched: 'Bulletin TCMB récupéré.',
             manual: 'Définir le taux manuellement',
             manualHint:
-                'S’applique immédiatement. Avec le taux quotidien activé, le prochain bulletin le remplace.',
+                'Enregistré immédiatement. Avec le taux quotidien activé, le prochain bulletin le remplace.',
             apply: 'Appliquer',
             applied: 'Taux appliqué.',
             settingsSaved: 'Paramètres du taux de change enregistrés.',
@@ -184,11 +184,11 @@ const cards: Messages['cards'] = {
         tiers: {
             title: 'Paliers de contacts',
             description:
-                'Tranches dans lesquelles ce forfait est vendu. Le prix d’un palier s’ajoute à celui du forfait (hors TVA) ; sa borne supérieure est la limite de contacts de l’entreprise. Laissez la liste vide pour ne pas utiliser de paliers.',
+                'Tranches dans lesquelles ce forfait est vendu. Le prix d’un palier s’ajoute à celui du forfait ; sa borne supérieure est la limite de contacts de l’entreprise. Laissez la liste vide pour ne pas utiliser de paliers.',
             key: 'Clé',
             max: 'Jusqu’à (contacts ; 0 = illimité)',
-            monthly: 'Mensuel (TL)',
-            yearly: 'Annuel (TL, vide = 10 mois)',
+            monthly: 'Mensuel (USD)',
+            yearly: 'Annuel (USD, vide = 10 mois)',
             add: 'Ajouter un palier',
             remove: 'Retirer',
             save: 'Enregistrer les paliers',

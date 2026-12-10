@@ -8,15 +8,28 @@ import (
 	"time"
 )
 
-// Money math (docs/BILLING.md "Money"). Amounts are integer kuruş
-// (1 TL = 100 kuruş). Every division rounds half up (away from zero for
-// the positive amounts billing uses), the way Turkish invoices round: 0.5
-// kuruş becomes 1 kuruş. VAT is computed once on a proforma's net total,
+// Money math (docs/BILLING.md "Money"). Amounts are integer minor units of
+// their document's currency: cents, and kuruş on what was issued before the
+// change to US dollars (names ending in Kurus hold either; the row's
+// currency says which). Every division rounds half up (away from zero for
+// the positive amounts billing uses): half a cent becomes a cent. Tax is computed once on a proforma's total,
 // never per line.
 
-// ErrAmount is an amount that is not a TL decimal with at most two
-// decimals.
-var ErrAmount = errors.New("billing: an amount is TL with at most two decimals, e.g. 1290 or 1290.50")
+// Currencies. Everything sold is in USD; TRY is the currency of the
+// documents, credits and balances of before.
+const (
+	USD = "USD"
+	TRY = "TRY"
+)
+
+// Money renders an amount with its currency ("69.00 USD").
+func Money(minor int64, currency string) string { return FormatKurus(minor) + " " + currency }
+
+// MicrosPerKurus converts minor units to micros (cents to micro-dollars).
+const MicrosPerKurus = 10_000
+
+// ErrAmount is an amount that is not a decimal with at most two decimals.
+var ErrAmount = errors.New("billing: an amount is a number with at most two decimals, e.g. 29 or 29.50")
 
 // roundHalfUp rounds r to the nearest integer, halves away from zero.
 func roundHalfUp(r *big.Rat) int64 {
@@ -43,8 +56,8 @@ func roundHalfUp(r *big.Rat) int64 {
 	return q.Int64()
 }
 
-// ParseKurus parses a TL decimal ("1290", "1290.5", "1290.50", "-12.30";
-// a comma is accepted as the decimal separator) into kuruş.
+// ParseKurus parses a decimal ("29", "29.5", "29.50", "-12.30"; a comma is
+// accepted as the decimal separator) into minor units.
 func ParseKurus(s string) (int64, error) {
 	s = strings.TrimSpace(strings.ReplaceAll(s, ",", "."))
 	if s == "" {
@@ -64,7 +77,7 @@ func ParseKurus(s string) (int64, error) {
 	return r.Num().Int64(), nil
 }
 
-// FormatKurus renders kuruş as a TL decimal with two decimals ("3588.00").
+// FormatKurus renders minor units as a decimal with two decimals ("3588.00").
 func FormatKurus(k int64) string {
 	sign := ""
 	if k < 0 {
@@ -73,22 +86,33 @@ func FormatKurus(k int64) string {
 	return fmt.Sprintf("%s%d.%02d", sign, k/100, k%100)
 }
 
-// VAT is the VAT of net kuruş at rate basis points (2000 = 20 %), rounded
-// half up to a kuruş.
-func VAT(net int64, rateBP int64) int64 {
-	return roundHalfUp(new(big.Rat).SetFrac(big.NewInt(net*rateBP), big.NewInt(10_000)))
-}
-
-// Totals is a proforma's net, VAT and total.
+// Totals is a proforma's amount without tax, its tax and its total.
 type Totals struct {
 	Net, VAT, Total int64
 	RateBP          int64
 }
 
-// WithVAT adds VAT at rateBP to net.
-func WithVAT(net int64, rateBP int64) Totals {
-	v := VAT(net, rateBP)
-	return Totals{Net: net, VAT: v, Total: net + v, RateBP: rateBP}
+// Taxed is amount (the sum of the lines) with tax at rateBP basis points
+// (2000 = 20 %). Prices without tax: tax = amount × rate, total = amount +
+// tax. Prices that contain it (included): net = amount ÷ (1 + rate), total =
+// amount, tax = what is left. One rounding, half up, in both directions; net
+// + tax = total always.
+func Taxed(amount, rateBP int64, included bool) Totals {
+	if included {
+		net := roundHalfUp(new(big.Rat).SetFrac(new(big.Int).Mul(big.NewInt(amount), big.NewInt(10_000)), big.NewInt(10_000+rateBP)))
+		return Totals{Net: net, VAT: amount - net, Total: amount, RateBP: rateBP}
+	}
+	tax := roundHalfUp(new(big.Rat).SetFrac(new(big.Int).Mul(big.NewInt(amount), big.NewInt(rateBP)), big.NewInt(10_000)))
+	return Totals{Net: amount, VAT: tax, Total: amount + tax, RateBP: rateBP}
+}
+
+// ToUSD converts an amount in minor units or micros of lira at rate (lira
+// per dollar), half up. Only balances of before the change are converted.
+func ToUSD(lira int64, rate Rate) int64 {
+	if rate.IsZero() {
+		return 0
+	}
+	return roundHalfUp(new(big.Rat).Quo(big.NewRat(lira, 1), rate.rat()))
 }
 
 // FormatRateBP renders basis points as a percentage ("20").
@@ -103,12 +127,12 @@ func FormatRateBP(bp int64) string {
 func ParseRateBP(s string) (int64, error) {
 	k, err := ParseKurus(s) // two decimals: the same shape
 	if err != nil || k < 0 || k > 10_000 {
-		return 0, fmt.Errorf("billing: a VAT rate is a percentage between 0 and 100")
+		return 0, fmt.Errorf("billing: a tax rate is a percentage between 0 and 100")
 	}
 	return k, nil
 }
 
-// Prorate is the part of diff (kuruş per period) owed for what is left of
+// Prorate is the part of diff (minor units per period) owed for what is left of
 // the period: diff × remaining days ÷ period days, half up. Days are whole
 // days: the remaining part of today counts as a full day, so an upgrade on
 // the last day still costs a day; the period's length is its own (28–31
@@ -134,7 +158,7 @@ func wholeDays(d time.Duration) int64 {
 	return max(days, 1)
 }
 
-// Rate is a decimal factor such as an FX rate or a markup.
+// Rate is a decimal factor such as a markup or an exchange rate.
 type Rate struct{ r *big.Rat }
 
 // ParseRate parses a non-negative decimal ("42.18", "1.20", "0.0006").

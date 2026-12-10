@@ -131,11 +131,11 @@ Example (staging): `UPDATE platform_settings SET value = '{"api_calls_per_month"
 ## The plan catalogue (WP8)
 
 Migration 00034 seeds four plans (docs/design/rakip-fiyat-analizi.md; prices
-TRY, VAT excluded; billing charges them, docs/BILLING.md). `0` = no limit.
+in US dollars since migration 00105, the master list; buyers in Türkiye pay them in TL at the TL price rate since 00106, docs/BILLING.md "Currency"). `0` = no limit.
 
 | | Başlangıç (`starter`) | Büyüme (`growth`) | Pro (`pro`) | Kurumsal (`enterprise`) |
 |---|---|---|---|---|
-| Monthly / yearly list price | 1.290 / 12.900 | 2.990 / 29.900 | 6.490 / 64.900 | from 14.990, per offer |
+| Monthly / yearly list price | $29 / $290 | $69 / $690 | $149 / $1,490 | from $349, per offer |
 | Users (seats) | 2 | 5 | 12 | 0 (custom via overrides) |
 | WhatsApp numbers | 1 | 1 | 3 | 0 |
 | AI agents (profiles) | 1 | 3 | 10 | 0 |
