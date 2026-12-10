@@ -2474,6 +2474,7 @@ type User struct {
 	EmailVerifiedAt       *time.Time
 	IsPlatformAdmin       bool
 	PasswordResetRequired bool
+	PlatformAdminSince    *time.Time
 }
 
 type UserIdentity struct {

@@ -7376,6 +7376,67 @@ paths:
               schema: { $ref: "#/components/schemas/PlatformUserDetailResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /platform/admins:
+    get:
+      operationId: listPlatformAdmins
+      tags: [platform]
+      summary: Platform admins (disabled accounts included)
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Platform admins, oldest first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAdminAccountListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: grantPlatformAdmin
+      tags: [platform]
+      summary: Make an existing account a platform admin (confirmed with a current TOTP code)
+      description: >-
+        The account must exist (the person signs up first, or an operator runs
+        `messora admin create`); the admin panel has no invitation e-mail of
+        its own. The new admin sets up two-factor authentication at their
+        first sign-in to the admin panel. Recorded in the platform audit log
+        as `platform.admin_grant`.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GrantPlatformAdminRequest" }
+      responses:
+        "201":
+          description: Granted
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAdminAccountResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/admins/{userId}/revoke:
+    parameters: [{ $ref: "#/components/parameters/UserId" }]
+    post:
+      operationId: revokePlatformAdmin
+      tags: [platform]
+      summary: Remove a platform admin (confirmed with a current TOTP code)
+      description: >-
+        Never your own role (`SELF_MODIFICATION`) and never the last active
+        admin (`LAST_PLATFORM_ADMIN`). Ends the account's admin panel
+        sessions; its workspace access is unchanged. Recorded in the platform
+        audit log as `platform.admin_revoke`.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TotpConfirmRequest" }
+      responses:
+        "204": { description: Removed }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/support-sessions:
     get:
       operationId: listSupportSessions
@@ -22102,6 +22163,28 @@ components:
         last_login_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
 
+    PlatformAdminAccount:
+      type: object
+      required: [id, email, name, status, mfa_enabled, last_login_at, admin_since, created_at, is_self]
+      properties:
+        id: { type: string, format: uuid }
+        email: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [active, disabled] }
+        mfa_enabled: { type: boolean, description: Two-factor authentication set up. }
+        last_login_at: { type: [string, "null"], format: date-time }
+        admin_since: { type: [string, "null"], format: date-time, description: When the account became a platform admin. }
+        created_at: { type: string, format: date-time }
+        is_self: { type: boolean, description: The signed-in admin. }
+
+    GrantPlatformAdminRequest:
+      type: object
+      additionalProperties: false
+      required: [email, code]
+      properties:
+        email: { $ref: "#/components/schemas/Email" }
+        code: { type: string, pattern: '^\d{6}$', description: A current code from the acting admin's authenticator app. }
+
     PlatformUserDetail:
       type: object
       required: [user, memberships]
@@ -22252,6 +22335,16 @@ components:
       properties:
         data: { type: array, items: { $ref: "#/components/schemas/PlatformUser" } }
         meta: { $ref: "#/components/schemas/Meta" }
+    PlatformAdminAccountListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformAdminAccount" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    PlatformAdminAccountResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformAdminAccount" }, meta: { $ref: "#/components/schemas/Meta" } }
     PlatformUserDetailResponse:
       type: object
       required: [data, meta]

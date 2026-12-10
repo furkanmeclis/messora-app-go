@@ -158,6 +158,37 @@ func (s *Service) PlatformMe(ctx context.Context, p *principal.Principal) (api.P
 	return me, nil
 }
 
+// ConfirmPlatformStepUp checks a current code from the signed-in platform
+// admin's authenticator app before a sensitive platform action (adding or
+// removing a passkey, granting or revoking the platform admin role). The
+// admin panel has no password re-authentication: its sessions require
+// two-factor authentication, so the second factor is the step-up.
+func (s *Service) ConfirmPlatformStepUp(ctx context.Context, p *principal.Principal, code *string) error {
+	ctx = tenant.Platform(ctx)
+	u, err := s.q.GetUserByID(ctx, p.ID)
+	if err != nil {
+		return err
+	}
+	return s.platformStepUp(ctx, u, code)
+}
+
+func (s *Service) platformStepUp(ctx context.Context, u db.User, code *string) error {
+	if code == nil || *code == "" {
+		return apperr.Validation("code", "Enter the code from your authenticator app")
+	}
+	if err := s.rateLimit(ctx, "reauth:"+u.ID.String(), loginPerEmail); err != nil {
+		return err
+	}
+	ok, err := s.checkSecondFactor(ctx, s.q, u, code, nil)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return errMFAInvalid
+	}
+	return nil
+}
+
 // ── Bootstrap: the first platform admin ────────────────────────────────────
 
 // settingBootstrap holds the hash of the one-time token that creates the

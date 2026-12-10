@@ -5018,6 +5018,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/admins': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform admins (disabled accounts included) */
+        get: operations['listPlatformAdmins'];
+        put?: never;
+        /**
+         * Make an existing account a platform admin (confirmed with a current TOTP code)
+         * @description The account must exist (the person signs up first, or an operator runs `messora admin create`); the admin panel has no invitation e-mail of its own. The new admin sets up two-factor authentication at their first sign-in to the admin panel. Recorded in the platform audit log as `platform.admin_grant`.
+         */
+        post: operations['grantPlatformAdmin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/admins/{userId}/revoke': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components['parameters']['UserId'];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a platform admin (confirmed with a current TOTP code)
+         * @description Never your own role (`SELF_MODIFICATION`) and never the last active admin (`LAST_PLATFORM_ADMIN`). Ends the account's admin panel sessions; its workspace access is unchanged. Recorded in the platform audit log as `platform.admin_revoke`.
+         */
+        post: operations['revokePlatformAdmin'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/platform/support-sessions': {
         parameters: {
             query?: never;
@@ -19245,6 +19288,32 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
+        PlatformAdminAccount: {
+            /** Format: uuid */
+            id: string;
+            email: string;
+            name: string;
+            /** @enum {string} */
+            status: 'active' | 'disabled';
+            /** @description Two-factor authentication set up. */
+            mfa_enabled: boolean;
+            /** Format: date-time */
+            last_login_at: string | null;
+            /**
+             * Format: date-time
+             * @description When the account became a platform admin.
+             */
+            admin_since: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** @description The signed-in admin. */
+            is_self: boolean;
+        };
+        GrantPlatformAdminRequest: {
+            email: components['schemas']['Email'];
+            /** @description A current code from the acting admin's authenticator app. */
+            code: string;
+        };
         PlatformUserDetail: {
             user: components['schemas']['PlatformUser'];
             /** @description The account's latest self-service deletion. */
@@ -19368,6 +19437,14 @@ export interface components {
         };
         PlatformUserListResponse: {
             data: components['schemas']['PlatformUser'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformAdminAccountListResponse: {
+            data: components['schemas']['PlatformAdminAccount'][];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformAdminAccountResponse: {
+            data: components['schemas']['PlatformAdminAccount'];
             meta: components['schemas']['Meta'];
         };
         PlatformUserDetailResponse: {
@@ -32393,6 +32470,77 @@ export interface operations {
                 content: {
                     'application/json': components['schemas']['PlatformUserDetailResponse'];
                 };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Platform admins, oldest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAdminAccountListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    grantPlatformAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['GrantPlatformAdminRequest'];
+            };
+        };
+        responses: {
+            /** @description Granted */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAdminAccountResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revokePlatformAdmin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: components['parameters']['UserId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['TotpConfirmRequest'];
+            };
+        };
+        responses: {
+            /** @description Removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components['responses']['Error'];
         };

@@ -1005,6 +1005,8 @@ const apiTexts: ApiTexts = {
         'plan.change_request': 'Cambio di piano richiesto',
         'plan.create': 'Piano creato',
         'plan.update': 'Dettagli del piano modificati',
+        'platform.admin_grant': 'Amministratore della piattaforma aggiunto',
+        'platform.admin_revoke': 'Amministratore della piattaforma rimosso',
         'platform.admin_create': 'Amministratore della piattaforma creato',
         'platform.ai_provider_create': 'Provider IA della piattaforma aggiunto',
         'platform.ai_provider_delete':
