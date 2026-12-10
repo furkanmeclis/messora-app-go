@@ -169,10 +169,26 @@ UPDATE users SET status = @status, updated_at = now() WHERE id = @id;
 UPDATE users SET password_reset_required = true, updated_at = now() WHERE id = @id;
 
 -- name: SetPlatformAdmin :exec
-UPDATE users SET is_platform_admin = @is_platform_admin, updated_at = now() WHERE id = @id;
+-- platform_admin_since keeps the first grant (a repeated grant changes
+-- nothing) and is cleared on revocation.
+UPDATE users SET is_platform_admin = @is_platform_admin,
+    platform_admin_since = CASE WHEN @is_platform_admin::boolean THEN coalesce(platform_admin_since, now()) END,
+    updated_at = now()
+WHERE id = @id;
 
 -- name: CountPlatformAdmins :one
 SELECT count(*) FROM users WHERE is_platform_admin AND status = 'active';
+
+-- name: ListPlatformAdminAccounts :many
+-- Every platform admin, disabled accounts included (the panel's list).
+SELECT id, email, name, status, totp_confirmed_at, last_login_at, platform_admin_since, created_at
+FROM users WHERE is_platform_admin
+ORDER BY platform_admin_since NULLS FIRST, created_at, id;
+
+-- name: LockActivePlatformAdmins :many
+-- Locks the active platform admins, in a fixed order, for the last-admin
+-- check of a revocation: two revocations at once cannot both pass it.
+SELECT id FROM users WHERE is_platform_admin AND status = 'active' ORDER BY id FOR UPDATE;
 
 -- name: RevokeUserSessionsEverywhere :execrows
 -- Every tenant's sessions of the user (platform role policy).

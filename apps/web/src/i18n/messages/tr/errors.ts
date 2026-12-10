@@ -2,6 +2,7 @@ import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
     ACCOUNT_DELETION_OPEN: 'Hesabınız zaten silinmek üzere planlandı.',
+    LAST_PLATFORM_ADMIN: 'Platformda en az bir etkin yönetici olmalı.',
     PLATFORM_ADMIN:
         'Platform yöneticileri kendi hesaplarını silemez. Önce yönetici erişimini kaldırın.',
     MEMBER_UNAVAILABLE:
@@ -67,6 +68,10 @@ const errors: Messages['errors'] = {
     PARTNER_NOT_ENABLED: 'Sağlayıcı programı bu çalışma alanında etkin değil.',
     PARTNER_RESERVATION_SETTLED:
         'Bu krediler zaten tahsil edildi ya da iade edildi.',
+    PLATFORM_ADMIN_ACCOUNT_DISABLED: 'Bu hesap devre dışı. Önce etkinleştirin.',
+    PLATFORM_ADMIN_EXISTS: 'Bu hesap zaten platform yöneticisi.',
+    PLATFORM_ADMIN_NO_ACCOUNT:
+        'Bu adresi kullanan bir hesap yok. Kişi önce kayıt olur, sonra onu buradan eklersiniz.',
     RATE_LIMITED: 'Çok fazla istek. Biraz bekleyip tekrar deneyin.',
     RECIPIENT_OPTED_OUT: 'Alıcı bu müşterinin mesajlarını almayı reddetti.',
     REAUTH_REQUIRED: 'Devam etmek için şifrenizi doğrulayın.',

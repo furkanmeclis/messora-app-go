@@ -68,7 +68,7 @@ func TestDeclarations(t *testing.T) {
 		t.Fatalf("export link period: %+v", exp[1])
 	}
 	del := Declarations(KindDelete, api.DataRequestSettings{ExportLinkDays: 3, CoolingOffDays: 10})
-	if !strings.Contains(del[1].EN, "10-day") || !strings.Contains(del[3].EN, "30 days") || !strings.Contains(del[2].TR, "10 yıl") {
+	if !strings.Contains(del[1].EN, "10-day") || !strings.Contains(del[3].EN, "35 days") || !strings.Contains(del[2].TR, "10 yıl") {
 		t.Fatalf("erasure texts: %+v", del)
 	}
 }

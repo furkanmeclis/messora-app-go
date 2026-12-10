@@ -1,6 +1,7 @@
 /** Messages for API error codes. */
 const errors = {
     ACCOUNT_DELETION_OPEN: 'Your account is already scheduled for deletion.',
+    LAST_PLATFORM_ADMIN: 'The platform needs at least one active admin.',
     PLATFORM_ADMIN:
         'Platform administrators cannot delete their own account. Remove the admin access first.',
     MEMBER_UNAVAILABLE:
@@ -68,6 +69,11 @@ const errors = {
         'The provider programme is not enabled for this workspace.',
     PARTNER_RESERVATION_SETTLED:
         'These credits were already charged or refunded.',
+    PLATFORM_ADMIN_ACCOUNT_DISABLED:
+        'This account is disabled. Enable it first.',
+    PLATFORM_ADMIN_EXISTS: 'This account is already a platform admin.',
+    PLATFORM_ADMIN_NO_ACCOUNT:
+        'No account uses this address. The person signs up first, then you add them here.',
     RATE_LIMITED: 'Too many requests. Wait a moment and try again.',
     RECIPIENT_OPTED_OUT: 'The recipient opted out of this customer’s messages.',
     REAUTH_REQUIRED: 'Confirm your password to continue.',
