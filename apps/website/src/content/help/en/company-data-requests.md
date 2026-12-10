@@ -71,7 +71,7 @@ The ZIP file is encrypted with **AES-256**. 7-Zip, WinZip, The Unarchiver and si
 
 ## Backups
 
-Deleted or anonymized data stays in backups until the backup rotation ends (**30 days**); then it is gone from the backups too.
+Deleted or anonymized data stays in backups until the backup rotation ends (at most **35 days**); then it is gone from the backups too.
 
 ## How long it takes
 

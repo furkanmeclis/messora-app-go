@@ -269,7 +269,9 @@ const channels: Messages['channels'] = {
                 token: 'Jeton d’accès',
                 phone_numbers: 'Numéros',
                 subscription: 'Abonnement webhook',
+                webhook_target: 'Adresse du webhook',
                 webhook: 'Webhooks reçus',
+                inbound: 'Messages des clients',
             },
             codes: {
                 app_secret_missing:
@@ -303,6 +305,28 @@ const channels: Messages['channels'] = {
                 webhook_signature:
                     'Des webhooks arrivent, mais le dernier ({at}) avait une signature incorrecte. Vérifiez le secret d’application.',
                 webhook_ok: 'Le dernier webhook est arrivé {at}.',
+                target_ok:
+                    'Meta envoie les webhooks de messages des numéros à Messora.',
+                target_waba_elsewhere:
+                    'Le compte WhatsApp envoie les webhooks de messages de votre app à {url} (une URL de rappel alternative), pas à Messora. Supprimez la redirection ou dirigez-la vers l’URL de rappel de Messora.',
+                target_number_elsewhere:
+                    'Meta envoie les webhooks de messages de {number} à {url} (l’URL de rappel alternative du numéro), pas à Messora. Supprimez la redirection ou dirigez-la vers l’URL de rappel de Messora.',
+                target_app_elsewhere:
+                    'L’URL de rappel de votre app est {url}, pas celle de Messora. Saisissez l’URL de rappel de Messora dans l’app (WhatsApp → Configuration).',
+                target_unchecked:
+                    'Meta n’a pas indiqué où il envoie les webhooks des numéros ({detail}) ; vérification ignorée.',
+                target_unreported:
+                    'Meta n’a pas indiqué où il envoie les webhooks des numéros ; vérification ignorée.',
+                inbound_none:
+                    'Meta indique que vos messages depuis {number} sont distribués, mais aucun message client n’est jamais arrivé (vérifié sur {days} jours). Si des clients écrivent à ce numéro, Meta transmet peut-être leurs messages à une autre entreprise ou app : ouvrez les Paramètres de l’entreprise Meta → Comptes → Comptes WhatsApp → le compte → le numéro → « Conversation routing » et choisissez votre app Messora.',
+                inbound_silent:
+                    'Meta indique que vos messages depuis {number} sont distribués, mais aucun message client n’est arrivé depuis {days} jours (le dernier {at}). Si des clients écrivent à ce numéro, Meta transmet peut-être leurs messages à une autre entreprise ou app : ouvrez les Paramètres de l’entreprise Meta → Comptes → Comptes WhatsApp → le compte → le numéro → « Conversation routing » et choisissez votre app Messora.',
+                inbound_ok:
+                    'Les messages des clients arrivent ; le dernier {at}.',
+                inbound_quiet:
+                    'Trop peu de messages ces {days} derniers jours pour savoir si les messages des clients arrivent.',
+                inbound_unknown:
+                    'Les messages récents des numéros n’ont pas pu être lus ; vérification ignorée.',
             },
         },
         tp: {

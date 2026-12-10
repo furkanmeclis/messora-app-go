@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The website has an `llms.txt` and names the AI crawlers in `robots.txt`.**
+  The build writes `/llms.txt` (what Messora is, in Turkish and English, and
+  every Turkish and English page with its own title and description, grouped
+  into product, guides, help center and legal) and `/llms-full.txt` (the
+  Markdown of the guides and help articles), both from the built pages.
+  `robots.txt` keeps the site open to every crawler and now lists GPTBot,
+  OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot,
+  Google-Extended, Applebot-Extended and others with the same rules (only
+  `/api/` closed). The about page is marked up as an `AboutPage`.
+
 - **Platform admins can manage each other in the admin panel.** Platform
   settings → Platform admins lists every admin (name, e-mail, two-factor
   status, last sign-in, admin since) and adds or removes one
@@ -26,6 +36,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- An extension's logo in the automation editor and on the installed list is the market's current one. A workspace that installed an older version (WooCommerce 1.0.0) still showed that version's logo there, while the market already showed the new one.
 - The panel and docs images use the latest distroless Node 26 base (glibc 2.41-12+deb13u6), which fixes CVE-2026-136270 (HIGH) in libc6 found by the image scan.
 
 - Template example files (an image, video or PDF header) upload to Meta again. Meta's upload session id carries a signature query (`upload:…?sig=…`) that was sent as part of the path, so every upload failed with "Meta could not be reached".
@@ -150,6 +161,20 @@ All notable changes to this project are documented here. The format follows
 
 
 ### Added
+
+- **Test connection points at webhooks Meta sends elsewhere and at
+  Conversation routing.** Two new lines in Settings → WhatsApp / Meta →
+  Test connection: *Webhook address* reads the WABA's alternate callback
+  URL for the app (`subscribed_apps`) and each number's
+  `webhook_configuration`, and warns when the number, the WABA or the app
+  sends message webhooks to an address that is not Messora's. *Customer
+  messages* warns when a number's messages keep being delivered but no
+  customer message arrived for 7 days, with the path to Meta Business
+  Settings → Accounts → WhatsApp accounts → the account → the number →
+  Conversation routing (TR: Konuşma yönlendirme), which can send
+  customers' messages to another business while statuses still come here.
+  Both only warn or are `skipped` (a new check status: Meta refused the
+  read or there is too little traffic); they never fail the test.
 
 - **The app's Market shows the truth about installed items too.** An
   installed extension's detail screen in the app lists each item with its

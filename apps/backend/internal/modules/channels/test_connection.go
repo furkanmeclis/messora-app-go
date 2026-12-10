@@ -23,8 +23,8 @@ const (
 
 // ConnectionCheck is one line of a connection test.
 type ConnectionCheck struct {
-	Key    string // app_secret, token, phone_numbers, subscription, webhook
-	Status string // ok, warning, error
+	Key    string // app_secret, token, phone_numbers, subscription, webhook_target, webhook, inbound
+	Status string // ok, warning, error, skipped
 	// Code names the outcome for the panel's translations; Params fill it.
 	Code    string
 	Params  map[string]string
@@ -48,9 +48,12 @@ func (t ConnectionTest) OK() bool {
 // TestConnection checks an account end to end with Meta: the token
 // (debug_token with the account's app), its access to the WABA's numbers,
 // the app's webhook subscription on the WABA (subscribing it when
-// missing) and whether webhooks have arrived. What it learns about the
-// token and numbers is saved, as with CheckToken.
-func (s *Service) TestConnection(ctx context.Context, id uuid.UUID) (ConnectionTest, error) {
+// missing), where Meta sends the numbers' message webhooks (known are
+// Messora's addresses for this workspace), whether webhooks have arrived
+// and whether customers' messages arrive (the Conversation routing hint).
+// What it learns about the token and numbers is saved, as with CheckToken.
+// The routing checks only warn or skip; they never fail the test.
+func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []string) (ConnectionTest, error) {
 	acc, token, err := s.accountToken(ctx, id)
 	if err != nil {
 		return ConnectionTest{}, err
@@ -117,10 +120,11 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID) (ConnectionT
 		add(check("phone_numbers", CheckOK, "numbers_ok", fmt.Sprintf("%d phone number(s) found.", len(numbers)), "count", fmt.Sprint(len(numbers))))
 	}
 
-	out.Subscribed, err = s.appSubscribed(ctx, acc.WabaID, appID, rep.token)
+	var override string
+	out.Subscribed, override, err = s.appSubscribed(ctx, acc.WabaID, appID, rep.token)
 	if err == nil && !out.Subscribed {
 		if err = s.wa.SubscribeApp(ctx, acc.WabaID, rep.token); err == nil {
-			out.Subscribed, err = s.appSubscribed(ctx, acc.WabaID, appID, rep.token)
+			out.Subscribed, override, err = s.appSubscribed(ctx, acc.WabaID, appID, rep.token)
 			out.SubscribedNow = out.Subscribed
 		}
 	}
@@ -134,6 +138,7 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID) (ConnectionT
 	default:
 		add(check("subscription", CheckError, "not_subscribed", "Your app is still not subscribed to this WhatsApp Business Account's webhooks."))
 	}
+	add(s.webhookTargetCheck(ctx, numbers, rep.token, override, known))
 	add(s.webhookCheck(ctx))
 
 	err = s.tx(ctx, func(q *db.Queries) error {
@@ -157,21 +162,24 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID) (ConnectionT
 	if err != nil {
 		return ConnectionTest{}, err
 	}
+	add(s.inboundCheck(ctx, id))
 	out.Account, err = s.q.GetWhatsAppAccount(ctx, id)
 	return out, err
 }
 
 // appSubscribed reports whether appID (any app when unknown) receives the
-// WABA's webhooks.
-func (s *Service) appSubscribed(ctx context.Context, wabaID, appID, token string) (bool, error) {
+// WABA's webhooks, and the WABA's alternate callback URL for it ("" when
+// none).
+func (s *Service) appSubscribed(ctx context.Context, wabaID, appID, token string) (bool, string, error) {
 	apps, err := s.wa.SubscribedApps(ctx, wabaID, token)
 	if err != nil {
-		return false, err
+		return false, "", err
 	}
-	if appID == "" {
-		return len(apps) > 0, nil
+	i := slices.IndexFunc(apps, func(a whatsapp.SubscribedApp) bool { return appID == "" || a.ID == appID })
+	if i < 0 {
+		return false, "", nil
 	}
-	return slices.ContainsFunc(apps, func(a whatsapp.SubscribedApp) bool { return a.ID == appID }), nil
+	return true, apps[i].OverrideCallbackURI, nil
 }
 
 // webhookCheck reads the tenant's webhook health.

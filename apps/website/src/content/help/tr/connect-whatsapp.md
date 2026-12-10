@@ -87,7 +87,7 @@ Bu yöntemde Meta for Developers'ta kendi uygulamanızı oluşturur ve bilgileri
 2. **System User token'ı oluşturun:** Meta İşletme Ayarları → Sistem kullanıcıları bölümünde Yönetici rolünde bir sistem kullanıcısı ekleyin, uygulamanızı ve WhatsApp hesabınızı atayın; `whatsapp_business_messaging` ve `whatsapp_business_management` izinleriyle, süresi "Hiçbir zaman" dolmayan bir token üretin.
 3. **Bilgileri girin:** **Hesap bağla** ile ad, WhatsApp Business Hesap ID, erişim token'ı, App ID ve App secret'ı girin. Messora bunları kaydetmeden önce Meta ile doğrular; gizli bilgiler şifrelenerek saklanır ve bir daha gösterilmez.
 4. **Uygulamanızda webhook'u ayarlayın:** Sayfadaki **Geri çağırma adresi (Callback URL)** ve **Doğrulama token'ı (Verify token)** değerlerini uygulamanızın WhatsApp → Configuration → Webhook bölümüne girip "Verify and save" deyin; listelenen alanlara (en az `messages`) abone olun.
-5. **Bağlantıyı test edin:** **Bağlantıyı test et** token'ı, telefon numaralarını, webhook aboneliğini ve webhook'ların gelip gelmediğini kontrol eder.
+5. **Bağlantıyı test edin:** **Bağlantıyı test et** token'ı, telefon numaralarını, webhook aboneliğini, Meta'nın numaraların mesajlarını nereye gönderdiğini ve webhook'ların gelip gelmediğini kontrol eder. Mesajlarınız iletildiği hâlde hiç müşteri mesajı gelmiyorsa Meta İşletme Ayarları → Hesaplar → WhatsApp hesapları → hesap → numara → **Konuşma yönlendirme** bölümünü kontrol etmenizi ister: numara, müşteri mesajlarını başka bir işletmeye ya da uygulamaya yönlendiriyor olabilir.
 
 > **İpucu:** Uygulama panelinden kopyalanan geçici token'lar kısa sürede dolar ve gönderim durur. Her zaman süresi dolmayan bir System User token'ı kullanın. Token'ın süresi yaklaşırsa sahip ve yöneticiler uyarılır.
 

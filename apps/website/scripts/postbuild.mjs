@@ -1,10 +1,11 @@
-// After `astro build`: sitemaps with hreflang, robots.txt, favicons and app
+// After `astro build`: sitemaps with hreflang, robots.txt, llms.txt, favicons and app
 // icons, link check (links, anchors, hreflang, redirects, English paths), and gzip/brotli copies of text assets.
 import { readdir, readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import { Resvg } from '@resvg/resvg-js';
 import { checkDist } from './linkcheck.mjs';
+import { pageInfo, robotsTxt, llmsTxt, llmsFull } from './llms.mjs';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
@@ -53,7 +54,7 @@ for (const f of htmlFiles) {
   // without one get none: a build date says "changed" on every deploy, and Google
   // stops trusting the lastmod of the whole site.
   const mod = html.match(/"dateModified":"(\d{4}-\d{2}-\d{2})/)?.[1];
-  entries.push({ loc: canonical, alts, lastmod: mod, blog: /\/blog\//.test(canonical), help: /\/help(\/|$)/.test(canonical) });
+  entries.push({ loc: canonical, alts, lastmod: mod, blog: /\/blog\//.test(canonical), help: /\/help(\/|$)/.test(canonical), ...pageInfo(html) });
 }
 entries.sort((a, b) => a.loc.localeCompare(b.loc));
 const urlset = (list) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${list.map((e) =>
@@ -61,8 +62,15 @@ const urlset = (list) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns=
 const maps = { pages: entries.filter((e) => !e.blog && !e.help), blog: entries.filter((e) => e.blog), help: entries.filter((e) => e.help) };
 for (const [name, list] of Object.entries(maps)) await writeFile(join(DIST, `sitemap-${name}.xml`), urlset(list));
 await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(maps).map((name) => `  <sitemap><loc>${SITE}/sitemap-${name}.xml</loc></sitemap>\n`).join('')}</sitemapindex>\n`);
-await writeFile(join(DIST, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+await writeFile(join(DIST, 'robots.txt'), robotsTxt());
 console.log(`sitemap: ${entries.length} indexable pages`);
+
+// ── llms.txt and llms-full.txt (scripts/llms.mjs) ─────────
+await writeFile(join(DIST, 'llms.txt'), llmsTxt(entries));
+const full = await llmsFull(entries, new URL('../src/content/', import.meta.url).pathname);
+await writeFile(join(DIST, 'llms-full.txt'), full.text);
+console.log(`llms.txt: ${entries.filter((e) => e.lang === 'tr' || e.lang === 'en').length} pages; llms-full.txt: ${full.count} articles`);
+if (full.count === 0) { console.error('llms-full.txt: no article matched its built page'); process.exitCode = 1; }
 
 // ── Icons ──────────────────────────────────────────────────
 const mark = (bg, pad) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${bg ? `<rect width="64" height="64" rx="${bg === 'sq' ? 0 : 14}" fill="#0B1220"/>` : ''}<g transform="translate(${pad} ${pad}) scale(${(64 - 2 * pad) / 64})"><path d="M14 6h36a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10H26l-12 9v-9a10 10 0 0 1-10-10V16A10 10 0 0 1 14 6z" fill="${bg ? '#5B6BF0' : '#3B4CCA'}"/><path d="M19 39V24a5 5 0 0 1 10 0v15M29 24a5 5 0 0 1 10 0v15M39 24a5 5 0 0 1 6-4.9" fill="none" stroke="#FFFFFF" stroke-width="4.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#2DD4A7"/></g></svg>`;
