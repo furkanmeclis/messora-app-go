@@ -71,7 +71,7 @@ ZIP dosyası **AES-256** ile şifrelenir. 7-Zip, WinZip, The Unarchiver ve benze
 
 ## Yedekler
 
-Silinen veya anonimleştirilen veriler, yedek döngüsü bitene kadar (**30 gün**) yedeklerde kalır; sonra yedeklerden de silinir.
+Silinen veya anonimleştirilen veriler, yedek döngüsü bitene kadar (en fazla **35 gün**) yedeklerde kalır; sonra yedeklerden de silinir.
 
 ## Ne kadar sürer?
 
