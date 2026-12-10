@@ -8,6 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A number reconnected through another account of the workspace moves
+  to it.** When the owner connected a number again through a new WABA, app
+  or connection method while an older account of the same workspace still
+  stored it, connecting or syncing failed with `NUMBER_OWNED_ELSEWHERE`.
+  The number now moves to the new account with its id, so its
+  conversations, messages, campaigns and default flag stay; the move is
+  audited (`channel.number_move`) and the old account is kept. A number of
+  an active account counts once against the plan. A number held by another
+  workspace is still refused with `NUMBER_OWNED_ELSEWHERE` (it answered a
+  500 before).
+
 - Template example files (an image, video or PDF header) upload to Meta again. Meta's upload session id carries a signature query (`upload:…?sig=…`) that was sent as part of the path, so every upload failed with "Meta could not be reached".
 
 - **The app starts in the inbox again, and More always shows its list.** A

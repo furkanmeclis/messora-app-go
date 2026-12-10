@@ -96,6 +96,16 @@ ON CONFLICT (phone_number_id) DO UPDATE SET
 WHERE phone_numbers.account_id = excluded.account_id
 RETURNING *;
 
+-- name: MovePhoneNumber :execrows
+-- A number stored under another account of the same workspace moves to the
+-- account Meta now lists it under (the owner reconnected it through a new
+-- WABA, app or connection method). Its id stays, so its conversations,
+-- messages and campaigns stay with it. A row of another workspace is never
+-- moved: the account must belong to the number's workspace.
+UPDATE phone_numbers p SET account_id = a.id, updated_at = now()
+FROM whatsapp_accounts a
+WHERE p.id = @id AND a.id = @account_id AND a.tenant_id = p.tenant_id;
+
 -- name: ListPhoneNumbers :many
 SELECT p.*, a.name AS account_name, a.waba_id
 FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id

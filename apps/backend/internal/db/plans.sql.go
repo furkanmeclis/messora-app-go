@@ -102,6 +102,20 @@ func (q *Queries) CountPhoneNumbersForPlan(ctx context.Context) (int64, error) {
 	return count, err
 }
 
+const countPlanPhoneNumbersAmong = `-- name: CountPlanPhoneNumbersAmong :one
+SELECT count(*) FROM phone_numbers n JOIN whatsapp_accounts a ON a.id = n.account_id
+WHERE a.status <> 'disabled' AND n.phone_number_id = ANY($1::text[])
+`
+
+// How many of these Meta numbers the plan already counts: a number the
+// workspace moves from another of its active accounts is not added twice.
+func (q *Queries) CountPlanPhoneNumbersAmong(ctx context.Context, phoneNumberIds []string) (int64, error) {
+	row := q.db.QueryRow(ctx, countPlanPhoneNumbersAmong, phoneNumberIds)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countSeatsForPlan = `-- name: CountSeatsForPlan :one
 SELECT ((SELECT count(*) FROM tenant_memberships m WHERE m.status = 'active')
      + (SELECT count(*) FROM user_invitations i WHERE i.accepted_at IS NULL AND i.revoked_at IS NULL AND i.expires_at > now()))::bigint

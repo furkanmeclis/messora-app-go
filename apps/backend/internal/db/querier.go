@@ -249,6 +249,9 @@ type Querier interface {
 	CountPendingInvoices(ctx context.Context) (int64, error)
 	CountPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountPhoneNumbersForPlan(ctx context.Context) (int64, error)
+	// How many of these Meta numbers the plan already counts: a number the
+	// workspace moves from another of its active accounts is not added twice.
+	CountPlanPhoneNumbersAmong(ctx context.Context, phoneNumberIds []string) (int64, error)
 	CountPlatformAdmins(ctx context.Context) (int64, error)
 	CountQualifiedReferrals(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	CountQualifiedReferralsSince(ctx context.Context, arg CountQualifiedReferralsSinceParams) (int64, error)
@@ -1346,6 +1349,12 @@ type Querier interface {
 	MetaRateCandidates(ctx context.Context, arg MetaRateCandidatesParams) ([]MetaRateCandidatesRow, error)
 	// A feedback item turned into a ticket brings its files along.
 	MoveFeedbackAttachments(ctx context.Context, arg MoveFeedbackAttachmentsParams) error
+	// A number stored under another account of the same workspace moves to the
+	// account Meta now lists it under (the owner reconnected it through a new
+	// WABA, app or connection method). Its id stays, so its conversations,
+	// messages and campaigns stay with it. A row of another workspace is never
+	// moved: the account must belong to the number's workspace.
+	MovePhoneNumber(ctx context.Context, arg MovePhoneNumberParams) (int64, error)
 	MuteContactAutomations(ctx context.Context, arg MuteContactAutomationsParams) error
 	// ── Proformas ───────────────────────────────────────────────────────────────
 	NextProformaNumber(ctx context.Context) (int64, error)
