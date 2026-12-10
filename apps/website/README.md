@@ -33,7 +33,8 @@ src/
   scripts/site.ts        consent + Google tag, attribution cookie + signup links, forms
   scripts/consent.ts     what may load and receive events for a consent choice (pure; consent.test.ts)
   scripts/attribution.ts first/last-touch attribution (pure; attribution.test.ts)
-scripts/postbuild.mjs    sitemaps with hreflang, robots.txt, favicons, link check, gzip/brotli
+scripts/postbuild.mjs    sitemaps with hreflang, robots.txt, llms.txt, favicons, link check, gzip/brotli
+scripts/llms.mjs         robots.txt, llms.txt and llms-full.txt from the built pages (src/scripts/llms.test.ts)
 scripts/linkcheck.mjs    link checker: dist/ (links, anchors, hreflang, redirects) or a live crawl
 server/server.mjs        static server, www → apex redirect, 301s, /api/forms/<type>, /api/config.js
 server/redirects.mjs     retired path → new path (301)
@@ -263,6 +264,15 @@ use the cross-domain linker for app.messora.tech.
   hreflang tags. `lastmod` is the date a page states (`updated` of articles, help and legal
   texts); other pages have none. Change `updated` when a text really changes.
 - The sitemap is submitted in Search Console (property `sc-domain:messora.tech`).
+- `robots.txt` lets every crawler in (only `/api/` is closed) and names the AI crawlers
+  (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot,
+  Google-Extended, Applebot-Extended …) with the same rules, so that a group of their own
+  never closes the site to them by accident.
+- `llms.txt` (https://llmstxt.org) describes Messora and lists the Turkish and English
+  pages with their own titles and descriptions; `llms-full.txt` holds the Markdown of the
+  guides and help articles. Both are built from `dist/`, so they only list pages that exist.
+  The product summary at the top of `llms.txt` is in `scripts/llms.mjs`: keep it in line
+  with the home page.
 
 ## Forms
 
