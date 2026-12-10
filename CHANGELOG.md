@@ -18,6 +18,7 @@ All notable changes to this project are documented here. The format follows
   an active account counts once against the plan. A number held by another
   workspace is still refused with `NUMBER_OWNED_ELSEWHERE` (it answered a
   500 before).
+- The panel and docs images use the latest distroless Node 26 base (glibc 2.41-12+deb13u6), which fixes CVE-2026-136270 (HIGH) in libc6 found by the image scan.
 
 - Template example files (an image, video or PDF header) upload to Meta again. Meta's upload session id carries a signature query (`upload:…?sig=…`) that was sent as part of the path, so every upload failed with "Meta could not be reached".
 
