@@ -323,7 +323,7 @@ const billing = {
             includeTax: 'Prices include tax',
             tryRounding: 'Rounding of TL prices',
             tryRoundingHint:
-                'TL list prices are the dollar list at the TL price rate, rounded half up. Yearly prices are ten rounded monthly prices.',
+                'TL list prices are the dollar list at the TL price rate, rounded half up. Each price is converted on its own: the yearly TL price is the dollar yearly price converted.',
             tryRoundingOption: {
                 kurus: 'To the kuruş (1,232.50 TL)',
                 lira: 'To the lira (1,233 TL)',

@@ -149,7 +149,7 @@ const plans: Messages['plans'] = {
     },
     compareTitle: 'Tarife vergleichen',
     compareHint:
-        'Die Preise sind in US-Dollar; den Gesamtbetrag mit Steuer zeigt die Seite „Abrechnung“. Jährlich: 12 Monate zum Preis von 10.',
+        'Die Preise sind in der Währung Ihrer Firma (TL in der Türkei, sonst US-Dollar); den Gesamtbetrag mit Steuer zeigt die Seite „Abrechnung“. Jährlich: 12 Monate zum Preis von 10.',
     monthly: 'Monatlich',
     yearly: 'Jährlich',
     perMonth: '{price} / Monat',

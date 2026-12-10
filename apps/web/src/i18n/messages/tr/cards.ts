@@ -149,7 +149,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Döviz kuru',
             description:
-                'Merkez Bankasının USD → TL kuru, bilgi amaçlıdır. Satışlar ve kart çekimleri dolar üzerindendir; hiçbiri bu kura bağlı değildir. Günlük kur açıkken TCMB bülteni (today.xml) saatte bir alınır.',
+                'Merkez Bankası’nın USD → TL döviz alış kuru. Satışlar bu kura doğrudan bağlı değildir: TL fiyatlar, Faturalama ayarlarındaki TL fiyat kurundan hesaplanır ve bu kur yalnızca onu doldurmak için kullanılabilir. Günlük kur açıkken TCMB bülteni (today.xml) saatte bir çekilir.',
             current: 'Güncel kur',
             updated: '{date} tarihinde güncellendi',
             lastBulletin: 'Son TCMB bülteni: {date}',

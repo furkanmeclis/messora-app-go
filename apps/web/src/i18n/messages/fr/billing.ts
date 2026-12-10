@@ -334,7 +334,7 @@ const billing: Messages['billing'] = {
             includeTax: 'Les prix comprennent la taxe',
             tryRounding: 'Arrondi des prix en TL',
             tryRoundingHint:
-                'Les prix catalogue en TL sont le catalogue en dollars au taux des prix en TL, arrondis au plus proche. Les prix annuels valent dix prix mensuels arrondis.',
+                'Les prix catalogue en TL sont le catalogue en dollars au taux des prix en TL, arrondis au plus proche. Chaque prix est converti séparément : le prix annuel en TL est le prix annuel en dollars converti.',
             tryRoundingOption: {
                 kurus: 'Au kuruş (1 232,50 TL)',
                 lira: 'À la livre (1 233 TL)',

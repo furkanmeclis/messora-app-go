@@ -246,7 +246,7 @@ export function phrases(plans, lang) {
   const lead = tl
     ? pick('Fiyatlar TL, aylık.', fill('Fiyatlar TL + {0}, aylık.', [tax]), fill('Fiyatlar TL, {0} dahil, aylık.', [tax]))
     : pick(
-      T('Fiyatlar aylık ve ABD doları olarak.', 'Prices in US dollars per month.'),
+      T('Fiyatlar ABD doları, aylık.', 'Prices in US dollars per month.'),
       T('Fiyatlar ABD doları + {0}, aylık.', 'Prices in US dollars + {0} per month.', tax),
       T('Fiyatlar ABD doları, {0} dahil, aylık.', 'Prices in US dollars including {0}, per month.', tax));
   const taxLine = tl
@@ -265,9 +265,9 @@ export function phrases(plans, lang) {
     yearlyChip: !ratios.length ? '' : tenFor12 ? T('2 ay bedava', '2 months free') : T('%{0}’e varan indirim', 'save up to {0}%', save),
     tax: taxLine,
     taxExample: !ex ? '' : pick(
-      T('Örneğin {0} paketi aylık {1}.', 'For example, {0} is {1} per month.', planName(ex, lang), m(ex.monthly)),
-      T('Örneğin {0} paketi %{2} {3} ile aylık {1}.', 'For example, {0} is {1} per month with {2}% {3}.', planName(ex, lang), m(withTax(ex)), percent(ex, lang), tax),
-      T('Örneğin {0} paketi için ödediğiniz aylık toplam {1}.', 'For example, the total you pay for {0} is {1} per month.', planName(ex, lang), m(ex.monthly))),
+      T('Örneğin {0} paketinin aylık fiyatı {1}.', 'For example, {0} is {1} per month.', planName(ex, lang), m(ex.monthly)),
+      T('Örneğin {0} paketinin %{2} {3} dahil aylık fiyatı {1}.', 'For example, {0} is {1} per month with {2}% {3}.', planName(ex, lang), m(withTax(ex)), percent(ex, lang), tax),
+      T('Örneğin {0} paketi için ödediğiniz aylık tutar {1}.', 'For example, the total you pay for {0} is {1} per month.', planName(ex, lang), m(ex.monthly))),
   };
 }
 
@@ -316,9 +316,9 @@ export function taxNote(plans, lang) {
   const list = taxed.map((p) => `${esc(planName(p, lang))} ${money(withTax(p), lang, p.cur)}`).join(' · ');
   // Who pays in which currency; the TL sentence appears on the Turkish pages only.
   const who = plans[0]?.cur === 'TRY'
-    ? 'TL fiyatlar Türkiye’deki işletmeler içindir ve dönemsel olarak güncellenir; yurt dışındaki işletmeler ABD doları ile, KDV’siz öder.'
-    : T('Türkiye’deki işletmeler TL + KDV öder; yurt dışındaki işletmeler ABD doları öder, Türk KDV’si eklenmez.', 'Businesses in Türkiye pay in Turkish lira plus VAT; businesses abroad pay in US dollars, without Turkish VAT.');
-  const label = list ? T('%{0} {1} ile aylık', 'Monthly with {0}% {1}', percent(taxed[0], lang), esc(taxName(taxed[0], lang))) : '';
+    ? 'TL fiyatlar Türkiye’deki işletmeler içindir ve dönemsel olarak güncellenir; yurt dışındaki işletmeler ABD doları ile öder ve Türk KDV’si eklenmez (hizmet ihracatı).'
+    : T('Türkiye’deki işletmeler TL + KDV öder; yurt dışındaki işletmeler ABD doları ile öder ve Türk KDV’si eklenmez.', 'Businesses in Türkiye pay in Turkish lira plus VAT; businesses abroad pay in US dollars, without Turkish VAT.');
+  const label = list ? T('%{0} {1} dahil aylık', 'Monthly with {0}% {1}', percent(taxed[0], lang), esc(taxName(taxed[0], lang))) : '';
   return `<p class="note center">${list ? `${label}${lang === 'fr' ? '\u00a0' : ''}: ${list}. ` : ''}${who} ${T('Ödeme havale/EFT ile; kartla ödeme yakında (PayTR).', 'Payment by bank transfer; card payments coming soon.')}</p>`;
 }
 

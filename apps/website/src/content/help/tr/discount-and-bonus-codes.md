@@ -60,5 +60,5 @@ Kazandığınız şey hemen eklenir:
 
 - Kodları yalnızca çalışma alanının ayarlarını değiştirebilen kişiler kullanabilir.
 - Messora aksini belirtmedikçe bir kod çalışma alanı başına bir kez kullanılır; her kodun kendi toplam sınırı ve tarihleri vardır.
-- İndirim bir dönemi tamamen ücretsiz yapmaz; ödenecek en az 1 TL (Türkiye'de) ya da 1 ABD doları (yurt dışında), vergi hariç, kalır.
+- İndirim bir dönemi tamamen ücretsiz yapmaz; vergi hariç en az 1 TL (Türkiye'de) ya da 1 ABD doları (yurt dışında) ödenir.
 - Bir ödeme iade edilirse indirim kendiliğinden geri verilmez; Messora desteğine yazın.

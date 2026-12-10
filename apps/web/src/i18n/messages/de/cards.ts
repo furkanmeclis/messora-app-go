@@ -159,7 +159,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Wechselkurs',
             description:
-                'Der USD → TRY-Kurs der Zentralbank, als Referenz. Verkäufe und Kartenbelastungen erfolgen in Dollar und hängen nicht davon ab. Mit aktivem Tageskurs wird das TCMB-Bulletin (today.xml) stündlich abgerufen.',
+                'Der USD → TRY-Devisenankaufskurs der Zentralbank. Verkäufe nutzen ihn nicht direkt: TL-Preise kommen aus dem TL-Preiskurs in den Abrechnungseinstellungen, den er vorausfüllen kann. Mit aktivem Tageskurs wird das TCMB-Bulletin (today.xml) stündlich abgerufen.',
             current: 'Aktueller Kurs',
             updated: 'Aktualisiert {date}',
             lastBulletin: 'Letztes TCMB-Bulletin: {date}',

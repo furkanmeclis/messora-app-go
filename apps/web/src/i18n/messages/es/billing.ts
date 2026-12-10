@@ -328,7 +328,7 @@ const billing: Messages['billing'] = {
             includeTax: 'Los precios incluyen el impuesto',
             tryRounding: 'Redondeo de los precios en TL',
             tryRoundingHint:
-                'Los precios de tarifa en TL son la tarifa en dólares al tipo de precios en TL, redondeados al alza desde la mitad. Los anuales son diez precios mensuales redondeados.',
+                'Los precios de tarifa en TL son la tarifa en dólares al tipo de precios en TL, redondeados al alza desde la mitad. Cada precio se convierte por separado: el precio anual en TL es el precio anual en dólares convertido.',
             tryRoundingOption: {
                 kurus: 'Al kuruş (1.232,50 TL)',
                 lira: 'A la lira (1.233 TL)',

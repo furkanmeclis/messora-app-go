@@ -154,7 +154,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Tipo de cambio',
             description:
-                'El tipo USD → TRY del banco central, como referencia. Las ventas y los cargos en tarjeta son en dólares y no dependen de él. Con el tipo diario activado, el boletín del TCMB (today.xml) se descarga cada hora.',
+                'El tipo de compra de divisas USD → TRY del banco central. Las ventas no lo usan directamente: los precios en TL salen del tipo de precios en TL de los ajustes de facturación, que puede rellenar. Con el tipo diario activado, el boletín del TCMB (today.xml) se descarga cada hora.',
             current: 'Tipo actual',
             updated: 'Actualizado el {date}',
             lastBulletin: 'Último boletín del TCMB: {date}',

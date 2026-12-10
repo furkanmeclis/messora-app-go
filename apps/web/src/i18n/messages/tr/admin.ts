@@ -201,7 +201,7 @@ const admin: Messages['admin'] = {
             visibility: 'Kullanılabilirlik',
             pricing: 'Liste fiyatları',
             pricingHint:
-                'ABD doları. Verginin dahil olup olmadığı Faturalama ayarlarında belirlenir. Boş: gösterilmez ve satılmaz.',
+                'ABD doları olarak. Vergi dahil olup olmadığı Faturalama ayarlarından belirlenir. Boş bırakılırsa plan gösterilmez ve satılmaz.',
         },
         limitGroups: {
             workspace: 'Çalışma alanı',

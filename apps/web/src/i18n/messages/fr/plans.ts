@@ -149,7 +149,7 @@ const plans: Messages['plans'] = {
     },
     compareTitle: 'Comparer les forfaits',
     compareHint:
-        'Les prix sont en dollars américains ; la page Facturation indique le total avec taxe. Annuel : 12 mois pour le prix de 10.',
+        'Les prix sont dans la devise de votre entreprise (TL en Turquie, dollars américains à l’étranger) ; la page Facturation indique le total avec taxe. Annuel : 12 mois pour le prix de 10.',
     monthly: 'Mensuel',
     yearly: 'Annuel',
     perMonth: '{price} / mois',

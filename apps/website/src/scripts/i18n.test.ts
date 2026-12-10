@@ -63,14 +63,14 @@ test('plan prices are dollars with TL beside them; another currency or shape is 
   assert.equal(only({ currency: undefined }), null);
   assert.equal(only({ currency: 'TRY', monthly_usd: undefined, monthly_try: 1290 }), null);
   assert.equal(only({ tax_rate_try: 20 }), null);
-  assert.deepEqual(only({})[0].lira, { monthly: 1233, yearly: 12325, tax: 0.2, taxName: 'KDV' });
+  assert.deepEqual(only({})[0].lira, { monthly: 1479, yearly: 14791, tax: 0.2, taxName: 'KDV' });
   assert.equal(only({ monthly_try: undefined, yearly_try: undefined })[0].lira, null);
   assert.deepEqual(P.normalize(P.toApiShape(P.normalize(fallback))), P.normalize(fallback));
   const ld = JSON.parse(P.plansLdJson(P.normalize(fallback), 'pricing', 'en'))['@graph'];
   assert.deepEqual([ld[0].offers.priceCurrency, ld[0].offers.lowPrice, ld[1].offers.priceCurrency, ld[1].offers.price], ['USD', 29, 'USD', 29]);
   assert.equal(ld[1].offers.priceSpecification.valueAddedTaxIncluded, false);
   const trLd = JSON.parse(P.plansLdJson(P.normalize(fallback), 'pricing', 'tr'))['@graph'];
-  assert.deepEqual([trLd[0].offers.priceCurrency, trLd[0].offers.lowPrice, trLd[1].offers.price], ['TRY', 1233, 1233]);
+  assert.deepEqual([trLd[0].offers.priceCurrency, trLd[0].offers.lowPrice, trLd[1].offers.price], ['TRY', 1479, 1479]);
 });
 
 test('Turkish pages show TL + KDV and never dollars; other languages show dollars', () => {
@@ -78,17 +78,17 @@ test('Turkish pages show TL + KDV and never dollars; other languages show dollar
   assert.equal(P.lira(1233, 'tr'), '1.233 TL');
   assert.equal(P.lira(1232.5, 'tr'), '1.232,50 TL');
   const tr = P.pricingCards(plans, 'tr', '/iletisim') + P.teaser(plans, 'tr') + P.taxNote(plans, 'tr');
-  assert.match(tr, /1\.233<\/span> TL/);
+  assert.match(tr, /1\.479<\/span> TL/);
   assert.match(tr, /\+ KDV \/ ay/);
   assert.doesNotMatch(tr, /\$|USD|29<\/span>/);
-  assert.match(P.taxNote(plans, 'tr'), /%20 KDV ile aylık: Başlangıç 1\.479,60 TL/);
+  assert.match(P.taxNote(plans, 'tr'), /%20 KDV dahil aylık: Başlangıç 1\.774,80 TL/);
   assert.equal(P.phrases(plans, 'tr').lead, 'Fiyatlar TL + KDV, aylık.');
   assert.equal(P.phrases(plans, 'tr').tax, 'Hayır. Fiyatlar TL’dir ve KDV hariçtir.');
-  assert.equal(P.phrases(plans, 'tr').from, 'aylık 1.233 TL + KDV ile başlar');
+  assert.equal(P.phrases(plans, 'tr').from, 'aylık 1.479 TL + KDV ile başlar');
   // Abroad: dollars, no Turkish VAT, and no TL amount.
   const en = P.pricingCards(plans, 'en', '/en/contact') + P.taxNote(plans, 'en');
   assert.match(en, /\$<span data-count="29">29<\/span>/);
-  assert.doesNotMatch(en, / TL\b|1,233/);
+  assert.doesNotMatch(en, / TL\b|1,479/);
   assert.match(P.taxNote(plans, 'en'), /businesses abroad pay in US dollars, without Turkish VAT/);
   assert.equal(P.phrases(plans, 'en').lead, 'Prices in US dollars per month.');
   // Without TL prices for every plan the Turkish pages fall back to dollars.

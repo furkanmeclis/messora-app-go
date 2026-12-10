@@ -190,8 +190,8 @@ func WriteProformaPDF(w io.Writer, f db.Proforma) error {
 	}
 	if f.PricesIncludeTax {
 		total("Genel toplam ("+tax+" dahil) / Total", amount(f.TotalKurus), true)
-		total("Vergisiz tutar / Amount without tax", amount(f.NetKurus), false)
-		total("İçindeki "+tax+" %"+rate+suffix, amount(f.VatKurus), false)
+		total("Vergi hariç tutar / Amount without tax", amount(f.NetKurus), false)
+		total("Dahil olan "+tax+" %"+rate+suffix, amount(f.VatKurus), false)
 	} else {
 		total("Ara toplam ("+tax+" hariç) / Subtotal", amount(f.NetKurus), false)
 		total(tax+" %"+rate+suffix, amount(f.VatKurus), false)

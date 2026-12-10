@@ -809,7 +809,7 @@ export const validationMessages: Record<string, string> = {
     'A tax number has 4 to 20 letters and digits; leave it empty when you have none.':
         'Vergi numarası 4–20 harf ve rakamdan oluşur; yoksa boş bırakın.',
     'This is not a VAT number of the chosen country; leave it empty when you have none.':
-        'Bu, seçilen ülkenin KDV numarası biçiminde değil; numaranız yoksa boş bırakın.',
+        'Bu numara, seçilen ülkenin KDV numarası biçimine uymuyor; numaranız yoksa boş bırakın.',
     'At most %s can be refunded.': 'En çok {1} iade edilebilir.',
     'Enter an amount.': 'Bir tutar girin.',
     'Enter a dollar amount above zero.':
@@ -824,11 +824,11 @@ export const validationMessages: Record<string, string> = {
         '0 ile 100 arasında bir yüzde girin, örneğin 20.',
     'Name the tax as it is printed on documents, e.g. KDV or VAT.':
         'Verginin belgelerde yazacak adını girin, örneğin KDV ya da VAT.',
-    'The last day is before the first one.': 'Son gün ilk günden önce.',
+    'The last day is before the first one.': 'Son gün, ilk günden önce olamaz.',
     'Enter the lira per dollar, e.g. 42.38.':
         '1 doların kaç TL olduğunu girin, örneğin 42.38.',
     'Enter the lira per dollar of a dollar invoice, e.g. 42.38.':
         'Dolar faturası için 1 doların kaç TL olduğunu girin, örneğin 42.38.',
     'The credit is less than a cent at this rate.':
-        'Alacak bu kurdan bir sentin altında kalıyor.',
+        'Bu kurla alacak bir sentin altında kalıyor.',
 };

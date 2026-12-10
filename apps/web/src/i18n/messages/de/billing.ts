@@ -332,7 +332,7 @@ const billing: Messages['billing'] = {
             includeTax: 'Preise enthalten die Steuer',
             tryRounding: 'Rundung der TL-Preise',
             tryRoundingHint:
-                'TL-Listenpreise sind die Dollarliste zum TL-Preiskurs, kaufmännisch gerundet. Jahrespreise sind zehn gerundete Monatspreise.',
+                'TL-Listenpreise sind die Dollarliste zum TL-Preiskurs, kaufmännisch gerundet. Jeder Preis wird einzeln umgerechnet: Der TL-Jahrespreis ist der umgerechnete Dollar-Jahrespreis.',
             tryRoundingOption: {
                 kurus: 'Auf Kuruş (1.232,50 TL)',
                 lira: 'Auf Lira (1.233 TL)',

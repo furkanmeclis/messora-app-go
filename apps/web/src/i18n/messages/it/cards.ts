@@ -158,7 +158,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Tasso di cambio',
             description:
-                'Il cambio USD → TRY della banca centrale, a titolo di riferimento. Vendite e addebiti su carta sono in dollari e non ne dipendono. Con il tasso giornaliero attivo, il bollettino TCMB (today.xml) viene scaricato ogni ora.',
+                'Il cambio di acquisto USD → TRY della banca centrale. Le vendite non lo usano direttamente: i prezzi in TL vengono dal cambio dei prezzi in TL nelle impostazioni di fatturazione, che può precompilare. Con il tasso giornaliero attivo, il bollettino TCMB (today.xml) viene scaricato ogni ora.',
             current: 'Tasso attuale',
             updated: 'Aggiornato il {date}',
             lastBulletin: 'Ultimo bollettino TCMB: {date}',

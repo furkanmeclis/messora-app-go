@@ -147,7 +147,7 @@ const plans: Messages['plans'] = {
     },
     compareTitle: 'Planları karşılaştırın',
     compareHint:
-        'Fiyatlar ABD dolarıdır; vergi dahil toplamı Faturalama sayfasında görürsünüz. Yıllıkta 12 ay 10 ay fiyatına.',
+        'Fiyatlar firmanızın para birimindedir (Türkiye’de TL, yurt dışında ABD doları); vergi dahil toplamı Faturalama sayfasında görürsünüz. Yıllık ödemede 12 ay, 10 ay fiyatına.',
     monthly: 'Aylık',
     yearly: 'Yıllık',
     perMonth: '{price} / ay',

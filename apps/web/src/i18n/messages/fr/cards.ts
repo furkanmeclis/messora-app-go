@@ -155,7 +155,7 @@ const cards: Messages['cards'] = {
         fx: {
             title: 'Taux de change',
             description:
-                'Le taux USD → TRY de la banque centrale, à titre indicatif. Les ventes et les débits par carte sont en dollars et n’en dépendent pas. Avec le taux quotidien activé, le bulletin de la TCMB (today.xml) est récupéré toutes les heures.',
+                'Le cours acheteur USD → TRY de la banque centrale. Les ventes ne l’utilisent pas directement : les prix en TL viennent du taux des prix en TL des réglages de facturation, qu’il peut pré-remplir. Avec le taux quotidien activé, le bulletin de la TCMB (today.xml) est récupéré toutes les heures.',
             current: 'Taux actuel',
             updated: 'Mis à jour {date}',
             lastBulletin: 'Dernier bulletin TCMB : {date}',

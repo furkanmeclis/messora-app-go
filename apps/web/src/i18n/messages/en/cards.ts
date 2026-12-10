@@ -147,7 +147,7 @@ const cards = {
         fx: {
             title: 'Exchange rate',
             description:
-                'The central bank’s USD → TRY rate, for reference. Sales and card charges are in dollars; neither uses it. With the daily rate on, TCMB’s bulletin (today.xml) is fetched every hour.',
+                'The central bank’s USD → TRY forex buying rate. Sales do not use it directly: TL prices come from the TL price rate in the billing settings, which it can prefill. With the daily rate on, TCMB’s bulletin (today.xml) is fetched every hour.',
             current: 'Current rate',
             updated: 'Updated {date}',
             lastBulletin: 'Last TCMB bulletin: {date}',

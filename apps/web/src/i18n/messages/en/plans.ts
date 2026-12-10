@@ -146,7 +146,7 @@ const plans = {
     },
     compareTitle: 'Compare plans',
     compareHint:
-        'Prices are in US dollars; the Billing page shows the total with tax. Yearly: 12 months for the price of 10.',
+        'Prices are in your company’s currency (TL in Türkiye, US dollars abroad); the Billing page shows the total with tax. Yearly: 12 months for the price of 10.',
     monthly: 'Monthly',
     yearly: 'Yearly',
     perMonth: '{price} / month',
