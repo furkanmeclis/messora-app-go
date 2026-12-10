@@ -3,6 +3,8 @@ import type { Messages } from '../en';
 /** Messages for API error codes. */
 const errors: Messages['errors'] = {
     ACCOUNT_DELETION_OPEN: 'L’eliminazione del Suo account è già programmata.',
+    LAST_PLATFORM_ADMIN:
+        'La piattaforma deve avere almeno un amministratore attivo.',
     PLATFORM_ADMIN:
         'Gli amministratori della piattaforma non possono eliminare il proprio account. Rimuova prima l’accesso da amministratore.',
     MEMBER_UNAVAILABLE:
@@ -75,6 +77,12 @@ const errors: Messages['errors'] = {
         'Il programma fornitori non è attivo per questo spazio di lavoro.',
     PARTNER_RESERVATION_SETTLED:
         'Questi crediti sono già stati addebitati o rimborsati.',
+    PLATFORM_ADMIN_ACCOUNT_DISABLED:
+        'Questo account è disattivato. Lo riattivi prima.',
+    PLATFORM_ADMIN_EXISTS:
+        'Questo account è già amministratore della piattaforma.',
+    PLATFORM_ADMIN_NO_ACCOUNT:
+        'Nessun account usa questo indirizzo. La persona si registra prima, poi la aggiunge qui.',
     RATE_LIMITED: 'Troppe richieste. Attenda un momento e riprovi.',
     RECIPIENT_OPTED_OUT:
         'Il destinatario si è disiscritto dai messaggi di questo cliente.',

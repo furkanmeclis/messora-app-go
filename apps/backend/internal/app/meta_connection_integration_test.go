@@ -451,3 +451,104 @@ func TestConnectionTestEndpoint(t *testing.T) {
 	ownerB := hb.setupOwnerAs("owner@delta.test")
 	hb.expect(hb.do(call{method: "POST", path: "/api/v1/channels/accounts/" + acc + "/test", token: ownerB}), 404, "")
 }
+
+// The connection test points out webhooks that Meta sends elsewhere (a
+// number's or the WABA's alternate callback URL, the app's callback URL)
+// and numbers whose customers' messages stop arriving while statuses still
+// do (Conversation routing). These only warn or skip: the test still passes.
+func TestConnectionTestRoutingHints(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	acc := h.accountID(owner)
+	keyed := h.metaConnection(owner)["callback_url"].(string)
+	test := func() (bool, map[string]map[string]any) {
+		t.Helper()
+		r := h.do(call{method: "POST", path: "/api/v1/channels/accounts/" + acc + "/test", token: owner})
+		h.expect(r, 200, "")
+		out := map[string]map[string]any{}
+		for _, c := range r.data()["checks"].([]any) {
+			m := c.(map[string]any)
+			out[m["key"].(string)] = m
+		}
+		return r.data()["ok"] == true, out
+	}
+	expect := func(key, want string) map[string]any {
+		t.Helper()
+		ok, got := test()
+		c := got[key]
+		if c == nil || c["status"].(string)+":"+c["code"].(string) != want || !ok {
+			t.Fatalf("%s: want %s, got %v (ok %v)", key, want, c, ok)
+		}
+		return c["params"].(map[string]any)
+	}
+
+	// Meta reports nothing: skipped; no traffic yet: skipped.
+	expect("webhook_target", "skipped:target_unreported")
+	expect("inbound", "skipped:inbound_quiet")
+
+	// The app's callback URL is Messora's keyed address, or the host
+	// address on a known host.
+	h.meta.SetWebhookConfiguration(testPNID, whatsapp.WebhookConfiguration{Application: keyed})
+	expect("webhook_target", "ok:target_ok")
+	h.meta.SetWebhookConfiguration(testPNID, whatsapp.WebhookConfiguration{WhatsAppBusinessAccount: "https://MESSORA.test/webhooks/whatsapp/", Application: "https://elsewhere.example/app"})
+	expect("webhook_target", "ok:target_ok")
+	// An earlier key of this workspace still reaches it, on any host.
+	key := keyed[strings.LastIndex(keyed, "/")+1:]
+	h.meta.SetWebhookConfiguration(testPNID, whatsapp.WebhookConfiguration{Application: "https://proxy.example/meta/" + key})
+	expect("webhook_target", "ok:target_ok")
+
+	// Elsewhere, in Meta's order: the number, the WABA, the app.
+	h.meta.SetWebhookConfiguration(testPNID, whatsapp.WebhookConfiguration{PhoneNumber: "https://bsp.example/hook", WhatsAppBusinessAccount: keyed, Application: keyed})
+	if p := expect("webhook_target", "warning:target_number_elsewhere"); p["url"] != "https://bsp.example/hook" || p["number"] != "+1 555-010-0000" {
+		t.Fatalf("params: %v", p)
+	}
+	h.meta.SetWebhookConfiguration(testPNID, whatsapp.WebhookConfiguration{WhatsAppBusinessAccount: "https://bsp.example/waba", Application: keyed})
+	expect("webhook_target", "warning:target_waba_elsewhere")
+	h.meta.SetWebhookConfiguration(testPNID, whatsapp.WebhookConfiguration{Application: "https://old-crm.example/whatsapp"})
+	expect("webhook_target", "warning:target_app_elsewhere")
+	// Another workspace's key is not Messora for this one.
+	h.meta.SetWebhookConfiguration(testPNID, whatsapp.WebhookConfiguration{Application: keyed[:strings.LastIndex(keyed, "/")+1] + strings.Repeat("a", len(key))})
+	expect("webhook_target", "warning:target_app_elsewhere")
+
+	// The WABA's override for the app (subscribed_apps) comes first.
+	h.meta.SetWebhookConfiguration(testPNID, whatsapp.WebhookConfiguration{Application: keyed})
+	h.meta.SetSubscriptionOverride(testWABA, testAppID, "https://bsp.example/override")
+	if p := expect("webhook_target", "warning:target_waba_elsewhere"); p["url"] != "https://bsp.example/override" {
+		t.Fatalf("params: %v", p)
+	}
+	h.meta.SetSubscriptionOverride(testWABA, testAppID, keyed)
+	expect("webhook_target", "ok:target_ok")
+
+	// A read Meta refuses (no permission) skips the check.
+	h.meta.FailOnce("GET", "", 200, "(#200) Permissions error")
+	if p := expect("webhook_target", "skipped:target_unchecked"); !strings.Contains(p["detail"].(string), "Permissions error") {
+		t.Fatalf("params: %v", p)
+	}
+
+	// Delivered messages and no customer message ever: check Conversation
+	// routing.
+	var contact, number uuid.UUID
+	if err := h.pool.QueryRow(h.ctx(), `INSERT INTO contacts (phone_e164) VALUES ('+905551112299') RETURNING id`).Scan(&contact); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.pool.QueryRow(h.ctx(), `SELECT id FROM phone_numbers WHERE phone_number_id = $1`, testPNID).Scan(&number); err != nil {
+		t.Fatal(err)
+	}
+	for i := range 5 {
+		if _, err := h.pool.Exec(h.ctx(), `INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, status, sent_at, delivered_at)
+			VALUES ($1, $2, 'outbound', $3, 'template', 'delivered', now(), now())`, number, contact, "wamid.routing-"+string(rune('a'+i))); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if p := expect("inbound", "warning:inbound_none"); p["number"] != "+1 555-010-0000" || p["days"] != "7" {
+		t.Fatalf("params: %v", p)
+	}
+	// The last customer message is older than the window.
+	h.inbound(testCustomer, "wamid.routing-old", "hi", time.Now().Add(-10*24*time.Hour))
+	if p := expect("inbound", "warning:inbound_silent"); p["at"] == "" {
+		t.Fatalf("params: %v", p)
+	}
+	// A recent one: messages arrive.
+	h.inbound(testCustomer, "wamid.routing-new", "hi again", time.Now())
+	expect("inbound", "ok:inbound_ok")
+}

@@ -87,7 +87,7 @@ With this method you create your own app in Meta for Developers and enter its de
 2. **Create a System User token:** in Meta Business Settings → System users add a system user with the Admin role, assign your app and WhatsApp account to it, and generate a token with the `whatsapp_business_messaging` and `whatsapp_business_management` permissions that "Never" expires.
 3. **Enter the details:** with **Connect account** enter a name, the WhatsApp Business Account ID, the access token, the App ID and the App secret. Messora checks them with Meta before saving; secrets are stored encrypted and never shown again.
 4. **Set up the webhook in your app:** enter the **Callback URL** and **Verify token** shown on the page under WhatsApp → Configuration → Webhook in your app, click "Verify and save" and subscribe to the listed fields (at least `messages`).
-5. **Test the connection:** **Test connection** checks the token, the phone numbers, the webhook subscription and whether webhooks arrive.
+5. **Test the connection:** **Test connection** checks the token, the phone numbers, the webhook subscription, where Meta sends the numbers' messages and whether webhooks arrive. If your messages are delivered but no customer message arrives, it asks you to check Meta Business Settings → Accounts → WhatsApp accounts → the account → the number → **Conversation routing**: the number may route customers' messages to another business or app.
 
 > **Tip:** Temporary tokens copied from the App Dashboard expire quickly and sending stops. Always use a System User token that never expires. Owners and admins are warned when a token is about to expire.
 

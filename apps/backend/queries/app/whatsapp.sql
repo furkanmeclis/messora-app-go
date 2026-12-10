@@ -101,6 +101,21 @@ SELECT p.*, a.name AS account_name, a.waba_id
 FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id
 ORDER BY p.is_default DESC, p.created_at;
 
+-- name: InboundRoutingSignals :many
+-- The connection test's routing hint, per number of the account: how many
+-- outbound messages Meta reported delivered or read since @since_id (a
+-- UUIDv7 bound on the message id, so the primary key bounds the scan),
+-- counted up to 5, and the last customer message ('epoch' when none).
+SELECT p.id, p.display_phone_number,
+       (SELECT count(*) FROM (SELECT 1 FROM messages m
+                              WHERE m.id >= @since_id::uuid AND m.phone_number_id = p.id AND m.direction = 'outbound'
+                                AND (m.delivered_at IS NOT NULL OR m.read_at IS NOT NULL)
+                              LIMIT 5) d)::int AS delivered,
+       coalesce((SELECT max(c.last_inbound_at) FROM conversations c WHERE c.phone_number_id = p.id), 'epoch'::timestamptz)::timestamptz AS last_inbound_at
+FROM phone_numbers p
+WHERE p.account_id = @account_id
+ORDER BY p.created_at;
+
 -- name: GetPhoneNumber :one
 SELECT * FROM phone_numbers WHERE id = @id;
 

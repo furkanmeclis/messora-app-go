@@ -707,6 +707,11 @@ type Querier interface {
 	// Running campaigns whose dispatcher has not moved for a while.
 	IdleRunningCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	IgnoreBankTransfer(ctx context.Context, arg IgnoreBankTransferParams) (BankTransfer, error)
+	// The connection test's routing hint, per number of the account: how many
+	// outbound messages Meta reported delivered or read since @since_id (a
+	// UUIDv7 bound on the message id, so the primary key bounds the scan),
+	// counted up to 5, and the last customer message ('epoch' when none).
+	InboundRoutingSignals(ctx context.Context, arg InboundRoutingSignalsParams) ([]InboundRoutingSignalsRow, error)
 	// ── AI drafts ──────────────────────────────────────────────────────────────
 	InsertAIDraft(ctx context.Context, arg InsertAIDraftParams) (ConversationAiDraft, error)
 	InsertAIPrice(ctx context.Context, arg InsertAIPriceParams) (InsertAIPriceRow, error)
@@ -1162,6 +1167,8 @@ type Querier interface {
 	ListPlatformAIModels(ctx context.Context, includeDisabled bool) ([]ListPlatformAIModelsRow, error)
 	// ── The platform's AI keys ─────────────────────────────────────────────────
 	ListPlatformAIProviders(ctx context.Context) ([]PlatformAiProvider, error)
+	// Every platform admin, disabled accounts included (the panel's list).
+	ListPlatformAdminAccounts(ctx context.Context) ([]ListPlatformAdminAccountsRow, error)
 	// Platform admins to tell about a plan change request.
 	ListPlatformAdmins(ctx context.Context) ([]ListPlatformAdminsRow, error)
 	ListPlatformAuditLogs(ctx context.Context, arg ListPlatformAuditLogsParams) ([]ListPlatformAuditLogsRow, error)
@@ -1258,6 +1265,9 @@ type Querier interface {
 	// The lots usable now, in consumption order (the plan's month first, then
 	// what expires first), locked against concurrent consumption.
 	LockActiveCreditLots(ctx context.Context, now time.Time) ([]AiCreditLot, error)
+	// Locks the active platform admins, in a fixed order, for the last-admin
+	// check of a revocation: two revocations at once cannot both pass it.
+	LockActivePlatformAdmins(ctx context.Context) ([]uuid.UUID, error)
 	LockAssistantMessage(ctx context.Context, arg LockAssistantMessageParams) (AssistantMessage, error)
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
@@ -1686,6 +1696,8 @@ type Querier interface {
 	SetPlanContactTiers(ctx context.Context, arg SetPlanContactTiersParams) (Plan, error)
 	SetPlanCreditLotGranted(ctx context.Context, arg SetPlanCreditLotGrantedParams) (int64, error)
 	SetPlatformAIProviderStatus(ctx context.Context, arg SetPlatformAIProviderStatusParams) (PlatformAiProvider, error)
+	// platform_admin_since keeps the first grant (a repeated grant changes
+	// nothing) and is cleared on revocation.
 	SetPlatformAdmin(ctx context.Context, arg SetPlatformAdminParams) error
 	SetPrimaryDomain(ctx context.Context, arg SetPrimaryDomainParams) error
 	SetPromoBatchActive(ctx context.Context, arg SetPromoBatchActiveParams) (PromoBatch, error)

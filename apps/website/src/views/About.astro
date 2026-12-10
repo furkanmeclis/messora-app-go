@@ -29,7 +29,7 @@ const values: { i: IconName; h: string; p: string }[] = T([
   { i: 'sparkle', h: 'Smart, without the hype', p: 'We use AI where it helps. When it isn’t sure, it hands over to a person.' },
 ]);
 ---
-<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'about')} alt={staticRoutes.about} crumbs={crumbs}>
+<Base lang={lang} title={m.title} description={m.description} path={r(lang, 'about')} alt={staticRoutes.about} crumbs={crumbs} pageType="AboutPage">
   <PageHero lang={lang} eyebrow={m.eyebrow} crumbs={crumbs}
     title={T('Her müşteri konuşması bir sonraki satışa dönüşsün.', 'Every customer conversation should lead to the next sale.')}
     lead={T('Türkiye’de müşteriler işletmelere en çok WhatsApp’tan yazıyor. Ama bu konuşmalar çoğu zaman tek bir telefonda, tek bir kişinin elinde kalıyor. Messora’yı bunu değiştirmek için yapıyoruz.', 'More and more customers write to businesses on WhatsApp. Yet those conversations often sit on one phone, with one person. We build Messora to change that.')} />

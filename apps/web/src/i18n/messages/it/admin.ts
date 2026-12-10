@@ -250,6 +250,40 @@ const admin: Messages['admin'] = {
                 'Le fasce di contatti con i relativi moltiplicatori di prezzo si gestiscono qui quando saranno attivati i pagamenti con carta.',
         },
     },
+    admins: {
+        nav: 'Amministratori della piattaforma',
+        title: 'Amministratori della piattaforma',
+        description:
+            'Le persone che possono accedere a questo pannello di amministrazione. Aggiungere o rimuovere un amministratore si conferma con un codice dell’app di autenticazione e resta nel registro di controllo.',
+        listTitle: 'Amministratori',
+        name: 'Nome',
+        email: 'E-mail',
+        mfa: 'Doppio fattore',
+        mfaOn: 'Attivo',
+        mfaOff: 'Non ancora configurato',
+        lastLogin: 'Ultimo accesso',
+        since: 'Amministratore dal',
+        never: 'Mai',
+        you: 'Lei',
+        disabled: 'Disattivato',
+        addTitle: 'Aggiungi un amministratore',
+        addDescription:
+            'Inserisca l’indirizzo e-mail di un account Messora esistente. Il pannello di amministrazione non invia inviti: chi non ha un account si registra prima (oppure un operatore esegue messora admin create). La verifica in due passaggi si configura al primo accesso qui.',
+        emailPlaceholder: 'nome@esempio.it',
+        code: 'Codice dell’app di autenticazione',
+        codeHint:
+            'Sei cifre. Conferma l’aggiunta o la rimozione di un amministratore.',
+        add: 'Aggiungi amministratore',
+        added: '{email} ora è amministratore della piattaforma.',
+        remove: 'Rimuovi',
+        removeTitle:
+            'Rimuovere {email} dagli amministratori della piattaforma?',
+        removeBody:
+            'Le sue sessioni del pannello di amministrazione terminano subito. Account e spazi di lavoro restano invariati.',
+        removed: 'Amministratore della piattaforma rimosso.',
+        selfHint: 'Non può rimuovere sé stesso.',
+        lastHint: 'L’ultimo amministratore attivo non può essere rimosso.',
+    },
     settings: {
         saved: 'Impostazioni salvate.',
         unsaved: 'Modifiche non salvate',

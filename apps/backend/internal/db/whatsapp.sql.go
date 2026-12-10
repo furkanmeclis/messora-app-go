@@ -744,6 +744,59 @@ func (q *Queries) GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (
 	return i, err
 }
 
+const inboundRoutingSignals = `-- name: InboundRoutingSignals :many
+SELECT p.id, p.display_phone_number,
+       (SELECT count(*) FROM (SELECT 1 FROM messages m
+                              WHERE m.id >= $1::uuid AND m.phone_number_id = p.id AND m.direction = 'outbound'
+                                AND (m.delivered_at IS NOT NULL OR m.read_at IS NOT NULL)
+                              LIMIT 5) d)::int AS delivered,
+       coalesce((SELECT max(c.last_inbound_at) FROM conversations c WHERE c.phone_number_id = p.id), 'epoch'::timestamptz)::timestamptz AS last_inbound_at
+FROM phone_numbers p
+WHERE p.account_id = $2
+ORDER BY p.created_at
+`
+
+type InboundRoutingSignalsParams struct {
+	SinceID   uuid.UUID
+	AccountID uuid.UUID
+}
+
+type InboundRoutingSignalsRow struct {
+	ID                 uuid.UUID
+	DisplayPhoneNumber string
+	Delivered          int32
+	LastInboundAt      time.Time
+}
+
+// The connection test's routing hint, per number of the account: how many
+// outbound messages Meta reported delivered or read since @since_id (a
+// UUIDv7 bound on the message id, so the primary key bounds the scan),
+// counted up to 5, and the last customer message ('epoch' when none).
+func (q *Queries) InboundRoutingSignals(ctx context.Context, arg InboundRoutingSignalsParams) ([]InboundRoutingSignalsRow, error) {
+	rows, err := q.db.Query(ctx, inboundRoutingSignals, arg.SinceID, arg.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []InboundRoutingSignalsRow{}
+	for rows.Next() {
+		var i InboundRoutingSignalsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DisplayPhoneNumber,
+			&i.Delivered,
+			&i.LastInboundAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const insertInboundMessage = `-- name: InsertInboundMessage :one
 INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank,
                       reply_to_wamid, source, occurred_at)

@@ -1033,6 +1033,8 @@ const apiTexts: ApiTexts = {
         'plan.change_request': 'Changement de forfait demandé',
         'plan.create': 'Forfait créé',
         'plan.update': 'Détails du forfait modifiés',
+        'platform.admin_grant': 'Administrateur de la plateforme ajouté',
+        'platform.admin_revoke': 'Administrateur de la plateforme retiré',
         'platform.admin_create': 'Administrateur de plateforme créé',
         'platform.ai_provider_create': 'Fournisseur IA de la plateforme ajouté',
         'platform.ai_provider_delete':

@@ -4,6 +4,8 @@ import type { Messages } from '../en';
 const errors: Messages['errors'] = {
     ACCOUNT_DELETION_OPEN:
         'La suppression de votre compte est déjà programmée.',
+    LAST_PLATFORM_ADMIN:
+        'La plateforme doit garder au moins un administrateur actif.',
     PLATFORM_ADMIN:
         'Les administrateurs de la plateforme ne peuvent pas supprimer leur propre compte. Retirez d’abord l’accès administrateur.',
     MEMBER_UNAVAILABLE:
@@ -80,6 +82,12 @@ const errors: Messages['errors'] = {
         'Le programme fournisseurs n’est pas activé pour cet espace de travail.',
     PARTNER_RESERVATION_SETTLED:
         'Ces crédits ont déjà été débités ou remboursés.',
+    PLATFORM_ADMIN_ACCOUNT_DISABLED:
+        'Ce compte est désactivé. Réactivez-le d’abord.',
+    PLATFORM_ADMIN_EXISTS:
+        'Ce compte est déjà administrateur de la plateforme.',
+    PLATFORM_ADMIN_NO_ACCOUNT:
+        'Aucun compte n’utilise cette adresse. La personne s’inscrit d’abord, puis vous l’ajoutez ici.',
     RATE_LIMITED: 'Trop de requêtes. Patientez un instant et réessayez.',
     RECIPIENT_OPTED_OUT:
         'Le destinataire s’est désinscrit des messages de ce client.',

@@ -64,9 +64,11 @@ type Server struct {
 	exchanged  map[string]string // short-lived token → long-lived token
 	currency   map[string]string // waba → currency
 	pricing    map[string][]whatsapp.PricingDataPoint
-	pricingQ   []string            // pricing_analytics field expansions requested
-	created    []json.RawMessage   // template creation bodies, as received
-	subscribed map[string][]string // waba → subscribed app IDs
+	pricingQ   []string                                 // pricing_analytics field expansions requested
+	created    []json.RawMessage                        // template creation bodies, as received
+	subscribed map[string][]string                      // waba → subscribed app IDs
+	overrides  map[string]string                        // waba + " " + app ID → override_callback_uri
+	webhookCfg map[string]whatsapp.WebhookConfiguration // phone number ID → webhook_configuration
 	// Embedded Signup (Tech Provider).
 	codes      map[string]signupCode // single-use code → what it grants
 	apps       map[string]string     // app ID → app secret (scripted apps only)
@@ -139,9 +141,46 @@ func (s *Server) subscribedApps(w http.ResponseWriter, r *http.Request, waba, to
 	}
 	data := []any{}
 	for _, a := range s.subscribed[waba] {
-		data = append(data, map[string]any{"whatsapp_business_api_data": map[string]string{"id": a, "name": "App " + a}})
+		d := map[string]any{"whatsapp_business_api_data": map[string]string{"id": a, "name": "App " + a}}
+		if uri := s.overrides[waba+" "+a]; uri != "" {
+			d["override_callback_uri"] = uri
+		}
+		data = append(data, d)
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"data": data})
+}
+
+// SetSubscriptionOverride scripts the WABA's alternate callback URL for
+// app (override_callback_uri in GET /{waba}/subscribed_apps; "" clears it).
+func (s *Server) SetSubscriptionOverride(waba, appID, uri string) {
+	s.mu.Lock()
+	s.overrides[waba+" "+appID] = uri
+	s.mu.Unlock()
+}
+
+// SetWebhookConfiguration scripts GET /{phone-number-id}?fields=webhook_configuration.
+// A number without one answers without the field.
+func (s *Server) SetWebhookConfiguration(phoneNumberID string, cfg whatsapp.WebhookConfiguration) {
+	s.mu.Lock()
+	s.webhookCfg[phoneNumberID] = cfg
+	s.mu.Unlock()
+}
+
+func (s *Server) webhookConfiguration(w http.ResponseWriter, id string) {
+	s.mu.Lock()
+	cfg, ok := s.webhookCfg[id]
+	s.mu.Unlock()
+	out := map[string]any{"id": id}
+	if ok {
+		c := map[string]string{}
+		for k, v := range map[string]string{"phone_number": cfg.PhoneNumber, "whatsapp_business_account": cfg.WhatsAppBusinessAccount, "application": cfg.Application} {
+			if v != "" {
+				c[k] = v
+			}
+		}
+		out["webhook_configuration"] = c
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 // SetCurrency scripts GET /{waba}?fields=currency.
@@ -532,6 +571,7 @@ func newServer() *Server {
 		media: map[string][]byte{}, mediaType: map[string]string{}, tokens: map[string]bool{},
 		tokenInfo: map[string]TokenInfo{}, exchanged: map[string]string{}, currency: map[string]string{},
 		pricing: map[string][]whatsapp.PricingDataPoint{}, subscribed: map[string][]string{},
+		overrides: map[string]string{}, webhookCfg: map[string]whatsapp.WebhookConfiguration{},
 		codes: map[string]signupCode{}, apps: map[string]string{}, appSubs: map[string][]whatsapp.AppSubscription{},
 		registered: map[string]string{}, failures: map[string][]failure{}}
 }
@@ -679,6 +719,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 		data := s.numbers[id]
 		s.mu.Unlock()
 		writeJSON(w, http.StatusOK, map[string]any{"data": data})
+	case r.Method == http.MethodGet && edge == "" && r.URL.Query().Get("fields") == "webhook_configuration":
+		s.webhookConfiguration(w, id)
 	case r.Method == http.MethodGet && edge == "" && strings.HasPrefix(id, "media"):
 		s.getMedia(w, r, id)
 	case r.Method == http.MethodGet && edge == "" && s.wabaFields(w, r, id):

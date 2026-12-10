@@ -1,8 +1,10 @@
 package channels
 
 import (
+	"bytes"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestWebhookKeys(t *testing.T) {
@@ -31,5 +33,20 @@ func TestWebhookKeys(t *testing.T) {
 	}
 	if string(KeyHash("x")) == string(KeyHash("y")) {
 		t.Fatal("hashes collide")
+	}
+}
+
+func TestUUIDV7FloorOrdersByTime(t *testing.T) {
+	at := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	floor := uuidV7Floor(at)
+	if floor.Version() != 7 {
+		t.Fatalf("version %d", floor.Version())
+	}
+	if sec, nsec := floor.Time().UnixTime(); time.Unix(sec, nsec).UTC().UnixMilli() != at.UnixMilli() {
+		t.Fatalf("time %v", floor.Time())
+	}
+	prev, next := uuidV7Floor(at.Add(-time.Millisecond)), uuidV7Floor(at.Add(time.Millisecond))
+	if bytes.Compare(prev[:], floor[:]) >= 0 || bytes.Compare(next[:], floor[:]) <= 0 {
+		t.Fatal("floors are not ordered by time")
 	}
 }

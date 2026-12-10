@@ -2526,6 +2526,7 @@ type User struct {
 	EmailVerifiedAt       pgtype.Timestamptz
 	IsPlatformAdmin       bool
 	PasswordResetRequired bool
+	PlatformAdminSince    pgtype.Timestamptz
 }
 
 type UserIdentity struct {

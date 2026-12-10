@@ -7,6 +7,7 @@ import {
     AlertTriangle,
     CheckCircle2,
     CircleAlert,
+    CircleMinus,
     ExternalLink,
     KeyRound,
     Plus,
@@ -475,12 +476,14 @@ const CHECK_ICON = {
     ok: CheckCircle2,
     warning: CircleAlert,
     error: XCircle,
+    skipped: CircleMinus,
 } as const;
 
 const CHECK_TONE = {
     ok: 'text-emerald-600 dark:text-emerald-400',
     warning: 'text-amber-600 dark:text-amber-400',
     error: 'text-destructive',
+    skipped: 'text-muted-foreground',
 } as const;
 
 function AccountTest({ account: a }: { account: WhatsAppAccount }) {
