@@ -496,6 +496,16 @@ const ACTIONS: [string, string, string][] = [
         'Platform yöneticisi oluşturuldu',
     ],
     [
+        'platform.admin_grant',
+        'Platform admin added',
+        'Platform yöneticisi eklendi',
+    ],
+    [
+        'platform.admin_revoke',
+        'Platform admin removed',
+        'Platform yöneticisi çıkarıldı',
+    ],
+    [
         'platform.ai_provider_create',
         'Platform AI provider added',
         'Platform AI sağlayıcısı eklendi',
