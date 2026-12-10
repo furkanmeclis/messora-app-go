@@ -45,6 +45,7 @@ jobs:
       docs: ${{ steps.areas.outputs.docs }}
       website: ${{ steps.areas.outputs.website }}
       stack: ${{ steps.areas.outputs.stack }}
+      mobile: ${{ steps.areas.outputs.mobile }}
     steps:
       - name: Map the changed files to areas and jobs
         id: areas
@@ -55,7 +56,7 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          jobs=(go migrations web docs website stack)
+          jobs=(go migrations web docs website stack mobile)
           declare -A area=() job=()
           for j in "${jobs[@]}"; do job[$j]=false; done
 
@@ -75,7 +76,7 @@ jobs:
                 apps/web/*) a=web ;;
                 apps/website/*) a=website ;;
                 apps/docs/*) a=docs ;;
-                apps/mobile/*) a=mobile ;; # mobile.yml checks the app
+                apps/mobile/*) a=mobile ;;
                 extensions/*) a=extensions ;;
                 deployments/*|docker-compose*.yml|.env.example|.trivyignore.yaml) a=deploy ;;
                 docs/*) a=repo-docs ;;
@@ -112,6 +113,8 @@ jobs:
             # The images (backend, web, API reference, edge, backup,
             # extensions) and the stack and browser jobs that start them.
             if has backend openapi web docs deploy extensions packages; then job[stack]=true; fi
+            # The app's checks, including its OpenAPI subset (api:check).
+            if has mobile openapi; then job[mobile]=true; fi
           fi
 
           {
@@ -702,12 +705,20 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+  mobile:
+    # Lint, types, unit tests, expo-doctor, the API subset and a release
+    # dry run (mobile-check.yml; mobile.yml reuses it before a release).
+    name: Mobile
+    needs: changes
+    if: needs.changes.outputs.mobile == 'true'
+    uses: ./.github/workflows/mobile-check.yml
+
   ci-ok:
     # The one check to require for merging: it fails when any job failed or
     # was cancelled and passes when the changes job skipped jobs on purpose.
     name: CI · every needed job passed
     if: always()
-    needs: [changes, go-test, go-coverage, go-static, migrations, web, docs, website, repo, images, stack, e2e, e2e-report]
+    needs: [changes, go-test, go-coverage, go-static, migrations, web, docs, website, repo, images, stack, e2e, e2e-report, mobile]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

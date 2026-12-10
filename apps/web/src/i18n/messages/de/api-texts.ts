@@ -1010,6 +1010,8 @@ const apiTexts: ApiTexts = {
         'plan.change_request': 'Tarifwechsel angefragt',
         'plan.create': 'Tarif erstellt',
         'plan.update': 'Tarifdetails geändert',
+        'platform.admin_grant': 'Plattform-Admin hinzugefügt',
+        'platform.admin_revoke': 'Plattform-Admin entfernt',
         'platform.admin_create': 'Plattform-Admin erstellt',
         'platform.ai_provider_create': 'Plattform-KI-Anbieter hinzugefügt',
         'platform.ai_provider_delete': 'Plattform-KI-Anbieter gelöscht',

@@ -112,17 +112,26 @@ func (h *harness) login(host, email string) resp {
 // enrols TOTP; it returns the session.
 func (h *harness) platformAdmin(email string) string {
 	h.t.Helper()
+	token, _ := h.platformAdminTOTP(email)
+	return token
+}
+
+// platformAdminTOTP is platformAdmin, also returning the admin's TOTP
+// secret (the step-up of sensitive platform actions).
+func (h *harness) platformAdminTOTP(email string) (token, secret string) {
+	h.t.Helper()
 	if _, _, err := h.svc.identity.CreatePlatformAdmin(context.Background(), email, "Platform Admin", ownerPassword); err != nil {
 		h.t.Fatal(err)
 	}
 	r := h.do(call{host: adminHost, method: "POST", path: "/api/v1/platform/auth/login", body: map[string]any{"email": email, "password": ownerPassword}})
 	h.expect(r, 200, "")
-	token := r.data()["session"].(map[string]any)["session_token"].(string)
+	token = r.data()["session"].(map[string]any)["session_token"].(string)
 	r = h.do(call{host: adminHost, method: "POST", path: "/api/v1/platform/me/mfa/totp", token: token})
 	h.expect(r, 200, "")
-	code, _ := totp.GenerateCode(r.data()["secret"].(string), time.Now())
+	secret = r.data()["secret"].(string)
+	code, _ := totp.GenerateCode(secret, time.Now())
 	h.expect(h.do(call{host: adminHost, method: "POST", path: "/api/v1/platform/me/mfa/totp/confirm", token: token, body: map[string]any{"code": code}}), 200, "")
-	return token
+	return token, secret
 }
 
 func (h *harness) admin(token, method, path string, body any) resp {

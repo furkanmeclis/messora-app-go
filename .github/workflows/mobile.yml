@@ -10,10 +10,6 @@ on:
     paths:
       - "apps/mobile/**"
       - ".github/workflows/mobile.yml"
-  pull_request:
-    paths:
-      - "apps/mobile/**"
-      - ".github/workflows/mobile.yml"
   workflow_dispatch:
 
 permissions:
@@ -34,38 +30,9 @@ defaults:
 
 jobs:
   check:
-    name: Mobile · lint, types, tests, doctor, API types, release dry run
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: apps/mobile/package-lock.json
-      - name: Install (fails if package-lock.json is out of sync)
-        run: npm ci --no-audit --no-fund
-      - run: npm run lint
-      - run: npm run typecheck
-      - run: npm run format:check
-      - name: Unit tests (jest-expo)
-        run: npm test
-      - name: Release planner tests (OTA vs build)
-        run: npm run test:scripts
-      - name: expo-doctor
-        run: npm run doctor
-      - name: apps/mobile/openapi.yaml and the generated types are up to date
-        run: npm run api:check
-      - name: Release plan (dry run, no EAS access)
-        run: |
-          android=$(npx expo-updates fingerprint:generate --platform android | node -p 'JSON.parse(require("fs").readFileSync(0)).hash')
-          ios=$(npx expo-updates fingerprint:generate --platform ios | node -p 'JSON.parse(require("fs").readFileSync(0)).hash')
-          ref="${GITHUB_BASE_REF:+refs/heads/$GITHUB_BASE_REF}"
-          npm run --silent release:plan -- --dry-run --ref "${ref:-$GITHUB_REF}" \
-            --android-fingerprint "$android" --ios-fingerprint "$ios" --expo-token
+    # The same checks CI runs on pull requests (mobile-check.yml).
+    name: Mobile
+    uses: ./.github/workflows/mobile-check.yml
 
   release:
     # Pushes to `mobile` ship to the preview channel, pushes to `main` to
