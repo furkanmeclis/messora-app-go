@@ -1,11 +1,11 @@
-// After `astro build`: sitemaps with hreflang, robots.txt, llms.txt, favicons and app
+// After `astro build`: sitemaps with hreflang, robots.txt, ai.txt, llms.txt, favicons and app
 // icons, link check (links, anchors, hreflang, redirects, English paths), and gzip/brotli copies of text assets.
 import { readdir, readFile, writeFile, mkdir, stat } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { gzipSync, brotliCompressSync, constants } from 'node:zlib';
 import { Resvg } from '@resvg/resvg-js';
 import { checkDist } from './linkcheck.mjs';
-import { pageInfo, robotsTxt, llmsTxt, llmsFull } from './llms.mjs';
+import { pageInfo, robotsTxt, aiTxt, llmsTxt, llmsFull } from './llms.mjs';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
@@ -63,6 +63,7 @@ const maps = { pages: entries.filter((e) => !e.blog && !e.help), blog: entries.f
 for (const [name, list] of Object.entries(maps)) await writeFile(join(DIST, `sitemap-${name}.xml`), urlset(list));
 await writeFile(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${Object.keys(maps).map((name) => `  <sitemap><loc>${SITE}/sitemap-${name}.xml</loc></sitemap>\n`).join('')}</sitemapindex>\n`);
 await writeFile(join(DIST, 'robots.txt'), robotsTxt());
+await writeFile(join(DIST, 'ai.txt'), aiTxt());
 console.log(`sitemap: ${entries.length} indexable pages`);
 
 // ── llms.txt and llms-full.txt (scripts/llms.mjs) ─────────

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 // @ts-ignore: a plain ES module of the build scripts, without types
-import { robotsTxt, llmsTxt, pageInfo, bare, AI_CRAWLERS } from '../../scripts/llms.mjs';
+import { robotsTxt, aiTxt, llmsTxt, pageInfo, bare, AI_CRAWLERS } from '../../scripts/llms.mjs';
 
 test('robots.txt lets search and AI crawlers in, keeps /api/ out', () => {
   const txt = robotsTxt();
@@ -14,8 +14,15 @@ test('robots.txt lets search and AI crawlers in, keeps /api/ out', () => {
   // Every group (the * group and the named one) allows / and keeps /api/ out.
   const groups = txt.split('\n\n').filter((g) => g.startsWith('User-agent'));
   assert.equal(groups.length, 2);
-  for (const g of groups) { assert.match(g, /^Allow: \/$/m); assert.match(g, /^Disallow: \/api\/$/m); assert.doesNotMatch(g, /^Disallow: \/$/m); }
+  for (const g of groups) { assert.match(g, /^Allow: \/$/m); assert.match(g, /^Disallow: \/api\/$/m); assert.doesNotMatch(g, /^Disallow: \/$/m); assert.match(g, /^Content-Signal: search=yes, ai-input=yes, ai-train=yes$/m); }
   assert.match(txt, /^Sitemap: https:\/\/messora\.tech\/sitemap\.xml$/m);
+});
+
+test('ai.txt allows AI use of the site, keeps /api/ out', () => {
+  const txt = aiTxt();
+  assert.match(txt, /^User-Agent: \*$/m);
+  assert.match(txt, /^Allow: \/$/m);
+  assert.match(txt, /^Disallow: \/api\/$/m);
 });
 
 test('pageInfo reads the language, title, description and article headline', () => {
