@@ -39,7 +39,19 @@ jobs:
       - name: Release planner tests (OTA vs build)
         run: npm run test:scripts
       - name: expo-doctor
+        # The SDK version check compares against what Expo published today,
+        # so it turns red on its own whenever Expo ships a patch. It runs as
+        # a warning below; doctor's other checks still fail the job.
+        env:
+          EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: "1"
         run: npm run doctor
+      - name: Packages behind the Expo SDK (warning only)
+        continue-on-error: true
+        run: |
+          if ! out=$(npx expo install --check 2>&1); then
+            echo "$out"
+            echo "::warning title=Expo SDK patches::Some packages are behind the Expo SDK. Run 'npx expo install --check' in apps/mobile and ship the update with a native build."
+          fi
       - name: apps/mobile/openapi.yaml and the generated types are up to date
         run: npm run api:check
       - name: Release plan (dry run, no EAS access)
