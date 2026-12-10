@@ -216,6 +216,11 @@ const ACTIONS: [string, string, string][] = [
         'Kanalın bağlantısı kesildi',
     ],
     [
+        'channel.number_move',
+        'Number moved to another account',
+        'Numara başka bir hesaba taşındı',
+    ],
+    [
         'channel.tech_provider.cancel',
         'WhatsApp connection cancelled',
         'WhatsApp bağlantısından vazgeçildi',

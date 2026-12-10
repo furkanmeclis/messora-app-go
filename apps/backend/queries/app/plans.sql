@@ -89,6 +89,12 @@ SELECT count(*) FROM tenant_memberships WHERE status = 'active';
 -- name: CountPhoneNumbersForPlan :one
 SELECT count(*) FROM phone_numbers n JOIN whatsapp_accounts a ON a.id = n.account_id WHERE a.status <> 'disabled';
 
+-- name: CountPlanPhoneNumbersAmong :one
+-- How many of these Meta numbers the plan already counts: a number the
+-- workspace moves from another of its active accounts is not added twice.
+SELECT count(*) FROM phone_numbers n JOIN whatsapp_accounts a ON a.id = n.account_id
+WHERE a.status <> 'disabled' AND n.phone_number_id = ANY(@phone_number_ids::text[]);
+
 -- name: CountAIProfilesForPlan :one
 SELECT count(*) FROM ai_profiles;
 

@@ -36,6 +36,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A number reconnected through another account of the workspace moves
+  to it.** When the owner connected a number again through a new WABA, app
+  or connection method while an older account of the same workspace still
+  stored it, connecting or syncing failed with `NUMBER_OWNED_ELSEWHERE`.
+  The number now moves to the new account with its id, so its
+  conversations, messages, campaigns and default flag stay; the move is
+  audited (`channel.number_move`) and the old account is kept. A number of
+  an active account counts once against the plan. A number held by another
+  workspace is still refused with `NUMBER_OWNED_ELSEWHERE` (it answered a
+  500 before).
 - An extension's logo in the automation editor and on the installed list is the market's current one. A workspace that installed an older version (WooCommerce 1.0.0) still showed that version's logo there, while the market already showed the new one.
 - The panel and docs images use the latest distroless Node 26 base (glibc 2.41-12+deb13u6), which fixes CVE-2026-136270 (HIGH) in libc6 found by the image scan.
 

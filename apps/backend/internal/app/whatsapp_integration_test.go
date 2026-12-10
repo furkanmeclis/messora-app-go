@@ -531,3 +531,73 @@ func TestOutboundMediaUpload(t *testing.T) {
 		t.Fatalf("document message: %+v", sent[len(sent)-1].Message)
 	}
 }
+
+// A number reconnected through another account of the same workspace (a new
+// WABA, app or connection method) moves to it with its history; a number of
+// another workspace is still refused.
+func TestNumberMovesToAnotherAccountOfTheWorkspace(t *testing.T) {
+	h := newHarness(t)
+	token, phoneID := h.connect()
+	oldAcc := h.accountID(token)
+	h.inbound(testCustomer, "wamid.move-1", "hi", time.Now())
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/channels/accounts/" + oldAcc, token: token, body: map[string]any{"status": "disabled"}}), 200, "")
+
+	// Meta now lists the number under a new WABA, connected as a new account.
+	const newWABA = "203040506070"
+	h.meta.AddPhoneNumber(newWABA, whatsapp.PhoneNumber{ID: testPNID, DisplayPhoneNumber: "+1 555-010-0000", VerifiedName: "Acme", QualityRating: "GREEN"})
+	r := h.do(call{method: "POST", path: "/api/v1/channels/accounts", token: token, body: map[string]any{
+		"name": "Acme new", "waba_id": newWABA, "app_id": testAppID, "app_secret": testAppSecret, "access_token": testToken}})
+	h.expect(r, 201, "")
+	newAcc := r.data()["id"].(string)
+
+	r = h.do(call{method: "GET", path: "/api/v1/channels/phone-numbers", token: token})
+	h.expect(r, 200, "")
+	if len(r.list()) != 1 {
+		t.Fatalf("numbers: %s", r.raw)
+	}
+	n := r.list()[0].(map[string]any)
+	if n["id"] != phoneID || n["is_default"] != true {
+		t.Fatalf("moved number: %v", n)
+	}
+	if h.count("SELECT count(*) FROM phone_numbers WHERE id = $1 AND account_id = $2", phoneID, newAcc) != 1 {
+		t.Fatal("the number did not move to the new account")
+	}
+	// History stays with the number; the old account stays, with no number.
+	if h.count("SELECT count(*) FROM conversations WHERE phone_number_id = $1", phoneID) != 1 ||
+		h.count("SELECT count(*) FROM messages WHERE phone_number_id = $1", phoneID) != 1 {
+		t.Fatal("the number's history did not stay with it")
+	}
+	if h.count("SELECT count(*) FROM whatsapp_accounts WHERE id = $1", oldAcc) != 1 ||
+		h.count("SELECT count(*) FROM phone_numbers WHERE account_id = $1", oldAcc) != 0 {
+		t.Fatal("old account")
+	}
+	moves := "SELECT count(*) FROM audit_logs WHERE action = 'channel.number_move' AND entity_type = 'phone_number' AND entity_id = $1 AND changes->'account_id'->>0 = $2 AND changes->'account_id'->>1 = $3"
+	if h.count(moves, phoneID, oldAcc, newAcc) != 1 {
+		t.Fatal("the move was not audited")
+	}
+	// A later sync of the new account is no move.
+	h.expect(h.do(call{method: "POST", path: "/api/v1/channels/accounts/" + newAcc + "/sync", token: token}), 200, "")
+	if h.count("SELECT count(*) FROM audit_logs WHERE action = 'channel.number_move'") != 1 {
+		t.Fatal("a sync recorded a move")
+	}
+
+	// Another workspace cannot take the number.
+	const otherWABA = "304050607080"
+	h.meta.AddPhoneNumber(otherWABA, whatsapp.PhoneNumber{ID: testPNID, DisplayPhoneNumber: "+1 555-010-0000", VerifiedName: "Delta", QualityRating: "GREEN"})
+	hb := h.tenant("delta")
+	ownerB := hb.setupOwnerAs("owner@delta.test")
+	hb.expect(hb.do(call{method: "POST", path: "/api/v1/channels/accounts", token: ownerB, body: map[string]any{
+		"name": "Delta", "waba_id": otherWABA, "app_id": testAppID, "app_secret": testAppSecret, "access_token": testToken}}), 409, "NUMBER_OWNED_ELSEWHERE")
+	var acc uuid.UUID
+	var tenantID uuid.UUID
+	if err := h.owner.QueryRow(h.ctx(), "SELECT account_id, tenant_id FROM phone_numbers WHERE phone_number_id = $1", testPNID).Scan(&acc, &tenantID); err != nil {
+		t.Fatal(err)
+	}
+	if acc.String() != newAcc || tenantID != h.tenantID {
+		t.Fatalf("another workspace took the number: %s %s", acc, tenantID)
+	}
+	var otherAccounts int
+	if err := h.owner.QueryRow(h.ctx(), "SELECT count(*) FROM whatsapp_accounts WHERE waba_id = $1", otherWABA).Scan(&otherAccounts); err != nil || otherAccounts != 0 {
+		t.Fatalf("refused account stored: %d %v", otherAccounts, err)
+	}
+}
