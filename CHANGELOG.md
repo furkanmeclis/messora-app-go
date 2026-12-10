@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The website states how AI may use it.** Every `robots.txt` group carries
+  `Content-Signal: search=yes, ai-input=yes, ai-train=yes`, and the build writes
+  an `/ai.txt` that allows AI use of the site and keeps `/api/` out.
 - **The website has an `llms.txt` and names the AI crawlers in `robots.txt`.**
   The build writes `/llms.txt` (what Messora is, in Turkish and English, and
   every Turkish and English page with its own title and description, grouped

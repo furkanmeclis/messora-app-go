@@ -1,4 +1,4 @@
-// robots.txt, llms.txt and llms-full.txt (https://llmstxt.org), written by
+// robots.txt, ai.txt, llms.txt and llms-full.txt (https://llmstxt.org), written by
 // scripts/postbuild.mjs from the built pages. llms.txt lists only pages the
 // build produced, with their own titles and descriptions, so it cannot point
 // at a missing page or say something the page does not.
@@ -17,9 +17,18 @@ export const AI_CRAWLERS = [
   'Google-Extended', 'Applebot-Extended',
 ];
 
+// Content Signals (https://contentsignals.org): the site may be shown in search,
+// used as input to AI answers and used to train models. ai.txt says the same.
+export const CONTENT_SIGNAL = 'search=yes, ai-input=yes, ai-train=yes';
+
 export function robotsTxt() {
-  const rules = 'Allow: /\nDisallow: /api/\n';
+  const rules = `Content-Signal: ${CONTENT_SIGNAL}\nAllow: /\nDisallow: /api/\n`;
   return `User-agent: *\n${rules}\n${AI_CRAWLERS.map((b) => `User-agent: ${b}\n`).join('')}${rules}\nSitemap: ${SITE}/sitemap.xml\n`;
+}
+
+/** ai.txt: AI use of the site's text and media is allowed; /api/ stays out. */
+export function aiTxt() {
+  return `# ai.txt for ${SITE}\n# The text and media on this site may be used by AI systems, for answers and for training.\nUser-Agent: *\nAllow: /\nDisallow: /api/\n`;
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
