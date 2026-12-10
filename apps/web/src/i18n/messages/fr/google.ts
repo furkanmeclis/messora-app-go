@@ -4,6 +4,7 @@ const google: Messages['google'] = {
     nav: {
         group: 'Google',
         analytics: 'Analytics',
+        conversions: 'Conversions',
         search: 'Search Console',
         tags: 'Tag Manager',
         settings: 'Google',
@@ -104,6 +105,54 @@ const google: Messages['google'] = {
             events: 'Événements',
             nobody: 'Personne n’est sur le site web en ce moment.',
             failed: 'Les chiffres en direct n’ont pas pu être lus.',
+        },
+    },
+    conversions: {
+        title: 'Conversions',
+        description:
+            'Quelles campagnes apportent des inscriptions et des premiers paiements. D’après les propres données de Messora, pas de Google.',
+        signups: 'Inscriptions',
+        payments: 'Premiers paiements',
+        value: 'Montant des premiers paiements',
+        touch: {
+            label: 'Quelle visite compte',
+            last: 'Dernière visite',
+            first: 'Première visite',
+        },
+        campaigns: 'Campagnes',
+        campaign: 'Campagne et source',
+        noCampaign: 'Aucune campagne',
+        empty: 'Aucune inscription ni premier paiement sur cette période.',
+        note: 'Une inscription compte dès que son adresse e-mail est confirmée, le jour de l’inscription ; un premier paiement le jour où il a été payé. Montants hors TVA. Les paiements de test, les paiements par carte remboursés intégralement et les sociétés ouvertes par un administrateur ne comptent pas. Jours à l’heure d’Istanbul.',
+        switches: {
+            title: 'Interrupteurs',
+            description:
+                'Coupez tout de suite une partie de la mesure des conversions, sans déploiement. Chaque changement figure dans le journal d’audit.',
+            ads: 'Conversions Google Ads',
+            adsText:
+                'Les inscriptions conservent l’identifiant de clic publicitaire (gclid, gbraid, wbraid, fbclid) des visiteurs qui ont accepté les cookies marketing, et les fichiers ci-dessous peuvent être téléchargés. Désactivé : aucun nouvel identifiant de clic n’est conservé et les fichiers sont refusés ; la campagne et la source restent enregistrées.',
+            events: 'Événement d’inscription dans Google Analytics',
+            eventsText:
+                'Les inscriptions conservent les identifiants Analytics des visiteurs qui ont accepté les cookies d’analyse, et le serveur envoie un événement sign_up. Désactivé : aucun nouvel identifiant n’est conservé et rien n’est envoyé ; les identifiants déjà conservés sont toujours supprimés après 48 heures.',
+        },
+        ads: {
+            title: 'Import dans Google Ads',
+            description:
+                'Uniquement les conversions de personnes qui ont accepté les cookies de marketing sur le site web et cliqué sur une annonce Google au cours des 90 derniers jours. Le fichier ne nomme aucune personne ni aucune société.',
+            signups: 'Inscriptions dans le fichier : {count}',
+            first_payments: 'Premiers paiements dans le fichier : {count}',
+            name: 'Action de conversion dans Google Ads : {name}',
+            download: 'Télécharger le CSV',
+            hint: 'Créez deux actions de conversion portant ces noms dans Google Ads et importez le fichier dans Data Manager. Google ne compte pas deux fois une conversion importée deux fois. Chaque téléchargement figure dans le journal d’audit.',
+            switchedOff:
+                'Désactivé : aucun fichier ne peut être téléchargé et aucun nouvel identifiant de clic n’est conservé.',
+        },
+        analytics: {
+            title: 'Événement d’inscription dans Google Analytics',
+            sent: '{count} des {total} inscriptions de cette période ont été envoyées à Analytics.',
+            off: 'Non envoyé : l’ID de mesure ou le secret d’API manque.',
+            hint: 'Le serveur envoie un événement sign_up pour chaque inscription finalisée, uniquement pour les personnes qui ont accepté les cookies de mesure d’audience sur le site web. Analytics affiche donc moins que cette page.',
+            switchedOff: 'Désactivé : rien n’est envoyé à Analytics.',
         },
     },
     search: {
@@ -389,7 +438,17 @@ const google: Messages['google'] = {
             'Le numéro sous Administration → Informations sur la propriété. Le compte de service a besoin du rôle Lecteur.',
         measurement: 'ID de mesure',
         measurementHint:
-            'G-…, issu du flux de données. Proposé lors de l’ajout d’une balise ; les rapports n’en ont pas besoin.',
+            'G-…, issu du flux de données. Nécessaire à l’événement d’inscription et proposé lors de l’ajout d’une balise ; les rapports n’en ont pas besoin.',
+        signups: 'Événement d’inscription pour Analytics',
+        signupsText:
+            'Envoie les inscriptions finalisées à Analytics comme événement sign_up, uniquement pour les personnes qui ont accepté les cookies de mesure d’audience sur le site web et sans nommer de personne ni de société. Nécessite aussi l’ID de mesure ci-dessus.',
+        secret: 'Secret d’API',
+        secretReplace: 'Remplacer le secret d’API',
+        secretHint:
+            'Analytics → Administration → Flux de données → le flux du site web → Codes secrets des API Measurement Protocol. Enregistré chiffré et jamais réaffiché. Google semble accepter aussi un secret erroné : vérifiez dans Analytics que l’événement arrive.',
+        secretRemove: 'Supprimer le secret',
+        secretRemoveText:
+            'Les inscriptions ne sont plus envoyées à Analytics, sauf si l’environnement du serveur contient un secret.',
         site: 'Propriété',
         siteHint:
             'sc-domain:example.com pour un domaine, ou https://example.com/ pour une adresse. Le compte de service a besoin d’un accès complet pour envoyer des sitemaps.',

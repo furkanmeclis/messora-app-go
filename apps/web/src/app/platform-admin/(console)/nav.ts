@@ -47,6 +47,7 @@ import {
     Smartphone,
     Sparkles,
     Tags,
+    Target,
     Ticket,
     TrendingUp,
     UserPlus,
@@ -172,6 +173,11 @@ export const NAV: NavGroup[] = [
                 href: '/google/analytics',
                 label: 'google.nav.analytics',
                 icon: ChartNoAxesCombined,
+            },
+            {
+                href: '/google/conversions',
+                label: 'google.nav.conversions',
+                icon: Target,
             },
             {
                 href: '/google/search',

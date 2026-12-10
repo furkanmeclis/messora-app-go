@@ -1,8 +1,8 @@
 ---
 title: "Sous-traitants ultérieurs"
 description: "Sous-traitants ultérieurs de Messora : hébergement, e-mail, IA et paiement, avec leur localisation et la procédure de notification des changements de la liste."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 Cette page répertorie les prestataires de services tiers qui traitent des données à caractère personnel lorsque {{unvan}} (« **{{marka}}** ») fournit le Service. La liste est publiée au titre de l’article 8 de l’[Accord de traitement des données](/fr/legal/dpa).
@@ -50,7 +50,7 @@ PayTR peut également agir en tant que responsable du traitement pour ses propre
 | Prestataire | Localisation | Service | Quand |
 |---|---|---|---|
 | Amazon Web Services EMEA SARL (Amazon CloudFront) | Europe et Amérique du Nord ; les fichiers sont transmis depuis des serveurs proches du visiteur | Diffusion du film de présentation et de son image sur la page d’accueil de {{web}} | À l’ouverture de la page d’accueil. N’utilise pas de cookies. N’est pas utilisé dans le panneau ni pour les Données Client. |
-| Google LLC — Google Analytics, Google Ads, Google Tag Manager | États-Unis d’Amérique | Mesure de l’utilisation et des conversions publicitaires sur le site web {{web}} | Uniquement pour les visiteurs qui consentent aux cookies. N’est pas utilisé dans le panneau ni pour les Données Client. Détails : [Politique relative aux cookies](/fr/legal/cookie-policy) |
+| Google LLC — Google Analytics, Google Ads, Google Tag Manager | États-Unis d’Amérique | Mesure de l’utilisation et des conversions publicitaires sur le site web {{web}} (formulaire, inscription, premier paiement) | Uniquement pour les visiteurs qui consentent aux cookies. N’est pas utilisé dans le panneau ni pour les Données Client. Détails : [Politique relative aux cookies](/fr/legal/cookie-policy) |
 
 ## 6. Transferts internationaux
 

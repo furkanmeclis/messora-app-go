@@ -4,6 +4,7 @@ const google: Messages['google'] = {
     nav: {
         group: 'Google',
         analytics: 'Analytics',
+        conversions: 'Konversionen',
         search: 'Search Console',
         tags: 'Tag Manager',
         settings: 'Google',
@@ -104,6 +105,54 @@ const google: Messages['google'] = {
             events: 'Ereignisse',
             nobody: 'Gerade ist niemand auf der Website.',
             failed: 'Die Live-Zahlen konnten nicht gelesen werden.',
+        },
+    },
+    conversions: {
+        title: 'Konversionen',
+        description:
+            'Welche Kampagnen Registrierungen und erste Zahlungen bringen. Aus Messoras eigenen Daten, nicht von Google.',
+        signups: 'Registrierungen',
+        payments: 'Erste Zahlungen',
+        value: 'Betrag der ersten Zahlungen',
+        touch: {
+            label: 'Welcher Besuch zählt',
+            last: 'Letzter Besuch',
+            first: 'Erster Besuch',
+        },
+        campaigns: 'Kampagnen',
+        campaign: 'Kampagne und Quelle',
+        noCampaign: 'Keine Kampagne',
+        empty: 'Keine Registrierung und keine erste Zahlung in diesem Zeitraum.',
+        note: 'Eine Registrierung zählt, sobald ihre E-Mail-Adresse bestätigt ist, am Tag der Registrierung; eine erste Zahlung am Tag, an dem sie bezahlt wurde. Beträge ohne Mehrwertsteuer. Testzahlungen, vollständig erstattete Kartenzahlungen und von einem Admin eröffnete Unternehmen zählen nicht. Tage in Istanbuler Zeit.',
+        switches: {
+            title: 'Schalter',
+            description:
+                'Schalten Sie einen Teil der Conversion-Messung sofort ab, ohne neues Deployment. Jede Änderung steht im Audit-Log.',
+            ads: 'Google-Ads-Conversions',
+            adsText:
+                'Registrierungen speichern die Klick-ID der Anzeige (gclid, gbraid, wbraid, fbclid) von Besuchern, die Marketing-Cookies erlaubt haben, und die Dateien unten können heruntergeladen werden. Aus: Es wird keine neue Klick-ID gespeichert und die Dateien werden verweigert; Kampagne und Quelle werden weiter erfasst.',
+            events: 'Registrierungsereignis in Google Analytics',
+            eventsText:
+                'Registrierungen speichern die Analytics-IDs von Besuchern, die Analyse-Cookies erlaubt haben, und der Server sendet ein sign_up-Ereignis. Aus: Es wird keine neue ID gespeichert und nichts gesendet; gespeicherte IDs werden weiterhin nach 48 Stunden gelöscht.',
+        },
+        ads: {
+            title: 'Import in Google Ads',
+            description:
+                'Nur Konversionen von Personen, die auf der Website Marketing-Cookies erlaubt und in den letzten 90 Tagen auf eine Google-Anzeige geklickt haben. Die Datei nennt keine Person und kein Unternehmen.',
+            signups: 'Registrierungen in der Datei: {count}',
+            first_payments: 'Erste Zahlungen in der Datei: {count}',
+            name: 'Conversion-Aktion in Google Ads: {name}',
+            download: 'CSV herunterladen',
+            hint: 'Legen Sie in Google Ads zwei Conversion-Aktionen mit diesen Namen an und laden Sie die Datei im Data Manager hoch. Google zählt eine Konversion nicht erneut, wenn sie zweimal hochgeladen wird. Jeder Download steht im Audit-Log.',
+            switchedOff:
+                'Abgeschaltet: Keine Datei kann heruntergeladen werden und keine neue Klick-ID wird gespeichert.',
+        },
+        analytics: {
+            title: 'Registrierungsereignis in Google Analytics',
+            sent: '{count} der {total} Registrierungen dieses Zeitraums wurden an Analytics gesendet.',
+            off: 'Nicht gesendet: Die Mess-ID oder das API-Secret fehlt.',
+            hint: 'Der Server sendet für jede abgeschlossene Registrierung ein sign_up-Ereignis, nur für Personen, die auf der Website Analyse-Cookies erlaubt haben. Analytics zeigt daher weniger als diese Seite.',
+            switchedOff: 'Abgeschaltet: Nichts wird an Analytics gesendet.',
         },
     },
     search: {
@@ -389,7 +438,17 @@ const google: Messages['google'] = {
             'Die Nummer unter Verwaltung → Property-Details. Das Dienstkonto benötigt die Rolle Betrachter.',
         measurement: 'Mess-ID',
         measurementHint:
-            'G-…, aus dem Datenstream. Wird beim Hinzufügen eines Tags angeboten; die Berichte benötigen sie nicht.',
+            'G-…, aus dem Datenstream. Das Registrierungsereignis benötigt sie, und sie wird beim Hinzufügen eines Tags angeboten; die Berichte benötigen sie nicht.',
+        signups: 'Registrierungsereignis für Analytics',
+        signupsText:
+            'Sendet abgeschlossene Registrierungen als sign_up-Ereignis an Analytics, nur für Personen, die auf der Website Analyse-Cookies erlaubt haben, und ohne eine Person oder ein Unternehmen zu nennen. Dafür ist auch die Mess-ID oben nötig.',
+        secret: 'API-Secret',
+        secretReplace: 'API-Secret ersetzen',
+        secretHint:
+            'Analytics → Verwaltung → Datenstreams → der Stream der Website → Measurement Protocol API-Secrets. Verschlüsselt gespeichert und nie wieder angezeigt. Google scheint auch ein falsches Secret anzunehmen: Prüfen Sie in Analytics, ob das Ereignis ankommt.',
+        secretRemove: 'Secret entfernen',
+        secretRemoveText:
+            'Registrierungen werden nicht mehr an Analytics gesendet, es sei denn, die Umgebung des Servers hat ein Secret.',
         site: 'Property',
         siteHint:
             'sc-domain:example.com für eine Domain oder https://example.com/ für eine Adresse. Das Dienstkonto benötigt vollen Zugriff, um Sitemaps einzureichen.',

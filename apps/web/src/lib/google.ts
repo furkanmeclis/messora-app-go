@@ -16,6 +16,44 @@ export function rangeQuery(sp: { from?: string; to?: string }): string {
     return s ? `?${s}` : '';
 }
 
+const withParam = (query: string, name: string, value: string) =>
+    `${query}${query ? '&' : '?'}${name}=${value}`;
+
+/** The conversions page's query: the last visit counts unless asked. */
+export function conversionsQuery(sp: {
+    from?: string;
+    to?: string;
+    touch?: string;
+}): string {
+    const q = rangeQuery(sp);
+    return sp.touch === 'first' ? withParam(q, 'touch', 'first') : q;
+}
+
+/** The query of the Google Ads file. */
+export function exportQuery(sp: {
+    from?: string;
+    to?: string;
+    kind?: string;
+}): string {
+    return withParam(
+        rangeQuery(sp),
+        'kind',
+        sp.kind === 'signups' ? 'signups' : 'first_payments',
+    );
+}
+
+/**
+ * Whether a Google Ads file can be downloaded: the platform switch is on and
+ * the file holds a conversion.
+ */
+export function exportState(
+    enabled: boolean,
+    rows: number,
+): 'off' | 'empty' | 'ready' {
+    if (!enabled) return 'off';
+    return rows > 0 ? 'ready' : 'empty';
+}
+
 /** The calendar day in a time zone, as YYYY-MM-DD. */
 export function dayIn(timeZone: string, now: Date): string {
     return new Intl.DateTimeFormat('en-CA', {

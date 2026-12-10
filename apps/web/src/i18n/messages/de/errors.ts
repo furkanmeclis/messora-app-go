@@ -198,6 +198,8 @@ const errors: Messages['errors'] = {
     NOT_TECH_PROVIDER: 'Dieses Konto ist mit Ihrer eigenen Meta-App verbunden.',
     PLATFORM_WRITE_DENIED:
         'Nur der Plattform-Admin kann die Tech-Provider-Einstellungen von Messora ändern.',
+    GOOGLE_ADS_CONVERSIONS_OFF:
+        'Google-Ads-Conversions sind ausgeschaltet. Schalten Sie sie unter Plattformeinstellungen → Google ein, um die Dateien herunterzuladen.',
     GOOGLE_NOT_CONFIGURED:
         'Dieser Google-Dienst ist nicht verbunden; fügen Sie ihn unter Plattformeinstellungen → Google hinzu.',
     GOOGLE_KEY_INVALID:

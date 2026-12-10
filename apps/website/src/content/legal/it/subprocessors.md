@@ -1,8 +1,8 @@
 ---
 title: "Sub-responsabili del trattamento"
 description: "I sub-responsabili di cui Messora si avvale: fornitori di hosting, e-mail, AI e pagamento, dove si trovano e come vengono comunicati i cambiamenti."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 Questa pagina elenca i fornitori di servizi terzi che trattano dati personali nell’ambito della fornitura del Servizio da parte di {{unvan}} (“**{{marka}}**”). L’elenco è pubblicato ai sensi della clausola 8 dell’[Accordo sul trattamento dei dati](/it/legal/dpa).
@@ -50,7 +50,7 @@ PayTR può agire anche come titolare autonomo del trattamento per quanto riguard
 | Fornitore | Ubicazione | Servizio | Quando |
 |---|---|---|---|
 | Amazon Web Services EMEA SARL (Amazon CloudFront) | Europa e Nord America; i file sono consegnati da server vicini al visitatore | Consegna del video di presentazione e della relativa immagine nella home page di {{web}} | All’apertura della home page. Non utilizza cookie. Non è utilizzato nel pannello né per i Dati del Cliente. |
-| Google LLC — Google Analytics, Google Ads, Google Tag Manager | Stati Uniti d’America | Misurazione dell’utilizzo e delle conversioni pubblicitarie sul sito web {{web}} | Solo per i visitatori che acconsentono ai cookie. Non è utilizzato nel pannello né per i Dati del Cliente. Dettagli: [Cookie policy](/it/legal/cookie-policy) |
+| Google LLC — Google Analytics, Google Ads, Google Tag Manager | Stati Uniti d’America | Misurazione dell’utilizzo e delle conversioni pubblicitarie sul sito web {{web}} (modulo, registrazione, primo pagamento) | Solo per i visitatori che acconsentono ai cookie. Non è utilizzato nel pannello né per i Dati del Cliente. Dettagli: [Cookie policy](/it/legal/cookie-policy) |
 
 ## 6. Trasferimenti internazionali
 

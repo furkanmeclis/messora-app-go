@@ -142,6 +142,7 @@ type Querier interface {
 	// (no progress for two minutes). Concurrent retries get no row.
 	ClaimMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRecipientsParams) ([]ClaimPendingRecipientsRow, error)
+	ClaimSignupEvent(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	// Takes a due delivery, or one whose previous worker vanished mid-request.
 	ClaimWebhookDelivery(ctx context.Context, arg ClaimWebhookDeliveryParams) (WebhookDelivery, error)
 	// The model override of the profiles that use a connection which is about
@@ -158,6 +159,7 @@ type Querier interface {
 	ClearMediaAssetUses(ctx context.Context, arg ClearMediaAssetUsesParams) error
 	// Expo said the token is gone (DeviceNotRegistered); only if unchanged.
 	ClearMobilePushToken(ctx context.Context, arg ClearMobilePushTokenParams) error
+	ClearOldSignupEvents(ctx context.Context, before time.Time) error
 	// Step one of switching the main address: the unique index allows one
 	// primary per company and is checked row by row, so the old one is
 	// cleared before the new one is set (one UPDATE flipping both can fail).
@@ -165,6 +167,7 @@ type Querier interface {
 	// A push token belongs to one installation: another person's device row
 	// of this workspace that still holds it (a handed-over phone) lets go.
 	ClearPushTokenElsewhere(ctx context.Context, arg ClearPushTokenElsewhereParams) error
+	ClearSignupEvent(ctx context.Context, tenantID uuid.UUID) error
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
 	// A rate is valid until the next effective date of the same currency,
@@ -1049,6 +1052,12 @@ type Querier interface {
 	// since, oldest change first, limited to what the viewer may read (see
 	// ListConversations) and to one channel's audience.
 	ListConversationsChangedSince(ctx context.Context, arg ListConversationsChangedSinceParams) ([]Conversation, error)
+	// Self sign-ups whose address was confirmed, with their first payment: the
+	// first proforma paid in full with money received (a transfer or a card,
+	// also by way of the account credit; not credit an admin or the referral
+	// programme gave, and not a card in test mode). A card payment refunded in
+	// full does not count. Rows with the sign-up or the payment in [from, to).
+	ListConversions(ctx context.Context, arg ListConversionsParams) ([]ListConversionsRow, error)
 	ListCreditLots(ctx context.Context, lim int32) ([]AiCreditLot, error)
 	ListDataRequestEvents(ctx context.Context, ids []uuid.UUID) ([]DataRequestEvent, error)
 	ListDataRequests(ctx context.Context) ([]DataRequest, error)
@@ -1151,6 +1160,8 @@ type Querier interface {
 	// Recipients with e-mail waiting for their digest.
 	ListPendingEmailUsers(ctx context.Context) ([]uuid.UUID, error)
 	ListPendingReferralRewards(ctx context.Context, arg ListPendingReferralRewardsParams) ([]ListPendingReferralRewardsRow, error)
+	// Confirmed sign-ups whose sign_up event Google Analytics has not got yet.
+	ListPendingSignupEvents(ctx context.Context, arg ListPendingSignupEventsParams) ([]ListPendingSignupEventsRow, error)
 	ListPermissions(ctx context.Context) ([]Permission, error)
 	ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, error)
 	// Every tenant's requests (platform role), newest first.
@@ -1556,6 +1567,7 @@ type Querier interface {
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
 	ReleaseIdempotencyKey(ctx context.Context, arg ReleaseIdempotencyKeyParams) error
 	ReleaseMessageForRetry(ctx context.Context, arg ReleaseMessageForRetryParams) error
+	ReleaseSignupEvent(ctx context.Context, tenantID uuid.UUID) error
 	// The recipients a resume would still send to (pending, waiting for a
 	// resend, and held messages) grouped by their contacts' consent, for the
 	// pre-resume summary.

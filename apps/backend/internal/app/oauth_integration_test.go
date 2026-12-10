@@ -294,7 +294,8 @@ func TestOAuthSignIn(t *testing.T) {
 		if caps := h.do(call{host: sharedHost, method: "GET", path: "/api/v1/auth/capabilities"}).data(); caps["oauth_signup"] != true {
 			t.Fatalf("capabilities %v", caps)
 		}
-		code, state, _ := f.consent(h.oauthStart(sharedHost, "github", map[string]any{"intent": "signup"}), fakeAccount{Subject: "1005", Email: "neo@oauth.test", Name: "Neo", Verified: true})
+		code, state, _ := f.consent(h.oauthStart(sharedHost, "github", map[string]any{"intent": "signup", "attribution": map[string]any{
+			"last_touch": map[string]any{"source": "newsletter", "campaign": "oauth"}, "ga_client_id": "77.88"}}), fakeAccount{Subject: "1005", Email: "neo@oauth.test", Name: "Neo", Verified: true})
 		r := h.oauthCallback("github", code, state)
 		h.expect(r, 200, "")
 		if r.data()["status"] != "signup_required" || r.data()["email"] != "neo@oauth.test" {
@@ -308,6 +309,12 @@ func TestOAuthSignIn(t *testing.T) {
 		h.expect(r, 201, "")
 		if r.data()["verification_required"] != false {
 			t.Fatalf("signup %s", r.raw)
+		}
+		// How the person came survives the provider's round trip.
+		var campaign, client string
+		if err := h.owner.QueryRow(t.Context(), `SELECT lt_campaign, ga_client_id FROM tenant_attribution WHERE tenant_id = $1`,
+			r.data()["tenant"].(map[string]any)["id"]).Scan(&campaign, &client); err != nil || campaign != "oauth" || client != "77.88" {
+			t.Fatalf("attribution of a provider sign-up: %q %q %v", campaign, client, err)
 		}
 		// Verified at once, and the provider signs in from now on.
 		h.expect(h.login(sharedHost, "neo@oauth.test"), 200, "")

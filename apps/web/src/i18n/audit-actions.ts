@@ -615,6 +615,11 @@ const ACTIONS: [string, string, string][] = [
         'Eklenti sürümünün durumu değiştirildi',
     ],
     [
+        'platform.google_conversions_export',
+        'Conversions downloaded for Google Ads',
+        'Dönüşümler Google Ads için indirildi',
+    ],
+    [
         'platform.google_settings_update',
         'Google settings changed',
         'Google ayarları değiştirildi',

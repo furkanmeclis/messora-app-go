@@ -475,6 +475,9 @@ type oauthState struct {
 	LinkTenant uuid.UUID `json:"link_tenant,omitzero"`
 	// Browser is the hash of the starting browser's value (Apple).
 	Browser []byte `json:"browser,omitempty"`
+	// Attribution is how a person who signs up reached the sign-up page;
+	// the provider's round trip drops its address.
+	Attribution *api.SignupAttribution `json:"attribution,omitempty"`
 }
 
 func oauthStateKey(token string) string {
@@ -579,7 +582,7 @@ func (s *Service) StartOAuth(ctx context.Context, provider string, req api.OAuth
 			return api.OAuthStart{}, err
 		}
 	}
-	st := oauthState{Intent: string(req.Intent)}
+	st := oauthState{Intent: string(req.Intent), Attribution: req.Attribution}
 	if req.Next != nil {
 		st.Next = safeNext(*req.Next)
 	}
@@ -802,6 +805,8 @@ type oauthSignup struct {
 	// The provider's refresh token, sealed (externalIdentity.RefreshToken).
 	TokenEnc    []byte `json:"token_enc,omitempty"`
 	TokenClient string `json:"token_client,omitempty"`
+	// Attribution comes from the sign-in's start (oauthState).
+	Attribution *api.SignupAttribution `json:"attribution,omitempty"`
 }
 
 // finishOAuthLogin signs the person in (linking by verified address on the
@@ -829,7 +834,7 @@ func (s *Service) finishOAuthLogin(ctx context.Context, st oauthState, ident ext
 			if on, err := s.SignupEnabled(ctx); err != nil || !on {
 				return api.OAuthResult{}, noAccount(ident)
 			}
-			return s.signupTicket(ctx, ident)
+			return s.signupTicket(ctx, ident, st.Attribution)
 		}
 		if err != nil {
 			return api.OAuthResult{}, err
@@ -937,12 +942,12 @@ func providerLabel(p string) string {
 	return "GitHub"
 }
 
-func (s *Service) signupTicket(ctx context.Context, ident externalIdentity) (api.OAuthResult, error) {
+func (s *Service) signupTicket(ctx context.Context, ident externalIdentity, from *api.SignupAttribution) (api.OAuthResult, error) {
 	token, err := crypto.NewToken(oauthTicketPrefix)
 	if err != nil {
 		return api.OAuthResult{}, err
 	}
-	t := oauthSignup{Provider: ident.Provider, Subject: ident.Subject, Email: ident.Email, Name: ident.Name, Private: ident.PrivateEmail, TokenClient: ident.TokenClient}
+	t := oauthSignup{Provider: ident.Provider, Subject: ident.Subject, Email: ident.Email, Name: ident.Name, Private: ident.PrivateEmail, TokenClient: ident.TokenClient, Attribution: from}
 	if ident.RefreshToken != "" && s.sealer != nil {
 		if t.TokenEnc, err = s.sealer.Seal([]byte(ident.RefreshToken), identityTokenAD(ident.Provider, ident.Subject)); err != nil {
 			return api.OAuthResult{}, err

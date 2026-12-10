@@ -2,7 +2,7 @@
 title: "Datenschutzerklärung"
 description: "So schützen wir personenbezogene Daten auf der Messora-Website und im WhatsApp-Business-API-Dienst: unsere Rollen, erhobene Daten, Sicherheit und Ihre Rechte."
 updated: 2026-12-08
-version: "1.5"
+version: "1.6"
 ---
 
 Diese Datenschutzerklärung erläutert in allgemeiner Form, wie personenbezogene Daten verarbeitet und geschützt werden, wenn Sie die von {{unvan}} („**{{marka}}**“, „**wir**“) betriebene Website {{web}} und den auf der offiziellen WhatsApp Business Cloud API aufbauenden Softwaredienst {{marka}} (der „**Dienst**“) nutzen.
@@ -32,7 +32,7 @@ WhatsApp-Nachrichten werden von Meta Platforms Ireland Ltd. (WhatsApp) im Rahmen
 
 ## 3. Daten, die wir erheben
 
-- **Besuchsdaten:** IP-Adresse, Browser- und Geräteinformationen, Zeitpunkt des Besuchs, Anfrageprotokolle. Nutzungsdaten, die über Analyse- und Marketing-Cookies (Google Analytics, Google Ads, Google Tag Manager) erhoben werden, werden nur verarbeitet, wenn Sie einwilligen. Der Produktfilm auf der Startseite wird über ein Content Delivery Network (Amazon CloudFront) geladen; dabei erreicht Ihre IP-Adresse diesen Anbieter.
+- **Besuchsdaten:** IP-Adresse, Browser- und Geräteinformationen, Zeitpunkt des Besuchs, Anfrageprotokolle. Nutzungsdaten, die über Analyse- und Marketing-Cookies (Google Analytics, Google Ads, Google Tag Manager) erhoben werden, werden nur verarbeitet, wenn Sie einwilligen. Wenn Sie eingewilligt haben, können auch Ihre Kontoeröffnung und Ihre erste Zahlung mit diesen Daten verknüpft und ohne Ihren Namen und Ihre Kontaktdaten an Google gemeldet werden ([Cookie-Richtlinie](/de/legal/cookie-policy) 2.2 und 2.3). Der Produktfilm auf der Startseite wird über ein Content Delivery Network (Amazon CloudFront) geladen; dabei erreicht Ihre IP-Adresse diesen Anbieter.
 - **Formular- und Kontaktdaten:** Vorname, Nachname, E-Mail, Telefon, Unternehmen, Position, Inhalt der Nachricht.
 - **Kontodaten:** Vorname, Nachname, E-Mail, Rolle, Passwort-Hash, Daten der Zwei-Faktor-Authentifizierung, Sitzungs- und Anmeldeprotokolle.
 - **Geschäftliche Daten:** Tarif, Bestellung, Rechnungsangaben (Firma, Finanzamt und Steuernummer, Anschrift; bei Einzelunternehmen die türkische Identitätsnummer), Zahlungsaufzeichnungen.

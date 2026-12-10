@@ -305,7 +305,22 @@ All notable changes to this project are documented here. The format follows
 - **Meta's problems explained in six languages**, in the panel and the app,
   from one set of texts (`packages/meta-texts`). An unknown one shows Meta's
   code and own words.
-
+- **Conversions in the admin panel.** "Google → Conversions" shows which
+  campaigns bring completed sign-ups and first payments, from Messora's own
+  records, and gives the CSV files Google Ads takes for offline conversions
+  (only ad clicks stored with marketing consent; audited). With a
+  Measurement Protocol API secret (Platform settings → Google or
+  `GOOGLE_GA4_API_SECRET`) the worker sends GA4 one `sign_up` event per
+  completed sign-up of visitors who allowed analytics cookies on the website,
+  without personal data (`google:signups_tick`, migration 00103,
+  docs/GOOGLE.md "Conversions").
+- **Switches for the conversion measurement.** On the Conversions page a
+  platform admin turns off, at once and without a deploy, the Google Ads
+  conversions (no new ad click id is stored, the CSV files are refused with
+  `GOOGLE_ADS_CONVERSIONS_OFF`) and the GA4 `sign_up` event (no new
+  Analytics id is stored, nothing is sent; stored ids are still deleted after
+  48 hours). Both are on by default, stored in the Google platform setting and
+  audited (`platform.google_settings_update`).
 - **Google in the admin panel.** Platform admins see the public website's
   Google accounts under "Google" (docs/GOOGLE.md): Analytics (visitors,
   sources, campaigns, pages, key events and who is there now), Search
@@ -442,6 +457,18 @@ All notable changes to this project are documented here. The format follows
   same provider. **Before this version runs, set the default AI key and model
   in the platform admin panel**; without them companies without an own key
   get `AI_NOT_CONFIGURED`.
+- **Ad click ids need proof of consent.** The website hands over that the
+  visitor allowed marketing cookies, and the API stores ad click ids of a
+  sign-up only with it; an ad that leads straight to the sign-up page keeps
+  the network's name. Deploy the website together with the app: until then
+  click ids of new sign-ups are not stored.
+- **Sign-ups with GitHub, Google or Apple keep where they came from.** The
+  provider's round trip used to lose the campaign.
+- **Website: the cookie question is asked again** (`CONSENT_VERSION` 2) of
+  visitors who had accepted, because both categories now cover completed
+  sign-ups and first payments; a full refusal stands. The cookie policy
+  (1.4), the KVKK notice (1.5), the privacy policy (1.6) and the
+  sub-processor list (1.5) say what is passed on, in all six languages.
 - **Website measurement.** Google Ads and GA4 each run only with the consent
   of their own category, events before consent are dropped, and withdrawing
   consent deletes the Google cookies. The Content-Security-Policy allows Google

@@ -1,8 +1,8 @@
 ---
 title: "Informativa sulla privacy (KVKK)"
 description: "Come Messora tratta i dati personali ai sensi della legge turca n. 6698 (KVKK): finalità, basi giuridiche, destinatari, conservazione e i suoi diritti."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 La presente Informativa sulla privacy è stata redatta ai sensi dell’articolo 10 della Legge n. 6698 sulla protezione dei dati personali (Kişisel Verilerin Korunması Kanunu, “**KVKK**” o la “**Legge**”) e del Comunicato sulle procedure e i principi da osservare nell’adempimento dell’obbligo di informazione (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ), al fine di informare le persone fisiche i cui dati personali sono trattati in relazione al sito web ({{web}}) e al servizio software (il “**Servizio**”) offerti con il marchio {{marka}}.
@@ -38,7 +38,7 @@ Le tabelle seguenti indicano, per ciascun gruppo di interessati, le categorie di
 
 ### 3.1. Visitatori del sito web
 
-**Dati trattati:** dati sulla sicurezza delle operazioni (indirizzo IP, informazioni su browser e dispositivo, data e ora della visita, log delle richieste), registrazione della sua preferenza sui cookie; e, solo se dà il consenso, dati di utilizzo ottenuti tramite cookie analitici e di marketing (pagine visitate, durata della sessione, posizione approssimativa, fonte di provenienza, informazioni sui clic pubblicitari).
+**Dati trattati:** dati sulla sicurezza delle operazioni (indirizzo IP, informazioni su browser e dispositivo, data e ora della visita, log delle richieste), registrazione della sua preferenza sui cookie; e, solo se dà il consenso, dati di utilizzo ottenuti tramite cookie analitici e di marketing (pagine visitate, durata della sessione, posizione approssimativa, fonte di provenienza, informazioni sui clic pubblicitari) e, se apre un account, l’ora della registrazione e l’ora e l’importo del primo pagamento collegati a quella visita.
 
 | Finalità | Base giuridica |
 |---|---|
@@ -46,8 +46,8 @@ Le tabelle seguenti indicano, per ciascun gruppo di interessati, le categorie di
 | Conservare i dati di traffico ai sensi della Legge n. 5651 e della relativa normativa | Espressa previsione di legge (art. 5/2-a) e adempimento di un obbligo legale (art. 5/2-ç) |
 | Ricordare la sua preferenza sui cookie | Legittimo interesse del titolare del trattamento (art. 5/2-f) |
 | Distribuire il video di presentazione e la relativa immagine nella home page da una rete di distribuzione dei contenuti (Amazon CloudFront) | Legittimo interesse del titolare del trattamento (art. 5/2-f) |
-| Misurare e migliorare l’utilizzo del sito web (Google Analytics) | Consenso esplicito (art. 5/1) |
-| Misurare le conversioni pubblicitarie e mostrare gli annunci alle persone pertinenti (Google Ads, Google Tag Manager) | Consenso esplicito (art. 5/1) |
+| Misurare l’utilizzo del sito web e se una visita porta a una registrazione, e migliorare il sito web (Google Analytics) | Consenso esplicito (art. 5/1) |
+| Misurare le conversioni pubblicitarie (modulo, registrazione, primo pagamento) e mostrare gli annunci alle persone pertinenti (Google Ads, Google Tag Manager) | Consenso esplicito (art. 5/1) |
 
 I cookie analitici e di marketing sono attivi solo con il suo consenso esplicito; i dettagli sono indicati nella [Cookie policy](/it/legal/cookie-policy).
 
@@ -138,7 +138,7 @@ I server di alcuni fornitori di servizi che compongono l’infrastruttura del Se
 | Amazon Web Services EMEA SARL | Unione europea (AWS Europa) | Hosting del Servizio, archiviazione di dati e file, backup cifrati; tutte le categorie di dati trattate nell’ambito del Servizio | Contratto standard (KVKK art. 9/4-c) |
 | Resend, Inc. | Stati Uniti d’America | Invio di e-mail transazionali (verifica, reimpostazione della password, notifiche, risposte ai moduli): nome, indirizzo e-mail, contenuto dell’e-mail | Contratto standard (KVKK art. 9/4-c) |
 | Amazon Web Services EMEA SARL (Amazon CloudFront) | Europa e Nord America; i file sono consegnati da server vicini al visitatore | Consegna del video di presentazione e della relativa immagine nella home page: indirizzo IP, informazioni sul browser | Contratto standard (KVKK art. 9/4-c) |
-| Google LLC (Google Analytics, Google Ads, Google Tag Manager) | Stati Uniti d’America | Misurazione dell’utilizzo e delle conversioni solo per i visitatori del sito che acconsentono ai cookie: identificatori online, dati di utilizzo | Trattamento basato sul consenso esplicito; contratto standard per il trasferimento (KVKK art. 9/4-c) |
+| Google LLC (Google Analytics, Google Ads, Google Tag Manager) | Stati Uniti d’America | Misurazione dell’utilizzo e delle conversioni solo per i visitatori del sito che acconsentono ai cookie: identificatori online, dati di utilizzo, l’ora della registrazione, l’ora e l’importo del primo pagamento | Trattamento basato sul consenso esplicito; contratto standard per il trasferimento (KVKK art. 9/4-c) |
 | Fornitori di AI (OpenAI, L.L.C.; Anthropic, PBC; Google LLC – Gemini API; DeepSeek) | Stati Uniti d’America; per DeepSeek, eventualmente la Repubblica Popolare Cinese | Solo quando il Cliente attiva le funzionalità AI e viene utilizzata una funzionalità AI: il contenuto della richiesta interessata (testo della conversazione, istruzioni del Cliente); con {{marka}} AI al fornitore determinato dalla Società, con la chiave propria del Cliente al fornitore scelto dal Cliente; a DeepSeek solo se il Cliente collega la propria chiave DeepSeek | Contratto standard (KVKK art. 9/4-c); in questi trasferimenti la Società agisce per lo più come responsabile del trattamento del Cliente |
 | Meta Platforms Ireland Ltd. (WhatsApp) | Irlanda, Stati Uniti d’America e altri paesi in cui si trovano i data center di Meta | Consegna dei messaggi tramite la WhatsApp Business Cloud API; nell’ambito del collegamento da parte del Cliente del proprio account Meta e del suo accordo con Meta | Termini di WhatsApp Business tra Meta e il Cliente; per i dettagli si veda l’[Accordo sul trattamento dei dati](/it/legal/dpa) |
 

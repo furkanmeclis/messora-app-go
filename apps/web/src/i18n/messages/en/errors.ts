@@ -168,6 +168,8 @@ const errors = {
     NOT_TECH_PROVIDER: 'This account is connected with your own Meta app.',
     PLATFORM_WRITE_DENIED:
         "Only the platform admin can change Messora's Tech Provider settings.",
+    GOOGLE_ADS_CONVERSIONS_OFF:
+        'Google Ads conversions are switched off. Turn them on under Platform settings → Google to download the files.',
     GOOGLE_NOT_CONFIGURED:
         'This Google service is not connected; add it under Platform settings → Google.',
     GOOGLE_KEY_INVALID: 'The service account’s key cannot be used: {detail}',

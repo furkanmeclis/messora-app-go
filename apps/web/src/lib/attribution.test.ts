@@ -111,3 +111,27 @@ test('parseAttribution keeps only known keys and drops garbage', () => {
         { first_touch: { source: 'google', referrer: 'www.bing.com' } },
     );
 });
+
+test('what the visitor allowed comes along; odd ids are dropped', () => {
+    const q = {
+        utm_source: 'google',
+        lp: '/',
+        mc: '1',
+        cid: '12.34',
+        sid: '5',
+    };
+    const a = attributionFromRequest(q, null, now);
+    assert.equal(a?.marketing_consent, true);
+    assert.equal(a?.ga_client_id, '12.34');
+    assert.equal(a?.ga_session_id, '5');
+    // The hidden field's round trip keeps it.
+    assert.deepEqual(parseAttribution(JSON.stringify(a), now), a);
+
+    const odd = attributionFromRequest(
+        { ...q, mc: 'yes', cid: 'ada@example.com' },
+        null,
+        now,
+    );
+    assert.ok(odd && !('marketing_consent' in odd));
+    assert.ok(!('ga_client_id' in odd) && !('ga_session_id' in odd));
+});

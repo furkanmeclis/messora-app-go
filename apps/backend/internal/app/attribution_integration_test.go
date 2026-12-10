@@ -43,10 +43,12 @@ func TestSignupAttribution(t *testing.T) {
 			"at": now.Add(-48 * time.Hour).Format(time.RFC3339)},
 		"last_touch": map[string]any{"source": "newsletter", "medium": "email", "campaign": "kasim", "landing_page": "/pricing",
 			"at": now.Add(-time.Hour).Format(time.RFC3339)},
+		"marketing_consent": true,
 	})
 	// Only the last touch (an ad straight to /signup): it is the first too.
+	// Nobody asked for consent there, so the click id is not stored.
 	direct := signup("direct@example.com", "Direkt Ltd", map[string]any{
-		"last_touch": map[string]any{"source": "meta", "medium": "paid_social", "fbclid": "F-1", "landing_page": "/signup",
+		"last_touch": map[string]any{"fbclid": "F-1", "landing_page": "/signup",
 			"at": now.Add(48 * time.Hour).Format(time.RFC3339)}, // a future time is dropped
 	})
 	// No attribution at all.
@@ -73,7 +75,7 @@ func TestSignupAttribution(t *testing.T) {
 	if err := h.owner.QueryRow(ctx, `SELECT ft_source, lt_source, lt_at FROM tenant_attribution WHERE tenant_id = $1`, direct).Scan(&dFt, &dLt, &dAt); err != nil {
 		t.Fatal(err)
 	}
-	if dFt != "meta" || dLt != "meta" || dAt != nil {
+	if dFt != "facebook" || dLt != "facebook" || dAt != nil {
 		t.Fatalf("direct attribution: %s %s %v", dFt, dLt, dAt)
 	}
 	var n int
@@ -136,7 +138,7 @@ func TestSignupAttribution(t *testing.T) {
 	if p := rows[plain.String()]; p == nil || p["source"] != "(direct)" || p["medium"] != "(none)" || p["paying"] != false || p["verified_at"] != nil {
 		t.Fatalf("plain row: %v", p)
 	}
-	if x := rows[direct.String()]; x == nil || x["source"] != "meta" || x["first_touch"].(map[string]any)["fbclid"] != "F-1" {
+	if x := rows[direct.String()]; x == nil || x["source"] != "facebook" || x["medium"] != "social" || x["first_touch"].(map[string]any)["fbclid"] != nil {
 		t.Fatalf("direct row: %v", x)
 	}
 	tot := d["totals"].(map[string]any)

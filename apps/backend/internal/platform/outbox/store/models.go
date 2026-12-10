@@ -2386,33 +2386,37 @@ type TenantActivityDaily struct {
 }
 
 type TenantAttribution struct {
-	TenantID      pgtype.UUID
-	FtSource      *string
-	FtMedium      *string
-	FtCampaign    *string
-	FtTerm        *string
-	FtContent     *string
-	FtGclid       *string
-	FtGbraid      *string
-	FtWbraid      *string
-	FtFbclid      *string
-	FtLandingPage *string
-	FtReferrer    *string
-	FtAt          pgtype.Timestamptz
-	LtSource      *string
-	LtMedium      *string
-	LtCampaign    *string
-	LtTerm        *string
-	LtContent     *string
-	LtGclid       *string
-	LtGbraid      *string
-	LtWbraid      *string
-	LtFbclid      *string
-	LtLandingPage *string
-	LtReferrer    *string
-	LtAt          pgtype.Timestamptz
-	SignupAt      pgtype.Timestamptz
-	VerifiedAt    pgtype.Timestamptz
+	TenantID         pgtype.UUID
+	FtSource         *string
+	FtMedium         *string
+	FtCampaign       *string
+	FtTerm           *string
+	FtContent        *string
+	FtGclid          *string
+	FtGbraid         *string
+	FtWbraid         *string
+	FtFbclid         *string
+	FtLandingPage    *string
+	FtReferrer       *string
+	FtAt             pgtype.Timestamptz
+	LtSource         *string
+	LtMedium         *string
+	LtCampaign       *string
+	LtTerm           *string
+	LtContent        *string
+	LtGclid          *string
+	LtGbraid         *string
+	LtWbraid         *string
+	LtFbclid         *string
+	LtLandingPage    *string
+	LtReferrer       *string
+	LtAt             pgtype.Timestamptz
+	SignupAt         pgtype.Timestamptz
+	VerifiedAt       pgtype.Timestamptz
+	MarketingConsent bool
+	GaClientID       *string
+	GaSessionID      *string
+	GaSentAt         pgtype.Timestamptz
 }
 
 type TenantDomain struct {

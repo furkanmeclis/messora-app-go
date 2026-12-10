@@ -12,8 +12,38 @@ import (
 	"github.com/google/uuid"
 )
 
+const claimSignupEvent = `-- name: ClaimSignupEvent :execrows
+UPDATE tenant_attribution SET ga_sent_at = now() WHERE tenant_id = $1 AND ga_sent_at IS NULL AND ga_client_id IS NOT NULL
+`
+
+func (q *Queries) ClaimSignupEvent(ctx context.Context, tenantID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, claimSignupEvent, tenantID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const clearOldSignupEvents = `-- name: ClearOldSignupEvents :exec
+UPDATE tenant_attribution SET ga_client_id = NULL, ga_session_id = NULL WHERE ga_client_id IS NOT NULL AND signup_at <= $1
+`
+
+func (q *Queries) ClearOldSignupEvents(ctx context.Context, before time.Time) error {
+	_, err := q.db.Exec(ctx, clearOldSignupEvents, before)
+	return err
+}
+
+const clearSignupEvent = `-- name: ClearSignupEvent :exec
+UPDATE tenant_attribution SET ga_client_id = NULL, ga_session_id = NULL WHERE tenant_id = $1
+`
+
+func (q *Queries) ClearSignupEvent(ctx context.Context, tenantID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearSignupEvent, tenantID)
+	return err
+}
+
 const getTenantAttribution = `-- name: GetTenantAttribution :one
-SELECT tenant_id, ft_source, ft_medium, ft_campaign, ft_term, ft_content, ft_gclid, ft_gbraid, ft_wbraid, ft_fbclid, ft_landing_page, ft_referrer, ft_at, lt_source, lt_medium, lt_campaign, lt_term, lt_content, lt_gclid, lt_gbraid, lt_wbraid, lt_fbclid, lt_landing_page, lt_referrer, lt_at, signup_at, verified_at FROM tenant_attribution WHERE tenant_id = $1
+SELECT tenant_id, ft_source, ft_medium, ft_campaign, ft_term, ft_content, ft_gclid, ft_gbraid, ft_wbraid, ft_fbclid, ft_landing_page, ft_referrer, ft_at, lt_source, lt_medium, lt_campaign, lt_term, lt_content, lt_gclid, lt_gbraid, lt_wbraid, lt_fbclid, lt_landing_page, lt_referrer, lt_at, signup_at, verified_at, marketing_consent, ga_client_id, ga_session_id, ga_sent_at FROM tenant_attribution WHERE tenant_id = $1
 `
 
 func (q *Queries) GetTenantAttribution(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error) {
@@ -47,6 +77,10 @@ func (q *Queries) GetTenantAttribution(ctx context.Context, tenantID uuid.UUID) 
 		&i.LtAt,
 		&i.SignupAt,
 		&i.VerifiedAt,
+		&i.MarketingConsent,
+		&i.GaClientID,
+		&i.GaSessionID,
+		&i.GaSentAt,
 	)
 	return i, err
 }
@@ -59,44 +93,47 @@ INSERT INTO tenant_attribution (
     ft_gclid, ft_gbraid, ft_wbraid, ft_fbclid, ft_landing_page, ft_referrer, ft_at,
     lt_source, lt_medium, lt_campaign, lt_term, lt_content,
     lt_gclid, lt_gbraid, lt_wbraid, lt_fbclid, lt_landing_page, lt_referrer, lt_at,
-    signup_at
+    signup_at, marketing_consent, ga_client_id, ga_session_id
 ) VALUES (
     $1,
     $2, $3, $4, $5, $6,
     $7, $8, $9, $10, $11, $12, $13,
     $14, $15, $16, $17, $18,
     $19, $20, $21, $22, $23, $24, $25,
-    $26
+    $26, $27, $28, $29
 )
 `
 
 type InsertTenantAttributionParams struct {
-	TenantID      uuid.UUID
-	FtSource      *string
-	FtMedium      *string
-	FtCampaign    *string
-	FtTerm        *string
-	FtContent     *string
-	FtGclid       *string
-	FtGbraid      *string
-	FtWbraid      *string
-	FtFbclid      *string
-	FtLandingPage *string
-	FtReferrer    *string
-	FtAt          *time.Time
-	LtSource      *string
-	LtMedium      *string
-	LtCampaign    *string
-	LtTerm        *string
-	LtContent     *string
-	LtGclid       *string
-	LtGbraid      *string
-	LtWbraid      *string
-	LtFbclid      *string
-	LtLandingPage *string
-	LtReferrer    *string
-	LtAt          *time.Time
-	SignupAt      time.Time
+	TenantID         uuid.UUID
+	FtSource         *string
+	FtMedium         *string
+	FtCampaign       *string
+	FtTerm           *string
+	FtContent        *string
+	FtGclid          *string
+	FtGbraid         *string
+	FtWbraid         *string
+	FtFbclid         *string
+	FtLandingPage    *string
+	FtReferrer       *string
+	FtAt             *time.Time
+	LtSource         *string
+	LtMedium         *string
+	LtCampaign       *string
+	LtTerm           *string
+	LtContent        *string
+	LtGclid          *string
+	LtGbraid         *string
+	LtWbraid         *string
+	LtFbclid         *string
+	LtLandingPage    *string
+	LtReferrer       *string
+	LtAt             *time.Time
+	SignupAt         time.Time
+	MarketingConsent bool
+	GaClientID       *string
+	GaSessionID      *string
 }
 
 // Sign-up attribution (migration 00038). Platform role only:
@@ -129,6 +166,9 @@ func (q *Queries) InsertTenantAttribution(ctx context.Context, arg InsertTenantA
 		arg.LtReferrer,
 		arg.LtAt,
 		arg.SignupAt,
+		arg.MarketingConsent,
+		arg.GaClientID,
+		arg.GaSessionID,
 	)
 	return err
 }
@@ -262,11 +302,184 @@ func (q *Queries) ListAcquisition(ctx context.Context, arg ListAcquisitionParams
 	return items, nil
 }
 
+const listConversions = `-- name: ListConversions :many
+WITH first_payment AS (
+    SELECT DISTINCT ON (p.tenant_id) p.id, p.tenant_id, p.paid_at, p.net_kurus, p.currency
+    FROM proformas p
+    WHERE p.status = 'paid' AND p.paid_at IS NOT NULL
+      AND (EXISTS (SELECT 1 FROM billing_payments b LEFT JOIN card_payments c ON c.tenant_id = b.tenant_id AND c.id = b.card_payment_id
+                   WHERE b.tenant_id = p.tenant_id AND b.proforma_id = p.id AND b.source IN ('transfer', 'card') AND c.test_mode IS NOT TRUE)
+        OR EXISTS (SELECT 1 FROM billing_account_entries e WHERE e.tenant_id = p.tenant_id AND e.amount_kurus > 0
+                   AND e.reason IN ('overpayment', 'unallocated', 'card') AND e.created_at <= p.paid_at))
+    ORDER BY p.tenant_id, p.paid_at, p.id
+), kept AS (
+    SELECT f.id, f.tenant_id, f.paid_at, f.net_kurus, f.currency FROM first_payment f
+    WHERE NOT EXISTS (SELECT 1 FROM billing_payments b JOIN card_payments c ON c.tenant_id = b.tenant_id AND c.id = b.card_payment_id
+                      WHERE b.tenant_id = f.tenant_id AND b.proforma_id = f.id
+                        AND c.refunded_kurus >= coalesce(c.collected_kurus, c.amount_kurus))
+)
+SELECT a.ft_source, a.ft_medium, a.ft_campaign, a.ft_gclid, a.ft_gbraid, a.ft_wbraid, a.ft_fbclid, a.ft_referrer, a.ft_at,
+       a.lt_source, a.lt_medium, a.lt_campaign, a.lt_gclid, a.lt_gbraid, a.lt_wbraid, a.lt_fbclid, a.lt_referrer, a.lt_at,
+       a.signup_at, a.marketing_consent, a.ga_sent_at,
+       (k.tenant_id IS NOT NULL)::boolean AS has_paid,
+       coalesce(k.paid_at, '1970-01-01T00:00:00Z')::timestamptz AS paid_at,
+       coalesce(k.net_kurus, 0)::bigint AS net_kurus,
+       coalesce(k.currency, '')::text AS currency
+FROM tenant_attribution a
+JOIN tenants t ON t.id = a.tenant_id
+LEFT JOIN kept k ON k.tenant_id = a.tenant_id
+WHERE a.verified_at IS NOT NULL AND t.status <> 'deleted' AND t.id <> $1
+  AND ((a.signup_at >= $2 AND a.signup_at < $3) OR (k.paid_at >= $2 AND k.paid_at < $3))
+ORDER BY a.signup_at, a.tenant_id
+`
+
+type ListConversionsParams struct {
+	Excluded uuid.UUID
+	FromAt   time.Time
+	ToAt     time.Time
+}
+
+type ListConversionsRow struct {
+	FtSource         *string
+	FtMedium         *string
+	FtCampaign       *string
+	FtGclid          *string
+	FtGbraid         *string
+	FtWbraid         *string
+	FtFbclid         *string
+	FtReferrer       *string
+	FtAt             *time.Time
+	LtSource         *string
+	LtMedium         *string
+	LtCampaign       *string
+	LtGclid          *string
+	LtGbraid         *string
+	LtWbraid         *string
+	LtFbclid         *string
+	LtReferrer       *string
+	LtAt             *time.Time
+	SignupAt         time.Time
+	MarketingConsent bool
+	GaSentAt         *time.Time
+	HasPaid          bool
+	PaidAt           time.Time
+	NetKurus         int64
+	Currency         string
+}
+
+// Self sign-ups whose address was confirmed, with their first payment: the
+// first proforma paid in full with money received (a transfer or a card,
+// also by way of the account credit; not credit an admin or the referral
+// programme gave, and not a card in test mode). A card payment refunded in
+// full does not count. Rows with the sign-up or the payment in [from, to).
+func (q *Queries) ListConversions(ctx context.Context, arg ListConversionsParams) ([]ListConversionsRow, error) {
+	rows, err := q.db.Query(ctx, listConversions, arg.Excluded, arg.FromAt, arg.ToAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListConversionsRow{}
+	for rows.Next() {
+		var i ListConversionsRow
+		if err := rows.Scan(
+			&i.FtSource,
+			&i.FtMedium,
+			&i.FtCampaign,
+			&i.FtGclid,
+			&i.FtGbraid,
+			&i.FtWbraid,
+			&i.FtFbclid,
+			&i.FtReferrer,
+			&i.FtAt,
+			&i.LtSource,
+			&i.LtMedium,
+			&i.LtCampaign,
+			&i.LtGclid,
+			&i.LtGbraid,
+			&i.LtWbraid,
+			&i.LtFbclid,
+			&i.LtReferrer,
+			&i.LtAt,
+			&i.SignupAt,
+			&i.MarketingConsent,
+			&i.GaSentAt,
+			&i.HasPaid,
+			&i.PaidAt,
+			&i.NetKurus,
+			&i.Currency,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPendingSignupEvents = `-- name: ListPendingSignupEvents :many
+SELECT a.tenant_id, a.ga_client_id, a.ga_session_id, a.marketing_consent, a.signup_at
+FROM tenant_attribution a
+WHERE a.ga_client_id IS NOT NULL AND a.ga_sent_at IS NULL AND a.verified_at IS NOT NULL AND a.signup_at > $1
+ORDER BY a.signup_at
+LIMIT $2
+`
+
+type ListPendingSignupEventsParams struct {
+	Since time.Time
+	Lim   int32
+}
+
+type ListPendingSignupEventsRow struct {
+	TenantID         uuid.UUID
+	GaClientID       *string
+	GaSessionID      *string
+	MarketingConsent bool
+	SignupAt         time.Time
+}
+
+// Confirmed sign-ups whose sign_up event Google Analytics has not got yet.
+func (q *Queries) ListPendingSignupEvents(ctx context.Context, arg ListPendingSignupEventsParams) ([]ListPendingSignupEventsRow, error) {
+	rows, err := q.db.Query(ctx, listPendingSignupEvents, arg.Since, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListPendingSignupEventsRow{}
+	for rows.Next() {
+		var i ListPendingSignupEventsRow
+		if err := rows.Scan(
+			&i.TenantID,
+			&i.GaClientID,
+			&i.GaSessionID,
+			&i.MarketingConsent,
+			&i.SignupAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markTenantAttributionVerified = `-- name: MarkTenantAttributionVerified :exec
 UPDATE tenant_attribution SET verified_at = now() WHERE tenant_id = $1 AND verified_at IS NULL
 `
 
 func (q *Queries) MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, markTenantAttributionVerified, tenantID)
+	return err
+}
+
+const releaseSignupEvent = `-- name: ReleaseSignupEvent :exec
+UPDATE tenant_attribution SET ga_sent_at = NULL WHERE tenant_id = $1
+`
+
+func (q *Queries) ReleaseSignupEvent(ctx context.Context, tenantID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, releaseSignupEvent, tenantID)
 	return err
 }

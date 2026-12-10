@@ -39,7 +39,7 @@ var (
 
 // Endpoints are the services' addresses; tests point them at a fake.
 type Endpoints struct {
-	Token, AnalyticsData, AnalyticsAdmin, Webmasters, SearchConsole, TagManager string
+	Token, AnalyticsData, AnalyticsAdmin, Webmasters, SearchConsole, TagManager, Measurement string
 }
 
 // DefaultEndpoints are Google's. The token address is fixed too: the one in
@@ -52,6 +52,7 @@ func DefaultEndpoints() Endpoints {
 		Webmasters:     "https://www.googleapis.com/webmasters/v3",
 		SearchConsole:  "https://searchconsole.googleapis.com",
 		TagManager:     "https://tagmanager.googleapis.com/tagmanager/v2",
+		Measurement:    "https://www.google-analytics.com",
 	}
 }
 
@@ -59,7 +60,7 @@ func DefaultEndpoints() Endpoints {
 func At(base string) Endpoints {
 	base = strings.TrimRight(base, "/")
 	return Endpoints{Token: base + "/token", AnalyticsData: base + "/analyticsdata", AnalyticsAdmin: base + "/analyticsadmin",
-		Webmasters: base + "/webmasters", SearchConsole: base + "/searchconsole", TagManager: base + "/tagmanager"}
+		Webmasters: base + "/webmasters", SearchConsole: base + "/searchconsole", TagManager: base + "/tagmanager", Measurement: base + "/measurement"}
 }
 
 // ServiceAccount is the part of a service account's JSON key the client

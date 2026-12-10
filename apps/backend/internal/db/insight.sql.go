@@ -603,7 +603,7 @@ func (q *Queries) TenantActivity(ctx context.Context, arg TenantActivityParams) 
 }
 
 const tenantAttributionOf = `-- name: TenantAttributionOf :one
-SELECT tenant_id, ft_source, ft_medium, ft_campaign, ft_term, ft_content, ft_gclid, ft_gbraid, ft_wbraid, ft_fbclid, ft_landing_page, ft_referrer, ft_at, lt_source, lt_medium, lt_campaign, lt_term, lt_content, lt_gclid, lt_gbraid, lt_wbraid, lt_fbclid, lt_landing_page, lt_referrer, lt_at, signup_at, verified_at FROM tenant_attribution WHERE tenant_id = $1
+SELECT tenant_id, ft_source, ft_medium, ft_campaign, ft_term, ft_content, ft_gclid, ft_gbraid, ft_wbraid, ft_fbclid, ft_landing_page, ft_referrer, ft_at, lt_source, lt_medium, lt_campaign, lt_term, lt_content, lt_gclid, lt_gbraid, lt_wbraid, lt_fbclid, lt_landing_page, lt_referrer, lt_at, signup_at, verified_at, marketing_consent, ga_client_id, ga_session_id, ga_sent_at FROM tenant_attribution WHERE tenant_id = $1
 `
 
 func (q *Queries) TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (TenantAttribution, error) {
@@ -637,6 +637,10 @@ func (q *Queries) TenantAttributionOf(ctx context.Context, tenantID uuid.UUID) (
 		&i.LtAt,
 		&i.SignupAt,
 		&i.VerifiedAt,
+		&i.MarketingConsent,
+		&i.GaClientID,
+		&i.GaSessionID,
+		&i.GaSentAt,
 	)
 	return i, err
 }

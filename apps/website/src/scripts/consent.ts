@@ -5,13 +5,15 @@ export type Consent = { a: boolean; m: boolean; v: number; t: number };
 
 /** Raise it when a category starts covering something new (e.g. a pixel of
  * another company): earlier answers no longer count and the banner asks again. */
-export const CONSENT_VERSION = 1;
+export const CONSENT_VERSION = 2;
 
 export function parseConsent(raw: string | undefined): Consent | null {
   if (!raw) return null;
   try {
     const c = JSON.parse(decodeURIComponent(raw)) as Consent;
-    return c && c.v === CONSENT_VERSION && typeof c.a === 'boolean' && typeof c.m === 'boolean' ? c : null;
+    if (!c || typeof c.a !== 'boolean' || typeof c.m !== 'boolean') return null;
+    // A refusal stands whatever was added since.
+    return c.v === CONSENT_VERSION || (!c.a && !c.m) ? c : null;
   } catch { return null; }
 }
 
