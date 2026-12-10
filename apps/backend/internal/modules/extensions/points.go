@@ -43,7 +43,8 @@ func (s *Service) AutomationPoints(ctx context.Context, l string) ([]api.Extensi
 		if err != nil || (len(pts.Contributes.Triggers) == 0 && len(pts.Contributes.Actions) == 0) {
 			continue
 		}
-		e := api.ExtensionAutomationPoints{Extension: inst.ExtensionKey, Name: v.text(l, v.manifest.Name), IconSvg: row.Icon,
+		e := api.ExtensionAutomationPoints{Extension: inst.ExtensionKey, Name: v.text(l, v.manifest.Name),
+			IconSvg:     s.currentIcon(ctx, s.q, inst.ExtensionKey, row.Icon),
 			Connections: []api.ExtensionAutomationPointConnection{}, Triggers: pointsToAPI(v, l, pts.Contributes.Triggers),
 			Actions: pointsToAPI(v, l, pts.Contributes.Actions)}
 		for _, c := range conns {

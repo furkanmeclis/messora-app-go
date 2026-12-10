@@ -8,6 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- An extension's logo in the automation editor and on the installed list is the market's current one. A workspace that installed an older version (WooCommerce 1.0.0) still showed that version's logo there, while the market already showed the new one.
 - Template example files (an image, video or PDF header) upload to Meta again. Meta's upload session id carries a signature query (`upload:…?sig=…`) that was sent as part of the path, so every upload failed with "Meta could not be reached".
 
 - **The app starts in the inbox again, and More always shows its list.** A
