@@ -28,8 +28,9 @@ interface Props {
   ogImage?: string;
   article?: { published: Date; modified?: Date };
   plansLd?: 'home' | 'pricing';   // plan/price structured data (re-rendered live by the server)
+  pageType?: 'WebPage' | 'AboutPage';   // Schema.org type of the page's own node
 }
-const { lang, title, description, path, alt = {}, noindex = false, jsonLd = [], crumbs, minimal = false, ogType = 'website', ogImage, article, plansLd } = Astro.props;
+const { lang, title, description, path, alt = {}, noindex = false, jsonLd = [], crumbs, minimal = false, ogType = 'website', ogImage, article, plansLd, pageType = 'WebPage' } = Astro.props;
 const u = t(lang);
 const T = translator(lang);
 const fullTitle = /messora/i.test(title) ? title : `${title} | Messora`;
@@ -56,7 +57,7 @@ const website = { '@type': 'WebSite', '@id': `${SITE}/#website`, url: SITE, name
 const graph: Record<string, unknown>[] = [org, website, ...jsonLd];
 // Every indexable page says which language it is in (a view may add its own WebPage node).
 if (!noindex && !jsonLd.some((n) => n['@id'] === abs(path))) {
-  graph.push({ '@type': 'WebPage', '@id': abs(path), url: abs(path), name: fullTitle, description, inLanguage: LANG_INFO[lang].ld, isPartOf: { '@id': `${SITE}/#website` } });
+  graph.push({ '@type': pageType, '@id': abs(path), url: abs(path), name: fullTitle, description, inLanguage: LANG_INFO[lang].ld, isPartOf: { '@id': `${SITE}/#website` } });
 }
 if (crumbs?.length) {
   graph.push({

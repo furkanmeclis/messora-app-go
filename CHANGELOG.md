@@ -8,6 +8,16 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The website has an `llms.txt` and names the AI crawlers in `robots.txt`.**
+  The build writes `/llms.txt` (what Messora is, in Turkish and English, and
+  every Turkish and English page with its own title and description, grouped
+  into product, guides, help center and legal) and `/llms-full.txt` (the
+  Markdown of the guides and help articles), both from the built pages.
+  `robots.txt` keeps the site open to every crawler and now lists GPTBot,
+  OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-User, PerplexityBot,
+  Google-Extended, Applebot-Extended and others with the same rules (only
+  `/api/` closed). The about page is marked up as an `AboutPage`.
+
 - **Platform admins can manage each other in the admin panel.** Platform
   settings → Platform admins lists every admin (name, e-mail, two-factor
   status, last sign-in, admin since) and adds or removes one
