@@ -66,7 +66,7 @@ const (
 	// AlertBefore raises the deadline alert this long before it.
 	AlertBefore = 5 * 24 * time.Hour
 	// BackupRetentionDays is how long deleted data stays in backups.
-	BackupRetentionDays = 30
+	BackupRetentionDays = 35
 	// StaleAfter is how long a job may run before it counts as lost.
 	StaleAfter = 3 * time.Hour
 	// MaxAttempts is how many times a lost job is started again.
@@ -198,7 +198,7 @@ func (s *Service) Settings(ctx context.Context) (api.DataRequestSettings, error)
 
 // DeclarationVersion is the version of the declaration texts; a change of
 // the texts gets a new version.
-const DeclarationVersion = "2026-11-30"
+const DeclarationVersion = "2026-12-10"
 
 // Declaration is one statement a request accepts.
 type Declaration struct {

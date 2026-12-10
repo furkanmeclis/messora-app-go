@@ -268,7 +268,9 @@ const channels: Messages['channels'] = {
                 token: 'Zugriffstoken',
                 phone_numbers: 'Telefonnummern',
                 subscription: 'Webhook-Abonnement',
+                webhook_target: 'Webhook-Adresse',
                 webhook: 'Empfangene Webhooks',
+                inbound: 'Kundennachrichten',
             },
             codes: {
                 app_secret_missing:
@@ -303,6 +305,27 @@ const channels: Messages['channels'] = {
                 webhook_signature:
                     'Webhooks kommen an, aber der letzte ({at}) hatte eine falsche Signatur. Prüfen Sie den App-Geheimcode.',
                 webhook_ok: 'Der letzte Webhook kam {at} an.',
+                target_ok:
+                    'Meta sendet die Nachrichten-Webhooks der Nummern an Messora.',
+                target_waba_elsewhere:
+                    'Das WhatsApp-Konto sendet die Nachrichten-Webhooks Ihrer App an {url} (eine alternative Callback-URL), nicht an Messora. Entfernen Sie die Umleitung oder setzen Sie sie auf die Callback-URL von Messora.',
+                target_number_elsewhere:
+                    'Meta sendet die Nachrichten-Webhooks von {number} an {url} (die alternative Callback-URL der Nummer), nicht an Messora. Entfernen Sie die Umleitung oder setzen Sie sie auf die Callback-URL von Messora.',
+                target_app_elsewhere:
+                    'Die Callback-URL Ihrer App ist {url}, nicht die von Messora. Tragen Sie in der App (WhatsApp → Konfiguration) die Callback-URL von Messora ein.',
+                target_unchecked:
+                    'Meta hat nicht angegeben, wohin es die Webhooks der Nummern sendet ({detail}); übersprungen.',
+                target_unreported:
+                    'Meta hat nicht angegeben, wohin es die Webhooks der Nummern sendet; übersprungen.',
+                inbound_none:
+                    'Meta meldet Ihre Nachrichten von {number} als zugestellt, aber es ist nie eine Kundennachricht angekommen (geprüft über {days} Tage). Schreiben Kunden an diese Nummer, leitet Meta ihre Nachrichten womöglich an ein anderes Unternehmen oder eine andere App: Öffnen Sie in den Meta-Unternehmenseinstellungen Konten → WhatsApp-Konten → das Konto → die Nummer → „Conversation routing“ und wählen Sie Ihre Messora-App.',
+                inbound_silent:
+                    'Meta meldet Ihre Nachrichten von {number} als zugestellt, aber seit {days} Tagen ist keine Kundennachricht angekommen (die letzte {at}). Schreiben Kunden an diese Nummer, leitet Meta ihre Nachrichten womöglich an ein anderes Unternehmen oder eine andere App: Öffnen Sie in den Meta-Unternehmenseinstellungen Konten → WhatsApp-Konten → das Konto → die Nummer → „Conversation routing“ und wählen Sie Ihre Messora-App.',
+                inbound_ok: 'Kundennachrichten kommen an; die letzte {at}.',
+                inbound_quiet:
+                    'Zu wenige Nachrichten in den letzten {days} Tagen, um zu sagen, ob Kundennachrichten ankommen.',
+                inbound_unknown:
+                    'Die letzten Nachrichten der Nummern konnten nicht gelesen werden; übersprungen.',
             },
         },
         tp: {

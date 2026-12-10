@@ -31,6 +31,21 @@ platform setting `tech_provider.enabled`).
    the app (`debug_token`), the WABA's phone numbers and the app's webhook
    subscription on the WABA (`GET /{waba}/subscribed_apps`; subscribes the
    app with `POST` when it is missing), and whether webhooks arrive.
+   It also reads where Meta sends the numbers' message webhooks: the
+   WABA's alternate callback URL for the app (`override_callback_uri` in
+   `GET /{waba}/subscribed_apps`) and each number's
+   `GET /{phone-number-id}?fields=webhook_configuration` (number, WABA, app,
+   in Meta's order; up to five numbers). An address that is not Messora's
+   (the keyed or host callback URL, an earlier key of the workspace, the
+   Tech Provider address) is a warning. From Messora's own data: a number
+   with at least 5 outbound messages delivered or read in the last 7 days
+   but no customer message in that time gets a warning to check
+   Business Settings → Accounts → WhatsApp accounts → the account → the
+   number → **Conversation routing**, where Meta can route customers'
+   messages to another business or app while statuses still come here
+   (Meta has no API to read that setting). These checks only warn or skip
+   (`skipped` when Meta refuses the read or there is too little traffic);
+   they never fail the test.
 
 ### Keeping the connection alive
 

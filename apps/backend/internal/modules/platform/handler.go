@@ -204,6 +204,35 @@ func (h *Handler) ForcePlatformUserPasswordReset(w http.ResponseWriter, r *http.
 	respond(h, w, r, http.StatusOK, v, err)
 }
 
+// ListPlatformAdmins implements api.ServerInterface.
+func (h *Handler) ListPlatformAdmins(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.Admins(r.Context(), principal.From(r.Context()))
+	respond(h, w, r, http.StatusOK, v, err)
+}
+
+// GrantPlatformAdmin implements api.ServerInterface.
+func (h *Handler) GrantPlatformAdmin(w http.ResponseWriter, r *http.Request) {
+	req, ok := decode[api.GrantPlatformAdminRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.GrantAdmin(r.Context(), principal.From(r.Context()), req)
+	respond(h, w, r, http.StatusCreated, v, err)
+}
+
+// RevokePlatformAdmin implements api.ServerInterface.
+func (h *Handler) RevokePlatformAdmin(w http.ResponseWriter, r *http.Request, id api.UserId) {
+	req, ok := decode[api.TotpConfirmRequest](h, w, r)
+	if !ok {
+		return
+	}
+	if err := h.svc.RevokeAdmin(r.Context(), principal.From(r.Context()), id, req.Code); err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	httpx.NoContent(w)
+}
+
 // StartSupportSession implements api.ServerInterface.
 func (h *Handler) StartSupportSession(w http.ResponseWriter, r *http.Request, id api.TenantId) {
 	req, ok := decode[api.StartSupportSessionRequest](h, w, r)
