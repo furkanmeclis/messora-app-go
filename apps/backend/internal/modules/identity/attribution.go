@@ -12,6 +12,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/channel"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/conversionswitch"
 )
 
 // Sign-up attribution: the first and last marketing
@@ -142,8 +143,10 @@ func (c cleanTouch) empty() bool {
 
 // attributionParams is the tenant_attribution row of a sign-up. Without a
 // first touch the last one is the first too (one visit, or the sign-up page
-// reached straight from an ad).
-func attributionParams(tenantID uuid.UUID, a *api.SignupAttribution, now time.Time) db.InsertTenantAttributionParams {
+// reached straight from an ad). The platform admin's switches decide whether
+// ad click ids and Analytics ids are kept at all; the visitor's consent is
+// recorded either way.
+func attributionParams(tenantID uuid.UUID, a *api.SignupAttribution, now time.Time, on conversionswitch.Switches) db.InsertTenantAttributionParams {
 	var (
 		ft, lt          cleanTouch
 		consent         bool
@@ -152,11 +155,13 @@ func attributionParams(tenantID uuid.UUID, a *api.SignupAttribution, now time.Ti
 	if a != nil {
 		ft, lt = touchOf(a.FirstTouch, now), touchOf(a.LastTouch, now)
 		consent = a.MarketingConsent != nil && *a.MarketingConsent
-		if client = matching(a.GaClientId, gaClientID); client != nil {
-			session = matching(a.GaSessionId, gaSessionID)
+		if on.SignupEvents {
+			if client = matching(a.GaClientId, gaClientID); client != nil {
+				session = matching(a.GaSessionId, gaSessionID)
+			}
 		}
 	}
-	if !consent {
+	if !consent || !on.AdsConversions {
 		ft, lt = ft.withoutClickIDs(), lt.withoutClickIDs()
 	}
 	if ft.empty() {

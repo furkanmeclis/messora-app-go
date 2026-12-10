@@ -1,14 +1,26 @@
 'use client';
 
+import { useTransition } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Download } from 'lucide-react';
 import { useMoney } from '@/components/billing';
+import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+    Card,
+    CardContent,
+    CardDescription,
+    CardHeader,
+    CardTitle,
+} from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { Segmented } from '@/components/ui/segmented';
+import { Switch } from '@/components/ui/switch';
 import { useT } from '@/i18n/client';
+import { exportState } from '@/lib/google';
 import type { Schemas } from '@/lib/types';
+import { updateGoogleSettingsAction } from '../../../google-actions';
 import { Stat } from '../../billing-ui';
 import { RangeBar, RankCard, useNum } from '../google-ui';
 
@@ -106,6 +118,7 @@ export function ConversionsClient({
                 note={t('google.conversions.note')}
                 testId="google-conversions"
             />
+            <Switches data={data} />
             <div className="grid items-start gap-6 xl:grid-cols-2">
                 <Card data-testid="google-ads-export">
                     <CardHeader>
@@ -117,53 +130,72 @@ export function ConversionsClient({
                         <p className="text-muted-foreground">
                             {t('google.conversions.ads.description')}
                         </p>
+                        {!data.ads_conversions_enabled && (
+                            <p
+                                role="status"
+                                className="text-sm font-medium text-destructive"
+                                data-testid="ads-switched-off"
+                            >
+                                {t('google.conversions.ads.switchedOff')}
+                            </p>
+                        )}
                         <ul className="grid gap-3">
-                            {data.exports.map((e) => (
-                                <li
-                                    key={e.kind}
-                                    className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-3"
-                                >
-                                    <span className="grid gap-0.5">
-                                        <span className="font-medium">
-                                            {t(
-                                                `google.conversions.ads.${e.kind}`,
-                                                { count: num(e.rows) },
-                                            )}
-                                        </span>
-                                        <span className="text-xs text-muted-foreground">
-                                            {t('google.conversions.ads.name', {
-                                                name: e.name,
-                                            })}
-                                        </span>
-                                    </span>
-                                    <Button
-                                        asChild={e.rows > 0}
-                                        variant="outline"
-                                        size="sm"
-                                        disabled={e.rows === 0}
+                            {data.exports.map((e) => {
+                                const ready =
+                                    exportState(
+                                        data.ads_conversions_enabled,
+                                        e.rows,
+                                    ) === 'ready';
+                                return (
+                                    <li
+                                        key={e.kind}
+                                        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t pt-3"
                                     >
-                                        {e.rows > 0 ? (
-                                            <a
-                                                href={`/bff/google/conversions?kind=${e.kind}&${range}`}
-                                                download
-                                                data-testid={`export-${e.kind}`}
-                                            >
-                                                <Download aria-hidden />
+                                        <span className="grid gap-0.5">
+                                            <span className="font-medium">
                                                 {t(
-                                                    'google.conversions.ads.download',
+                                                    `google.conversions.ads.${e.kind}`,
+                                                    { count: num(e.rows) },
                                                 )}
-                                            </a>
-                                        ) : (
-                                            <>
-                                                <Download aria-hidden />
+                                            </span>
+                                            <span className="text-xs text-muted-foreground">
                                                 {t(
-                                                    'google.conversions.ads.download',
+                                                    'google.conversions.ads.name',
+                                                    {
+                                                        name: e.name,
+                                                    },
                                                 )}
-                                            </>
-                                        )}
-                                    </Button>
-                                </li>
-                            ))}
+                                            </span>
+                                        </span>
+                                        <Button
+                                            asChild={ready}
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={!ready}
+                                        >
+                                            {ready ? (
+                                                <a
+                                                    href={`/bff/google/conversions?kind=${e.kind}&${range}`}
+                                                    download
+                                                    data-testid={`export-${e.kind}`}
+                                                >
+                                                    <Download aria-hidden />
+                                                    {t(
+                                                        'google.conversions.ads.download',
+                                                    )}
+                                                </a>
+                                            ) : (
+                                                <>
+                                                    <Download aria-hidden />
+                                                    {t(
+                                                        'google.conversions.ads.download',
+                                                    )}
+                                                </>
+                                            )}
+                                        </Button>
+                                    </li>
+                                );
+                            })}
                         </ul>
                         <p className="text-xs text-muted-foreground">
                             {t('google.conversions.ads.hint')}
@@ -178,31 +210,99 @@ export function ConversionsClient({
                     </CardHeader>
                     <CardContent className="grid gap-3 text-sm">
                         <p>
-                            {data.analytics_enabled
-                                ? t('google.conversions.analytics.sent', {
-                                      count: num(data.analytics_sent),
-                                      total: num(data.totals.signups),
-                                  })
-                                : t('google.conversions.analytics.off')}
+                            {!data.signup_events_enabled
+                                ? t('google.conversions.analytics.switchedOff')
+                                : data.analytics_enabled
+                                  ? t('google.conversions.analytics.sent', {
+                                        count: num(data.analytics_sent),
+                                        total: num(data.totals.signups),
+                                    })
+                                  : t('google.conversions.analytics.off')}
                         </p>
                         <p className="text-xs text-muted-foreground">
                             {t('google.conversions.analytics.hint')}
                         </p>
-                        {!data.analytics_enabled && (
-                            <Button
-                                asChild
-                                variant="outline"
-                                size="sm"
-                                className="justify-self-start"
-                            >
-                                <Link href="/settings/google">
-                                    {t('google.common.settings')}
-                                </Link>
-                            </Button>
-                        )}
+                        {data.signup_events_enabled &&
+                            !data.analytics_enabled && (
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    size="sm"
+                                    className="justify-self-start"
+                                >
+                                    <Link href="/settings/google">
+                                        {t('google.common.settings')}
+                                    </Link>
+                                </Button>
+                            )}
                     </CardContent>
                 </Card>
             </div>
         </div>
+    );
+}
+
+/**
+ * The platform switches of the conversion measurement: each closes a part at
+ * once, without a deploy (docs/GOOGLE.md "Conversions").
+ */
+function Switches({ data }: { data: Data }) {
+    const t = useT();
+    const router = useRouter();
+    const [pending, start] = useTransition();
+    const save = (body: Schemas['UpdatePlatformGoogleSettingsRequest']) =>
+        start(async () => {
+            if (notify(await updateGoogleSettingsAction(body)))
+                router.refresh();
+        });
+    const rows = [
+        {
+            id: 'ads_conversions_enabled',
+            on: data.ads_conversions_enabled,
+            label: t('google.conversions.switches.ads'),
+            text: t('google.conversions.switches.adsText'),
+        },
+        {
+            id: 'signup_events_enabled',
+            on: data.signup_events_enabled,
+            label: t('google.conversions.switches.events'),
+            text: t('google.conversions.switches.eventsText'),
+        },
+    ] as const;
+    return (
+        <Card data-testid="google-conversion-switches">
+            <CardHeader>
+                <CardTitle className="text-sm">
+                    {t('google.conversions.switches.title')}
+                </CardTitle>
+                <CardDescription>
+                    {t('google.conversions.switches.description')}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 text-sm">
+                {rows.map((r) => (
+                    <div
+                        key={r.id}
+                        className="grid gap-1 border-t pt-3 first:border-t-0 first:pt-0"
+                    >
+                        <Label className="flex items-center gap-3">
+                            <Switch
+                                data-testid={`switch-${r.id}`}
+                                checked={r.on}
+                                disabled={pending}
+                                onCheckedChange={(v) => save({ [r.id]: v })}
+                            />
+                            <span>{r.label}</span>
+                            <span className="text-xs font-normal text-muted-foreground">
+                                {r.on ? t('common.on') : t('common.off')}
+                            </span>
+                        </Label>
+                        <p className="text-xs text-muted-foreground">
+                            {r.text}
+                        </p>
+                    </div>
+                ))}
+            </CardContent>
+        </Card>
     );
 }

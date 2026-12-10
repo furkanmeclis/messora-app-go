@@ -124,6 +124,17 @@ const google: Messages['google'] = {
         noCampaign: 'Kampanyasız',
         empty: 'Bu dönemde kayıt veya ilk ödeme yok.',
         note: 'Kayıt, e-posta adresi onaylanınca sayılır ve kaydın gününe yazılır; ilk ödeme, ödendiği güne yazılır. Tutarlara KDV dahil değildir. Test ödemeleri, tamamen iade edilen kart ödemeleri ve yöneticilerin açtığı firmalar sayılmaz. Günler İstanbul saatine göredir.',
+        switches: {
+            title: 'Anahtarlar',
+            description:
+                'Dönüşüm ölçümünün bir bölümünü yayın gerekmeden hemen kapatın. Her değişiklik denetim kaydına yazılır.',
+            ads: 'Google Ads dönüşümleri',
+            adsText:
+                'Kayıtlar, pazarlama çerezlerine onay veren ziyaretçilerin reklam tıklama kimliğini (gclid, gbraid, wbraid, fbclid) saklar ve aşağıdaki dosyalar indirilebilir. Kapalıyken yeni tıklama kimliği saklanmaz ve dosyalar verilmez; kampanya ve kaynak yine kaydedilir.',
+            events: 'Google Analytics’e kayıt etkinliği',
+            eventsText:
+                'Kayıtlar, analiz çerezlerine onay veren ziyaretçilerin Analytics kimliklerini saklar ve sunucu bir sign_up etkinliği gönderir. Kapalıyken yeni kimlik saklanmaz ve hiçbir şey gönderilmez; saklanmış kimlikler yine 48 saat sonra silinir.',
+        },
         ads: {
             title: 'Google Ads’e aktarma',
             description:
@@ -133,12 +144,15 @@ const google: Messages['google'] = {
             name: 'Google Ads’teki dönüşüm işleminin adı: {name}',
             download: 'CSV indir',
             hint: 'Google Ads’te bu adlarla iki dönüşüm işlemi oluşturun ve dosyayı Veri Yöneticisi’nden yükleyin. Aynı dönüşüm ikinci kez yüklenirse Google onu bir daha saymaz. Her indirme denetim kaydına yazılır.',
+            switchedOff:
+                'Kapalı: dosya indirilemez ve yeni tıklama kimliği saklanmaz.',
         },
         analytics: {
             title: 'Google Analytics’e kayıt etkinliği',
             sent: 'Bu dönemdeki {total} kaydın {count} tanesi Analytics’e gönderildi.',
             off: 'Gönderilmiyor: ölçüm kimliği veya API gizli anahtarı eksik.',
             hint: 'Tamamlanan her kayıt için sunucudan bir sign_up etkinliği gider; yalnızca sitede analiz çerezlerine onay verenler için. Bu yüzden Analytics’teki sayı buradakinden düşüktür.',
+            switchedOff: 'Kapalı: Analytics’e hiçbir şey gönderilmez.',
         },
     },
     search: {

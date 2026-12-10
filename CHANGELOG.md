@@ -261,6 +261,13 @@ All notable changes to this project are documented here. The format follows
   completed sign-up of visitors who allowed analytics cookies on the website,
   without personal data (`google:signups_tick`, migration 00103,
   docs/GOOGLE.md "Conversions").
+- **Switches for the conversion measurement.** On the Conversions page a
+  platform admin turns off, at once and without a deploy, the Google Ads
+  conversions (no new ad click id is stored, the CSV files are refused with
+  `GOOGLE_ADS_CONVERSIONS_OFF`) and the GA4 `sign_up` event (no new
+  Analytics id is stored, nothing is sent; stored ids are still deleted after
+  48 hours). Both are on by default, stored in the Google platform setting and
+  audited (`platform.google_settings_update`).
 - **Google in the admin panel.** Platform admins see the public website's
   Google accounts under "Google" (docs/GOOGLE.md): Analytics (visitors,
   sources, campaigns, pages, key events and who is there now), Search

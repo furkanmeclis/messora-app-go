@@ -122,6 +122,17 @@ const google = {
         noCampaign: 'No campaign',
         empty: 'No sign-up or first payment in this period.',
         note: 'A sign-up counts once its e-mail address is confirmed, on the day of the sign-up; a first payment on the day it was paid. Amounts are without VAT. Test payments, card payments refunded in full and companies opened by an admin do not count. Days are in Istanbul time.',
+        switches: {
+            title: 'Switches',
+            description:
+                'Turn a part of the conversion measurement off at once, without a deploy. Every change is in the audit log.',
+            ads: 'Google Ads conversions',
+            adsText:
+                'Sign-ups keep the ad click ID (gclid, gbraid, wbraid, fbclid) of visitors who allowed marketing cookies, and the files below can be downloaded. Off: no new click ID is stored and the files are refused; the campaign and the source are still recorded.',
+            events: 'Sign-up event in Google Analytics',
+            eventsText:
+                'Sign-ups keep the Analytics IDs of visitors who allowed analytics cookies, and the server sends one sign_up event. Off: no new ID is stored and nothing is sent; IDs already stored are still deleted after 48 hours.',
+        },
         ads: {
             title: 'Import into Google Ads',
             description:
@@ -131,12 +142,15 @@ const google = {
             name: 'Conversion action in Google Ads: {name}',
             download: 'Download CSV',
             hint: 'Create two conversion actions with these names in Google Ads and upload the file in Data Manager. Google does not count a conversion again when it is uploaded twice. Every download is in the audit log.',
+            switchedOff:
+                'Switched off: no file can be downloaded and no new click ID is stored.',
         },
         analytics: {
             title: 'Sign-up event in Google Analytics',
             sent: '{count} of this period’s {total} sign-ups were sent to Analytics.',
             off: 'Not sent: the measurement ID or the API secret is missing.',
             hint: 'The server sends one sign_up event for each completed sign-up, only for people who allowed analytics cookies on the website. Analytics therefore shows fewer than this page.',
+            switchedOff: 'Switched off: nothing is sent to Analytics.',
         },
     },
     search: {

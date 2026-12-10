@@ -46,10 +46,12 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/safehttp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/conversionswitch"
 )
 
-// SettingKey is the platform setting of the connection.
-const SettingKey = "google"
+// SettingKey is the platform setting of the connection; it holds the
+// conversion switches too.
+const SettingKey = conversionswitch.SettingKey
 
 const (
 	serviceAccountAD = "platform:google.service_account"
@@ -123,6 +125,8 @@ type stored struct {
 	GTMContainerID    string     `json:"gtm_container_id,omitempty"`
 	Site              string     `json:"search_console_site,omitempty"`
 	UpdatedAt         *time.Time `json:"updated_at,omitempty"`
+	// The conversion switches (docs/GOOGLE.md "Conversions").
+	conversionswitch.Off
 }
 
 // value is a setting with where it came from.
@@ -159,14 +163,21 @@ type connection struct {
 
 	property, measurement, gtmAccount, gtmContainer, site value
 	updatedAt                                             *time.Time
+
+	switches conversionswitch.Switches
 }
 
 func (c connection) hasAccount() bool {
 	return c.accountSource != api.PlatformGoogleSourceNone && c.accountErr == nil
 }
 
-// sendsEvents reports whether sign_up events go to Analytics.
-func (c connection) sendsEvents() bool { return c.measurement.v != "" && c.apiSecret != "" }
+// eventsConfigured reports whether the measurement id and the API secret
+// are set.
+func (c connection) eventsConfigured() bool { return c.measurement.v != "" && c.apiSecret != "" }
+
+// sendsEvents reports whether sign_up events go to Analytics: configured and
+// not switched off.
+func (c connection) sendsEvents() bool { return c.eventsConfigured() && c.switches.SignupEvents }
 
 // configured reports whether the service's settings are complete.
 func (c connection) configured(svc api.PlatformGoogleService) bool {
@@ -206,7 +217,7 @@ func (s *Service) resolve(st stored) connection {
 	s.mu.Unlock()
 	c := connection{property: pick(st.PropertyID, env.GA4PropertyID), measurement: pick(st.MeasurementID, env.GA4MeasurementID),
 		gtmAccount: pick(st.GTMAccountID, env.GTMAccountID), gtmContainer: pick(st.GTMContainerID, env.GTMContainerID),
-		site: pick(st.Site, env.SearchConsoleSite), accountSource: api.PlatformGoogleSourceNone, updatedAt: st.UpdatedAt}
+		site: pick(st.Site, env.SearchConsoleSite), accountSource: api.PlatformGoogleSourceNone, updatedAt: st.UpdatedAt, switches: st.On()}
 	c.apiSecret, c.apiSecretSource, c.apiSecretErr = s.resolveAPISecret(st, env)
 	var raw string
 	switch {
@@ -294,7 +305,8 @@ func (s *Service) connect(ctx context.Context, svc api.PlatformGoogleService) (*
 
 func settingsView(c connection) api.PlatformGoogleSettings {
 	out := api.PlatformGoogleSettings{Ga4PropertyId: c.property.api(), Ga4MeasurementId: c.measurement.api(), GtmAccountId: c.gtmAccount.api(),
-		GtmContainerId: c.gtmContainer.api(), SearchConsoleSite: c.site.api(), Configured: []api.PlatformGoogleService{}, UpdatedAt: c.updatedAt}
+		GtmContainerId: c.gtmContainer.api(), SearchConsoleSite: c.site.api(), Configured: []api.PlatformGoogleService{}, UpdatedAt: c.updatedAt,
+		AdsConversionsEnabled: c.switches.AdsConversions, SignupEventsEnabled: c.switches.SignupEvents}
 	out.Ga4ApiSecret.Source = c.apiSecretSource
 	if c.apiSecretErr != nil {
 		out.Ga4ApiSecret.Error = ptr(c.apiSecretErr.Error())
@@ -445,6 +457,15 @@ func (s *Service) UpdateSettings(ctx context.Context, req api.UpdatePlatformGoog
 				changes["ga4_api_secret"] = "set"
 			}
 		}
+		// The switches are stored as "off" so that a missing one is on.
+		toggle := func(field string, in *bool, off *bool) {
+			if in != nil && *in == *off {
+				changes[field] = []bool{!*off, *in}
+				*off = !*in
+			}
+		}
+		toggle("ads_conversions_enabled", req.AdsConversionsEnabled, &st.AdsConversions)
+		toggle("signup_events_enabled", req.SignupEventsEnabled, &st.SignupEvents)
 		if len(changes) > 0 {
 			now := s.now().UTC()
 			st.UpdatedAt = &now

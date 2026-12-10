@@ -124,6 +124,17 @@ const google: Messages['google'] = {
         noCampaign: 'Nessuna campagna',
         empty: 'Nessuna registrazione né primo pagamento in questo periodo.',
         note: 'Una registrazione conta quando il suo indirizzo e-mail è confermato, nel giorno della registrazione; un primo pagamento nel giorno in cui è stato pagato. Importi IVA esclusa. Pagamenti di prova, pagamenti con carta rimborsati per intero e aziende aperte da un amministratore non contano. Giorni nell’ora di Istanbul.',
+        switches: {
+            title: 'Interruttori',
+            description:
+                'Spegnete subito una parte della misurazione delle conversioni, senza un deploy. Ogni modifica è nel registro di audit.',
+            ads: 'Conversioni Google Ads',
+            adsText:
+                'Le registrazioni conservano l’ID clic dell’annuncio (gclid, gbraid, wbraid, fbclid) dei visitatori che hanno consentito i cookie di marketing, e i file qui sotto si possono scaricare. Spento: nessun nuovo ID clic viene conservato e i file vengono rifiutati; campagna e sorgente restano registrate.',
+            events: 'Evento di registrazione in Google Analytics',
+            eventsText:
+                'Le registrazioni conservano gli ID di Analytics dei visitatori che hanno consentito i cookie di analisi, e il server invia un evento sign_up. Spento: nessun nuovo ID viene conservato e non si invia nulla; gli ID già conservati vengono comunque cancellati dopo 48 ore.',
+        },
         ads: {
             title: 'Importazione in Google Ads',
             description:
@@ -133,12 +144,15 @@ const google: Messages['google'] = {
             name: 'Azione di conversione in Google Ads: {name}',
             download: 'Scarica CSV',
             hint: 'Crei in Google Ads due azioni di conversione con questi nomi e carichi il file in Data Manager. Google non conta di nuovo una conversione caricata due volte. Ogni download è nel registro di audit.',
+            switchedOff:
+                'Spento: nessun file si può scaricare e nessun nuovo ID clic viene conservato.',
         },
         analytics: {
             title: 'Evento di registrazione in Google Analytics',
             sent: '{count} delle {total} registrazioni di questo periodo sono state inviate ad Analytics.',
             off: 'Non inviato: manca l’ID di misurazione o il segreto API.',
             hint: 'Il server invia un evento sign_up per ogni registrazione completata, solo per le persone che hanno consentito i cookie analitici sul sito web. Per questo Analytics mostra meno di questa pagina.',
+            switchedOff: 'Spento: nulla viene inviato ad Analytics.',
         },
     },
     search: {

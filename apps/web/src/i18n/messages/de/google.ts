@@ -124,6 +124,17 @@ const google: Messages['google'] = {
         noCampaign: 'Keine Kampagne',
         empty: 'Keine Registrierung und keine erste Zahlung in diesem Zeitraum.',
         note: 'Eine Registrierung zählt, sobald ihre E-Mail-Adresse bestätigt ist, am Tag der Registrierung; eine erste Zahlung am Tag, an dem sie bezahlt wurde. Beträge ohne Mehrwertsteuer. Testzahlungen, vollständig erstattete Kartenzahlungen und von einem Admin eröffnete Unternehmen zählen nicht. Tage in Istanbuler Zeit.',
+        switches: {
+            title: 'Schalter',
+            description:
+                'Schalten Sie einen Teil der Conversion-Messung sofort ab, ohne neues Deployment. Jede Änderung steht im Audit-Log.',
+            ads: 'Google-Ads-Conversions',
+            adsText:
+                'Registrierungen speichern die Klick-ID der Anzeige (gclid, gbraid, wbraid, fbclid) von Besuchern, die Marketing-Cookies erlaubt haben, und die Dateien unten können heruntergeladen werden. Aus: Es wird keine neue Klick-ID gespeichert und die Dateien werden verweigert; Kampagne und Quelle werden weiter erfasst.',
+            events: 'Registrierungsereignis in Google Analytics',
+            eventsText:
+                'Registrierungen speichern die Analytics-IDs von Besuchern, die Analyse-Cookies erlaubt haben, und der Server sendet ein sign_up-Ereignis. Aus: Es wird keine neue ID gespeichert und nichts gesendet; gespeicherte IDs werden weiterhin nach 48 Stunden gelöscht.',
+        },
         ads: {
             title: 'Import in Google Ads',
             description:
@@ -133,12 +144,15 @@ const google: Messages['google'] = {
             name: 'Conversion-Aktion in Google Ads: {name}',
             download: 'CSV herunterladen',
             hint: 'Legen Sie in Google Ads zwei Conversion-Aktionen mit diesen Namen an und laden Sie die Datei im Data Manager hoch. Google zählt eine Konversion nicht erneut, wenn sie zweimal hochgeladen wird. Jeder Download steht im Audit-Log.',
+            switchedOff:
+                'Abgeschaltet: Keine Datei kann heruntergeladen werden und keine neue Klick-ID wird gespeichert.',
         },
         analytics: {
             title: 'Registrierungsereignis in Google Analytics',
             sent: '{count} der {total} Registrierungen dieses Zeitraums wurden an Analytics gesendet.',
             off: 'Nicht gesendet: Die Mess-ID oder das API-Secret fehlt.',
             hint: 'Der Server sendet für jede abgeschlossene Registrierung ein sign_up-Ereignis, nur für Personen, die auf der Website Analyse-Cookies erlaubt haben. Analytics zeigt daher weniger als diese Seite.',
+            switchedOff: 'Abgeschaltet: Nichts wird an Analytics gesendet.',
         },
     },
     search: {

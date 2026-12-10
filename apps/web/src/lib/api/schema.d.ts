@@ -5800,7 +5800,7 @@ export interface paths {
         };
         /**
          * Download conversions for Google Ads
-         * @description A CSV for Google Ads' offline conversion import (Data Manager). Only sign-ups whose ad click ID was stored with marketing consent, with a click of the last 90 days, and nothing that names the company or a person. Audited.
+         * @description A CSV for Google Ads' offline conversion import (Data Manager). Only sign-ups whose ad click ID was stored with marketing consent, with a click of the last 90 days, and nothing that names the company or a person. Audited. Refused with 409 GOOGLE_ADS_CONVERSIONS_OFF while the platform switch of the Google Ads conversions is off.
          */
         get: operations['exportPlatformGoogleConversions'];
         put?: never;
@@ -21689,6 +21689,10 @@ export interface components {
             configured: components['schemas']['PlatformGoogleService'][];
             /** @description How each service answered last with the present settings (a test or a page's read); a service nobody asked yet is missing. */
             checks: components['schemas']['PlatformGoogleCheck'][];
+            /** @description Google Ads conversions: sign-ups store ad click IDs (with marketing consent) and the CSV files can be downloaded. Off: no new click ID is stored and the files are refused. */
+            ads_conversions_enabled: boolean;
+            /** @description The GA4 sign_up event: sign-ups store the Analytics IDs (with analytics consent) and the worker sends the event. Off: no new ID is stored and nothing is sent; stored IDs are still deleted after 48 hours. */
+            signup_events_enabled: boolean;
             /** Format: date-time */
             updated_at?: string;
         };
@@ -21704,6 +21708,10 @@ export interface components {
             gtm_container_id?: string;
             /** @description sc-domain:example.com or a URL-prefix property (https://example.com/). */
             search_console_site?: string;
+            /** @description Turns the Google Ads conversions (click IDs and the CSV files) on or off. Audited. */
+            ads_conversions_enabled?: boolean;
+            /** @description Turns the GA4 sign_up event on or off. Audited. */
+            signup_events_enabled?: boolean;
         };
         PlatformGoogleTestRequest: {
             service: components['schemas']['PlatformGoogleService'];
@@ -21773,6 +21781,10 @@ export interface components {
              * @description Sign-ups of the period sent to Google Analytics.
              */
             analytics_sent: number;
+            /** @description The platform switch of the Google Ads conversions: off, the files are refused. */
+            ads_conversions_enabled: boolean;
+            /** @description The platform switch of the GA4 sign_up event: off, nothing is sent. */
+            signup_events_enabled: boolean;
         };
         PlatformGoogleConversionsResponse: {
             data: components['schemas']['PlatformGoogleConversions'];

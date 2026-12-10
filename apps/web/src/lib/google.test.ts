@@ -8,6 +8,7 @@ import {
     dayIn,
     duration,
     exportQuery,
+    exportState,
     pixelErrors,
     pixelRequest,
     preset,
@@ -158,4 +159,11 @@ test('a property that counts since lately starts its chart there', () => {
     );
     assert.equal(countingSince(days(28, 0), none).since, null);
     assert.equal(countingSince(days(28, 28), none).since, null);
+});
+
+test('exportState: the switch closes the download', () => {
+    assert.equal(exportState(false, 3), 'off');
+    assert.equal(exportState(false, 0), 'off');
+    assert.equal(exportState(true, 0), 'empty');
+    assert.equal(exportState(true, 3), 'ready');
 });

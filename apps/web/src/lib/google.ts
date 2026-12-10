@@ -42,6 +42,18 @@ export function exportQuery(sp: {
     );
 }
 
+/**
+ * Whether a Google Ads file can be downloaded: the platform switch is on and
+ * the file holds a conversion.
+ */
+export function exportState(
+    enabled: boolean,
+    rows: number,
+): 'off' | 'empty' | 'ready' {
+    if (!enabled) return 'off';
+    return rows > 0 ? 'ready' : 'empty';
+}
+
 /** The calendar day in a time zone, as YYYY-MM-DD. */
 export function dayIn(timeZone: string, now: Date): string {
     return new Intl.DateTimeFormat('en-CA', {

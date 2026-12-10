@@ -264,3 +264,98 @@ func TestGoogleConversions(t *testing.T) {
 		t.Fatalf("%d downloads audited", n)
 	}
 }
+
+// The platform admin's switches close each part without a deploy.
+func TestGoogleConversionSwitches(t *testing.T) {
+	h, admin, f, _ := googleHarness(t)
+	ctx := context.Background()
+	h.connectGoogle(admin, f)
+	h.expect(h.admin(admin, "PATCH", "/google/settings", map[string]any{"ga4_api_secret": googlefake.MeasurementPlaceholder}), 200, "")
+	r := h.admin(admin, "GET", "/google/settings", nil)
+	if d := r.data(); d["ads_conversions_enabled"] != true || d["signup_events_enabled"] != true {
+		t.Fatalf("on by default: %s", r.raw)
+	}
+
+	// An Analytics id stored while the event was on.
+	waiting := h.signupFrom("waiting@example.com", map[string]any{"ga_client_id": "1.2", "ga_session_id": "3"})
+	h.expect(h.verify("waiting@example.com"), 200, "")
+
+	r = h.admin(admin, "PATCH", "/google/settings", map[string]any{"ads_conversions_enabled": false, "signup_events_enabled": false})
+	h.expect(r, 200, "")
+	if d := r.data(); d["ads_conversions_enabled"] != false || d["signup_events_enabled"] != false || d["ga4_measurement_id"].(map[string]any)["value"] != "G-ABC1234567" {
+		t.Fatalf("switched off: %s", r.raw)
+	}
+	if n := h.platformCount(`SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.google_settings_update'
+		AND changes->'ads_conversions_enabled' = '[true, false]' AND changes->'signup_events_enabled' = '[true, false]'`); n != 1 {
+		t.Fatalf("%d switch changes audited", n)
+	}
+	// The same value again changes nothing.
+	h.expect(h.admin(admin, "PATCH", "/google/settings", map[string]any{"ads_conversions_enabled": false}), 200, "")
+	if n := h.audits("platform.google_settings_update", ""); n != 3 {
+		t.Fatalf("%d settings changes audited", n)
+	}
+
+	// No click id and no Analytics id of a new sign-up; its consent is known.
+	off := h.signupFrom("off@example.com", map[string]any{"marketing_consent": true, "ga_client_id": "4.5", "ga_session_id": "6",
+		"last_touch": map[string]any{"source": "google", "medium": "cpc", "campaign": "spring", "gclid": "Cj0KCQiAexample-gclid_9", "fbclid": "IwAR0example"}})
+	h.expect(h.verify("off@example.com"), 200, "")
+	var (
+		consent           bool
+		gclid, fbclid, ga *string
+		source, campaign  *string
+	)
+	if err := h.owner.QueryRow(ctx, `SELECT marketing_consent, lt_gclid, lt_fbclid, ga_client_id, lt_source, lt_campaign FROM tenant_attribution WHERE tenant_id = $1`, off).
+		Scan(&consent, &gclid, &fbclid, &ga, &source, &campaign); err != nil {
+		t.Fatal(err)
+	}
+	if !consent || gclid != nil || fbclid != nil || ga != nil || deref(source) != "google" || deref(campaign) != "spring" {
+		t.Fatalf("stored while off: %v %v %v %v %v %v", consent, gclid, fbclid, ga, source, campaign)
+	}
+
+	// No file, and the page knows why.
+	h.expect(h.admin(admin, "GET", "/google/conversions/export?kind=signups", nil), 409, "GOOGLE_ADS_CONVERSIONS_OFF")
+	if n := h.audits("platform.google_conversions_export", ""); n != 0 {
+		t.Fatalf("%d refused downloads audited", n)
+	}
+	r = h.admin(admin, "GET", "/google/conversions", nil)
+	h.expect(r, 200, "")
+	if d := r.data(); d["ads_conversions_enabled"] != false || d["signup_events_enabled"] != false || d["analytics_enabled"] != true {
+		t.Fatalf("report: %s", r.raw)
+	}
+
+	// Nothing is sent; the waiting id is still deleted after 48 hours.
+	if n, err := h.svc.google.SignupsTick(ctx); err != nil || n != 0 || len(f.Events()) != 0 {
+		t.Fatalf("sent while off: %d %v %v", n, err, f.Events())
+	}
+	h.sql(`UPDATE tenant_attribution SET signup_at = now() - interval '49 hours' WHERE tenant_id = $1`, waiting)
+	if _, err := h.svc.google.SignupsTick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.owner.QueryRow(ctx, `SELECT ga_client_id FROM tenant_attribution WHERE tenant_id = $1`, waiting).Scan(&ga); err != nil || ga != nil {
+		t.Fatalf("an old id was kept: %v %v", ga, err)
+	}
+
+	// On again: a new sign-up is sent and its click id is kept.
+	h.expect(h.admin(admin, "PATCH", "/google/settings", map[string]any{"ads_conversions_enabled": true, "signup_events_enabled": true}), 200, "")
+	on := h.signupFrom("on@example.com", map[string]any{"marketing_consent": true, "ga_client_id": "7.8",
+		"last_touch": map[string]any{"source": "google", "gclid": "Cj0KCQiAexample-gclid_8"}})
+	h.expect(h.verify("on@example.com"), 200, "")
+	if n, err := h.svc.google.SignupsTick(ctx); err != nil || n != 1 {
+		t.Fatalf("sent when on: %d %v", n, err)
+	}
+	if err := h.owner.QueryRow(ctx, `SELECT lt_gclid FROM tenant_attribution WHERE tenant_id = $1`, on).Scan(&gclid); err != nil || deref(gclid) != "Cj0KCQiAexample-gclid_8" {
+		t.Fatalf("click id when on: %v %v", gclid, err)
+	}
+	r = h.admin(admin, "GET", "/google/conversions", nil)
+	h.expect(r, 200, "")
+	if d := r.data(); d["ads_conversions_enabled"] != true || d["exports"].([]any)[0].(map[string]any)["rows"] != 1.0 {
+		t.Fatalf("report when on: %s", r.raw)
+	}
+}
+
+func deref(v *string) string {
+	if v == nil {
+		return ""
+	}
+	return *v
+}

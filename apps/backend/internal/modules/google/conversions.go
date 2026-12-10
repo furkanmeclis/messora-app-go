@@ -129,7 +129,8 @@ func (s *Service) Conversions(ctx context.Context, p api.GetPlatformGoogleConver
 		return api.PlatformGoogleConversions{}, err
 	}
 	out := api.PlatformGoogleConversions{From: date(r.from), To: date(r.to), Touch: api.PlatformGoogleConversionsTouchLast,
-		Items: []api.PlatformGoogleConversionRow{}, AnalyticsEnabled: c.sendsEvents()}
+		Items: []api.PlatformGoogleConversionRow{}, AnalyticsEnabled: c.eventsConfigured(),
+		AdsConversionsEnabled: c.switches.AdsConversions, SignupEventsEnabled: c.switches.SignupEvents}
 	first := p.Touch != nil && *p.Touch == api.GetPlatformGoogleConversionsParamsTouchFirst
 	if first {
 		out.Touch = api.PlatformGoogleConversionsTouchFirst
@@ -199,11 +200,23 @@ func exportLine(x conversion, c click) []string {
 	return []string{c.gclid, c.gbraid, c.wbraid, exportNames[x.kind], x.at.In(istanbul).Format(exportTime), value, currency, "Granted", "Granted"}
 }
 
+// errAdsConversionsOff refuses the Google Ads files while the platform
+// switch is off.
+var errAdsConversionsOff = apperr.Conflict("GOOGLE_ADS_CONVERSIONS_OFF",
+	"Google Ads conversions are switched off. Turn them on under Platform settings → Google to download the files.")
+
 // WriteConversionsCSV writes the Google Ads file. The audit entry comes
 // first: without one nothing leaves.
 func (s *Service) WriteConversionsCSV(ctx context.Context, w http.ResponseWriter, p api.ExportPlatformGoogleConversionsParams) error {
 	if !p.Kind.Valid() {
 		return apperr.Validation("kind", "Choose signups or first_payments.")
+	}
+	c, err := s.connection(ctx)
+	if err != nil {
+		return err
+	}
+	if !c.switches.AdsConversions {
+		return errAdsConversionsOff
 	}
 	list, r, err := s.conversions(ctx, p.From, p.To)
 	if err != nil {
@@ -244,7 +257,8 @@ const (
 )
 
 // SignupsTick sends sign_up to Google Analytics for the confirmed sign-ups
-// whose visitor allowed analytics cookies on the website. The sign-up only
+// whose visitor allowed analytics cookies on the website. Old ids are
+// deleted first, also while the platform switch of the event is off. The sign-up only
 // writes its row and knows nothing of Google. A row is claimed before its
 // event is sent and given back only when Google surely did not take it: an
 // event may get lost but is never counted twice.
@@ -257,6 +271,9 @@ func (s *Service) SignupsTick(ctx context.Context) (sent int, err error) {
 	c, err := s.connection(ctx)
 	if err != nil {
 		return 0, err
+	}
+	if !c.switches.SignupEvents {
+		return 0, nil // switched off: nothing goes out
 	}
 	if c.apiSecretErr != nil {
 		return 0, c.apiSecretErr

@@ -8382,7 +8382,8 @@ paths:
       description: >-
         A CSV for Google Ads' offline conversion import (Data Manager). Only sign-ups whose ad
         click ID was stored with marketing consent, with a click of the last 90 days, and nothing
-        that names the company or a person. Audited.
+        that names the company or a person. Audited. Refused with 409 GOOGLE_ADS_CONVERSIONS_OFF
+        while the platform switch of the Google Ads conversions is off.
       security: [{ platform: [] }]
       x-messora-host: platform
       parameters:
@@ -24534,7 +24535,7 @@ components:
         source: { $ref: "#/components/schemas/PlatformGoogleSource" }
     PlatformGoogleSettings:
       type: object
-      required: [service_account, ga4_property_id, ga4_measurement_id, ga4_api_secret, gtm_account_id, gtm_container_id, search_console_site, configured, checks]
+      required: [service_account, ga4_property_id, ga4_measurement_id, ga4_api_secret, gtm_account_id, gtm_container_id, search_console_site, configured, checks, ads_conversions_enabled, signup_events_enabled]
       properties:
         service_account:
           type: object
@@ -24564,6 +24565,17 @@ components:
           type: array
           items: { $ref: "#/components/schemas/PlatformGoogleCheck" }
           description: How each service answered last with the present settings (a test or a page's read); a service nobody asked yet is missing.
+        ads_conversions_enabled:
+          type: boolean
+          description: >-
+            Google Ads conversions: sign-ups store ad click IDs (with marketing consent) and the CSV
+            files can be downloaded. Off: no new click ID is stored and the files are refused.
+        signup_events_enabled:
+          type: boolean
+          description: >-
+            The GA4 sign_up event: sign-ups store the Analytics IDs (with analytics consent) and the
+            worker sends the event. Off: no new ID is stored and nothing is sent; stored IDs are
+            still deleted after 48 hours.
         updated_at: { type: string, format: date-time }
     UpdatePlatformGoogleSettingsRequest:
       type: object
@@ -24579,6 +24591,8 @@ components:
         gtm_account_id: { type: string, maxLength: 40 }
         gtm_container_id: { type: string, maxLength: 40, description: "The container's numeric id (not GTM-…)." }
         search_console_site: { type: string, maxLength: 300, description: "sc-domain:example.com or a URL-prefix property (https://example.com/)." }
+        ads_conversions_enabled: { type: boolean, description: Turns the Google Ads conversions (click IDs and the CSV files) on or off. Audited. }
+        signup_events_enabled: { type: boolean, description: Turns the GA4 sign_up event on or off. Audited. }
     PlatformGoogleTestRequest:
       type: object
       additionalProperties: false
@@ -24624,7 +24638,7 @@ components:
         rows: { type: integer, format: int64, description: How many conversions of the period the file would hold. }
     PlatformGoogleConversions:
       type: object
-      required: [from, to, touch, totals, items, exports, analytics_enabled, analytics_sent]
+      required: [from, to, touch, totals, items, exports, analytics_enabled, analytics_sent, ads_conversions_enabled, signup_events_enabled]
       properties:
         from: { type: string, format: date }
         to: { type: string, format: date }
@@ -24644,6 +24658,8 @@ components:
           items: { $ref: "#/components/schemas/PlatformGoogleConversionExport" }
         analytics_enabled: { type: boolean, description: The measurement ID and the API secret are set. }
         analytics_sent: { type: integer, format: int64, description: Sign-ups of the period sent to Google Analytics. }
+        ads_conversions_enabled: { type: boolean, description: "The platform switch of the Google Ads conversions: off, the files are refused." }
+        signup_events_enabled: { type: boolean, description: "The platform switch of the GA4 sign_up event: off, nothing is sent." }
     PlatformGoogleConversionsResponse:
       type: object
       required: [data, meta]

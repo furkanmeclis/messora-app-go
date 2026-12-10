@@ -138,6 +138,32 @@ is read from Google.
   `(direct)`. Without marketing consent a Google ad is recognised by its
   `utm_*` parameters only: put them in the ads' final URL suffix.
 
+### Switches
+
+Two platform switches on the Conversions page close a part of the measurement
+at once, without a deploy, should it be challenged. Both are **on** by
+default; they are stored in the `google` platform setting
+(`ads_conversions_off`, `signup_events_off`; missing means on), changed with
+`PATCH /platform/google/settings` (`ads_conversions_enabled`,
+`signup_events_enabled`) and audited as `platform.google_settings_update`.
+
+| Switch | Off means |
+|---|---|
+| **Google Ads conversions** | New sign-ups store no ad click id (gclid, gbraid, wbraid, fbclid; the network's name, campaign and source stay, so the reports still know the channel). Both CSV downloads are disabled in the page and the API refuses them with `409 GOOGLE_ADS_CONVERSIONS_OFF`; nothing is audited as a download. |
+| **Sign-up event in Google Analytics** | New sign-ups store no GA client or session id and the worker sends nothing. Ids stored before are still deleted 48 hours after their sign-up. |
+
+Storing click ids and the files share one switch: the ids are kept only for
+the files, so one cannot be closed without the other. Turning a switch off
+does not delete what was stored before; the click ids already stored stay
+until they are deleted as below (or by hand), but cannot leave while the
+switch is off. A sign-up made while a switch was off never gets its ids back
+when it is turned on again. The visitor's consent (`marketing_consent`) is
+recorded either way. If the setting cannot be read, a sign-up keeps neither
+kind of id and goes on.
+
+The cookie banner's consent version and the OAuth fix that keeps the campaign
+through the provider are not behind a switch.
+
 ### What consent allows
 
 | Consent on the website | What the sign-up link hands over | Use |

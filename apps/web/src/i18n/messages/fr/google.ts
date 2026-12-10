@@ -124,6 +124,17 @@ const google: Messages['google'] = {
         noCampaign: 'Aucune campagne',
         empty: 'Aucune inscription ni premier paiement sur cette période.',
         note: 'Une inscription compte dès que son adresse e-mail est confirmée, le jour de l’inscription ; un premier paiement le jour où il a été payé. Montants hors TVA. Les paiements de test, les paiements par carte remboursés intégralement et les sociétés ouvertes par un administrateur ne comptent pas. Jours à l’heure d’Istanbul.',
+        switches: {
+            title: 'Interrupteurs',
+            description:
+                'Coupez tout de suite une partie de la mesure des conversions, sans déploiement. Chaque changement figure dans le journal d’audit.',
+            ads: 'Conversions Google Ads',
+            adsText:
+                'Les inscriptions conservent l’identifiant de clic publicitaire (gclid, gbraid, wbraid, fbclid) des visiteurs qui ont accepté les cookies marketing, et les fichiers ci-dessous peuvent être téléchargés. Désactivé : aucun nouvel identifiant de clic n’est conservé et les fichiers sont refusés ; la campagne et la source restent enregistrées.',
+            events: 'Événement d’inscription dans Google Analytics',
+            eventsText:
+                'Les inscriptions conservent les identifiants Analytics des visiteurs qui ont accepté les cookies d’analyse, et le serveur envoie un événement sign_up. Désactivé : aucun nouvel identifiant n’est conservé et rien n’est envoyé ; les identifiants déjà conservés sont toujours supprimés après 48 heures.',
+        },
         ads: {
             title: 'Import dans Google Ads',
             description:
@@ -133,12 +144,15 @@ const google: Messages['google'] = {
             name: 'Action de conversion dans Google Ads : {name}',
             download: 'Télécharger le CSV',
             hint: 'Créez deux actions de conversion portant ces noms dans Google Ads et importez le fichier dans Data Manager. Google ne compte pas deux fois une conversion importée deux fois. Chaque téléchargement figure dans le journal d’audit.',
+            switchedOff:
+                'Désactivé : aucun fichier ne peut être téléchargé et aucun nouvel identifiant de clic n’est conservé.',
         },
         analytics: {
             title: 'Événement d’inscription dans Google Analytics',
             sent: '{count} des {total} inscriptions de cette période ont été envoyées à Analytics.',
             off: 'Non envoyé : l’ID de mesure ou le secret d’API manque.',
             hint: 'Le serveur envoie un événement sign_up pour chaque inscription finalisée, uniquement pour les personnes qui ont accepté les cookies de mesure d’audience sur le site web. Analytics affiche donc moins que cette page.',
+            switchedOff: 'Désactivé : rien n’est envoyé à Analytics.',
         },
     },
     search: {
