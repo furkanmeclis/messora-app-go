@@ -195,6 +195,8 @@ const errors: Messages['errors'] = {
         'Ce compte est connecté avec votre propre application Meta.',
     PLATFORM_WRITE_DENIED:
         'Seul l’administrateur de la plateforme peut modifier les paramètres Tech Provider de Messora.',
+    GOOGLE_ADS_CONVERSIONS_OFF:
+        'Les conversions Google Ads sont désactivées. Activez-les dans Paramètres de la plateforme → Google pour télécharger les fichiers.',
     GOOGLE_NOT_CONFIGURED:
         'Ce service Google n’est pas connecté ; ajoutez-le dans Paramètres de la plateforme → Google.',
     GOOGLE_KEY_INVALID:
