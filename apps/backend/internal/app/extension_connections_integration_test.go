@@ -236,7 +236,7 @@ func TestExtensionConnections(t *testing.T) {
 
 	// A newer version in the market brings its logo to the workspace that
 	// still runs the installed one (the logo is branding, not behaviour).
-	if _, err := h.pool.Exec(ctx, `INSERT INTO extension_versions (key, version, kind, runtime, categories, content_hash, manifest,
+	if _, err := h.owner.Exec(ctx, `INSERT INTO extension_versions (key, version, kind, runtime, categories, content_hash, manifest,
 		privacy, privacy_version, content, locales, guides, icon, state, published_at)
 		SELECT key, '99.0.0', kind, runtime, categories, content_hash, manifest, privacy, privacy_version, content, locales, guides,
 			'<svg data-logo="current"/>', state, now() + interval '1 minute' FROM extension_versions WHERE key = 'twenty'
@@ -248,7 +248,7 @@ func TestExtensionConnections(t *testing.T) {
 	if !bytes.Contains(r.raw, []byte(`data-logo=\"current\"`)) {
 		t.Fatalf("points keep the old logo: %s", r.raw)
 	}
-	if _, err := h.pool.Exec(ctx, `DELETE FROM extension_versions WHERE key = 'twenty' AND version = '99.0.0'`); err != nil {
+	if _, err := h.owner.Exec(ctx, `DELETE FROM extension_versions WHERE key = 'twenty' AND version = '99.0.0'`); err != nil {
 		t.Fatal(err)
 	}
 
