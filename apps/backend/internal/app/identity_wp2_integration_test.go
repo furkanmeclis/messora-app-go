@@ -290,7 +290,7 @@ func TestMembershipsHandoffAndHostBoundSessions(t *testing.T) {
 	r := h.do(call{method: "POST", path: "/api/v1/invitations", token: ownerA, body: map[string]any{"email": "deniz@example.com", "role": "manager"}})
 	h.expect(r, 201, "")
 	inv := r.data()["accept_url"].(string)
-	invTok := inv[strings.Index(inv, "token=")+6:]
+	invTok := linkToken(inv)
 	r = h.do(call{method: "POST", path: "/api/v1/invitations/lookup", body: map[string]any{"token": invTok}})
 	h.expect(r, 200, "")
 	if r.data()["account_exists"] != true || r.data()["invited_by"].(map[string]any)["name"] != "Ayşe Owner" || r.data()["tenant"] == nil {
@@ -557,8 +557,7 @@ func TestPlatformTenantsDomainsAndSuspension(t *testing.T) {
 
 	// The owner accepts at the shared host, naming the workspace.
 	kappa := h.at(sharedHost, uuid.MustParse(id))
-	invTok := inv["accept_url"].(string)[strings.Index(inv["accept_url"].(string), "token=")+6:]
-	invTok, _, _ = strings.Cut(invTok, "&")
+	invTok := linkToken(inv["accept_url"].(string))
 	r = kappa.do(kappa.hint(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": invTok, "name": "Boss", "password": ownerPassword}}))
 	h.expect(r, 201, "")
 	boss := r.data()["session_token"].(string)

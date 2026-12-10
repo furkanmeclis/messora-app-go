@@ -13,6 +13,7 @@ import {
 } from '@/ui/kit';
 
 import { useExtensions, useInstalledExtensions } from './api';
+import { languageName } from './installed';
 import { ExtensionIcon } from './parts';
 
 /**
@@ -77,9 +78,13 @@ export function MarketScreen() {
                                 key={i.key}
                                 testID={`installed-${i.key}`}
                                 title={i.name}
-                                subtitle={t('market.version', {
-                                    version: i.version,
-                                })}
+                                subtitle={
+                                    i.items.length > 0
+                                        ? `${t('market.version', { version: i.version })} · ${languageName(i.language)}`
+                                        : t('market.version', {
+                                              version: i.version,
+                                          })
+                                }
                                 leading={<ExtensionIcon svg={i.icon_svg} />}
                                 chevron
                                 onPress={() => open(i.key)}

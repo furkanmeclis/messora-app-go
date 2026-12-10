@@ -163,7 +163,14 @@ func (c *Client) UploadTemplateSample(ctx context.Context, appID, token, filenam
 	if !strings.HasPrefix(session.ID, "upload:") {
 		return "", fmt.Errorf("whatsapp: unexpected upload session %q", session.ID)
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint(session.ID, nil), bytes.NewReader(data))
+	// Meta's session id carries its own query ("upload:…?sig=…"); the
+	// signature must stay a query parameter, not part of the path.
+	sessionPath, sessionQuery, _ := strings.Cut(session.ID, "?")
+	sq, err := url.ParseQuery(sessionQuery)
+	if err != nil {
+		return "", fmt.Errorf("whatsapp: unexpected upload session %q", session.ID)
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.endpoint(sessionPath, sq), bytes.NewReader(data))
 	if err != nil {
 		return "", err
 	}

@@ -119,6 +119,8 @@ const errors: Messages['errors'] = {
     WEBHOOK_LIMIT: 'Das Webhook-Limit ist erreicht.',
     PLAN_LIMIT_REACHED: 'Sie haben das Limit Ihres Tarifs erreicht.',
     FEATURE_NOT_IN_PLAN: 'Ihr Tarif enthält diese Funktion nicht.',
+    PLAN_UNAVAILABLE:
+        'Der Tarif des Arbeitsbereichs kann gerade nicht gelesen werden. Versuchen Sie es gleich noch einmal.',
     TENANT_HOST_NOT_IN_PLAN:
         'Diese Adresse ist für Workspaces im Enterprise-Tarif. Verwenden Sie stattdessen die gemeinsame Adresse.',
     PLAN_REQUEST_OPEN: 'Es ist bereits eine Anfrage zum Tarifwechsel offen.',

@@ -228,6 +228,7 @@ export default async function ExtensionPage({ params }: Params) {
                         name={ext.name}
                         privacyVersion={p.version}
                         lang={locale}
+                        workspaceLanguage={ext.workspace_language}
                         installation={ext.installation ?? null}
                         itemCount={ext.items.length}
                     />

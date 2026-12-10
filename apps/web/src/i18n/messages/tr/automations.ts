@@ -577,6 +577,22 @@ const automations: Messages['automations'] = {
         conditionVarHint:
             'Bu çalışmada daha önce bir AI adımının yazdığı değişken (örn. intent, sentiment).',
     },
+    picker: {
+        change: 'Değiştir',
+        title: 'Bu otomasyonu ne başlatsın?',
+        description:
+            'Messora’nın olaylarından birini ya da yüklü bir uzantının olayını seçin.',
+        search: 'Tetikleyici arayın',
+        builtin: 'Messora',
+        empty: '“{query}” ile eşleşen tetikleyici yok.',
+        noExtensions:
+            'Olaylarıyla otomasyon başlatmak için Market’ten WooCommerce gibi bir entegrasyon yükleyin.',
+        openMarket: 'Market’i açın',
+        notInstalled:
+            'Bu olayın uzantısı artık yüklü değil. Başka bir tetikleyici seçin ya da uzantıyı yeniden yükleyin.',
+        chooseEvent: 'Olayı seçin.',
+        eventOptions: 'Olay seçenekleri',
+    },
     inputs: {
         insert: 'Ekle',
         insertInto: '{label} alanına yer tutucu ekle',

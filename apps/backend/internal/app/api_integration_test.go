@@ -6,9 +6,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -82,6 +84,8 @@ type harness struct {
 	// platTok is a platform admin session, created on first use (shared
 	// by the harness copies of h.tenant).
 	platTok *string
+	// reports are the server's error reports (the cause of a 500).
+	reports *serverErrors
 }
 
 const (
@@ -141,7 +145,14 @@ func newHarness(t *testing.T) *harness {
 
 	r := chi.NewRouter()
 	r.NotFound(httpx.NotFound)
-	r.Use(httpx.RequestID, httpx.WithReporter(svc.errors.Reporter()), httpx.Recover(testutil.DiscardLogger()), httpx.IdentifyBFF(bffSecret))
+	// The server's own account of a 500 goes with the test's failure (the
+	// logs are discarded): see expect.
+	reports := &serverErrors{}
+	report := svc.errors.Reporter()
+	r.Use(httpx.RequestID, httpx.WithReporter(func(ctx context.Context, rep httpx.ErrorReport) {
+		reports.add(rep)
+		report(ctx, rep)
+	}), httpx.Recover(testutil.DiscardLogger()), httpx.IdentifyBFF(bffSecret))
 	if err := mountAPI(r, svc, pool, sys, rdb, testutil.DiscardLogger()); err != nil {
 		t.Fatal(err)
 	}
@@ -153,7 +164,31 @@ func newHarness(t *testing.T) *harness {
 		t.Fatal(err)
 	}
 	return &harness{t: t, pool: pool, owner: tdb.Owner, sys: tdb.System, tenantID: tenant.DefaultID, host: "messora.test",
-		srv: srv, svc: svc, mail: mail, router: router, meta: meta, rdb: rdb, platTok: new(string)}
+		srv: srv, svc: svc, mail: mail, router: router, meta: meta, rdb: rdb, platTok: new(string), reports: reports}
+}
+
+// serverErrors keeps the error reports of the test server's requests.
+type serverErrors struct {
+	mu   sync.Mutex
+	list []httpx.ErrorReport
+}
+
+func (e *serverErrors) add(rep httpx.ErrorReport) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.list = append(e.list, rep)
+}
+
+// of is the report of the request with this ID, as one line.
+func (e *serverErrors) of(requestID string) string {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	for _, rep := range e.list {
+		if rep.RequestID == requestID {
+			return fmt.Sprintf("%s %s %s: %s", rep.Kind, rep.Method, rep.Route, rep.Message)
+		}
+	}
+	return ""
 }
 
 // ctx is a context of the harness's tenant, for calling services and
@@ -280,11 +315,29 @@ func (h *harness) validate(req *http.Request, r resp) {
 func (h *harness) expect(r resp, status int, code string) {
 	h.t.Helper()
 	if r.status != status || (code != "" && r.errCode() != code) {
-		h.t.Fatalf("want %d %s, got %d %s: %s", status, code, r.status, r.errCode(), r.raw)
+		cause := ""
+		if r.status >= 500 {
+			meta, _ := r.body["meta"].(map[string]any)
+			id, _ := meta["request_id"].(string)
+			if c := h.reports.of(id); c != "" {
+				cause = "\nserver: " + c
+			}
+		}
+		h.t.Fatalf("want %d %s, got %d %s: %s%s", status, code, r.status, r.errCode(), r.raw, cause)
 	}
 }
 
 const ownerPassword = "Horse-battery-staple-42" // gitleaks:allow (test fixture)
+
+// linkToken is the token parameter of an e-mailed link. A link to the
+// shared app host also names the workspace, after the token.
+func linkToken(link string) string {
+	u, err := url.Parse(link)
+	if err != nil {
+		return ""
+	}
+	return u.Query().Get("token")
+}
 
 // ownerSession makes email the owner of the harness's tenant the way a
 // platform admin does (an owner invitation, accepted through the API) and
@@ -295,7 +348,7 @@ func (h *harness) ownerSession(email, name string) string {
 	if err != nil {
 		h.t.Fatalf("invite owner: %v", err)
 	}
-	token := inv.AcceptUrl[strings.Index(inv.AcceptUrl, "token=")+6:]
+	token := linkToken(inv.AcceptUrl)
 	r := h.do(call{method: "POST", path: "/api/v1/invitations/accept", body: map[string]any{"token": token, "name": name, "password": ownerPassword}})
 	h.expect(r, 201, "")
 	return r.data()["session_token"].(string)
@@ -445,7 +498,7 @@ func TestInvitationsRolesAndLastOwner(t *testing.T) {
 	if r.data()["email_sent"] != true || !strings.Contains(h.mail.last().Body, link) {
 		t.Fatal("invitation e-mail missing the link")
 	}
-	invToken := link[strings.Index(link, "token=")+6:]
+	invToken := linkToken(link)
 	h.expect(h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "agent@example.com", "role": "agent"}}), 409, "INVITATION_EXISTS")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/invitations", token: owner, body: map[string]any{"email": "owner@example.com", "role": "agent"}}), 409, "USER_EXISTS")
 

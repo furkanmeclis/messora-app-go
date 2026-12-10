@@ -4,7 +4,7 @@
 # pasted by hand; their order and customer webhooks start automations and
 # automation steps write order notes and statuses back.
 key: woocommerce
-version: 1.0.0
+version: 1.0.1
 kind: integration
 publisher: messora
 partner:

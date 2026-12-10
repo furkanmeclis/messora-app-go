@@ -71,6 +71,7 @@ export const ESCALATION_REASONS = [
 export type ExtensionPoints = Schemas['ExtensionAutomationPoints'];
 export type ExtensionPoint = Schemas['ExtensionAutomationPoint'];
 export type ExtensionParam = Schemas['ExtensionPointParam'];
+export type ExtensionVariable = Schemas['ExtensionPointVariable'];
 export type PointKind = 'triggers' | 'actions';
 
 /** The extension and its trigger or action, when installed. */
@@ -83,6 +84,39 @@ export function findPoint(
     const ext = extensions?.find((e) => e.extension === extension);
     const point = ext?.[kind].find((p) => p.id === id);
     return ext && point ? { ext, point } : undefined;
+}
+
+/**
+ * A point's own name without the extension's name in front: manifests
+ * label points "WooCommerce: order created" so they read well alone, and
+ * the panel puts the extension's name before them itself. `capitalize`
+ * starts the rest with a capital letter (a title, not a sentence).
+ */
+export function pointName(
+    ext: Pick<ExtensionPoints, 'extension' | 'name'>,
+    label: string,
+    capitalize = false,
+): string {
+    let s = label.trim();
+    for (const prefix of [ext.name, ext.extension]) {
+        if (
+            prefix &&
+            s.toLocaleLowerCase().startsWith(`${prefix.toLocaleLowerCase()}:`)
+        ) {
+            s = s.slice(prefix.length + 1).trim();
+            break;
+        }
+    }
+    if (!s) return label.trim();
+    return capitalize ? s.charAt(0).toLocaleUpperCase() + s.slice(1) : s;
+}
+
+/** "WooCommerce: Order created": the extension's name once, then the point's. */
+export function pointTitle(
+    ext: Pick<ExtensionPoints, 'extension' | 'name'>,
+    point: Pick<ExtensionPoint, 'label'>,
+): string {
+    return `${ext.name || ext.extension}: ${pointName(ext, point.label, true)}`;
 }
 
 /** Whether any installed extension offers a trigger (or an action). */
@@ -165,6 +199,85 @@ export function availableTriggerTypes(
             v !== 'extension_event' ||
             current === v ||
             hasPoints(extensions, 'triggers'),
+    );
+}
+
+/** Built-in trigger types; extension events are picked as concrete events. */
+export const BUILTIN_TRIGGER_TYPES = TRIGGER_TYPES.filter(
+    (v) => v !== 'extension_event',
+);
+
+/**
+ * The trigger picker's groups: Messora's own triggers, then one group per
+ * installed extension with its events.
+ */
+export type TriggerGroup =
+    | { kind: 'builtin'; types: AutomationTriggerType[] }
+    | { kind: 'extension'; ext: ExtensionPoints; events: ExtensionPoint[] };
+
+export function triggerGroups(
+    extensions: readonly ExtensionPoints[] | undefined,
+): TriggerGroup[] {
+    return [
+        { kind: 'builtin', types: [...BUILTIN_TRIGGER_TYPES] },
+        ...(extensions ?? [])
+            .filter((e) => e.triggers.length > 0)
+            .map((ext): TriggerGroup => ({
+                kind: 'extension',
+                ext,
+                events: ext.triggers,
+            })),
+    ];
+}
+
+/**
+ * The trigger's title: a built-in type's label, or "<Extension>: <Event>"
+ * for an extension event (its keys when the extension is not installed).
+ */
+export function triggerTitle(
+    type: string,
+    trig: Pick<AutomationTrigger, 'extension' | 'event'> | undefined,
+    t: Translate,
+    extensions?: readonly ExtensionPoints[],
+): string {
+    if (type !== 'extension_event') return triggerLabel(type, t);
+    const found = findPoint(
+        extensions,
+        'triggers',
+        trig?.extension,
+        trig?.event,
+    );
+    if (found) return pointTitle(found.ext, found.point);
+    return trig?.extension && trig.event
+        ? `${trig.extension}: ${trig.event}`
+        : triggerLabel(type, t);
+}
+
+/** The extension's icon (SVG) of an extension trigger or action. */
+export function extensionIconSvg(
+    extension: string | undefined,
+    extensions?: readonly ExtensionPoints[],
+): string | undefined {
+    if (!extension) return undefined;
+    return (
+        extensions?.find((e) => e.extension === extension)?.icon_svg ||
+        undefined
+    );
+}
+
+/**
+ * Values an extension event carries ({{event:<key>}} in texts and template
+ * variables, event.data.<key> in conditions); none for other triggers.
+ */
+export function eventVariablesOf(
+    type: string,
+    trig: Pick<AutomationTrigger, 'extension' | 'event'> | undefined,
+    extensions?: readonly ExtensionPoints[],
+): readonly ExtensionVariable[] {
+    if (type !== 'extension_event') return [];
+    return (
+        findPoint(extensions, 'triggers', trig?.extension, trig?.event)?.point
+            .variables ?? []
     );
 }
 
@@ -491,7 +604,9 @@ export function describeTrigger(
             );
             s = t('automations.summary.extensionEvent', {
                 extension: found?.ext.name ?? opts.extension ?? '',
-                event: found?.point.label ?? opts.event ?? '',
+                event: found
+                    ? pointName(found.ext, found.point.label)
+                    : (opts.event ?? ''),
             });
             const set = Object.entries(cleanParams(opts.params, true)).map(
                 ([k, v]) => {
@@ -671,6 +786,41 @@ export function availableStepTypes(
 ): { type: StepType; category: Category }[] {
     const actions = hasPoints(extensions, 'actions');
     return STEP_TYPES.filter((s) => s.type !== 'extension_action' || actions);
+}
+
+/**
+ * The installed extensions' actions one by one ("WooCommerce: Add order
+ * note"), offered in the palette instead of a generic "extension action".
+ * `key` is "<extension>/<action>".
+ */
+export function extensionActions(
+    extensions: readonly ExtensionPoints[] | undefined,
+): { key: string; ext: ExtensionPoints; point: ExtensionPoint }[] {
+    return (extensions ?? []).flatMap((ext) =>
+        ext.actions.map((point) => ({
+            key: `${ext.extension}/${point.id}`,
+            ext,
+            point,
+        })),
+    );
+}
+
+/** A new extension_action step set to one action ("<extension>/<action>"). */
+export function newExtensionAction(
+    key: string,
+    extensions: readonly ExtensionPoints[] | undefined,
+): EditorStep {
+    const i = key.indexOf('/');
+    const extension = i < 0 ? key : key.slice(0, i);
+    const action = i < 0 ? '' : key.slice(i + 1);
+    const found = findPoint(extensions, 'actions', extension, action);
+    return {
+        ...newStep('extension_action'),
+        extension,
+        action,
+        connection_id: '',
+        params: found ? pointDefaults(found.point) : {},
+    };
 }
 
 export const CATEGORIES: Exclude<Category, 'trigger'>[] = [
@@ -1515,7 +1665,9 @@ export function summarizeStep(
                 s.extension,
                 s.action,
             );
-            const what = `${found?.ext.name ?? s.extension}: ${found?.point.label ?? s.action}`;
+            const what = found
+                ? pointTitle(found.ext, found.point)
+                : `${s.extension}: ${s.action}`;
             const conn =
                 s.connection_id &&
                 found?.ext.connections.find((c) => c.id === s.connection_id);

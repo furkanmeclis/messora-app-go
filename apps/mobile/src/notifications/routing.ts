@@ -63,7 +63,7 @@ export function usePushRouting() {
         const route = routeForPath(data.path);
         // After a workspace switch the shell remounts; navigate after it.
         setTimeout(
-            () => router.push(route.href as never),
+            () => router.push(route.href as never, { withAnchor: true }),
             target.id !== ws.id ? 350 : 0,
         );
     }, [last, workspaces, ws, switchTo, intl, queryClient, router]);

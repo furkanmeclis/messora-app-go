@@ -174,3 +174,15 @@ func TestWebhookSignatureAndChallenge(t *testing.T) {
 type bytesBuffer = strings.Builder
 
 func stringReader(s string) *strings.Reader { return strings.NewReader(s) }
+
+// Meta's resumable upload session id carries a signature query
+// ("upload:…?sig=…"); it must reach Meta as a query, not as part of the path.
+func TestUploadTemplateSampleKeepsSessionSignature(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	c := newClient(t, m, 5*time.Second)
+	h, err := c.UploadTemplateSample(context.Background(), "APP1", "tok", "a.png", "image/png", []byte("png-bytes"))
+	if err != nil || !strings.HasPrefix(h, "4::mock-handle-") {
+		t.Fatalf("upload: %q %v", h, err)
+	}
+}

@@ -17,6 +17,25 @@ const market: Messages['market'] = {
     back: 'Market',
     version: 'Versione {version}',
     installedOn: 'Installata il {date}',
+    paid: 'A pagamento',
+    hero: {
+        title: 'Trova ciò che serve al tuo spazio di lavoro',
+        subtitle:
+            'Le integrazioni portano il tuo negozio o CRM nelle automazioni; i pacchetti di contenuti aggiungono modelli, tag e automazioni pronti. L’installazione non invia mai messaggi.',
+        stats: '{count} estensioni · {installed} installate',
+    },
+    search: {
+        placeholder: 'Cerca nel Market',
+        label: 'Cerca estensioni',
+        none: 'Nessun risultato per la tua ricerca.',
+        clear: 'Azzera i filtri',
+    },
+    facets: {
+        label: 'Filtra le estensioni',
+        all: 'Tutte',
+        installed: 'Installate',
+        free: 'Gratuite',
+    },
     kinds: {
         content: 'Pacchetto di contenuti',
         integration: 'Integrazione',
@@ -44,7 +63,7 @@ const market: Messages['market'] = {
         guide: 'Guida',
         adds: 'Cosa aggiunge',
         addsHint:
-            'Creato nella lingua dello spazio di lavoro. Tag, gruppi e segmenti già esistenti con lo stesso nome vengono usati al loro posto.',
+            'Creato nella lingua scelta durante l’installazione. Tag, gruppi e segmenti già esistenti con lo stesso nome vengono usati al loro posto.',
         privacy: 'Dichiarazione sulla privacy',
         privacyVersion: 'Versione {version} della dichiarazione',
     },
@@ -102,6 +121,9 @@ const market: Messages['market'] = {
         afterTitle: 'Installata',
         afterTemplates:
             'I modelli WhatsApp sono bozze: aprili, controllali e inviali tu stesso a Meta. Le automazioni restano disattivate finché non le attivi.',
+        language: 'Lingua dei contenuti',
+        languageHint:
+            'I testi di modelli, tag e automazioni vengono creati in questa lingua; quelli che il pacchetto non ha in questa lingua sono in inglese. Se non ne scegli un’altra, è la lingua dello spazio di lavoro.',
         openItem: 'Apri',
         missing: 'Rimosso',
         reused: 'esistente',
@@ -116,6 +138,13 @@ const market: Messages['market'] = {
         keptTitle: 'Rimasti nello spazio di lavoro',
         removedTitle: 'Eliminati',
         nothingRemoved: 'Non è stato eliminato nulla.',
+        deleteMeta: 'Elimina anche i suoi modelli su Meta',
+        deleteMetaHint:
+            'Questi modelli vengono eliminati su Meta, anche quelli approvati:',
+        deleteMetaWarning:
+            'Non si può annullare: i messaggi che li usano si fermano e Meta blocca i nomi per un po’.',
+        metaDeleted: 'Eliminati su Meta',
+        metaFailed: 'Meta non li ha eliminati; restano:',
         reasons: {
             existed: 'esisteva prima dell’installazione',
             modified: 'modificato dopo l’installazione',
@@ -125,6 +154,25 @@ const market: Messages['market'] = {
             enabled: 'l’automazione è attiva',
             has_runs: 'l’automazione è stata eseguita',
         },
+    },
+    state: {
+        present: 'Nello spazio di lavoro',
+        submitted: 'Inviato a Meta',
+        missing: 'Eliminato',
+        modified: 'Modificato',
+        active: 'Attiva',
+        meta: 'Su Meta: {list}',
+    },
+    restore: {
+        button: 'Ripristina',
+        all: 'Ripristina tutto',
+        title: 'Ripristinare “{name}”?',
+        titleAll: 'Ripristinare {count} elementi?',
+        body: 'Riportato esattamente come l’ha creato l’installazione, in {language}: un elemento eliminato viene ricreato, un’automazione viene disattivata e un modello già su Meta resta e riceve una nuova bozza.',
+        overwrite: 'Le tue modifiche a questi vengono sovrascritte:',
+        confirm: 'Ripristina',
+        done: 'Ripristinato.',
+        none: 'Tutte le automazioni e i modelli sono come installati.',
     },
     connections: {
         title: 'Connessioni',

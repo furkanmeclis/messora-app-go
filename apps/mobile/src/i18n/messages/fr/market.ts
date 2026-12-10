@@ -20,7 +20,7 @@ const market: Messages['market'] = {
         guide: 'Guide',
         adds: 'Ce qu’elle ajoute',
         addsHint:
-            'Créé dans la langue de l’espace de travail. Les étiquettes, groupes et segments qui existent déjà sous le même nom sont utilisés à la place.',
+            'Créé dans la langue choisie à l’installation. Les étiquettes, groupes et segments qui existent déjà sous le même nom sont utilisés à la place.',
         privacy: 'Déclaration de confidentialité',
         privacyVersion: 'Version {version} de la déclaration',
     },
@@ -64,8 +64,10 @@ const market: Messages['market'] = {
         afterTitle: 'Installée',
         afterTemplates:
             'Les modèles WhatsApp sont des brouillons : ouvrez-les, vérifiez-les et soumettez-les vous-même à Meta. Les automatisations restent désactivées jusqu’à ce que vous les activiez.',
+        language: 'Langue du contenu',
+        languageHint:
+            'Les textes des modèles, étiquettes et automatisations sont créés dans cette langue ; ceux que le pack n’a pas dans cette langue sont en anglais. Par défaut, la langue de l’espace de travail.',
         openItem: 'Ouvrir',
-        missing: 'Supprimé',
         reused: 'existant',
     },
     uninstall: {
@@ -78,6 +80,14 @@ const market: Messages['market'] = {
         keptTitle: 'Conservés dans l’espace de travail',
         removedTitle: 'Supprimés',
         nothingRemoved: 'Rien n’a été supprimé.',
+        deleteMeta: 'Supprimer aussi ses modèles chez Meta',
+        deleteMetaHint:
+            'Ces modèles sont supprimés chez Meta, y compris ceux approuvés :',
+        deleteMetaWarning:
+            'C’est irréversible : les messages qui les utilisent s’arrêtent et Meta bloque leurs noms pendant un certain temps.',
+        metaDeleted: 'Supprimés chez Meta',
+        metaFailed: 'Meta ne les a pas supprimés ; ils restent :',
+        withMeta: 'Supprimer et effacer chez Meta',
         reasons: {
             existed: 'existait avant l’installation',
             modified: 'modifié depuis l’installation',
@@ -87,6 +97,26 @@ const market: Messages['market'] = {
             enabled: 'l’automatisation est activée',
             has_runs: 'l’automatisation s’est exécutée',
         },
+    },
+    state: {
+        present: 'Dans l’espace de travail',
+        submitted: 'Envoyé à Meta',
+        missing: 'Supprimé',
+        modified: 'Modifié',
+        active: 'Activée',
+        meta: 'Chez Meta : {list}',
+    },
+    restore: {
+        button: 'Restaurer',
+        all: 'Tout restaurer',
+        title: 'Restaurer « {name} » ?',
+        titleAll: 'Restaurer {count} éléments ?',
+        body: 'Remis exactement tel que l’installation l’a créé, en {language} : un élément supprimé est recréé, une automatisation est désactivée et un modèle déjà chez Meta reste et reçoit un nouveau brouillon.',
+        overwrite: 'Vos modifications sur ceux-ci sont écrasées :',
+        confirm: 'Restaurer',
+        done: 'Restauré.',
+        hint: 'Touchez une automatisation ou un modèle supprimé ou modifié pour le restaurer.',
+        none: 'Toutes les automatisations et tous les modèles sont tels qu’installés.',
     },
     connections: {
         title: 'Connexions',
