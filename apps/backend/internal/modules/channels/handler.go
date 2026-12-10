@@ -282,7 +282,16 @@ func (h *Handler) RotateMetaVerifyToken(w http.ResponseWriter, r *http.Request) 
 
 // TestWhatsAppAccount implements api.ServerInterface.
 func (h *Handler) TestWhatsAppAccount(w http.ResponseWriter, r *http.Request, id api.AccountId) {
-	res, err := h.svc.TestConnection(r.Context(), id)
+	// Messora's addresses for this workspace: Meta may send the numbers'
+	// webhooks to any of them.
+	c, err := h.svc.Connection(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	known := []string{h.opts.WebhookBaseURL + WebhookKeyPath + c.WebhookKey, h.hostCallbackURL(r),
+		h.opts.PublicURL + HostWebhookPath, h.tpCallbackURL()}
+	res, err := h.svc.TestConnection(r.Context(), id, known)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

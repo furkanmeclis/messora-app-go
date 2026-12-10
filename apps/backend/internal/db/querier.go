@@ -703,6 +703,11 @@ type Querier interface {
 	// Running campaigns whose dispatcher has not moved for a while.
 	IdleRunningCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	IgnoreBankTransfer(ctx context.Context, arg IgnoreBankTransferParams) (BankTransfer, error)
+	// The connection test's routing hint, per number of the account: how many
+	// outbound messages Meta reported delivered or read since @since_id (a
+	// UUIDv7 bound on the message id, so the primary key bounds the scan),
+	// counted up to 5, and the last customer message ('epoch' when none).
+	InboundRoutingSignals(ctx context.Context, arg InboundRoutingSignalsParams) ([]InboundRoutingSignalsRow, error)
 	// ── AI drafts ──────────────────────────────────────────────────────────────
 	InsertAIDraft(ctx context.Context, arg InsertAIDraftParams) (ConversationAiDraft, error)
 	InsertAIPrice(ctx context.Context, arg InsertAIPriceParams) (InsertAIPriceRow, error)

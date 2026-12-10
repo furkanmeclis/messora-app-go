@@ -131,6 +131,20 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Test connection points at webhooks Meta sends elsewhere and at
+  Conversation routing.** Two new lines in Settings → WhatsApp / Meta →
+  Test connection: *Webhook address* reads the WABA's alternate callback
+  URL for the app (`subscribed_apps`) and each number's
+  `webhook_configuration`, and warns when the number, the WABA or the app
+  sends message webhooks to an address that is not Messora's. *Customer
+  messages* warns when a number's messages keep being delivered but no
+  customer message arrived for 7 days, with the path to Meta Business
+  Settings → Accounts → WhatsApp accounts → the account → the number →
+  Conversation routing (TR: Konuşma yönlendirme), which can send
+  customers' messages to another business while statuses still come here.
+  Both only warn or are `skipped` (a new check status: Meta refused the
+  read or there is too little traffic); they never fail the test.
+
 - **The app's Market shows the truth about installed items too.** An
   installed extension's detail screen in the app lists each item with its
   real state, as the panel does: in the workspace, edited, on, submitted to

@@ -186,3 +186,35 @@ func TestUploadTemplateSampleKeepsSessionSignature(t *testing.T) {
 		t.Fatalf("upload: %q %v", h, err)
 	}
 }
+
+func TestWebhookOverridesAreRead(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	c := newClient(t, m, 5*time.Second)
+	ctx := context.Background()
+	m.SetSubscribed("W1", "APP1", "APP2")
+	m.SetSubscriptionOverride("W1", "APP2", "https://alt.example/hook")
+	apps, err := c.SubscribedApps(ctx, "W1", "tok")
+	if err != nil || len(apps) != 2 || apps[0].OverrideCallbackURI != "" || apps[1].OverrideCallbackURI != "https://alt.example/hook" {
+		t.Fatalf("subscribed apps: %+v %v", apps, err)
+	}
+
+	cfg, err := c.GetWebhookConfiguration(ctx, "111", "tok")
+	if level, uri := cfg.Effective(); err != nil || level != "" || uri != "" {
+		t.Fatalf("no configuration: %+v %v", cfg, err)
+	}
+	for _, tc := range []struct {
+		cfg        whatsapp.WebhookConfiguration
+		level, uri string
+	}{
+		{whatsapp.WebhookConfiguration{PhoneNumber: "p", WhatsAppBusinessAccount: "w", Application: "a"}, whatsapp.WebhookLevelPhoneNumber, "p"},
+		{whatsapp.WebhookConfiguration{WhatsAppBusinessAccount: "w", Application: "a"}, whatsapp.WebhookLevelWABA, "w"},
+		{whatsapp.WebhookConfiguration{Application: "a"}, whatsapp.WebhookLevelApplication, "a"},
+	} {
+		m.SetWebhookConfiguration("111", tc.cfg)
+		cfg, err := c.GetWebhookConfiguration(ctx, "111", "tok")
+		if level, uri := cfg.Effective(); err != nil || cfg != tc.cfg || level != tc.level || uri != tc.uri {
+			t.Fatalf("configuration %+v: got %+v %s %s %v", tc.cfg, cfg, level, uri, err)
+		}
+	}
+}

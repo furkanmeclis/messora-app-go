@@ -309,13 +309,18 @@ func (c *Client) UnsubscribeApp(ctx context.Context, wabaID, token string) error
 type SubscribedApp struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// OverrideCallbackURI is the WABA's alternate callback URL for this
+	// app's message webhooks ("" when none is set).
+	OverrideCallbackURI string `json:"-"`
 }
 
-// SubscribedApps lists the apps subscribed to the WABA's webhooks.
+// SubscribedApps lists the apps subscribed to the WABA's webhooks, with
+// the alternate callback URL set for each (override_callback_uri).
 func (c *Client) SubscribedApps(ctx context.Context, wabaID, token string) ([]SubscribedApp, error) {
 	var out struct {
 		Data []struct {
-			App SubscribedApp `json:"whatsapp_business_api_data"`
+			App      SubscribedApp `json:"whatsapp_business_api_data"`
+			Override string        `json:"override_callback_uri"`
 		} `json:"data"`
 	}
 	if _, err := c.do(ctx, http.MethodGet, c.endpoint(url.PathEscape(wabaID)+"/subscribed_apps", nil), token, nil, "", &out); err != nil {
@@ -323,9 +328,52 @@ func (c *Client) SubscribedApps(ctx context.Context, wabaID, token string) ([]Su
 	}
 	apps := make([]SubscribedApp, 0, len(out.Data))
 	for _, d := range out.Data {
+		d.App.OverrideCallbackURI = d.Override
 		apps = append(apps, d.App)
 	}
 	return apps, nil
+}
+
+// WebhookConfiguration is where Meta sends a number's message webhooks
+// (GET /{phone-number-id}?fields=webhook_configuration). Meta uses the
+// number's alternate callback URL first, then the WABA's, then the app's
+// callback URL; a level without a URL is left out of the answer.
+// Template and account webhooks always go to the app's callback URL.
+type WebhookConfiguration struct {
+	PhoneNumber             string `json:"phone_number"`
+	WhatsAppBusinessAccount string `json:"whatsapp_business_account"`
+	Application             string `json:"application"`
+}
+
+// Webhook configuration levels, in Meta's order.
+const (
+	WebhookLevelPhoneNumber = "phone_number"
+	WebhookLevelWABA        = "whatsapp_business_account"
+	WebhookLevelApplication = "application"
+)
+
+// Effective returns the URL Meta sends the number's message webhooks to
+// and its level; both are "" when Meta reported none.
+func (w WebhookConfiguration) Effective() (level, uri string) {
+	switch {
+	case w.PhoneNumber != "":
+		return WebhookLevelPhoneNumber, w.PhoneNumber
+	case w.WhatsAppBusinessAccount != "":
+		return WebhookLevelWABA, w.WhatsAppBusinessAccount
+	case w.Application != "":
+		return WebhookLevelApplication, w.Application
+	}
+	return "", ""
+}
+
+// GetWebhookConfiguration reads where Meta sends the number's message
+// webhooks.
+func (c *Client) GetWebhookConfiguration(ctx context.Context, phoneNumberID, token string) (WebhookConfiguration, error) {
+	var out struct {
+		Config WebhookConfiguration `json:"webhook_configuration"`
+	}
+	_, err := c.do(ctx, http.MethodGet, c.endpoint(url.PathEscape(phoneNumberID), url.Values{"fields": {"webhook_configuration"}}), token, nil, "", &out)
+	return out.Config, err
 }
 
 // ── Templates ──────────────────────────────────────────────────────────────
