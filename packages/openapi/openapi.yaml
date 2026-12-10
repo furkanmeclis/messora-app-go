@@ -1765,8 +1765,13 @@ paths:
         Checks with Meta: the token (debug_token with the account's app), the
         WhatsApp Business Account's phone numbers, the app's webhook
         subscription on the account (subscribes the app when it is missing),
-        and whether webhooks have arrived. What Meta reports about the token
-        and numbers is saved.
+        where Meta sends the numbers' message webhooks (the WABA's alternate
+        callback URL in subscribed_apps and each number's
+        webhook_configuration), whether webhooks have arrived, and a hint
+        from Messora's own messages when customers' messages stop arriving
+        while statuses still do (Conversation routing in Meta Business
+        Settings). The webhook target and routing checks only warn or skip.
+        What Meta reports about the token and numbers is saved.
       security: [{ session: [channels.manage] }]
       parameters:
         - { $ref: "#/components/parameters/AccountId" }
@@ -16626,8 +16631,11 @@ components:
       type: object
       required: [key, status, code, params, message]
       properties:
-        key: { type: string, enum: [app_secret, token, phone_numbers, subscription, webhook] }
-        status: { type: string, enum: [ok, warning, error] }
+        key: { type: string, enum: [app_secret, token, phone_numbers, subscription, webhook_target, webhook, inbound] }
+        status:
+          type: string
+          enum: [ok, warning, error, skipped]
+          description: Only error fails the test. skipped is a check Meta did not answer (a missing permission) or that had too little data to judge.
         code: { type: string, description: Names the outcome (for translations). }
         params: { type: object, additionalProperties: { type: string } }
         message: { type: string }

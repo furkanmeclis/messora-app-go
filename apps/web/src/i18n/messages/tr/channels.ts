@@ -268,7 +268,9 @@ const channels: Messages['channels'] = {
                 token: 'Erişim token’ı',
                 phone_numbers: 'Telefon numaraları',
                 subscription: 'Webhook aboneliği',
+                webhook_target: 'Webhook adresi',
                 webhook: "Gelen webhook'lar",
+                inbound: 'Müşteri mesajları',
             },
             codes: {
                 app_secret_missing:
@@ -302,6 +304,27 @@ const channels: Messages['channels'] = {
                 webhook_signature:
                     "Webhook'lar geliyor ama sonuncusunun ({at}) imzası hatalıydı. App secret'ı kontrol edin.",
                 webhook_ok: 'Son webhook {at} geldi.',
+                target_ok:
+                    "Meta, numaraların mesaj webhook'larını Messora'ya gönderiyor.",
+                target_waba_elsewhere:
+                    "WhatsApp hesabı, uygulamanızın mesaj webhook'larını Messora yerine {url} adresine gönderiyor (alternatif callback URL). Bu yönlendirmeyi kaldırın ya da Messora'nın callback URL'sine çevirin.",
+                target_number_elsewhere:
+                    "Meta, {number} numarasının mesaj webhook'larını Messora yerine {url} adresine gönderiyor (numaranın alternatif callback URL'si). Bu yönlendirmeyi kaldırın ya da Messora'nın callback URL'sine çevirin.",
+                target_app_elsewhere:
+                    "Uygulamanızın callback URL'si Messora'nınki değil: {url}. Uygulamada (WhatsApp → Yapılandırma) Messora'nın callback URL'sini girin.",
+                target_unchecked:
+                    "Meta, numaraların webhook'larını nereye gönderdiğini bildirmedi ({detail}); bu kontrol atlandı.",
+                target_unreported:
+                    "Meta, numaraların webhook'larını nereye gönderdiğini bildirmedi; bu kontrol atlandı.",
+                inbound_none:
+                    'Meta, {number} numarasından gönderdiğiniz mesajları iletildi olarak bildiriyor ama hiç müşteri mesajı gelmedi ({days} gün içinde bakıldı). Müşteriler bu numaraya yazıyorsa Meta mesajlarını başka bir işletmeye ya da uygulamaya yönlendiriyor olabilir: Meta İşletme Ayarları → Hesaplar → WhatsApp hesapları → hesap → numara → Konuşma yönlendirme bölümünü açıp Messora uygulamanızı seçin.',
+                inbound_silent:
+                    'Meta, {number} numarasından gönderdiğiniz mesajları iletildi olarak bildiriyor ama {days} gündür müşteri mesajı gelmedi (sonuncusu {at}). Müşteriler bu numaraya yazıyorsa Meta mesajlarını başka bir işletmeye ya da uygulamaya yönlendiriyor olabilir: Meta İşletme Ayarları → Hesaplar → WhatsApp hesapları → hesap → numara → Konuşma yönlendirme bölümünü açıp Messora uygulamanızı seçin.',
+                inbound_ok: 'Müşteri mesajları geliyor; sonuncusu {at}.',
+                inbound_quiet:
+                    'Son {days} günde müşteri mesajlarının gelip gelmediğini anlamaya yetecek kadar mesaj yok.',
+                inbound_unknown:
+                    'Numaraların son mesajları okunamadı; bu kontrol atlandı.',
             },
         },
         tp: {

@@ -1282,7 +1282,7 @@ export interface paths {
         put?: never;
         /**
          * Test the account's connection end to end
-         * @description Checks with Meta: the token (debug_token with the account's app), the WhatsApp Business Account's phone numbers, the app's webhook subscription on the account (subscribes the app when it is missing), and whether webhooks have arrived. What Meta reports about the token and numbers is saved.
+         * @description Checks with Meta: the token (debug_token with the account's app), the WhatsApp Business Account's phone numbers, the app's webhook subscription on the account (subscribes the app when it is missing), where Meta sends the numbers' message webhooks (the WABA's alternate callback URL in subscribed_apps and each number's webhook_configuration), whether webhooks have arrived, and a hint from Messora's own messages when customers' messages stop arriving while statuses still do (Conversation routing in Meta Business Settings). The webhook target and routing checks only warn or skip. What Meta reports about the token and numbers is saved.
          */
         post: operations['testWhatsAppAccount'];
         delete?: never;
@@ -12866,9 +12866,14 @@ export interface components {
                 | 'token'
                 | 'phone_numbers'
                 | 'subscription'
-                | 'webhook';
-            /** @enum {string} */
-            status: 'ok' | 'warning' | 'error';
+                | 'webhook_target'
+                | 'webhook'
+                | 'inbound';
+            /**
+             * @description Only error fails the test. skipped is a check Meta did not answer (a missing permission) or that had too little data to judge.
+             * @enum {string}
+             */
+            status: 'ok' | 'warning' | 'error' | 'skipped';
             /** @description Names the outcome (for translations). */
             code: string;
             params: {
