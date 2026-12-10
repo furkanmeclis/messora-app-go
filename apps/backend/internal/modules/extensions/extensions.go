@@ -389,6 +389,17 @@ func (s *Service) find(ctx context.Context, q *db.Queries, key string) (version,
 	return version{}, errNotFound
 }
 
+// currentIcon is the logo of the market's current version of key, or
+// fallback (the installed version's) when the market has none for the
+// workspace. The logo is branding, not behaviour, so an older installation
+// shows the current one.
+func (s *Service) currentIcon(ctx context.Context, q *db.Queries, key, fallback string) string {
+	if v, err := s.find(ctx, q, key); err == nil && v.row.Icon != "" {
+		return v.row.Icon
+	}
+	return fallback
+}
+
 func (s *Service) featured(ctx context.Context, q *db.Queries) map[string]bool {
 	out := map[string]bool{}
 	settings, err := q.ListExtensionSettings(ctx)
@@ -528,7 +539,7 @@ func (s *Service) installed(ctx context.Context, q *db.Queries, inst db.Extensio
 		return out, err
 	}
 	if v, err := decode(row); err == nil {
-		out.Name, out.IconSvg = v.text(l, v.manifest.Name), row.Icon
+		out.Name, out.IconSvg = v.text(l, v.manifest.Name), s.currentIcon(ctx, q, inst.ExtensionKey, row.Icon)
 	}
 	items, err := q.ListExtensionInstalledItems(ctx, inst.ID)
 	if err != nil {

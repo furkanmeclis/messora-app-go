@@ -234,6 +234,24 @@ func TestExtensionConnections(t *testing.T) {
 		t.Fatalf("points: %s", r.raw)
 	}
 
+	// A newer version in the market brings its logo to the workspace that
+	// still runs the installed one (the logo is branding, not behaviour).
+	if _, err := h.owner.Exec(ctx, `INSERT INTO extension_versions (key, version, kind, runtime, categories, content_hash, manifest,
+		privacy, privacy_version, content, locales, guides, icon, state, published_at)
+		SELECT key, '99.0.0', kind, runtime, categories, content_hash, manifest, privacy, privacy_version, content, locales, guides,
+			'<svg data-logo="current"/>', state, now() + interval '1 minute' FROM extension_versions WHERE key = 'twenty'
+		ORDER BY published_at DESC LIMIT 1`); err != nil {
+		t.Fatal(err)
+	}
+	r = h.do(call{method: "GET", path: "/api/v1/extension-automation-points", token: tok})
+	h.expect(r, 200, "")
+	if !bytes.Contains(r.raw, []byte(`data-logo=\"current\"`)) {
+		t.Fatalf("points keep the old logo: %s", r.raw)
+	}
+	if _, err := h.owner.Exec(ctx, `DELETE FROM extension_versions WHERE key = 'twenty' AND version = '99.0.0'`); err != nil {
+		t.Fatal(err)
+	}
+
 	// An automation on the extension's event, with an extension action.
 	auto := h.do(call{method: "POST", path: "/api/v1/automations", token: tok, body: map[string]any{
 		"name":         "New CRM person",
