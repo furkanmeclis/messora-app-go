@@ -73,7 +73,7 @@ export function ConversionsClient({
                 <div className="col-span-2 lg:col-span-1">
                     <Stat
                         label={t('google.conversions.value')}
-                        value={money(data.totals.value)}
+                        value={money(data.totals.value, 'TRY')}
                         testId="conversions-value"
                     />
                 </div>
@@ -109,7 +109,7 @@ export function ConversionsClient({
                     {
                         id: 'value',
                         header: t('google.conversions.value'),
-                        value: (r) => money(r.value),
+                        value: (r) => money(r.value, 'TRY'),
                         wide: true,
                         className: 'w-36',
                     },
