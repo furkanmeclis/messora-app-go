@@ -15,7 +15,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/migrations"
 )
 
-// 00101 and 00102 on a database that sold in lira: prices are converted
+// 00104 and 00105 on a database that sold in lira: prices are converted
 // once, documents and payments stay lira as issued, the message balance
 // moves to dollars with its lira amount on record, and going down gives the
 // lira state back.
@@ -28,7 +28,7 @@ func TestMigrationMovesPricesToDollars(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.UpTo(ctx, 100); err != nil {
+	if _, err := p.UpTo(ctx, 103); err != nil {
 		t.Fatal(err)
 	}
 	exec := func(q string, args ...any) {
@@ -101,7 +101,7 @@ RESET app.tenant_id;`)
 		(SELECT jsonb_agg(jsonb_build_array(number, currency, net_kurus, vat_rate_bp, vat_kurus, total_kurus, paid_kurus, status) ORDER BY number) FROM proformas) AS proformas`
 	before := row(lira)
 
-	if _, err := p.UpTo(ctx, 102); err != nil {
+	if _, err := p.UpTo(ctx, 105); err != nil {
 		t.Fatal(err)
 	}
 	want("plans", row(`SELECT jsonb_object_agg(key, jsonb_build_array(price_monthly_cents, price_yearly_cents)) AS p FROM plans`),
@@ -162,11 +162,11 @@ RESET app.tenant_id;`)
 
 	// Down: the lira state of before.
 	exec(`RESET app.tenant_id`)
-	if _, err := p.DownTo(ctx, 100); err != nil {
+	if _, err := p.DownTo(ctx, 103); err != nil {
 		t.Fatal(err)
 	}
 	want("after down", row(lira), before)
-	if _, err := p.UpTo(ctx, 102); err != nil {
+	if _, err := p.UpTo(ctx, 105); err != nil {
 		t.Fatalf("up again: %v", err)
 	}
 }
@@ -194,7 +194,7 @@ func TestMigrationDollarsOnAFreshInstall(t *testing.T) {
 	}
 }
 
-// 00104: the first TL price rate is TCMB's latest stored forex buying rate
+// 00106: the first TL price rate is TCMB's latest stored forex buying rate
 // without a margin, buyers abroad get the exempt rate unless a rate of
 // every other country exists, and going down removes it all.
 func TestMigrationTwoCurrencies(t *testing.T) {
@@ -206,7 +206,7 @@ func TestMigrationTwoCurrencies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := p.UpTo(ctx, 102); err != nil {
+	if _, err := p.UpTo(ctx, 105); err != nil {
 		t.Fatal(err)
 	}
 	exec := func(q string) {
@@ -227,7 +227,7 @@ func TestMigrationTwoCurrencies(t *testing.T) {
 	exec(`INSERT INTO fx_rates (day, currency, source, forex_buying, forex_selling, rate) VALUES
 		('2026-12-07', 'USD', 'tcmb', 42.1000, 42.2000, 42.1000), ('2026-12-08', 'USD', 'tcmb', 42.3833, 42.4597, 42.3833),
 		('2026-12-08', 'EUR', 'tcmb', 49.0000, 49.1000, 49.0000), ('2026-12-09', 'USD', 'manual', NULL, NULL, 45.0000)`)
-	if _, err := p.UpTo(ctx, 104); err != nil {
+	if _, err := p.UpTo(ctx, 106); err != nil {
 		t.Fatal(err)
 	}
 	var rate, source, day string
@@ -255,7 +255,7 @@ func TestMigrationTwoCurrencies(t *testing.T) {
 		t.Fatalf("documents of before got an exemption: %d", n)
 	}
 
-	if _, err := p.DownTo(ctx, 102); err != nil {
+	if _, err := p.DownTo(ctx, 105); err != nil {
 		t.Fatal(err)
 	}
 	if n := count(`SELECT count(*) FROM information_schema.tables WHERE table_name = 'try_price_rates'`) +
@@ -265,7 +265,7 @@ func TestMigrationTwoCurrencies(t *testing.T) {
 	}
 	// A rate of every other country that exists is kept as it is.
 	exec(`INSERT INTO tax_rates (country, name, rate_bp) VALUES (NULL, 'Export', 0)`)
-	if _, err := p.UpTo(ctx, 104); err != nil {
+	if _, err := p.UpTo(ctx, 106); err != nil {
 		t.Fatalf("up again: %v", err)
 	}
 	if n := count(`SELECT count(*) FROM tax_rates WHERE country IS NULL`); n != 1 || count(`SELECT count(*) FROM tax_rates WHERE country IS NULL AND name = 'Export'`) != 1 {

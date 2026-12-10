@@ -176,6 +176,8 @@ const errors: Messages['errors'] = {
     INVOICE_PDF_PENDING: 'Resmî fatura PDF’i henüz eklenmedi.',
     TRANSFER_NOT_UNMATCHED: 'Bu havale zaten eşleştirildi ya da yok sayıldı.',
     PERIOD_ENDING: 'Dönem bugün bitiyor; bir sonraki dönemin planını seçin.',
+    GOOGLE_ADS_CONVERSIONS_OFF:
+        'Google Ads dönüşümleri kapalı. Dosyaları indirmek için Platform ayarları → Google bölümünden açın.',
     GOOGLE_NOT_CONFIGURED:
         'Bu Google hizmeti bağlı değil; Platform ayarları → Google sayfasından ekleyin.',
     GOOGLE_KEY_INVALID: 'Hizmet hesabının anahtarı kullanılamıyor: {detail}',

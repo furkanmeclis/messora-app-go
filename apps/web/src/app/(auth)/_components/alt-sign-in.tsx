@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { AlertCircle, Fingerprint } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useT } from '@/i18n/client';
+import type { SignupAttribution } from '@/lib/attribution';
 import {
     conditionalMediationAvailable,
     getPasskey,
@@ -104,6 +105,7 @@ export function OAuthButtons({
     next,
     workspace,
     invite,
+    attribution,
 }: {
     providers: Provider[];
     intent: 'login' | 'signup';
@@ -111,6 +113,8 @@ export function OAuthButtons({
     workspace?: string;
     /** The sign-up link's invitation code, kept through the provider. */
     invite?: string;
+    /** How the person reached the sign-up, kept the same way. */
+    attribution?: SignupAttribution;
 }) {
     const t = useT();
     if (providers.length === 0) return null;
@@ -121,6 +125,8 @@ export function OAuthButtons({
                 if (next) q.set('next', next);
                 if (workspace) q.set('workspace', workspace);
                 if (invite) q.set('invite', invite);
+                if (attribution)
+                    q.set('attribution', JSON.stringify(attribution));
                 if (p === 'apple')
                     return (
                         <AppleButton

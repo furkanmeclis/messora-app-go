@@ -139,6 +139,9 @@ var policies = map[string]Policy{
 	TypeGoogleDataTick: {Bulk, 1},
 	// The companies' messages per day: the next run counts the same days.
 	TypeTenantActivity: {Bulk, 1},
+	// The sign_up events (every minute; each is claimed in its row and sent
+	// once): what failed is tried again by the next tick.
+	TypeGoogleSignupsTick: {Bulk, 1},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

@@ -1,8 +1,8 @@
 ---
 title: "Notice d’information (KVKK)"
 description: "Traitement des données par Messora selon la loi turque n° 6698 (KVKK) : finalités, fondements juridiques, destinataires, durées de conservation et vos droits."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 La présente Notice d’information a été établie en application de l’article 10 de la loi n° 6698 relative à la protection des données à caractère personnel (Kişisel Verilerin Korunması Kanunu, « **KVKK** » ou la « **Loi** ») et du communiqué relatif aux procédures et principes à respecter dans l’exécution de l’obligation d’information (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ), afin d’informer les personnes physiques dont les données à caractère personnel sont traitées dans le cadre du site web ({{web}}) et du service logiciel (le « **Service** ») proposés sous la marque {{marka}}.
@@ -38,7 +38,7 @@ Les tableaux ci-dessous indiquent, pour chaque groupe de personnes concernées, 
 
 ### 3.1. Visiteurs du site web
 
-**Données traitées :** données de sécurité des opérations (adresse IP, informations sur le navigateur et l’appareil, date et heure de la visite, journaux de requêtes), enregistrement de votre préférence en matière de cookies ; et, uniquement si vous donnez votre consentement, données d’utilisation obtenues au moyen de cookies de mesure d’audience et de marketing (pages visitées, durée de la session, localisation approximative, source de provenance, informations de clic publicitaire).
+**Données traitées :** données de sécurité des opérations (adresse IP, informations sur le navigateur et l’appareil, date et heure de la visite, journaux de requêtes), enregistrement de votre préférence en matière de cookies ; et, uniquement si vous donnez votre consentement, données d’utilisation obtenues au moyen de cookies de mesure d’audience et de marketing (pages visitées, durée de la session, localisation approximative, source de provenance, informations de clic publicitaire) et, si vous ouvrez un compte, l’heure de l’inscription ainsi que l’heure et le montant du premier paiement liés à cette visite.
 
 | Finalité | Fondement juridique |
 |---|---|
@@ -46,8 +46,8 @@ Les tableaux ci-dessous indiquent, pour chaque groupe de personnes concernées, 
 | Conserver les données de trafic au titre de la loi n° 5651 et de la législation connexe | Expressément prévu par la loi (art. 5/2-a) et respect d’une obligation légale (art. 5/2-ç) |
 | Mémoriser votre préférence en matière de cookies | Intérêt légitime du responsable du traitement (art. 5/2-f) |
 | Diffuser le film de présentation et son image sur la page d’accueil depuis un réseau de diffusion de contenu (Amazon CloudFront) | Intérêt légitime du responsable du traitement (art. 5/2-f) |
-| Mesurer et améliorer l’utilisation du site web (Google Analytics) | Consentement explicite (art. 5/1) |
-| Mesurer les conversions publicitaires et montrer les publicités aux bonnes personnes (Google Ads, Google Tag Manager) | Consentement explicite (art. 5/1) |
+| Mesurer l’utilisation du site web et si une visite mène à une inscription, et améliorer le site web (Google Analytics) | Consentement explicite (art. 5/1) |
+| Mesurer les conversions publicitaires (formulaire, inscription, premier paiement) et montrer les publicités aux bonnes personnes (Google Ads, Google Tag Manager) | Consentement explicite (art. 5/1) |
 
 Les cookies de mesure d’audience et de marketing ne fonctionnent qu’avec votre consentement explicite ; les détails figurent dans la [Politique relative aux cookies](/fr/legal/cookie-policy).
 
@@ -138,7 +138,7 @@ Les serveurs de certains prestataires de services qui composent l’infrastructu
 | Amazon Web Services EMEA SARL | Union européenne (AWS Europe) | Hébergement du Service, stockage des données et des fichiers, sauvegardes chiffrées ; toutes les catégories de données traitées dans le cadre du Service | Contrat type (KVKK, art. 9/4-c) |
 | Resend, Inc. | États-Unis d’Amérique | Envoi d’e-mails transactionnels (vérification, réinitialisation du mot de passe, notifications, réponses aux formulaires) : nom, adresse e-mail, contenu de l’e-mail | Contrat type (KVKK, art. 9/4-c) |
 | Amazon Web Services EMEA SARL (Amazon CloudFront) | Europe et Amérique du Nord ; les fichiers sont transmis depuis des serveurs proches du visiteur | Diffusion du film de présentation et de son image sur la page d’accueil : adresse IP, informations sur le navigateur | Contrat type (KVKK, art. 9/4-c) |
-| Google LLC (Google Analytics, Google Ads, Google Tag Manager) | États-Unis d’Amérique | Mesure de l’utilisation et des conversions, uniquement pour les visiteurs du site web qui consentent aux cookies : identifiants en ligne, données d’utilisation | Traitement fondé sur le consentement explicite ; contrat type pour le transfert (KVKK, art. 9/4-c) |
+| Google LLC (Google Analytics, Google Ads, Google Tag Manager) | États-Unis d’Amérique | Mesure de l’utilisation et des conversions, uniquement pour les visiteurs du site web qui consentent aux cookies : identifiants en ligne, données d’utilisation, l’heure de l’inscription, l’heure et le montant du premier paiement | Traitement fondé sur le consentement explicite ; contrat type pour le transfert (KVKK, art. 9/4-c) |
 | Fournisseurs d’IA (OpenAI, L.L.C. ; Anthropic, PBC ; Google LLC – Gemini API ; DeepSeek) | États-Unis d’Amérique ; pour DeepSeek, éventuellement la République populaire de Chine | Uniquement lorsque le Client active les fonctionnalités d’IA et qu’une fonctionnalité d’IA est utilisée : contenu de la requête concernée (texte de la conversation, instructions du Client) ; avec {{marka}} AI, au fournisseur déterminé par la Société ; avec la propre clé du Client, au fournisseur choisi par le Client ; à DeepSeek uniquement si le Client connecte sa propre clé DeepSeek | Contrat type (KVKK, art. 9/4-c) ; dans ces transferts, la Société agit le plus souvent en qualité de sous-traitant du Client |
 | Meta Platforms Ireland Ltd. (WhatsApp) | Irlande, États-Unis d’Amérique et autres pays où se trouvent les centres de données de Meta | Acheminement des messages par l’API WhatsApp Business Cloud ; dans le cadre de la connexion par le Client de son propre compte Meta et de son contrat avec Meta | Conditions WhatsApp Business entre Meta et le Client ; pour plus de détails, voir l’[Accord de traitement des données](/fr/legal/dpa) |
 

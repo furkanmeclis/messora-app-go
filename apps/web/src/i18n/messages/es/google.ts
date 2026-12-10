@@ -4,6 +4,7 @@ const google: Messages['google'] = {
     nav: {
         group: 'Google',
         analytics: 'Analytics',
+        conversions: 'Conversiones',
         search: 'Search Console',
         tags: 'Tag Manager',
         settings: 'Google',
@@ -104,6 +105,54 @@ const google: Messages['google'] = {
             events: 'Eventos',
             nobody: 'Ahora mismo no hay nadie en el sitio web.',
             failed: 'No se han podido leer las cifras en directo.',
+        },
+    },
+    conversions: {
+        title: 'Conversiones',
+        description:
+            'Qué campañas traen registros y primeros pagos. Con los propios datos de Messora, no de Google.',
+        signups: 'Registros',
+        payments: 'Primeros pagos',
+        value: 'Importe de los primeros pagos',
+        touch: {
+            label: 'Qué visita cuenta',
+            last: 'Última visita',
+            first: 'Primera visita',
+        },
+        campaigns: 'Campañas',
+        campaign: 'Campaña y fuente',
+        noCampaign: 'Sin campaña',
+        empty: 'Ningún registro ni primer pago en este periodo.',
+        note: 'Un registro cuenta cuando se confirma su dirección de correo electrónico, el día del registro; un primer pago, el día en que se pagó. Importes sin IVA. Los pagos de prueba, los pagos con tarjeta reembolsados por completo y las empresas abiertas por un administrador no cuentan. Los días van en hora de Estambul.',
+        switches: {
+            title: 'Interruptores',
+            description:
+                'Desactive una parte de la medición de conversiones al instante, sin desplegar. Cada cambio queda en el registro de auditoría.',
+            ads: 'Conversiones de Google Ads',
+            adsText:
+                'Los registros guardan el ID de clic del anuncio (gclid, gbraid, wbraid, fbclid) de los visitantes que permitieron las cookies de marketing, y los archivos de abajo se pueden descargar. Desactivado: no se guarda ningún ID de clic nuevo y los archivos se rechazan; la campaña y la fuente se siguen registrando.',
+            events: 'Evento de registro en Google Analytics',
+            eventsText:
+                'Los registros guardan los ID de Analytics de los visitantes que permitieron las cookies de análisis, y el servidor envía un evento sign_up. Desactivado: no se guarda ningún ID nuevo y no se envía nada; los ID ya guardados se siguen borrando a las 48 horas.',
+        },
+        ads: {
+            title: 'Importar en Google Ads',
+            description:
+                'Solo conversiones de personas que permitieron las cookies de marketing en el sitio web y que hicieron clic en un anuncio de Google en los últimos 90 días. El archivo no nombra a ninguna persona ni empresa.',
+            signups: 'Registros en el archivo: {count}',
+            first_payments: 'Primeros pagos en el archivo: {count}',
+            name: 'Acción de conversión en Google Ads: {name}',
+            download: 'Descargar CSV',
+            hint: 'Cree dos acciones de conversión con estos nombres en Google Ads y suba el archivo en Data Manager. Google no vuelve a contar una conversión que se sube dos veces. Cada descarga queda en el registro de auditoría.',
+            switchedOff:
+                'Desactivado: no se puede descargar ningún archivo ni se guarda ningún ID de clic nuevo.',
+        },
+        analytics: {
+            title: 'Evento de registro en Google Analytics',
+            sent: '{count} de los {total} registros de este periodo se enviaron a Analytics.',
+            off: 'No se envía: falta el ID de medición o el secreto de API.',
+            hint: 'El servidor envía un evento sign_up por cada registro completado, solo de personas que permitieron las cookies analíticas en el sitio web. Por eso Analytics muestra menos que esta página.',
+            switchedOff: 'Desactivado: no se envía nada a Analytics.',
         },
     },
     search: {
@@ -387,7 +436,17 @@ const google: Messages['google'] = {
             'El número que aparece en Administrar → Detalles de la propiedad. La cuenta de servicio necesita el rol de Lector.',
         measurement: 'ID de medición',
         measurementHint:
-            'G-…, del flujo de datos. Se ofrece al añadir una etiqueta; los informes no lo necesitan.',
+            'G-…, del flujo de datos. Lo necesita el evento de registro y se ofrece al añadir una etiqueta; los informes no lo necesitan.',
+        signups: 'Evento de registro para Analytics',
+        signupsText:
+            'Envía los registros completados a Analytics como evento sign_up, solo de personas que permitieron las cookies analíticas en el sitio web y sin nombrar a ninguna persona ni empresa. También necesita el ID de medición de arriba.',
+        secret: 'Secreto de API',
+        secretReplace: 'Sustituir el secreto de API',
+        secretHint:
+            'Analytics → Administrar → Flujos de datos → el flujo del sitio web → Secretos de API de Measurement Protocol. Se guarda cifrado y no se vuelve a mostrar. Google parece aceptar también un secreto erróneo: compruebe en Analytics que el evento llega.',
+        secretRemove: 'Quitar el secreto',
+        secretRemoveText:
+            'Los registros dejan de enviarse a Analytics, salvo que el entorno del servidor tenga un secreto.',
         site: 'Propiedad',
         siteHint:
             'sc-domain:example.com para un dominio o https://example.com/ para una dirección. La cuenta de servicio necesita acceso completo para enviar sitemaps.',

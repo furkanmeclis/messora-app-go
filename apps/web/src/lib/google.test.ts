@@ -3,9 +3,12 @@ import { test } from 'node:test';
 import {
     addDays,
     change,
+    conversionsQuery,
     countingSince,
     dayIn,
     duration,
+    exportQuery,
+    exportState,
     pixelErrors,
     pixelRequest,
     preset,
@@ -118,6 +121,24 @@ test('pixelRequest sends only what the template uses', () => {
     );
 });
 
+test('the conversions page and its download take only known values', () => {
+    const days = { from: '2026-11-01', to: '2026-11-30' };
+    assert.equal(conversionsQuery({}), '');
+    assert.equal(conversionsQuery({ touch: 'first' }), '?touch=first');
+    assert.equal(
+        conversionsQuery({ ...days, touch: 'x' }),
+        '?from=2026-11-01&to=2026-11-30',
+    );
+    assert.equal(
+        exportQuery({ ...days, kind: 'signups' }),
+        '?from=2026-11-01&to=2026-11-30&kind=signups',
+    );
+    assert.equal(
+        exportQuery({ from: 'x', kind: '&evil=1' }),
+        '?kind=first_payments',
+    );
+});
+
 test('a property that counts since lately starts its chart there', () => {
     const days = (n: number, from: number) =>
         Array.from({ length: n }, (_, i) => ({
@@ -138,4 +159,11 @@ test('a property that counts since lately starts its chart there', () => {
     );
     assert.equal(countingSince(days(28, 0), none).since, null);
     assert.equal(countingSince(days(28, 28), none).since, null);
+});
+
+test('exportState: the switch closes the download', () => {
+    assert.equal(exportState(false, 3), 'off');
+    assert.equal(exportState(false, 0), 'off');
+    assert.equal(exportState(true, 0), 'empty');
+    assert.equal(exportState(true, 3), 'ready');
 });

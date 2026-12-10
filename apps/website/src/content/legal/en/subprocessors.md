@@ -1,8 +1,8 @@
 ---
 title: "Sub-processors"
 description: "The sub-processors Messora uses to provide its service: hosting, e-mail, AI and payment providers, where they are located and how changes are notified."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 This page lists the third-party service providers that process personal data while {{unvan}} ("**{{marka}}**") provides the Service. The list is published under clause 8 of the [Data Processing Agreement](/en/legal/dpa).
@@ -50,7 +50,7 @@ PayTR may also act as a data controller in its own right with respect to its own
 | Provider | Location | Service | When |
 |---|---|---|---|
 | Amazon Web Services EMEA SARL (Amazon CloudFront) | Europe and North America; files are delivered from servers close to the visitor | Delivering the product film and its image on the {{web}} home page | When the home page opens. Uses no cookies. Not used in the panel or for Customer Data. |
-| Google LLC — Google Analytics, Google Ads, Google Tag Manager | United States of America | Usage and advertising conversion measurement on the {{web}} website | Only for visitors who consent to cookies. Not used in the panel or for Customer Data. Details: [Cookie Policy](/en/legal/cookie-policy) |
+| Google LLC — Google Analytics, Google Ads, Google Tag Manager | United States of America | Usage and advertising conversion measurement on the {{web}} website (form, sign-up, first payment) | Only for visitors who consent to cookies. Not used in the panel or for Customer Data. Details: [Cookie Policy](/en/legal/cookie-policy) |
 
 ## 6. International transfers
 

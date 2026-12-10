@@ -2,6 +2,7 @@ const google = {
     nav: {
         group: 'Google',
         analytics: 'Analytics',
+        conversions: 'Conversions',
         search: 'Search Console',
         tags: 'Tag Manager',
         settings: 'Google',
@@ -102,6 +103,54 @@ const google = {
             events: 'Events',
             nobody: 'Nobody is on the website at the moment.',
             failed: 'The live figures could not be read.',
+        },
+    },
+    conversions: {
+        title: 'Conversions',
+        description:
+            'Which campaigns bring sign-ups and first payments. From Messora’s own records, not from Google.',
+        signups: 'Sign-ups',
+        payments: 'First payments',
+        value: 'First payment amount',
+        touch: {
+            label: 'Which visit counts',
+            last: 'Last visit',
+            first: 'First visit',
+        },
+        campaigns: 'Campaigns',
+        campaign: 'Campaign and source',
+        noCampaign: 'No campaign',
+        empty: 'No sign-up or first payment in this period.',
+        note: 'A sign-up counts once its e-mail address is confirmed, on the day of the sign-up; a first payment on the day it was paid. Amounts are without VAT. Test payments, card payments refunded in full and companies opened by an admin do not count. Days are in Istanbul time.',
+        switches: {
+            title: 'Switches',
+            description:
+                'Turn a part of the conversion measurement off at once, without a deploy. Every change is in the audit log.',
+            ads: 'Google Ads conversions',
+            adsText:
+                'Sign-ups keep the ad click ID (gclid, gbraid, wbraid, fbclid) of visitors who allowed marketing cookies, and the files below can be downloaded. Off: no new click ID is stored and the files are refused; the campaign and the source are still recorded.',
+            events: 'Sign-up event in Google Analytics',
+            eventsText:
+                'Sign-ups keep the Analytics IDs of visitors who allowed analytics cookies, and the server sends one sign_up event. Off: no new ID is stored and nothing is sent; IDs already stored are still deleted after 48 hours.',
+        },
+        ads: {
+            title: 'Import into Google Ads',
+            description:
+                'Only conversions of people who allowed marketing cookies on the website and clicked a Google ad in the last 90 days. The file names no person and no company.',
+            signups: 'Sign-ups in the file: {count}',
+            first_payments: 'First payments in the file: {count}',
+            name: 'Conversion action in Google Ads: {name}',
+            download: 'Download CSV',
+            hint: 'Create two conversion actions with these names in Google Ads and upload the file in Data Manager. Google does not count a conversion again when it is uploaded twice. Every download is in the audit log.',
+            switchedOff:
+                'Switched off: no file can be downloaded and no new click ID is stored.',
+        },
+        analytics: {
+            title: 'Sign-up event in Google Analytics',
+            sent: '{count} of this period’s {total} sign-ups were sent to Analytics.',
+            off: 'Not sent: the measurement ID or the API secret is missing.',
+            hint: 'The server sends one sign_up event for each completed sign-up, only for people who allowed analytics cookies on the website. Analytics therefore shows fewer than this page.',
+            switchedOff: 'Switched off: nothing is sent to Analytics.',
         },
     },
     search: {
@@ -384,7 +433,17 @@ const google = {
             'The number under Admin → Property details. The service account needs the Viewer role.',
         measurement: 'Measurement id',
         measurementHint:
-            'G-…, from the data stream. Offered when you add a tag; the reports do not need it.',
+            'G-…, from the data stream. The sign-up event needs it and it is offered when you add a tag; the reports do not need it.',
+        signups: 'Sign-up event for Analytics',
+        signupsText:
+            'Sends completed sign-ups to Analytics as the sign_up event, only for people who allowed analytics cookies on the website and without naming a person or a company. It also needs the measurement ID above.',
+        secret: 'API secret',
+        secretReplace: 'Replace the API secret',
+        secretHint:
+            'Analytics → Admin → Data streams → the website’s stream → Measurement Protocol API secrets. Stored encrypted and never shown again. Google seems to accept a wrong secret too: check in Analytics that the event arrives.',
+        secretRemove: 'Remove the secret',
+        secretRemoveText:
+            'Sign-ups are no longer sent to Analytics, unless the server’s environment has a secret.',
         site: 'Property',
         siteHint:
             'sc-domain:example.com for a domain, or https://example.com/ for an address. The service account needs full access to submit sitemaps.',

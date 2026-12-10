@@ -61,6 +61,9 @@ var platformTasks = map[string]bool{
 	// The stored Search Console and Analytics figures of the public
 	// website (google module): platform tables only.
 	TypeGoogleDataTick: true,
+	// The sign_up event for Google Analytics (google module): platform
+	// tables only.
+	TypeGoogleSignupsTick: true,
 }
 
 // TypeGoogleIndexTick is the Google index status job
@@ -70,6 +73,10 @@ const TypeGoogleIndexTick = "google:index_tick"
 // TypeGoogleDataTick is the job behind the stored Search Console and
 // Analytics figures (google.TypeDataTick).
 const TypeGoogleDataTick = "google:data_tick"
+
+// TypeGoogleSignupsTick is the job that sends the sign_up events
+// (google.TypeSignupsTick).
+const TypeGoogleSignupsTick = "google:signups_tick"
 
 // TypePartnersExpire is the provider credit expiry job
 // (partners.TypeExpire).

@@ -1,7 +1,7 @@
 // node --test src/scripts/attribution.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decode, encode, formSummary, inviteFrom, signupParams, touchOf, update, withoutClickIds, type Attribution } from './attribution.ts';
+import { consentParams, decode, encode, formSummary, inviteFrom, signupParams, touchOf, update, withoutClickIds, type Attribution } from './attribution.ts';
 
 const day = 86_400_000;
 const T0 = Date.UTC(2026, 10, 1);
@@ -85,4 +85,13 @@ test('an invitation code is read from the link and cleaned', () => {
   assert.equal(inviteFrom('?invite=ab'), undefined);
   assert.equal(inviteFrom('?invite=%3Cb%3E'), undefined);
   assert.equal(inviteFrom('?utm_source=x'), undefined);
+});
+
+test('sign-up links carry only what the visitor allowed', () => {
+  const ga = { client: '123.456', session: '789' };
+  assert.deepEqual(consentParams(null, ga), {});
+  assert.deepEqual(consentParams({ a: false, m: false }, ga), {});
+  assert.deepEqual(consentParams({ a: false, m: true }, ga), { mc: '1' });
+  assert.deepEqual(consentParams({ a: true, m: false }, ga), { cid: '123.456', sid: '789' });
+  assert.deepEqual(consentParams({ a: true, m: true }, {}), { mc: '1' }, 'a blocked tag gives no ids');
 });

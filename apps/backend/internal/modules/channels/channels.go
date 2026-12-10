@@ -43,10 +43,29 @@ type Service struct {
 // SetPlans installs the plan provider.
 func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
 
-// checkNumbers refuses n more phone numbers past the plan's limit (numbers
-// of disabled accounts do not count).
-func (s *Service) checkNumbers(ctx context.Context, q *db.Queries, n int) error {
-	return entitlements.CheckAdd(ctx, q, s.plans, entitlements.PhoneNumbers, int64(n), func() (int64, error) { return q.CountPhoneNumbersForPlan(ctx) })
+// checkNumbers refuses the phone numbers with these Meta IDs past the
+// plan's limit (numbers of disabled accounts do not count).
+func (s *Service) checkNumbers(ctx context.Context, q *db.Queries, ids []string) error {
+	// A number the workspace already counts (it moves from another of its
+	// active accounts) adds nothing.
+	counted, err := q.CountPlanPhoneNumbersAmong(ctx, ids)
+	if err != nil {
+		return err
+	}
+	n := int64(len(ids)) - counted
+	if n <= 0 {
+		return nil
+	}
+	return entitlements.CheckAdd(ctx, q, s.plans, entitlements.PhoneNumbers, n, func() (int64, error) { return q.CountPhoneNumbersForPlan(ctx) })
+}
+
+// metaIDs are the Graph API IDs of numbers.
+func metaIDs(numbers []whatsapp.PhoneNumber) []string {
+	out := make([]string, 0, len(numbers))
+	for _, n := range numbers {
+		out = append(out, n.ID)
+	}
+	return out
 }
 
 // New returns the service. Every Meta credential is the tenant's own and
@@ -151,7 +170,7 @@ func (s *Service) Connect(ctx context.Context, in AccountInput, actor *uuid.UUID
 	}
 	var acc db.WhatsappAccount
 	err = s.tx(ctx, func(q *db.Queries) error {
-		if err := s.checkNumbers(ctx, q, len(numbers)); err != nil {
+		if err := s.checkNumbers(ctx, q, metaIDs(numbers)); err != nil {
 			return err
 		}
 		if convert != nil {
@@ -223,11 +242,16 @@ func upsertNumbers(ctx context.Context, q *db.Queries, account uuid.UUID, number
 		if quality == "" {
 			quality = "UNKNOWN"
 		}
+		if err := takeOverNumber(ctx, q, account, n); err != nil {
+			return err
+		}
 		_, err := q.UpsertPhoneNumber(ctx, db.UpsertPhoneNumberParams{AccountID: account, PhoneNumberID: n.ID,
 			DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: n.VerifiedName, QualityRating: quality,
 			MessagingLimit: n.MessagingLimit, ThroughputLevel: n.Throughput.Level, ThroughputMps: throughputMPS(n),
 			CodeVerificationStatus: n.CodeVerificationStatus, MetaStatus: n.Status})
-		if errors.Is(err, pgx.ErrNoRows) {
+		// The number's row belongs to another workspace: row-level security
+		// refuses the update (42501). No row: another account kept it.
+		if errors.Is(err, pgx.ErrNoRows) || isRLSRefusal(err) {
 			return apperr.Conflict("NUMBER_OWNED_ELSEWHERE", fmt.Sprintf("Phone number %s belongs to another connected account.", n.DisplayPhoneNumber))
 		}
 		if err != nil {
@@ -250,6 +274,39 @@ func upsertNumbers(ctx context.Context, q *db.Queries, account uuid.UUID, number
 		}
 	}
 	return nil
+}
+
+// takeOverNumber moves number n to account when the workspace stores it
+// under another of its accounts: Meta lists a number under one WABA only,
+// so the owner reconnected it (a new WABA, app or connection method) and
+// the old account is disabled or stale. The row keeps its id, so the
+// number's conversations, messages and campaigns stay with it, and so does
+// its default flag (one default sender per workspace). The old account is
+// kept, even with no number left. Row-level security hides other
+// workspaces' numbers here; MovePhoneNumber checks the workspace again, so
+// a number of another workspace is never moved and the upsert refuses it
+// (NUMBER_OWNED_ELSEWHERE).
+func takeOverNumber(ctx context.Context, q *db.Queries, account uuid.UUID, n whatsapp.PhoneNumber) error {
+	cur, err := q.GetPhoneNumberByMetaID(ctx, n.ID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if cur.AccountID == account {
+		return nil
+	}
+	moved, err := q.MovePhoneNumber(ctx, db.MovePhoneNumberParams{ID: cur.ID, AccountID: account})
+	if err != nil {
+		return err
+	}
+	if moved == 0 {
+		return apperr.Conflict("NUMBER_OWNED_ELSEWHERE", fmt.Sprintf("Phone number %s belongs to another connected account.", n.DisplayPhoneNumber))
+	}
+	return audit.Record(ctx, q, audit.Entry{Action: "channel.number_move", EntityType: "phone_number", EntityID: &cur.ID,
+		Changes: map[string]any{"phone_number": n.DisplayPhoneNumber, "phone_number_id": n.ID,
+			"account_id": []string{cur.AccountID.String(), account.String()}}})
 }
 
 // UpdateInput is a partial change to an account; nil fields stay as they are.
@@ -758,6 +815,12 @@ func (s *Service) tx(ctx context.Context, fn func(*db.Queries) error) error {
 func isUnique(err error) bool {
 	var pg *pgconn.PgError
 	return errors.As(err, &pg) && pg.Code == "23505"
+}
+
+// isRLSRefusal is PostgreSQL refusing a row of another workspace.
+func isRLSRefusal(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "42501"
 }
 
 func nonEmpty(s string) *string {

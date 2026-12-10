@@ -570,6 +570,8 @@ export type RankColumn<T> = {
     value: (row: T) => React.ReactNode;
     /** Left out on phones. */
     wide?: boolean;
+    /** The column's width, when not the usual one. */
+    className?: string;
 };
 
 const SHOWN = 10;
@@ -640,6 +642,7 @@ export function RankCard<T>({
                                         className={cn(
                                             'w-20 pb-1.5 pl-2 text-right align-bottom font-medium',
                                             c.wide && 'hidden sm:table-cell',
+                                            c.className,
                                         )}
                                     >
                                         {c.header}

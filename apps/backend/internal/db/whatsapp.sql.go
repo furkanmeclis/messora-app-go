@@ -1695,6 +1695,30 @@ func (q *Queries) MarkWhatsAppTokenNotified(ctx context.Context, id uuid.UUID) e
 	return err
 }
 
+const movePhoneNumber = `-- name: MovePhoneNumber :execrows
+UPDATE phone_numbers p SET account_id = a.id, updated_at = now()
+FROM whatsapp_accounts a
+WHERE p.id = $1 AND a.id = $2 AND a.tenant_id = p.tenant_id
+`
+
+type MovePhoneNumberParams struct {
+	ID        uuid.UUID
+	AccountID uuid.UUID
+}
+
+// A number stored under another account of the same workspace moves to the
+// account Meta now lists it under (the owner reconnected it through a new
+// WABA, app or connection method). Its id stays, so its conversations,
+// messages and campaigns stay with it. A row of another workspace is never
+// moved: the account must belong to the number's workspace.
+func (q *Queries) MovePhoneNumber(ctx context.Context, arg MovePhoneNumberParams) (int64, error) {
+	result, err := q.db.Exec(ctx, movePhoneNumber, arg.ID, arg.AccountID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const reactivateWhatsAppAccount = `-- name: ReactivateWhatsAppAccount :exec
 UPDATE whatsapp_accounts SET status = 'active', last_error = NULL, token_notified_at = NULL, updated_at = now()
 WHERE id = $1 AND status = 'error'

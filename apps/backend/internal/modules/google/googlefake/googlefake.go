@@ -50,6 +50,7 @@ type Fake struct {
 	key *rsa.PrivateKey
 
 	mu       sync.Mutex
+	events   []Event
 	fails    map[string]failure
 	calls    map[string]int
 	sitemaps []obj
@@ -59,6 +60,24 @@ type Fake struct {
 	live     string
 	entities map[string][]obj // tags, triggers of the workspace
 	changes  []obj
+}
+
+// MeasurementPlaceholder stands in for the Measurement Protocol secret: the
+// only value the fake records events for.
+const MeasurementPlaceholder = "example-api-secret"
+
+// Event is a Measurement Protocol request.
+type Event struct {
+	Stream string
+	Body   map[string]any
+}
+
+// Events are the events taken so far. Like Google, the fake answers 204 to
+// a wrong secret and drops the event.
+func (f *Fake) Events() []Event {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]Event{}, f.events...)
 }
 
 type failure struct {
@@ -206,6 +225,17 @@ func (f *Fake) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if fail.status != 0 {
 		w.WriteHeader(fail.status)
 		_, _ = w.Write([]byte(fail.body))
+		return
+	}
+	if r.URL.Path == "/measurement/mp/collect" {
+		var in obj
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if q := r.URL.Query(); q.Get("api_secret") == MeasurementPlaceholder {
+			f.mu.Lock()
+			f.events = append(f.events, Event{q.Get("measurement_id"), in})
+			f.mu.Unlock()
+		}
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	scope, _ := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "))

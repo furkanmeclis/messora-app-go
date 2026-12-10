@@ -21,6 +21,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/platform/ratelimit"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/conversionswitch"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
@@ -261,6 +262,18 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 		}
 		ticket = &t
 	}
+	// The provider's round trip comes back without the sign-up page's
+	// address: what the start of it knew counts.
+	if ticket != nil && ticket.Attribution != nil {
+		req.Attribution = ticket.Attribution
+	}
+	// The platform admin's switches of the conversion measurement. When they
+	// cannot be read, nothing they guard is kept: the sign-up goes on.
+	switches, err := conversionswitch.Load(tenant.System(ctx), s.q)
+	if err != nil {
+		s.o.Logger.WarnContext(ctx, "conversion switches unreadable, no click or analytics ids kept", "err", err)
+		switches = conversionswitch.Switches{}
+	}
 	hash, err := crypto.HashPassword(req.Password, s.o.Argon2)
 	if err != nil {
 		return api.Signup{}, err
@@ -329,7 +342,7 @@ func (s *Service) Signup(ctx context.Context, req api.SignupRequest) (api.Signup
 			return err
 		}
 		// How the sign-up reached us (first and last marketing touch).
-		if err := q.InsertTenantAttribution(pctx, attributionParams(t.ID, req.Attribution, s.now())); err != nil {
+		if err := q.InsertTenantAttribution(pctx, attributionParams(t.ID, req.Attribution, s.now(), switches)); err != nil {
 			return err
 		}
 		// The provider verified the address: the sign-up counts as

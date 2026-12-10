@@ -1,8 +1,8 @@
 ---
 title: "Aviso de privacidad (KVKK)"
 description: "Cómo trata Messora los datos personales según la Ley turca n.º 6698 (KVKK): fines, bases jurídicas, destinatarios, plazos de conservación y sus derechos."
-updated: 2026-12-07
-version: "1.4"
+updated: 2026-12-08
+version: "1.5"
 ---
 
 Este Aviso de privacidad se ha elaborado conforme al artículo 10 de la Ley n.º 6698 de Protección de Datos Personales (Kişisel Verilerin Korunması Kanunu, «**KVKK**» o la «**Ley**») y al Comunicado sobre los procedimientos y principios para el cumplimiento de la obligación de informar (Aydınlatma Yükümlülüğünün Yerine Getirilmesinde Uyulacak Usul ve Esaslar Hakkında Tebliğ), con el fin de informar a las personas físicas cuyos datos personales se tratan en relación con el sitio web ({{web}}) y el servicio de software (el «**Servicio**») ofrecidos con la marca {{marka}}.
@@ -38,7 +38,7 @@ Las tablas siguientes muestran, para cada grupo de interesados, las categorías 
 
 ### 3.1. Visitantes del sitio web
 
-**Datos tratados:** Datos de seguridad de las operaciones (dirección IP, información del navegador y del dispositivo, fecha y hora de la visita, registros de peticiones), el registro de su preferencia de cookies y, solo si usted da su consentimiento, los datos de uso obtenidos mediante cookies analíticas y de marketing (páginas visitadas, duración de la sesión, ubicación aproximada, fuente de procedencia, información de clics en anuncios).
+**Datos tratados:** Datos de seguridad de las operaciones (dirección IP, información del navegador y del dispositivo, fecha y hora de la visita, registros de peticiones), el registro de su preferencia de cookies y, solo si usted da su consentimiento, los datos de uso obtenidos mediante cookies analíticas y de marketing (páginas visitadas, duración de la sesión, ubicación aproximada, fuente de procedencia, información de clics en anuncios) y, si abre una cuenta, la hora del registro y la hora y el importe del primer pago vinculados a esa visita.
 
 | Finalidad | Base jurídica |
 |---|---|
@@ -46,8 +46,8 @@ Las tablas siguientes muestran, para cada grupo de interesados, las categorías 
 | Conservar los datos de tráfico conforme a la Ley n.º 5651 y la legislación relacionada | Previsión expresa en la ley (art. 5/2-a) y cumplimiento de una obligación legal (art. 5/2-ç) |
 | Recordar su preferencia de cookies | Interés legítimo del responsable del tratamiento (art. 5/2-f) |
 | Servir el vídeo del producto y su imagen en la página de inicio desde una red de distribución de contenidos (Amazon CloudFront) | Interés legítimo del responsable del tratamiento (art. 5/2-f) |
-| Medir y mejorar el uso del sitio web (Google Analytics) | Consentimiento explícito (art. 5/1) |
-| Medir las conversiones publicitarias y mostrar los anuncios a las personas adecuadas (Google Ads, Google Tag Manager) | Consentimiento explícito (art. 5/1) |
+| Medir el uso del sitio web y si una visita lleva a un registro, y mejorar el sitio web (Google Analytics) | Consentimiento explícito (art. 5/1) |
+| Medir las conversiones publicitarias (formulario, registro, primer pago) y mostrar los anuncios a las personas adecuadas (Google Ads, Google Tag Manager) | Consentimiento explícito (art. 5/1) |
 
 Las cookies analíticas y de marketing solo funcionan con su consentimiento explícito; los detalles figuran en la [Política de cookies](/es/legal/cookie-policy).
 
@@ -138,7 +138,7 @@ Los servidores de algunos proveedores de servicios que componen la infraestructu
 | Amazon Web Services EMEA SARL | Unión Europea (AWS Europa) | Alojamiento del Servicio, almacenamiento de datos y archivos, copias de seguridad cifradas; todas las categorías de datos tratadas en el Servicio | Contrato tipo (KVKK art. 9/4-c) |
 | Resend, Inc. | Estados Unidos de América | Envío de correos electrónicos transaccionales (verificación, restablecimiento de la contraseña, notificaciones, respuestas a formularios): nombre, dirección de correo electrónico, contenido del correo | Contrato tipo (KVKK art. 9/4-c) |
 | Amazon Web Services EMEA SARL (Amazon CloudFront) | Europa y Norteamérica; los archivos se entregan desde servidores cercanos al visitante | Entrega del vídeo del producto y de su imagen en la página de inicio: dirección IP, información del navegador | Contrato tipo (KVKK art. 9/4-c) |
-| Google LLC (Google Analytics, Google Ads, Google Tag Manager) | Estados Unidos de América | Medición del uso y de las conversiones solo para los visitantes del sitio web que aceptan las cookies: identificadores en línea, datos de uso | Tratamiento basado en el consentimiento explícito; contrato tipo para la transferencia (KVKK art. 9/4-c) |
+| Google LLC (Google Analytics, Google Ads, Google Tag Manager) | Estados Unidos de América | Medición del uso y de las conversiones solo para los visitantes del sitio web que aceptan las cookies: identificadores en línea, datos de uso, la hora del registro, la hora y el importe del primer pago | Tratamiento basado en el consentimiento explícito; contrato tipo para la transferencia (KVKK art. 9/4-c) |
 | Proveedores de IA (OpenAI, L.L.C.; Anthropic, PBC; Google LLC – Gemini API; DeepSeek) | Estados Unidos de América; en el caso de DeepSeek, posiblemente la República Popular China | Solo cuando el Cliente activa las funciones de IA y se utiliza una función de IA: el contenido de la solicitud correspondiente (texto de la conversación, instrucciones del Cliente); con {{marka}} AI, al proveedor determinado por la Empresa; con la clave propia del Cliente, al proveedor elegido por el Cliente; a DeepSeek solo si el Cliente conecta su propia clave de DeepSeek | Contrato tipo (KVKK art. 9/4-c); en estas transferencias la Empresa actúa mayoritariamente como encargado del tratamiento del Cliente |
 | Meta Platforms Ireland Ltd. (WhatsApp) | Irlanda, Estados Unidos de América y otros países en los que se encuentran los centros de datos de Meta | Entrega de mensajes a través de la WhatsApp Business Cloud API; en el marco de la conexión por el Cliente de su propia cuenta de Meta y de su contrato con Meta | Condiciones de WhatsApp Business entre Meta y el Cliente; más información en el [Contrato de encargo del tratamiento](/es/legal/dpa) |
 

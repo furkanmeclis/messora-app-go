@@ -221,6 +221,11 @@ const ACTIONS: [string, string, string][] = [
         'Kanalın bağlantısı kesildi',
     ],
     [
+        'channel.number_move',
+        'Number moved to another account',
+        'Numara başka bir hesaba taşındı',
+    ],
+    [
         'channel.tech_provider.cancel',
         'WhatsApp connection cancelled',
         'WhatsApp bağlantısından vazgeçildi',
@@ -613,6 +618,11 @@ const ACTIONS: [string, string, string][] = [
         'platform.extension_state',
         'Extension version state changed',
         'Eklenti sürümünün durumu değiştirildi',
+    ],
+    [
+        'platform.google_conversions_export',
+        'Conversions downloaded for Google Ads',
+        'Dönüşümler Google Ads için indirildi',
     ],
     [
         'platform.google_settings_update',

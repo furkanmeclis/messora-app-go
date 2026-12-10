@@ -2,6 +2,7 @@ package identity
 
 import (
 	"net/url"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -10,6 +11,8 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/channel"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/conversionswitch"
 )
 
 // Sign-up attribution: the first and last marketing
@@ -97,17 +100,69 @@ func touchOf(t *api.AttributionTouch, now time.Time) cleanTouch {
 	}
 }
 
+// withoutClickIDs is the touch without ad click ids: they need marketing
+// consent, which the website hands over and an ad that leads straight to the
+// sign-up page cannot. The network's name, which tells nothing about the
+// person, stays.
+func (c cleanTouch) withoutClickIDs() cleanTouch {
+	network := func(source, medium string) {
+		if c.source == nil {
+			c.source = &source
+			if c.medium == nil {
+				c.medium = &medium
+			}
+		}
+	}
+	switch {
+	case c.gclid != nil || c.gbraid != nil || c.wbraid != nil:
+		network(channel.Google, channel.GoogleAds)
+	case c.fbclid != nil:
+		network(channel.Facebook, channel.FacebookAds)
+	}
+	c.gclid, c.gbraid, c.wbraid, c.fbclid = nil, nil, nil, nil
+	return c
+}
+
+// The ids Google's tag gives: "1234567890.1764700000" and the session's
+// start. Anything else is not stored.
+var (
+	gaClientID  = regexp.MustCompile(`^[0-9]{1,20}\.[0-9]{1,20}$`)
+	gaSessionID = regexp.MustCompile(`^[0-9]{1,20}$`)
+)
+
+func matching(v *string, re *regexp.Regexp) *string {
+	if v == nil || !re.MatchString(*v) {
+		return nil
+	}
+	return v
+}
+
 func (c cleanTouch) empty() bool {
 	return c == cleanTouch{}
 }
 
 // attributionParams is the tenant_attribution row of a sign-up. Without a
 // first touch the last one is the first too (one visit, or the sign-up page
-// reached straight from an ad).
-func attributionParams(tenantID uuid.UUID, a *api.SignupAttribution, now time.Time) db.InsertTenantAttributionParams {
-	var ft, lt cleanTouch
+// reached straight from an ad). The platform admin's switches decide whether
+// ad click ids and Analytics ids are kept at all; the visitor's consent is
+// recorded either way.
+func attributionParams(tenantID uuid.UUID, a *api.SignupAttribution, now time.Time, on conversionswitch.Switches) db.InsertTenantAttributionParams {
+	var (
+		ft, lt          cleanTouch
+		consent         bool
+		client, session *string
+	)
 	if a != nil {
 		ft, lt = touchOf(a.FirstTouch, now), touchOf(a.LastTouch, now)
+		consent = a.MarketingConsent != nil && *a.MarketingConsent
+		if on.SignupEvents {
+			if client = matching(a.GaClientId, gaClientID); client != nil {
+				session = matching(a.GaSessionId, gaSessionID)
+			}
+		}
+	}
+	if !consent || !on.AdsConversions {
+		ft, lt = ft.withoutClickIDs(), lt.withoutClickIDs()
 	}
 	if ft.empty() {
 		ft = lt
@@ -116,7 +171,7 @@ func attributionParams(tenantID uuid.UUID, a *api.SignupAttribution, now time.Ti
 		lt = ft
 	}
 	return db.InsertTenantAttributionParams{
-		TenantID: tenantID, SignupAt: now,
+		TenantID: tenantID, SignupAt: now, MarketingConsent: consent, GaClientID: client, GaSessionID: session,
 		FtSource: ft.source, FtMedium: ft.medium, FtCampaign: ft.campaign, FtTerm: ft.term, FtContent: ft.content,
 		FtGclid: ft.gclid, FtGbraid: ft.gbraid, FtWbraid: ft.wbraid, FtFbclid: ft.fbclid,
 		FtLandingPage: ft.landing, FtReferrer: ft.referrer, FtAt: ft.at,

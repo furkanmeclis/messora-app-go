@@ -73,6 +73,8 @@ func PeriodicJobs() []scheduler.Job {
 		// day: the last days again every night at 00:00 UTC or when the
 		// admin asks, and the backfill of older days part by part.
 		{Name: "google_data_tick", Every: time.Minute, TaskType: queue.TypeGoogleDataTick, Platform: true},
+		// Completed sign-ups with analytics consent: the sign_up event.
+		{Name: "google_signups_tick", Every: time.Minute, TaskType: queue.TypeGoogleSignupsTick, Platform: true},
 		// Notification e-mail digests (hourly/daily, and what quiet hours
 		// held back) and the notification retention.
 		{Name: "notification_digest", Every: 15 * time.Minute, TaskType: notify.TypeDigest},
