@@ -131,7 +131,7 @@ Example (staging): `UPDATE platform_settings SET value = '{"api_calls_per_month"
 ## The plan catalogue (WP8)
 
 Migration 00034 seeds four plans (docs/design/rakip-fiyat-analizi.md; prices
-in US dollars since migration 00102, the master list; buyers in Türkiye pay them in TL at the TL price rate since 00104, docs/BILLING.md "Currency"). `0` = no limit.
+in US dollars since migration 00105, the master list; buyers in Türkiye pay them in TL at the TL price rate since 00106, docs/BILLING.md "Currency"). `0` = no limit.
 
 | | Başlangıç (`starter`) | Büyüme (`growth`) | Pro (`pro`) | Kurumsal (`enterprise`) |
 |---|---|---|---|---|

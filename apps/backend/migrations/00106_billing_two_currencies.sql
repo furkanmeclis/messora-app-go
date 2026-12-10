@@ -45,7 +45,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON try_price_rates TO messora_platform;
 -- (docs/BILLING.md "The changeover"); without a stored bulletin there is no
 -- rate and nothing is sold in TL until one is set.
 INSERT INTO try_price_rates (rate, source, tcmb_buying, tcmb_day, margin_bp, next_update_on, note)
-SELECT forex_buying, 'tcmb', forex_buying, day, 0, (now() AT TIME ZONE 'Europe/Istanbul')::date + 15, 'First rate (migration 00104)'
+SELECT forex_buying, 'tcmb', forex_buying, day, 0, (now() AT TIME ZONE 'Europe/Istanbul')::date + 15, 'First rate (migration 00106)'
 FROM fx_rates
 WHERE currency = 'USD' AND source = 'tcmb' AND forex_buying > 0
 ORDER BY day DESC
