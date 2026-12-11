@@ -555,10 +555,9 @@ motion. A blocking update screen or a crash hides it at once.
 ### Pull to refresh
 
 Every list uses `useBrandRefresh` (`src/ui/kit/brand-refresh.tsx`) instead of
-`RefreshControl`. In 1.0.1 it is the native control in the brand colours on
-both platforms (the spinner in `primary` on iOS, the circle in `primary` and
-mint on Android). Only a refresh the user pulled for shows: a background
-refetch doesn't hold the list down.
+`RefreshControl`. In 1.0.1 it is unchanged from 1.0: the native control in
+`primary`. Only a refresh the user pulled for shows: a background refetch
+doesn't hold the list down.
 
 The branded iOS mark (the "m" uncovered with the finger, the dot popping at
 72 dp with a light haptic) is in the same file behind `BRAND_MARK`, off: on

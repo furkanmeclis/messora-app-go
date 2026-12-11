@@ -17,9 +17,8 @@ All notable changes to this project are documented here. The format follows
     widgets" is on (off under app lock).
   - An animated launch splash that grows out of the native splash's mint dot,
     shorter on warm starts and links, still with Reduce Motion.
-  - One pull to refresh for every list, in the brand colours on iOS and
-    Android. Background refreshes no longer hold the list down. (The
-    branded Messora mark comes in a later version.)
+  - Pull to refresh: background refreshes no longer hold the list down
+    (otherwise unchanged from 1.0).
   - iPad: the sidebar takes the app theme's surface colour (it kept iOS's
     lighter material in the dark theme).
   - Forced and suggested updates from the admin panel's version rules; the

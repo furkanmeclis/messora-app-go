@@ -200,14 +200,13 @@ export function useBrandRefresh({
         };
     }, [mark, onRefresh, onScroll, haptics, settle]);
 
+    // As in 1.0: the native control in the primary colour.
     const refreshControl = onRefresh ? (
         <RefreshControl
             refreshing={refreshing}
             onRefresh={startRefresh}
-            // With the mark, it is drawn instead of the spinner.
             tintColor={mark ? 'transparent' : colors.primary}
-            colors={[colors.primary, brand.mint]}
-            progressBackgroundColor={colors.surface}
+            colors={[colors.primary]}
         />
     ) : undefined;
 
