@@ -2,7 +2,7 @@ import { Stack } from 'expo-router';
 
 import { useT } from '@/i18n/i18n';
 import { ErrorBoundary } from '@/ui/error-boundary';
-import { tabTitleOptions, useStackOptions } from '@/ui/kit';
+import { sidebarInsetLayout, tabTitleOptions, useStackOptions } from '@/ui/kit';
 
 export const unstable_settings = { anchor: 'more' };
 
@@ -18,7 +18,10 @@ export default function MoreLayout() {
     const stack = useStackOptions();
     return (
         <ErrorBoundary>
-            <Stack screenOptions={{ ...stack, title: '' }}>
+            <Stack
+                screenLayout={sidebarInsetLayout}
+                screenOptions={{ ...stack, title: '' }}
+            >
                 <Stack.Screen
                     name="more"
                     options={{

@@ -42,6 +42,7 @@ export {
     tabTitleOptions,
     useStackOptions,
 } from './stack';
+export { SidebarInset, sidebarInsetLayout } from './sidebar-inset';
 export { FormTextField } from './fields';
 export { ChipBar, FilterChip, MenuChip } from './chips';
 export { NativeSheet, type SheetAction, type SheetSize } from './sheet';
