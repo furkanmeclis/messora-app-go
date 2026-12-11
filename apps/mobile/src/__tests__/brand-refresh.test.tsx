@@ -7,7 +7,7 @@ import {
     PreferencesProvider,
     defaultPreferences,
 } from '@/preferences/preferences';
-import { useBrandRefresh } from '@/ui/kit/brand-refresh';
+import { RefreshMark, useBrandRefresh } from '@/ui/kit/brand-refresh';
 
 type ControlProps = { refreshing: boolean; onRefresh?: () => void };
 
@@ -53,4 +53,30 @@ it('shows a pulled refresh until its refetch ends', async () => {
     expect(screen.getByTestId('state')).toHaveTextContent('true');
     await act(async () => screen.rerender(tree(false, onRefresh)));
     expect(screen.getByTestId('state')).toHaveTextContent('false');
+});
+
+async function mark(pull: number, refreshing = false) {
+    await render(
+        <PreferencesProvider initial={defaultPreferences}>
+            <ThemeProvider>
+                <RefreshMark pull={pull} refreshing={refreshing} />
+            </ThemeProvider>
+        </PreferencesProvider>,
+    );
+    return JSON.stringify(screen.toJSON());
+}
+
+it('draws the mark with the pull and keeps it whole while refreshing', async () => {
+    const rest = await mark(0);
+    expect(rest).toContain('"opacity":0');
+    expect(rest).toContain('"width":0');
+    const half = await mark(34);
+    expect(half).toMatch(/"width":1[4-6]\./);
+    expect(half).not.toContain('"r":');
+    const full = await mark(80);
+    expect(full).toContain('"width":29.8');
+    expect(full).toMatch(/"r":4\b/);
+    const refreshing = await mark(0, true);
+    expect(refreshing).toContain('"width":29.8');
+    expect(refreshing).toContain('"opacity":1');
 });

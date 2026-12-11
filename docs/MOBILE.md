@@ -556,9 +556,13 @@ motion. A blocking update screen or a crash hides it at once.
 
 Every list uses `useBrandRefresh` (`src/ui/kit/brand-refresh.tsx`) instead of
 `RefreshControl`. On iOS the native control stays (it decides when to refresh)
-but is transparent; the Messora "m" draws with the finger, the dot pops at 72 dp
-with a light haptic, and a 1.2 s loop runs while refreshing (no loop with Reduce
-Motion). iOS scroll events don't include the navigation bar's inset, so the
+but is transparent; the Messora "m" is uncovered with the finger, the dot pops
+at 72 dp with a light haptic, and the whole mark stays while refreshing. Only a
+refresh the user pulled for shows (a background refetch doesn't hold the list
+down). The mark is drawn by React from the pull (rounded to 2 dp): Reanimated's
+updates to its SVG and clip never reached the screen on iOS 27, only the dot
+did. The design's refresh loop (dot pulse, the "m" drawn again) is for a later
+version. iOS scroll events don't include the navigation bar's inset, so the
 list's resting offset is learnt from where it settles. Android keeps the native
 circle in brand colours.
 
@@ -635,6 +639,19 @@ view's left safe area. `SidebarInset` (`src/ui/kit/sidebar-inset.tsx`, the
 insets and gives its children zero sides, so lists and split views start next
 to the sidebar, as the native headers do. (The first fix compared that
 provider with a nested one; both read the same insets, so it padded nothing.)
+
+iOS draws the sidebar in its own material, lighter than the app's dark
+surfaces, and has no setting for it. `SidebarPainter` (in
+`modules/messora-native/ios/MessoraNativeModule.swift`) paints it with the
+theme's `surface`: it finds the tab bar controller through the views (it is
+hosted inside React Native's views), takes the collection view outside the
+tabs' content as the sidebar list and paints that column, never anything
+wider than the list. It runs on theme changes and rotations
+(`useSidebarPaint` in `src/navigation/ipad-sidebar.ts`) and when the sidebar
+is shown or hidden. If a new iOS lays the sidebar out differently, nothing is
+painted (the system look stays) and the app sends one error report a launch.
+`IPAD_SIDEBAR = false` in that file turns the sidebar off: iPad then shows the
+floating tab bar at the top, as in portrait.
 
 ### iPhone Duo and resizable windows
 

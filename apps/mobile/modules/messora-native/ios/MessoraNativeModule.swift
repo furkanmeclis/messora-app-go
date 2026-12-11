@@ -187,12 +187,6 @@ final class SidebarPainter: NSObject {
   /// or no sidebar list in it).
   @discardableResult
   func apply() -> String {
-    let status = applyOnce()
-    SidebarProbe.write(status)  // TEMP-SIDEBAR-PROBE
-    return status
-  }
-
-  private func applyOnce() -> String {
     guard #available(iOS 18.0, *) else { return "unsupported" }
     // Not there yet (the tabs mount after the app's first screen), or a
     // new iOS hosts it differently: retried, then reported.
@@ -288,39 +282,5 @@ extension SidebarPainter: UITabBarController.Sidebar.Delegate {
     animator.addCompletion { self.apply() }
     DispatchQueue.main.async { self.apply() }
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.apply() }
-  }
-}
-
-// TEMP-SIDEBAR-PROBE: what the painter sees, for the simulator check.
-enum SidebarProbe {
-  static func write(_ status: String) {
-    var out = "status=\(status)\n"
-    if #available(iOS 18.0, *) {
-      for scene in UIApplication.shared.connectedScenes {
-        for window in (scene as? UIWindowScene)?.windows ?? [] {
-          if let tabs = SidebarPainter.tabBarController(), window === tabs.view.window {
-            out += "hidden=\(tabs.sidebar.isHidden) vcs=\(tabs.viewControllers?.count ?? -1)\n"
-            dump(tabs.view, 0, &out)
-          }
-        }
-      }
-    }
-    let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-      .appendingPathComponent("sidebar-probe.txt")
-    try? out.write(to: url, atomically: true, encoding: .utf8)
-  }
-  private static func find(_ c: UIViewController?) -> UITabBarController? {
-    guard let c = c else { return nil }
-    if let t = c as? UITabBarController { return t }
-    for k in c.children { if let f = find(k) { return f } }
-    return find(c.presentedViewController)
-  }
-  private static func dump(_ v: UIView, _ d: Int, _ out: inout String) {
-    if d > 14 || out.count > 60_000 { return }
-    let a = v.backgroundColor?.cgColor.alpha ?? 0
-    let bg = v.backgroundColor.map { String(describing: $0) } ?? "-"
-    out += String(repeating: " ", count: d) + "\(type(of: v)) \(Int(v.frame.minX)),\(Int(v.frame.minY)) \(Int(v.bounds.width))x\(Int(v.bounds.height)) a=\(a) bg=\(bg)\n"
-    if String(describing: type(of: v)).hasPrefix("RCT") { return }
-    for s in v.subviews { dump(s, d + 1, &out) }
   }
 }
