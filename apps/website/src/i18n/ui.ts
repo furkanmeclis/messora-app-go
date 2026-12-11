@@ -19,6 +19,14 @@ export const ui = {
     updated: 'Güncelleme',
     version: 'Sürüm',
     breadcrumbHome: 'Ana sayfa',
+    app: {
+      nav: 'Mobil uygulama',
+      eyebrow: 'Mobil uygulama',
+      title: 'Konuşmalarınız cebinizde.',
+      lead: 'iPhone ve iPad için Messora ile müşterilerinize nerede olursanız olun yanıt verin, kampanyalarınızı takip edin, yeni mesajlardan anında haberdar olun.',
+      points: ['Gelen kutusu, atama ve notlar', 'Kampanya sonuçları ve bildirimler', 'Panelle aynı hesap ve aynı veriler'],
+      android: 'Android sürümü yakında.',
+    },
     footer: {
       tagline: 'Konuşmak, satmanın en kısa yolu.',
       about: 'WhatsApp’ta satış, destek ve kampanya; Meta’nın resmi Business API’si üzerinde. Verileriniz AB’de kalır.',
@@ -72,6 +80,14 @@ export const ui = {
     updated: 'Updated',
     version: 'Version',
     breadcrumbHome: 'Home',
+    app: {
+      nav: 'Mobile app',
+      eyebrow: 'Mobile app',
+      title: 'Your conversations in your pocket.',
+      lead: 'With Messora for iPhone and iPad, answer your customers wherever you are, follow your campaigns and hear about new messages at once.',
+      points: ['Inbox, assignments and notes', 'Campaign results and notifications', 'The same account and data as the panel'],
+      android: 'The Android version is coming soon.',
+    },
     footer: {
       tagline: 'Talking is the shortest way to sell.',
       about: 'Sales, support and campaigns on WhatsApp, on Meta’s official Business API. Your data stays in the EU.',

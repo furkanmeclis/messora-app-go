@@ -18,6 +18,7 @@ import {
     paytrFrameOrigin,
 } from '@/lib/paytr';
 import { hostStatus } from '@/lib/server/host-status';
+import { appArgument, smartBannerContent } from '@/lib/mobile-app';
 import { serverConfig } from '@/lib/server/config-core';
 import { panelCsp } from '@/lib/csp';
 import { preferredLang, unknownWorkspacePage } from '@/lib/unknown-workspace';
@@ -63,6 +64,9 @@ const PLATFORM_COOKIES = ['__Host-messora_platform', 'messora_platform'];
 function matches(pathname: string, list: string[]) {
     return list.some((p) => pathname === p || pathname.startsWith(p + '/'));
 }
+
+/** The content of the page's apple-itunes-app meta tag (root layout). */
+const APP_BANNER_HEADER = 'x-app-banner';
 
 /**
  * Edge proxy: a per-request CSP nonce (scripts run only with it), a cheap
@@ -235,6 +239,19 @@ export async function proxy(req: NextRequest) {
     const requestHeaders = new Headers(req.headers);
     requestHeaders.set('x-nonce', nonce);
     requestHeaders.set('x-pathname', pathname);
+    // Safari's Smart App Banner on workspace hosts, opening the same page in
+    // the app where the app handles it (the admin host has no app).
+    if (admin || !plainHost) requestHeaders.delete(APP_BANNER_HEADER);
+    else
+        requestHeaders.set(
+            APP_BANNER_HEADER,
+            smartBannerContent(
+                appArgument(
+                    `${https ? 'https' : 'http'}://${host}`,
+                    pathname + search,
+                ),
+            ),
+        );
     requestHeaders.set('Content-Security-Policy', csp);
     let res: NextResponse;
     if (admin && !shared) {

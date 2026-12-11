@@ -133,6 +133,9 @@ type RequestMeta struct {
 	RequestID string
 	IP        netip.Addr // invalid when unknown
 	UserAgent string
+	// AppVersion is the mobile app's version from its X-App-Version header
+	// ("" when absent or malformed; docs/MOBILE-101.md).
+	AppVersion string
 }
 
 // WithMeta stores request metadata in ctx.

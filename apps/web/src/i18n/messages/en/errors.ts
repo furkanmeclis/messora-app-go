@@ -59,6 +59,7 @@ const errors = {
     NUMBER_OWNED_ELSEWHERE: 'This number belongs to another account.',
     OWNER_ONLY: 'Only the owner can do this.',
     PAYLOAD_TOO_LARGE: 'The file or request is too large.',
+    SOURCE_MAP_TOO_LARGE: 'The source map is too large (at most 64 MB).',
     PARTNER_APPLICATION_DECIDED:
         'This application was already decided. Reload the page.',
     PARTNER_CUSTOMER_SUSPENDED:

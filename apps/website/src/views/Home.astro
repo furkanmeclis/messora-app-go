@@ -8,6 +8,8 @@ import WorksWith from '../components/WorksWith.astro';
 import PromoFilm from '../components/PromoFilm.astro';
 import CtaBand from '../components/CtaBand.astro';
 import FaqList from '../components/FaqList.astro';
+import AppBadges from '../components/AppBadges.astro';
+import { APP_STORES } from '../lib/app-stores';
 import type { Lang, Faq } from '../data/types';
 import { meta } from '../data/meta';
 import { persona } from '../data/personas';
@@ -260,6 +262,26 @@ const faqs: Faq[] = T([
       </div>
     </section>
   )}
+
+  <section class="sec app-sec" id="app">
+    <div class="wrap split">
+      <div class="rv">
+        <p class="eyebrow">{u.app.eyebrow}</p>
+        <h2>{u.app.title}</h2>
+        <p class="lead">{u.app.lead}</p>
+        <ul class="checks">
+          {u.app.points.map((p) => <li><Icon name="check" />{p}</li>)}
+        </ul>
+        <AppBadges lang={lang} />
+        {!APP_STORES.android.enabled && <p class="small muted app-note">{u.app.android}</p>}
+      </div>
+      <div class="rv app-shot">
+        <div class="phone">
+          <img src={`/app/iphone-inbox-${lang === 'tr' ? 'tr' : 'en'}.jpg`} alt={u.app.eyebrow} width="480" height="1043" loading="lazy" decoding="async" />
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section class="sec fog">
     <div class="wrap faq-wrap">

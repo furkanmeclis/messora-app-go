@@ -11,6 +11,7 @@ import { translator, LANGS, LANG_INFO } from '../i18n/tx';
 import { abs, ogFor, r, SITE } from '../lib/site';
 import { plans, P } from '../lib/plans';
 import { companyData, C } from '../lib/company';
+import { smartBanner } from '../lib/app-stores';
 
 export interface Crumb { name: string; path: string }
 type Paths = Partial<Record<Lang, string>>;
@@ -65,6 +66,7 @@ if (crumbs?.length) {
     itemListElement: [{ name: u.breadcrumbHome, path: r(lang, 'home') }, ...crumbs].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: abs(c.path) })),
   });
 }
+const appBanner = smartBanner();
 const ld = C.ldJson({ '@context': 'https://schema.org', '@graph': graph });
 ---
 <!doctype html>
@@ -85,6 +87,7 @@ const ld = C.ldJson({ '@context': 'https://schema.org', '@graph': graph });
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/site.webmanifest">
   <meta name="theme-color" content="#0B1220">
+  {appBanner && <meta name="apple-itunes-app" content={appBanner}>}
   <meta property="og:type" content={ogType}>
   <meta property="og:site_name" content="Messora">
   <meta property="og:title" content={fullTitle}>
