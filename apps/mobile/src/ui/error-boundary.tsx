@@ -7,6 +7,7 @@ import { Component, useSyncExternalStore, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { useTheme } from '@/design/theme';
+import { captureError } from '@/reporting/reporter';
 import { useT } from '@/i18n/i18n';
 
 import { StateView } from './kit/states';
@@ -32,6 +33,7 @@ class Boundary extends Component<Props, { failed: boolean }> {
 
     override componentDidCatch(error: unknown) {
         console.error('screen crashed', error);
+        void captureError(error, 'js_error');
     }
 
     reset = () => {
