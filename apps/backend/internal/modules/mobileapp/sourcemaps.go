@@ -191,7 +191,7 @@ func (s *Service) UploadSourceMap(ctx context.Context, k SourceMapKey, body io.R
 	if s.o.Store == nil {
 		return SourceMapInfo{}, apperr.Unavailable("STORAGE_UNAVAILABLE", "The file store is not configured.")
 	}
-	tmp, err := os.CreateTemp("", "messora-sourcemap-*")
+	tmp, err := os.CreateTemp(s.o.TempDir, "messora-sourcemap-*")
 	if err != nil {
 		return SourceMapInfo{}, err
 	}

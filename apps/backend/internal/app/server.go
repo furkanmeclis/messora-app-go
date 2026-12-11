@@ -464,7 +464,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit, library: lib, limits: limits, quiet: quiet}
-	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
+	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, TempDir: stores.Scratch, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
 		Logger: log})
 	// Support tickets: attachments in the private store,
 	// e-mails through identity, support access through the platform module.
