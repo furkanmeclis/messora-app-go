@@ -1,6 +1,7 @@
 import ExpoModulesCore
 import Foundation
 import MetricKit
+import UIKit
 
 /**
  * Native crashes for the app's own error reporting (docs/MOBILE.md,
@@ -28,6 +29,12 @@ public class MessoraNativeModule: Module {
 
     // The app's language in the system settings (Settings › Messora ›
     // Language). nil follows the phone again. Takes effect at the next launch.
+    // The iPad sidebar in the theme's surface (SidebarPainter). Answers
+    // "painted", "hidden", "off", "unsupported" or "not-found".
+    AsyncFunction("paintSidebar") { (color: UIColor?, promise: Promise) in
+      SidebarPainter.shared.paint(color) { promise.resolve($0) }
+    }.runOnQueue(.main)
+
     Function("setAppLanguage") { (tag: String?) in
       if let tag = tag, !tag.isEmpty {
         UserDefaults.standard.set([tag], forKey: "AppleLanguages")

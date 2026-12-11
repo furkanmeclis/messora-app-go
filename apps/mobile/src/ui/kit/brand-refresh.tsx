@@ -255,20 +255,24 @@ export function RefreshMark({
     const wrapStyle = useAnimatedStyle(() => ({
         opacity: looping.value ? 1 : seg(pull.value, 2, 16),
     }));
-    // SVG shapes fade by strokeOpacity / fillOpacity, never `opacity`:
-    // Reanimated writes `opacity` to the native view's layer, which an SVG
-    // shape (drawn by its Svg) does not use, so the strokes stayed hidden.
+    // The stroke colour goes with the animated props, as in the launch
+    // splash: a path given its stroke only as a static prop drew nothing
+    // once Reanimated updated it (the mark showed just its dot).
+    const stroke = colors.primary;
     const m1 = useAnimatedProps(() => ({
         strokeDashoffset: offset(drawn(), 0, L1),
         strokeOpacity: strokeOpacity(0),
+        stroke,
     }));
     const m2 = useAnimatedProps(() => ({
         strokeDashoffset: offset(drawn(), L1, L2),
         strokeOpacity: strokeOpacity(L1),
+        stroke,
     }));
     const m3 = useAnimatedProps(() => ({
         strokeDashoffset: offset(drawn(), L1 + L2, L3),
         strokeOpacity: strokeOpacity(L1 + L2),
+        stroke,
     }));
     const dot = useAnimatedProps(() => {
         if (looping.value) {
@@ -310,7 +314,6 @@ export function RefreshMark({
                     <AnimatedPath
                         d={M1}
                         fill="none"
-                        stroke={colors.primary}
                         strokeWidth={4.5}
                         strokeLinecap="round"
                         strokeDasharray={[L1, L1 + 1]}
@@ -319,7 +322,6 @@ export function RefreshMark({
                     <AnimatedPath
                         d={M2}
                         fill="none"
-                        stroke={colors.primary}
                         strokeWidth={4.5}
                         strokeLinecap="round"
                         strokeDasharray={[L2, L2 + 1]}
@@ -328,7 +330,6 @@ export function RefreshMark({
                     <AnimatedPath
                         d={M3}
                         fill="none"
-                        stroke={colors.primary}
                         strokeWidth={4.5}
                         strokeLinecap="round"
                         strokeDasharray={[L3, L3 + 1]}

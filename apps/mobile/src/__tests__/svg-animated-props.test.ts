@@ -1,10 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+declare const require: (id: string) => unknown;
+const { readFileSync } = require('fs') as {
+    readFileSync(path: string, encoding: 'utf8'): string;
+};
+const { join } = require('path') as { join(...parts: string[]): string };
 
-// Reanimated writes an animated `opacity` to the native view's layer. An SVG
-// shape is drawn by its Svg, not by its own view, so such a fade never shows
-// (the refresh mark's strokes stayed hidden). SVG shapes fade by
-// strokeOpacity / fillOpacity instead.
+// SVG shapes fade by strokeOpacity / fillOpacity: an animated `opacity` goes
+// to the native view's layer, which an SVG shape does not draw with. And a
+// stroked path takes its colour with its animated props, as the launch
+// splash does: given only as a static prop it drew nothing once Reanimated
+// updated the path (the refresh mark showed just its dot).
 const files = ['src/ui/kit/brand-refresh.tsx', 'src/ui/animated-splash.tsx'];
 
 function animatedPropsBlocks(source: string): string[] {
@@ -25,11 +29,18 @@ function animatedPropsBlocks(source: string): string[] {
 
 describe.each(files)('%s', (file) => {
     const blocks = animatedPropsBlocks(
-        readFileSync(join(__dirname, '..', '..', file), 'utf8'),
+        readFileSync(join(process.cwd(), file), 'utf8'),
     );
 
     it('has animated SVG props', () => {
         expect(blocks.length).toBeGreaterThan(0);
+    });
+
+    it('gives every animated stroke its colour', () => {
+        for (const block of blocks) {
+            if (block.includes('strokeDashoffset'))
+                expect(block).toMatch(/\bstroke[,:]/);
+        }
     });
 
     it('never animates `opacity` on an SVG shape', () => {
