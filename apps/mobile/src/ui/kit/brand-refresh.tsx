@@ -255,17 +255,20 @@ export function RefreshMark({
     const wrapStyle = useAnimatedStyle(() => ({
         opacity: looping.value ? 1 : seg(pull.value, 2, 16),
     }));
+    // SVG shapes fade by strokeOpacity / fillOpacity, never `opacity`:
+    // Reanimated writes `opacity` to the native view's layer, which an SVG
+    // shape (drawn by its Svg) does not use, so the strokes stayed hidden.
     const m1 = useAnimatedProps(() => ({
         strokeDashoffset: offset(drawn(), 0, L1),
-        opacity: strokeOpacity(0),
+        strokeOpacity: strokeOpacity(0),
     }));
     const m2 = useAnimatedProps(() => ({
         strokeDashoffset: offset(drawn(), L1, L2),
-        opacity: strokeOpacity(L1),
+        strokeOpacity: strokeOpacity(L1),
     }));
     const m3 = useAnimatedProps(() => ({
         strokeDashoffset: offset(drawn(), L1 + L2, L3),
-        opacity: strokeOpacity(L1 + L2),
+        strokeOpacity: strokeOpacity(L1 + L2),
     }));
     const dot = useAnimatedProps(() => {
         if (looping.value) {
@@ -282,11 +285,11 @@ export function RefreshMark({
         };
     });
     const glow = useAnimatedProps(() => {
-        if (!looping.value) return { r: 4, opacity: 0 };
+        if (!looping.value) return { r: 4, fillOpacity: 0 };
         const grow = Easing.out(Easing.cubic)(seg(loop.value, 600, 1000));
         const rise = seg(loop.value, 600, 720);
         const fall = Easing.in(Easing.quad)(seg(loop.value, 720, 1000));
-        return { r: 4 + 5 * grow, opacity: 0.45 * rise * (1 - fall) };
+        return { r: 4 + 5 * grow, fillOpacity: 0.45 * rise * (1 - fall) };
     });
 
     return (

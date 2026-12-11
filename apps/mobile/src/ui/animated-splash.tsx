@@ -260,17 +260,17 @@ export function AnimatedSplash({
     const m1Props = useAnimatedProps(() => ({
         strokeDashoffset: strokeOffset(drawn(t.value), 0, L1),
         stroke: strokeColor(t.value),
-        opacity: strokeOpacity(t.value, 0),
+        strokeOpacity: strokeOpacity(t.value, 0),
     }));
     const m2Props = useAnimatedProps(() => ({
         strokeDashoffset: strokeOffset(drawn(t.value), L1, L2),
         stroke: strokeColor(t.value),
-        opacity: strokeOpacity(t.value, L1),
+        strokeOpacity: strokeOpacity(t.value, L1),
     }));
     const m3Props = useAnimatedProps(() => ({
         strokeDashoffset: strokeOffset(drawn(t.value), L1 + L2, L3),
         stroke: strokeColor(t.value),
-        opacity: strokeOpacity(t.value, L1 + L2),
+        strokeOpacity: strokeOpacity(t.value, L1 + L2),
     }));
     const dotProps = useAnimatedProps(() => {
         if (still) return { r: 4 };
@@ -281,11 +281,11 @@ export function AnimatedSplash({
         return { r: 4 + 0.8 * up - 0.8 * down };
     });
     const glowProps = useAnimatedProps(() => {
-        if (still) return { r: 4, opacity: 0 };
+        if (still) return { r: 4, fillOpacity: 0 };
         const grow = Easing.out(Easing.cubic)(seg(t.value, 0, T.glowEnd));
         const rise = seg(t.value, 0, T.dotPeak);
         const fall = Easing.in(Easing.quad)(seg(t.value, T.dotPeak, T.glowEnd));
-        return { r: 4 + 5 * grow, opacity: 0.45 * rise * (1 - fall) };
+        return { r: 4 + 5 * grow, fillOpacity: 0.45 * rise * (1 - fall) };
     });
 
     return (
