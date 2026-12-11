@@ -9,6 +9,7 @@ import {
     Spacer,
     Text,
     VStack,
+    ZStack,
 } from '@expo/ui/swift-ui';
 import {
     background,
@@ -18,6 +19,7 @@ import {
     frame,
     gaugeStyle,
     lineLimit,
+    minimumScaleFactor,
     monospacedDigit,
     padding,
     progressViewStyle,
@@ -290,37 +292,42 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
                 <Spacer />
                 <HStack>
                     <Spacer />
-                    <Gauge
-                        value={read ? read.ratio : 0}
-                        min={0}
-                        max={1}
-                        modifiers={[
-                            gaugeStyle('circularCapacity'),
-                            tint(c.primary),
-                            frame({ width: 64, height: 64 }),
-                        ]}
-                        currentValueLabel={
-                            <VStack spacing={0}>
-                                <Text
-                                    modifiers={[
-                                        font({ size: 15, weight: 'bold' }),
-                                        monospacedDigit(),
-                                        foregroundStyle(c.text),
-                                    ]}
-                                >
-                                    {read ? read.pct : ''}
-                                </Text>
-                                <Text
-                                    modifiers={[
-                                        font({ size: 9 }),
-                                        foregroundStyle(c.muted),
-                                    ]}
-                                >
-                                    {t.readShort}
-                                </Text>
-                            </VStack>
-                        }
-                    />
+                    {/* The label sits over the ring: the widget runtime does
+                        not draw Gauge's currentValueLabel. */}
+                    <ZStack modifiers={[frame({ width: 64, height: 64 })]}>
+                        <Gauge
+                            value={read ? read.ratio : 0}
+                            min={0}
+                            max={1}
+                            modifiers={[
+                                gaugeStyle('circularCapacity'),
+                                tint(c.primary),
+                                frame({ width: 64, height: 64 }),
+                            ]}
+                        />
+                        <VStack spacing={0}>
+                            <Text
+                                modifiers={[
+                                    font({ size: 15, weight: 'bold' }),
+                                    monospacedDigit(),
+                                    foregroundStyle(c.text),
+                                    lineLimit(1),
+                                    minimumScaleFactor(0.6),
+                                ]}
+                            >
+                                {read ? read.pct : ''}
+                            </Text>
+                            <Text
+                                modifiers={[
+                                    font({ size: 9 }),
+                                    foregroundStyle(c.muted),
+                                    lineLimit(1),
+                                ]}
+                            >
+                                {t.readShort}
+                            </Text>
+                        </VStack>
+                    </ZStack>
                     <Spacer />
                 </HStack>
                 <Spacer />

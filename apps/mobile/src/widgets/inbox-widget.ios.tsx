@@ -21,6 +21,7 @@ import {
     foregroundStyle,
     frame,
     lineLimit,
+    minimumScaleFactor,
     monospacedDigit,
     padding,
     privacySensitive,
@@ -146,6 +147,8 @@ const MessoraInbox = (props: InboxProps, env: WidgetEnvironment) => {
                 font({ size: 11, weight: 'semibold' }),
                 foregroundStyle(p.fg),
                 lineLimit(1),
+                // Shrink before truncating, so the count is never cut off.
+                minimumScaleFactor(0.6),
                 padding({ horizontal: 7, vertical: 3 }),
                 background(p.bg, shapes.roundedRectangle({ cornerRadius: 6 })),
             ]}
