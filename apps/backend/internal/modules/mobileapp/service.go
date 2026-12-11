@@ -17,6 +17,9 @@ import (
 type Options struct {
 	// Store holds the source maps (the private store).
 	Store storage.Store
+	// TempDir is the writable scratch directory for uploads (the
+	// container's root filesystem is read-only); empty means os.TempDir.
+	TempDir string
 	// Limiter bounds the error reports of one installation.
 	Limiter *ratelimit.Limiter
 	// Alerts tells the platform admins about a new (or regressed) issue.
