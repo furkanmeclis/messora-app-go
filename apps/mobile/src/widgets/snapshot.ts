@@ -255,7 +255,7 @@ export function buildSnapshot(input: SnapshotInput): Snapshot {
         url: signedOut
             ? base.url
             : (campaign?.url ?? widgetUrl('campaigns', tenantId)),
-        campaign,
+        ...(campaign ? { campaign } : {}),
     };
 
     const glanceProps: GlanceProps = {

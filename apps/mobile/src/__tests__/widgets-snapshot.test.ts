@@ -324,7 +324,7 @@ describe('widget snapshot', () => {
             input({ summary: summary({ campaign: null }) }),
         );
         expect(campaign.state).toBe('ok');
-        expect(campaign.campaign).toBeNull();
+        expect(campaign.campaign).toBeUndefined();
         expect(campaign.url).toBe(`messora://campaigns?workspace=${TENANT}`);
         expect(campaign.t.noCampaignTitle).toBe('No campaigns yet');
     });
@@ -349,7 +349,7 @@ describe('widget snapshot', () => {
         }
         expect(snap.inbox.conversations).toEqual([]);
         expect(snap.inbox.countUrl.unread).toBe('messora://');
-        expect(snap.campaign.campaign).toBeNull();
+        expect(snap.campaign.campaign).toBeUndefined();
         expect(snap.glance.countText.unread).toBe('–');
         expect(snap.inbox.t.signedOutTitle).toBe('Sign in to Messora');
     });
@@ -377,6 +377,36 @@ describe('widget snapshot', () => {
         expect(ph.inbox.workspace).toBe('Acme Mağaza');
         expect(ph.inbox.countText.unread).toBe('–');
         expect(ph.inbox.conversations).toEqual([]);
-        expect(ph.campaign.campaign).toBeNull();
+        expect(ph.campaign.campaign).toBeUndefined();
+    });
+});
+
+describe('props for native storage', () => {
+    // UserDefaults can't hold NSNull: a null in a widget's props stopped
+    // the app at launch.
+    const hasNull = (v: unknown): boolean =>
+        v === null ||
+        (typeof v === 'object' && Object.values(v as object).some(hasNull));
+
+    it('the initial props hold no null', () => {
+        const initial = jest.requireActual('@/widgets/initial-props');
+        for (const props of [
+            initial.initialInbox,
+            initial.initialCampaign,
+            initial.initialGlance,
+        ]) {
+            expect(hasNull(props)).toBe(false);
+        }
+    });
+
+    it('withoutNulls drops null and undefined at any depth', () => {
+        const { withoutNulls } = jest.requireActual('@/widgets/sync');
+        expect(
+            withoutNulls({
+                a: null,
+                b: { c: undefined, d: 1 },
+                e: [null, 'x'],
+            }),
+        ).toEqual({ b: { d: 1 }, e: ['x'] });
     });
 });

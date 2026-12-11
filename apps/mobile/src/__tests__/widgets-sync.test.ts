@@ -223,4 +223,41 @@ describe('widget sync', () => {
         await expect(refreshWidgets()).resolves.toBe('signedOut');
         expect(calls).toEqual([]);
     });
+
+    it('never writes null or undefined to native storage, in any state', async () => {
+        // UserDefaults throws on NSNull; SharedPreferences gets the same props.
+        const hasEmpty = (v: unknown): boolean =>
+            v === null ||
+            v === undefined ||
+            (typeof v === 'object' &&
+                !(v instanceof Date) &&
+                Object.values(v as object).some(hasEmpty));
+        await refreshWidgets(); // ok, no campaign
+        routes['GET /api/v1/mobile/widget-summary'] = {
+            status: 500,
+            body: { error: { code: 'X' } },
+        };
+        resetWidgetSyncForTests();
+        await refreshWidgets(); // error
+        routes['GET /api/v1/mobile/widget-summary'] = {
+            status: 401,
+            body: { error: { code: 'UNAUTHORIZED' } },
+        };
+        await refreshWidgets(); // signed out
+        await widgetsShowWorkspace({ ...acme, id: 'n~t3', tenantId: 't3' }); // placeholder
+        await widgetsSessionEnded(acme.id); // sign-out
+        await AsyncStorage.removeItem('messora.workspaces.v1');
+        await refreshWidgets(); // no workspace
+        let writes = 0;
+        for (const widget of [MessoraInbox, MessoraCampaign, MessoraGlance]) {
+            for (const fn of [widget?.updateTimeline, widget?.updateSnapshot]) {
+                if (!fn) continue;
+                for (const args of (fn as jest.Mock).mock.calls) {
+                    writes += 1;
+                    expect(hasEmpty(args[0])).toBe(false);
+                }
+            }
+        }
+        expect(writes).toBeGreaterThan(3);
+    });
 });

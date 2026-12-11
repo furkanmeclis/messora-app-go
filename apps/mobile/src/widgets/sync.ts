@@ -68,6 +68,25 @@ async function readContext(
 /** The last summary of the shown workspace (rewrites without a fetch). */
 let cache: { workspaceId: string; summary: WidgetSummary } | null = null;
 
+/**
+ * A copy without null or undefined values, at any depth: expo-widgets
+ * writes props to UserDefaults, where an NSNull throws and stops the app.
+ */
+export function withoutNulls<T>(value: T): T {
+    if (Array.isArray(value))
+        return value
+            .filter((v) => v !== null && v !== undefined)
+            .map((v) => withoutNulls(v)) as T;
+    if (value && typeof value === 'object') {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value)) {
+            if (v !== null && v !== undefined) out[k] = withoutNulls(v);
+        }
+        return out as T;
+    }
+    return value;
+}
+
 /** Writes one widget: a timeline with the stale entry on iOS (§9). */
 function writeWidget<P extends WidgetBase>(
     name: string,
@@ -87,10 +106,15 @@ function writeWidget<P extends WidgetBase>(
     const last = written[name];
     if (!force && last?.hash === hash && now - last.at < REWRITE_AFTER_MS)
         return false;
+    // Native storage (UserDefaults, SharedPreferences) takes no nulls.
+    props = withoutNulls(props);
     if (Platform.OS === 'ios') {
         widget.updateTimeline([
             { date: new Date(now), props },
-            { date: new Date(now + STALE_AFTER_MS), props: staleOf(props) },
+            {
+                date: new Date(now + STALE_AFTER_MS),
+                props: withoutNulls(staleOf(props)),
+            },
         ]);
     } else {
         widget.updateSnapshot(props);

@@ -82,7 +82,7 @@ export const initialInbox: InboxProps = {
     conversations: [],
 };
 
-export const initialCampaign: CampaignProps = { ...base, campaign: null };
+export const initialCampaign: CampaignProps = { ...base };
 
 export const initialGlance: GlanceProps = {
     ...base,

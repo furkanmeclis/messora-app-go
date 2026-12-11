@@ -134,7 +134,11 @@ export type WidgetCampaign = {
 };
 
 export type CampaignProps = WidgetBase & {
-    campaign: WidgetCampaign | null;
+    /**
+     * Left out when there is none: expo-widgets keeps props in UserDefaults,
+     * which can't hold null (NSNull throws and stops the app).
+     */
+    campaign?: WidgetCampaign;
 };
 
 export type GlanceProps = WidgetBase & {
