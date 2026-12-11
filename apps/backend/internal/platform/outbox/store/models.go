@@ -1460,6 +1460,8 @@ type MobileDevice struct {
 	PushFailures       int64
 	CreatedAt          pgtype.Timestamptz
 	LastSeenAt         pgtype.Timestamptz
+	WidgetsEnabled     bool
+	WidgetPushAt       pgtype.Timestamptz
 }
 
 type MobileErrorEvent struct {

@@ -111,7 +111,15 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON mobile_error_issues, mobile_error_events
 GRANT SELECT ON mobile_devices TO messora_platform;
 CREATE POLICY platform_lookup ON mobile_devices FOR SELECT TO messora_platform USING (true);
 
+-- Home screen widgets: the app says whether any are installed; those
+-- devices get a silent widget_refresh push when the inbox counts change, at
+-- most one per device every five minutes (widget_push_at).
+ALTER TABLE mobile_devices
+    ADD COLUMN widgets_enabled boolean NOT NULL DEFAULT false,
+    ADD COLUMN widget_push_at  timestamptz;
+
 -- +goose Down
+ALTER TABLE mobile_devices DROP COLUMN IF EXISTS widget_push_at, DROP COLUMN IF EXISTS widgets_enabled;
 DROP POLICY IF EXISTS platform_lookup ON mobile_devices;
 REVOKE SELECT ON mobile_devices FROM messora_platform;
 -- squawk-ignore ban-drop-table

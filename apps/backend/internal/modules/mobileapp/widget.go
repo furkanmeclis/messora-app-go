@@ -35,11 +35,11 @@ type WidgetInbox struct {
 
 // WidgetCampaign is the running or last finished campaign.
 type WidgetCampaign struct {
-	ID                               uuid.UUID
-	Name, Status                     string
-	Recipients                       int64
-	Sent, Delivered, Read, Replied   int64
-	StartedAt, FinishedAt            *time.Time
+	ID                             uuid.UUID
+	Name, Status                   string
+	Recipients                     int64
+	Sent, Delivered, Read, Replied int64
+	StartedAt, FinishedAt          *time.Time
 }
 
 // WidgetSummary is everything a home-screen widget shows.

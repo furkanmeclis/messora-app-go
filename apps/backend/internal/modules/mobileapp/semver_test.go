@@ -48,8 +48,8 @@ func TestBelow(t *testing.T) {
 		{"1.0.2", "1.0.1", false},
 		{"1.0.1-beta.1", "1.0.1", true},
 		{"0.13.0", "1.0.0", true},
-		{"1.0.0", "", false},     // no minimum
-		{"", "1.0.1", false},     // unknown version: not forced
+		{"1.0.0", "", false}, // no minimum
+		{"", "1.0.1", false}, // unknown version: not forced
 		{"garbage", "1.0.1", false},
 	}
 	for _, c := range cases {

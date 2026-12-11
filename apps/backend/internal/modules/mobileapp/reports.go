@@ -238,11 +238,11 @@ func (s *Service) Store(ctx context.Context, r Report) (Stored, error) {
 	hash := installHash(r.InstallID)
 	err := database.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var (
-			id                    uuid.UUID
-			status, lastVersion   string
-			resolvedIn            *string
-			platforms             []string
-			inserted              bool
+			id                  uuid.UUID
+			status, lastVersion string
+			resolvedIn          *string
+			platforms           []string
+			inserted            bool
 		)
 		err := tx.QueryRow(ctx, `INSERT INTO mobile_error_issues AS i (fingerprint, kind, name, message, culprit, platforms,
 			  first_version, last_version, first_seen, last_seen)

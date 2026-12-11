@@ -79,17 +79,17 @@ type IssueVersion struct {
 
 // Event is one stored report.
 type Event struct {
-	ID                                       uuid.UUID
-	ReceivedAt, OccurredAt                   time.Time
-	Platform, AppVersion, BuildNumber        string
-	UpdateID                                 *string
-	RuntimeVersion, OSVersion, DeviceModel   string
-	Locale, Kind, Name, Message              string
-	Stack, RawStack                          string
-	Symbolicated                             bool
-	Screen                                   string
-	Breadcrumbs                              []string
-	SignedIn                                 bool
+	ID                                     uuid.UUID
+	ReceivedAt, OccurredAt                 time.Time
+	Platform, AppVersion, BuildNumber      string
+	UpdateID                               *string
+	RuntimeVersion, OSVersion, DeviceModel string
+	Locale, Kind, Name, Message            string
+	Stack, RawStack                        string
+	Symbolicated                           bool
+	Screen                                 string
+	Breadcrumbs                            []string
+	SignedIn                               bool
 }
 
 // IssueDetail is an issue with its versions and latest reports.

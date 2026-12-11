@@ -27,6 +27,9 @@ All notable changes to this project are documented here. The format follows
   - `GET /mobile/widget-summary` gives the home screen widgets their unread,
     unassigned and assigned-to-me counts, the last three conversations and the
     current campaign, within the user's permissions.
+  - Devices that report widgets (`widgets_enabled`) get a silent
+    `widget_refresh` push when the inbox counts change, at most one per device
+    every five minutes.
 - **The website and the panel point to the iOS app.** Safari's Smart App
   Banner appears on messora.tech and on the panel's workspace hosts; on the
   panel it opens the same page in the app where the app has it. The home page

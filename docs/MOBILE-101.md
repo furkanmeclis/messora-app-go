@@ -248,6 +248,44 @@ current workspace.
   than every 15 minutes in the background. A `401` means the session ended:
   show the signed-out state.
 
+### Widget refresh push
+
+The device tells the server whether it has widgets, in the device update the
+app already sends (`PUT /api/v1/mobile/device`, `MobileDeviceUpdate`):
+
+```json
+{ "push_token": "ExponentPushToken[…]", "widgets_enabled": true }
+```
+
+- `widgets_enabled` (boolean, optional; omitted keeps the stored value): send
+  `true` when at least one home screen widget is installed, `false` when the
+  last one is removed. Send it on every start and whenever the widget set
+  changes. `MobileDevice` returns it as `widgets_enabled`.
+- When a workspace's inbox counts may have changed (a new inbound message, an
+  assignment, a conversation read, closed or reopened: every
+  `conversation.updated` event), the server sends the workspace's signed-in
+  devices with `widgets_enabled` and a push token a silent push, through the
+  same Expo sender as the notifications:
+
+  ```json
+  { "to": "ExponentPushToken[…]", "_contentAvailable": true, "priority": "normal",
+    "ttl": 300, "collapseId": "widget_refresh",
+    "data": { "type": "widget_refresh", "tenant_id": "<workspace id>" } }
+  ```
+
+  No title, body, sound or badge: on iOS a background push
+  (`content-available: 1`), on Android a data message. The app reloads
+  `/mobile/widget-summary` for that workspace and reloads the widget timelines
+  (`WidgetCenter.reloadAllTimelines`, Android `updateAppWidget`); it shows
+  nothing. A push for a workspace the device is not signed in to is dropped.
+- Throttle: at most one per device every 5 minutes (`widget_push_at` on the
+  device; a change inside the window sends nothing to it, the next change
+  after it does). Changes of one workspace are gathered into one send per
+  minute, about 5 s after the first. iOS may delay or drop background pushes,
+  so the 15-minute background refresh stays.
+- Push must be on for the workspace (platform admin, Mobile push) as for
+  notifications; a refused token is dropped as for notifications.
+
 ## Website and panel: open in app, download
 
 - The website (messora.tech) and the panel's workspace hosts

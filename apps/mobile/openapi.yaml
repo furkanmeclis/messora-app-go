@@ -10508,6 +10508,9 @@ components:
         push:
           description: The device has a push token.
           type: boolean
+        widgets_enabled:
+          description: The app reported installed home screen widgets.
+          type: boolean
       required:
         - id
         - platform
@@ -10516,6 +10519,7 @@ components:
         - app_version
         - locale
         - push
+        - widgets_enabled
         - created_at
         - last_seen_at
         - current
@@ -10593,6 +10597,10 @@ components:
           type:
             - string
             - "null"
+        widgets_enabled:
+          description: 'At least one home screen widget is installed: the device then
+            gets silent widget_refresh pushes (docs/MOBILE-101.md). Omitted: unchanged.'
+          type: boolean
       type: object
     MobileErrorKind:
       description: '`js_error` a caught or reported JavaScript error, `js_fatal` an

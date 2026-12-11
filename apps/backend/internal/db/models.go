@@ -1462,6 +1462,8 @@ type MobileDevice struct {
 	PushFailures       int64
 	CreatedAt          time.Time
 	LastSeenAt         time.Time
+	WidgetsEnabled     bool
+	WidgetPushAt       *time.Time
 }
 
 type MobileErrorEvent struct {

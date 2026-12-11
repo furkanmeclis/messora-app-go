@@ -22270,6 +22270,8 @@ export interface components {
             locale: string;
             /** @description The device has a push token. */
             push: boolean;
+            /** @description The app reported installed home screen widgets. */
+            widgets_enabled: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -22292,6 +22294,8 @@ export interface components {
             os_version?: string;
             app_version?: string;
             locale?: string;
+            /** @description At least one home screen widget is installed: the device then gets silent widget_refresh pushes (docs/MOBILE-101.md). Omitted: unchanged. */
+            widgets_enabled?: boolean;
         };
         SessionDevice: {
             /** Format: uuid */

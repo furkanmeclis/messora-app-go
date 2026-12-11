@@ -25215,7 +25215,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/MobileAuthCapabilities" }, meta: { $ref: "#/components/schemas/Meta" } }
     MobileDevice:
       type: object
-      required: [id, platform, name, os_version, app_version, locale, push, created_at, last_seen_at, current]
+      required: [id, platform, name, os_version, app_version, locale, push, widgets_enabled, created_at, last_seen_at, current]
       properties:
         id: { type: string, format: uuid }
         platform: { $ref: "#/components/schemas/MobilePlatform" }
@@ -25224,6 +25224,7 @@ components:
         app_version: { type: string }
         locale: { type: string }
         push: { type: boolean, description: The device has a push token. }
+        widgets_enabled: { type: boolean, description: The app reported installed home screen widgets. }
         created_at: { type: string, format: date-time }
         last_seen_at: { type: string, format: date-time }
         current: { type: boolean, description: The device of the calling session. }
@@ -25249,6 +25250,11 @@ components:
         os_version: { type: string, maxLength: 40 }
         app_version: { type: string, maxLength: 40 }
         locale: { type: string, maxLength: 20 }
+        widgets_enabled:
+          type: boolean
+          description: >-
+            At least one home screen widget is installed: the device then gets
+            silent widget_refresh pushes (docs/MOBILE-101.md). Omitted: unchanged.
     SessionDevice:
       type: object
       required: [id, platform, name, app_version]

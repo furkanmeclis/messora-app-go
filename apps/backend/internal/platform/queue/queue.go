@@ -142,6 +142,9 @@ var policies = map[string]Policy{
 	// The sign_up events (every minute; each is claimed in its row and sent
 	// once): what failed is tried again by the next tick.
 	TypeGoogleSignupsTick: {Bulk, 1},
+	// A silent widget refresh push: a device claimed and not reached waits
+	// for the next change after its interval, so no retries.
+	"notify:widget_refresh": {Default, 0},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

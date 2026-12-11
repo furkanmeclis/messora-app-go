@@ -9312,6 +9312,8 @@ export interface components {
             platform: components["schemas"]["MobilePlatform"];
             /** @description The device has a push token. */
             push: boolean;
+            /** @description The app reported installed home screen widgets. */
+            widgets_enabled: boolean;
         };
         /** @description The installation signing in; its ID binds the session (refresh needs it). */
         MobileDeviceInput: {
@@ -9338,6 +9340,8 @@ export interface components {
             os_version?: string;
             /** @description The Expo push token (ExponentPushToken[…]); null turns push off on this device. */
             push_token?: string | null;
+            /** @description At least one home screen widget is installed: the device then gets silent widget_refresh pushes (docs/MOBILE-101.md). Omitted: unchanged. */
+            widgets_enabled?: boolean;
         };
         /**
          * @description `js_error` a caught or reported JavaScript error, `js_fatal` an uncaught one that ended the app, `native_crash` a native crash reported at the next launch, `anr` the app did not respond (Android).

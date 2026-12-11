@@ -188,6 +188,46 @@ func TestMobileRelease101(t *testing.T) {
 		}
 	})
 
+	t.Run("widget refresh pushes are silent and throttled per device", func(t *testing.T) {
+		expo := newFakeExpo(t)
+		h.svc.notify.SetExpo(expo.srv.URL, expo.srv.Client())
+		h.expect(h.adminDo(call{method: "PUT", path: "/mobile-push", body: map[string]any{"enabled": true,
+			"access_token": "expo-access-token-0123456789abcdef"}}), 200, "")
+		const withWidgets, without = "ExponentPushToken[widget-widget-widget-01]", "ExponentPushToken[nowidget-nowidget-02]"
+		a := h.mobileSession(h.host, "ali@example.com", agentPassword, "install-101-widget-aaaa", nil)
+		r := h.mobile(call{method: "PUT", path: "/api/v1/mobile/device", token: str(a, "access_token"),
+			body: map[string]any{"push_token": withWidgets, "widgets_enabled": true}})
+		h.expect(r, 200, "")
+		if r.data()["widgets_enabled"] != true {
+			t.Fatalf("device %s", r.raw)
+		}
+		b := h.mobileSession(h.host, "ali@example.com", agentPassword, "install-101-widget-bbbb", nil)
+		h.expect(h.mobile(call{method: "PUT", path: "/api/v1/mobile/device", token: str(b, "access_token"),
+			body: map[string]any{"push_token": without}}), 200, "")
+
+		n, err := h.svc.notify.HandleWidgetRefresh(h.ctx())
+		if err != nil || n != 1 {
+			t.Fatalf("first refresh sent %d, %v", n, err)
+		}
+		msgs := expo.messages()
+		if len(msgs) != 1 || msgs[0]["to"] != withWidgets || msgs[0]["_contentAvailable"] != true || msgs[0]["title"] != nil ||
+			msgs[0]["data"].(map[string]any)["type"] != "widget_refresh" {
+			t.Fatalf("sent %v", msgs)
+		}
+		// Within five minutes the device gets no second one.
+		if n, err := h.svc.notify.HandleWidgetRefresh(h.ctx()); err != nil || n != 0 || len(expo.messages()) != 1 {
+			t.Fatalf("throttle: sent %d, %v", n, err)
+		}
+		// After the interval it does again.
+		if _, err := h.owner.Exec(context.Background(), `UPDATE mobile_devices SET widget_push_at = now() - interval '6 minutes'
+			WHERE push_token = $1`, withWidgets); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := h.svc.notify.HandleWidgetRefresh(h.ctx()); err != nil || n != 1 || len(expo.messages()) != 2 {
+			t.Fatalf("after the interval: sent %d, %v", n, err)
+		}
+	})
+
 	t.Run("batches are bounded and addresses limited", func(t *testing.T) {
 		many := make([]any, 21)
 		for i := range many {

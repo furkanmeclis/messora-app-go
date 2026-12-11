@@ -47,7 +47,7 @@ func buildMap(sources, names []string, segs [][]int) string {
 		b.WriteString(encVLQ(s[1] - col))
 		col = s[1]
 		if len(s) >= 5 {
-			b.WriteString(encVLQ(s[2] - src) + encVLQ(s[3]-sl) + encVLQ(s[4]-sc))
+			b.WriteString(encVLQ(s[2]-src) + encVLQ(s[3]-sl) + encVLQ(s[4]-sc))
 			src, sl, sc = s[2], s[3], s[4]
 		}
 		if len(s) == 6 {
@@ -96,9 +96,9 @@ func TestLookupAll(t *testing.T) {
 	want := []Original{
 		{Source: m.Sources[1], Line: 19, Column: 0, Name: "reportException", OK: true},
 		{Source: m.Sources[0], Line: 9, Column: 4, Name: "onPress", OK: true},
-		{},                                // an unmapped segment
+		{}, // an unmapped segment
 		{Source: m.Sources[0], Line: 30, Column: 2, OK: true},
-		{},                                // no such line
+		{}, // no such line
 		{Source: m.Sources[0], Line: 9, Column: 4, Name: "onPress", OK: true},
 	}
 	for i := range want {
