@@ -8,6 +8,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The App Store lists all six languages of the iOS app.** `CFBundleLocalizations`
+  names English, Turkish, German, French, Italian and Spanish; before, the
+  store showed English only.
 - **The website states how AI may use it.** Every `robots.txt` group carries
   `Content-Signal: search=yes, ai-input=yes, ai-train=yes`, and the build writes
   an `/ai.txt` that allows AI use of the site and keeps `/api/` out.

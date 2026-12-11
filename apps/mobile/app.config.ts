@@ -64,6 +64,11 @@ const config: ExpoConfig = {
         usesAppleSignIn: true,
         associatedDomains: [`applinks:${APP_LINK_HOST}`],
         config: { usesNonExemptEncryption: false },
+        infoPlist: {
+            // The App Store lists the languages from this key. Keep it the
+            // same as the locales in src/i18n/config.ts.
+            CFBundleLocalizations: ['en', 'tr', 'de', 'fr', 'it', 'es'],
+        },
     },
     android: {
         package: 'tech.messora.app',
