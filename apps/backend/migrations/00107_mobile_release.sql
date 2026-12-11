@@ -119,6 +119,7 @@ ALTER TABLE mobile_devices
     ADD COLUMN widget_push_at  timestamptz;
 
 -- +goose Down
+-- squawk-ignore ban-drop-column
 ALTER TABLE mobile_devices DROP COLUMN IF EXISTS widget_push_at, DROP COLUMN IF EXISTS widgets_enabled;
 DROP POLICY IF EXISTS platform_lookup ON mobile_devices;
 REVOKE SELECT ON mobile_devices FROM messora_platform;

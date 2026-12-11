@@ -15,7 +15,7 @@ func validReport() Report {
 func TestCleanScrubsPersonalData(t *testing.T) {
 	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
 	r := validReport()
-	r.Message = "Could not send to +90 532 123 45 67 for ayse@example.com with token=abcdefgh12345"
+	r.Message = "Could not send to +90 532 123 45 67 for ayse@example.com with token=SECRETVALUE"
 	r.Stack = "Error: ayse@example.com\n    at f (address at main.jsbundle:1:10)"
 	r.Screen = "/conversations/0192f1a2-7b3c-7d4e-8f50-123456789abc/messages?draft=hello"
 	r.Breadcrumbs = []string{"/inbox", "/contacts/905321234567", "/mail/ayse@example.com"}
@@ -26,7 +26,7 @@ func TestCleanScrubsPersonalData(t *testing.T) {
 		t.Fatal("refused a valid report")
 	}
 	for _, s := range append([]string{c.Message, c.Stack, c.Screen}, c.Breadcrumbs...) {
-		if strings.Contains(s, "532") || strings.Contains(s, "ayse@") || strings.Contains(s, "abcdefgh12345") || strings.Contains(s, "hello") {
+		if strings.Contains(s, "532") || strings.Contains(s, "ayse@") || strings.Contains(s, "SECRETVALUE") || strings.Contains(s, "hello") {
 			t.Errorf("personal data kept: %q", s)
 		}
 	}
