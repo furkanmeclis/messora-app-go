@@ -68,3 +68,10 @@ test('server: the CSP allows Google only for the tags that are configured', () =
   assert.doesNotMatch(gtm, /google-analytics|doubleclick/);
   assert.match(csp(tagConfig({ ADS_ID: 'AW-123456789' }), media), /googleadservices/);
 });
+
+test('server: the CSP allows the badge host of each enabled app store', async () => {
+  const { APP_STORES, BADGE_HOST } = await import('../../server/app-stores.mjs');
+  const img = csp(tagConfig({}), 'https://media.example').split('; ').find((d) => d.startsWith('img-src '))!.split(' ');
+  assert.equal(img.includes(BADGE_HOST.ios), APP_STORES.ios.enabled);
+  assert.equal(img.includes(BADGE_HOST.android), APP_STORES.android.enabled);
+});

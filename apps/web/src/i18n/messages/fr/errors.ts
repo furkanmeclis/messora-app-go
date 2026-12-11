@@ -72,6 +72,8 @@ const errors: Messages['errors'] = {
     NUMBER_OWNED_ELSEWHERE: 'Ce numéro appartient à un autre compte.',
     OWNER_ONLY: 'Seul le propriétaire peut faire cela.',
     PAYLOAD_TOO_LARGE: 'Le fichier ou la requête est trop volumineux.',
+    SOURCE_MAP_TOO_LARGE:
+        'La source map est trop volumineuse (64 Mo au maximum).',
     PARTNER_APPLICATION_DECIDED:
         'Une décision a déjà été prise pour cette candidature. Rechargez la page.',
     PARTNER_CUSTOMER_SUSPENDED:

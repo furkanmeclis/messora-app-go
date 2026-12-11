@@ -102,6 +102,7 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
     )}
     <div class="hdr-r">
       {!minimal && <LangMenu lang={lang} links={langLinks} variant="menu" />}
+      <a class="login app-link" href={`${r(lang, 'home')}#app`}>{u.app.nav}</a>
       <a class="login" href={appUrls(lang).login}>{u.login}</a>
       <a class="btn btn-sm" href={appUrls(lang).signup} data-signup><span class="l">{u.trial}</span><span class="s">{T('Ücretsiz dene', 'Try free')}</span></a>
       {!minimal && <button class="burger" type="button" aria-expanded="false" aria-controls="mnav" aria-label={u.menu} data-label-open={u.menu} data-label-close={u.closeMenu} data-burger><span></span><span></span></button>}
@@ -127,6 +128,7 @@ const links = [['pricing', u.nav.pricing], ['security', u.nav.security], ['resou
           </ul></div></div>
         </li>
         {links.map(([k, label], i) => <li style={`--i:${i + 2}`}><a class="ms-top" href={r(lang, k)} aria-current={cur(r(lang, k))}>{label}<Icon name="arrow-right" /></a></li>)}
+        <li style={`--i:${links.length + 2}`}><a class="ms-top" href={`${r(lang, 'home')}#app`}>{u.app.nav}<Icon name="arrow-right" /></a></li>
       </ul>
       <div class="ms-foot">
         <a class="btn btn-lg" href={appUrls(lang).signup} data-signup>{u.trialLong}<Icon name="arrow-right" /></a>

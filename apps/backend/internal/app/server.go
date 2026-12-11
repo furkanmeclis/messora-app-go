@@ -33,6 +33,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/credits"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/errtrack"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/mobileapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/extensions"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/google"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/identity"
@@ -109,6 +110,7 @@ type (
 	partnersHandler   = partners.Handler
 	googleHandler     = google.Handler
 	marketHandler     = extensions.Handler
+	mobileHandler     = mobileapp.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -148,6 +150,7 @@ type apiServer struct {
 	*partnersHandler
 	*googleHandler
 	*marketHandler
+	*mobileHandler
 }
 
 var _ api.ServerInterface = apiServer{}
@@ -225,6 +228,9 @@ type services struct {
 	status *status.Service
 	alerts *alerts.Service
 	errors *errtrack.Recorder
+	// mobile is the mobile app's versions, error reports and widgets
+	// (docs/MOBILE-101.md).
+	mobile *mobileapp.Service
 	// search is GET /search, indexer writes the documents (worker, CLI);
 	// both work without an engine (MEILI_URL unset): search then answers
 	// from the database.
@@ -458,6 +464,8 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		campaigns: camp, throttle: throttle, offers: offs, inbox: inbox, webhooks: hooks,
 		automation: auto, stores: stores, tenants: resolver, hosts: hosts, platform: plat, fairness: fair, runtime: rt, plans: planDB,
 		planDB: planDB, credits: credit, library: lib, limits: limits, quiet: quiet}
+	out.mobile = mobileapp.New(pool, mobileapp.Options{Store: stores.Private, Limiter: ratelimit.New(rdb, "messora:rl"), Alerts: alertSvc,
+		Logger: log})
 	// Support tickets: attachments in the private store,
 	// e-mails through identity, support access through the platform module.
 	// Inbound e-mail: Resend's webhook on the webhook host, the
@@ -627,6 +635,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		partnersHandler:  partners.NewHandler(svc.partners, log),
 		googleHandler:    google.NewHandler(svc.google, log),
 		marketHandler:    extensions.NewHandler(svc.market, log),
+		mobileHandler:    mobileapp.NewHandler(svc.mobile, log),
 	}
 	// The MCP server (docs/MCP.md): its tools are API
 	// operations, called in-process through the guard as the member.
@@ -788,8 +797,34 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// spec), limited per client address.
 	r.With(httpx.RequireBFF, httpx.ClientMeta, perAddress("client-errors", clientErrorsPerMinute, ratelimit.New(rdb, "messora:rl"), log)).
 		Post(errtrack.ClientErrorsPath, srv.ClientErrors)
+	// The mobile app (docs/MOBILE-101.md): its version rules, public and
+	// cacheable like the catalogue; its crash and error reports, public with
+	// a tighter per-address limit (and the module's per-installation one);
+	// the build pipeline's source maps, authenticated by the upload token.
+	appConfig := publicRoute("mobile-app-config", func(w http.ResponseWriter, r *http.Request) { srv.GetMobileAppConfig(cacheable{w}, r) },
+		ratelimit.New(rdb, "messora:rl"), log)
+	r.Method(http.MethodGet, MobileAppConfigPath, appConfig)
+	r.Method(http.MethodHead, MobileAppConfigPath, appConfig)
+	r.With(httpx.ClientMeta, perAddress("mobile-error-reports", mobileapp.ReportsPerMinute, ratelimit.New(rdb, "messora:rl"), log)).
+		Post(MobileErrorReportsPath, func(w http.ResponseWriter, r *http.Request) {
+			srv.CreateMobileErrorReports(w, r.WithContext(tenant.System(r.Context())))
+		})
+	r.With(httpx.ClientMeta, perAddress("mobile-source-maps", sourceMapsPerMinute, ratelimit.New(rdb, "messora:rl"), log)).
+		Put(mobileapp.SourceMapsPath, func(w http.ResponseWriter, r *http.Request) {
+			srv.UploadSourceMap(w, r.WithContext(tenant.System(r.Context())))
+		})
 	return nil
 }
+
+// The mobile app's public paths (operations getMobileAppConfig and
+// createMobileErrorReports, x-messora-public).
+const (
+	MobileAppConfigPath    = "/api/v1/mobile/app-config"
+	MobileErrorReportsPath = "/api/v1/mobile/error-reports"
+)
+
+// sourceMapsPerMinute bounds one address's source map uploads.
+const sourceMapsPerMinute = 30
 
 // Public status paths (operations getPublicStatus, getPublicStatusHistory).
 const (

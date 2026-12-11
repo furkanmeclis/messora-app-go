@@ -60,6 +60,7 @@ const errors: Messages['errors'] = {
     NUMBER_OWNED_ELSEWHERE: 'Bu numara başka bir hesaba ait.',
     OWNER_ONLY: 'Bunu yalnızca sistem sahibi yapabilir.',
     PAYLOAD_TOO_LARGE: 'Dosya veya istek çok büyük.',
+    SOURCE_MAP_TOO_LARGE: 'Kaynak haritası çok büyük (en fazla 64 MB).',
     PARTNER_APPLICATION_DECIDED:
         'Bu başvuru için zaten karar verildi. Sayfayı yenileyin.',
     PARTNER_CUSTOMER_SUSPENDED: 'Bu müşteri askıya alındı; mesaj gönderemez.',

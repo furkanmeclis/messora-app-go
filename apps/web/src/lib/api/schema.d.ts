@@ -362,6 +362,68 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/mobile/app-config': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Required and latest app versions (forced update)
+         * @description What the app checks at launch and when it comes to the foreground: per platform the latest version in the store, the minimum version that may still be used (older ones must update), the store address and an optional message in Turkish and English. Empty versions require nothing. No authentication; any host answers; responses may be cached for five minutes.
+         *
+         *     When this endpoint cannot be reached (offline, timeout, an error answer) the app skips the check and starts normally: an unreachable server never locks people out.
+         */
+        get: operations['getMobileAppConfig'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/error-reports': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send crash and error reports (the app's own error reporting)
+         * @description A batch of up to 20 reports, at most 256 KB, signed in or not (no authentication is needed; an Authorization header is ignored). The server scrubs e-mail addresses, phone numbers and tokens from every text, symbolicates JavaScript stacks with the uploaded source map of the build or update, groups the reports into issues and keeps them 90 days. The app must never send message content, contact names, phone numbers or e-mail addresses. Reports that do not validate are dropped (`accepted` counts the others); an installation may send 120 reports an hour (burst 30), a client address 30 requests a minute.
+         */
+        post: operations['createMobileErrorReports'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/mobile/widget-summary': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the home-screen widgets show
+         * @description One compact read for the widgets of the current workspace: the open conversations that are unread, unassigned and assigned to the member, the three latest conversations (contact, a preview of at most 80 characters, time, unread) and the running campaign or, without one, the last finished one. It respects the member's permissions: `inbox` is null without `conversations.read`, and only conversations the member may read are counted and listed (assigned to them or to nobody, all with `conversations.read_all`); `campaign` is null without `campaigns.read` or when there is none.
+         */
+        get: operations['getMobileWidgetSummary'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/me/devices': {
         parameters: {
             query?: never;
@@ -6958,6 +7020,124 @@ export interface paths {
         head?: never;
         /** Resolve, ignore or reopen an error group */
         patch: operations['updateErrorGroup'];
+        trace?: never;
+    };
+    '/platform/mobile-app/versions': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The mobile app's required and latest versions */
+        get: operations['getPlatformMobileVersions'];
+        /**
+         * Change the required and latest versions
+         * @description Every changed value is audited (old and new). An empty minimum requires nothing; an empty store address falls back to the store's. Apps read the change within five minutes (cache) or at once.
+         */
+        put: operations['updatePlatformMobileVersions'];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/mobile-app/versions/impact': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active devices by app version, and how many a minimum would force to update
+         * @description Devices signed in to any workspace and seen in the last 30 days. The app reports its version at sign-in, with `PUT /mobile/device` and in the `X-App-Version` header of every request.
+         */
+        get: operations['getPlatformMobileVersionImpact'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/mobile-app/errors': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The mobile app's errors grouped into issues, most recently seen first */
+        get: operations['listMobileErrorIssues'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/mobile-app/errors/{issueId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueId: components['parameters']['MobileIssueId'];
+            };
+            cookie?: never;
+        };
+        /** One issue with its version distribution and latest reports */
+        get: operations['getMobileErrorIssue'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Resolve, ignore or reopen an issue
+         * @description Resolving records the newest version that had the issue: a report from a newer version reopens it (a regression) and alerts the platform admins like a new issue.
+         */
+        patch: operations['updateMobileErrorIssue'];
+        trace?: never;
+    };
+    '/platform/mobile-app/source-maps': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Uploaded source maps, newest first, with the upload token's state */
+        get: operations['listMobileSourceMaps'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/mobile-app/source-map-token': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a new source map upload token
+         * @description The build pipeline (EAS) sends source maps with this token (`PUT /api/v1/mobile/source-maps`, docs/MOBILE-101.md). The token is shown once; the previous one stops working.
+         */
+        post: operations['rotateMobileSourceMapToken'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     '/platform/billing/paytr': {
@@ -23400,6 +23580,313 @@ export interface components {
             data: components['schemas']['ErrorGroupDetail'];
             meta: components['schemas']['Meta'];
         };
+        MobileAppPlatformConfig: {
+            /**
+             * @description The newest version in the store (empty: not announced).
+             * @example 1.0.1
+             */
+            latest_version: string;
+            /**
+             * @description Versions older than this must update before using the app (empty = none).
+             * @example 1.0.0
+             */
+            minimum_version: string;
+            /** Format: uri */
+            store_url: string;
+            /** @description The update screen's message in Turkish (empty = the app's own text). */
+            message_tr: string;
+            /** @description The update screen's message in English (empty = the app's own text). */
+            message_en: string;
+        };
+        MobileAppConfig: {
+            ios: components['schemas']['MobileAppPlatformConfig'];
+            android: components['schemas']['MobileAppPlatformConfig'];
+        };
+        MobileAppConfigResponse: {
+            data: components['schemas']['MobileAppConfig'];
+            meta: components['schemas']['Meta'];
+        };
+        /**
+         * @description `js_error` a caught or reported JavaScript error, `js_fatal` an uncaught one that ended the app, `native_crash` a native crash reported at the next launch, `anr` the app did not respond (Android).
+         * @enum {string}
+         */
+        MobileErrorKind: 'js_error' | 'js_fatal' | 'native_crash' | 'anr';
+        MobileErrorReport: {
+            platform: components['schemas']['MobilePlatform'];
+            /** @example 1.0.1 */
+            app_version: string;
+            /** @example 45 */
+            build_number?: string;
+            /** @description The running over-the-air update's ID; null when the build's embedded bundle runs. */
+            update_id?: string | null;
+            runtime_version?: string;
+            os_version?: string;
+            device_model?: string;
+            /** @example tr-TR */
+            locale?: string;
+            kind: components['schemas']['MobileErrorKind'];
+            /** @example TypeError */
+            name: string;
+            message?: string;
+            /** @description The raw stack text (Hermes, JavaScriptCore or native). */
+            stack?: string;
+            /** @description The route at the time (identifiers become :id). */
+            screen?: string;
+            /** @description The last route changes, oldest first (the last 30 are kept). */
+            breadcrumbs?: string[];
+            /** Format: date-time */
+            occurred_at: string;
+            /** @description The installation's random ID (never a user ID); stored hashed. */
+            install_id: string;
+            signed_in?: boolean;
+        };
+        MobileErrorReportBatch: {
+            reports: components['schemas']['MobileErrorReport'][];
+        };
+        MobileErrorReportReceipt: {
+            /** @description Reports kept (the others did not validate or were over the limit). */
+            accepted: number;
+        };
+        MobileErrorReportReceiptResponse: {
+            data: components['schemas']['MobileErrorReportReceipt'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileWidgetConversation: {
+            /** Format: uuid */
+            id: string;
+            /** @description The contact's name, profile name or number. */
+            contact_name: string;
+            /** @description The last message's text on one line (empty for media without a caption). */
+            preview: string;
+            /** @description text, image, template … (empty without messages). */
+            last_message_type: string;
+            /** @description The last message was sent by the workspace. */
+            outbound: boolean;
+            /** Format: date-time */
+            last_message_at: string;
+            unread: boolean;
+        };
+        MobileWidgetInbox: {
+            /**
+             * Format: int64
+             * @description Open conversations with unread messages.
+             */
+            unread: number;
+            /**
+             * Format: int64
+             * @description Open conversations assigned to nobody.
+             */
+            unassigned: number;
+            /**
+             * Format: int64
+             * @description Open conversations assigned to the member.
+             */
+            assigned_to_me: number;
+            conversations: components['schemas']['MobileWidgetConversation'][];
+        };
+        MobileWidgetCampaign: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            status:
+                | 'preparing'
+                | 'running'
+                | 'paused'
+                | 'completed'
+                | 'cancelled'
+                | 'failed';
+            /** Format: int64 */
+            recipients: number;
+            /** Format: int64 */
+            sent: number;
+            /** Format: int64 */
+            delivered: number;
+            /** Format: int64 */
+            read: number;
+            /** Format: int64 */
+            replied: number;
+            /** Format: date-time */
+            started_at?: string;
+            /** Format: date-time */
+            finished_at?: string;
+        };
+        MobileWidgetSummary: {
+            /** @description Null without conversations.read. */
+            inbox: components['schemas']['MobileWidgetInbox'] | null;
+            /** @description Null without campaigns.read or without campaigns. */
+            campaign: components['schemas']['MobileWidgetCampaign'] | null;
+            /** Format: date-time */
+            generated_at: string;
+        };
+        MobileWidgetSummaryResponse: {
+            data: components['schemas']['MobileWidgetSummary'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformMobileVersions: {
+            ios: components['schemas']['MobileAppPlatformConfig'];
+            android: components['schemas']['MobileAppPlatformConfig'];
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        PlatformMobileVersionsResponse: {
+            data: components['schemas']['PlatformMobileVersions'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformMobilePlatformInput: {
+            latest_version: string;
+            minimum_version: string;
+            store_url?: string;
+            message_tr?: string;
+            message_en?: string;
+        };
+        PlatformMobileVersionsInput: {
+            ios: components['schemas']['PlatformMobilePlatformInput'];
+            android: components['schemas']['PlatformMobilePlatformInput'];
+        };
+        PlatformMobileVersionCount: {
+            /** @description Empty when the device reported none. */
+            version: string;
+            /** Format: int64 */
+            devices: number;
+        };
+        PlatformMobileVersionImpact: {
+            platform: components['schemas']['MobilePlatform'];
+            minimum_version: string;
+            /**
+             * Format: int64
+             * @description Active devices on an older version (they would have to update).
+             */
+            below: number;
+            /**
+             * Format: int64
+             * @description Active devices without a known version (not counted as below).
+             */
+            unknown: number;
+            /** Format: int64 */
+            total: number;
+            /** @description Newest version first. */
+            versions: components['schemas']['PlatformMobileVersionCount'][];
+        };
+        PlatformMobileVersionImpactResponse: {
+            data: components['schemas']['PlatformMobileVersionImpact'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileErrorIssue: {
+            /** Format: uuid */
+            id: string;
+            kind: components['schemas']['MobileErrorKind'];
+            name: string;
+            message: string;
+            /** @description The top frame of the app's own code (or a library's). */
+            culprit: string;
+            platforms: components['schemas']['MobilePlatform'][];
+            status: components['schemas']['ErrorGroupStatus'];
+            /** @description The newest version that had it when it was resolved. */
+            resolved_in_version?: string;
+            /** Format: date-time */
+            resolved_at?: string;
+            /** Format: int64 */
+            count: number;
+            /**
+             * Format: int64
+             * @description Installations that had it (counted once each).
+             */
+            installs: number;
+            first_version: string;
+            /** @description The newest version that had it. */
+            last_version: string;
+            /** Format: date-time */
+            first_seen: string;
+            /** Format: date-time */
+            last_seen: string;
+        };
+        MobileErrorIssueListResponse: {
+            data: components['schemas']['MobileErrorIssue'][];
+            meta: components['schemas']['Meta'];
+        };
+        MobileErrorIssueVersion: {
+            platform: components['schemas']['MobilePlatform'];
+            version: string;
+            /** Format: int64 */
+            count: number;
+            /** Format: date-time */
+            last_seen: string;
+        };
+        MobileErrorEvent: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            received_at: string;
+            /** Format: date-time */
+            occurred_at: string;
+            platform: components['schemas']['MobilePlatform'];
+            app_version: string;
+            build_number: string;
+            update_id: string | null;
+            runtime_version: string;
+            os_version: string;
+            device_model: string;
+            locale: string;
+            kind: components['schemas']['MobileErrorKind'];
+            name: string;
+            message: string;
+            /** @description Symbolicated when a source map matched, else as sent. */
+            stack: string;
+            /** @description The stack as sent (set only when symbolicated). */
+            raw_stack: string;
+            symbolicated: boolean;
+            screen: string;
+            breadcrumbs: string[];
+            signed_in: boolean;
+        };
+        MobileErrorIssueDetail: components['schemas']['MobileErrorIssue'] & {
+            /** @description Newest version first. */
+            versions: components['schemas']['MobileErrorIssueVersion'][];
+            /** @description The latest reports (at most 20), newest first. */
+            events: components['schemas']['MobileErrorEvent'][];
+        };
+        MobileErrorIssueResponse: {
+            data: components['schemas']['MobileErrorIssueDetail'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileSourceMap: {
+            /** Format: uuid */
+            id: string;
+            platform: components['schemas']['MobilePlatform'];
+            app_version: string;
+            build_number: string;
+            /** @description Empty for a build's embedded bundle. */
+            update_id: string;
+            /** Format: int64 */
+            size: number;
+            /** Format: date-time */
+            uploaded_at: string;
+        };
+        MobileSourceMapToken: {
+            set: boolean;
+            /** @description The token's last four characters. */
+            hint?: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        MobileSourceMapList: {
+            maps: components['schemas']['MobileSourceMap'][];
+            token: components['schemas']['MobileSourceMapToken'];
+        };
+        MobileSourceMapListResponse: {
+            data: components['schemas']['MobileSourceMapList'];
+            meta: components['schemas']['Meta'];
+        };
+        MobileSourceMapNewToken: {
+            /** @description Shown once. */
+            token: string;
+            info: components['schemas']['MobileSourceMapToken'];
+        };
+        MobileSourceMapTokenResponse: {
+            data: components['schemas']['MobileSourceMapNewToken'];
+            meta: components['schemas']['Meta'];
+        };
         /** @description A contact range of a plan; its price is added to the plan's, in the currency of the plan or offer it belongs to. */
         ContactTier: {
             key: string;
@@ -24486,6 +24973,7 @@ export interface components {
         DomainId: string;
         IncidentId: string;
         ErrorId: string;
+        MobileIssueId: string;
         GrantId: string;
         CardId: string;
         PlanKey: string;
@@ -25042,6 +25530,122 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['MobileDeviceResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getMobileAppConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Version rules of both platforms */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "ios": {
+                     *           "latest_version": "1.0.1",
+                     *           "minimum_version": "1.0.0",
+                     *           "store_url": "https://apps.apple.com/app/id6842808570",
+                     *           "message_tr": "",
+                     *           "message_en": ""
+                     *         },
+                     *         "android": {
+                     *           "latest_version": "1.0.1",
+                     *           "minimum_version": "",
+                     *           "store_url": "https://play.google.com/store/apps/details?id=tech.messora.app",
+                     *           "message_tr": "",
+                     *           "message_en": ""
+                     *         }
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['MobileAppConfigResponse'];
+                };
+            };
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createMobileErrorReports: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                /**
+                 * @example {
+                 *       "reports": [
+                 *         {
+                 *           "platform": "ios",
+                 *           "app_version": "1.0.1",
+                 *           "build_number": "42",
+                 *           "install_id": "6f1c2a8e-4b9d-4f3e-9a51-2c7d8e0b1a34",
+                 *           "kind": "js_error",
+                 *           "name": "TypeError",
+                 *           "message": "undefined is not an object (evaluating 'item.id')",
+                 *           "stack": "TypeError: undefined is not an object\n    at onPress (address at index.android.bundle:1:52310)",
+                 *           "occurred_at": "2026-12-11T12:00:00Z",
+                 *           "screen": "/conversations/:id"
+                 *         }
+                 *       ]
+                 *     }
+                 */
+                'application/json': components['schemas']['MobileErrorReportBatch'];
+            };
+        };
+        responses: {
+            /** @description Received */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "data": {
+                     *         "accepted": 1
+                     *       }
+                     *     }
+                     */
+                    'application/json': components['schemas']['MobileErrorReportReceiptResponse'];
+                };
+            };
+            413: components['responses']['Error'];
+            422: components['responses']['ValidationFailed'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    getMobileWidgetSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Summary */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileWidgetSummaryResponse'];
                 };
             };
             default: components['responses']['Error'];
@@ -35899,6 +36503,203 @@ export interface operations {
                 };
                 content: {
                     'application/json': components['schemas']['ErrorGroupResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformMobileVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Settings */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformMobileVersionsResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updatePlatformMobileVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['PlatformMobileVersionsInput'];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformMobileVersionsResponse'];
+                };
+            };
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformMobileVersionImpact: {
+        parameters: {
+            query: {
+                platform: components['schemas']['MobilePlatform'];
+                /** @description The minimum to check (empty = none). */
+                minimum_version?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Counts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformMobileVersionImpactResponse'];
+                };
+            };
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    listMobileErrorIssues: {
+        parameters: {
+            query?: {
+                platform?: components['schemas']['MobilePlatform'];
+                /** @description Issues seen in this app version. */
+                version?: string;
+                kind?: components['schemas']['MobileErrorKind'];
+                status?: components['schemas']['ErrorGroupStatus'];
+                /** @description Text in the name, message or culprit. */
+                q?: string;
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issues */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileErrorIssueListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    getMobileErrorIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueId: components['parameters']['MobileIssueId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Issue */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileErrorIssueResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateMobileErrorIssue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                issueId: components['parameters']['MobileIssueId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateErrorGroupRequest'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileErrorIssueResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listMobileSourceMaps: {
+        parameters: {
+            query?: {
+                limit?: components['parameters']['Limit'];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Source maps */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSourceMapListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    rotateMobileSourceMapToken: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The new token */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['MobileSourceMapTokenResponse'];
                 };
             };
             default: components['responses']['Error'];
