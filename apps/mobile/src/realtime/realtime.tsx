@@ -14,10 +14,12 @@ import { AppState } from 'react-native';
 import { ApiError, unwrap, type ApiClient } from '@/api/client';
 import { wsKey } from '@/api/query';
 import { useApi, useCan } from '@/api/use-api';
+import { scheduleWidgetRefresh } from '@/widgets/sync';
 
 import {
     ChannelPositions,
     EventDeduper,
+    isInboxChannel,
     isSyncable,
     planCatchUp,
     planResync,
@@ -191,6 +193,14 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             const event = data as RealtimeEvent;
             if (dedupe.seen(event.id)) return;
             listeners.current.forEach((fn) => fn(channel, event));
+            // Inbox and campaign activity: the home-screen widgets follow,
+            // once per quiet period.
+            if (
+                isInboxChannel(channel) ||
+                (typeof event.type === 'string' &&
+                    event.type.startsWith('campaign'))
+            )
+                scheduleWidgetRefresh();
         };
         // Too much was missed: everything of the workspace is re-read.
         const reload = () => {

@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 
 import { unwrap, type ApiClient } from '@/api/client';
 import { appVersion } from '@/auth/device';
+import { widgetsEnabled } from '@/widgets/state';
 
 /** The Android channel the API names in every push (ChannelID). */
 export const ANDROID_CHANNEL = 'notifications';
@@ -82,11 +83,14 @@ export async function expoPushToken(): Promise<string | null> {
 }
 
 /**
- * Tells the workspace about this device: app version, language and the
- * push token (null removes it, e.g. when permission was withdrawn).
+ * Tells the workspace about this device: app version, language, the push
+ * token (null removes it, e.g. when permission was withdrawn) and whether
+ * it shows home-screen widgets (then it gets silent widget_refresh pushes).
  */
 export async function syncDevice(api: ApiClient, locale: string) {
     const token = await expoPushToken();
+    // Omitted until the widgets showed data once: the server keeps its value.
+    const widgets = (await widgetsEnabled().catch(() => false)) || undefined;
     await unwrap(
         api.PUT('/mobile/device', {
             body: {
@@ -97,6 +101,7 @@ export async function syncDevice(api: ApiClient, locale: string) {
                     `${Device.osName ?? Platform.OS} ${Device.osVersion ?? ''}`
                         .trim()
                         .slice(0, 40),
+                ...(widgets ? { widgets_enabled: true } : {}),
             },
         }),
     );
