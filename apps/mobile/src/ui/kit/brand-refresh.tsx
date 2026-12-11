@@ -10,6 +10,7 @@ import {
     Platform,
     RefreshControl,
     StyleSheet,
+    Text,
     View,
     type NativeScrollEvent,
     type NativeSyntheticEvent,
@@ -129,6 +130,7 @@ export function useBrandRefresh({
     // the mark. It ends when the query's refetch ends, or soon if the data
     // came back before the query ever reported one.
     const [pulled, setPulled] = useState(false);
+    const [probe, setProbe] = useState(''); // TEMP-REFRESH-PROBE
     const seen = useRef(false);
     useEffect(() => {
         if (!pulled) return;
@@ -180,6 +182,9 @@ export function useBrandRefresh({
                     e.nativeEvent.contentOffset.y,
                 );
                 pull.set(p);
+                setProbe(
+                    `p=${p.toFixed(0)} y=${e.nativeEvent.contentOffset.y.toFixed(0)} rest=${rest.current}`,
+                ); // TEMP-REFRESH-PROBE
                 if (dragging.current && !refreshingRef.current) {
                     if (p >= REFRESH_THRESHOLD && !armed.current) {
                         armed.current = true;
@@ -216,7 +221,10 @@ export function useBrandRefresh({
 
     const indicator =
         ios && onRefresh ? (
-            <RefreshMark pull={pull} refreshing={refreshing} />
+            <>
+                <RefreshMark pull={pull} refreshing={refreshing} />
+                <Text style={probeStyle}>{`${probe} r=${refreshing}`}</Text>
+            </>
         ) : null;
 
     return { refreshControl, scrollProps, indicator };
@@ -315,6 +323,16 @@ export function RefreshMark({
                 importantForAccessibility="no-hide-descendants"
                 style={[styles.mark, wrapStyle]}
             >
+                <View style={{ position: 'absolute', left: -44 }}>
+                    <Svg width={MARK_W} height={MARK_H} viewBox="14 9 38 34">
+                        <Path
+                            d={`${M1}${M2}${M3}`}
+                            fill="none"
+                            stroke="red"
+                            strokeWidth={4.5}
+                        />
+                    </Svg>
+                </View>
                 <Animated.View style={[styles.ink, ink]}>
                     <Svg width={MARK_W} height={MARK_H} viewBox="14 9 38 34">
                         <Path
@@ -350,6 +368,15 @@ export function RefreshMark({
         </View>
     );
 }
+
+// TEMP-REFRESH-PROBE
+const probeStyle = {
+    position: 'absolute' as const,
+    top: -100,
+    left: 4,
+    fontSize: 11,
+    color: 'red',
+};
 
 const styles = StyleSheet.create({
     // Centred in the space the list rests down while refreshing.

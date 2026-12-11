@@ -183,7 +183,8 @@ final class SidebarPainter: NSObject {
   }
 
   /// "painted", "hidden" (no sidebar on screen), "off" (no colour set),
-  /// "unsupported" (before iOS 18, or no tab bar controller) or "not-found".
+  /// "unsupported" (before iOS 18) or "not-found" (no tab bar controller
+  /// or no sidebar list in it).
   @discardableResult
   func apply() -> String {
     let status = applyOnce()
@@ -193,7 +194,9 @@ final class SidebarPainter: NSObject {
 
   private func applyOnce() -> String {
     guard #available(iOS 18.0, *) else { return "unsupported" }
-    guard let tabs = Self.tabBarController() else { return "unsupported" }
+    // Not there yet (the tabs mount after the app's first screen), or a
+    // new iOS hosts it differently: retried, then reported.
+    guard let tabs = Self.tabBarController() else { return "not-found" }
     if tabs.sidebar.delegate == nil { tabs.sidebar.delegate = self }
     guard let color = color else { return "off" }
     if tabs.sidebar.isHidden { return "hidden" }
@@ -218,12 +221,23 @@ final class SidebarPainter: NSObject {
     return "painted"
   }
 
-  private static func tabBarController() -> UITabBarController? {
+  /// The app's tab bar controller. react-native-screens hosts it inside
+  /// React Native's views rather than as a child view controller, so it is
+  /// found through the views: a controller's view answers it as `next`.
+  static func tabBarController() -> UITabBarController? {
     for scene in UIApplication.shared.connectedScenes {
       guard let windows = (scene as? UIWindowScene)?.windows else { continue }
       for window in windows {
-        if let found = find(window.rootViewController) { return found }
+        if let found = find(window.rootViewController) ?? find(in: window) { return found }
       }
+    }
+    return nil
+  }
+
+  private static func find(in view: UIView) -> UITabBarController? {
+    if let tabs = view.next as? UITabBarController { return tabs }
+    for sub in view.subviews {
+      if let found = find(in: sub) { return found }
     }
     return nil
   }
@@ -284,7 +298,7 @@ enum SidebarProbe {
     if #available(iOS 18.0, *) {
       for scene in UIApplication.shared.connectedScenes {
         for window in (scene as? UIWindowScene)?.windows ?? [] {
-          if let tabs = find(window.rootViewController) {
+          if let tabs = SidebarPainter.tabBarController(), window === tabs.view.window {
             out += "hidden=\(tabs.sidebar.isHidden) vcs=\(tabs.viewControllers?.count ?? -1)\n"
             dump(tabs.view, 0, &out)
           }
