@@ -196,14 +196,18 @@ final class SidebarPainter: NSObject {
     let skip = Set(content.map(ObjectIdentifier.init))
     guard let list = Self.firstList(in: tabs.view, skipping: skip) else { return "not-found" }
 
-    // The highest view above the list that holds no tab content.
+    // The sidebar column: the highest view above the list that is no wider
+    // than the list and holds no tab content. Never anything wider, which
+    // could lie over the content (iPadOS overlays the sidebar).
+    let width = list.bounds.width
     var container: UIView = list
     while let parent = container.superview, parent !== tabs.view,
+          parent.bounds.width <= width + 1,
           !content.contains(where: { $0.isDescendant(of: parent) }) {
       container = parent
     }
-    container.backgroundColor = color
-    Self.paint(container, color)
+    if container !== list { container.backgroundColor = color }
+    Self.paint(container, color, maxWidth: width + 1)
     return "painted"
   }
 
@@ -236,8 +240,9 @@ final class SidebarPainter: NSObject {
   }
 
   /// Materials become the colour; rows, buttons and bars keep their look.
-  private static func paint(_ view: UIView, _ color: UIColor) {
+  private static func paint(_ view: UIView, _ color: UIColor, maxWidth: CGFloat) {
     if view is UICollectionReusableView || view is UIControl || view is UINavigationBar { return }
+    if view.bounds.width > maxWidth { return }
     if let effect = view as? UIVisualEffectView {
       effect.effect = nil
       effect.backgroundColor = color
@@ -247,7 +252,7 @@ final class SidebarPainter: NSObject {
     } else if (view.backgroundColor?.cgColor.alpha ?? 0) > 0 {
       view.backgroundColor = color
     }
-    for sub in view.subviews { paint(sub, color) }
+    for sub in view.subviews { paint(sub, color, maxWidth: maxWidth) }
   }
 }
 

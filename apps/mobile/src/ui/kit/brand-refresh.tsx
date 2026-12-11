@@ -54,12 +54,10 @@ const LOOP = 1200;
 const M1 = 'M19 39V24a5 5 0 0 1 10 0v15';
 const M2 = 'M29 24a5 5 0 0 1 10 0v15';
 const M3 = 'M39 24a5 5 0 0 1 6-4.9';
-const L1 = 45.71;
-const L2 = 30.71;
-const L3 = 8.84;
-const L_TOTAL = L1 + L2 + L3;
+/** Where the strokes start and end across the mark, in points (caps in). */
+const INK_FROM = 2.5;
+const INK_TO = 29.8;
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
 function seg(v: number, from: number, to: number): number {
@@ -67,11 +65,6 @@ function seg(v: number, from: number, to: number): number {
     if (v <= from) return 0;
     if (v >= to) return 1;
     return (v - from) / (to - from);
-}
-
-function offset(drawn: number, before: number, len: number): number {
-    'worklet';
-    return len - Math.min(Math.max(drawn - before, 0), len);
 }
 
 /**
@@ -241,39 +234,25 @@ export function RefreshMark({
     const drawn = () => {
         'worklet';
         if (looping.value) {
-            if (loop.value >= 600) return L_TOTAL;
-            return L_TOTAL * Easing.inOut(Easing.quad)(loop.value / 600);
+            if (loop.value >= 600) return 1;
+            return Easing.inOut(Easing.quad)(loop.value / 600);
         }
-        return L_TOTAL * seg(pull.value, DRAW_FROM, DRAW_TO);
+        return seg(pull.value, DRAW_FROM, DRAW_TO);
     };
-    const strokeOpacity = (before: number) => {
-        'worklet';
-        const fade = looping.value ? 1 - seg(loop.value, 1000, LOOP) : 1;
-        return drawn() - before > 0.05 ? fade : 0;
-    };
-
     const wrapStyle = useAnimatedStyle(() => ({
         opacity: looping.value ? 1 : seg(pull.value, 2, 16),
     }));
-    // The stroke colour goes with the animated props, as in the launch
-    // splash: a path given its stroke only as a static prop drew nothing
-    // once Reanimated updated it (the mark showed just its dot).
-    const stroke = colors.primary;
-    const m1 = useAnimatedProps(() => ({
-        strokeDashoffset: offset(drawn(), 0, L1),
-        strokeOpacity: strokeOpacity(0),
-        stroke,
-    }));
-    const m2 = useAnimatedProps(() => ({
-        strokeDashoffset: offset(drawn(), L1, L2),
-        strokeOpacity: strokeOpacity(L1),
-        stroke,
-    }));
-    const m3 = useAnimatedProps(() => ({
-        strokeDashoffset: offset(drawn(), L1 + L2, L3),
-        strokeOpacity: strokeOpacity(L1 + L2),
-        stroke,
-    }));
+    // The "m" is a static drawing that a clip uncovers left to right with
+    // the pull: animated stroke props on the paths never drew here (only the
+    // dot showed), while a view's width always animates.
+    const ink = useAnimatedStyle(() => {
+        const p = drawn();
+        const fade = looping.value ? 1 - seg(loop.value, 1000, LOOP) : 1;
+        return {
+            width: p > 0 ? INK_FROM + (INK_TO - INK_FROM) * p : 0,
+            opacity: fade,
+        };
+    });
     const dot = useAnimatedProps(() => {
         if (looping.value) {
             const up = Easing.out(Easing.quad)(seg(loop.value, 600, 720));
@@ -302,38 +281,31 @@ export function RefreshMark({
                 testID="refresh-mark"
                 accessible={false}
                 importantForAccessibility="no-hide-descendants"
-                style={wrapStyle}
+                style={[styles.mark, wrapStyle]}
             >
-                <Svg width={MARK_W} height={MARK_H} viewBox="14 9 38 34">
+                <Animated.View style={[styles.ink, ink]}>
+                    <Svg width={MARK_W} height={MARK_H} viewBox="14 9 38 34">
+                        <Path
+                            d={`${M1}${M2}${M3}`}
+                            fill="none"
+                            stroke={colors.primary}
+                            strokeWidth={4.5}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        />
+                    </Svg>
+                </Animated.View>
+                <Svg
+                    width={MARK_W}
+                    height={MARK_H}
+                    viewBox="14 9 38 34"
+                    style={StyleSheet.absoluteFill}
+                >
                     <AnimatedCircle
                         cx={47}
                         cy={17}
                         fill={brand.mint}
                         animatedProps={glow}
-                    />
-                    <AnimatedPath
-                        d={M1}
-                        fill="none"
-                        strokeWidth={4.5}
-                        strokeLinecap="round"
-                        strokeDasharray={[L1, L1 + 1]}
-                        animatedProps={m1}
-                    />
-                    <AnimatedPath
-                        d={M2}
-                        fill="none"
-                        strokeWidth={4.5}
-                        strokeLinecap="round"
-                        strokeDasharray={[L2, L2 + 1]}
-                        animatedProps={m2}
-                    />
-                    <AnimatedPath
-                        d={M3}
-                        fill="none"
-                        strokeWidth={4.5}
-                        strokeLinecap="round"
-                        strokeDasharray={[L3, L3 + 1]}
-                        animatedProps={m3}
                     />
                     <AnimatedCircle
                         cx={47}
@@ -356,5 +328,10 @@ const styles = StyleSheet.create({
         right: 0,
         height: MARK_H,
         alignItems: 'center',
+    },
+    mark: { width: MARK_W, height: MARK_H },
+    ink: {
+        height: MARK_H,
+        overflow: 'hidden',
     },
 });
