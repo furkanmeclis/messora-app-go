@@ -555,16 +555,18 @@ motion. A blocking update screen or a crash hides it at once.
 ### Pull to refresh
 
 Every list uses `useBrandRefresh` (`src/ui/kit/brand-refresh.tsx`) instead of
-`RefreshControl`. On iOS the native control stays (it decides when to refresh)
-but is transparent; the Messora "m" is uncovered with the finger, the dot pops
-at 72 dp with a light haptic, and the whole mark stays while refreshing. Only a
-refresh the user pulled for shows (a background refetch doesn't hold the list
-down). The mark is drawn by React from the pull (rounded to 2 dp): Reanimated's
-updates to its SVG and clip never reached the screen on iOS 27, only the dot
-did. The design's refresh loop (dot pulse, the "m" drawn again) is for a later
-version. iOS scroll events don't include the navigation bar's inset, so the
-list's resting offset is learnt from where it settles. Android keeps the native
-circle in brand colours.
+`RefreshControl`. In 1.0.1 it is the native control in the brand colours on
+both platforms (the spinner in `primary` on iOS, the circle in `primary` and
+mint on Android). Only a refresh the user pulled for shows: a background
+refetch doesn't hold the list down.
+
+The branded iOS mark (the "m" uncovered with the finger, the dot popping at
+72 dp with a light haptic) is in the same file behind `BRAND_MARK`, off: on
+the iPad simulator it drew only right after launch in the light theme, never
+in dark or after a theme change, and Reanimated's updates to its SVG never
+reached the screen. It comes back in a later version with the design's
+refresh loop. (iOS scroll events don't include the navigation bar's inset, so
+the mark learns the list's resting offset from where it settles.)
 
 ### Updates
 

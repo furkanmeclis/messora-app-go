@@ -9,7 +9,11 @@ import {
 } from '@/preferences/preferences';
 import { RefreshMark, useBrandRefresh } from '@/ui/kit/brand-refresh';
 
-type ControlProps = { refreshing: boolean; onRefresh?: () => void };
+type ControlProps = {
+    refreshing: boolean;
+    onRefresh?: () => void;
+    tintColor?: string;
+};
 
 // Shows what the hook hands the native refresh control.
 function Probe(props: { refreshing: boolean; onRefresh: () => void }) {
@@ -18,6 +22,7 @@ function Probe(props: { refreshing: boolean; onRefresh: () => void }) {
     return (
         <Pressable testID="pull" onPress={control.props.onRefresh}>
             <Text testID="state">{String(control.props.refreshing)}</Text>
+            <Text testID="tint">{control.props.tintColor}</Text>
         </Pressable>
     );
 }
@@ -79,4 +84,10 @@ it('draws the mark with the pull and keeps it whole while refreshing', async () 
     const refreshing = await mark(0, true);
     expect(refreshing).toContain('"width":29.8');
     expect(refreshing).toContain('"opacity":1');
+});
+
+it('shows the native spinner in the brand colour on iOS (1.0.1)', async () => {
+    await render(tree(false, jest.fn()));
+    expect(screen.getByTestId('tint')).not.toHaveTextContent('transparent');
+    expect(screen.getByTestId('tint').props.children).toMatch(/^#/);
 });

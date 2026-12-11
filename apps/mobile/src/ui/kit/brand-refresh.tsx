@@ -35,6 +35,13 @@ import { brand } from '@/design/tokens';
  *   brand colours.
  */
 
+/**
+ * The branded mark on iOS. Off in 1.0.1: on the iPad simulator it drew only
+ * right after launch in the light theme (never in dark, nor after a theme
+ * change), so iOS uses the native spinner in the brand colour for now.
+ */
+export const BRAND_MARK = false;
+
 /** The mark's box cropped to the "m" and the dot: `14 9 38 34`, 34 × 30 dp. */
 const MARK_W = 34;
 const MARK_H = 30;
@@ -113,6 +120,7 @@ export function useBrandRefresh({
     const dragging = useRef(false);
     const armed = useRef(false);
     const ios = Platform.OS === 'ios';
+    const mark = ios && BRAND_MARK;
     // Only a refresh the user pulled for shows: a background refetch would
     // otherwise hold the list down (the gap above the first row) and loop
     // the mark. It ends when the query's refetch ends, or soon if the data
@@ -159,7 +167,7 @@ export function useBrandRefresh({
         );
     }, []);
     const scrollProps = useMemo<BrandRefresh['scrollProps']>(() => {
-        if (!ios || !onRefresh) return onScroll ? { onScroll } : {};
+        if (!mark || !onRefresh) return onScroll ? { onScroll } : {};
         return {
             scrollEventThrottle: 16,
             onScroll: (e) => {
@@ -190,21 +198,21 @@ export function useBrandRefresh({
             },
             onMomentumScrollEnd: settle,
         };
-    }, [ios, onRefresh, onScroll, haptics, settle]);
+    }, [mark, onRefresh, onScroll, haptics, settle]);
 
     const refreshControl = onRefresh ? (
         <RefreshControl
             refreshing={refreshing}
             onRefresh={startRefresh}
-            // iOS: the mark is drawn instead of the spinner.
-            tintColor={ios ? 'transparent' : colors.primary}
+            // With the mark, it is drawn instead of the spinner.
+            tintColor={mark ? 'transparent' : colors.primary}
             colors={[colors.primary, brand.mint]}
             progressBackgroundColor={colors.surface}
         />
     ) : undefined;
 
     const indicator =
-        ios && onRefresh ? (
+        mark && onRefresh ? (
             <RefreshMark pull={pull} refreshing={refreshing} />
         ) : null;
 
