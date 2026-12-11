@@ -1,3 +1,4 @@
+import config from '../../app.config';
 import { deviceLocale, locales } from '@/i18n/config';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator, isOne } from '@/i18n/translate';
@@ -76,4 +77,8 @@ describe('device locale', () => {
         expect(deviceLocale([{ languageCode: 'nl' }])).toBe('en');
         expect(deviceLocale([])).toBe('en');
     });
+});
+
+test('the App Store lists every language the app speaks', () => {
+    expect(config.ios?.infoPlist?.CFBundleLocalizations).toEqual([...locales]);
 });
