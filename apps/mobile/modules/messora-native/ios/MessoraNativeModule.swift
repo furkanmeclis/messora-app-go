@@ -186,6 +186,12 @@ final class SidebarPainter: NSObject {
   /// "unsupported" (before iOS 18, or no tab bar controller) or "not-found".
   @discardableResult
   func apply() -> String {
+    let status = applyOnce()
+    SidebarProbe.write(status)  // TEMP-SIDEBAR-PROBE
+    return status
+  }
+
+  private func applyOnce() -> String {
     guard #available(iOS 18.0, *) else { return "unsupported" }
     guard let tabs = Self.tabBarController() else { return "unsupported" }
     if tabs.sidebar.delegate == nil { tabs.sidebar.delegate = self }
@@ -194,7 +200,8 @@ final class SidebarPainter: NSObject {
 
     let content = (tabs.viewControllers ?? []).compactMap { $0.isViewLoaded ? $0.view : nil }
     let skip = Set(content.map(ObjectIdentifier.init))
-    guard let list = Self.firstList(in: tabs.view, skipping: skip) else { return "not-found" }
+    guard let list = Self.firstList(in: tabs.view, skipping: skip),
+          list.bounds.width > 40 else { return "not-found" }
 
     // The sidebar column: the highest view above the list that is no wider
     // than the list and holds no tab content. Never anything wider, which
@@ -266,5 +273,40 @@ extension SidebarPainter: UITabBarController.Sidebar.Delegate {
   ) {
     animator.addCompletion { self.apply() }
     DispatchQueue.main.async { self.apply() }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.apply() }
+  }
+}
+
+// TEMP-SIDEBAR-PROBE: what the painter sees, for the simulator check.
+enum SidebarProbe {
+  static func write(_ status: String) {
+    var out = "status=\(status)\n"
+    if #available(iOS 18.0, *) {
+      for scene in UIApplication.shared.connectedScenes {
+        for window in (scene as? UIWindowScene)?.windows ?? [] {
+          if let tabs = find(window.rootViewController) {
+            out += "hidden=\(tabs.sidebar.isHidden) vcs=\(tabs.viewControllers?.count ?? -1)\n"
+            dump(tabs.view, 0, &out)
+          }
+        }
+      }
+    }
+    let url = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+      .appendingPathComponent("sidebar-probe.txt")
+    try? out.write(to: url, atomically: true, encoding: .utf8)
+  }
+  private static func find(_ c: UIViewController?) -> UITabBarController? {
+    guard let c = c else { return nil }
+    if let t = c as? UITabBarController { return t }
+    for k in c.children { if let f = find(k) { return f } }
+    return find(c.presentedViewController)
+  }
+  private static func dump(_ v: UIView, _ d: Int, _ out: inout String) {
+    if d > 14 || out.count > 60_000 { return }
+    let a = v.backgroundColor?.cgColor.alpha ?? 0
+    let bg = v.backgroundColor.map { String(describing: $0) } ?? "-"
+    out += String(repeating: " ", count: d) + "\(type(of: v)) \(Int(v.frame.minX)),\(Int(v.frame.minY)) \(Int(v.bounds.width))x\(Int(v.bounds.height)) a=\(a) bg=\(bg)\n"
+    if String(describing: type(of: v)).hasPrefix("RCT") { return }
+    for s in v.subviews { dump(s, d + 1, &out) }
   }
 }
