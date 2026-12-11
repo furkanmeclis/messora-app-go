@@ -39,6 +39,7 @@ const widgets: Messages['widgets'] = {
     errorTitle: 'No se pudo cargar',
     errorBody: 'Abre Messora para actualizar.',
     setting: 'Mostrar nombres y mensajes en los widgets',
-    settingHint: 'Desactivado: los widgets solo muestran números y "Mensaje nuevo".',
+    settingHint:
+        'Desactivado: los widgets solo muestran números y "Mensaje nuevo".',
 };
 export default widgets;

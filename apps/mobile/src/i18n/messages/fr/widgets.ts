@@ -39,6 +39,7 @@ const widgets: Messages['widgets'] = {
     errorTitle: 'Chargement impossible',
     errorBody: 'Ouvrez Messora pour actualiser.',
     setting: 'Afficher noms et messages dans les widgets',
-    settingHint: "Désactivé : les widgets n'affichent que les nombres et « Nouveau message ».",
+    settingHint:
+        "Désactivé : les widgets n'affichent que les nombres et « Nouveau message ».",
 };
 export default widgets;

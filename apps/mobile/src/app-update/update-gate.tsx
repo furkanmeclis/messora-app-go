@@ -1,14 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Application from 'expo-application';
 import * as Linking from 'expo-linking';
-import {
-    useCallback,
-    useEffect,
-    useRef,
-    useState,
-    type ReactNode,
-} from 'react';
-import { Alert, AppState, ScrollView, Text, View } from 'react-native';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { Alert, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { config } from '@/config';
@@ -62,26 +57,25 @@ export function UpdateGate({
     const origin =
         workspaces.find((w) => w.id === activeId)?.origin ??
         `https://${config.defaultHost}`;
-    const [need, setNeed] = useState<UpdateNeed>({ kind: 'none' });
-    const lastCheck = useRef(0);
-
-    const check = useCallback(async () => {
-        const now = Date.now();
-        if (lastCheck.current && now - lastCheck.current < CHECK_INTERVAL_MS)
-            return;
-        lastCheck.current = now;
-        const rules = await fetchPlatformRules(origin);
-        // Unreachable: keep what the last good answer said.
-        if (rules) setNeed(updateNeed(version, rules));
-    }, [origin, version]);
-
-    useEffect(() => {
-        void check();
-        const sub = AppState.addEventListener('change', (s) => {
-            if (s === 'active') void check();
-        });
-        return () => sub.remove();
-    }, [check]);
+    // Launch and every return to the foreground (the query client's focus
+    // follows the app state), at most every five minutes. Unreachable:
+    // the query errors and keeps the last good answer, or none.
+    const rules = useQuery({
+        queryKey: ['app-config', origin],
+        queryFn: async () => {
+            const r = await fetchPlatformRules(origin);
+            if (!r) throw new Error('app config unavailable');
+            return r;
+        },
+        staleTime: CHECK_INTERVAL_MS,
+        refetchOnWindowFocus: true,
+        retry: false,
+        meta: { persist: false },
+    });
+    const need: UpdateNeed = useMemo(
+        () => updateNeed(version, rules.data),
+        [version, rules.data],
+    );
 
     useEffect(() => {
         if (need.kind !== 'available') return;
@@ -173,7 +167,14 @@ export function UpdateRequired({ rules }: { rules: PlatformRules }) {
                         t('app.updateRequiredBody')}
                 </Text>
             </View>
-            <View style={{ alignSelf: 'stretch', maxWidth: 420, width: '100%', marginHorizontal: 'auto' }}>
+            <View
+                style={{
+                    alignSelf: 'stretch',
+                    maxWidth: 420,
+                    width: '100%',
+                    marginHorizontal: 'auto',
+                }}
+            >
                 <AuthButton
                     testID="update-required-store"
                     label={t('app.update')}

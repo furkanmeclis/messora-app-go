@@ -46,8 +46,10 @@ export async function fetchPlatformRules(
             latest_version: rules.latest_version,
             minimum_version: rules.minimum_version,
             store_url: rules.store_url,
-            message_tr: typeof rules.message_tr === 'string' ? rules.message_tr : '',
-            message_en: typeof rules.message_en === 'string' ? rules.message_en : '',
+            message_tr:
+                typeof rules.message_tr === 'string' ? rules.message_tr : '',
+            message_en:
+                typeof rules.message_en === 'string' ? rules.message_en : '',
         };
     } catch {
         return null;

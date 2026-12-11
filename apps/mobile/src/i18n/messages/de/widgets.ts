@@ -33,7 +33,8 @@ const widgets: Messages['widgets'] = {
     finishedAt: 'Beendet {when}',
     yesterday: 'Gestern',
     signedOutTitle: 'Bei Messora anmelden',
-    signedOutBody: 'Ihr Posteingang erscheint hier, nachdem Sie sich angemeldet haben.',
+    signedOutBody:
+        'Ihr Posteingang erscheint hier, nachdem Sie sich angemeldet haben.',
     noAccess: 'Sie haben keinen Zugriff auf den Posteingang.',
     noAccessCampaigns: 'Sie haben keinen Zugriff auf Kampagnen.',
     errorTitle: 'Laden fehlgeschlagen',

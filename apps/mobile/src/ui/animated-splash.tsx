@@ -156,12 +156,14 @@ export function AnimatedSplash({
             : mode === 'short'
               ? T.formed / 3
               : T.formed;
-        t.value = withTiming(
-            T.formed,
-            { duration, easing: Easing.linear },
-            (finished) => {
-                if (finished) scheduleOnRN(markFormed);
-            },
+        t.set(
+            withTiming(
+                T.formed,
+                { duration, easing: Easing.linear },
+                (finished) => {
+                    if (finished) scheduleOnRN(markFormed);
+                },
+            ),
         );
         return () => cancelAnimation(t);
     }, [started, still, mode, t, T.formed, T.staticIn, markFormed]);
@@ -169,33 +171,47 @@ export function AnimatedSplash({
     // Ready early: finish forming within maxHoldAfterReady.
     useEffect(() => {
         if (!started || !ready || formed || still) return;
-        const left = T.formed - t.value;
+        const left = T.formed - t.get();
         if (left <= 0) return;
         const speed = mode === 'short' ? 1 / 3 : 1;
         if (left * speed <= maxHoldAfterReady) return;
         cancelAnimation(t);
-        t.value = withTiming(
-            T.formed,
-            { duration: maxHoldAfterReady, easing: Easing.linear },
-            (finished) => {
-                if (finished) scheduleOnRN(markFormed);
-            },
+        t.set(
+            withTiming(
+                T.formed,
+                { duration: maxHoldAfterReady, easing: Easing.linear },
+                (finished) => {
+                    if (finished) scheduleOnRN(markFormed);
+                },
+            ),
         );
-    }, [started, ready, formed, still, mode, maxHoldAfterReady, t, T.formed, markFormed]);
+    }, [
+        started,
+        ready,
+        formed,
+        still,
+        mode,
+        maxHoldAfterReady,
+        t,
+        T.formed,
+        markFormed,
+    ]);
 
     // Formed and ready: leave.
     useEffect(() => {
         if (!formed || !ready || leaving.current) return;
         leaving.current = true;
-        exit.value = withTiming(
-            1,
-            {
-                duration: still ? T.staticExit : T.exit,
-                easing: Easing.out(Easing.cubic),
-            },
-            (finished) => {
-                if (finished) scheduleOnRN(onDone);
-            },
+        exit.set(
+            withTiming(
+                1,
+                {
+                    duration: still ? T.staticExit : T.exit,
+                    easing: Easing.out(Easing.cubic),
+                },
+                (finished) => {
+                    if (finished) scheduleOnRN(onDone);
+                },
+            ),
         );
     }, [formed, ready, still, exit, onDone, T.exit, T.staticExit]);
 
@@ -206,21 +222,33 @@ export function AnimatedSplash({
         transform: [{ scale: still ? 1 : 1 + 0.08 * exit.value }],
     }));
     const bubbleStyle = useAnimatedStyle(() => {
-        if (still) return { opacity: seg(t.value, 0, T.formed), transform: [{ scale: 1 }] };
+        if (still)
+            return {
+                opacity: seg(t.value, 0, T.formed),
+                transform: [{ scale: 1 }],
+            };
         const fade = seg(t.value, T.bubbleStart, T.bubbleOpaque);
-        const grow = Easing.out(Easing.exp)(seg(t.value, T.bubbleStart, T.bubbleEnd));
+        const grow = Easing.out(Easing.exp)(
+            seg(t.value, T.bubbleStart, T.bubbleEnd),
+        );
         return { opacity: fade, transform: [{ scale: 0.86 + 0.14 * grow }] };
     });
 
     const drawn = (v: number) => {
         'worklet';
         if (still) return L_TOTAL;
-        return L_TOTAL * Easing.inOut(Easing.quad)(seg(v, T.drawStart, T.drawEnd));
+        return (
+            L_TOTAL * Easing.inOut(Easing.quad)(seg(v, T.drawStart, T.drawEnd))
+        );
     };
     const strokeColor = (v: number) => {
         'worklet';
         if (dark || still) return '#FFFFFF';
-        return interpolateColor(seg(v, T.whiteStart, T.whiteEnd), [0, 1], [strokeFrom, '#FFFFFF']);
+        return interpolateColor(
+            seg(v, T.whiteStart, T.whiteEnd),
+            [0, 1],
+            [strokeFrom, '#FFFFFF'],
+        );
     };
     const strokeOpacity = (v: number, before: number) => {
         'worklet';
@@ -247,7 +275,9 @@ export function AnimatedSplash({
     const dotProps = useAnimatedProps(() => {
         if (still) return { r: 4 };
         const up = Easing.out(Easing.quad)(seg(t.value, 0, T.dotPeak));
-        const down = Easing.out(Easing.cubic)(seg(t.value, T.dotPeak, T.dotSettle));
+        const down = Easing.out(Easing.cubic)(
+            seg(t.value, T.dotPeak, T.dotSettle),
+        );
         return { r: 4 + 0.8 * up - 0.8 * down };
     });
     const glowProps = useAnimatedProps(() => {
@@ -265,20 +295,65 @@ export function AnimatedSplash({
             accessible
             role="img"
             accessibilityLabel="Messora"
-            style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: background }, overlayStyle]}
+            style={[
+                StyleSheet.absoluteFill,
+                styles.center,
+                { backgroundColor: background },
+                overlayStyle,
+            ]}
         >
             <Animated.View style={[styles.mark, markStyle]}>
                 <Animated.View style={[StyleSheet.absoluteFill, bubbleStyle]}>
-                    <Svg width={SPLASH_SIZE} height={SPLASH_SIZE} viewBox="0 0 64 64">
+                    <Svg
+                        width={SPLASH_SIZE}
+                        height={SPLASH_SIZE}
+                        viewBox="0 0 64 64"
+                    >
                         <Path d={BUBBLE} fill={bubbleColor} />
                     </Svg>
                 </Animated.View>
-                <Svg width={SPLASH_SIZE} height={SPLASH_SIZE} viewBox="0 0 64 64" style={StyleSheet.absoluteFill}>
-                    <AnimatedCircle cx={47} cy={17} fill={brand.mint} animatedProps={glowProps} />
-                    <AnimatedPath d={M1} fill="none" strokeWidth={4.5} strokeLinecap="round" strokeDasharray={[L1, L1 + 1]} animatedProps={m1Props} />
-                    <AnimatedPath d={M2} fill="none" strokeWidth={4.5} strokeLinecap="round" strokeDasharray={[L2, L2 + 1]} animatedProps={m2Props} />
-                    <AnimatedPath d={M3} fill="none" strokeWidth={4.5} strokeLinecap="round" strokeDasharray={[L3, L3 + 1]} animatedProps={m3Props} />
-                    <AnimatedCircle cx={47} cy={17} fill={brand.mint} animatedProps={dotProps} />
+                <Svg
+                    width={SPLASH_SIZE}
+                    height={SPLASH_SIZE}
+                    viewBox="0 0 64 64"
+                    style={StyleSheet.absoluteFill}
+                >
+                    <AnimatedCircle
+                        cx={47}
+                        cy={17}
+                        fill={brand.mint}
+                        animatedProps={glowProps}
+                    />
+                    <AnimatedPath
+                        d={M1}
+                        fill="none"
+                        strokeWidth={4.5}
+                        strokeLinecap="round"
+                        strokeDasharray={[L1, L1 + 1]}
+                        animatedProps={m1Props}
+                    />
+                    <AnimatedPath
+                        d={M2}
+                        fill="none"
+                        strokeWidth={4.5}
+                        strokeLinecap="round"
+                        strokeDasharray={[L2, L2 + 1]}
+                        animatedProps={m2Props}
+                    />
+                    <AnimatedPath
+                        d={M3}
+                        fill="none"
+                        strokeWidth={4.5}
+                        strokeLinecap="round"
+                        strokeDasharray={[L3, L3 + 1]}
+                        animatedProps={m3Props}
+                    />
+                    <AnimatedCircle
+                        cx={47}
+                        cy={17}
+                        fill={brand.mint}
+                        animatedProps={dotProps}
+                    />
                 </Svg>
             </Animated.View>
         </Animated.View>
@@ -300,7 +375,8 @@ export function chooseSplashMode({
     now?: number;
 }): SplashMode {
     if (fromLink) return 'short';
-    if (lastShownAt !== null && now - lastShownAt < 10 * 60 * 1000) return 'short';
+    if (lastShownAt !== null && now - lastShownAt < 10 * 60 * 1000)
+        return 'short';
     return 'full';
 }
 

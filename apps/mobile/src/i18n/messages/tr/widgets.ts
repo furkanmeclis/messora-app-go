@@ -39,6 +39,7 @@ const widgets: Messages['widgets'] = {
     errorTitle: 'Yüklenemedi',
     errorBody: "Yenilemek için Messora'yı açın.",
     setting: "Widget'larda isim ve mesajları göster",
-    settingHint: "Kapalı: widget'lar yalnızca sayıları ve \"Yeni mesaj\" gösterir.",
+    settingHint:
+        'Kapalı: widget\'lar yalnızca sayıları ve "Yeni mesaj" gösterir.',
 };
 export default widgets;
