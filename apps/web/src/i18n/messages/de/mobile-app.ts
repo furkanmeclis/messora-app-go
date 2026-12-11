@@ -4,7 +4,7 @@ const mobileApp: Messages['mobileApp'] = {
     nav: {
         group: 'Mobile App',
         versions: 'Versionen',
-        errors: 'Fehler',
+        errors: 'App-Fehler',
         sourceMaps: 'Source Maps',
     },
     platform: { ios: 'iOS', android: 'Android' },

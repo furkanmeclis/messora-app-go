@@ -3,7 +3,7 @@ const mobileApp = {
     nav: {
         group: 'Mobile app',
         versions: 'Versions',
-        errors: 'Errors',
+        errors: 'App errors',
         sourceMaps: 'Source maps',
     },
     platform: { ios: 'iOS', android: 'Android' },

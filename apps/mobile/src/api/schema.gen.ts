@@ -17049,6 +17049,9 @@ export interface operations {
                      *           "minimum_version": "1.0.0",
                      *           "store_url": "https://apps.apple.com/app/id6842808570"
                      *         }
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "req_01"
                      *       }
                      *     }
                      */
@@ -17359,6 +17362,9 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "accepted": 1
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "req_01"
                      *       }
                      *     }
                      */

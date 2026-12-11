@@ -143,8 +143,9 @@ var policies = map[string]Policy{
 	// once): what failed is tried again by the next tick.
 	TypeGoogleSignupsTick: {Bulk, 1},
 	// A silent widget refresh push: a device claimed and not reached waits
-	// for the next change after its interval, so no retries.
-	"notify:widget_refresh": {Default, 0},
+	// for the next change after its interval; one retry covers a lost
+	// connection before the claim.
+	"notify:widget_refresh": {Default, 1},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

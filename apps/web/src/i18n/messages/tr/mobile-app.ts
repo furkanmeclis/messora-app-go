@@ -4,7 +4,7 @@ const mobileApp: Messages['mobileApp'] = {
     nav: {
         group: 'Mobil uygulama',
         versions: 'Sürümler',
-        errors: 'Hatalar',
+        errors: 'Uygulama hataları',
         sourceMaps: 'Kaynak haritaları',
     },
     platform: { ios: 'iOS', android: 'Android' },

@@ -25571,6 +25571,9 @@ export interface operations {
                      *           "message_tr": "",
                      *           "message_en": ""
                      *         }
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "req_01"
                      *       }
                      *     }
                      */
@@ -25622,6 +25625,9 @@ export interface operations {
                      * @example {
                      *       "data": {
                      *         "accepted": 1
+                     *       },
+                     *       "meta": {
+                     *         "request_id": "req_01"
                      *       }
                      *     }
                      */

@@ -73,6 +73,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- Go 1.27.5 and golang.org/x/net 0.64.0 (GO-2026-7052: CPU use with many
+  trailers in HTTP/2).
+
 - **iPad and Mac: screens no longer slide under the sidebar.** With the tab bar
   shown as a sidebar, the inbox, contacts, notifications and search lists sat
   under it; every tab screen now keeps clear of it.
