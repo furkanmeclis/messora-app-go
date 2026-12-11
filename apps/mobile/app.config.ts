@@ -198,6 +198,7 @@ const config: ExpoConfig = {
         [
             'expo-widgets',
             {
+                bundleIdentifier: 'tech.messora.app.widgets',
                 groupIdentifier: 'group.tech.messora.app',
                 enableAndroid: true,
                 widgets: [
