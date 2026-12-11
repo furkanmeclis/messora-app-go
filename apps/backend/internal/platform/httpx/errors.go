@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -62,13 +63,13 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, log *slog.Log
 		// tab): nobody reads the answer and nothing failed on our side, so
 		// it is neither logged as an error nor reported.
 		if log != nil {
-			log.DebugContext(r.Context(), "request canceled by the client", "err", err)
+			log.DebugContext(r.Context(), "request canceled by the client", "err", logger.SafeErr(err))
 		}
 		Error(w, r, StatusClientClosedRequest, "CLIENT_CLOSED_REQUEST", "Client closed request")
 		return
 	}
 	if log != nil {
-		log.ErrorContext(r.Context(), "request failed", "err", err)
+		log.ErrorContext(r.Context(), "request failed", "err", logger.SafeErr(err))
 	}
 	report(r, "error", err.Error())
 	Error(w, r, http.StatusInternalServerError, CodeInternal, "Internal server error")

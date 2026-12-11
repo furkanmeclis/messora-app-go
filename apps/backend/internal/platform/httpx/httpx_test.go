@@ -3,6 +3,7 @@ package httpx
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
@@ -131,5 +132,23 @@ func TestRecoverAndAccessLogUseRouteTemplate(t *testing.T) {
 	}
 	if got := testutil.ToFloat64(m.requests.WithLabelValues("GET", "/contacts/{id}", "500")); got != 1 {
 		t.Fatalf("metric by route template = %v", got)
+	}
+}
+
+func TestWriteErrorLogsOneLine(t *testing.T) {
+	var logs bytes.Buffer
+	log := slog.New(slog.NewTextHandler(&logs, nil))
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodGet, "/x", nil)
+	WriteError(rec, req, errors.New("bad id \"a\"\r\nlevel=INFO msg=forged"), log)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d", rec.Code)
+	}
+	out := strings.TrimSuffix(logs.String(), "\n")
+	if strings.ContainsAny(out, "\r\n") {
+		t.Fatalf("log entry spans lines: %q", out)
+	}
+	if !strings.Contains(out, `\\r\\n`) {
+		t.Fatalf("CR/LF not escaped: %q", out)
 	}
 }

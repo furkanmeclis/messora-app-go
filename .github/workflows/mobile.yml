@@ -130,7 +130,9 @@ jobs:
             --json > "$RUNNER_TEMP/update-android.json"
           cat "$RUNNER_TEMP/update-android.json"
           # Never fails the release; without the secret it only says so.
-          MESSORA_SOURCEMAP_TOKEN="$SOURCEMAP_TOKEN" npm run --silent sourcemaps:upload -- \
+          # Called with node, not npm run: scanners read the script's
+          # "update" argument as an unpinned `npm update`.
+          MESSORA_SOURCEMAP_TOKEN="$SOURCEMAP_TOKEN" node scripts/upload-source-maps.mjs \
             update --json "$RUNNER_TEMP/update-android.json"
 
       - name: Android · native build (EAS Build)
@@ -179,7 +181,9 @@ jobs:
             --json > "$RUNNER_TEMP/update-ios.json"
           cat "$RUNNER_TEMP/update-ios.json"
           # Never fails the release; without the secret it only says so.
-          MESSORA_SOURCEMAP_TOKEN="$SOURCEMAP_TOKEN" npm run --silent sourcemaps:upload -- \
+          # Called with node, not npm run: scanners read the script's
+          # "update" argument as an unpinned `npm update`.
+          MESSORA_SOURCEMAP_TOKEN="$SOURCEMAP_TOKEN" node scripts/upload-source-maps.mjs \
             update --json "$RUNNER_TEMP/update-ios.json"
 
       - name: iOS · native build
