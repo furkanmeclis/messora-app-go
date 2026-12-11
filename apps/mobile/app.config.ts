@@ -161,6 +161,9 @@ const config: ExpoConfig = {
                 icon: './assets/images/adaptive-icon-monochrome.png',
                 color: '#4B4AD6',
                 defaultChannel: 'notifications',
+                // Silent `widget_refresh` pushes wake the app to refresh the
+                // home-screen widgets (src/widgets/background.ts).
+                enableBackgroundRemoteNotifications: true,
             },
         ],
         [

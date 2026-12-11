@@ -73,7 +73,10 @@ beforeEach(async () => {
             status: 200,
             body: { data: { mobile_previews: true }, meta: {} },
         },
-        'PUT /api/v1/mobile/device': { status: 200, body: { data: {}, meta: {} } },
+        'PUT /api/v1/mobile/device': {
+            status: 200,
+            body: { data: {}, meta: {} },
+        },
     };
     globalThis.fetch = jest.fn(async (req: Request) => {
         const path = new URL(req.url).pathname;
@@ -209,9 +212,9 @@ describe('widget sync', () => {
     });
 
     it('skips a push of another workspace', async () => {
-        await expect(refreshWidgets({ onlyTenant: 'someone-else' })).resolves.toBe(
-            'skipped',
-        );
+        await expect(
+            refreshWidgets({ onlyTenant: 'someone-else' }),
+        ).resolves.toBe('skipped');
         expect(inboxWrites()).toHaveLength(0);
     });
 

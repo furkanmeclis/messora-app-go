@@ -68,7 +68,11 @@ const MessoraInbox = (props: InboxProps, env: WidgetEnvironment) => {
                 <Image source={{ uri: mark }} modifiers={[size(20, 20)]} />
             ) : null}
             <Spacer modifiers={[width(6)]} />
-            <Text color={c.text} maxLines={1} style={{ typography: 'titleSmall' }}>
+            <Text
+                color={c.text}
+                maxLines={1}
+                style={{ typography: 'titleSmall' }}
+            >
                 {t.inbox}
             </Text>
             <Spacer modifiers={[width(8)]} />
@@ -111,7 +115,11 @@ const MessoraInbox = (props: InboxProps, env: WidgetEnvironment) => {
             >
                 {p.value}
             </Text>
-            <Text color={p.fg} maxLines={1} style={{ typography: 'labelSmall' }}>
+            <Text
+                color={p.fg}
+                maxLines={1}
+                style={{ typography: 'labelSmall' }}
+            >
                 {p.label}
             </Text>
         </Column>
@@ -125,7 +133,11 @@ const MessoraInbox = (props: InboxProps, env: WidgetEnvironment) => {
                 verticalAlignment="center"
             >
                 <Box
-                    modifiers={[size(32, 32), cornerRadius(16), background(r.avatar)]}
+                    modifiers={[
+                        size(32, 32),
+                        cornerRadius(16),
+                        background(r.avatar),
+                    ]}
                     contentAlignment="center"
                 >
                     <Text color="#FFFFFF" style={{ typography: 'labelMedium' }}>
@@ -217,7 +229,11 @@ const MessoraInbox = (props: InboxProps, env: WidgetEnvironment) => {
                     <Image source={{ uri: icon }} modifiers={[size(22, 22)]} />
                 ) : null}
                 <Spacer modifiers={[height(6)]} />
-                <Text color={c.text} maxLines={2} style={{ typography: 'titleSmall' }}>
+                <Text
+                    color={c.text}
+                    maxLines={2}
+                    style={{ typography: 'titleSmall' }}
+                >
                     {title}
                 </Text>
                 {body ? (

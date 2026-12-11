@@ -119,7 +119,11 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
                     ]}
                 />
             ) : (
-                <Image systemName="megaphone.fill" size={p.size - 3} color={c.primary} />
+                <Image
+                    systemName="megaphone.fill"
+                    size={p.size - 3}
+                    color={c.primary}
+                />
             )}
             <Text
                 modifiers={[
@@ -172,14 +176,26 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
                               shapes.roundedRectangle({ cornerRadius: 5 }),
                           ),
                       ]
-                    : [font({ size: 10 }), foregroundStyle(c.muted), lineLimit(1)]
+                    : [
+                          font({ size: 10 }),
+                          foregroundStyle(c.muted),
+                          lineLimit(1),
+                      ]
             }
         >
             {props.stale ? props.updatedStale : props.updated}
         </Text>
     );
 
-    const Message = (p: { icon: 'lock.fill' | 'exclamationmark.triangle.fill' | 'eye.slash.fill' | 'megaphone.fill'; title: string; body: string }) => (
+    const Message = (p: {
+        icon:
+            | 'lock.fill'
+            | 'exclamationmark.triangle.fill'
+            | 'eye.slash.fill'
+            | 'megaphone.fill';
+        title: string;
+        body: string;
+    }) => (
         <VStack
             alignment="leading"
             spacing={6}
@@ -233,7 +249,11 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
         );
     if (props.state === 'noAccess')
         return (
-            <Message icon="eye.slash.fill" title={t.noAccessCampaigns} body="" />
+            <Message
+                icon="eye.slash.fill"
+                title={t.noAccessCampaigns}
+                body=""
+            />
         );
     if (!campaign)
         return (
@@ -401,4 +421,8 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
     );
 };
 
-export default createWidget('MessoraCampaign', MessoraCampaign, initialCampaign);
+export default createWidget(
+    'MessoraCampaign',
+    MessoraCampaign,
+    initialCampaign,
+);

@@ -105,12 +105,7 @@ export type InboxProps = WidgetBase & {
 };
 
 export type CampaignStatus =
-    | 'preparing'
-    | 'running'
-    | 'paused'
-    | 'completed'
-    | 'cancelled'
-    | 'failed';
+    'preparing' | 'running' | 'paused' | 'completed' | 'cancelled' | 'failed';
 
 export type CampaignStage = {
     key: 'sent' | 'delivered' | 'read' | 'replied';

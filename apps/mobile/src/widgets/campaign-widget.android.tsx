@@ -100,7 +100,11 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
                 <Image source={{ uri: mark }} modifiers={[size(20, 20)]} />
             ) : null}
             <Spacer modifiers={[width(6)]} />
-            <Text color={c.muted} maxLines={1} style={{ typography: 'titleSmall' }}>
+            <Text
+                color={c.muted}
+                maxLines={1}
+                style={{ typography: 'titleSmall' }}
+            >
                 {t.campaign}
             </Text>
             <Spacer modifiers={[width(8)]} />
@@ -109,7 +113,11 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
                     color={pillFg}
                     maxLines={1}
                     style={{ typography: 'labelSmall', fontWeight: 'bold' }}
-                    modifiers={[background(pillBg), cornerRadius(6), padding(7, 3, 7, 3)]}
+                    modifiers={[
+                        background(pillBg),
+                        cornerRadius(6),
+                        padding(7, 3, 7, 3),
+                    ]}
                 >
                     {campaign.statusLabel}
                 </Text>
@@ -171,11 +179,19 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
                     <Image source={{ uri: icon }} modifiers={[size(22, 22)]} />
                 ) : null}
                 <Spacer modifiers={[height(6)]} />
-                <Text color={c.text} maxLines={2} style={{ typography: 'titleSmall' }}>
+                <Text
+                    color={c.text}
+                    maxLines={2}
+                    style={{ typography: 'titleSmall' }}
+                >
                     {title}
                 </Text>
                 {body ? (
-                    <Text color={c.muted} maxLines={2} style={{ typography: 'bodySmall' }}>
+                    <Text
+                        color={c.muted}
+                        maxLines={2}
+                        style={{ typography: 'bodySmall' }}
+                    >
                         {body}
                     </Text>
                 ) : null}
@@ -187,10 +203,18 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
         <Shell>
             <Header />
             <Spacer modifiers={[height(6)]} />
-            <Text color={c.text} maxLines={1} style={{ typography: 'titleSmall' }}>
+            <Text
+                color={c.text}
+                maxLines={1}
+                style={{ typography: 'titleSmall' }}
+            >
                 {campaign.name}
             </Text>
-            <Text color={c.muted} maxLines={1} style={{ typography: 'labelSmall' }}>
+            <Text
+                color={c.muted}
+                maxLines={1}
+                style={{ typography: 'labelSmall' }}
+            >
                 {campaign.when
                     ? campaign.totalLabel + ' · ' + campaign.when
                     : campaign.totalLabel}
@@ -239,11 +263,19 @@ const MessoraCampaign = (props: CampaignProps, env: WidgetEnvironment) => {
                 </Row>
             ))}
             <Spacer modifiers={[height(4)]} />
-            <Text color={c.muted} maxLines={1} style={{ typography: 'labelSmall' }}>
+            <Text
+                color={c.muted}
+                maxLines={1}
+                style={{ typography: 'labelSmall' }}
+            >
                 {props.updated}
             </Text>
         </Shell>
     );
 };
 
-export default createWidget('MessoraCampaign', MessoraCampaign, initialCampaign);
+export default createWidget(
+    'MessoraCampaign',
+    MessoraCampaign,
+    initialCampaign,
+);

@@ -38,7 +38,10 @@ const MessoraGlance = (props: GlanceProps, env: WidgetEnvironment) => {
         mono ? (
             <Image
                 uiImage={mono}
-                modifiers={[resizable(), frame({ width: p.size, height: p.size })]}
+                modifiers={[
+                    resizable(),
+                    frame({ width: p.size, height: p.size }),
+                ]}
             />
         ) : (
             <Image systemName="bubble.left.fill" size={p.size} />

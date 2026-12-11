@@ -91,7 +91,11 @@ function evaluate(layout: string) {
                 if (n === 'shapes')
                     return new Proxy(
                         {},
-                        { get: (_s, shape) => () => ({ shape: String(shape) }) },
+                        {
+                            get: (_s, shape) => () => ({
+                                shape: String(shape),
+                            }),
+                        },
                     );
                 if (/^[A-Z]/.test(n)) {
                     components.add(n);
@@ -104,10 +108,9 @@ function evaluate(layout: string) {
             },
         },
     );
-    const fn = new Function(
-        'scope',
-        `with (scope) { return (${layout}); }`,
-    )(scope) as (props: unknown, env: unknown) => unknown;
+    const fn = new Function('scope', `with (scope) { return (${layout}); }`)(
+        scope,
+    ) as (props: unknown, env: unknown) => unknown;
     return { fn, components, modifiers };
 }
 
@@ -133,7 +136,9 @@ function layoutOf(file: string): string {
     });
     const layout = (createWidget as jest.Mock).mock.calls[0]?.[1];
     expect(typeof layout).toBe('string');
-    expect(layout).not.toMatch(/_objectSpread|_slicedToArray|_extends|require\(/);
+    expect(layout).not.toMatch(
+        /_objectSpread|_slicedToArray|_extends|require\(/,
+    );
     return layout as string;
 }
 
@@ -215,7 +220,9 @@ const snapshots = variants.flatMap((v) => {
 
 describe.each(['light', 'dark'])('widget layouts (%s)', (colorScheme) => {
     it('iOS inbox uses only widget views in every family and state', () => {
-        const { fn, components } = evaluate(layoutOf('@/widgets/inbox-widget.ios'));
+        const { fn, components } = evaluate(
+            layoutOf('@/widgets/inbox-widget.ios'),
+        );
         const seen = new Set<string>();
         for (const family of [
             'systemSmall',
@@ -245,7 +252,9 @@ describe.each(['light', 'dark'])('widget layouts (%s)', (colorScheme) => {
     });
 
     it('iOS glance uses only widget views', () => {
-        const { fn, components } = evaluate(layoutOf('@/widgets/glance-widget.ios'));
+        const { fn, components } = evaluate(
+            layoutOf('@/widgets/glance-widget.ios'),
+        );
         const seen = new Set<string>();
         for (const family of [
             'accessoryCircular',
@@ -268,15 +277,12 @@ describe.each(['light', 'dark'])('widget layouts (%s)', (colorScheme) => {
     it.each([
         ['@/widgets/inbox-widget.android', 'inbox'],
         ['@/widgets/campaign-widget.android', 'campaign'],
-    ] as const)(
-        '%s uses only what Android widgets support',
-        (file, key) => {
-            const { fn, components, modifiers } = evaluate(layoutOf(file));
-            const seen = new Set<string>();
-            for (const s of snapshots) walk(fn(s[key], { colorScheme }), seen);
-            for (const c of [...components, ...seen])
-                expect(ANDROID_COMPONENTS).toContain(c);
-            for (const m of modifiers) expect(ANDROID_MODIFIERS).toContain(m);
-        },
-    );
+    ] as const)('%s uses only what Android widgets support', (file, key) => {
+        const { fn, components, modifiers } = evaluate(layoutOf(file));
+        const seen = new Set<string>();
+        for (const s of snapshots) walk(fn(s[key], { colorScheme }), seen);
+        for (const c of [...components, ...seen])
+            expect(ANDROID_COMPONENTS).toContain(c);
+        for (const m of modifiers) expect(ANDROID_MODIFIERS).toContain(m);
+    });
 });

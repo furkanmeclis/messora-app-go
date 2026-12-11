@@ -149,7 +149,11 @@ describe('widget snapshot', () => {
             unassigned: '99+',
             mine: '0',
         });
-        expect(inbox.counts).toEqual({ unread: 120, unassigned: 1356, mine: 0 });
+        expect(inbox.counts).toEqual({
+            unread: 120,
+            unassigned: 1356,
+            mine: 0,
+        });
         expect(inbox.updated).toBe('Son güncelleme 14:59');
         expect(inbox.t.unassignedShort).toBe('Atanmamış 99+');
         expect(inbox.conversations.map((c) => c.time)).toEqual([
@@ -366,7 +370,9 @@ describe('widget snapshot', () => {
         expect(err.campaign.state).toBe('error');
         expect(err.inbox.t.errorTitle).toBe("Couldn't load");
 
-        const ph = buildSnapshot(input({ status: 'placeholder', summary: null }));
+        const ph = buildSnapshot(
+            input({ status: 'placeholder', summary: null }),
+        );
         expect(ph.inbox.state).toBe('ok');
         expect(ph.inbox.workspace).toBe('Acme Mağaza');
         expect(ph.inbox.countText.unread).toBe('–');

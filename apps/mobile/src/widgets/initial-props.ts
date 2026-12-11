@@ -73,7 +73,11 @@ export const initialInbox: InboxProps = {
     ...base,
     counts: noCounts,
     countText: dashes,
-    countUrl: { unread: 'messora://', unassigned: 'messora://', mine: 'messora://' },
+    countUrl: {
+        unread: 'messora://',
+        unassigned: 'messora://',
+        mine: 'messora://',
+    },
     showContent: false,
     conversations: [],
 };

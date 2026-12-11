@@ -184,7 +184,9 @@ const MessoraInbox = (props: InboxProps, env: WidgetEnvironment) => {
                                 modifiers={[
                                     font({
                                         size: p.large ? 15 : 14,
-                                        weight: r.unread ? 'semibold' : 'regular',
+                                        weight: r.unread
+                                            ? 'semibold'
+                                            : 'regular',
                                     }),
                                     foregroundStyle(c.text),
                                     lineLimit(1),
@@ -197,7 +199,9 @@ const MessoraInbox = (props: InboxProps, env: WidgetEnvironment) => {
                             <Text
                                 modifiers={[
                                     font({ size: 11 }),
-                                    foregroundStyle(r.unread ? c.primary : c.muted),
+                                    foregroundStyle(
+                                        r.unread ? c.primary : c.muted,
+                                    ),
                                 ]}
                             >
                                 {r.time}

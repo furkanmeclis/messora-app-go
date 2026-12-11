@@ -73,11 +73,7 @@ export function widgetUrl(
 }
 
 /** "14:32" today, "Yesterday", "Mon" this week, else "12.11". */
-export function conversationTime(
-    f: Formatters,
-    at: Date,
-    now: Date,
-): string {
+export function conversationTime(f: Formatters, at: Date, now: Date): string {
     const days = f.daysAgo(at, now);
     if (days <= 0) return f.time(at);
     if (days === 1) return f.t('widgets.yesterday');

@@ -8,10 +8,7 @@ import { Platform } from 'react-native';
 
 import { ApiError, createApiClient, unwrap } from '@/api/client';
 import { deviceLocale, intlLocale, type Locale } from '@/i18n/config';
-import {
-    parsePreferences,
-    type Preferences,
-} from '@/preferences/preferences';
+import { parsePreferences, type Preferences } from '@/preferences/preferences';
 import { parseWorkspaceState, type Workspace } from '@/workspace/workspaces';
 
 import { ensureWidgetImages } from './assets';
@@ -88,11 +85,7 @@ function writeWidget<P extends WidgetBase>(
     // spend WidgetKit's reload budget.
     const hash = hashOf({ ...props, updated: '', updatedStale: '' });
     const last = written[name];
-    if (
-        !force &&
-        last?.hash === hash &&
-        now - last.at < REWRITE_AFTER_MS
-    )
+    if (!force && last?.hash === hash && now - last.at < REWRITE_AFTER_MS)
         return false;
     if (Platform.OS === 'ios') {
         widget.updateTimeline([
@@ -124,7 +117,14 @@ async function writeAll(
             written,
             force,
         );
-        writeWidget('glance', MessoraGlance, snapshot.glance, now, written, force);
+        writeWidget(
+            'glance',
+            MessoraGlance,
+            snapshot.glance,
+            now,
+            written,
+            force,
+        );
     } finally {
         await updateWidgetStore((s) => ({
             ...s,
@@ -234,19 +234,19 @@ async function run(opts: RefreshOptions): Promise<RefreshResult> {
     if (store.shownWorkspace !== ws.id) {
         cache = null;
         hasData = false;
-        await writeAll(
-            buildSnapshot(input('placeholder', null, false)),
-            now,
-            { shownWorkspace: ws.id, shownHasData: false },
-        );
+        await writeAll(buildSnapshot(input('placeholder', null, false)), now, {
+            shownWorkspace: ws.id,
+            shownHasData: false,
+        });
     }
 
-    let summary =
-        cache && cache.workspaceId === ws.id ? cache.summary : null;
+    let summary = cache && cache.workspaceId === ws.id ? cache.summary : null;
     if (opts.fetch || !summary) {
         try {
             summary = (
-                await unwrap(clientOf(ws, ctx.locale).GET('/mobile/widget-summary'))
+                await unwrap(
+                    clientOf(ws, ctx.locale).GET('/mobile/widget-summary'),
+                )
             ).data;
             cache = { workspaceId: ws.id, summary };
         } catch (err) {

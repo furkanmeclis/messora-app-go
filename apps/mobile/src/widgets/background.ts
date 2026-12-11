@@ -66,24 +66,28 @@ function withinBudget<T>(p: Promise<T>): Promise<T | 'timeout'> {
     });
 }
 
-TaskManager.defineTask<Payload>(WIDGET_REFRESH_TASK, async ({ data, error }) => {
-    if (error || !data) return Notifications.BackgroundNotificationTaskResult.NoData;
-    // Android also runs the task for a tap on a notification's action.
-    if ('actionIdentifier' in data)
-        return Notifications.BackgroundNotificationTaskResult.NoData;
-    if (AppState.currentState === 'active') {
-        scheduleWidgetRefresh(1_000);
-        return Notifications.BackgroundNotificationTaskResult.NoData;
-    }
-    const result = await withinBudget(
-        refreshWidgets({ onlyTenant: pushTenant(data) ?? undefined }),
-    );
-    return result === 'written'
-        ? Notifications.BackgroundNotificationTaskResult.NewData
-        : result === 'timeout' || result === 'skipped'
-          ? Notifications.BackgroundNotificationTaskResult.Failed
-          : Notifications.BackgroundNotificationTaskResult.NoData;
-});
+TaskManager.defineTask<Payload>(
+    WIDGET_REFRESH_TASK,
+    async ({ data, error }) => {
+        if (error || !data)
+            return Notifications.BackgroundNotificationTaskResult.NoData;
+        // Android also runs the task for a tap on a notification's action.
+        if ('actionIdentifier' in data)
+            return Notifications.BackgroundNotificationTaskResult.NoData;
+        if (AppState.currentState === 'active') {
+            scheduleWidgetRefresh(1_000);
+            return Notifications.BackgroundNotificationTaskResult.NoData;
+        }
+        const result = await withinBudget(
+            refreshWidgets({ onlyTenant: pushTenant(data) ?? undefined }),
+        );
+        return result === 'written'
+            ? Notifications.BackgroundNotificationTaskResult.NewData
+            : result === 'timeout' || result === 'skipped'
+              ? Notifications.BackgroundNotificationTaskResult.Failed
+              : Notifications.BackgroundNotificationTaskResult.NoData;
+    },
+);
 
 void Notifications.registerTaskAsync?.(WIDGET_REFRESH_TASK)?.catch(
     () => undefined,

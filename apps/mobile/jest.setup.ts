@@ -102,6 +102,17 @@ jest.mock('react-native-reanimated', () => {
         interpolate: () => 0,
         Extrapolation: { CLAMP: 'clamp', EXTEND: 'extend' },
         withRepeat: (v: unknown) => v,
+        withSequence: (...v: unknown[]) => v[v.length - 1],
+        useAnimatedProps: (fn: () => object) => fn(),
+        cancelAnimation: () => undefined,
+        interpolateColor: (_v: unknown, _i: unknown, out: string[]) => out[0],
+        // Every easing is a function of t; the shapes do not matter here.
+        Easing: new Proxy(
+            {},
+            {
+                get: () => () => (t: number) => t,
+            },
+        ),
         useReducedMotion: () => false,
         ReduceMotion: { System: 'system', Always: 'always', Never: 'never' },
         FadeInUp: anim(),
@@ -109,6 +120,13 @@ jest.mock('react-native-reanimated', () => {
         FadeOutDown: anim(),
     };
 });
+
+jest.mock('react-native-worklets', () => ({
+    scheduleOnRN: (fn: (...a: unknown[]) => unknown, ...args: unknown[]) =>
+        fn(...args),
+    scheduleOnUI: (fn: (...a: unknown[]) => unknown, ...args: unknown[]) =>
+        fn(...args),
+}));
 
 jest.mock('expo-crypto', () => {
     let n = 0;
