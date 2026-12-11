@@ -62,3 +62,10 @@ echo "› EAS Update channel $CHANNEL"
 echo "› pod install"
 cd ios
 pod install
+
+# The bundle phase (react-native-xcode.sh) writes the composed Hermes source
+# map when SOURCEMAP_FILE is set; ci_post_xcodebuild.sh uploads it to Messora
+# for readable error reports. pod install rewrites .xcode.env.local, so this
+# comes after it.
+echo "export SOURCEMAP_FILE=\"$APP/.xcode-cloud/main.jsbundle.map\"" >> .xcode.env.local
+echo "› source map goes to .xcode-cloud/main.jsbundle.map"

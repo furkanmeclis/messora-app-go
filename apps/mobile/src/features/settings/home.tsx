@@ -14,6 +14,7 @@ import {
     Sun,
     type LucideIcon,
     UserRoundX,
+    Star,
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, View } from 'react-native';
@@ -44,6 +45,7 @@ import {
     FormSwitch,
     useToast,
 } from '@/ui/kit';
+import { openStoreReview } from '@/review/review';
 import { useActiveWorkspace } from '@/workspace/workspaces';
 
 import { privacyPolicyUrl, SettingsPage } from './common';
@@ -269,6 +271,24 @@ export function SettingsHome() {
                         leading={icon(Info)}
                         chevron
                         onPress={() => router.push('/settings/about' as never)}
+                    />
+                    <FormItem
+                        testID="settings-rate"
+                        title={t('app.rate')}
+                        subtitle={t('app.rateHint')}
+                        leading={icon(Star)}
+                        trailing={
+                            <ExternalLink color={colors.textMuted} size={16} />
+                        }
+                        onPress={() =>
+                            void openStoreReview().then((ok) => {
+                                if (!ok)
+                                    toast.show(
+                                        t('app.openStoreFailed'),
+                                        'error',
+                                    );
+                            })
+                        }
                     />
                     <FormItem
                         testID="settings-privacy"

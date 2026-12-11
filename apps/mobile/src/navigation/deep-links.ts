@@ -63,6 +63,22 @@ function settingsRoute(page: string | undefined): AppRoute {
     }
 }
 
+/** The inbox chips a link may open with (src/features/inbox/list-logic.ts). */
+export type InboxLinkFilter = 'unread' | 'mine' | 'unassigned';
+
+/**
+ * The panel's inbox filters (`unread=true`, `assignee=me|unassigned`) as
+ * the inbox chip to open with. Anything else: none, plain `/inbox`.
+ */
+export function inboxFilter(query: URLSearchParams): InboxLinkFilter | null {
+    const unread = query.get('unread');
+    if (unread === '1' || unread === 'true') return 'unread';
+    const assignee = query.get('assignee');
+    if (assignee === 'me') return 'mine';
+    if (assignee === 'unassigned') return 'unassigned';
+    return null;
+}
+
 export function routeForPath(path: string | null | undefined): AppRoute {
     // Only paths of the workspace (never absolute or protocol-relative URLs).
     if (!path || !/^\/(?!\/)/.test(path)) return FALLBACK;
@@ -73,7 +89,11 @@ export function routeForPath(path: string | null | undefined): AppRoute {
             const id = second ?? query.get('c') ?? '';
             if (UUID.test(id))
                 return { href: `/inbox/${id.toLowerCase()}`, native: true };
-            return { href: '/inbox', native: true };
+            const filter = inboxFilter(query);
+            return {
+                href: filter ? `/inbox?filter=${filter}` : '/inbox',
+                native: true,
+            };
         }
         case 'contacts': {
             if (second && UUID.test(second))

@@ -11,6 +11,7 @@ import { wsKey } from '@/api/query';
 import { clientFor } from '@/api/use-api';
 import { useI18n } from '@/i18n/i18n';
 import { syncDevice } from '@/notifications/push';
+import { widgetsShowWorkspace } from '@/widgets/sync';
 import {
     useWorkspaces,
     workspaceId,
@@ -69,6 +70,8 @@ export function useAuthActions() {
             add(ws);
             // The push token is best effort: sign-in never fails on it.
             void syncDevice(clientFor(ws, intl), locale).catch(() => undefined);
+            // The new active workspace on the home-screen widgets.
+            void widgetsShowWorkspace(ws);
             return ws;
         },
         [add, intl, locale],

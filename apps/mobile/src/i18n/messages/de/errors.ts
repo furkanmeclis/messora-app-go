@@ -2,6 +2,8 @@ import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
     generic: 'Etwas ist schiefgelaufen. Versuchen Sie es erneut.',
+    secureStorage:
+        'Messora konnte Ihre Anmeldung auf diesem Gerät nicht speichern. Entsperren Sie es und versuchen Sie es erneut.',
     network:
         'Keine Verbindung. Prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.',
     INVALID_CREDENTIALS: 'E-Mail-Adresse oder Passwort ist nicht korrekt.',

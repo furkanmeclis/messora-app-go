@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 
 import { qk } from '@/api/keys';
 import { useApi } from '@/api/use-api';
+import { noteMoment } from '@/review/review';
 
 import {
     enqueue,
@@ -47,6 +48,7 @@ export function OutboxRunner() {
                 await sendItem(api, ws, item);
                 outbox.update((items) => markSent(items, item.id));
                 removeLocalCopy(item);
+                void noteMoment('reply');
                 void queryClient.invalidateQueries({
                     queryKey: qk.messages(ws.id, item.conversationId),
                 });
