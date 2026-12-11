@@ -326,7 +326,7 @@ func (h *Handler) UploadSourceMap(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteError(w, r, apperr.Validation("", "The body is not gzip."), h.log)
 			return
 		}
-		defer gz.Close()
+		defer func() { _ = gz.Close() }()
 		body = gz
 	}
 	info, err := h.svc.UploadSourceMap(r.Context(), k, body)

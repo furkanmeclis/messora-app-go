@@ -613,6 +613,7 @@ paths:
                     store_url: "https://play.google.com/store/apps/details?id=tech.messora.app"
                     message_tr: ""
                     message_en: ""
+                meta: { request_id: "req_01" }
         "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
@@ -662,6 +663,7 @@ paths:
               schema: { $ref: "#/components/schemas/MobileErrorReportReceiptResponse" }
               example:
                 data: { accepted: 1 }
+                meta: { request_id: "req_01" }
         "413": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
         "429": { $ref: "#/components/responses/RateLimited" }

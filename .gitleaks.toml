@@ -27,6 +27,9 @@ paths = [
 # Passwords used only by tests (also present in earlier commits, so the
 # history scan needs them here, not just inline allow comments).
 regexes = [
+  # Made-up token of the mobile error report scrubber test (replaced; still
+  # in the history of the 1.0.1 server branch).
+  '''token=abcdefgh12345''',
   # A made-up webhook signing secret once used as an example in the
   # Partner API spec (replaced by a placeholder; still in history).
   '''whsec_3f9a1c[0-9a-f]{26}''',

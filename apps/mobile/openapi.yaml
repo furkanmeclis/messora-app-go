@@ -22051,6 +22051,8 @@ paths:
                     message_tr: ""
                     minimum_version: 1.0.0
                     store_url: https://apps.apple.com/app/id6842808570
+                meta:
+                  request_id: req_01
               schema:
                 $ref: '#/components/schemas/MobileAppConfigResponse'
           description: Version rules of both platforms
@@ -22391,6 +22393,8 @@ paths:
               example:
                 data:
                   accepted: 1
+                meta:
+                  request_id: req_01
               schema:
                 $ref: '#/components/schemas/MobileErrorReportReceiptResponse'
           description: Received
