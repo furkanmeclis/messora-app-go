@@ -57,6 +57,7 @@ import guide from './guide';
 import gates from './gates';
 import settingsNav from './settings-nav';
 import emoji from './emoji';
+import mobileApp from './mobile-app';
 
 export const es: Messages = {
     common,
@@ -112,6 +113,7 @@ export const es: Messages = {
     gates,
     settingsNav,
     emoji,
+    mobileApp,
     auth,
     overview,
     inbox,

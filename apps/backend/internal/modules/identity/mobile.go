@@ -590,7 +590,7 @@ func (s *Service) SwitchMobileWorkspace(ctx context.Context, p *principal.Princi
 
 func toAPIMobileDevice(d db.MobileDevice, current uuid.UUID) api.MobileDevice {
 	return api.MobileDevice{Id: d.ID, Platform: api.MobilePlatform(d.Platform), Name: d.Name, OsVersion: d.OsVersion, AppVersion: d.AppVersion,
-		Locale: d.Locale, Push: d.PushToken != nil, CreatedAt: d.CreatedAt, LastSeenAt: d.LastSeenAt, Current: d.ID == current}
+		Locale: d.Locale, Push: d.PushToken != nil, WidgetsEnabled: d.WidgetsEnabled, CreatedAt: d.CreatedAt, LastSeenAt: d.LastSeenAt, Current: d.ID == current}
 }
 
 var errDeviceNotFound = apperr.NotFound("Device not found")
@@ -632,7 +632,7 @@ func (s *Service) UpdateMobileDevice(ctx context.Context, p *principal.Principal
 	err := s.tx(ctx, func(q *db.Queries) error {
 		var err error
 		d, err = q.UpdateMobileDevice(ctx, db.UpdateMobileDeviceParams{SetPushToken: true, PushToken: token, Name: opt(in.Name, 100),
-			OsVersion: opt(in.OsVersion, 40), AppVersion: opt(in.AppVersion, 40), Locale: opt(in.Locale, 20), ID: p.DeviceID, UserID: p.ID})
+			OsVersion: opt(in.OsVersion, 40), AppVersion: opt(in.AppVersion, 40), Locale: opt(in.Locale, 20), WidgetsEnabled: in.WidgetsEnabled, ID: p.DeviceID, UserID: p.ID})
 		if isNoRows(err) {
 			return errDeviceNotFound
 		}

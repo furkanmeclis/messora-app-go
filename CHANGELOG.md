@@ -8,6 +8,37 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **The server side of mobile app 1.0.1** (contract in `docs/MOBILE-101.md`).
+  - Forced updates: platform admin → Mobile app → Versions sets the latest
+    and minimum version, store link and an optional Turkish and English
+    message per platform. The app reads them from the public, cacheable
+    `GET /mobile/app-config`. Every change is audited. Before saving a new
+    minimum, the page shows how many active devices are older. The app reports
+    its version in an `X-App-Version` header. A minimum above the latest
+    version is flagged.
+  - Own error reporting: `POST /mobile/error-reports` takes batches of up to
+    20 reports, with or without a session, rate- and size-limited and
+    scrubbed of personal data. Reports group into issues by kind, name and
+    top app frames. Hermes stacks are symbolicated with source maps that CI
+    uploads (`PUT /mobile/source-maps`, a dedicated token). Platform admin →
+    Mobile app → Errors lists the issues with filters and shows stacks,
+    breadcrumbs and versions. Resolved issues reopen on a newer version,
+    platform admins are alerted to new ones, and reports are kept for 90 days.
+  - `GET /mobile/widget-summary` gives the home screen widgets their unread,
+    unassigned and assigned-to-me counts, the last three conversations and the
+    current campaign, within the user's permissions.
+  - Devices that report widgets (`widgets_enabled`) get a silent
+    `widget_refresh` push when the inbox counts change, at most one per device
+    every five minutes.
+- **The website and the panel point to the iOS app.** Safari's Smart App
+  Banner appears on messora.tech and on the panel's workspace hosts; on the
+  panel it opens the same page in the app where the app has it. The home page
+  has a "Download the app" section, with header and footer links and the
+  official App Store badge in six languages; Google Play is one switch in
+  `apps/website/server/app-stores.mjs`. The panel shows a dismissible app card
+  on Apple devices without the banner (at most weekly, not on a first visit or
+  during setup), and the user menu has a "Mobile app" entry.
+
 - **The App Store lists all six languages of the iOS app.** `CFBundleLocalizations`
   names English, Turkish, German, French, Italian and Spanish; before, the
   store showed English only.
@@ -41,6 +72,9 @@ All notable changes to this project are documented here. The format follows
   (existing admins take their bootstrap or `messora admin create` time).
 
 ### Fixed
+
+- Go 1.27.5 and golang.org/x/net 0.64.0 (GO-2026-7052: CPU use with many
+  trailers in HTTP/2).
 
 - **iPad and Mac: screens no longer slide under the sidebar.** With the tab bar
   shown as a sidebar, the inbox, contacts, notifications and search lists sat

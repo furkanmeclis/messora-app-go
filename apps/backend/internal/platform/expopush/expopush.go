@@ -38,6 +38,9 @@ type Message struct {
 	CollapseID string            `json:"collapseId,omitempty"`
 	ThreadID   string            `json:"threadId,omitempty"`
 	Badge      *int              `json:"badge,omitempty"`
+	// ContentAvailable wakes the iOS app in the background (a silent push
+	// without title, body or sound); Android gets a data-only message.
+	ContentAvailable bool `json:"_contentAvailable,omitempty"`
 }
 
 // Ticket is Expo's answer for one message: ok with a receipt ID, or an

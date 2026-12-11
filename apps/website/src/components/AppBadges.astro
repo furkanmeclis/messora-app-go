@@ -1,0 +1,18 @@
+---
+import type { Lang } from '../data/types';
+import { storeBadges } from '../lib/app-stores';
+interface Props { lang: Lang; class?: string }
+const { lang, class: cls } = Astro.props;
+const badges = storeBadges(lang);
+---
+{badges.length > 0 && (
+  <ul class:list={['store-badges', cls]} data-store-badges>
+    {badges.map((b) => (
+      <li>
+        <a href={b.href} target="_blank" rel="noopener" class:list={['store-badge', `sb-${b.store}`]} data-store={b.store}>
+          <img src={b.src} alt={b.alt} width={b.width} height={b.height} loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+        </a>
+      </li>
+    ))}
+  </ul>
+)}

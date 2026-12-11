@@ -568,6 +568,132 @@ paths:
               schema: { $ref: "#/components/schemas/MobileDeviceResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Mobile app release 1.0.1 (docs/MOBILE-101.md) ───────────────────────
+  /mobile/app-config:
+    get:
+      operationId: getMobileAppConfig
+      x-mobile: true
+      tags: [mobile]
+      summary: Required and latest app versions (forced update)
+      description: >-
+        What the app checks at launch and when it comes to the foreground: per
+        platform the latest version in the store, the minimum version that may
+        still be used (older ones must update), the store address and an
+        optional message in Turkish and English. Empty versions require
+        nothing. No authentication; any host answers; responses may be cached
+        for five minutes.
+
+
+        When this endpoint cannot be reached (offline, timeout, an error
+        answer) the app skips the check and starts normally: an unreachable
+        server never locks people out.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      # The app reads it; integrations have no use for it.
+      x-messora-unlisted: true
+      x-rate-limit: { limit: 60, window: 1m, per: client address }
+      responses:
+        "200":
+          description: Version rules of both platforms
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileAppConfigResponse" }
+              example:
+                data:
+                  ios:
+                    latest_version: "1.0.1"
+                    minimum_version: "1.0.0"
+                    store_url: "https://apps.apple.com/app/id6842808570"
+                    message_tr: ""
+                    message_en: ""
+                  android:
+                    latest_version: "1.0.1"
+                    minimum_version: ""
+                    store_url: "https://play.google.com/store/apps/details?id=tech.messora.app"
+                    message_tr: ""
+                    message_en: ""
+                meta: { request_id: "req_01" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/error-reports:
+    post:
+      operationId: createMobileErrorReports
+      x-mobile: true
+      tags: [mobile]
+      summary: Send crash and error reports (the app's own error reporting)
+      description: >-
+        A batch of up to 20 reports, at most 256 KB, signed in or not (no
+        authentication is needed; an Authorization header is ignored). The
+        server scrubs e-mail addresses, phone numbers and tokens from every
+        text, symbolicates JavaScript stacks with the uploaded source map of
+        the build or update, groups the reports into issues and keeps them 90
+        days. The app must never send message content, contact names, phone
+        numbers or e-mail addresses. Reports that do not validate are dropped
+        (`accepted` counts the others); an installation may send 120 reports
+        an hour (burst 30), a client address 30 requests a minute.
+      security: []
+      x-messora-public: true
+      x-messora-host: any
+      x-messora-unlisted: true
+      x-rate-limit: { limit: 30, window: 1m, per: client address }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MobileErrorReportBatch" }
+            example:
+              reports:
+                - platform: ios
+                  app_version: "1.0.1"
+                  build_number: "42"
+                  install_id: "6f1c2a8e-4b9d-4f3e-9a51-2c7d8e0b1a34"
+                  kind: js_error
+                  name: TypeError
+                  message: "undefined is not an object (evaluating 'item.id')"
+                  stack: "TypeError: undefined is not an object\n    at onPress (address at index.android.bundle:1:52310)"
+                  occurred_at: "2026-12-11T12:00:00Z"
+                  screen: "/conversations/:id"
+      responses:
+        "202":
+          description: Received
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileErrorReportReceiptResponse" }
+              example:
+                data: { accepted: 1 }
+                meta: { request_id: "req_01" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /mobile/widget-summary:
+    get:
+      operationId: getMobileWidgetSummary
+      x-mobile: true
+      tags: [mobile]
+      summary: What the home-screen widgets show
+      description: >-
+        One compact read for the widgets of the current workspace: the open
+        conversations that are unread, unassigned and assigned to the member,
+        the three latest conversations (contact, a preview of at most 80
+        characters, time, unread) and the running campaign or, without one,
+        the last finished one. It respects the member's permissions:
+        `inbox` is null without `conversations.read`, and only conversations
+        the member may read are counted and listed (assigned to them or to
+        nobody, all with `conversations.read_all`); `campaign` is null
+        without `campaigns.read` or when there is none.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Summary
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileWidgetSummaryResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /me/devices:
     get:
       operationId: listMyDevices
@@ -9810,6 +9936,182 @@ paths:
               schema: { $ref: "#/components/schemas/ErrorGroupResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Mobile app: versions, errors, source maps (docs/MOBILE-101.md) ───────
+  /platform/mobile-app/versions:
+    get:
+      operationId: getPlatformMobileVersions
+      tags: [platform]
+      summary: The mobile app's required and latest versions
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformMobileVersionsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updatePlatformMobileVersions
+      tags: [platform]
+      summary: Change the required and latest versions
+      description: >-
+        Every changed value is audited (old and new). An empty minimum
+        requires nothing; an empty store address falls back to the store's.
+        Apps read the change within five minutes (cache) or at once.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PlatformMobileVersionsInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformMobileVersionsResponse" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/mobile-app/versions/impact:
+    get:
+      operationId: getPlatformMobileVersionImpact
+      tags: [platform]
+      summary: Active devices by app version, and how many a minimum would force to update
+      description: >-
+        Devices signed in to any workspace and seen in the last 30 days. The
+        app reports its version at sign-in, with `PUT /mobile/device` and in
+        the `X-App-Version` header of every request.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - name: platform
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/MobilePlatform" }
+        - name: minimum_version
+          in: query
+          description: The minimum to check (empty = none).
+          schema: { type: string, maxLength: 40 }
+      responses:
+        "200":
+          description: Counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformMobileVersionImpactResponse" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/mobile-app/errors:
+    get:
+      operationId: listMobileErrorIssues
+      tags: [platform]
+      summary: The mobile app's errors grouped into issues, most recently seen first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - name: platform
+          in: query
+          schema: { $ref: "#/components/schemas/MobilePlatform" }
+        - name: version
+          in: query
+          description: Issues seen in this app version.
+          schema: { type: string, maxLength: 40 }
+        - name: kind
+          in: query
+          schema: { $ref: "#/components/schemas/MobileErrorKind" }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/ErrorGroupStatus" }
+        - name: q
+          in: query
+          description: Text in the name, message or culprit.
+          schema: { type: string, maxLength: 200 }
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Issues
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileErrorIssueListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/mobile-app/errors/{issueId}:
+    parameters: [{ $ref: "#/components/parameters/MobileIssueId" }]
+    get:
+      operationId: getMobileErrorIssue
+      tags: [platform]
+      summary: One issue with its version distribution and latest reports
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Issue
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileErrorIssueResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateMobileErrorIssue
+      tags: [platform]
+      summary: Resolve, ignore or reopen an issue
+      description: >-
+        Resolving records the newest version that had the issue: a report
+        from a newer version reopens it (a regression) and alerts the platform
+        admins like a new issue.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateErrorGroupRequest" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileErrorIssueResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/mobile-app/source-maps:
+    get:
+      operationId: listMobileSourceMaps
+      tags: [platform]
+      summary: Uploaded source maps, newest first, with the upload token's state
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { $ref: "#/components/parameters/Limit" }
+      responses:
+        "200":
+          description: Source maps
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileSourceMapListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/mobile-app/source-map-token:
+    post:
+      operationId: rotateMobileSourceMapToken
+      tags: [platform]
+      summary: Make a new source map upload token
+      description: >-
+        The build pipeline (EAS) sends source maps with this token
+        (`PUT /api/v1/mobile/source-maps`, docs/MOBILE-101.md). The token is
+        shown once; the previous one stops working.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: The new token
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MobileSourceMapTokenResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
   /platform/billing/paytr:
     get:
       operationId: getPlatformPaytrSettings
@@ -13304,6 +13606,11 @@ components:
       schema: { type: string, format: uuid }
     ErrorId:
       name: errorId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    MobileIssueId:
+      name: issueId
       in: path
       required: true
       schema: { type: string, format: uuid }
@@ -24910,7 +25217,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/MobileAuthCapabilities" }, meta: { $ref: "#/components/schemas/Meta" } }
     MobileDevice:
       type: object
-      required: [id, platform, name, os_version, app_version, locale, push, created_at, last_seen_at, current]
+      required: [id, platform, name, os_version, app_version, locale, push, widgets_enabled, created_at, last_seen_at, current]
       properties:
         id: { type: string, format: uuid }
         platform: { $ref: "#/components/schemas/MobilePlatform" }
@@ -24919,6 +25226,7 @@ components:
         app_version: { type: string }
         locale: { type: string }
         push: { type: boolean, description: The device has a push token. }
+        widgets_enabled: { type: boolean, description: The app reported installed home screen widgets. }
         created_at: { type: string, format: date-time }
         last_seen_at: { type: string, format: date-time }
         current: { type: boolean, description: The device of the calling session. }
@@ -24944,6 +25252,11 @@ components:
         os_version: { type: string, maxLength: 40 }
         app_version: { type: string, maxLength: 40 }
         locale: { type: string, maxLength: 20 }
+        widgets_enabled:
+          type: boolean
+          description: >-
+            At least one home screen widget is installed: the device then gets
+            silent widget_refresh pushes (docs/MOBILE-101.md). Omitted: unchanged.
     SessionDevice:
       type: object
       required: [id, platform, name, app_version]
@@ -26214,6 +26527,312 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/ErrorGroupDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    # ── Mobile app release 1.0.1 (docs/MOBILE-101.md) ─────────────────────────
+    MobileAppPlatformConfig:
+      type: object
+      required: [latest_version, minimum_version, store_url, message_tr, message_en]
+      properties:
+        latest_version: { type: string, description: "The newest version in the store (empty: not announced).", example: "1.0.1" }
+        minimum_version:
+          type: string
+          description: Versions older than this must update before using the app (empty = none).
+          example: "1.0.0"
+        store_url: { type: string, format: uri }
+        message_tr: { type: string, description: The update screen's message in Turkish (empty = the app's own text). }
+        message_en: { type: string, description: The update screen's message in English (empty = the app's own text). }
+    MobileAppConfig:
+      type: object
+      required: [ios, android]
+      properties:
+        ios: { $ref: "#/components/schemas/MobileAppPlatformConfig" }
+        android: { $ref: "#/components/schemas/MobileAppPlatformConfig" }
+    MobileAppConfigResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileAppConfig" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    MobileErrorKind:
+      type: string
+      enum: [js_error, js_fatal, native_crash, anr]
+      description: >-
+        `js_error` a caught or reported JavaScript error, `js_fatal` an
+        uncaught one that ended the app, `native_crash` a native crash
+        reported at the next launch, `anr` the app did not respond (Android).
+    MobileErrorReport:
+      type: object
+      required: [platform, app_version, kind, name, occurred_at, install_id]
+      properties:
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+        app_version: { type: string, maxLength: 40, example: "1.0.1" }
+        build_number: { type: string, maxLength: 40, example: "45" }
+        update_id:
+          type: [string, "null"]
+          maxLength: 64
+          description: The running over-the-air update's ID; null when the build's embedded bundle runs.
+        runtime_version: { type: string, maxLength: 64 }
+        os_version: { type: string, maxLength: 40 }
+        device_model: { type: string, maxLength: 100 }
+        locale: { type: string, maxLength: 20, example: tr-TR }
+        kind: { $ref: "#/components/schemas/MobileErrorKind" }
+        name: { type: string, maxLength: 800, example: TypeError }
+        message: { type: string, maxLength: 4000 }
+        stack: { type: string, maxLength: 64000, description: "The raw stack text (Hermes, JavaScriptCore or native)." }
+        screen: { type: string, maxLength: 800, description: "The route at the time (identifiers become :id)." }
+        breadcrumbs:
+          type: array
+          maxItems: 50
+          description: The last route changes, oldest first (the last 30 are kept).
+          items: { type: string, maxLength: 400 }
+        occurred_at: { type: string, format: date-time }
+        install_id:
+          type: string
+          minLength: 16
+          maxLength: 128
+          description: The installation's random ID (never a user ID); stored hashed.
+        signed_in: { type: boolean }
+    MobileErrorReportBatch:
+      type: object
+      required: [reports]
+      properties:
+        reports:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/MobileErrorReport" }
+    MobileErrorReportReceipt:
+      type: object
+      required: [accepted]
+      properties:
+        accepted: { type: integer, description: Reports kept (the others did not validate or were over the limit). }
+    MobileErrorReportReceiptResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileErrorReportReceipt" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    MobileWidgetConversation:
+      type: object
+      required: [id, contact_name, preview, last_message_type, outbound, last_message_at, unread]
+      properties:
+        id: { type: string, format: uuid }
+        contact_name: { type: string, description: "The contact's name, profile name or number." }
+        preview: { type: string, maxLength: 80, description: "The last message's text on one line (empty for media without a caption)." }
+        last_message_type: { type: string, description: "text, image, template … (empty without messages)." }
+        outbound: { type: boolean, description: The last message was sent by the workspace. }
+        last_message_at: { type: string, format: date-time }
+        unread: { type: boolean }
+    MobileWidgetInbox:
+      type: object
+      required: [unread, unassigned, assigned_to_me, conversations]
+      properties:
+        unread: { type: integer, format: int64, description: Open conversations with unread messages. }
+        unassigned: { type: integer, format: int64, description: Open conversations assigned to nobody. }
+        assigned_to_me: { type: integer, format: int64, description: Open conversations assigned to the member. }
+        conversations:
+          type: array
+          maxItems: 3
+          items: { $ref: "#/components/schemas/MobileWidgetConversation" }
+    MobileWidgetCampaign:
+      type: object
+      required: [id, name, status, recipients, sent, delivered, read, replied]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        status: { type: string, enum: [preparing, running, paused, completed, cancelled, failed] }
+        recipients: { type: integer, format: int64 }
+        sent: { type: integer, format: int64 }
+        delivered: { type: integer, format: int64 }
+        read: { type: integer, format: int64 }
+        replied: { type: integer, format: int64 }
+        started_at: { type: string, format: date-time }
+        finished_at: { type: string, format: date-time }
+    MobileWidgetSummary:
+      type: object
+      required: [inbox, campaign, generated_at]
+      properties:
+        inbox:
+          description: Null without conversations.read.
+          oneOf:
+            - { $ref: "#/components/schemas/MobileWidgetInbox" }
+            - { type: "null" }
+        campaign:
+          description: Null without campaigns.read or without campaigns.
+          oneOf:
+            - { $ref: "#/components/schemas/MobileWidgetCampaign" }
+            - { type: "null" }
+        generated_at: { type: string, format: date-time }
+    MobileWidgetSummaryResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileWidgetSummary" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    PlatformMobileVersions:
+      type: object
+      required: [ios, android]
+      properties:
+        ios: { $ref: "#/components/schemas/MobileAppPlatformConfig" }
+        android: { $ref: "#/components/schemas/MobileAppPlatformConfig" }
+        updated_at: { type: string, format: date-time }
+    PlatformMobileVersionsResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformMobileVersions" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformMobilePlatformInput:
+      type: object
+      additionalProperties: false
+      required: [latest_version, minimum_version]
+      properties:
+        latest_version: { type: string, maxLength: 40 }
+        minimum_version: { type: string, maxLength: 40 }
+        store_url: { type: string, maxLength: 500 }
+        message_tr: { type: string, maxLength: 1200 }
+        message_en: { type: string, maxLength: 1200 }
+    PlatformMobileVersionsInput:
+      type: object
+      additionalProperties: false
+      required: [ios, android]
+      properties:
+        ios: { $ref: "#/components/schemas/PlatformMobilePlatformInput" }
+        android: { $ref: "#/components/schemas/PlatformMobilePlatformInput" }
+    PlatformMobileVersionCount:
+      type: object
+      required: [version, devices]
+      properties:
+        version: { type: string, description: Empty when the device reported none. }
+        devices: { type: integer, format: int64 }
+    PlatformMobileVersionImpact:
+      type: object
+      required: [platform, minimum_version, below, unknown, total, versions]
+      properties:
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+        minimum_version: { type: string }
+        below: { type: integer, format: int64, description: Active devices on an older version (they would have to update). }
+        unknown: { type: integer, format: int64, description: Active devices without a known version (not counted as below). }
+        total: { type: integer, format: int64 }
+        versions:
+          type: array
+          description: Newest version first.
+          items: { $ref: "#/components/schemas/PlatformMobileVersionCount" }
+    PlatformMobileVersionImpactResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformMobileVersionImpact" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    MobileErrorIssue:
+      type: object
+      required: [id, kind, name, message, culprit, platforms, status, count, installs, first_version, last_version, first_seen, last_seen]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { $ref: "#/components/schemas/MobileErrorKind" }
+        name: { type: string }
+        message: { type: string }
+        culprit: { type: string, description: "The top frame of the app's own code (or a library's)." }
+        platforms: { type: array, items: { $ref: "#/components/schemas/MobilePlatform" } }
+        status: { $ref: "#/components/schemas/ErrorGroupStatus" }
+        resolved_in_version: { type: string, description: The newest version that had it when it was resolved. }
+        resolved_at: { type: string, format: date-time }
+        count: { type: integer, format: int64 }
+        installs: { type: integer, format: int64, description: Installations that had it (counted once each). }
+        first_version: { type: string }
+        last_version: { type: string, description: The newest version that had it. }
+        first_seen: { type: string, format: date-time }
+        last_seen: { type: string, format: date-time }
+    MobileErrorIssueListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/MobileErrorIssue" } }
+        meta: { $ref: "#/components/schemas/Meta" }
+    MobileErrorIssueVersion:
+      type: object
+      required: [platform, version, count, last_seen]
+      properties:
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+        version: { type: string }
+        count: { type: integer, format: int64 }
+        last_seen: { type: string, format: date-time }
+    MobileErrorEvent:
+      type: object
+      required: [id, received_at, occurred_at, platform, app_version, build_number, update_id, runtime_version, os_version,
+        device_model, locale, kind, name, message, stack, raw_stack, symbolicated, screen, breadcrumbs, signed_in]
+      properties:
+        id: { type: string, format: uuid }
+        received_at: { type: string, format: date-time }
+        occurred_at: { type: string, format: date-time }
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+        app_version: { type: string }
+        build_number: { type: string }
+        update_id: { type: [string, "null"] }
+        runtime_version: { type: string }
+        os_version: { type: string }
+        device_model: { type: string }
+        locale: { type: string }
+        kind: { $ref: "#/components/schemas/MobileErrorKind" }
+        name: { type: string }
+        message: { type: string }
+        stack: { type: string, description: "Symbolicated when a source map matched, else as sent." }
+        raw_stack: { type: string, description: The stack as sent (set only when symbolicated). }
+        symbolicated: { type: boolean }
+        screen: { type: string }
+        breadcrumbs: { type: array, items: { type: string } }
+        signed_in: { type: boolean }
+    MobileErrorIssueDetail:
+      allOf:
+        - { $ref: "#/components/schemas/MobileErrorIssue" }
+        - type: object
+          required: [versions, events]
+          properties:
+            versions:
+              type: array
+              description: Newest version first.
+              items: { $ref: "#/components/schemas/MobileErrorIssueVersion" }
+            events:
+              type: array
+              description: The latest reports (at most 20), newest first.
+              items: { $ref: "#/components/schemas/MobileErrorEvent" }
+    MobileErrorIssueResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileErrorIssueDetail" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    MobileSourceMap:
+      type: object
+      required: [id, platform, app_version, build_number, update_id, size, uploaded_at]
+      properties:
+        id: { type: string, format: uuid }
+        platform: { $ref: "#/components/schemas/MobilePlatform" }
+        app_version: { type: string }
+        build_number: { type: string }
+        update_id: { type: string, description: Empty for a build's embedded bundle. }
+        size: { type: integer, format: int64 }
+        uploaded_at: { type: string, format: date-time }
+    MobileSourceMapToken:
+      type: object
+      required: [set]
+      properties:
+        set: { type: boolean }
+        hint: { type: string, description: The token's last four characters. }
+        created_at: { type: string, format: date-time }
+    MobileSourceMapList:
+      type: object
+      required: [maps, token]
+      properties:
+        maps: { type: array, items: { $ref: "#/components/schemas/MobileSourceMap" } }
+        token: { $ref: "#/components/schemas/MobileSourceMapToken" }
+    MobileSourceMapListResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileSourceMapList" }, meta: { $ref: "#/components/schemas/Meta" } }
+    MobileSourceMapNewToken:
+      type: object
+      required: [token, info]
+      properties:
+        token: { type: string, description: Shown once. }
+        info: { $ref: "#/components/schemas/MobileSourceMapToken" }
+    MobileSourceMapTokenResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/MobileSourceMapNewToken" }, meta: { $ref: "#/components/schemas/Meta" } }
 
     ContactTier:
       type: object

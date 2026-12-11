@@ -87,7 +87,7 @@ func RunWorker(ctx context.Context) error {
 	if err != nil {
 		return reportFatal(log, err)
 	}
-	router.Handle(realtime.TopicPrefix, realtime.Publisher(cf))
+	router.Handle(realtime.TopicPrefix, widgetRefreshTrigger(realtime.Publisher(cf), client, log))
 	relay := outbox.NewRelay(sysPool, router, outbox.RelayOptions{Logger: log.With("component", "outbox"), Registerer: reg})
 
 	svc, err := newServices(cfg, pool, rdb, log)
@@ -630,6 +630,10 @@ func registerNotify(mux *asynq.ServeMux, n *notify.Service, log *slog.Logger) {
 	mux.HandleFunc(notify.TypeMobileReceipts, func(ctx context.Context, t *asynq.Task) error {
 		return skip(n.HandleMobileReceipts(ctx, t.Payload()))
 	})
+	mux.HandleFunc(notify.TypeWidgetRefresh, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := n.HandleWidgetRefresh(ctx)
+		return skip(err)
+	})
 	mux.HandleFunc(notify.TypeEmail, func(ctx context.Context, t *asynq.Task) error {
 		return skip(n.HandleEmail(ctx, t.Payload()))
 	})
@@ -680,5 +684,25 @@ func registerPrivacy(mux *asynq.ServeMux, svc *privacy.Service, sysPool *pgxpool
 			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
 		}
 		return svc.Run(ctx, p.RequestID)
+	})
+}
+
+// widgetRefreshTrigger publishes realtime events through next and, for a
+// change of a conversation, queues the workspace's widget refresh push
+// (notify.TypeWidgetRefresh), one task per workspace and minute. Queueing
+// is best effort: it never holds up the realtime event.
+func widgetRefreshTrigger(next outbox.Publisher, client *asynq.Client, log *slog.Logger) outbox.Publisher {
+	return outbox.PublisherFunc(func(ctx context.Context, e outbox.Event) error {
+		if err := next.Publish(ctx, e); err != nil {
+			return err
+		}
+		if notify.IsWidgetChange(e) {
+			err := queue.EnqueueFor(ctx, client, e.TenantID, notify.TypeWidgetRefresh, []byte("{}"),
+				asynq.TaskID(notify.WidgetRefreshTaskID(e.TenantID, time.Now())), asynq.ProcessIn(notify.WidgetRefreshDelay))
+			if err != nil && !errors.Is(err, queue.ErrDuplicate) {
+				log.WarnContext(ctx, "widget refresh not queued", "tenant_id", e.TenantID, "error", err)
+			}
+		}
+		return nil
 	})
 }
