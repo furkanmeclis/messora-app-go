@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import {
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+    type ReactNode,
+} from 'react';
 import {
     Platform,
     RefreshControl,
@@ -14,8 +21,6 @@ import Animated, {
     useAnimatedProps,
     useAnimatedStyle,
     useSharedValue,
-    withRepeat,
-    withSequence,
     withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -103,7 +108,7 @@ export type BrandRefresh = {
  * Pass the screen's own `onScroll` as `onScroll` to keep it.
  */
 export function useBrandRefresh({
-    refreshing,
+    refreshing: queryRefreshing,
     onRefresh,
     onScroll,
 }: {
@@ -119,6 +124,39 @@ export function useBrandRefresh({
     const dragging = useRef(false);
     const armed = useRef(false);
     const ios = Platform.OS === 'ios';
+    // Only a refresh the user pulled for shows: a background refetch would
+    // otherwise hold the list down (the gap above the first row) and loop
+    // the mark. It ends when the query's refetch ends, or soon if the data
+    // came back before the query ever reported one.
+    const [pulled, setPulled] = useState(false);
+    const seen = useRef(false);
+    useEffect(() => {
+        if (!pulled) return;
+        if (queryRefreshing) {
+            seen.current = true;
+            return;
+        }
+        if (seen.current) {
+            seen.current = false;
+            setPulled(false);
+            return;
+        }
+        const quiet = setTimeout(() => setPulled(false), 1500);
+        return () => clearTimeout(quiet);
+    }, [pulled, queryRefreshing]);
+    const refreshing = pulled;
+    const startRefresh = useMemo(
+        () =>
+            onRefresh
+                ? () => {
+                      seen.current = false;
+                      setPulled(true);
+                      onRefresh();
+                  }
+                : undefined,
+        [onRefresh],
+    );
+
     const refreshingRef = useRef(refreshing);
     useEffect(() => {
         refreshingRef.current = refreshing;
@@ -168,7 +206,7 @@ export function useBrandRefresh({
     const refreshControl = onRefresh ? (
         <RefreshControl
             refreshing={refreshing}
-            onRefresh={onRefresh}
+            onRefresh={startRefresh}
             // iOS: the mark is drawn instead of the spinner.
             tintColor={ios ? 'transparent' : colors.primary}
             colors={[colors.primary, brand.mint]}
@@ -209,33 +247,27 @@ export function RefreshMark({
         looping.set(1);
         loop.set(600);
         if (reduced) return;
-        // From the drawn mark: pulse, fade, draw again; 1.2 s a loop.
+        // From the drawn mark: pulse, fade, draw again; 1.2 s a loop. One
+        // long timing read modulo LOOP (a repeat of a sequence stalled at
+        // its faded end); after 10 minutes it rests on the drawn mark.
         loop.set(
-            withSequence(
-                withTiming(LOOP, {
-                    duration: LOOP - 600,
-                    easing: Easing.linear,
-                }),
-                withRepeat(
-                    withSequence(
-                        withTiming(0, { duration: 0 }),
-                        withTiming(LOOP, {
-                            duration: LOOP,
-                            easing: Easing.linear,
-                        }),
-                    ),
-                    -1,
-                ),
-            ),
+            withTiming(600 + LOOP * 500, {
+                duration: LOOP * 500,
+                easing: Easing.linear,
+            }),
         );
         return () => cancelAnimation(loop);
     }, [refreshing, reduced, loop, looping]);
 
+    const at = () => {
+        'worklet';
+        return loop.value % LOOP;
+    };
     const drawn = () => {
         'worklet';
         if (looping.value) {
-            if (loop.value >= 600) return 1;
-            return Easing.inOut(Easing.quad)(loop.value / 600);
+            if (at() >= 600) return 1;
+            return Easing.inOut(Easing.quad)(at() / 600);
         }
         return seg(pull.value, DRAW_FROM, DRAW_TO);
     };
@@ -247,7 +279,7 @@ export function RefreshMark({
     // dot showed), while a view's width always animates.
     const ink = useAnimatedStyle(() => {
         const p = drawn();
-        const fade = looping.value ? 1 - seg(loop.value, 1000, LOOP) : 1;
+        const fade = looping.value ? 1 - seg(at(), 1000, LOOP) : 1;
         return {
             width: p > 0 ? INK_FROM + (INK_TO - INK_FROM) * p : 0,
             opacity: fade,
@@ -255,8 +287,8 @@ export function RefreshMark({
     });
     const dot = useAnimatedProps(() => {
         if (looping.value) {
-            const up = Easing.out(Easing.quad)(seg(loop.value, 600, 720));
-            const down = Easing.out(Easing.cubic)(seg(loop.value, 720, 1000));
+            const up = Easing.out(Easing.quad)(seg(at(), 600, 720));
+            const down = Easing.out(Easing.cubic)(seg(at(), 720, 1000));
             return { r: 4 + 0.8 * up - 0.8 * down };
         }
         return {
@@ -269,9 +301,9 @@ export function RefreshMark({
     });
     const glow = useAnimatedProps(() => {
         if (!looping.value) return { r: 4, fillOpacity: 0 };
-        const grow = Easing.out(Easing.cubic)(seg(loop.value, 600, 1000));
-        const rise = seg(loop.value, 600, 720);
-        const fall = Easing.in(Easing.quad)(seg(loop.value, 720, 1000));
+        const grow = Easing.out(Easing.cubic)(seg(at(), 600, 1000));
+        const rise = seg(at(), 600, 720);
+        const fall = Easing.in(Easing.quad)(seg(at(), 720, 1000));
         return { r: 4 + 5 * grow, fillOpacity: 0.45 * rise * (1 - fall) };
     });
 
