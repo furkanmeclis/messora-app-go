@@ -3,7 +3,9 @@
 // active workspace, builds the props (snapshot.ts) and writes all three,
 // from the foreground app and from the background push task alike.
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Application from 'expo-application';
 import { getLocales } from 'expo-localization';
+import * as Updates from 'expo-updates';
 import { Platform } from 'react-native';
 
 import { ApiError, createApiClient, unwrap } from '@/api/client';
@@ -36,6 +38,23 @@ export const DEBOUNCE_MS = 15_000;
 export const STALE_AFTER_MS = 30 * 60_000;
 /** An unchanged snapshot is rewritten after this, to move its stale entry. */
 const REWRITE_AFTER_MS = 10 * 60_000;
+
+/**
+ * The build and update the app runs: part of each widget's hash, so a new
+ * build or update (which may bring a new widget layout) redraws the widgets
+ * at once instead of after the next change of data.
+ */
+function runningBuild(): string {
+    try {
+        return [
+            Application.nativeApplicationVersion ?? '',
+            Application.nativeBuildVersion ?? '',
+            Updates.updateId ?? '',
+        ].join('|');
+    } catch {
+        return '';
+    }
+}
 
 type Context = {
     workspace: Workspace | null;
@@ -102,7 +121,12 @@ function writeWidget<P extends WidgetBase>(
     if (!widget) return false;
     // "Updated 14:32" changes with every fetch; it alone is no reason to
     // spend WidgetKit's reload budget.
-    const hash = hashOf({ ...props, updated: '', updatedStale: '' });
+    const hash = hashOf({
+        ...props,
+        updated: '',
+        updatedStale: '',
+        build: runningBuild(),
+    });
     const last = written[name];
     if (!force && last?.hash === hash && now - last.at < REWRITE_AFTER_MS)
         return false;

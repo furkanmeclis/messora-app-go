@@ -16,6 +16,9 @@ import {
 import type { InboxProps } from '@/widgets/types';
 import type { Workspace } from '@/workspace/workspaces';
 
+// A mutable stand-in: the test switches the running update.
+jest.mock('expo-updates', () => ({ __esModule: true, updateId: null }));
+
 const TENANT = '7d3c2f7e-0000-4000-8000-000000000001';
 
 const acme: Workspace = {
@@ -133,6 +136,21 @@ describe('widget sync', () => {
         expect(
             calls.filter((c) => c.path === '/api/v1/mobile/device'),
         ).toHaveLength(1);
+    });
+
+    it('rewrites unchanged data after an update, for a new layout', async () => {
+        await refreshWidgets();
+        const before = inboxWrites().length;
+        const updates = jest.requireMock<{ updateId: string | null }>(
+            'expo-updates',
+        );
+        updates.updateId = 'a-new-update';
+        try {
+            await refreshWidgets();
+        } finally {
+            updates.updateId = null;
+        }
+        expect(inboxWrites()).toHaveLength(before + 1);
     });
 
     it('rewrites without names when the switch goes off', async () => {
