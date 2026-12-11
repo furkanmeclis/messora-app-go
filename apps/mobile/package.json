@@ -10,14 +10,16 @@
         "lint": "expo lint --max-warnings 0",
         "typecheck": "tsc --noEmit",
         "test": "jest --ci",
-        "test:scripts": "node --test scripts/release-plan.test.mjs",
+        "test:scripts": "node --test scripts/release-plan.test.mjs scripts/upload-source-maps.test.mjs",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "doctor": "expo-doctor",
         "api:generate": "openapi-typescript openapi.yaml -o src/api/schema.gen.ts",
         "api:check": "npm run api:generate && git diff --exit-code -- openapi.yaml src/api/schema.gen.ts",
         "brand:assets": "node scripts/brand-assets.mjs",
-        "release:plan": "node scripts/release-plan.mjs"
+        "release:plan": "node scripts/release-plan.mjs",
+        "sourcemaps:upload": "node scripts/upload-source-maps.mjs",
+        "eas-build-on-success": "node scripts/upload-source-maps.mjs eas-build"
     },
     "dependencies": {
         "@expo-google-fonts/inter": "0.4.2",

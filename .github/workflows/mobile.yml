@@ -121,11 +121,17 @@ jobs:
       - name: Android · OTA update
         if: steps.plan.outputs.android == 'update'
         env:
+          SOURCEMAP_TOKEN: ${{ secrets.MESSORA_SOURCEMAP_TOKEN }}
           CHANNEL: ${{ steps.plan.outputs.channel }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           npx --yes "$EAS_CLI" update --platform android --channel "$CHANNEL" \
-            --environment "$CHANNEL" --message "${MESSAGE%%$'\n'*}" --non-interactive
+            --environment "$CHANNEL" --message "${MESSAGE%%$'\n'*}" --non-interactive \
+            --json > "$RUNNER_TEMP/update-android.json"
+          cat "$RUNNER_TEMP/update-android.json"
+          # Never fails the release; without the secret it only says so.
+          MESSORA_SOURCEMAP_TOKEN="$SOURCEMAP_TOKEN" npm run --silent sourcemaps:upload -- \
+            update --json "$RUNNER_TEMP/update-android.json"
 
       - name: Android · native build (EAS Build)
         id: build
@@ -164,11 +170,17 @@ jobs:
       - name: iOS · OTA update
         if: steps.plan.outputs.ios == 'update'
         env:
+          SOURCEMAP_TOKEN: ${{ secrets.MESSORA_SOURCEMAP_TOKEN }}
           CHANNEL: ${{ steps.plan.outputs.channel }}
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           npx --yes "$EAS_CLI" update --platform ios --channel "$CHANNEL" \
-            --environment "$CHANNEL" --message "${MESSAGE%%$'\n'*}" --non-interactive
+            --environment "$CHANNEL" --message "${MESSAGE%%$'\n'*}" --non-interactive \
+            --json > "$RUNNER_TEMP/update-ios.json"
+          cat "$RUNNER_TEMP/update-ios.json"
+          # Never fails the release; without the secret it only says so.
+          MESSORA_SOURCEMAP_TOKEN="$SOURCEMAP_TOKEN" npm run --silent sourcemaps:upload -- \
+            update --json "$RUNNER_TEMP/update-ios.json"
 
       - name: iOS · native build
         if: steps.plan.outputs.ios == 'xcode-cloud'

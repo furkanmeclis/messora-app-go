@@ -37,6 +37,20 @@ npx --yes "$EAS_CLI" upload --platform ios --build-path "$IPA" \
   --fingerprint "$FP" --non-interactive \
   || echo "› EAS upload failed (the binary is still recorded below)"
 
+# Source map of the embedded bundle (SOURCEMAP_FILE, set by ci_post_clone.sh)
+# for readable error reports; MESSORA_SOURCEMAP_TOKEN is a secret environment
+# variable of the Xcode Cloud workflow. Never fails the build.
+PLIST="$(find "${CI_ARCHIVE_PATH:-/nonexistent}/Products/Applications" -maxdepth 2 -name Info.plist 2>/dev/null | head -n 1)"
+if [ -n "$PLIST" ]; then
+  VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST" 2>/dev/null || true)"
+  BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST" 2>/dev/null || true)"
+  node scripts/upload-source-maps.mjs build --platform ios \
+    --map .xcode-cloud/main.jsbundle.map --app-version "$VERSION" --build-number "$BUILD" \
+    || echo "› source map upload failed"
+else
+  echo "› app Info.plist not found in the archive; source map not uploaded"
+fi
+
 CHANNEL="$(release_channel)"
 if [ -z "$CHANNEL" ]; then
   echo "› ${CI_BRANCH:-this build} is not a release branch; fingerprint not recorded"
