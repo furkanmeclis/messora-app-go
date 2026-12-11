@@ -8,6 +8,27 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mobile app 1.0.1** (`apps/mobile`, a native release through App Review;
+  docs/MOBILE.md "App 1.0.1").
+  - Home-screen widgets: Inbox (small, medium, large), Campaign (small,
+    medium) and a Lock Screen glance (iOS). They follow the active workspace,
+    refresh after new messages through a silent push, mark old data after 30
+    minutes, and hide names and messages unless "Show names and messages in
+    widgets" is on (off under app lock).
+  - An animated launch splash that grows out of the native splash's mint dot,
+    shorter on warm starts and links, still with Reduce Motion.
+  - One pull to refresh for every list: the Messora mark draws with the pull
+    on iOS, the native circle in brand colours on Android.
+  - Forced and suggested updates from the admin panel's version rules; the
+    app sends its version with every request.
+  - A store review prompt after good moments (rate-limited) and a "Rate the
+    app" row in settings.
+  - The app's language follows the system's per-app language and the other
+    way round; the Apple sign-in button speaks the app's language.
+  - Own crash and error reporting without a third-party service: JavaScript
+    errors, native crashes and ANRs, batched and scrubbed; source maps are
+    uploaded after every build and OTA update.
+
 - **The server side of mobile app 1.0.1** (contract in `docs/MOBILE-101.md`).
   - Forced updates: platform admin → Mobile app → Versions sets the latest
     and minimum version, store link and an optional Turkish and English
@@ -73,6 +94,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- iPad (mobile app): lists and split views no longer slide under the docked
+  sidebar on iPadOS 26; the earlier fix measured the same insets twice and
+  padded nothing.
 - Go 1.27.5 and golang.org/x/net 0.64.0 (GO-2026-7052: CPU use with many
   trailers in HTTP/2).
 
