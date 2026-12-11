@@ -2,6 +2,7 @@ import { normalizeFilters, qk } from '@/api/keys';
 import { errorMessage } from '@/api/error-message';
 import { ApiError } from '@/api/errors';
 import { biometricName, shouldRelock, RELOCK_AFTER_MS } from '@/auth/biometric';
+import { guardKeychain, SecureStorageError } from '@/auth/token-store';
 import { inboxEffects } from '@/features/inbox/live';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
@@ -160,6 +161,15 @@ describe('errors', () => {
         expect(errorMessage(t, new ApiError(500, 'BOOM', 'x'))).toBe(
             dictionaries.en.errors.generic,
         );
+    });
+
+    it('says the sign-in could not be stored when the keychain refuses', async () => {
+        const failed = guardKeychain(async () => {
+            throw new Error('Keychain access failed: -34018');
+        });
+        await expect(failed).rejects.toBeInstanceOf(SecureStorageError);
+        const err = await failed.catch((e: unknown) => e);
+        expect(errorMessage(t, err)).toBe(dictionaries.en.errors.secureStorage);
     });
 });
 

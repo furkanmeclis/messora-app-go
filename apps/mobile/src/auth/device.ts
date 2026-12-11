@@ -6,6 +6,8 @@ import { Platform } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 
+import { guardKeychain } from './token-store';
+
 const INSTALLATION_KEY = 'messora.installation';
 
 let cached: Promise<string> | null = null;
@@ -20,10 +22,14 @@ export function installationId(): Promise<string> {
         const opts = {
             keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY,
         };
-        const existing = await SecureStore.getItemAsync(INSTALLATION_KEY, opts);
+        const existing = await guardKeychain(() =>
+            SecureStore.getItemAsync(INSTALLATION_KEY, opts),
+        );
         if (existing && existing.length >= 16) return existing;
         const id = `msi_${Crypto.randomUUID().replace(/-/g, '')}`;
-        await SecureStore.setItemAsync(INSTALLATION_KEY, id, opts);
+        await guardKeychain(() =>
+            SecureStore.setItemAsync(INSTALLATION_KEY, id, opts),
+        );
         return id;
     })().catch((err: unknown) => {
         cached = null;
