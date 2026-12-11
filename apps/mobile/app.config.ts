@@ -12,6 +12,9 @@ import appLinks from './src/navigation/app-links.json';
 const EAS_OWNER = 'messora';
 const EAS_PROJECT_ID = '13c1f783-8eec-4d66-86df-127cc61247b0';
 
+// Keep the same as the locales in src/i18n/config.ts.
+const APP_LOCALES = ['en', 'tr', 'de', 'fr', 'it', 'es'];
+
 const BRAND_NIGHT = '#0B1220';
 const BRAND_FOG = '#F4F6FB';
 
@@ -47,7 +50,7 @@ const config: ExpoConfig = {
     slug: 'messora',
     owner: EAS_OWNER,
     scheme: 'messora',
-    version: '0.1.0',
+    version: '1.0.1',
     orientation: 'default',
     userInterfaceStyle: 'automatic',
     icon: './assets/images/icon.png',
@@ -63,12 +66,11 @@ const config: ExpoConfig = {
         supportsTablet: true,
         usesAppleSignIn: true,
         associatedDomains: [`applinks:${APP_LINK_HOST}`],
+        // Resizable windows: iPad multitasking, the iPad app on a Mac and the
+        // iPhone Duo's postures (closed, half open, open) all lay out from
+        // the window size, never a fixed screen (docs/MOBILE.md).
+        requireFullScreen: false,
         config: { usesNonExemptEncryption: false },
-        infoPlist: {
-            // The App Store lists the languages from this key. Keep it the
-            // same as the locales in src/i18n/config.ts.
-            CFBundleLocalizations: ['en', 'tr', 'de', 'fr', 'it', 'es'],
-        },
     },
     android: {
         package: 'tech.messora.app',
@@ -112,17 +114,33 @@ const config: ExpoConfig = {
         [
             'expo-splash-screen',
             {
-                image: './assets/images/splash-icon.png',
+                // The launch animation's first frame (src/ui/animated-splash.tsx):
+                // only the mint dot of the mark, in the mark's 64-unit box at 8×.
+                image: './assets/images/splash-dot.png',
                 imageWidth: 120,
                 backgroundColor: BRAND_FOG,
                 dark: {
-                    image: './assets/images/splash-icon.png',
+                    image: './assets/images/splash-dot.png',
                     backgroundColor: BRAND_NIGHT,
                 },
             },
         ],
         'expo-secure-store',
-        'expo-localization',
+        [
+            'expo-localization',
+            {
+                // The app's languages (src/i18n/config.ts): iOS lists them as
+                // CFBundleLocalizations (the App Store and Settings › Messora ›
+                // Language read it), Android as its localeConfig (Settings ›
+                // Apps › Messora › Language, Android 13+). The app follows the
+                // choice made there and writes its own choice back
+                // (src/i18n/system-language.ts).
+                supportedLocales: APP_LOCALES,
+                // A language change from the system settings reaches the
+                // running app instead of restarting the activity.
+                allowDynamicLocaleChangesAndroid: true,
+            },
+        ],
         'expo-font',
         'expo-image',
         'expo-status-bar',

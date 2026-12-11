@@ -398,11 +398,14 @@ function LiveDot() {
  */
 export function ConversationList({
     selectedId,
+    initialChip,
     onSelect,
     onInfo,
     query = '',
 }: {
     selectedId?: string;
+    /** A link's chip (widgets, the panel's inbox filters); a new one replaces the pick. */
+    initialChip?: InboxChip;
     onSelect: (c: Conversation) => void;
     onInfo?: (c: Conversation) => void;
     query?: string;
@@ -417,7 +420,14 @@ export function ConversationList({
     const chips = chipsFor(readAll);
     // Until the person picks one, the first chip for their role (which
     // changes once /me loads).
-    const [picked, setChip] = useState<InboxChip | null>(null);
+    const [picked, setChip] = useState<InboxChip | null>(
+        initialChip ?? null,
+    );
+    const [linkedChip, setLinkedChip] = useState(initialChip);
+    if (initialChip !== linkedChip) {
+        setLinkedChip(initialChip);
+        if (initialChip) setChip(initialChip);
+    }
     const chip = picked && chips.includes(picked) ? picked : chips[0]!;
     const [status, setStatus] = useState<Status>('open');
     const [tagId, setTagId] = useState<string | undefined>();

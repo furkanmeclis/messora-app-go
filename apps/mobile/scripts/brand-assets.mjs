@@ -1,4 +1,4 @@
-// Renders the app icon, Android adaptive icon and splash image from the
+// Renders the app icon, Android adaptive icon and the splash's first frame from the
 // Messora mark. The mark is the one in apps/web/src/components/messora-logo.tsx
 // and apps/website/src/components/Logo.astro (concept A, "m in a speech bubble");
 // colours are the brand palette (docs/design/faz17-kanvas).
@@ -45,8 +45,12 @@ const files = {
     // foreground keeps the mark inside that safe zone on a Night background.
     'adaptive-icon.png': png(mark({ pad: 15 }), 1024),
     'adaptive-icon-monochrome.png': png(mark({ pad: 15, mono: true }), 1024),
-    // Splash: transparent mark on Fog (light) or Night (dark), see app.config.ts.
-    'splash-icon.png': png(mark({ pad: 0 }), 512),
+    // Splash: the launch animation's first frame, the mint dot alone in the
+    // mark's 64-unit box (src/ui/animated-splash.tsx), on Fog or Night.
+    'splash-dot.png': png(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="47" cy="17" r="4" fill="${MINT}"/></svg>`,
+        512,
+    ),
 };
 
 for (const [name, data] of Object.entries(files)) {

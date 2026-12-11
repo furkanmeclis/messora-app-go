@@ -8,7 +8,9 @@ import {
     PlusJakartaSans_700Bold,
     PlusJakartaSans_800ExtraBold,
 } from '@expo-google-fonts/plus-jakarta-sans';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFonts } from 'expo-font';
+import * as Linking from 'expo-linking';
 import {
     DarkTheme,
     DefaultTheme,
@@ -16,18 +18,25 @@ import {
     ThemeProvider as NavigationTheme,
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect, useMemo, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { QueryProvider } from '@/api/query';
+import { UpdateGate } from '@/app-update/update-gate';
 import { LockGate } from '@/auth/biometric';
 import { ThemeProvider, useTheme } from '@/design/theme';
 import { I18nProvider } from '@/i18n/i18n';
 import { PreferencesProvider, usePreferences } from '@/preferences/preferences';
+import {
+    AnimatedSplash,
+    chooseSplashMode,
+    type SplashMode,
+} from '@/ui/animated-splash';
 import { ToastProvider } from '@/ui/kit';
 import { useWorkspaceBrand } from '@/workspace/brand';
 import { WorkspaceProvider, useWorkspaces } from '@/workspace/workspaces';
@@ -41,7 +50,17 @@ function BrandedTheme({ children }: { children: ReactNode }) {
     return <ThemeProvider accent={brand?.accent}>{children}</ThemeProvider>;
 }
 
-function Shell({ fontsReady }: { fontsReady: boolean }) {
+/** When the launch animation last played (src/ui/animated-splash.tsx). */
+const SPLASH_SHOWN_KEY = 'messora.splash.lastShownAt';
+
+function Shell({
+    fontsReady,
+    onReady,
+}: {
+    fontsReady: boolean;
+    /** The first screen can show: the launch animation may leave. */
+    onReady: () => void;
+}) {
     const { ready: prefsReady } = usePreferences();
     const { ready: workspacesReady } = useWorkspaces();
     const { colors, scheme } = useTheme();
@@ -67,9 +86,10 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
             () => undefined,
         );
     }, [colors.background]);
+    // The launch animation hides the native splash on its first layout.
     useEffect(() => {
-        if (ready) SplashScreen.hideAsync().catch(() => undefined);
-    }, [ready]);
+        if (ready) onReady();
+    }, [ready, onReady]);
 
     if (!ready) return null;
     return (
@@ -94,7 +114,47 @@ function Shell({ fontsReady }: { fontsReady: boolean }) {
     );
 }
 
+/**
+ * The launch animation's mode: short when the app opened from a push or a
+ * link, or the animation played less than ten minutes ago. Known only
+ * asynchronously, so the splash starts in full mode and speeds up.
+ */
+function useSplashMode(): SplashMode {
+    const [mode, setMode] = useState<SplashMode>('full');
+    useEffect(() => {
+        let alive = true;
+        void Promise.all([
+            AsyncStorage.getItem(SPLASH_SHOWN_KEY).catch(() => null),
+            Linking.getInitialURL().catch(() => null),
+            Notifications.getLastNotificationResponseAsync().catch(() => null),
+        ]).then(([shown, url, response]) => {
+            if (!alive) return;
+            const at = Number(shown);
+            setMode(
+                chooseSplashMode({
+                    lastShownAt: shown && Number.isFinite(at) ? at : null,
+                    fromLink: Boolean(url) || Boolean(response),
+                }),
+            );
+        });
+        return () => {
+            alive = false;
+        };
+    }, []);
+    return mode;
+}
+
 export default function RootLayout() {
+    const [appReady, setAppReady] = useState(false);
+    const [splashDone, setSplashDone] = useState(false);
+    const splashMode = useSplashMode();
+    const onReady = useCallback(() => setAppReady(true), []);
+    const onSplashDone = useCallback(() => {
+        setSplashDone(true);
+        AsyncStorage.setItem(SPLASH_SHOWN_KEY, String(Date.now())).catch(
+            () => undefined,
+        );
+    }, []);
     const [fontsLoaded, fontError] = useFonts({
         Inter_400Regular,
         Inter_500Medium,
@@ -113,14 +173,17 @@ export default function RootLayout() {
                                 <BrandedTheme>
                                     <I18nProvider>
                                         <ToastProvider>
-                                            <LockGate>
-                                                <Shell
-                                                    fontsReady={
-                                                        fontsLoaded ||
-                                                        Boolean(fontError)
-                                                    }
-                                                />
-                                            </LockGate>
+                                            <UpdateGate onBlocking={onReady}>
+                                                <LockGate>
+                                                    <Shell
+                                                        fontsReady={
+                                                            fontsLoaded ||
+                                                            Boolean(fontError)
+                                                        }
+                                                        onReady={onReady}
+                                                    />
+                                                </LockGate>
+                                            </UpdateGate>
                                         </ToastProvider>
                                     </I18nProvider>
                                 </BrandedTheme>
@@ -129,6 +192,13 @@ export default function RootLayout() {
                     </PreferencesProvider>
                 </KeyboardProvider>
             </SafeAreaProvider>
+            {!splashDone && (
+                <AnimatedSplash
+                    ready={appReady}
+                    mode={splashMode}
+                    onDone={onSplashDone}
+                />
+            )}
         </GestureHandlerRootView>
     );
 }

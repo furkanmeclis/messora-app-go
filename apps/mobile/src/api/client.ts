@@ -2,6 +2,7 @@ import createClient, { type Middleware } from 'openapi-fetch';
 
 import { sessions, type SessionManager } from '@/auth/session';
 
+import { APP_VERSION_HEADER, appVersionHeaderValue } from './app-version';
 import { ApiError, toApiError } from './errors';
 import { apiBaseUrl } from './host';
 import type { components, paths } from './schema.gen';
@@ -49,6 +50,8 @@ export function createApiClient({
     const auth: Middleware = {
         async onRequest({ request, id }) {
             if (locale) request.headers.set('Accept-Language', locale);
+            const version = appVersionHeaderValue();
+            if (version) request.headers.set(APP_VERSION_HEADER, version);
             if (sessionId && !request.headers.has('Authorization')) {
                 const token = await manager.accessToken(sessionId);
                 if (token)
