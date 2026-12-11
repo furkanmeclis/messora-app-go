@@ -42,6 +42,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **iPad and Mac: screens no longer slide under the sidebar.** With the tab bar
+  shown as a sidebar, the inbox, contacts, notifications and search lists sat
+  under it; every tab screen now keeps clear of it.
 - **A number reconnected through another account of the workspace moves
   to it.** When the owner connected a number again through a new WABA, app
   or connection method while an older account of the same workspace still

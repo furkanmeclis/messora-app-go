@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router';
 
 import { ErrorBoundary } from '@/ui/error-boundary';
-import { useStackOptions } from '@/ui/kit';
+import { sidebarInsetLayout, useStackOptions } from '@/ui/kit';
 
 export const unstable_settings = { anchor: 'index' };
 
@@ -10,7 +10,10 @@ export default function NotificationsLayout() {
     const stack = useStackOptions();
     return (
         <ErrorBoundary>
-            <Stack screenOptions={{ ...stack, title: '' }} />
+            <Stack
+                screenLayout={sidebarInsetLayout}
+                screenOptions={{ ...stack, title: '' }}
+            />
         </ErrorBoundary>
     );
 }
