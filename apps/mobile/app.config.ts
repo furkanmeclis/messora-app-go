@@ -189,6 +189,75 @@ const config: ExpoConfig = {
                 microphonePermission: MICROPHONE,
             },
         ],
+        // Home-screen and Lock Screen widgets (src/widgets). The app writes
+        // their data into the App Group; the gallery names stay English
+        // (the plugin cannot localise them).
+        [
+            'expo-widgets',
+            {
+                groupIdentifier: 'group.tech.messora.app',
+                enableAndroid: true,
+                widgets: [
+                    {
+                        name: 'MessoraInbox',
+                        displayName: 'Inbox',
+                        description:
+                            'Unread and waiting conversations, and who wrote last.',
+                        ios: {
+                            supportedFamilies: [
+                                'systemSmall',
+                                'systemMedium',
+                                'systemLarge',
+                            ],
+                            initialLayout: './src/widgets/inbox-widget.ios.tsx',
+                        },
+                        android: {
+                            targetCellWidth: 4,
+                            targetCellHeight: 2,
+                            minWidth: 250,
+                            minHeight: 110,
+                            resizeMode: 'both',
+                            initialLayout:
+                                './src/widgets/inbox-widget.android.tsx',
+                        },
+                    },
+                    {
+                        name: 'MessoraCampaign',
+                        displayName: 'Campaign',
+                        description: 'How your latest campaign is doing.',
+                        ios: {
+                            supportedFamilies: ['systemSmall', 'systemMedium'],
+                            initialLayout:
+                                './src/widgets/campaign-widget.ios.tsx',
+                        },
+                        android: {
+                            targetCellWidth: 4,
+                            targetCellHeight: 2,
+                            minWidth: 250,
+                            minHeight: 110,
+                            resizeMode: 'both',
+                            initialLayout:
+                                './src/widgets/campaign-widget.android.tsx',
+                        },
+                    },
+                    {
+                        name: 'MessoraGlance',
+                        displayName: 'Inbox at a glance',
+                        description: 'Unread conversations on the Lock Screen.',
+                        ios: {
+                            supportedFamilies: [
+                                'accessoryCircular',
+                                'accessoryRectangular',
+                                'accessoryInline',
+                            ],
+                            initialLayout:
+                                './src/widgets/glance-widget.ios.tsx',
+                        },
+                        android: null,
+                    },
+                ],
+            },
+        ],
     ],
     extra: { eas: { projectId: EAS_PROJECT_ID } },
 };

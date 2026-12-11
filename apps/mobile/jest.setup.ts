@@ -209,3 +209,22 @@ jest.mock('expo-file-system', () => {
         UploadType: { BINARY_CONTENT: 0, MULTIPART: 1 },
     };
 });
+
+// Home-screen widgets (src/widgets): no widget extension in tests.
+jest.mock('expo-widgets', () => ({
+    createWidget: jest.fn(() => ({
+        reload: jest.fn(),
+        updateTimeline: jest.fn(),
+        updateSnapshot: jest.fn(),
+        getTimeline: jest.fn(async () => []),
+        setConfigurationParameterEnum: jest.fn(),
+    })),
+    addUserInteractionListener: jest.fn(() => ({ remove: jest.fn() })),
+    widgetsDirectory: 'file:///group/widgets',
+}));
+
+jest.mock('expo-task-manager', () => ({
+    defineTask: jest.fn(),
+    isTaskRegisteredAsync: jest.fn(async () => false),
+    unregisterTaskAsync: jest.fn(async () => undefined),
+}));
