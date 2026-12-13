@@ -474,6 +474,30 @@ usable channel (its own key, or Messora's AI with AI credits available).
   re-routing. Visibility still follows the conversation's current department
   (D10).
 
+### D29 — Clarifications found while planning (my calls)
+- **Extension keys** follow the registry pattern `^[a-z0-9][a-z0-9-]{1,39}$`:
+  `departments`, `departments-tickets`, `departments-notes`,
+  `departments-sla`; MCP packs `mcp-departments`, `mcp-tickets` (replaces the
+  dotted/underscored names in D13–D15, D23).
+- **Person @mentions already exist in core** (`conversations/notify.go`) and
+  stay core; the notes sub-extension adds @department mentions, note
+  audience, ticket notes and the transfer note (refines D15).
+- **AI replies and automations wait for routing at most 15 s**; after that
+  they run (number's AI profile) while routing continues. The webhook→API
+  mode's 60 s wait (D7) only bounds routing itself (refines D9/D25).
+- **Business hours:** no company hours exist (only quiet hours); each
+  department has its own schedule, 24/7 by default (refines D14).
+- **Approvals on mobile:** requesters see status and get push; deciding stays
+  on the web (reconciles D18 with D22).
+- **Notification texts:** new notification types ship in all six languages;
+  the existing catalogue (TR/EN today) is not rewritten in this release.
+- **Admins are not limited by the template gate** (D17) even inside a
+  department conversation.
+- **Department members do not see unassigned conversations without a
+  department** (D26); those belong to users outside departments and read_all.
+- **Leads' "create templates" right** (D28) applies while Departments is
+  active; managers keep it regardless.
+
 ## Approaches (delivery) — owner chose B
 
 - **A. Step by step:** core first, then the main module, then AI routing,
