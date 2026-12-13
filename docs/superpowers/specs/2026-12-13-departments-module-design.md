@@ -334,6 +334,19 @@ A general approval flow in the core product, usable without Departments:
   before the sticky rules of D4/D5 (a fresh campaign reply is a new intent).
 - Without that setting, replies go through normal routing.
 
+### D22 — Mobile scope
+**In the Expo app:** department picker in the inbox and a department badge on
+each conversation; "take" from the department pool; transfer sheet
+(department or person, member statuses, note, real result); own status
+(available / busy / on break); tickets (list, open, change status, write to
+the customer from a ticket); @mentions in notes; SLA and 24-hour-window badges
+on list rows; push for assignment, mention, SLA warning and window closing.
+**Web panel only:** department setup, routing rules, external classifier,
+SLA targets, template assignment, the approval screen.
+**Safety:** when a conversation leaves the member's departments its cached
+copy on the phone is dropped; push for conversations the member can no longer
+see carries no message preview.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
