@@ -2041,6 +2041,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/conversations/{conversationId}/typing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show "typing..." to the customer
+         * @description Tells WhatsApp an agent is writing in this conversation: the customer sees "typing..." for up to 25 seconds and the latest customer message is marked read. Fire-and-forget: at most one request per conversation is forwarded every 20 seconds (others are accepted and ignored), nothing is sent when the workspace turned read receipts off, the latest customer message is older than 30 days, or the conversation has no customer message. Failures at WhatsApp are logged, never returned. Needs the permission to reply in the conversation.
+         */
+        post: operations["typeInConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/extension-automation-points": {
         parameters: {
             query?: never;
@@ -10992,6 +11012,8 @@ export interface components {
             logo: components["schemas"]["LogoInfo"] | null;
             mfa_required_roles: components["schemas"]["RoleKey"][];
             organization_name: string;
+            /** @description Tell WhatsApp customers their messages were read (blue ticks) when an agent opens the conversation, and show "typing..." while an agent writes. On by default. */
+            send_read_receipts: boolean;
             session_idle_hours: number;
             session_lifetime_days: number;
             setup: components["schemas"]["SetupProgress"];
@@ -11808,6 +11830,7 @@ export interface components {
             industry?: components["schemas"]["Industry"];
             mfa_required_roles?: components["schemas"]["RoleKey"][];
             organization_name?: string;
+            send_read_receipts?: boolean;
             session_idle_hours?: number;
             session_lifetime_days?: number;
             setup_completed?: boolean;
@@ -15640,6 +15663,31 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    typeInConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };

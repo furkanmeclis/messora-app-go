@@ -6,6 +6,7 @@ import {
     type InfiniteData,
     type QueryClient,
 } from '@tanstack/react-query';
+import { useCallback, useRef } from 'react';
 
 import { unwrap, type Schemas } from '@/api/client';
 import { qk, type ConversationFilters } from '@/api/keys';
@@ -402,6 +403,22 @@ export function useConversationAction(id: string) {
             });
         },
     });
+}
+
+/**
+ * Tells the customer the agent is typing: at most one request per 20
+ * seconds (WhatsApp shows it for 25), fire-and-forget; failures are ignored.
+ */
+export function useTypingSignal(id: string) {
+    const { api } = useApi();
+    const last = useRef(0);
+    return useCallback(() => {
+        if (Date.now() - last.current < 20_000) return;
+        last.current = Date.now();
+        api.POST('/conversations/{conversationId}/typing', {
+            params: { path: { conversationId: id } },
+        }).catch(() => undefined);
+    }, [api, id]);
 }
 
 export function useCreateNote(id: string) {

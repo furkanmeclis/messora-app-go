@@ -166,3 +166,12 @@ SELECT EXISTS (
       AND type IN ('image', 'video', 'audio', 'document')
       AND payload -> type ->> 'messora_asset_id' = @asset_id::text
 )::boolean AS found;
+
+-- name: LatestInboundForReceipt :one
+-- The newest customer message of a conversation Meta knows by wamid: one
+-- read receipt on it covers every earlier message.
+SELECT * FROM messages
+WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id
+  AND direction = 'inbound' AND wamid IS NOT NULL
+ORDER BY occurred_at DESC, id DESC
+LIMIT 1;

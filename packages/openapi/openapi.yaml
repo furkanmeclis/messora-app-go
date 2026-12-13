@@ -5005,6 +5005,31 @@ paths:
               schema: { $ref: "#/components/schemas/ConversationResponse" }
         default: { $ref: "#/components/responses/Error" }
 
+  /conversations/{conversationId}/typing:
+    post:
+      operationId: typeInConversation
+      x-mobile: true
+      tags: [conversations]
+      summary: Show "typing..." to the customer
+      description: >-
+        Tells WhatsApp an agent is writing in this conversation: the customer sees "typing..." for
+        up to 25 seconds and the latest customer message is marked read. Fire-and-forget: at most
+        one request per conversation is forwarded every 20 seconds (others are accepted and
+        ignored), nothing is sent when the workspace turned read receipts off, the latest customer
+        message is older than 30 days, or the conversation has no customer message. Failures at
+        WhatsApp are logged, never returned. Needs the permission to reply in the conversation.
+      security:
+        - { session: [conversations.reply] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "204": { description: Accepted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+
   /conversations/{conversationId}/events:
     get:
       operationId: listConversationEvents
@@ -16208,7 +16233,7 @@ components:
 
     Settings:
       type: object
-      required: [organization_name, default_timezone, default_locale, date_format, time_format, mfa_required_roles, session_idle_hours, session_lifetime_days, logo, setup, locked, industry]
+      required: [organization_name, default_timezone, default_locale, date_format, time_format, mfa_required_roles, session_idle_hours, session_lifetime_days, send_read_receipts, logo, setup, locked, industry]
       properties:
         organization_name: { type: string, minLength: 1, maxLength: 120 }
         industry:
@@ -16236,6 +16261,11 @@ components:
           items: { $ref: "#/components/schemas/RoleKey" }
         session_idle_hours: { type: integer, minimum: 1, maximum: 720 }
         session_lifetime_days: { type: integer, minimum: 1, maximum: 90 }
+        send_read_receipts:
+          type: boolean
+          description: >-
+            Tell WhatsApp customers their messages were read (blue ticks) when an agent opens the
+            conversation, and show "typing..." while an agent writes. On by default.
 
     UpdateSettingsRequest:
       type: object
@@ -16251,6 +16281,7 @@ components:
           items: { $ref: "#/components/schemas/RoleKey" }
         session_idle_hours: { type: integer, minimum: 1, maximum: 720 }
         session_lifetime_days: { type: integer, minimum: 1, maximum: 90 }
+        send_read_receipts: { type: boolean }
         default_locale: { $ref: "#/components/schemas/Locale" }
         date_format: { $ref: "#/components/schemas/DateFormat" }
         time_format: { $ref: "#/components/schemas/TimeFormat" }

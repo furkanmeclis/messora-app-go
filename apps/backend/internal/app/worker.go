@@ -370,6 +370,13 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service) {
 		}
 		return m.DownloadMedia(ctx, id)
 	})
+	mux.HandleFunc(messaging.TypeMarkRead, func(ctx context.Context, t *asynq.Task) error {
+		id, err := idFrom(t, "conversation_id")
+		if err != nil {
+			return err
+		}
+		return m.MarkRead(ctx, id)
+	})
 	mux.HandleFunc(messaging.TypeLinkPreview, func(ctx context.Context, t *asynq.Task) error {
 		id, err := idFrom(t, "message_id")
 		if err != nil {

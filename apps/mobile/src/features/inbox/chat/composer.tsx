@@ -38,7 +38,7 @@ import { useI18n } from '@/i18n/i18n';
 import type { OutboxMedia } from '@/outbox/outbox';
 import { Avatar, MAX_FONT_SCALE, systemType, useToast } from '@/ui/kit';
 
-import { useCreateNote } from '../api';
+import { useCreateNote, useTypingSignal } from '../api';
 import { libraryReply } from '../library-reply';
 import {
     insertMention,
@@ -166,6 +166,7 @@ export function ChatComposer({
     // {{contact.name}} and {{agent.name}} of a quick reply.
     const fill = (body: string) =>
         renderQuickReply(body, contactName, me.data?.user.name ?? '');
+    const signalTyping = useTypingSignal(conversationId);
     const users = useUsers();
     const members: Member[] = useMemo(
         () =>
@@ -613,7 +614,10 @@ export function ChatComposer({
                             ref={input}
                             testID="composer-input"
                             value={text}
-                            onChangeText={setText}
+                            onChangeText={(next) => {
+                                setText(next);
+                                if (next && !noteMode) signalTyping();
+                            }}
                             onFocus={onFocus}
                             onSelectionChange={(e) =>
                                 setCursor(e.nativeEvent.selection.end)

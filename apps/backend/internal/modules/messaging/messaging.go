@@ -26,6 +26,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	goredis "github.com/redis/go-redis/v9"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
@@ -177,6 +178,10 @@ type Service struct {
 	assets Assets
 	// links reads the previews of links in messages.
 	links LinkFetcher
+	// typingRDB paces typing indicators; receiptsOn is the workspace's
+	// "send read receipts" setting (receipts.go).
+	typingRDB  goredis.UniversalClient
+	receiptsOn func(ctx context.Context) (bool, error)
 }
 
 // ContactGate checks the plan's contact quota before a send creates a

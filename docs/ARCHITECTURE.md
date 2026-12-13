@@ -310,6 +310,7 @@ worker webhook:process (idempotent):
 | `whatsapp:webhook` | `critical` | 20 | Son denemede olay `failed` işaretlenir (handler bütçeyi `GetMaxRetry` ile okur). Eşleşmeyen durumlar erteleme olarak 15 dk beklenir. |
 | `whatsapp:media_download` | `default` | 8 | |
 | `whatsapp:link_preview` (mesajdaki bağlantının önizlemesi, docs/WHATSAPP.md "Link previews") | `default` | 2 | Sayfa bir kez okunur, sonucu saklanır; okunamayan sayfa hata sayılmaz. |
+| `whatsapp:mark_read` (okundu bilgisi, docs/WHATSAPP.md "Read receipts") | `default` | 2 | Müşterinin son mesajı işaretlenir; Meta hatası günlüğe yazılır, tekrar denenmez. |
 | `automation:evaluate`, `automation:run`, `automation:resume` | `critical` / `default` | 10 | Ayrıca `automation_reaper` takılan koşuları yeniden başlatır. |
 | `campaign:materialize`, `campaign:dispatch` | `campaigns` | 10 | Kaldığı yerden devam eder (cursor); `campaign_reaper` boşta kalan kampanyayı yeniden tetikler. |
 | `webhook:fanout`, `webhook:deliver` | `default` | 10 | Teslim denemeleri ve backoff `webhook_deliveries` tablosundadır; bu bütçe yalnızca kayıt yazılamadığında harcanır. |
