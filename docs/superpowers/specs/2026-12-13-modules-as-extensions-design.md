@@ -78,7 +78,55 @@ All stay core: campaigns, automations, offers, media library, quiet hours,
 recommendations / ops centre, referral programme (owner rejected offers as
 an extension).
 
-### 3.3 Resulting pool at launch
+### 3.3 Automations (owner, 2026-12-13)
+
+The automations module stays core; some of its steps belong to extensions:
+
+| Steps | Where |
+|---|---|
+| Tag, group, send template, delay, branch/condition, assign, close, note, notify | Core, every plan |
+| AI steps (`ai_analyze_message`, `ai_auto_reply`, `ai_build_profile`, `ai_classify_segment`, `ai_detect_intent`, `ai_extract_fields`, `ai_generate_message`, `ai_route_to_agent`, `handoff_to_ai`) | Need the **AI ajanları** extension; shown locked without it |
+| `http_request` | Needs the **Webhook** extension |
+| `extension_event` / `extension_action` nodes (WooCommerce…) | Come with their own extension (as today) |
+| Number of flows | Plan limit `automation_flows` (unchanged) |
+
+A flow that uses a step whose extension is paused keeps running up to that
+step and fails it with a clear reason (builder: same path as
+`subscription_read_only`); the flow itself is not deleted or disabled.
+
+**Ready automations move to the Market** (owner): the built-in presets
+(`internal/modules/automation/presets/*.json`: welcome, follow_up,
+campaign_follow_up, collect_info, handoff, ai_reply, positive, negative,
+silent, unsubscribe) become free content extensions on a "Hazır
+otomasyonlar" shelf, **on web and mobile** — the mobile preset pool
+(`apps/mobile/src/features/automations/presets.tsx`) is replaced by that
+Market shelf, and the panel's preset picker opens it. My calls: one content
+extension per preset (installed one by one, like today's pool); presets
+with AI steps declare `requires: [ai-agents]`; install keeps the content
+pack rule (automations installed disabled); the "create from preset"
+entry points in the automation screens link to the shelf.
+
+### 3.4 Extension packages and privacy declarations (owner, 2026-12-13)
+
+- A main extension together with its sub-extensions is an **extension
+  package** ("eklenti paketi"), e.g. the MCP package, the Departments
+  package. The Market shows the package on one detail page with its
+  members; each member is still its own extension (own matrix row, price,
+  trial, `requires`).
+- **Every extension gets its privacy declaration now, not later**
+  (`privacy.yaml`: flows, what Messora stores, retention, what it never
+  does, sub-processors), with texts in **all six languages**, as part of
+  this work: Public API, Webhook, AI ajanları, MCP and each pack, AI
+  asistanı, every ready-automation pack, and later Departments and İYS.
+  Examples of what they must say: AI ajanları and AI asistanı send
+  conversation text to the AI provider (Messora's platform keys = listed
+  sub-processors; the company's own key = customer-chosen); MCP sends the
+  pack's data to the AI app the company connects (customer-chosen third
+  party); Webhook and HTTP steps send event data to the company's own URLs.
+  A package shows its members' declarations together; installing a member
+  accepts that member's declaration.
+
+### 3.5 Resulting pool at launch
 
 ```
 MCP (main; "Raporlar/özet" tools always included)
