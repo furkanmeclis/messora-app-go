@@ -14,7 +14,10 @@
 
 - Official Cloud API only; no WhatsApp Web/QR paths.
 - Coexistence numbers: throughput cap **20 mps**; skip `/register`; `smb_app_data` sync types `smb_app_state_sync` then `history`, each **once**, within **24 h** of onboarding.
-- History declined error code **2593109**; BSUID not allowed error **131062**; coexistence first-message error **131060**.
+- History declined error code **2593109**; BSUID not allowed error **131062**; **131060** arrives as an *inbound* `unsupported` message (companion-device sync / ad-click first message) and is stored as a placeholder ("WhatsApp uygulamasında görüntüleyin"), never as a send error.
+- A BSUID must go in `recipient` (with `recipient_type: individual`), never in `to`: Meta answers 200 with a wamid and silently drops it. BSUID format `[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}`.
+- Inbound webhooks are always accepted and stored, whatever the account state (disconnected included).
+- Webhook subscription fields are WABA-wide: always subscribe the union of fields needed by every number on that WABA.
 - Typing indicator auto-dismisses after **25 s**; client sends at most once per **20 s** per conversation. Mark-read only for messages younger than **30 days**.
 - "Window closing" = window open and expires within **4 h**.
 - Imported (phone/history) contacts: marketing and service consent explicitly **off**, tag `imported_from_phone`.
@@ -48,10 +51,10 @@
   - `func (c *Client) RequestSMBSync(ctx context.Context, phoneNumberID, token string, kind SMBSyncKind) (requestID string, err error)` with `type SMBSyncKind string` constants `SMBSyncContacts = "smb_app_state_sync"`, `SMBSyncHistory = "history"`
   - `PhoneNumber` gains `IsOnBizApp bool` and `PlatformType string`
   - `Message` gains `Recipient string` (BSUID; when set, `To` is omitted in JSON)
-  - Webhook structs: `Value.MessageEchoes []EchoMessage`, `Value.StateSync []StateSyncItem`, `Value.History []HistoryChunk` (with `Metadata{Phase, ChunkOrder, Progress int}`, `Threads []HistoryThread{ID, Context{WaID, UserID, Username}, Messages []InboundMessage}`), `Value.Errors []Error` usable for 2593109; `Contact.Profile.Username`; `Status.RecipientUserID`; `AccountUpdate.DisconnectionInfo{Reason, InitiatedBy}`; `InboundMessage.Referral` typed as `Referral{SourceURL, SourceID, SourceType, Headline, Body, MediaType, ImageURL, VideoURL, ThumbnailURL, CtwaClid string; WelcomeMessage struct{Text string}}`
+  - Webhook structs: `Value.MessageEchoes []EchoMessage`, `Value.StateSync []StateSyncItem`, `Value.History []HistoryChunk` (with `Metadata{Phase, ChunkOrder, Progress int}`, `Threads []HistoryThread{ID, Context{WaID, UserID, Username}, Messages []InboundMessage}`), `Value.Errors []Error` usable for 2593109; `Contact.Profile.Username` (leading `@` stripped), `Contact.ParentUserID`; `Status.RecipientUserID`, `Status.RecipientParentUserID`; echo `ToUserID`, `ToParentUserID` (`to` may be empty); system messages `user_changed_user_id` (`System{PreviousUserID, UserID, PreviousParentUserID, ParentUserID}`) and `user_changed_number` (`System.WaID`); `AccountUpdate.DisconnectionInfo{Reason, InitiatedBy}`; `InboundMessage.Referral` typed as `Referral{SourceURL, SourceID, SourceType, Headline, Body, MediaType, ImageURL, VideoURL, ThumbnailURL, CtwaClid string; WelcomeMessage struct{Text string}}`
   - Mock: `Server.MarkReads() []MarkReadCall`, `Server.SMBSyncs() []SMBSyncCall`, `Server.SetSMBSyncError(kind, code int)`, payload builders `EchoMessage(...)`, `HistoryChunk(...)`, `StateSync(...)`, `InboundFromUserID(...)` (no `from`), `AccountUpdate(event, reason string)`.
 
-- [ ] **Step 1:** Write failing tests: `TestMarkReadSendsStatusRead` (body has `status:"read"`, `message_id`, no `typing_indicator`), `TestMarkReadWithTyping` (body has `typing_indicator.type == "text"`), `TestRequestSMBSync` (POST `/{pnid}/smb_app_data`, `sync_type` per kind, returns `request_id`), `TestSendToRecipient` (JSON has `recipient`, no `to`), `TestParseEchoHistoryStateSync` (decode sample payloads from the spec into the new structs), `TestParseUsernameOnlySender` (`from` empty, `FromUserID` set).
+- [ ] **Step 1:** Write failing tests: `TestMarkReadSendsStatusRead` (body has `status:"read"`, `message_id`, no `typing_indicator`), `TestMarkReadWithTyping` (body has `typing_indicator.type == "text"`), `TestRequestSMBSync` (POST `/{pnid}/smb_app_data`, `sync_type` per kind, returns `request_id`), `TestSendToRecipient` (JSON has `recipient` and `recipient_type:"individual"`, and the `to` key is absent), `TestParseEchoHistoryStateSync` (decode sample payloads from the spec into the new structs), `TestParseUsernameOnlySender` (`from` empty, `FromUserID` set).
 - [ ] **Step 2:** Run `nice -n 15 go test ./internal/modules/whatsapp/...` — expect FAIL.
 - [ ] **Step 3:** Implement the methods, struct fields and mock handlers/builders above.
 - [ ] **Step 4:** Run the same command — expect PASS.
@@ -169,7 +172,7 @@
 - Consumes: Task 7 queries; Task 1 payload builders.
 - Produces: `func resolveContact(ctx, q, tenant, portfolio string, phone, bsuid, parentBSUID, username, profileName string) (contactID uuid.UUID, err error)`.
 
-- [ ] **Step 1:** Failing tests: `TestUsernameOnlySenderNotDropped` (message with no `from`, `from_user_id` set → stored on a phone-less contact with `@username`), `TestStatusMatchedByRecipientUserID`, `TestBSUIDThenPhoneSameContact` (first BSUID-only, later message with phone + same BSUID → same contact, phone filled in), `TestPhoneThenBSUIDSameContact`.
+- [ ] **Step 1:** Failing tests: `TestBSUIDFormatValidated` (regex in Global Constraints; invalid value ignored with a log), `TestStatusAddsAliases` (`recipient_user_id`/`recipient_parent_user_id` become identities), `TestUserChangedUserID` (system message: new ids added, old kept, old ids still resolve), `TestUserChangedNumber`, `TestPerContactLockSerialises` (two webhooks for the same contact processed concurrently → one contact; advisory lock key parent BSUID > BSUID > phone), `TestUsernameOnlySenderNotDropped` (message with no `from`, `from_user_id` set → stored on a phone-less contact with `@username`), `TestStatusMatchedByRecipientUserID`, `TestBSUIDThenPhoneSameContact` (first BSUID-only, later message with phone + same BSUID → same contact, phone filled in), `TestPhoneThenBSUIDSameContact`.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Implement `resolveContact`: look up by BSUID (portfolio-scoped), then phone; create or attach identities; always record username/parent; remove the "without a usable sender" drop.
 - [ ] **Step 4:** PASS.
@@ -182,10 +185,12 @@
 - Modify: `messaging/webhook.go` (`resolveContact` calls merge when BSUID and phone point to two contacts)
 - Test: `contacts/merge_integration_test.go`
 
+**Rule (from Chatwoot's experience):** merge automatically **only** when one Meta payload names both identities (e.g. a message with `from` = phone P and `from_user_id` = B, where P and B belong to two of our contacts). Any other conflict — a `user_changed_number` onto a phone another contact already has, or several contacts matching — does **not** merge: clear the stale phone, keep both contacts and create a review item (`contact_identity_conflicts` row shown in the contacts page, "Aynı kişi olabilir") that a team member merges or dismisses.
+
 **Interfaces:**
 - Produces: `func (s *Service) Merge(ctx, tx pgx.Tx, tenant, keep, drop uuid.UUID, reason string) error` writing audit action `contact.merged` with the dropped values; `func (s *Service) ChangePhone(ctx, tx, tenant, contact uuid.UUID, newPhone string) error` (old phone kept as identity).
 
-- [ ] **Step 1:** Failing tests: consent — opted-out + unknown → opted-out (`TestMergeKeepsMostRestrictiveConsent`); team-set name wins over profile name; two conversations on the same number fold into one with messages re-pointed, status open if either open, assignee of the most recently active; tags/groups/notes union; custom-field conflict keeps the phone contact's value and the other in the audit entry; `TestBSUIDWithDifferentPhoneIsNumberChange` (no merge, phone updated, old phone identity kept).
+- [ ] **Step 1:** Failing tests: consent — opted-out + unknown → opted-out (`TestMergeKeepsMostRestrictiveConsent`); team-set name wins over profile name; two conversations on the same number fold into one with messages re-pointed, status open if either open, assignee of the most recently active; tags/groups/notes union; custom-field conflict keeps the phone contact's value and the other in the audit entry; `TestBSUIDWithDifferentPhoneIsNumberChange` (no merge, phone updated, old phone identity kept); `TestNumberChangeOntoExistingContactCreatesReviewItem` (no merge, stale phone cleared, conflict row created); `TestManualMergeFromReviewItem`.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Implement in one transaction.
 - [ ] **Step 4:** PASS.
@@ -194,7 +199,7 @@
 ### Task 10: Sending to BSUID and phone-less contacts everywhere (A1, outbound + API + UI)
 
 **Files:**
-- Modify: `messaging/messaging.go` (build `Message.Recipient` when no phone), `whatsapp/errors.go` (`131062` permanent), campaigns preflight, template composer checks
+- Modify: `messaging/messaging.go` (build `Message.Recipient` when no phone; pass `messaging_account_id` when the webhook told us one), `whatsapp/errors.go` (`131062` permanent), campaigns preflight, template composer checks
 - Modify: `packages/openapi/openapi.yaml` (contact shapes: `wa_user_id`, `wa_username`; `phone_e164` documented as possibly empty), outgoing webhook payloads, exports
 - Modify: web and mobile contact/inbox display (`@username` or "WhatsApp kullanıcısı"), search by username
 - Test: `messaging/bsuid_send_integration_test.go`, `campaigns/preflight_test.go`
@@ -218,7 +223,7 @@
 **Interfaces:**
 - Produces: `func (s *Service) MarkDisconnected(ctx, tx, accountID uuid.UUID, reason string) error`, `func (s *Service) MarkReconnected(ctx, tx, accountID uuid.UUID) error`; API error code `channel_disconnected` (HTTP 409) for API/partner sends.
 
-- [ ] **Step 1:** Failing tests: each `account_update` event above sets the right state/reason; send error 190 → disconnected; inbox reply while disconnected → stays queued; API send → 409 `channel_disconnected` and partner credit balance unchanged; running campaign → paused with `channel_disconnected`; one owner notification per disconnect.
+- [ ] **Step 1:** Failing tests: each `account_update` event above sets the right state/reason; a single send error 190 only counts, the **second** within 24 h → disconnected (`TestTwo190sDisconnect`); inbound webhooks for a disconnected account are still stored and shown (`TestInboundAcceptedWhileDisconnected`); inbox reply while disconnected → stays queued; API send → 409 `channel_disconnected` and partner credit balance unchanged; running campaign → paused with `channel_disconnected`; one owner notification per disconnect.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** PASS.
@@ -234,7 +239,7 @@
 - Consumes: Task 11 `MarkReconnected`.
 - Produces: `func (s *campaigns.Service) ResumeAfterReconnect(ctx, accountID uuid.UUID) error`.
 
-- [ ] **Step 1:** Failing tests: re-running onboarding for the same WABA stores the new token and returns the account to `active`; queued inbox replies go out; `TestCampaignResumesRemainingRecipientsOnly` (campaign of 10, 4 sent, disconnect, reconnect → exactly 6 more sends, none duplicated); manually paused campaign stays paused; campaign whose end time passed → `ended_while_disconnected` with the not-sent list; during quiet hours → resumes when they end; owner notified on resume.
+- [ ] **Step 1:** Failing tests: re-running onboarding for the same WABA stores the new token and returns the account to `active`; reconnect that returns a different phone number is refused with a B3 explanation; reconnect onto a different WABA clears cached template/business tokens; no health check runs in the first 10 minutes after reconnect; queued inbox replies go out; `TestCampaignResumesRemainingRecipientsOnly` (campaign of 10, 4 sent, disconnect, reconnect → exactly 6 more sends, none duplicated); manually paused campaign stays paused; campaign whose end time passed → `ended_while_disconnected` with the not-sent list; during quiet hours → resumes when they end; owner notified on resume.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** PASS.
@@ -251,7 +256,7 @@
 - Consumes: `Client.RequestSMBSync` (Task 1), B3 `Explain`.
 - Produces: onboarding step names `sync_contacts`, `sync_history`; `phone_numbers.coexistence` read by Tasks 15–16.
 
-- [ ] **Step 1:** Failing tests: coexistence onboarding never calls `/register`, calls both syncs once in order and stores request ids; a failed sync retries until 24 h and then raises an attention notice; a second onboarding run never re-requests a done sync; `CeilingFor` returns 20 for a coexistence number even after a Meta sync reports 80; flag off → `finish_app` still rejected.
+- [ ] **Step 1:** Failing tests: FINISH without `phone_number_id` → list WABA numbers: one → use it, several → error with explanation, reconnect → match stored phone (`TestFinishWithoutPhoneNumberID`); register is skipped when the stored coexistence flag is true, or when it is unknown and `is_on_biz_app` is true; subscribing a coexistence number keeps the fields of the WABA's other numbers (union); coexistence onboarding never calls `/register`, calls both syncs once in order and stores request ids; a failed sync retries until 24 h and then raises an attention notice; a second onboarding run never re-requests a done sync; `CeilingFor` returns 20 for a coexistence number even after a Meta sync reports 80; flag off → `finish_app` still rejected.
 - [ ] **Step 2:** Run — FAIL.
 - [ ] **Step 3:** Implement.
 - [ ] **Step 4:** PASS.
@@ -262,7 +267,7 @@
 - [ ] **Step 1:** In the Meta app (developers.facebook.com, app 2577634136080272) confirm the four webhook fields are subscribed; the Task 13 setup test shows them green.
 - [ ] **Step 2:** Turn on `coexistence_enabled` for the staging platform only.
 - [ ] **Step 3:** The owner connects the test number (Otopoly test number or the one they provide) through Embedded Signup on staging, choosing "connect WhatsApp Business app"; owner does the Meta login themself.
-- [ ] **Step 4:** Expected: onboarding reaches `done`, both sync request ids stored, `GET /{pnid}?fields=is_on_biz_app,platform_type` returns `true` / `CLOUD_API`, webhook events for `smb_app_state_sync` and `history` arrive (raw rows in `webhook_events`). If Meta refuses for Turkey: stop, record the error, report to the owner; Tasks 15–16 wait.
+- [ ] **Step 4:** Expected: onboarding reaches `done`, both sync request ids stored, `GET /{pnid}?fields=is_on_biz_app,platform_type` returns `true` / `CLOUD_API` (Meta may answer `NOT_APPLICABLE` for several minutes after signup: poll every minute up to 15 minutes, never mark the account disconnected from this), webhook events for `smb_app_state_sync` and `history` arrive (raw rows in `webhook_events`). If Meta refuses for Turkey: stop, record the error, report to the owner; Tasks 15–16 wait.
 
 ### Task 15: Echoes, contacts and history import (A3)
 
@@ -277,6 +282,8 @@
 - Produces: `func (s *Service) applyEchoes(...)`, `applyStateSync(...)`, `stageHistory(...)`, job `TypeHistoryImport` importing staged chunks in `(phase, chunk_order)` order.
 
 - [ ] **Step 1:** Failing tests:
+  - `TestEchoWithoutTo` (echo has only `to_user_id`/`to_parent_user_id` → resolved through `resolveContact` to the same contact as that person's inbound messages, no second thread).
+  - `TestUnsupported131060Placeholder` (inbound `unsupported` with error 131060 → placeholder message, conversation not empty).
   - `TestEchoStoredOnceAsPhoneMessage` (echo → outbound `source=phone`, status `sent`; same wamid again or a panel-sent wamid echoed → still one row); echo does not change `last_inbound_at`, unread, or trigger automations; `replied_from_phone` condition true afterwards.
   - `TestStateSyncCreatesContactsWithConsentOff` (new address-book entry → contact with marketing and service consent off, tag `imported_from_phone`, `address_book_name` set; existing contact keeps its team-set name; `remove` clears `address_book_name`).
   - `TestHistoryImportOrderedAndClosed` (chunks delivered phase 1 before phase 0 and out of `chunk_order` → imported in order; conversations created closed with real last-message time; no notifications, no unread, no automations, no consent keyword handling; overlapping wamids not duplicated; progress 100 → import marked done).
