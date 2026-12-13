@@ -1,0 +1,41 @@
+{
+  "name": "store-video",
+  "version": "1.0.0",
+  "description": "App Store product page header and search results videos (Remotion)",
+  "repository": {},
+  "license": "UNLICENSED",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24"
+  },
+  "private": true,
+  "dependencies": {
+    "@remotion/cli": "4.0.549",
+    "@remotion/google-fonts": "^4.0.549",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.549"
+  },
+  "devDependencies": {
+    "@remotion/eslint-config-flat": "4.0.549",
+    "@types/react": "19.3.0",
+    "@types/web": "0.0.166",
+    "eslint": "10.15.0",
+    "prettier": "3.8.1",
+    "typescript": "5.9.3"
+  },
+  "scripts": {
+    "dev": "remotion studio",
+    "build": "remotion bundle",
+    "upgrade": "remotion upgrade",
+    "lint": "eslint src && tsc",
+    "render:header-tr": "remotion render Header-TR out/AppStore-TR-Header-3840x1646.mp4",
+    "render:header-en": "remotion render Header-EN out/AppStore-EN-Header-3840x1646.mp4",
+    "render:search-tr": "remotion render Search-TR out/AppStore-TR-SearchResults-3840x2560.mp4",
+    "render:search-en": "remotion render Search-EN out/AppStore-EN-SearchResults-3840x2560.mp4",
+    "render:all": "npm run render:header-tr && npm run render:header-en && npm run render:search-tr && npm run render:search-en",
+    "still": "remotion still Header-TR out/preview-header-tr.png --frame=120"
+  },
+  "allowScripts": {
+    "esbuild": false
+  }
+}
