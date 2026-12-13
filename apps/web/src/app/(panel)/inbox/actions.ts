@@ -221,6 +221,9 @@ export async function moreConversationsAction(
         if (v) q.set(k, v);
     }
     if (given.get('unread')) q.set('unread', 'true');
+    const win = given.get('window');
+    if (win === 'open' || win === 'closing' || win === 'closed')
+        q.set('window', win);
     q.set('cursor', cursor);
     q.set('limit', '50');
     return runAction(async () => {

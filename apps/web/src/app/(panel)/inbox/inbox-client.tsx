@@ -238,6 +238,11 @@ const ASSIGNEES = [
     ['me', 'inbox.filters.mine'],
     ['unassigned', 'inbox.filters.unassigned'],
 ] as const;
+const WINDOW_FILTERS = [
+    ['open', 'inbox.filters.windowOpen'],
+    ['closing', 'inbox.filters.windowClosing'],
+    ['closed', 'inbox.filters.windowClosed'],
+] as const;
 const AI_FILTERS = [
     ['ai', 'inbox.ai.filters.ai'],
     ['waiting_human', 'inbox.ai.filters.waiting'],
@@ -250,6 +255,7 @@ export function InboxFilters({
     assignee,
     unread,
     ai,
+    window: win,
     q,
 }: {
     title: string;
@@ -258,6 +264,7 @@ export function InboxFilters({
     assignee: string;
     unread: boolean;
     ai: string;
+    window: string;
     q: string;
 }) {
     const t = useT();
@@ -269,6 +276,7 @@ export function InboxFilters({
     if (unread) base.set('unread', '1');
     if (q) base.set('q', q);
     if (ai) base.set('ai', ai);
+    if (win) base.set('window', win);
     const query = base.toString();
 
     // Search as you type (after a short pause).
@@ -363,6 +371,25 @@ export function InboxFilters({
                         href={inboxHref(query, { assignee: v, c: '' })}
                         aria-current={assignee === v ? 'page' : undefined}
                         className={pill(assignee === v)}
+                    >
+                        {t(label)}
+                    </Link>
+                ))}
+            </nav>
+            <nav
+                aria-label={t('inbox.filters.window')}
+                className="flex flex-wrap gap-1"
+            >
+                {WINDOW_FILTERS.map(([v, label]) => (
+                    <Link
+                        key={v}
+                        href={inboxHref(query, {
+                            window: win === v ? '' : v,
+                            c: '',
+                        })}
+                        aria-current={win === v ? 'page' : undefined}
+                        className={pill(win === v)}
+                        data-testid={`filter-window-${v}`}
                     >
                         {t(label)}
                     </Link>

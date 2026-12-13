@@ -49,6 +49,10 @@ const (
 // ServiceWindow is Meta's customer service window.
 const ServiceWindow = 24 * time.Hour
 
+// WindowClosingThreshold is how close to its end an open customer service
+// window counts as "closing" in the inbox filter.
+const WindowClosingThreshold = 4 * time.Hour
+
 // SendPayload is the payload of a TypeSend task. A campaign message names its
 // campaign, which routes the task to the campaigns queue (queue.RouteTask);
 // inbox, API and automation sends stay in the critical queue.

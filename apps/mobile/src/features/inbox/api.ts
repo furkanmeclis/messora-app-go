@@ -31,6 +31,9 @@ export function matchesFilters(
     if (f.assignee === 'me' && c.assignee?.id !== me) return false;
     if (f.assignee === 'unassigned' && c.assignee) return false;
     if (f.unread && c.unread_count === 0) return false;
+    // The server decides which windows end soon; a row only leaves here
+    // when its window is gone.
+    if (f.window === 'closing' && !c.window_open) return false;
     if (tagContacts && !tagContacts.has(c.contact.id)) return false;
     return true;
 }
@@ -43,6 +46,7 @@ export function conversationQuery(f: ConversationFilters) {
             ? { assignee: f.assignee }
             : {}),
         ...(f.unread ? { unread: true } : {}),
+        ...(f.window ? { window: f.window } : {}),
         ...(f.q?.trim() ? { q: f.q.trim() } : {}),
     };
 }

@@ -384,10 +384,19 @@ WHERE ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
   AND (NOT $9::bool OR c.pending_handoff_id IS NOT NULL)
   AND ($10::text IS NULL OR ct.name ILIKE $10::text OR ct.profile_name ILIKE $10::text
        OR ct.phone_e164 LIKE $10::text)
-  AND ($11::timestamptz IS NULL
-       OR (c.last_message_at, c.id) < ($11::timestamptz, $12::uuid))
+  -- Customer service window (all bounds computed in Go from one "now"):
+  -- open = window_floor < last_inbound_at; closing = open and it ends within
+  -- the closing threshold (last_inbound_at <= window_closing_ceil);
+  -- closed = never wrote or window_floor >= last_inbound_at.
+  AND ($11::text IS NULL
+       OR ($11::text = 'open' AND c.last_inbound_at > $12::timestamptz)
+       OR ($11::text = 'closing' AND c.last_inbound_at > $12::timestamptz
+           AND c.last_inbound_at <= $13::timestamptz)
+       OR ($11::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $12::timestamptz)))
+  AND ($14::timestamptz IS NULL
+       OR (c.last_message_at, c.id) < ($14::timestamptz, $15::uuid))
 ORDER BY c.last_message_at DESC, c.id DESC
-LIMIT $13
+LIMIT $16
 `
 
 type ListConversationsParams struct {
@@ -401,6 +410,9 @@ type ListConversationsParams struct {
 	OwnerType          *string
 	OnlyPendingHandoff bool
 	Q                  *string
+	ServiceWindow      *string
+	WindowFloor        time.Time
+	WindowClosingCeil  time.Time
 	BeforeAt           *time.Time
 	BeforeID           *uuid.UUID
 	Lim                int32
@@ -459,6 +471,9 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 		arg.OwnerType,
 		arg.OnlyPendingHandoff,
 		arg.Q,
+		arg.ServiceWindow,
+		arg.WindowFloor,
+		arg.WindowClosingCeil,
 		arg.BeforeAt,
 		arg.BeforeID,
 		arg.Lim,

@@ -160,8 +160,15 @@ export default async function InboxPage({
     const q = (sp.q ?? '').trim().slice(0, 100);
     const unread = sp.unread === '1' || sp.unread === 'true';
     const ai = sp.ai === 'ai' || sp.ai === 'waiting_human' ? sp.ai : '';
+    const win =
+        sp.window === 'open' ||
+        sp.window === 'closing' ||
+        sp.window === 'closed'
+            ? sp.window
+            : '';
     const query = new URLSearchParams();
     if (ai) query.set('ai', ai);
+    if (win) query.set('window', win);
     if (status !== 'all') query.set('status', status);
     if (assignee) query.set('assignee', assignee);
     if (unread) query.set('unread', 'true');
@@ -173,6 +180,7 @@ export default async function InboxPage({
     if (unread) ui.set('unread', '1');
     if (q) ui.set('q', q);
     if (ai) ui.set('ai', ai);
+    if (win) ui.set('window', win);
     const backHref = ui.toString() ? `/inbox?${ui}` : '/inbox';
 
     const selected = sp.c && UUID.test(sp.c) ? sp.c : undefined;
@@ -209,6 +217,7 @@ export default async function InboxPage({
                         assignee={assignee}
                         unread={unread}
                         ai={ai}
+                        window={win}
                         q={q}
                     />
                     <ConversationList

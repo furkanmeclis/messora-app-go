@@ -294,6 +294,7 @@ const inbox: Messages['inbox'] = {
         unread: 'Ungelesen',
         mine: 'Meine',
         unassigned: 'Nicht zugewiesen',
+        closing: 'Fenster läuft ab',
         labels: 'Labels',
         filters: 'Unterhaltungen filtern',
         status: 'Status',
