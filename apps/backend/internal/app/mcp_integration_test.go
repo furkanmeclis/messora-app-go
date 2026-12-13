@@ -167,9 +167,11 @@ func TestMCPServer(t *testing.T) {
 		if code != 401 || !strings.Contains(hdr.Get("WWW-Authenticate"), `error="invalid_token"`) {
 			t.Fatalf("bad token: %d %v", code, hdr)
 		}
-		// The admin host has no MCP server.
-		if code, _, _ := h.mcpHTTP(adminHost, "GET", "/.well-known/oauth-authorization-server", "", "", ""); code != 404 {
-			t.Fatalf("admin host: %d", code)
+		// The admin host serves the admin gate (admin_mcp_integration_test.go),
+		// never the workspace gate's scopes.
+		if code, _, as := h.mcpHTTP(adminHost, "GET", "/.well-known/oauth-authorization-server", "", "", ""); code != 200 ||
+			strings.Join(strs(as["scopes_supported"]), " ") != "admin" {
+			t.Fatalf("admin host: %d %v", code, as)
 		}
 	})
 
