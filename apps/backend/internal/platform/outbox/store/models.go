@@ -1395,6 +1395,7 @@ type MetaOnboarding struct {
 	CreatedAt        pgtype.Timestamptz
 	UpdatedAt        pgtype.Timestamptz
 	CompletedAt      pgtype.Timestamptz
+	ErrorMeta        []byte
 }
 
 type MetaRate struct {

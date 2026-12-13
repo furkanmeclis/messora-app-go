@@ -29,6 +29,9 @@ type ConnectionCheck struct {
 	Code    string
 	Params  map[string]string
 	Message string // English, for API clients
+	// Explanation says in plain language what Meta's refusal means, when
+	// the check failed because Meta refused a request.
+	Explanation *whatsapp.Explanation
 }
 
 // ConnectionTest is the result of "Test connection".
@@ -84,7 +87,10 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []stri
 	var problem *tokenProblem
 	switch {
 	case errors.As(err, &problem):
-		add(check("token", CheckError, "token_invalid", problem.msg, "detail", problem.msg))
+		c := check("token", CheckError, "token_invalid", problem.msg, "detail", problem.msg)
+		x := whatsapp.ExplainParts(problem.code, 0, "", problem.msg, "")
+		c.Explanation = &x
+		add(c)
 		s.FlagAccountProblem(ctx, id, problem.msg)
 	case err != nil:
 		return ConnectionTest{}, metaFailure(err)
@@ -109,7 +115,9 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []stri
 	numbers, err := s.wa.ListPhoneNumbers(ctx, acc.WabaID, rep.token)
 	if err != nil {
 		s.flag(ctx, id, err)
-		add(check("phone_numbers", CheckError, "numbers_error", "Meta refused to list the account's phone numbers: "+metaFailure(err).Error(), "detail", metaFailure(err).Error()))
+		c := check("phone_numbers", CheckError, "numbers_error", "Meta refused to list the account's phone numbers: "+metaFailure(err).Error(), "detail", metaFailure(err).Error())
+		c.Explanation = explainMeta(err)
+		add(c)
 		out.Account, err = s.q.GetWhatsAppAccount(ctx, id)
 		return out, err
 	}
@@ -130,7 +138,9 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []stri
 	}
 	switch {
 	case err != nil:
-		add(check("subscription", CheckError, "subscription_error", "Messora could not read or create the app's webhook subscription on this WhatsApp Business Account: "+metaFailure(err).Error(), "detail", metaFailure(err).Error()))
+		c := check("subscription", CheckError, "subscription_error", "Messora could not read or create the app's webhook subscription on this WhatsApp Business Account: "+metaFailure(err).Error(), "detail", metaFailure(err).Error())
+		c.Explanation = explainMeta(err)
+		add(c)
 	case out.SubscribedNow:
 		add(check("subscription", CheckOK, "subscribed_now", "Your app was not subscribed to this WhatsApp Business Account's webhooks; Messora subscribed it now."))
 	case out.Subscribed:

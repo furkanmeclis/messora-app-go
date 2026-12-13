@@ -326,6 +326,13 @@ const channels: Messages['channels'] = {
                     'Non è stato possibile leggere i messaggi recenti dei numeri; controllo saltato.',
             },
         },
+        explain: {
+            where: 'Dove correggere',
+            details: 'Dettagli',
+            code: 'Codice Meta',
+            raw: 'Testo originale di Meta',
+            trace: 'ID di traccia (per l’assistenza)',
+        },
         tp: {
             title: 'Collega con Meta',
             description:

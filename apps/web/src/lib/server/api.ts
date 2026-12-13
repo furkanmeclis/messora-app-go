@@ -20,6 +20,8 @@ export class ApiError extends Error {
         readonly requestId: string,
         readonly details: ApiErrorBody['details'] = [],
         readonly retryAfter?: number,
+        /** A Meta refusal explained in plain language, in Options.locale. */
+        readonly explanation?: ApiErrorBody['explanation'],
     ) {
         super(message);
         this.name = 'ApiError';
@@ -34,6 +36,7 @@ export class ApiError extends Error {
             requestId: this.requestId,
             details: this.details,
             retryAfter: this.retryAfter,
+            explanation: this.explanation,
         };
     }
 }
@@ -67,6 +70,11 @@ type Options = {
     /** A session token to use instead of the cookie (right after sign-in). */
     token?: string;
     idempotencyKey?: string;
+    /**
+     * The reader's language: the API writes explanations of Meta errors in
+     * it (Accept-Language). Without it the API answers in Turkish.
+     */
+    locale?: string;
     timeoutMs?: number;
     /**
      * The workspace a link names (`?workspace=<id>`), for calls without a
@@ -125,6 +133,7 @@ export async function api<T>(
     }
     if (o.body !== undefined) h.set('Content-Type', 'application/json');
     if (o.idempotencyKey) h.set('Idempotency-Key', o.idempotencyKey);
+    if (o.locale) h.set('Accept-Language', o.locale);
     if (o.captcha) h.set('Cf-Turnstile-Response', o.captcha);
     const workspace = workspaceId(o.workspace);
     if (workspace) h.set(WORKSPACE_HEADER, workspace);
@@ -186,6 +195,7 @@ export async function api<T>(
             body?.meta?.request_id ?? requestId,
             err?.details ?? [],
             Number.isFinite(retry) && retry > 0 ? retry : undefined,
+            err?.explanation,
         );
     }
     return {

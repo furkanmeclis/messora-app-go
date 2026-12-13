@@ -348,7 +348,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// set up); the panel shows them regardless.
 	ch.SetNotifier(func(ctx context.Context, a channels.Attention) {
 		idsvc.NotifyChannelAttention(ctx, identity.ChannelAttentionNotice{AccountName: a.AccountName, WabaID: a.WabaID,
-			Reason: func(locale string) string { return channels.ReasonIn(locale, a.Reason) }})
+			Reason: func(locale string) string { return channels.AttentionReason(locale, a) }})
 	})
 	media := messaging.NewMediaStore(stores.Private)
 	msg := messaging.New(pool, ch, media, log)

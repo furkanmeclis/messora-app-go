@@ -11,12 +11,15 @@ import (
 
 // ── Company side: Embedded Signup ──────────────────────────────────────────
 
-func onboardingToAPI(o Onboarding) api.TechProviderOnboarding {
+func onboardingToAPI(o Onboarding, acceptLanguage string) api.TechProviderOnboarding {
 	r := o.Row
 	out := api.TechProviderOnboarding{Id: r.ID, WabaId: r.WabaID, PhoneNumberId: r.PhoneNumberID, BusinessId: r.BusinessID,
 		Name: r.Name, Status: api.TechProviderOnboardingStatus(r.Status), Step: api.TechProviderOnboardingStep(r.Step),
 		AccountId: r.AccountID, Attempts: int(r.Attempts), ErrorCode: r.ErrorCode, ErrorMessage: r.ErrorMessage,
 		PinGenerated: r.PinGenerated, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, CompletedAt: r.CompletedAt}
+	if r.Status == OnboardingFailed {
+		out.Explanation = onboardingExplanation(r.ErrorCode, r.ErrorMeta, acceptLanguage)
+	}
 	if o.PIN != "" {
 		pin := o.PIN
 		out.Pin = &pin
@@ -38,7 +41,7 @@ func (h *Handler) GetTechProvider(w http.ResponseWriter, r *http.Request) {
 	}
 	list := make([]api.TechProviderOnboarding, len(rows))
 	for i, row := range rows {
-		list[i] = onboardingToAPI(Onboarding{Row: row})
+		list[i] = onboardingToAPI(Onboarding{Row: row}, r.Header.Get("Accept-Language"))
 	}
 	version := cfg.GraphAPIVersion
 	if version == "" {
@@ -83,7 +86,7 @@ func (h *Handler) writeOnboarding(w http.ResponseWriter, r *http.Request, o Onbo
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, onboardingToAPI(o))
+	httpx.JSON(w, r, http.StatusOK, onboardingToAPI(o, r.Header.Get("Accept-Language")))
 }
 
 // DisconnectTechProviderAccount implements api.ServerInterface.

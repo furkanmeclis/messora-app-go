@@ -50,7 +50,11 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error, log *slog.Log
 		for _, d := range e.Details {
 			details = append(details, ErrorDetail{Field: d.Field, Code: d.Code, Msg: d.Message})
 		}
-		Error(w, r, e.Status, e.Code, e.Message, details...)
+		var explanation any
+		if e.Explanation != nil {
+			explanation = e.Explanation(r.Header.Get("Accept-Language"))
+		}
+		ErrorExplained(w, r, e.Status, e.Code, e.Message, explanation, details...)
 		return
 	}
 	var mbe *http.MaxBytesError

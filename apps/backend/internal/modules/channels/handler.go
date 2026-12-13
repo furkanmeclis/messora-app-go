@@ -304,6 +304,9 @@ func (h *Handler) TestWhatsAppAccount(w http.ResponseWriter, r *http.Request, id
 		}
 		checks[i] = api.MetaConnectionCheck{Key: api.MetaConnectionCheckKey(c.Key), Status: api.MetaConnectionCheckStatus(c.Status),
 			Code: c.Code, Params: params, Message: c.Message}
+		if c.Explanation != nil {
+			checks[i].Explanation = explanationAPI(*c.Explanation, r.Header.Get("Accept-Language"))
+		}
 	}
 	httpx.JSON(w, r, http.StatusOK, api.MetaConnectionTest{Ok: res.OK(), Checks: checks, PhoneNumbers: res.PhoneNumbers,
 		Subscribed: res.Subscribed, SubscribedNow: res.SubscribedNow, Account: accountToAPI(res.Account)})

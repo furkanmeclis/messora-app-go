@@ -28,7 +28,7 @@ UPDATE meta_onboardings SET step = $1,
     name               = coalesce($4, name),
     error_code = NULL, error_message = NULL, updated_at = now()
 WHERE id = $5
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
 `
 
 type AdvanceMetaOnboardingParams struct {
@@ -68,6 +68,7 @@ func (q *Queries) AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnbo
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }
@@ -75,7 +76,7 @@ func (q *Queries) AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnbo
 const cancelMetaOnboarding = `-- name: CancelMetaOnboarding :one
 UPDATE meta_onboardings SET status = 'cancelled', business_token_enc = NULL, updated_at = now()
 WHERE id = $1 AND status IN ('running', 'failed')
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
 `
 
 func (q *Queries) CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error) {
@@ -101,6 +102,7 @@ func (q *Queries) CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaO
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }
@@ -108,7 +110,7 @@ func (q *Queries) CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaO
 const claimMetaOnboarding = `-- name: ClaimMetaOnboarding :one
 UPDATE meta_onboardings SET status = 'running', attempts = attempts + 1, updated_at = now()
 WHERE id = $1 AND (status = 'failed' OR (status = 'running' AND updated_at < now() - interval '2 minutes'))
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
 `
 
 // Starts a retry: a failed onboarding, or a running one whose request died
@@ -136,6 +138,7 @@ func (q *Queries) ClaimMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOn
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }
@@ -144,7 +147,7 @@ const completeMetaOnboarding = `-- name: CompleteMetaOnboarding :one
 UPDATE meta_onboardings SET status = 'completed', step = 'done', business_token_enc = NULL,
     error_code = NULL, error_message = NULL, completed_at = now(), updated_at = now()
 WHERE id = $1
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
 `
 
 // Done: the business token now lives in the account. The PIN (the
@@ -172,6 +175,7 @@ func (q *Queries) CompleteMetaOnboarding(ctx context.Context, id uuid.UUID) (Met
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }
@@ -332,19 +336,25 @@ func (q *Queries) DisableWhatsAppAccount(ctx context.Context, arg DisableWhatsAp
 }
 
 const failMetaOnboarding = `-- name: FailMetaOnboarding :one
-UPDATE meta_onboardings SET status = 'failed', error_code = $1, error_message = $2, updated_at = now()
-WHERE id = $3
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at
+UPDATE meta_onboardings SET status = 'failed', error_code = $1, error_message = $2, error_meta = $3::jsonb, updated_at = now()
+WHERE id = $4
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
 `
 
 type FailMetaOnboardingParams struct {
 	ErrorCode    *string
 	ErrorMessage *string
+	ErrorMeta    []byte
 	ID           uuid.UUID
 }
 
 func (q *Queries) FailMetaOnboarding(ctx context.Context, arg FailMetaOnboardingParams) (MetaOnboarding, error) {
-	row := q.db.QueryRow(ctx, failMetaOnboarding, arg.ErrorCode, arg.ErrorMessage, arg.ID)
+	row := q.db.QueryRow(ctx, failMetaOnboarding,
+		arg.ErrorCode,
+		arg.ErrorMessage,
+		arg.ErrorMeta,
+		arg.ID,
+	)
 	var i MetaOnboarding
 	err := row.Scan(
 		&i.ID,
@@ -366,12 +376,13 @@ func (q *Queries) FailMetaOnboarding(ctx context.Context, arg FailMetaOnboarding
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }
 
 const getMetaOnboarding = `-- name: GetMetaOnboarding :one
-SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at FROM meta_onboardings WHERE id = $1
+SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings WHERE id = $1
 `
 
 func (q *Queries) GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error) {
@@ -397,12 +408,13 @@ func (q *Queries) GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnbo
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }
 
 const getOpenMetaOnboardingByWABA = `-- name: GetOpenMetaOnboardingByWABA :one
-SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at FROM meta_onboardings WHERE waba_id = $1 AND status IN ('running', 'failed')
+SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings WHERE waba_id = $1 AND status IN ('running', 'failed')
 `
 
 func (q *Queries) GetOpenMetaOnboardingByWABA(ctx context.Context, wabaID string) (MetaOnboarding, error) {
@@ -428,6 +440,7 @@ func (q *Queries) GetOpenMetaOnboardingByWABA(ctx context.Context, wabaID string
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }
@@ -435,7 +448,7 @@ func (q *Queries) GetOpenMetaOnboardingByWABA(ctx context.Context, wabaID string
 const insertMetaOnboarding = `-- name: InsertMetaOnboarding :one
 INSERT INTO meta_onboardings (id, waba_id, phone_number_id, business_id, name, business_token_enc, pin_enc, pin_generated, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
 `
 
 type InsertMetaOnboardingParams struct {
@@ -483,6 +496,7 @@ func (q *Queries) InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboar
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }
@@ -545,7 +559,7 @@ func (q *Queries) InsertTechProviderAccount(ctx context.Context, arg InsertTechP
 }
 
 const listMetaOnboardings = `-- name: ListMetaOnboardings :many
-SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at FROM meta_onboardings
+SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings
 WHERE status IN ('running', 'failed') OR created_at > now() - interval '30 days'
 ORDER BY created_at DESC
 LIMIT 20
@@ -581,6 +595,7 @@ func (q *Queries) ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, er
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.CompletedAt,
+			&i.ErrorMeta,
 		); err != nil {
 			return nil, err
 		}
@@ -601,7 +616,7 @@ UPDATE meta_onboardings SET
     name               = coalesce($3, name),
     updated_at         = now()
 WHERE id = $4
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
 `
 
 type SetMetaOnboardingInputParams struct {
@@ -640,6 +655,7 @@ func (q *Queries) SetMetaOnboardingInput(ctx context.Context, arg SetMetaOnboard
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.CompletedAt,
+		&i.ErrorMeta,
 	)
 	return i, err
 }

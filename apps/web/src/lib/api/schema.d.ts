@@ -11941,6 +11941,28 @@ export interface components {
             code: string;
             message?: string;
         };
+        /** @description What a Meta error means in plain language, in the language of the request's Accept-Language header (Turkish when it is missing, English for every language except Turkish). Meta's own words and its fbtrace_id are kept in `raw` and `trace_id` for a "Details" disclosure and for support. */
+        MetaErrorExplanation: {
+            /** @description Names the explanation (token_expired, already_shared_with_partner, …); "unknown" when there is no ready text. */
+            key: string;
+            /** @description A short headline. */
+            title: string;
+            /** @description What happened. */
+            what: string;
+            /** @description What to do about it. */
+            fix: string;
+            /** @description The field or Meta screen to fix. */
+            field: string;
+            /** @description The form field to highlight (access_token, waba_id); "" when the fix is on a Meta screen. */
+            field_key: string;
+            /** @description Meta's error code (0 when the error did not come from Meta's API). */
+            code: number;
+            subcode: number;
+            /** @description Meta's own text (English). */
+            raw: string;
+            /** @description Meta's fbtrace_id, for support. */
+            trace_id: string;
+        };
         ErrorBody: {
             /**
              * @example VALIDATION_ERROR
@@ -11955,6 +11977,7 @@ export interface components {
             code: string;
             message: string;
             details: components['schemas']['ErrorDetail'][];
+            explanation?: components['schemas']['MetaErrorExplanation'];
         };
         ErrorEnvelope: {
             error: components['schemas']['ErrorBody'];
@@ -13420,6 +13443,7 @@ export interface components {
                 [key: string]: string;
             };
             message: string;
+            explanation?: components['schemas']['MetaErrorExplanation'];
         };
         MetaConnectionTest: {
             /** @description No check failed. */
@@ -13468,6 +13492,7 @@ export interface components {
             /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, waba_in_use, waba_connected_own_app, subscribe_failed, register_failed, finish_failed, number_in_use or internal. */
             error_code: string | null;
             error_message: string | null;
+            explanation?: components['schemas']['MetaErrorExplanation'];
             /** @description Messora chose the number's two-step verification PIN. */
             pin_generated: boolean;
             /** @description The generated PIN, only in the response of the request that completed the onboarding. */

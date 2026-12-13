@@ -8097,6 +8097,7 @@ export interface components {
              */
             code: string;
             details: components["schemas"]["ErrorDetail"][];
+            explanation?: components["schemas"]["MetaErrorExplanation"];
             message: string;
         };
         ErrorDetail: {
@@ -9203,6 +9204,7 @@ export interface components {
         MetaConnectionCheck: {
             /** @description Names the outcome (for translations). */
             code: string;
+            explanation?: components["schemas"]["MetaErrorExplanation"];
             /** @enum {string} */
             key: "app_secret" | "token" | "phone_numbers" | "subscription" | "webhook_target" | "webhook" | "inbound";
             message: string;
@@ -9232,6 +9234,28 @@ export interface components {
         MetaConnectionTestResponse: {
             data: components["schemas"]["MetaConnectionTest"];
             meta: components["schemas"]["Meta"];
+        };
+        /** @description What a Meta error means in plain language, in the language of the request's Accept-Language header (Turkish when it is missing, English for every language except Turkish). Meta's own words and its fbtrace_id are kept in `raw` and `trace_id` for a "Details" disclosure and for support. */
+        MetaErrorExplanation: {
+            /** @description Meta's error code (0 when the error did not come from Meta's API). */
+            code: number;
+            /** @description The field or Meta screen to fix. */
+            field: string;
+            /** @description The form field to highlight (access_token, waba_id); "" when the fix is on a Meta screen. */
+            field_key: string;
+            /** @description What to do about it. */
+            fix: string;
+            /** @description Names the explanation (token_expired, already_shared_with_partner, …); "unknown" when there is no ready text. */
+            key: string;
+            /** @description Meta's own text (English). */
+            raw: string;
+            subcode: number;
+            /** @description A short headline. */
+            title: string;
+            /** @description Meta's fbtrace_id, for support. */
+            trace_id: string;
+            /** @description What happened. */
+            what: string;
         };
         MetaRate: {
             /** @enum {string} */
@@ -11420,6 +11444,7 @@ export interface components {
             /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, waba_in_use, waba_connected_own_app, subscribe_failed, register_failed, finish_failed, number_in_use or internal. */
             error_code: string | null;
             error_message: string | null;
+            explanation?: components["schemas"]["MetaErrorExplanation"];
             /** Format: uuid */
             id: string;
             name: string;
