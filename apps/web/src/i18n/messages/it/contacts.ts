@@ -369,6 +369,12 @@ const contacts: Messages['contacts'] = {
                 has_any: 'ha almeno uno tra',
                 has_none: 'non ha nessuno tra',
             },
+            ad: {
+                eq: 'è',
+                neq: 'non è',
+                in: 'è uno tra',
+                not_in: 'non è nessuno tra',
+            },
             group: {
                 in_group: 'è in',
                 not_in_group: 'non è in',

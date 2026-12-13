@@ -591,6 +591,6 @@ them as `referrals[]` (newest first), and the panel and the mobile app show
 "Came from ad: <headline>" with the thumbnail and a link to the ad.
 
 The segment fields `came_from_ad` (true when any ad message exists) and
-`ad_source_id` (the latest ad's id), and the automation conditions
+`ad_source_id` (any ad the contact ever came from; "is not" means never; is / is not / is one of / is none of only), and the automation conditions
 `contact.came_from_ad` and `contact.ad_source_id`, filter on them. Sending
 conversions back to Meta is not part of this.

@@ -15497,7 +15497,7 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (the latest ad's id), tag, group. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. */
         SegmentDefinition: {
             [key: string]: unknown;
         };

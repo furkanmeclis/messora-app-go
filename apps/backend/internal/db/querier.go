@@ -199,10 +199,10 @@ type Querier interface {
 	// The workspaces with connections (the extensions service's minute tick).
 	ConnectionTenants(ctx context.Context) ([]uuid.UUID, error)
 	ConsumePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
-	// The ad the contact came from most recently ('' when none).
-	ContactAdSourceID(ctx context.Context, contactID uuid.UUID) (string, error)
 	ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
+	// Whether the contact ever came from the ad (any of its ad messages).
+	ContactHasAdSource(ctx context.Context, arg ContactHasAdSourceParams) (bool, error)
 	ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
 	ContactTags(ctx context.Context, contactID uuid.UUID) ([]Tag, error)

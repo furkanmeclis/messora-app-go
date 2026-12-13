@@ -359,6 +359,12 @@ const contacts = {
                 has_any: 'has any of',
                 has_none: 'has none of',
             },
+            ad: {
+                eq: 'is',
+                neq: 'is not',
+                in: 'is one of',
+                not_in: 'is none of',
+            },
             group: {
                 in_group: 'is in',
                 not_in_group: 'is not in',

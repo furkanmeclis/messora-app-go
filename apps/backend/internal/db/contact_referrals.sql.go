@@ -11,25 +11,29 @@ import (
 	"github.com/google/uuid"
 )
 
-const contactAdSourceID = `-- name: ContactAdSourceID :one
-SELECT coalesce((SELECT source_id FROM contact_referrals WHERE contact_id = $1
-                 ORDER BY created_at DESC, id DESC LIMIT 1), '')::text
-`
-
-// The ad the contact came from most recently (” when none).
-func (q *Queries) ContactAdSourceID(ctx context.Context, contactID uuid.UUID) (string, error) {
-	row := q.db.QueryRow(ctx, contactAdSourceID, contactID)
-	var column_1 string
-	err := row.Scan(&column_1)
-	return column_1, err
-}
-
 const contactCameFromAd = `-- name: ContactCameFromAd :one
 SELECT EXISTS (SELECT 1 FROM contact_referrals WHERE contact_id = $1)
 `
 
 func (q *Queries) ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, contactCameFromAd, contactID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const contactHasAdSource = `-- name: ContactHasAdSource :one
+SELECT EXISTS (SELECT 1 FROM contact_referrals WHERE contact_id = $1 AND source_id = $2)
+`
+
+type ContactHasAdSourceParams struct {
+	ContactID uuid.UUID
+	SourceID  string
+}
+
+// Whether the contact ever came from the ad (any of its ad messages).
+func (q *Queries) ContactHasAdSource(ctx context.Context, arg ContactHasAdSourceParams) (bool, error) {
+	row := q.db.QueryRow(ctx, contactHasAdSource, arg.ContactID, arg.SourceID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

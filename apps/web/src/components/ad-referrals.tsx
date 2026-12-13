@@ -1,6 +1,7 @@
 'use client';
 
 import { ExternalLink, Megaphone } from 'lucide-react';
+import { useState } from 'react';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
@@ -37,22 +38,10 @@ export function AdReferrals({
                         key={r.id}
                         className="flex gap-3 rounded-md border p-2 text-sm"
                     >
-                        {thumb ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- Meta CDN image of unknown size; the page CSP allows Meta hosts only
-                            <img
-                                src={thumb}
-                                alt={t('contacts.detail.ad.image')}
-                                width={56}
-                                height={56}
-                                loading="lazy"
-                                referrerPolicy="no-referrer"
-                                className="size-14 shrink-0 rounded object-cover"
-                            />
-                        ) : (
-                            <span className="flex size-14 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground">
-                                <Megaphone className="size-5" />
-                            </span>
-                        )}
+                        <AdThumb
+                            src={thumb}
+                            alt={t('contacts.detail.ad.image')}
+                        />
                         <div className="min-w-0 space-y-0.5">
                             <p className="font-medium break-words">
                                 {r.headline
@@ -85,5 +74,29 @@ export function AdReferrals({
                 );
             })}
         </ul>
+    );
+}
+
+/** The ad image; the megaphone when there is none or it does not load. */
+function AdThumb({ src, alt }: { src: string | null; alt: string }) {
+    const [failed, setFailed] = useState(false);
+    if (src && !failed)
+        return (
+            // eslint-disable-next-line @next/next/no-img-element -- Meta CDN image of unknown size; the page CSP allows Meta hosts only
+            <img
+                src={src}
+                alt={alt}
+                width={56}
+                height={56}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={() => setFailed(true)}
+                className="size-14 shrink-0 rounded object-cover"
+            />
+        );
+    return (
+        <span className="flex size-14 shrink-0 items-center justify-center rounded bg-muted text-muted-foreground">
+            <Megaphone className="size-5" />
+        </span>
     );
 }

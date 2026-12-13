@@ -1774,7 +1774,7 @@ export const CONDITION_FIELDS: { value: string; ops: string[] }[] = [
     { value: 'contact.tag', ops: TAG_OPS },
     { value: 'contact.opted_out', ops: BOOL_OPS },
     { value: 'contact.came_from_ad', ops: BOOL_OPS },
-    { value: 'contact.ad_source_id', ops: TEXT_OPS },
+    { value: 'contact.ad_source_id', ops: TAG_OPS },
     { value: 'conversation.window_open', ops: BOOL_OPS },
     { value: 'event.tag', ops: TEXT_OPS },
     { value: 'event.status', ops: TEXT_OPS },

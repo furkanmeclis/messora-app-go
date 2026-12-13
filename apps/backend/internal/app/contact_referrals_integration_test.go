@@ -121,3 +121,65 @@ func TestAutomationConditionCameFromAd(t *testing.T) {
 		t.Fatal("condition did not branch on the ad")
 	}
 }
+
+// ad_source_id means "any ad the contact ever came from": clicking ad A and
+// later ad B still matches A; "is not A" means never clicked A.
+func TestSegmentAdSourceMatchesAnyAd(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.webhook(whatsapptest.InboundAdText(testPNID, "905321110007", "wamid.m-a", "hi", adReferral("A", "Ad A"), time.Now()))
+	h.webhook(whatsapptest.InboundAdText(testPNID, "905321110007", "wamid.m-b", "again", adReferral("B", "Ad B"), time.Now()))
+	h.webhook(whatsapptest.InboundText(testPNID, "905321110008", "wamid.m-none", "hi", "", time.Now()))
+	h.webhook(whatsapptest.InboundAdText(testPNID, "905321110009", "wamid.m-b2", "hi", adReferral("B", "Ad B"), time.Now()))
+
+	count := func(op string, v any) float64 {
+		r := h.do(call{method: "POST", path: "/api/v1/segments/preview", token: token, body: map[string]any{
+			"definition": map[string]any{"field": "ad_source_id", "operator": op, "value": v}}})
+		h.expect(r, 200, "")
+		return r.data()["count"].(float64)
+	}
+	if n := count("eq", "A"); n != 1 {
+		t.Fatalf("eq A = %v, want 1", n)
+	}
+	if n := count("eq", "B"); n != 2 {
+		t.Fatalf("eq B = %v, want 2 (the contact that clicked A then B matches)", n)
+	}
+	// Never clicked A: the contact without ads and the one that only clicked B.
+	if n := count("neq", "A"); n != 2 {
+		t.Fatalf("neq A = %v, want 2", n)
+	}
+	if n := count("in", []string{"A", "zzz"}); n != 1 {
+		t.Fatalf("in = %v", n)
+	}
+	if n := count("not_in", []string{"A", "B"}); n != 1 {
+		t.Fatalf("not_in = %v, want 1 (no ads)", n)
+	}
+	r := h.do(call{method: "POST", path: "/api/v1/segments/preview", token: token, body: map[string]any{
+		"definition": map[string]any{"field": "ad_source_id", "operator": "contains", "value": "A"}}})
+	h.expect(r, 422, "VALIDATION_ERROR")
+}
+
+// The automation condition matches any ad ever clicked too.
+func TestAutomationConditionAdSourceAnyAd(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.automation(token, map[string]any{"name": "Ad A", "active": true, "trigger_type": "message_received",
+		"steps": []any{map[string]any{"type": "condition", "if": map[string]any{"field": "contact.ad_source_id", "operator": "equals", "value": "A"},
+			"then": []any{map[string]any{"type": "add_tag", "tag": "clicked-a"}},
+			"else": []any{map[string]any{"type": "add_tag", "tag": "never-a"}}}}})
+	h.expect(h.do(call{method: "POST", path: "/api/v1/automations", token: token, body: map[string]any{"name": "bad", "active": true, "trigger_type": "message_received",
+		"steps": []any{map[string]any{"type": "condition", "if": map[string]any{"field": "contact.ad_source_id", "operator": "contains", "value": "A"},
+			"then": []any{map[string]any{"type": "add_tag", "tag": "x"}}}}}}), 422, "VALIDATION_ERROR")
+	h.webhook(whatsapptest.InboundAdText(testPNID, "905321110010", "wamid.x-a", "hi", adReferral("A", "Ad A"), time.Now()))
+	h.webhook(whatsapptest.InboundAdText(testPNID, "905321110010", "wamid.x-b", "hi", adReferral("B", "Ad B"), time.Now()))
+	h.webhook(whatsapptest.InboundText(testPNID, "905321110011", "wamid.x-n", "hi", "", time.Now()))
+	h.drain()
+	tagged := func(phone, tag string) int {
+		return h.count(`SELECT count(*) FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id JOIN contacts c ON c.id = ct.contact_id
+			WHERE c.phone_e164 = $1 AND t.name = $2`, phone, tag)
+	}
+	// The second message (ad B) runs the automation again: A is still matched.
+	if tagged("+905321110010", "clicked-a") != 1 || tagged("+905321110010", "never-a") != 0 || tagged("+905321110011", "never-a") != 1 {
+		t.Fatal("ad_source_id condition did not match any clicked ad")
+	}
+}

@@ -23,5 +23,7 @@ export const META_AD_IMAGE_HOSTS =
     'https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com';
 
 export function allowsAdImages(pathname: string): boolean {
-    return pathname.startsWith('/contacts/');
+    return /^\/contacts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(
+        pathname,
+    );
 }

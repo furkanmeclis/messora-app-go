@@ -14,7 +14,6 @@ SELECT * FROM contact_referrals WHERE contact_id = @contact_id ORDER BY created_
 -- name: ContactCameFromAd :one
 SELECT EXISTS (SELECT 1 FROM contact_referrals WHERE contact_id = @contact_id);
 
--- name: ContactAdSourceID :one
--- The ad the contact came from most recently ('' when none).
-SELECT coalesce((SELECT source_id FROM contact_referrals WHERE contact_id = @contact_id
-                 ORDER BY created_at DESC, id DESC LIMIT 1), '')::text;
+-- name: ContactHasAdSource :one
+-- Whether the contact ever came from the ad (any of its ad messages).
+SELECT EXISTS (SELECT 1 FROM contact_referrals WHERE contact_id = @contact_id AND source_id = @source_id);

@@ -359,6 +359,12 @@ const contacts: Messages['contacts'] = {
                 has_any: 'şunlardan birine sahiptir',
                 has_none: 'şunların hiçbirine sahip değildir',
             },
+            ad: {
+                eq: 'eşittir',
+                neq: 'eşit değildir',
+                in: 'şunlardan biridir',
+                not_in: 'şunların hiçbiri değildir',
+            },
             group: {
                 in_group: 'grubundadır',
                 not_in_group: 'grubunda değildir',
