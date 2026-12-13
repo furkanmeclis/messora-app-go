@@ -1017,7 +1017,7 @@ Common: strings in `apps/mobile/src/i18n/messages/{tr,en,de,es,fr,it}/department
   2. Wizard: two departments, leads, default, number + tag + AI + external enabled; open conversations placed (counts match), closed ones untouched, no AI usage line created by the backfill.
   3. New message on the Sales number → Sales within seconds, reason `number`; AI greets with the Sales profile; automation with "department is sales" condition fires.
   4. External classifier (direct): sample test shows latency; endpoint stopped → conversations land in default, call log `timeout`, after 5 failures one admin notification; webhook mode: answer via `POST /conversations/{id}/route` places; late answer → 409.
-  5. Sales member on web and phone never sees a Support conversation (list, search, push preview, MCP via Claude, assistant); read_all sees both with badges; "routing…" visible only to read_all.
+  5. Sales member on web and phone never sees a Support conversation (list, search, push preview, an MCP client, assistant); read_all sees both with badges; "routing…" visible only to read_all.
   6. Transfer Sales → Support with note: Support lead notified, transferrer read-only, others lose it; phone of a Sales member drops the cached conversation; failed transfer (archived target) shows the error.
   7. Round robin with cap 1: second conversation waits in the pool, assigned when the member becomes available.
   8. Templates: manager creates a template → admin approval screen → approve → Meta draft submitted; lead creates → same; agent cannot; department conversation lists only assigned templates.
