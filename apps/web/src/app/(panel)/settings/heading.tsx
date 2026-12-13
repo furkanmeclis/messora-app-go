@@ -15,6 +15,7 @@ export type SettingsPageKey =
     | 'quiet-hours'
     | 'template-defaults'
     | 'library'
+    | 'quick-replies'
     | 'mcp'
     | 'ai'
     | 'email'

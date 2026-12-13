@@ -130,6 +130,12 @@ export const SETTINGS_ITEMS: SettingsItem[] = [
         permission: 'library.read',
     },
     {
+        id: 'quick-replies',
+        group: 'messaging',
+        href: '/settings/quick-replies',
+        permission: 'quick_replies.read',
+    },
+    {
         id: 'ai-settings',
         group: 'ai',
         href: '/settings/ai',

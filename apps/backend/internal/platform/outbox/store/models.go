@@ -2175,6 +2175,18 @@ type PushSubscription struct {
 	CreatedAt  pgtype.Timestamptz
 }
 
+type QuickReply struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	Shortcut     string
+	Title        string
+	Body         string
+	MediaAssetID pgtype.UUID
+	CreatedBy    pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+	UpdatedAt    pgtype.Timestamptz
+}
+
 type Referral struct {
 	ID               pgtype.UUID
 	TenantID         pgtype.UUID

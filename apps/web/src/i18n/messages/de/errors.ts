@@ -326,6 +326,8 @@ const errors: Messages['errors'] = {
         'Dieser Anmeldeversuch ist abgelaufen oder wurde bereits verwendet. Beginnen Sie erneut.',
     OFFER_EXPIRED:
         'Das Angebot ist beendet. Wählen Sie ein laufendes Angebot oder erstellen Sie ein neues.',
+    QUICK_REPLY_SHORTCUT_TAKEN:
+        'Eine andere Schnellantwort nutzt dieses Kürzel bereits.',
     ONBOARDING_CODE_REQUIRED:
         'Der Code-Austausch ist fehlgeschlagen: Das Unternehmen muss sich in seinem Panel erneut mit Meta verbinden.',
     OUTSIDE_SERVICE_WINDOW:

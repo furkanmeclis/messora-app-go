@@ -187,3 +187,191 @@ func TestPricingAnalyticsAndCurrency(t *testing.T) {
 		t.Fatalf("unknown waba: %v", err)
 	}
 }
+
+func decodeValue(t *testing.T, body string) whatsapp.MessagesValue {
+	t.Helper()
+	_, c := change(t, body)
+	var v whatsapp.MessagesValue
+	if err := json.Unmarshal(c.Value, &v); err != nil {
+		t.Fatal(err)
+	}
+	return v
+}
+
+func TestParseEchoHistoryStateSync(t *testing.T) {
+	echo := decodeValue(t, `{"object":"whatsapp_business_account","entry":[{"id":"W1","changes":[{"field":"smb_message_echoes","value":{
+		"messaging_product":"whatsapp","metadata":{"display_phone_number":"15550783881","phone_number_id":"PN1"},
+		"message_echoes":[
+		 {"from":"15550783881","to":"16505551234","id":"wamid.E1","timestamp":"1750030073","type":"text","text":{"body":"merhaba"}},
+		 {"from":"15550783881","to":"","to_user_id":"TR.111","to_parent_user_id":"TR.ENT.222","id":"wamid.E2","timestamp":"1750030074","type":"text","text":{"body":"selam"}}]}}]}]}`)
+	if len(echo.MessageEchoes) != 2 {
+		t.Fatalf("echoes: %+v", echo.MessageEchoes)
+	}
+	e := echo.MessageEchoes[0]
+	if e.From != "15550783881" || e.To != "16505551234" || e.ID != "wamid.E1" || e.Type != "text" || e.Body() != "merhaba" || e.Time().Unix() != 1750030073 {
+		t.Fatalf("echo: %+v", e)
+	}
+	if e := echo.MessageEchoes[1]; e.To != "" || e.ToUserID != "TR.111" || e.ToParentUserID != "TR.ENT.222" {
+		t.Fatalf("username echo: %+v", e)
+	}
+	if echo.Metadata.PhoneNumberID != "PN1" {
+		t.Fatalf("metadata: %+v", echo.Metadata)
+	}
+
+	hist := decodeValue(t, `{"object":"whatsapp_business_account","entry":[{"id":"W1","changes":[{"field":"history","value":{
+		"messaging_product":"whatsapp","metadata":{"display_phone_number":"15550783881","phone_number_id":"PN1"},
+		"history":[{"metadata":{"phase":1,"chunk_order":3,"progress":42},"threads":[
+		 {"id":"16505551234","context":{"wa_id":"16505551234","user_id":"TR.111","username":"@ayse"},"messages":[
+		  {"from":"16505551234","id":"wamid.H1","timestamp":"1740000000","type":"text","text":{"body":"eski"},"history_context":{"status":"READ"}},
+		  {"from":"15550783881","id":"wamid.H2","timestamp":"1740000100","type":"text","text":{"body":"yanit"},"history_context":{"status":"DELIVERED"}}]}]}]}}]}]}`)
+	if len(hist.History) != 1 {
+		t.Fatalf("history: %+v", hist.History)
+	}
+	h := hist.History[0]
+	if h.Metadata.Phase != 1 || h.Metadata.ChunkOrder != 3 || h.Metadata.Progress != 42 || len(h.Threads) != 1 {
+		t.Fatalf("chunk: %+v", h)
+	}
+	th := h.Threads[0]
+	if th.ID != "16505551234" || th.Context.WaID != "16505551234" || th.Context.UserID != "TR.111" || th.Context.Username != "ayse" || len(th.Messages) != 2 {
+		t.Fatalf("thread: %+v", th)
+	}
+	if th.Messages[1].From != "15550783881" || th.Messages[1].HistoryContext == nil || th.Messages[1].HistoryContext.Status != "DELIVERED" || th.Messages[0].Body() != "eski" {
+		t.Fatalf("thread messages: %+v", th.Messages)
+	}
+
+	declined := decodeValue(t, `{"entry":[{"id":"W1","changes":[{"field":"history","value":{
+		"messaging_product":"whatsapp","metadata":{"phone_number_id":"PN1"},
+		"history":[{"errors":[{"code":2593109,"title":"declined","message":"History sharing declined"}]}]}}]}]}`)
+	if len(declined.History) != 1 || len(declined.History[0].Errors) != 1 || declined.History[0].Errors[0].Code != 2593109 {
+		t.Fatalf("declined: %+v", declined.History)
+	}
+	top := decodeValue(t, `{"entry":[{"id":"W1","changes":[{"field":"history","value":{"errors":[{"code":2593109,"title":"declined"}]}}]}]}`)
+	if len(top.Errors) != 1 || top.Errors[0].Code != 2593109 {
+		t.Fatalf("value errors: %+v", top.Errors)
+	}
+
+	sync := decodeValue(t, `{"entry":[{"id":"W1","changes":[{"field":"smb_app_state_sync","value":{
+		"messaging_product":"whatsapp","metadata":{"display_phone_number":"15550783881","phone_number_id":"PN1"},
+		"state_sync":[
+		 {"type":"contact","contact":{"full_name":"Ayse Yilmaz","first_name":"Ayse","phone_number":"16505551234"},"action":"add","metadata":{"timestamp":"1750030000"}},
+		 {"type":"contact","contact":{"phone_number":"16505559999"},"action":"remove","metadata":{"timestamp":"1750030001"}}]}}]}]}`)
+	if len(sync.StateSync) != 2 {
+		t.Fatalf("state sync: %+v", sync.StateSync)
+	}
+	s := sync.StateSync[0]
+	if s.Type != "contact" || s.Action != "add" || s.Contact.FullName != "Ayse Yilmaz" || s.Contact.FirstName != "Ayse" || s.Contact.PhoneNumber != "16505551234" || s.Metadata.Timestamp != "1750030000" {
+		t.Fatalf("state sync item: %+v", s)
+	}
+	if sync.StateSync[1].Action != "remove" {
+		t.Fatalf("remove: %+v", sync.StateSync[1])
+	}
+}
+
+func TestParseUsernameOnlySender(t *testing.T) {
+	v := decodeValue(t, `{"entry":[{"id":"W1","changes":[{"field":"messages","value":{
+		"messaging_product":"whatsapp","metadata":{"phone_number_id":"PN1"},
+		"contacts":[{"user_id":"TR.111","parent_user_id":"TR.ENT.222","profile":{"name":"Ayse","username":"@ayse.y"}}],
+		"messages":[{"from_user_id":"TR.111","id":"wamid.U1","timestamp":"1750030073","type":"text","text":{"body":"merhaba"}}],
+		"statuses":[{"id":"wamid.S1","status":"delivered","timestamp":"1750030075","recipient_user_id":"TR.111","recipient_parent_user_id":"TR.ENT.222"}]}}]}]}`)
+	m := v.Messages[0]
+	if m.From != "" || m.FromUserID != "TR.111" {
+		t.Fatalf("sender: %+v", m)
+	}
+	c := v.Contacts[0]
+	if c.WaID != "" || c.UserID != "TR.111" || c.ParentUserID != "TR.ENT.222" || c.Profile.Name != "Ayse" || c.Profile.Username != "ayse.y" {
+		t.Fatalf("contact: %+v", c)
+	}
+	if st := v.Statuses[0]; st.RecipientID != "" || st.RecipientUserID != "TR.111" || st.RecipientParentUserID != "TR.ENT.222" {
+		t.Fatalf("status: %+v", st)
+	}
+	// A username without a leading @ is left alone.
+	v = decodeValue(t, `{"entry":[{"id":"W1","changes":[{"field":"messages","value":{"contacts":[{"profile":{"username":"plain"}}]}}]}]}`)
+	if v.Contacts[0].Profile.Username != "plain" {
+		t.Fatalf("username: %q", v.Contacts[0].Profile.Username)
+	}
+}
+
+func TestParseSystemIdentityChanges(t *testing.T) {
+	v := decodeValue(t, `{"entry":[{"id":"W1","changes":[{"field":"messages","value":{"messages":[
+		{"from_user_id":"TR.222","id":"wamid.Y1","timestamp":"1750030073","type":"system","system":{"type":"user_changed_user_id","previous_user_id":"TR.111","user_id":"TR.222","previous_parent_user_id":"TR.ENT.1","parent_user_id":"TR.ENT.2"}},
+		{"from":"16505551234","id":"wamid.Y2","timestamp":"1750030074","type":"system","system":{"type":"user_changed_number","wa_id":"16505559999"}}]}}]}]}`)
+	a, b := v.Messages[0].System, v.Messages[1].System
+	if a == nil || a.Type != "user_changed_user_id" || a.PreviousUserID != "TR.111" || a.UserID != "TR.222" || a.PreviousParentUserID != "TR.ENT.1" || a.ParentUserID != "TR.ENT.2" {
+		t.Fatalf("user_changed_user_id: %+v", a)
+	}
+	if b == nil || b.Type != "user_changed_number" || b.WaID != "16505559999" {
+		t.Fatalf("user_changed_number: %+v", b)
+	}
+}
+
+func TestParseReferralAndDisconnectionInfo(t *testing.T) {
+	v := decodeValue(t, `{"entry":[{"id":"W1","changes":[{"field":"messages","value":{"messages":[
+		{"from":"1","id":"w","timestamp":"1","type":"text","text":{"body":"x"},"referral":{"source_url":"https://fb.me/x","source_id":"123","source_type":"ad","headline":"H","body":"B","media_type":"image","image_url":"https://i","video_url":"https://v","thumbnail_url":"https://t","ctwa_clid":"CL","welcome_message":{"text":"hos geldin"}}}]}}]}]}`)
+	r := v.Messages[0].Referral
+	if r == nil || r.SourceURL != "https://fb.me/x" || r.SourceID != "123" || r.SourceType != "ad" || r.Headline != "H" || r.Body != "B" || r.MediaType != "image" ||
+		r.ImageURL != "https://i" || r.VideoURL != "https://v" || r.ThumbnailURL != "https://t" || r.CtwaClid != "CL" || r.WelcomeMessage.Text != "hos geldin" {
+		t.Fatalf("referral: %+v", r)
+	}
+	var a whatsapp.AccountUpdateValue
+	if err := json.Unmarshal([]byte(`{"event":"PARTNER_REMOVED","disconnection_info":{"reason":"business_removed","initiated_by":"business"}}`), &a); err != nil {
+		t.Fatal(err)
+	}
+	if a.DisconnectionInfo == nil || a.DisconnectionInfo.Reason != "business_removed" || a.DisconnectionInfo.InitiatedBy != "business" {
+		t.Fatalf("disconnection: %+v", a.DisconnectionInfo)
+	}
+}
+
+func TestMockCoexistenceBuildersDecode(t *testing.T) {
+	at := time.Unix(1750030073, 0)
+	var n whatsapp.Notification
+	if err := json.Unmarshal(whatsapptest.EchoMessage("PN1", "16505551234", "wamid.E", "hi", at), &n); err != nil || n.Entry[0].Changes[0].Field != "smb_message_echoes" {
+		t.Fatalf("echo: %v %+v", err, n)
+	}
+	var v whatsapp.MessagesValue
+	_ = json.Unmarshal(n.Entry[0].Changes[0].Value, &v)
+	if len(v.MessageEchoes) != 1 || v.MessageEchoes[0].To != "16505551234" || v.MessageEchoes[0].Body() != "hi" || v.Metadata.PhoneNumberID != "PN1" {
+		t.Fatalf("echo value: %+v", v)
+	}
+
+	n = whatsapp.Notification{}
+	chunk := whatsapptest.HistoryChunk("PN1", 0, 2, 50, whatsapp.HistoryThread{ID: "t1", Messages: []whatsapp.InboundMessage{{ID: "wamid.H", Type: "text"}}})
+	if err := json.Unmarshal(chunk, &n); err != nil || n.Entry[0].Changes[0].Field != "history" {
+		t.Fatalf("history: %v", err)
+	}
+	v = whatsapp.MessagesValue{}
+	_ = json.Unmarshal(n.Entry[0].Changes[0].Value, &v)
+	if len(v.History) != 1 || v.History[0].Metadata.ChunkOrder != 2 || v.History[0].Metadata.Progress != 50 || len(v.History[0].Threads[0].Messages) != 1 {
+		t.Fatalf("history value: %+v", v)
+	}
+
+	n = whatsapp.Notification{}
+	st := whatsapptest.StateSync("PN1", whatsapp.StateSyncItem{Type: "contact", Action: "add"})
+	if err := json.Unmarshal(st, &n); err != nil || n.Entry[0].Changes[0].Field != "smb_app_state_sync" {
+		t.Fatalf("state sync: %v", err)
+	}
+	v = whatsapp.MessagesValue{}
+	_ = json.Unmarshal(n.Entry[0].Changes[0].Value, &v)
+	if len(v.StateSync) != 1 || v.StateSync[0].Action != "add" {
+		t.Fatalf("state sync value: %+v", v)
+	}
+
+	n = whatsapp.Notification{}
+	if err := json.Unmarshal(whatsapptest.InboundFromUserID("PN1", "TR.111", "@ayse", "wamid.I", "hey", at), &n); err != nil {
+		t.Fatal(err)
+	}
+	v = whatsapp.MessagesValue{}
+	_ = json.Unmarshal(n.Entry[0].Changes[0].Value, &v)
+	if m := v.Messages[0]; m.From != "" || m.FromUserID != "TR.111" || m.Body() != "hey" || v.Contacts[0].WaID != "" || v.Contacts[0].Profile.Username != "ayse" {
+		t.Fatalf("username inbound: %+v %+v", v.Messages, v.Contacts)
+	}
+
+	n = whatsapp.Notification{}
+	if err := json.Unmarshal(whatsapptest.AccountDisconnect("W1", "PARTNER_REMOVED", "business_removed", "business"), &n); err != nil {
+		t.Fatal(err)
+	}
+	var a whatsapp.AccountUpdateValue
+	_ = json.Unmarshal(n.Entry[0].Changes[0].Value, &a)
+	if a.Event != "PARTNER_REMOVED" || a.DisconnectionInfo == nil || a.DisconnectionInfo.Reason != "business_removed" {
+		t.Fatalf("account update: %+v", a)
+	}
+}

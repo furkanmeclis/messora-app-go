@@ -89,16 +89,110 @@ type MessagesValue struct {
 		DisplayPhoneNumber string `json:"display_phone_number"`
 		PhoneNumberID      string `json:"phone_number_id"`
 	} `json:"metadata"`
-	Contacts []struct {
-		WaID    string `json:"wa_id"`
-		UserID  string `json:"user_id"`
-		Profile struct {
-			Name string `json:"name"`
-		} `json:"profile"`
-	} `json:"contacts"`
+	Contacts []Contact        `json:"contacts"`
 	Messages []InboundMessage `json:"messages"`
 	Statuses []Status         `json:"statuses"`
 	Errors   []WebhookError   `json:"errors"`
+	// Coexistence: the fields below arrive as the smb_message_echoes,
+	// history and smb_app_state_sync webhook fields.
+	MessageEchoes []EchoMessage   `json:"message_echoes"`
+	History       []HistoryChunk  `json:"history"`
+	StateSync     []StateSyncItem `json:"state_sync"`
+}
+
+// Contact is the sender's profile in a messages webhook. WaID is empty for
+// users who adopted a username (UserID, the business-scoped ID, is then the
+// only identity).
+type Contact struct {
+	WaID         string         `json:"wa_id"`
+	UserID       string         `json:"user_id"`
+	ParentUserID string         `json:"parent_user_id"`
+	Profile      ContactProfile `json:"profile"`
+}
+
+// ContactProfile is a contact's WhatsApp profile.
+type ContactProfile struct {
+	Name string `json:"name"`
+	// Username has its leading "@" removed.
+	Username string `json:"username"`
+}
+
+// UnmarshalJSON strips the "@" Meta may put in front of the username.
+func (p *ContactProfile) UnmarshalJSON(b []byte) error {
+	type plain ContactProfile
+	var v plain
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	v.Username = strings.TrimPrefix(v.Username, "@")
+	*p = ContactProfile(v)
+	return nil
+}
+
+// EchoMessage is a message the business sent from the WhatsApp Business app
+// (smb_message_echoes). The content fields are those of an inbound message;
+// From is the business number. To is empty when the customer is only known
+// by ToUserID.
+type EchoMessage struct {
+	InboundMessage
+	To             string `json:"to"`
+	ToUserID       string `json:"to_user_id"`
+	ToParentUserID string `json:"to_parent_user_id"`
+}
+
+// HistoryChunk is one history webhook payload: a slice of the chats the
+// Business app shares after onboarding, or the error that declines it.
+type HistoryChunk struct {
+	Metadata struct {
+		Phase      int `json:"phase"` // 0 (last 24h), 1 (30 days), 2 (180 days)
+		ChunkOrder int `json:"chunk_order"`
+		Progress   int `json:"progress"` // percent
+	} `json:"metadata"`
+	Threads []HistoryThread `json:"threads"`
+	// Errors carry code 2593109 when the business declined sharing history.
+	Errors []WebhookError `json:"errors"`
+}
+
+// HistoryThread is one chat of a history chunk.
+type HistoryThread struct {
+	ID       string           `json:"id"`
+	Context  HistoryContext   `json:"context"`
+	Messages []InboundMessage `json:"messages"`
+}
+
+// HistoryContext identifies the customer of a thread.
+type HistoryContext struct {
+	WaID   string `json:"wa_id"`
+	UserID string `json:"user_id"`
+	// Username has its leading "@" removed.
+	Username string `json:"username"`
+}
+
+// UnmarshalJSON strips the "@" Meta may put in front of the username.
+func (c *HistoryContext) UnmarshalJSON(b []byte) error {
+	type plain HistoryContext
+	var v plain
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	v.Username = strings.TrimPrefix(v.Username, "@")
+	*c = HistoryContext(v)
+	return nil
+}
+
+// StateSyncItem is one contact change of the Business app's address book
+// (smb_app_state_sync).
+type StateSyncItem struct {
+	Type    string `json:"type"`   // contact
+	Action  string `json:"action"` // add | remove
+	Contact struct {
+		FullName    string `json:"full_name"`
+		FirstName   string `json:"first_name"`
+		PhoneNumber string `json:"phone_number"`
+	} `json:"contact"`
+	Metadata struct {
+		Timestamp string `json:"timestamp"`
+	} `json:"metadata"`
 }
 
 // InboundMessage is a message from a customer. The raw JSON is kept so new
@@ -138,9 +232,44 @@ type InboundMessage struct {
 			Description string `json:"description"`
 		} `json:"list_reply"`
 	} `json:"interactive"`
-	Reaction *Reaction       `json:"reaction"`
-	Referral json.RawMessage `json:"referral"`
-	Errors   []WebhookError  `json:"errors"`
+	Reaction *Reaction      `json:"reaction"`
+	Referral *Referral      `json:"referral"`
+	System   *System        `json:"system"`
+	Errors   []WebhookError `json:"errors"`
+	// HistoryContext is set on messages inside a history thread.
+	HistoryContext *struct {
+		Status string `json:"status"` // ERROR | PENDING | SENT | DELIVERED | READ | PLAYED
+	} `json:"history_context"`
+}
+
+// Referral is the click-to-WhatsApp ad (or post) the first message came from.
+type Referral struct {
+	SourceURL      string `json:"source_url"`
+	SourceID       string `json:"source_id"`
+	SourceType     string `json:"source_type"` // ad | post
+	Headline       string `json:"headline"`
+	Body           string `json:"body"`
+	MediaType      string `json:"media_type"`
+	ImageURL       string `json:"image_url"`
+	VideoURL       string `json:"video_url"`
+	ThumbnailURL   string `json:"thumbnail_url"`
+	CtwaClid       string `json:"ctwa_clid"`
+	WelcomeMessage struct {
+		Text string `json:"text"`
+	} `json:"welcome_message"`
+}
+
+// System is the payload of a "system" message. Messora acts on
+// user_changed_user_id (the customer's BSUID changed) and user_changed_number
+// (the customer moved to another phone number, WaID).
+type System struct {
+	Type                 string `json:"type"`
+	Body                 string `json:"body"`
+	WaID                 string `json:"wa_id"`
+	PreviousUserID       string `json:"previous_user_id"`
+	UserID               string `json:"user_id"`
+	PreviousParentUserID string `json:"previous_parent_user_id"`
+	ParentUserID         string `json:"parent_user_id"`
 }
 
 // InboundMedia references customer media (ID valid for 7 days).
@@ -199,10 +328,14 @@ func (m *InboundMessage) Time() time.Time { return parseUnix(m.Timestamp) }
 
 // Status is a delivery update for an outbound message.
 type Status struct {
-	ID                    string         `json:"id"` // wamid
-	Status                string         `json:"status"`
-	Timestamp             string         `json:"timestamp"`
-	RecipientID           string         `json:"recipient_id"`
+	ID          string `json:"id"` // wamid
+	Status      string `json:"status"`
+	Timestamp   string `json:"timestamp"`
+	RecipientID string `json:"recipient_id"`
+	// RecipientUserID / RecipientParentUserID identify the recipient by BSUID;
+	// RecipientID is empty for username-only users.
+	RecipientUserID       string         `json:"recipient_user_id"`
+	RecipientParentUserID string         `json:"recipient_parent_user_id"`
 	BizOpaqueCallbackData string         `json:"biz_opaque_callback_data"`
 	Errors                []WebhookError `json:"errors"`
 	// Pricing is present on either the "sent" or the "delivered" status,
@@ -294,6 +427,12 @@ type AccountUpdateValue struct {
 	ViolationInfo *struct {
 		ViolationType string `json:"violation_type"`
 	} `json:"violation_info"`
+	// DisconnectionInfo explains a PARTNER_REMOVED (coexistence number
+	// disconnected from the Business app side).
+	DisconnectionInfo *struct {
+		Reason      string `json:"reason"`
+		InitiatedBy string `json:"initiated_by"`
+	} `json:"disconnection_info"`
 }
 
 // TemplateQualityValue is the value of field "message_template_quality_update".

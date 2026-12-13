@@ -48,6 +48,23 @@ type Sent struct {
 	At time.Time
 }
 
+// MarkReadCall is a recorded read receipt / typing indicator request.
+type MarkReadCall struct {
+	PhoneNumberID string
+	Token         string
+	WAMID         string
+	Typing        bool
+	Raw           json.RawMessage
+}
+
+// SMBSyncCall is a recorded POST /{phone-number-id}/smb_app_data.
+type SMBSyncCall struct {
+	PhoneNumberID string
+	Token         string
+	Kind          whatsapp.SMBSyncKind
+	RequestID     string // empty when the scripted error answered
+}
+
 // Server is the mock.
 type Server struct {
 	*httptest.Server
@@ -76,6 +93,9 @@ type Server struct {
 	registered map[string]string // phone number ID → PIN
 	failures   map[string][]failure
 	autoSignup bool
+	markReads  []MarkReadCall
+	smbSyncs   []SMBSyncCall
+	smbErrors  map[whatsapp.SMBSyncKind]int
 }
 
 type signupCode struct {
@@ -573,7 +593,7 @@ func newServer() *Server {
 		pricing: map[string][]whatsapp.PricingDataPoint{}, subscribed: map[string][]string{},
 		overrides: map[string]string{}, webhookCfg: map[string]whatsapp.WebhookConfiguration{},
 		codes: map[string]signupCode{}, apps: map[string]string{}, appSubs: map[string][]whatsapp.AppSubscription{},
-		registered: map[string]string{}, failures: map[string][]failure{}}
+		registered: map[string]string{}, failures: map[string][]failure{}, smbErrors: map[whatsapp.SMBSyncKind]int{}}
 }
 
 // Script queues behaviors for the next send requests (FIFO); once exhausted
@@ -714,6 +734,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodPost && edge == "messages":
 		s.send(w, r, id, token)
+	case r.Method == http.MethodPost && edge == "smb_app_data":
+		s.smbAppData(w, r, id, token)
 	case r.Method == http.MethodGet && edge == "phone_numbers":
 		s.mu.Lock()
 		data := s.numbers[id]
@@ -751,8 +773,27 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) send(w http.ResponseWriter, r *http.Request, pnid, token string) {
 	body, _ := io.ReadAll(r.Body)
+	var rd struct {
+		Status          string `json:"status"`
+		MessageID       string `json:"message_id"`
+		TypingIndicator *struct {
+			Type string `json:"type"`
+		} `json:"typing_indicator"`
+	}
+	if json.Unmarshal(body, &rd) == nil && rd.Status == "read" {
+		if rd.MessageID == "" {
+			graphError(w, http.StatusBadRequest, 131008, "Required parameter is missing")
+			return
+		}
+		s.mu.Lock()
+		s.markReads = append(s.markReads, MarkReadCall{PhoneNumberID: pnid, Token: token, WAMID: rd.MessageID,
+			Typing: rd.TypingIndicator != nil && rd.TypingIndicator.Type == "text", Raw: append(json.RawMessage(nil), body...)})
+		s.mu.Unlock()
+		writeJSON(w, http.StatusOK, map[string]any{"success": true})
+		return
+	}
 	var m whatsapp.Message
-	if err := json.Unmarshal(body, &m); err != nil || m.To == "" || m.Type == "" {
+	if err := json.Unmarshal(body, &m); err != nil || (m.To == "" && m.Recipient == "") || m.Type == "" {
 		graphError(w, http.StatusBadRequest, 131008, "Required parameter is missing")
 		return
 	}
@@ -797,11 +838,70 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, pnid, token string
 	}
 	wamid := newID("wamid.")
 	s.record(pnid, token, m, body, wamid)
+	contact := map[string]string{"input": m.To, "wa_id": strings.TrimPrefix(m.To, "+")}
+	if m.To == "" {
+		contact = map[string]string{"input": m.Recipient, "user_id": m.Recipient}
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"messaging_product": "whatsapp",
-		"contacts":          []any{map[string]string{"input": m.To, "wa_id": strings.TrimPrefix(m.To, "+")}},
+		"contacts":          []any{contact},
 		"messages":          []any{map[string]string{"id": wamid}},
 	})
+}
+
+// smbAppData answers a coexistence sync request (contacts or history).
+func (s *Server) smbAppData(w http.ResponseWriter, r *http.Request, pnid, token string) {
+	var body struct {
+		Product  string `json:"messaging_product"`
+		SyncType string `json:"sync_type"`
+	}
+	var kind whatsapp.SMBSyncKind
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Product != "whatsapp" {
+		graphError(w, http.StatusBadRequest, 100, "Invalid parameter")
+		return
+	}
+	kind = whatsapp.SMBSyncKind(body.SyncType)
+	if kind != whatsapp.SMBSyncContacts && kind != whatsapp.SMBSyncHistory {
+		graphError(w, http.StatusBadRequest, 100, "Invalid parameter: sync_type")
+		return
+	}
+	s.mu.Lock()
+	if code := s.smbErrors[kind]; code != 0 {
+		s.smbSyncs = append(s.smbSyncs, SMBSyncCall{PhoneNumberID: pnid, Token: token, Kind: kind})
+		s.mu.Unlock()
+		graphError(w, http.StatusBadRequest, code, "scripted smb_app_data error")
+		return
+	}
+	id := newID("smbreq.")
+	s.smbSyncs = append(s.smbSyncs, SMBSyncCall{PhoneNumberID: pnid, Token: token, Kind: kind, RequestID: id})
+	s.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]any{"messaging_product": "whatsapp", "request_id": id})
+}
+
+// MarkReads returns the read receipt / typing requests received.
+func (s *Server) MarkReads() []MarkReadCall {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]MarkReadCall(nil), s.markReads...)
+}
+
+// SMBSyncs returns the smb_app_data requests received.
+func (s *Server) SMBSyncs() []SMBSyncCall {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]SMBSyncCall(nil), s.smbSyncs...)
+}
+
+// SetSMBSyncError makes every smb_app_data request of kind fail with the
+// Graph error code (e.g. 2593109 for declined history); 0 clears it.
+func (s *Server) SetSMBSyncError(kind whatsapp.SMBSyncKind, code int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if code == 0 {
+		delete(s.smbErrors, kind)
+		return
+	}
+	s.smbErrors[kind] = code
 }
 
 func (s *Server) record(pnid, token string, m whatsapp.Message, body []byte, wamid string) {
@@ -1006,6 +1106,47 @@ func StatusUpdate(phoneNumberID, wamid, status, recipient, callback string, at t
 	return notification(phoneNumberID, map[string]any{"statuses": []any{st}})
 }
 
+// InboundFromUserID builds a notification with one text message from a
+// customer known only by BSUID (username adopter): no "from" and no wa_id.
+func InboundFromUserID(phoneNumberID, userID, username, wamid, body string, at time.Time) []byte {
+	return notification(phoneNumberID, map[string]any{
+		"contacts": []any{map[string]any{"user_id": userID, "profile": map[string]string{"name": "", "username": username}}},
+		"messages": []any{map[string]any{"from_user_id": userID, "id": wamid, "timestamp": fmt.Sprint(at.Unix()), "type": "text",
+			"text": map[string]string{"body": body}}},
+	})
+}
+
+// EchoMessage builds a "smb_message_echoes" notification: the business
+// sent a text to the customer to from the WhatsApp Business app.
+func EchoMessage(phoneNumberID, to, wamid, body string, at time.Time) []byte {
+	return fieldNotification("smb_message_echoes", phoneNumberID, map[string]any{
+		"message_echoes": []any{map[string]any{"from": "15550000000", "to": to, "id": wamid, "timestamp": fmt.Sprint(at.Unix()),
+			"type": "text", "text": map[string]string{"body": body}}},
+	})
+}
+
+// HistoryChunk builds a "history" notification with one chunk of threads.
+func HistoryChunk(phoneNumberID string, phase, chunkOrder, progress int, threads ...whatsapp.HistoryThread) []byte {
+	return fieldNotification("history", phoneNumberID, map[string]any{
+		"history": []any{map[string]any{
+			"metadata": map[string]int{"phase": phase, "chunk_order": chunkOrder, "progress": progress},
+			"threads":  threads,
+		}},
+	})
+}
+
+// StateSync builds a "smb_app_state_sync" notification with contact changes.
+func StateSync(phoneNumberID string, items ...whatsapp.StateSyncItem) []byte {
+	return fieldNotification("smb_app_state_sync", phoneNumberID, map[string]any{"state_sync": items})
+}
+
+// AccountDisconnect builds an "account_update" notification with
+// disconnection_info (PARTNER_REMOVED when the business leaves coexistence).
+func AccountDisconnect(waba, event, reason, initiatedBy string) []byte {
+	return AccountUpdate(waba, event, map[string]any{
+		"disconnection_info": map[string]string{"reason": reason, "initiated_by": initiatedBy}})
+}
+
 // TemplateStatus builds a "message_template_status_update" notification.
 func TemplateStatus(waba, templateID, name, language, event, reason string) []byte {
 	b, _ := json.Marshal(map[string]any{"object": "whatsapp_business_account", "entry": []any{map[string]any{
@@ -1074,10 +1215,14 @@ func UserPreferences(waba, phoneNumberID string, prefs ...whatsapp.UserPreferenc
 }
 
 func notification(phoneNumberID string, value map[string]any) []byte {
+	return fieldNotification("messages", phoneNumberID, value)
+}
+
+func fieldNotification(field, phoneNumberID string, value map[string]any) []byte {
 	value["messaging_product"] = "whatsapp"
 	value["metadata"] = map[string]string{"display_phone_number": "15550000000", "phone_number_id": phoneNumberID}
 	b, _ := json.Marshal(map[string]any{"object": "whatsapp_business_account", "entry": []any{map[string]any{
-		"id": DefaultWABA, "changes": []any{map[string]any{"field": "messages", "value": value}}}}})
+		"id": DefaultWABA, "changes": []any{map[string]any{"field": field, "value": value}}}}})
 	return b
 }
 

@@ -217,6 +217,8 @@ function mockApi() {
                         'conversations.read_all',
                         'conversations.reply',
                         'conversations.assign',
+                        'quick_replies.read',
+                        'quick_replies.manage',
                     ],
                     user: { id: 'u1', name: 'Mehmet' },
                 },

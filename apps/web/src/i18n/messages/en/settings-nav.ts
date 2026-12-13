@@ -26,6 +26,7 @@ const settingsNav = {
         'quiet-hours': 'Quiet hours',
         'template-defaults': 'Template defaults',
         library: 'Media library',
+        'quick-replies': 'Quick replies',
         'ai-settings': 'AI settings',
         'ai-profiles': 'AI profiles',
         'ai-providers': 'Providers',
@@ -104,6 +105,11 @@ const settingsNav = {
             title: 'Media library',
             description:
                 'Whether new uploads are shared with the whole team by default.',
+        },
+        'quick-replies': {
+            title: 'Quick replies',
+            description:
+                'Saved answers the whole team can insert in the inbox with "/".',
         },
         ai: {
             title: 'AI',

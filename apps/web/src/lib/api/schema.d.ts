@@ -1706,6 +1706,52 @@ export interface paths {
         patch: operations['updateOffer'];
         trace?: never;
     };
+    '/quick-replies': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The team's quick replies
+         * @description Saved answers the whole team types with "/" in the inbox composer, ordered by shortcut. Bodies may hold `{{contact.name}}` and `{{agent.name}}`; the client fills them in before sending.
+         */
+        get: operations['listQuickReplies'];
+        put?: never;
+        /**
+         * Create a quick reply
+         * @description The shortcut is unique in the workspace regardless of case (a duplicate answers 409 QUICK_REPLY_SHORTCUT_TAKEN). `media_asset_id` attaches a media library file.
+         */
+        post: operations['createQuickReply'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/quick-replies/{quickReplyId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One quick reply */
+        get: operations['getQuickReply'];
+        put?: never;
+        post?: never;
+        /** Delete a quick reply */
+        delete: operations['deleteQuickReply'];
+        options?: never;
+        head?: never;
+        /**
+         * Edit a quick reply
+         * @description Fields left out keep their value; an empty `media_asset_id` removes the attachment.
+         */
+        patch: operations['updateQuickReply'];
+        trace?: never;
+    };
     '/messages': {
         parameters: {
             query?: never;
@@ -13746,6 +13792,62 @@ export interface components {
             /** @enum {string} */
             status?: 'draft' | 'scheduled' | 'expired';
         };
+        /**
+         * @example {
+         *       "id": "019a8c2e-4f1b-7a13-9c3d-5e7a10000031",
+         *       "shortcut": "hours",
+         *       "title": "Opening hours",
+         *       "body": "Hello {{contact.name}}, we are open 09:00-18:00 on weekdays. - {{agent.name}}",
+         *       "media_asset_id": null,
+         *       "created_by": "019a8c2e-4f1b-7a07-9c3d-5e7a10000007",
+         *       "created_at": "2026-12-13T10:00:00Z",
+         *       "updated_at": "2026-12-13T10:00:00Z"
+         *     }
+         */
+        QuickReply: {
+            /** Format: uuid */
+            id: string;
+            /** @description Typed after "/" in the composer; unique in the workspace, case-insensitive. */
+            shortcut: string;
+            title: string;
+            /** @description The reply text; may hold {{contact.name}} and {{agent.name}}. */
+            body: string;
+            /**
+             * Format: uuid
+             * @description A media library file sent with the reply.
+             */
+            media_asset_id?: string | null;
+            /** Format: uuid */
+            created_by?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            updated_at: string;
+        };
+        QuickReplyInput: {
+            /** @description Letters, digits, - and _ (a leading "/" is dropped). */
+            shortcut: string;
+            /** @description Defaults to the shortcut. */
+            title?: string;
+            body: string;
+            /** Format: uuid */
+            media_asset_id?: string;
+        };
+        QuickReplyUpdate: {
+            shortcut?: string;
+            title?: string;
+            body?: string;
+            /** @description A library file's id; empty string clears. */
+            media_asset_id?: string;
+        };
+        QuickReplyResponse: {
+            data: components['schemas']['QuickReply'];
+            meta: components['schemas']['Meta'];
+        };
+        QuickReplyListResponse: {
+            data: components['schemas']['QuickReply'][];
+            meta: components['schemas']['Meta'];
+        };
         OfferResponse: {
             data: components['schemas']['Offer'];
             meta: components['schemas']['Meta'];
@@ -25155,6 +25257,7 @@ export interface components {
         PhoneNumberId: string;
         TemplateId: string;
         OfferId: string;
+        QuickReplyId: string;
         MessageId: string;
         ConversationId: string;
         MediaId: string;
@@ -27914,6 +28017,141 @@ export interface operations {
                     'application/json': components['schemas']['OfferResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    listQuickReplies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quick replies, by shortcut */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuickReplyListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            429: components['responses']['RateLimited'];
+            default: components['responses']['Error'];
+        };
+    };
+    createQuickReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['QuickReplyInput'];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuickReplyResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getQuickReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quickReplyId: components['parameters']['QuickReplyId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The quick reply */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuickReplyResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    deleteQuickReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quickReplyId: components['parameters']['QuickReplyId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    updateQuickReply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quickReplyId: components['parameters']['QuickReplyId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['QuickReplyUpdate'];
+            };
+        };
+        responses: {
+            /** @description Updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['QuickReplyResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            409: components['responses']['Conflict'];
+            422: components['responses']['ValidationFailed'];
             default: components['responses']['Error'];
         };
     };

@@ -2418,6 +2418,112 @@ paths:
         "204": { description: Deleted }
         default: { $ref: "#/components/responses/Error" }
 
+  /quick-replies:
+    get:
+      operationId: listQuickReplies
+      x-mobile: true
+      tags: [conversations]
+      summary: The team's quick replies
+      description: >-
+        Saved answers the whole team types with "/" in the inbox composer, ordered by shortcut.
+        Bodies may hold `{{contact.name}}` and `{{agent.name}}`; the client fills them in before sending.
+      security: [{ session: [quick_replies.read] }]
+      responses:
+        "200":
+          description: Quick replies, by shortcut
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickReplyListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createQuickReply
+      x-mobile: true
+      tags: [conversations]
+      summary: Create a quick reply
+      description: >-
+        The shortcut is unique in the workspace regardless of case (a duplicate answers 409
+        QUICK_REPLY_SHORTCUT_TAKEN). `media_asset_id` attaches a media library file.
+      security: [{ session: [quick_replies.manage] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickReplyInput" }
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickReplyResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /quick-replies/{quickReplyId}:
+    get:
+      operationId: getQuickReply
+      x-mobile: true
+      tags: [conversations]
+      summary: One quick reply
+      security: [{ session: [quick_replies.read] }]
+      parameters:
+        - { $ref: "#/components/parameters/QuickReplyId" }
+      responses:
+        "200":
+          description: The quick reply
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickReplyResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateQuickReply
+      x-mobile: true
+      tags: [conversations]
+      summary: Edit a quick reply
+      description: Fields left out keep their value; an empty `media_asset_id` removes the attachment.
+      security: [{ session: [quick_replies.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/QuickReplyId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/QuickReplyUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/QuickReplyResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteQuickReply
+      x-mobile: true
+      tags: [conversations]
+      summary: Delete a quick reply
+      security: [{ session: [quick_replies.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/QuickReplyId" }
+      responses:
+        "204": { description: Deleted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
   /messages:
     post:
       operationId: sendMessage
@@ -13821,6 +13927,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    QuickReplyId:
+      name: quickReplyId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     MessageId:
       name: messageId
       in: path
@@ -17613,6 +17724,60 @@ components:
         template_id: { type: string, format: uuid }
         clear_template: { type: boolean, description: Unlinks the template. }
         status: { type: string, enum: [draft, scheduled, expired] }
+
+    QuickReply:
+      example:
+        id: 019a8c2e-4f1b-7a13-9c3d-5e7a10000031
+        shortcut: hours
+        title: Opening hours
+        body: "Hello {{contact.name}}, we are open 09:00-18:00 on weekdays. - {{agent.name}}"
+        media_asset_id: null
+        created_by: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        created_at: "2026-12-13T10:00:00Z"
+        updated_at: "2026-12-13T10:00:00Z"
+      type: object
+      required: [id, shortcut, title, body, created_at, updated_at]
+      properties:
+        id: { type: string, format: uuid }
+        shortcut: { type: string, description: "Typed after \"/\" in the composer; unique in the workspace, case-insensitive." }
+        title: { type: string }
+        body: { type: string, description: "The reply text; may hold {{contact.name}} and {{agent.name}}." }
+        media_asset_id: { type: [string, "null"], format: uuid, description: A media library file sent with the reply. }
+        created_by: { type: [string, "null"], format: uuid }
+        created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time }
+
+    QuickReplyInput:
+      type: object
+      additionalProperties: false
+      required: [shortcut, body]
+      properties:
+        shortcut: { type: string, minLength: 1, maxLength: 32, description: "Letters, digits, - and _ (a leading \"/\" is dropped)." }
+        title: { type: string, maxLength: 120, description: Defaults to the shortcut. }
+        body: { type: string, minLength: 1, maxLength: 4096 }
+        media_asset_id: { type: string, format: uuid }
+
+    QuickReplyUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        shortcut: { type: string, minLength: 1, maxLength: 32 }
+        title: { type: string, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 4096 }
+        media_asset_id: { type: string, maxLength: 36, description: A library file's id; empty string clears. }
+
+    QuickReplyResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/QuickReply" }, meta: { $ref: "#/components/schemas/Meta" } }
+
+    QuickReplyListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/QuickReply" } }
+        meta: { $ref: "#/components/schemas/Meta" }
 
     OfferResponse:
       type: object

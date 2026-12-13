@@ -11,8 +11,12 @@ import (
 type Message struct {
 	MessagingProduct string `json:"messaging_product"` // always "whatsapp"
 	RecipientType    string `json:"recipient_type"`    // "individual"
-	To               string `json:"to"`
-	Type             string `json:"type"`
+	To               string `json:"to,omitempty"`
+	// Recipient is a business-scoped user ID (BSUID). It replaces To: a
+	// BSUID in "to" is accepted by Meta (200 with a wamid) and silently
+	// dropped.
+	Recipient string `json:"recipient,omitempty"`
+	Type      string `json:"type"`
 
 	Context *Context `json:"context,omitempty"`
 	// BizOpaqueCallbackData is echoed in status webhooks; Messora puts its
@@ -169,6 +173,10 @@ type PhoneNumber struct {
 	Throughput             struct {
 		Level string `json:"level"`
 	} `json:"throughput"`
+	// IsOnBizApp is true when the number is also used in the WhatsApp
+	// Business app (coexistence).
+	IsOnBizApp   bool   `json:"is_on_biz_app"`
+	PlatformType string `json:"platform_type"` // CLOUD_API | ON_PREMISE | NOT_APPLICABLE
 }
 
 // ThroughputMPS converts the throughput level to messages per second:
@@ -227,3 +235,15 @@ type MediaInfo struct {
 	SHA256   string `json:"sha256"`
 	FileSize int64  `json:"file_size"`
 }
+
+// SMBSyncKind selects what POST /{phone-number-id}/smb_app_data asks the
+// WhatsApp Business app to send. Each kind may be requested once, within 24
+// hours of onboarding.
+type SMBSyncKind string
+
+const (
+	// SMBSyncContacts requests the app's contacts (smb_app_state_sync webhook).
+	SMBSyncContacts SMBSyncKind = "smb_app_state_sync"
+	// SMBSyncHistory requests the chat history (history webhooks).
+	SMBSyncHistory SMBSyncKind = "history"
+)

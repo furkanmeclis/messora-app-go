@@ -28,6 +28,7 @@ const settingsNav: Messages['settingsNav'] = {
         'quiet-hours': 'Heures calmes',
         'template-defaults': 'Valeurs par défaut des modèles',
         library: 'Médiathèque',
+        'quick-replies': 'Réponses rapides',
         'ai-settings': 'Paramètres IA',
         'ai-profiles': 'Profils IA',
         'ai-providers': 'Fournisseurs',
@@ -107,6 +108,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Médiathèque',
             description:
                 'Indique si les nouveaux fichiers importés sont partagés par défaut avec toute l’équipe.',
+        },
+        'quick-replies': {
+            title: 'Réponses rapides',
+            description:
+                'Réponses enregistrées que toute l’équipe insère avec "/" dans la boîte de réception.',
         },
         ai: {
             title: 'IA',

@@ -28,6 +28,7 @@ const settingsNav: Messages['settingsNav'] = {
         'quiet-hours': 'Ruhezeiten',
         'template-defaults': 'Vorlagen-Standards',
         library: 'Medienbibliothek',
+        'quick-replies': 'Schnellantworten',
         'ai-settings': 'KI-Einstellungen',
         'ai-profiles': 'KI-Profile',
         'ai-providers': 'Anbieter',
@@ -107,6 +108,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Medienbibliothek',
             description:
                 'Ob neue Uploads standardmäßig mit dem ganzen Team geteilt werden.',
+        },
+        'quick-replies': {
+            title: 'Schnellantworten',
+            description:
+                'Gespeicherte Antworten, die das ganze Team im Posteingang mit "/" einfügt.',
         },
         ai: {
             title: 'KI',

@@ -68,6 +68,7 @@ export type CampaignParams = Schemas['CampaignParams'];
 export type CampaignEventItem = Schemas['CampaignEventItem'];
 export type CampaignRecipient = Schemas['CampaignRecipient'];
 export type Offer = Schemas['Offer'];
+export type QuickReply = Schemas['QuickReply'];
 
 // ── Media library ────────────────────────────────────────────────────────────
 export type MediaAsset = Schemas['MediaAsset'];

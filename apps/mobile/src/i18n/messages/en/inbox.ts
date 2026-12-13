@@ -207,7 +207,16 @@ const inbox = {
         textMissing: 'Please write the reply.',
         saved: 'Quick reply saved',
         deleted: 'Quick reply deleted',
-        local: 'Quick replies are kept on this device for this workspace.',
+        team: 'Quick replies are shared with your whole team. Owners, admins and managers can change them.',
+        emptyReadOnly:
+            'Your team has no quick replies yet. Ask an owner, admin or manager to add some.',
+        uploaded: 'Quick replies shared with the team',
+        offerTitle: 'Replies on this device',
+        offerBody:
+            'Quick replies saved on this device: {count}. Share them with the team? You are asked once.',
+        offerUpload: 'Share with the team',
+        offerSkip: 'Not now',
+        variables: 'Variables: {{contact.name}}, {{agent.name}}',
     },
     actions: {
         title: 'Conversation',
