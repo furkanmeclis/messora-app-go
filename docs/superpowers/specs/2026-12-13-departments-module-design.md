@@ -423,6 +423,26 @@ usable channel (its own key, or Messora's AI with AI credits available).
 - Revises D8 only in the gate; the provider/model is still the company's
   default.
 
+### D25 — Builder-check calls (mine, owner may correct)
+- **Extension core first:** modules-as-extensions is a prerequisite delivered
+  by its own work; this release starts when it has landed (or lands in the
+  same release train). Error code for an inactive extension follows the core
+  spec: `EXTENSION_NOT_ACTIVE` (replaces `extension_required` in D3).
+- **"Waiting on customer" is derived**, not a new status: the last message in
+  the conversation is ours. No snooze feature is added; D14's "snoozed" pause
+  is dropped. No change to the core conversation states.
+- **Automations:** the routing chain runs **before** inbound-message
+  automations, so automations see the department. A new automation step
+  "transfer to department" is added (and a "department is" condition). An
+  automation `assign` to a user who is not a member of the conversation's
+  department is refused and logged (use the transfer step). D9's "auto-reply
+  waits for routing" applies to automation-driven AI replies too.
+- **Past work stays attributed:** each message records the department that
+  held the conversation when it was sent/received (`messages.department_id`),
+  so per-department reports and SLA history stay correct after transfers or
+  re-routing. Visibility still follows the conversation's current department
+  (D10).
+
 ## Approaches (delivery) — owner chose B
 
 - **A. Step by step:** core first, then the main module, then AI routing,
