@@ -579,3 +579,18 @@ characters and an optional media library file (`media_asset_id`).
 - The mobile app used to keep quick replies on the device. On first use it
   offers to upload them once; the answer (upload or "not now") is remembered
   per workspace. Older app versions keep working: they do not call the API.
+
+## Click-to-WhatsApp ad data
+
+A first message that comes from a Click-to-WhatsApp ad carries Meta's
+`referral` object. Every such message stores a `contact_referrals` row (source
+id, type and link, headline, body, media and thumbnail URLs, `ctwa_clid`, the
+ad's welcome text); a retry of the same message adds nothing, and the rows are
+kept for every ad message, not only the first. `GET /contacts/{id}` returns
+them as `referrals[]` (newest first), and the panel and the mobile app show
+"Came from ad: <headline>" with the thumbnail and a link to the ad.
+
+The segment fields `came_from_ad` (true when any ad message exists) and
+`ad_source_id` (the latest ad's id), and the automation conditions
+`contact.came_from_ad` and `contact.ad_source_id`, filter on them. Sending
+conversions back to Meta is not part of this.

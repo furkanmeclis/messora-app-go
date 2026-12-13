@@ -252,7 +252,7 @@ var EscalationReasons = []string{"customer_request", "no_answer", "low_confidenc
 
 var (
 	fields        = map[string]bool{"name": true, "email": true, "var1": true, "var2": true, "var3": true, "var4": true, "var5": true}
-	condFields    = regexp.MustCompile(`^(message\.(body|type)|contact\.(name|email|phone|var[1-5]|tag|opted_out)|conversation\.window_open|event\.(tag|status|subscription|reaction|reason)|event\.data\.[a-z][a-z0-9_]{0,39}|var\.[a-z][a-z0-9_]{0,39})$`)
+	condFields    = regexp.MustCompile(`^(message\.(body|type)|contact\.(name|email|phone|var[1-5]|tag|opted_out|came_from_ad|ad_source_id)|conversation\.window_open|event\.(tag|status|subscription|reaction|reason)|event\.data\.[a-z][a-z0-9_]{0,39}|var\.[a-z][a-z0-9_]{0,39})$`)
 	condOperators = map[string]bool{"contains": true, "not_contains": true, "equals": true, "not_equals": true, "starts_with": true, "is_set": true, "is_not_set": true, "is_true": true, "is_false": true}
 	actionTypes   = map[string]bool{"reply": true, "send_template": true, "add_tag": true, "remove_tag": true, "add_to_group": true, "set_field": true,
 		"http_request": true, "send_email": true, "delay": true, "assign": true, "close_conversation": true, "mute": true,

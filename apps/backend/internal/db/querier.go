@@ -199,6 +199,9 @@ type Querier interface {
 	// The workspaces with connections (the extensions service's minute tick).
 	ConnectionTenants(ctx context.Context) ([]uuid.UUID, error)
 	ConsumePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	// The ad the contact came from most recently ('' when none).
+	ContactAdSourceID(ctx context.Context, contactID uuid.UUID) (string, error)
+	ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
 	ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
@@ -788,6 +791,9 @@ type Querier interface {
 	InsertContactImport(ctx context.Context, arg InsertContactImportParams) (ContactImport, error)
 	// ── Notes ───────────────────────────────────────────────────────────────────
 	InsertContactNote(ctx context.Context, arg InsertContactNoteParams) (ContactNote, error)
+	// Click-to-WhatsApp ad data on contacts (docs/WHATSAPP.md).
+	// One row per inbound ad message; a retry of the same message adds nothing.
+	InsertContactReferral(ctx context.Context, arg InsertContactReferralParams) error
 	// ── Activity ───────────────────────────────────────────────────────────────
 	InsertConversationActivity(ctx context.Context, arg InsertConversationActivityParams) (ConversationActivity, error)
 	InsertConversationEvent(ctx context.Context, arg InsertConversationEventParams) (ConversationEvent, error)
@@ -1064,6 +1070,7 @@ type Querier interface {
 	ListContactGroups(ctx context.Context) ([]ListContactGroupsRow, error)
 	ListContactImports(ctx context.Context) ([]ContactImport, error)
 	ListContactNotes(ctx context.Context, contactID uuid.UUID) ([]ListContactNotesRow, error)
+	ListContactReferrals(ctx context.Context, contactID uuid.UUID) ([]ContactReferral, error)
 	ListContactTypes(ctx context.Context) ([]ListContactTypesRow, error)
 	// A page of the timeline, newest first, before the cursor item (the
 	// service returns it oldest first).

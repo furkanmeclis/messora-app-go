@@ -6030,6 +6030,12 @@ components:
           type:
             - string
             - "null"
+        referrals:
+          description: Click-to-WhatsApp ads the contact came from, newest first,
+            at most 50 (single contact reads only).
+          items:
+            $ref: '#/components/schemas/ContactReferral'
+          type: array
         source:
           enum:
             - webhook
@@ -6475,6 +6481,65 @@ components:
       type:
         - object
         - "null"
+    ContactReferral:
+      description: The Meta ad (or post) a customer's first message came from; one
+        per ad message.
+      properties:
+        body:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        ctwa_clid:
+          description: Meta's click id of the ad tap.
+          type: string
+        headline:
+          type: string
+        id:
+          format: uuid
+          type: string
+        image_url:
+          type: string
+        media_type:
+          description: image or video.
+          type: string
+        message_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        source_id:
+          description: Meta's id of the ad or post.
+          type: string
+        source_type:
+          description: ad or post.
+          type: string
+        source_url:
+          description: The ad or post link.
+          type: string
+        thumbnail_url:
+          type: string
+        video_url:
+          type: string
+        welcome_text:
+          description: The ad's welcome message text.
+          type: string
+      required:
+        - id
+        - message_id
+        - source_type
+        - source_id
+        - source_url
+        - headline
+        - body
+        - media_type
+        - image_url
+        - video_url
+        - thumbnail_url
+        - ctwa_clid
+        - welcome_text
+        - created_at
+      type: object
     ContactResponse:
       properties:
         data:
@@ -13656,7 +13721,8 @@ components:
       additionalProperties: true
       description: 'A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule
         {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone,
-        email, var1–var5, created_at, last_inbound_at, opted_out, tag, group.'
+        email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from
+        a click-to-WhatsApp ad), ad_source_id (the latest ad''s id), tag, group.'
       type: object
     SegmentInput:
       additionalProperties: false

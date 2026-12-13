@@ -15050,10 +15050,38 @@ export interface components {
             profile_progress?: components['schemas']['ContactProfileProgress'];
             /** @description Where field values came from (single contact reads only). A field without an entry was set by people, an import or the API. */
             field_sources?: components['schemas']['ContactFieldSource'][];
+            /** @description Click-to-WhatsApp ads the contact came from, newest first, at most 50 (single contact reads only). */
+            referrals?: components['schemas']['ContactReferral'][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description The Meta ad (or post) a customer's first message came from; one per ad message. */
+        ContactReferral: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            message_id: string | null;
+            /** @description ad or post. */
+            source_type: string;
+            /** @description Meta's id of the ad or post. */
+            source_id: string;
+            /** @description The ad or post link. */
+            source_url: string;
+            headline: string;
+            body: string;
+            /** @description image or video. */
+            media_type: string;
+            image_url: string;
+            video_url: string;
+            thumbnail_url: string;
+            /** @description Meta's click id of the ad tap. */
+            ctwa_clid: string;
+            /** @description The ad's welcome message text. */
+            welcome_text: string;
+            /** Format: date-time */
+            created_at: string;
         };
         ContactProfileProgress: {
             required: number;
@@ -15469,7 +15497,7 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, tag, group. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (the latest ad's id), tag, group. */
         SegmentDefinition: {
             [key: string]: unknown;
         };

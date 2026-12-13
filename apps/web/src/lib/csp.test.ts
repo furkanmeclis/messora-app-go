@@ -11,6 +11,7 @@ const base: CspInput = {
     turnstile: '',
     paytr: '',
     remoteImages: false,
+    adImages: false,
     framedBySelf: false,
     assetOrigin: '',
 };
@@ -136,4 +137,12 @@ test('unusable PUBLIC_ASSET_BASE_URL values are rejected', () => {
     ]) {
         assert.equal(assetOrigin(v, true), null, v);
     }
+});
+
+test('contact pages load ad thumbnails from Meta hosts only', () => {
+    const d = directives(panelCsp({ ...base, adImages: true }));
+    assert.equal(
+        d.get('img-src'),
+        "'self' data: blob: https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com https://*.messora.tech",
+    );
 });

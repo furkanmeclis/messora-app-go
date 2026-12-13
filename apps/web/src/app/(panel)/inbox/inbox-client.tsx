@@ -41,6 +41,7 @@ import {
     X,
 } from 'lucide-react';
 import { deliveryError } from '@/i18n/meta-terms';
+import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
@@ -2653,6 +2654,9 @@ function CustomerDetails({
                 )}
             </div>
             <ContactAISwitch c={data.conversation} canEdit={canNote} />
+            {contact?.referrals && contact.referrals.length > 0 && (
+                <AdReferrals referrals={contact.referrals} limit={2} />
+            )}
             {contact && contact.tags.length > 0 && (
                 <section className="space-y-1.5">
                     <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">

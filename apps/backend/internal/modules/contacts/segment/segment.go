@@ -69,8 +69,12 @@ var fields = map[string]struct {
 	"created_at":      {"c.created_at", kTime},
 	"last_inbound_at": {"c.last_inbound_at", kTime},
 	"opted_out":       {"(c.opted_out_at IS NOT NULL)", kBool},
-	"tag":             {"", kTag},
-	"group":           {"", kGroup},
+	// Click-to-WhatsApp ads (contact_referrals): ad_source_id is the ad of
+	// the contact's latest ad message.
+	"came_from_ad": {"EXISTS (SELECT 1 FROM contact_referrals cr WHERE cr.contact_id = c.id)", kBool},
+	"ad_source_id": {"(SELECT cr.source_id FROM contact_referrals cr WHERE cr.contact_id = c.id ORDER BY cr.created_at DESC, cr.id DESC LIMIT 1)", kText},
+	"tag":          {"", kTag},
+	"group":        {"", kGroup},
 }
 
 var operators = map[kind][]string{

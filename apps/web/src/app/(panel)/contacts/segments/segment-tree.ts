@@ -27,6 +27,8 @@ export const FIELDS: { key: string; kind: FieldKind }[] = [
     { key: 'created_at', kind: 'time' },
     { key: 'last_inbound_at', kind: 'time' },
     { key: 'opted_out', kind: 'bool' },
+    { key: 'came_from_ad', kind: 'bool' },
+    { key: 'ad_source_id', kind: 'text' },
     { key: 'tag', kind: 'tag' },
     { key: 'group', kind: 'group' },
 ];

@@ -8,7 +8,7 @@ import {
 } from '@/lib/platform-host';
 import { isSignupPage, SDK_CSP } from '@/lib/embedded-signup';
 import { isTurnstilePage, TURNSTILE_ORIGIN } from '@/lib/turnstile';
-import { allowsRemoteImages } from '@/lib/remote-images';
+import { allowsAdImages, allowsRemoteImages } from '@/lib/remote-images';
 import { LOCALE_COOKIE } from '@/i18n/config';
 import { linkLocale } from '@/lib/link-locale';
 import { legacySettingsRedirect } from '@/lib/settings-nav';
@@ -231,6 +231,7 @@ export async function proxy(req: NextRequest) {
         turnstile,
         paytr,
         remoteImages,
+        adImages: allowsAdImages(pathname),
         framedBySelf,
         // Public files may be addressed on the CDN (PUBLIC_ASSET_BASE_URL).
         assetOrigin: serverConfig().publicAssetOrigin,

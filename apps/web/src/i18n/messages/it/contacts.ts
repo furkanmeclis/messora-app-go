@@ -168,6 +168,12 @@ const contacts: Messages['contacts'] = {
             api: 'Aggiunto tramite API',
         },
         lastInbound: 'Ultimo messaggio ricevuto',
+        ad: {
+            title: 'Arrivato da un annuncio: {headline}',
+            titleNoHeadline: 'Arrivato da un annuncio',
+            open: "Apri l'annuncio",
+            image: "Immagine dell'annuncio",
+        },
         consentHint:
             'I contatti disiscritti non ricevono messaggi di campagne o automazioni.',
         since: 'dal {time}',
@@ -328,6 +334,8 @@ const contacts: Messages['contacts'] = {
             created_at: 'Aggiunto',
             last_inbound_at: 'Ultimo messaggio ricevuto',
             opted_out: 'Disiscritto',
+            came_from_ad: 'Arrivato da un annuncio',
+            ad_source_id: "ID dell'annuncio",
             tag: 'Tag',
             group: 'Gruppo',
         },

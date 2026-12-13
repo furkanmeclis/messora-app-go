@@ -3,6 +3,8 @@
  * Kept free of path aliases so the unit tests can import it directly.
  */
 
+import { META_AD_IMAGE_HOSTS } from './remote-images.ts';
+
 /** Origins a page needs beyond its own, decided per request in proxy.ts. */
 export type CspInput = {
     /** The per-request script nonce. */
@@ -26,6 +28,8 @@ export type CspInput = {
     paytr: string;
     /** Template previews may show a header image from any https host. */
     remoteImages: boolean;
+    /** Contact pages show the ad thumbnail from Meta's image CDN. */
+    adImages: boolean;
     /** The card payment's frame-exit page may be framed by the panel. */
     framedBySelf: boolean;
     /**
@@ -46,7 +50,7 @@ export function panelCsp(i: CspInput): string {
         `default-src 'self'`,
         `script-src ${list("'self'", `'nonce-${i.nonce}'`, "'strict-dynamic'", i.meta?.script, i.turnstile, i.dev && "'unsafe-eval'")}`,
         `style-src 'self' 'unsafe-inline'`,
-        `img-src ${list("'self'", 'data:', 'blob:', i.remoteImages && 'https:', i.logos, i.assetOrigin, i.meta?.img)}`,
+        `img-src ${list("'self'", 'data:', 'blob:', i.remoteImages && 'https:', i.adImages && META_AD_IMAGE_HOSTS, i.logos, i.assetOrigin, i.meta?.img)}`,
         // Video and audio: the panel's own routes, object URLs of picked
         // files (measured before upload) and the public-asset CDN.
         `media-src ${list("'self'", 'blob:', i.assetOrigin)}`,

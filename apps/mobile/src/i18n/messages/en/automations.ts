@@ -158,6 +158,8 @@ const automations = {
         var: 'Contact var{n}',
         contact_tag: 'Contact tags',
         contact_opted_out: 'Contact opted out',
+        contact_came_from_ad: 'Came from an ad',
+        contact_ad_source_id: 'Ad ID',
         conversation_window_open: '24-hour window open',
         event_tag: 'Added tag (trigger)',
         event_status: 'Message status (trigger)',
