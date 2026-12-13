@@ -52,7 +52,7 @@ var adminToolDefs = []toolDef{
 	{Name: "get_ticket", Category: "support", Op: "getPlatformSupportTicket", Title: "Get a support ticket"},
 	{Name: "update_ticket", Category: "support", Op: "updatePlatformSupportTicket", Title: "Update a ticket"},
 	{Name: "reply_to_ticket", Category: "support", Op: "replyPlatformSupportTicket", Title: "Reply to a ticket",
-		Body: []string{"body", "internal", "status"},
+		Body:        []string{"body", "internal", "status"},
 		Description: "Reply to the customer (they receive it by e-mail) or add an internal note the customer never sees. Check the ticket first with get_ticket."},
 	{Name: "list_canned_responses", Category: "support", Op: "listPlatformCannedResponses", Title: "List canned responses"},
 	{Name: "list_support_admins", Category: "support", Op: "listPlatformSupportAdmins", Title: "List assignable admins"},

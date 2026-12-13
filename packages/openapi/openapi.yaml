@@ -12502,6 +12502,99 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         default: { $ref: "#/components/responses/Error" }
 
+  # ── Admin MCP gate (docs/MCP.md "Admin gate") ─────────────────────────
+  /platform/oauth/consent/preview:
+    post:
+      operationId: previewPlatformOAuthConsent
+      tags: [platform]
+      summary: Check an AI client's authorization request for the admin gate's consent screen
+      description: >-
+        The admin panel's consent page (/oauth/authorize on the admin host)
+        sends the authorization request; the answer describes the client,
+        the signed-in admin and the admin tools. Errors are as for
+        previewOAuthConsent.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OAuthAuthorizationRequest" }
+      responses:
+        "200":
+          description: The consent screen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformOAuthConsentResponse" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/oauth/consent:
+    post:
+      operationId: decidePlatformOAuthConsent
+      tags: [platform]
+      summary: Approve or deny an AI client's access to the admin gate
+      description: Approving opens (or updates) the admin's connection of the client; the categories field is ignored.
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OAuthConsentDecision" }
+      responses:
+        "200":
+          description: Where to send the browser
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OAuthConsentResultResponse" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/admin-mcp/info:
+    get:
+      operationId: getPlatformAdminMCPInfo
+      tags: [platform]
+      summary: The admin gate's MCP address and tools
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Address and tools
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAdminMCPInfoResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/admin-mcp/connections:
+    get:
+      operationId: listPlatformAdminMCPConnections
+      tags: [platform]
+      summary: Every platform admin's connected apps, live ones first
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      responses:
+        "200":
+          description: Connections
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlatformAdminMCPConnectionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /platform/admin-mcp/connections/{connectionId}:
+    delete:
+      operationId: revokePlatformAdminMCPConnection
+      tags: [platform]
+      summary: Disconnect an admin's app
+      security: [{ platform: [] }]
+      x-messora-host: platform
+      parameters:
+        - { $ref: "#/components/parameters/ConnectionId" }
+      responses:
+        "204": { description: Revoked }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
   # ── AI assistant (docs/ASSISTANT.md) ──────────────────────────────────
   /assistant/info:
     get:
@@ -16382,6 +16475,67 @@ components:
         tool_calls: { type: integer, format: int64 }
         revoked_at: { type: [string, "null"], format: date-time }
         revoked_by: { type: [string, "null"] }
+    PlatformAdminMCPTool:
+      type: object
+      required: [name, title, group, read_only]
+      properties:
+        name: { type: string }
+        title: { type: string }
+        group: { type: string, enum: [errors, mobile, support, companies, system, google] }
+        read_only: { type: boolean }
+    PlatformOAuthConsent:
+      type: object
+      required: [client, admin, tools, resource]
+      properties:
+        client: { $ref: "#/components/schemas/MCPClientInfo" }
+        admin:
+          type: object
+          required: [name, email]
+          properties:
+            name: { type: string }
+            email: { type: string }
+        tools: { type: array, items: { $ref: "#/components/schemas/PlatformAdminMCPTool" } }
+        resource: { type: string, description: The admin gate's MCP address the tokens will be for. }
+        existing: { type: boolean, description: The admin already connected this client (approving updates it). }
+    PlatformOAuthConsentResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformOAuthConsent" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformAdminMCPInfo:
+      type: object
+      required: [endpoint, tools]
+      properties:
+        endpoint: { type: string, description: The admin gate's MCP address. }
+        tools: { type: array, items: { $ref: "#/components/schemas/PlatformAdminMCPTool" } }
+    PlatformAdminMCPInfoResponse:
+      type: object
+      required: [data, meta]
+      properties: { data: { $ref: "#/components/schemas/PlatformAdminMCPInfo" }, meta: { $ref: "#/components/schemas/Meta" } }
+    PlatformAdminMCPConnection:
+      type: object
+      required: [id, client, admin, created_at, tool_calls, mine]
+      properties:
+        id: { type: string, format: uuid }
+        client: { $ref: "#/components/schemas/MCPClientInfo" }
+        admin:
+          type: object
+          required: [id, name, email]
+          properties:
+            id: { type: string, format: uuid }
+            name: { type: string }
+            email: { type: string }
+        created_at: { type: string, format: date-time }
+        last_used_at: { type: [string, "null"], format: date-time }
+        tool_calls: { type: integer, format: int64 }
+        revoked_at: { type: [string, "null"], format: date-time }
+        revoked_by: { type: [string, "null"], enum: [user, admin, null] }
+        mine: { type: boolean }
+    PlatformAdminMCPConnectionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/PlatformAdminMCPConnection" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     # ── AI assistant ─────────────────────────────────────────────────────
     AssistantInfo:
       type: object

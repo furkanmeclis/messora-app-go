@@ -85,19 +85,31 @@ func CORS(next http.Handler) http.Handler {
 // ResourceMetadata serves the protected resource metadata (RFC 9728) of
 // the MCP endpoint at /.well-known/oauth-protected-resource[/mcp].
 func (s *Service) ResourceMetadata(w http.ResponseWriter, r *http.Request) {
+	if !s.serves(r.Context()) {
+		http.NotFound(w, r)
+		return
+	}
 	origin := s.origin(r.Context())
+	name := "Messora"
+	if s.adminHost(r.Context()) {
+		name = "Messora Admin"
+	}
 	writeJSON(w, http.StatusOK, map[string]any{
 		"resource":                 origin + EndpointPath,
 		"authorization_servers":    []string{origin},
-		"scopes_supported":         CategoryKeys(),
+		"scopes_supported":         s.scopes(r.Context()),
 		"bearer_methods_supported": []string{"header"},
-		"resource_name":            "Messora",
+		"resource_name":            name,
 	})
 }
 
 // AuthorizationServerMetadata serves RFC 8414 metadata at
 // /.well-known/oauth-authorization-server.
 func (s *Service) AuthorizationServerMetadata(w http.ResponseWriter, r *http.Request) {
+	if !s.serves(r.Context()) {
+		http.NotFound(w, r)
+		return
+	}
 	origin := s.origin(r.Context())
 	methods := []string{"none", "client_secret_post", "client_secret_basic"}
 	writeJSON(w, http.StatusOK, map[string]any{
@@ -106,7 +118,7 @@ func (s *Service) AuthorizationServerMetadata(w http.ResponseWriter, r *http.Req
 		"token_endpoint":                                 origin + TokenPath,
 		"registration_endpoint":                          origin + RegisterPath,
 		"revocation_endpoint":                            origin + RevokePath,
-		"scopes_supported":                               CategoryKeys(),
+		"scopes_supported":                               s.scopes(r.Context()),
 		"response_types_supported":                       []string{"code"},
 		"response_modes_supported":                       []string{"query"},
 		"grant_types_supported":                          []string{"authorization_code", "refresh_token"},
@@ -151,6 +163,10 @@ func regErr(code, desc string) *oauthError { return oerr(http.StatusBadRequest, 
 // clients register themselves; what a client may do is decided by a
 // member on the consent screen.
 func (s *Service) Register(w http.ResponseWriter, r *http.Request) {
+	if !s.serves(r.Context()) {
+		http.NotFound(w, r)
+		return
+	}
 	if err := s.perAddress(r, "register", ratelimit.Limit{Rate: registrationsPerHour, Burst: registrationsPerHour, Period: 3600e9}); err != nil {
 		s.writeOAuthError(w, r, err)
 		return
@@ -173,7 +189,7 @@ func (s *Service) Register(w http.ResponseWriter, r *http.Request) {
 		"token_endpoint_auth_method": c.AuthMethod,
 		"grant_types":                []string{"authorization_code", "refresh_token"},
 		"response_types":             []string{"code"},
-		"scope":                      strings.Join(CategoryKeys(), " "),
+		"scope":                      strings.Join(s.scopes(r.Context()), " "),
 	}
 	if secret != "" {
 		out["client_secret"] = secret
@@ -337,6 +353,10 @@ type tokenResponse struct {
 // Token is the token endpoint: the authorization_code (PKCE S256) and
 // refresh_token grants.
 func (s *Service) Token(w http.ResponseWriter, r *http.Request) {
+	if !s.serves(r.Context()) {
+		http.NotFound(w, r)
+		return
+	}
 	if err := s.perAddress(r, "token", ratelimit.PerMinute(tokenRequestsPerMin)); err != nil {
 		s.writeOAuthError(w, r, err)
 		return
@@ -357,11 +377,20 @@ func (s *Service) Token(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var out tokenResponse
+	admin := s.adminHost(ctx)
 	switch r.PostForm.Get("grant_type") {
 	case "authorization_code":
-		out, err = s.exchangeCode(ctx, client, r.PostForm)
+		if admin {
+			out, err = s.adminExchangeCode(ctx, client, r.PostForm)
+		} else {
+			out, err = s.exchangeCode(ctx, client, r.PostForm)
+		}
 	case "refresh_token":
-		out, err = s.refresh(ctx, client, r.PostForm)
+		if admin {
+			out, err = s.adminRefresh(ctx, client, r.PostForm)
+		} else {
+			out, err = s.refresh(ctx, client, r.PostForm)
+		}
 	case "":
 		err = oerr(http.StatusBadRequest, "invalid_request", "grant_type is required")
 	default:
@@ -555,6 +584,10 @@ func (s *Service) issue(ctx context.Context, q *db.Queries, tid, grantID uuid.UU
 // refresh token ends every token of its connection. Unknown tokens answer
 // 200 as well.
 func (s *Service) Revoke(w http.ResponseWriter, r *http.Request) {
+	if !s.serves(r.Context()) {
+		http.NotFound(w, r)
+		return
+	}
 	if err := s.perAddress(r, "token", ratelimit.PerMinute(tokenRequestsPerMin)); err != nil {
 		s.writeOAuthError(w, r, err)
 		return
@@ -571,7 +604,11 @@ func (s *Service) Revoke(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	token := r.PostForm.Get("token")
-	if err := s.revokeToken(ctx, client, token); err != nil {
+	revoke := s.revokeToken
+	if s.adminHost(ctx) {
+		revoke = s.adminRevokeToken
+	}
+	if err := revoke(ctx, client, token); err != nil {
 		s.writeOAuthError(w, r, err)
 		return
 	}
@@ -611,16 +648,35 @@ func (s *Service) revokeToken(ctx context.Context, client db.OauthClient, token 
 	})
 }
 
-// WorkspaceHostsOnly serves the MCP and OAuth paths at workspace
-// addresses (a company's own address and the shared app host) only; the
-// admin host and the marketing domain answer 404.
-func WorkspaceHostsOnly(next http.Handler) http.Handler {
+// GateHosts serves the MCP and OAuth paths at workspace addresses (a
+// company's own address and the shared app host) and at the admin host
+// (the admin gate); the marketing domain and other hosts answer 404.
+func GateHosts(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch tenant.HostKindOf(r.Context()) {
-		case tenant.HostTenant, tenant.HostShared:
+		case tenant.HostTenant, tenant.HostShared, tenant.HostAdmin:
 			next.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
 	})
+}
+
+// adminHost reports a request at the admin host (the admin gate).
+func (s *Service) adminHost(ctx context.Context) bool {
+	return tenant.HostKindOf(ctx) == tenant.HostAdmin
+}
+
+// serves reports whether ctx's host has a gate: the admin host only with
+// the admin gate configured.
+func (s *Service) serves(ctx context.Context) bool {
+	return !s.adminHost(ctx) || s.o.AdminCatalogue != nil && s.o.Admins != nil
+}
+
+// scopes are the OAuth scopes offered at ctx's host.
+func (s *Service) scopes(ctx context.Context) []string {
+	if s.adminHost(ctx) {
+		return []string{AdminScope}
+	}
+	return CategoryKeys()
 }

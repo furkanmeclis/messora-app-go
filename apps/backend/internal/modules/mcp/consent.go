@@ -73,6 +73,35 @@ func deref(p *string) string {
 // checkAuthorization validates the authorization request of the consent
 // page against the registered client.
 func (s *Service) checkAuthorization(ctx context.Context, in api.OAuthAuthorizationRequest) (authzRequest, error) {
+	a, err := s.checkClientRequest(ctx, in)
+	if err != nil {
+		return a, err
+	}
+	if sc := strings.Fields(deref(in.Scope)); len(sc) > 0 {
+		for _, x := range sc {
+			if _, ok := categoryOf(x); !ok {
+				return a, s.errReturn(ctx, a, "invalid_scope", "Unknown scope "+x)
+			}
+		}
+		// The catalogue's order, once each.
+		for _, c := range Categories {
+			if slices.Contains(sc, c.Key) {
+				a.scopes = append(a.scopes, c.Key)
+			}
+		}
+	} else {
+		a.scopes = CategoryKeys()
+	}
+	a.resource = s.Endpoint(ctx)
+	if r := strings.TrimSuffix(deref(in.Resource), "/"); r != "" && r != a.resource {
+		return a, s.errReturn(ctx, a, "invalid_target", "The resource must be this workspace's MCP address, "+a.resource)
+	}
+	return a, nil
+}
+
+// checkClientRequest checks what both gates' authorization requests share:
+// the client, its redirect address, the response type and PKCE.
+func (s *Service) checkClientRequest(ctx context.Context, in api.OAuthAuthorizationRequest) (authzRequest, error) {
 	c, err := s.lookupClient(ctx, in.ClientId)
 	if isNoRows(err) {
 		return authzRequest{}, errNoReturn("OAUTH_INVALID_CLIENT", "This app is not registered with Messora. Start the connection again from the app.")
@@ -104,25 +133,6 @@ func (s *Service) checkAuthorization(ctx context.Context, in api.OAuthAuthorizat
 	}
 	if m := deref(in.CodeChallengeMethod); m != "S256" {
 		return a, s.errReturn(ctx, a, "invalid_request", "Only code_challenge_method=S256 is supported")
-	}
-	if sc := strings.Fields(deref(in.Scope)); len(sc) > 0 {
-		for _, x := range sc {
-			if _, ok := categoryOf(x); !ok {
-				return a, s.errReturn(ctx, a, "invalid_scope", "Unknown scope "+x)
-			}
-		}
-		// The catalogue's order, once each.
-		for _, c := range Categories {
-			if slices.Contains(sc, c.Key) {
-				a.scopes = append(a.scopes, c.Key)
-			}
-		}
-	} else {
-		a.scopes = CategoryKeys()
-	}
-	a.resource = s.Endpoint(ctx)
-	if r := strings.TrimSuffix(deref(in.Resource), "/"); r != "" && r != a.resource {
-		return a, s.errReturn(ctx, a, "invalid_target", "The resource must be this workspace's MCP address, "+a.resource)
 	}
 	return a, nil
 }

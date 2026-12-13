@@ -65,7 +65,26 @@ const (
 	revokedByUser         = "user"
 	revokedByAdmin        = "admin"
 	defaultServerCacheMax = 256
+
+	// The admin gate (admin_*.go): its own codes and tokens, a refresh
+	// token of a week, a fixed call budget for one human admin.
+	adminAccessPrefix       = "mpa_"
+	adminRefreshPrefix      = "mpr_"
+	adminCodePrefix         = "mpc_"
+	adminRefreshTTL         = 7 * 24 * time.Hour
+	adminCallsPerMinute     = 120
+	adminConnectionCreated  = "platform.mcp_connection_create"
+	adminConnectionRevoked  = "platform.mcp_connection_revoke"
+	adminToolCallAction     = "platform.mcp_tool_call"
+	adminRefreshReuseAction = "platform.mcp_refresh_reuse"
+	adminConnectionEntity   = "admin_mcp_connection"
 )
+
+// Admins resolves the platform admin behind an admin gate connection
+// (identity): an active platform admin with two-factor authentication.
+type Admins interface {
+	PlatformAdminPrincipal(ctx context.Context, userID uuid.UUID) (*principal.Principal, error)
+}
 
 // Members resolves the member behind a connection (identity).
 type Members interface {
@@ -86,8 +105,12 @@ type Options struct {
 	Plans     entitlements.Provider
 	Limiter   *ratelimit.Limiter
 	Catalogue *Catalogue
-	Version   string
-	Logger    *slog.Logger
+	// Admins and AdminCatalogue serve the admin gate at the admin host;
+	// without them the admin host answers 404.
+	Admins         Admins
+	AdminCatalogue *Catalogue
+	Version        string
+	Logger         *slog.Logger
 }
 
 // Service is the MCP server and its authorization server.
