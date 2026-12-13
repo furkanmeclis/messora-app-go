@@ -490,6 +490,7 @@ func (s *Service) Sync(ctx context.Context, id uuid.UUID) (numbers, templates in
 	if err := s.syncCurrency(ctx, acc, token); err != nil {
 		s.log.WarnContext(ctx, "account currency not read", "account_id", acc.ID, "error", err)
 	}
+	s.syncPortfolio(ctx, acc, token)
 	templates, err = s.SyncTemplates(ctx, id)
 	return len(list), templates, err
 }

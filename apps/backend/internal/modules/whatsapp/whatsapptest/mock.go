@@ -80,6 +80,7 @@ type Server struct {
 	tokenInfo  map[string]TokenInfo
 	exchanged  map[string]string // short-lived token → long-lived token
 	currency   map[string]string // waba → currency
+	owners     map[string]string // waba → owner business (portfolio) id
 	pricing    map[string][]whatsapp.PricingDataPoint
 	pricingQ   []string                                 // pricing_analytics field expansions requested
 	created    []json.RawMessage                        // template creation bodies, as received
@@ -115,6 +116,10 @@ const DefaultAppID = "1234"
 // builders put in entry[].id (Meta sends the WABA that owns the number).
 // Use ForWABA for another account.
 const DefaultWABA = "102030405060"
+
+// DefaultBusinessID is the business portfolio that owns a WABA whose owner
+// is not scripted (GET /{waba}?fields=owner_business_info).
+const DefaultBusinessID = "908070605040"
 
 // Subscribed returns the apps subscribed to waba's webhooks.
 func (s *Server) Subscribed(waba string) []string {
@@ -210,6 +215,14 @@ func (s *Server) SetCurrency(waba, currency string) {
 	s.mu.Unlock()
 }
 
+// SetOwnerBusiness scripts GET /{waba}?fields=owner_business_info; "-"
+// answers without the field (a token that may not read it).
+func (s *Server) SetOwnerBusiness(waba, businessID string) {
+	s.mu.Lock()
+	s.owners[waba] = businessID
+	s.mu.Unlock()
+}
+
 // SetPricingAnalytics scripts the data points pricing_analytics returns for
 // a WABA (a nil Cost omits "cost", as for accounts on a partner's credit
 // line).
@@ -259,6 +272,15 @@ func (s *Server) wabaFields(w http.ResponseWriter, r *http.Request, waba string)
 		}
 		writeJSON(w, http.StatusOK, map[string]any{"id": waba, "pricing_analytics": map[string]any{
 			"data": []any{map[string]any{"data_points": points}}}})
+	case fields == "owner_business_info":
+		switch owner := s.owners[waba]; owner {
+		case "-":
+			writeJSON(w, http.StatusOK, map[string]any{"id": waba})
+		case "":
+			writeJSON(w, http.StatusOK, map[string]any{"id": waba, "owner_business_info": map[string]string{"id": DefaultBusinessID, "name": "Acme"}})
+		default:
+			writeJSON(w, http.StatusOK, map[string]any{"id": waba, "owner_business_info": map[string]string{"id": owner, "name": "Acme"}})
+		}
 	case fields == "currency":
 		cur := s.currency[waba]
 		if cur == "" {
@@ -589,7 +611,7 @@ func NewAutoSignupHandler(appID, callbackURL string) (*Server, http.Handler) {
 func newServer() *Server {
 	return &Server{numbers: map[string][]whatsapp.PhoneNumber{}, templates: map[string][]whatsapp.TemplateInfo{},
 		media: map[string][]byte{}, mediaType: map[string]string{}, tokens: map[string]bool{},
-		tokenInfo: map[string]TokenInfo{}, exchanged: map[string]string{}, currency: map[string]string{},
+		tokenInfo: map[string]TokenInfo{}, exchanged: map[string]string{}, currency: map[string]string{}, owners: map[string]string{},
 		pricing: map[string][]whatsapp.PricingDataPoint{}, subscribed: map[string][]string{},
 		overrides: map[string]string{}, webhookCfg: map[string]whatsapp.WebhookConfiguration{},
 		codes: map[string]signupCode{}, apps: map[string]string{}, appSubs: map[string][]whatsapp.AppSubscription{},
@@ -1114,6 +1136,66 @@ func InboundFromUserID(phoneNumberID, userID, username, wamid, body string, at t
 		"messages": []any{map[string]any{"from_user_id": userID, "id": wamid, "timestamp": fmt.Sprint(at.Unix()), "type": "text",
 			"text": map[string]string{"body": body}}},
 	})
+}
+
+// Sender names the customer of a notification the way Meta may: by phone
+// (WaID), business-scoped user id and its parent, and username. Empty
+// fields are left out of the payload.
+type Sender struct {
+	WaID, UserID, ParentUserID, Username, Name string
+}
+
+func (s Sender) contact() map[string]any {
+	c := map[string]any{"profile": map[string]string{"name": s.Name, "username": s.Username}}
+	for k, v := range map[string]string{"wa_id": s.WaID, "user_id": s.UserID, "parent_user_id": s.ParentUserID} {
+		if v != "" {
+			c[k] = v
+		}
+	}
+	return c
+}
+
+func (s Sender) message(wamid string, at time.Time) map[string]any {
+	m := map[string]any{"id": wamid, "timestamp": fmt.Sprint(at.Unix())}
+	if s.WaID != "" {
+		m["from"] = s.WaID
+	}
+	if s.UserID != "" {
+		m["from_user_id"] = s.UserID
+	}
+	return m
+}
+
+// InboundFrom builds a notification with one text message from sender.
+func InboundFrom(phoneNumberID string, sender Sender, wamid, body string, at time.Time) []byte {
+	m := sender.message(wamid, at)
+	m["type"], m["text"] = "text", map[string]string{"body": body}
+	return notification(phoneNumberID, map[string]any{"contacts": []any{sender.contact()}, "messages": []any{m}})
+}
+
+// SystemMessage builds a notification with one "system" message
+// (user_changed_number, user_changed_user_id) from sender.
+func SystemMessage(phoneNumberID string, sender Sender, wamid string, sys whatsapp.System, at time.Time) []byte {
+	m := sender.message(wamid, at)
+	m["type"], m["system"] = "system", sys
+	return notification(phoneNumberID, map[string]any{"contacts": []any{sender.contact()}, "messages": []any{m}})
+}
+
+// StatusForUser builds a notification with one status that names the
+// recipient by business-scoped user id (recipient may be empty, as for
+// username-only users).
+func StatusForUser(phoneNumberID, wamid, status, recipient, userID, parentUserID, callback string, at time.Time) []byte {
+	st := map[string]any{"id": wamid, "status": status, "timestamp": fmt.Sprint(at.Unix()), "recipient_user_id": userID}
+	if recipient != "" {
+		st["recipient_id"] = recipient
+	}
+	if parentUserID != "" {
+		st["recipient_parent_user_id"] = parentUserID
+	}
+	if callback != "" {
+		st["biz_opaque_callback_data"] = callback
+	}
+	return notification(phoneNumberID, map[string]any{"statuses": []any{st}})
 }
 
 // EchoMessage builds a "smb_message_echoes" notification: the business

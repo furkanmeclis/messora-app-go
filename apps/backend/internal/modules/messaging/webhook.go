@@ -419,12 +419,12 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 		if err != nil {
 			return 0, nil, err
 		}
-		names := map[string]string{}
-		for _, ct := range v.Contacts {
-			names[ct.WaID] = ct.Profile.Name
+		portfolio, err := s.portfolioOf(ctx, q, pn)
+		if err != nil {
+			return 0, nil, err
 		}
 		for i := range v.Messages {
-			mid, err := s.inbound(ctx, tx, q, pn, &v.Messages[i], names)
+			mid, err := s.inbound(ctx, tx, q, pn, portfolio, &v.Messages[i], v.Contacts)
 			if err != nil {
 				return 0, nil, err
 			}
@@ -433,7 +433,7 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 			}
 		}
 		for i := range v.Statuses {
-			ok, err := s.status(ctx, tx, q, &v.Statuses[i])
+			ok, err := s.status(ctx, tx, q, portfolio, &v.Statuses[i])
 			if err != nil {
 				return 0, nil, err
 			}
@@ -481,15 +481,57 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 	return unmatched, media, nil
 }
 
+// portfolioOf is the business portfolio of the number's account, "" while
+// it is unknown (BSUIDs cannot be stored then; said once per account).
+func (s *Service) portfolioOf(ctx context.Context, q *db.Queries, pn db.PhoneNumber) (string, error) {
+	acc, err := q.GetWhatsAppAccount(ctx, pn.AccountID)
+	if err != nil {
+		return "", err
+	}
+	if acc.BusinessPortfolioID != nil {
+		return *acc.BusinessPortfolioID, nil
+	}
+	if _, logged := s.noPortfolio.LoadOrStore(acc.ID, true); !logged {
+		s.log.WarnContext(ctx, "account business portfolio unknown: WhatsApp user ids (BSUID) are not stored, contacts are matched by phone and username",
+			"account_id", acc.ID)
+	}
+	return "", nil
+}
+
 // inbound stores a customer message and announces it to the inbox; it
-// returns the media row to download.
-func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, m *whatsapp.InboundMessage, names map[string]string) (uuid.UUID, error) {
-	phone, ok := NormalizePhone(m.From)
-	if !ok || m.ID == "" {
+// returns the media row to download. The sender is matched by phone, BSUID
+// or username (resolveContact); a customer without a phone gets a contact
+// without one.
+func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, portfolio string, m *whatsapp.InboundMessage, contacts []whatsapp.Contact) (uuid.UUID, error) {
+	if m.ID == "" {
+		s.log.WarnContext(ctx, "inbound message without an id dropped")
+		return uuid.Nil, nil
+	}
+	sender := senderOf(m, contacts)
+	phone := m.From
+	if phone == "" {
+		phone = sender.WaID
+	}
+	bsuid := m.FromUserID
+	if bsuid == "" {
+		bsuid = sender.UserID
+	}
+	moved, err := s.systemIdentityChange(ctx, q, portfolio, m)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if moved != "" {
+		phone = moved
+	}
+	cid, err := s.resolveContact(ctx, q, portfolio, phone, bsuid, sender.ParentUserID, sender.Profile.Username, sender.Profile.Name)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if cid == uuid.Nil {
 		s.log.WarnContext(ctx, "inbound message without a usable sender", "wamid", m.ID)
 		return uuid.Nil, nil
 	}
-	c, err := q.UpsertInboundContact(ctx, db.UpsertInboundContactParams{PhoneE164: phone, WaID: &m.From, ProfileName: names[m.From]})
+	c, err := q.GetContact(ctx, cid)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -585,7 +627,7 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 
 // status applies a delivery update and announces an actual change; false
 // means the message is unknown.
-func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, st *whatsapp.Status) (bool, error) {
+func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfolio string, st *whatsapp.Status) (bool, error) {
 	rank, ok := statusRank[st.Status]
 	if !ok {
 		return true, nil // unknown status kinds are ignored
@@ -631,6 +673,10 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, st *what
 		return true, nil // inbound message id; nothing to do
 	}
 	if err != nil {
+		return false, err
+	}
+	// Meta names the recipient by BSUID too: kept as the contact's ids.
+	if err := s.recordRecipientIDs(ctx, q, portfolio, updated.ContactID, st); err != nil {
 		return false, err
 	}
 	if p := st.Pricing; p != nil {

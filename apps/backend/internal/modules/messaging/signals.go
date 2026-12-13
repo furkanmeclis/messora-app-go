@@ -24,13 +24,17 @@ const TypeUserPreference = "meta.user_preference"
 
 // UserPreferenceEvent is the payload of TypeUserPreference.
 type UserPreferenceEvent struct {
-	ID         uuid.UUID `json:"id"` // meta_user_preferences row
-	WaID       string    `json:"wa_id,omitempty"`
-	UserID     string    `json:"user_id,omitempty"`
-	PhoneE164  string    `json:"phone_e164,omitempty"`
-	Category   string    `json:"category"` // marketing_messages
-	Value      string    `json:"value"`    // stop | resume
-	OccurredAt time.Time `json:"occurred_at"`
+	ID     uuid.UUID `json:"id"` // meta_user_preferences row
+	WaID   string    `json:"wa_id,omitempty"`
+	UserID string    `json:"user_id,omitempty"`
+	// ParentUserID and BusinessPortfolioID (of the receiving account) let a
+	// user Meta names only by BSUID be found.
+	ParentUserID        string    `json:"parent_user_id,omitempty"`
+	BusinessPortfolioID string    `json:"business_portfolio_id,omitempty"`
+	PhoneE164           string    `json:"phone_e164,omitempty"`
+	Category            string    `json:"category"` // marketing_messages
+	Value               string    `json:"value"`    // stop | resume
+	OccurredAt          time.Time `json:"occurred_at"`
 }
 
 // ApplyUserPreference turns a WhatsApp Stop/Resume for marketing into the
@@ -39,22 +43,45 @@ type UserPreferenceEvent struct {
 // opted out. Out-of-order webhooks are ignored unless they are the
 // number's latest recorded choice.
 func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent) error {
-	if e.Category != "marketing_messages" || (e.Value != "stop" && e.Value != "resume") || e.PhoneE164 == "" {
+	if e.Category != "marketing_messages" || (e.Value != "stop" && e.Value != "resume") {
+		return nil
+	}
+	if e.PhoneE164 == "" && (e.UserID == "" || e.BusinessPortfolioID == "") {
 		return nil
 	}
 	return s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
-		latest, err := q.LatestMetaUserPreference(ctx, db.LatestMetaUserPreferenceParams{PhoneE164: &e.PhoneE164, Category: e.Category})
+		var latest db.MetaUserPreference
+		var err error
+		if e.PhoneE164 != "" {
+			latest, err = q.LatestMetaUserPreference(ctx, db.LatestMetaUserPreferenceParams{PhoneE164: &e.PhoneE164, Category: e.Category})
+		} else {
+			latest, err = q.LatestMetaUserPreferenceByUserID(ctx, db.LatestMetaUserPreferenceByUserIDParams{UserID: &e.UserID, Category: e.Category})
+		}
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 			return err
 		}
 		if err == nil && latest.ID != e.ID {
 			return nil // a newer choice exists (and is applied by its own event)
 		}
-		var wa *string
-		if e.WaID != "" {
-			wa = &e.WaID
+		var c db.Contact
+		if e.PhoneE164 != "" {
+			var wa *string
+			if e.WaID != "" {
+				wa = &e.WaID
+			}
+			c, err = q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: e.PhoneE164, WaID: wa})
+		} else {
+			// Known only by BSUID: found (or created without a phone, so the
+			// Stop is never lost) like the sender of a message.
+			var id uuid.UUID
+			id, err = s.resolveContact(ctx, q, e.BusinessPortfolioID, "", e.UserID, e.ParentUserID, "", "")
+			if err == nil && id == uuid.Nil {
+				return nil // a malformed id
+			}
+			if err == nil {
+				c, err = q.GetContact(ctx, id)
+			}
 		}
-		c, err := q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: e.PhoneE164, WaID: wa})
 		if err != nil {
 			return err
 		}
@@ -212,11 +239,15 @@ func (s *Service) userPreferences(ctx context.Context, tx pgx.Tx, q *db.Queries,
 		return err
 	}
 	var pnID *uuid.UUID
+	var portfolio string
 	if v.Metadata.PhoneNumberID != "" {
 		pn, err := q.GetPhoneNumberByMetaID(ctx, v.Metadata.PhoneNumberID)
 		switch {
 		case err == nil:
 			pnID = &pn.ID
+			if portfolio, err = s.portfolioOf(ctx, q, pn); err != nil {
+				return err
+			}
 		case !errors.Is(err, pgx.ErrNoRows):
 			return err
 		}
@@ -242,7 +273,8 @@ func (s *Service) userPreferences(ctx context.Context, tx pgx.Tx, q *db.Queries,
 		if err != nil {
 			return err
 		}
-		ev := UserPreferenceEvent{ID: row.ID, WaID: p.WaID, UserID: p.UserID, Category: p.Category, Value: p.Value, OccurredAt: at}
+		ev := UserPreferenceEvent{ID: row.ID, WaID: p.WaID, UserID: p.UserID, ParentUserID: p.ParentUserID,
+			BusinessPortfolioID: portfolio, Category: p.Category, Value: p.Value, OccurredAt: at}
 		if phone != nil {
 			ev.PhoneE164 = *phone
 		}

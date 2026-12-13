@@ -73,7 +73,30 @@ func (s *Service) syncAccountSignals(ctx context.Context, id uuid.UUID) error {
 	if err := s.tx(ctx, func(q *db.Queries) error { return upsertNumbers(ctx, q, acc.ID, list) }); err != nil {
 		return err
 	}
+	s.syncPortfolio(ctx, acc, token)
 	return s.syncCurrency(ctx, acc, token)
+}
+
+// syncPortfolio records the business portfolio that owns the account's
+// WABA, once: contacts' BSUIDs are scoped to it, and until it is known
+// inbound messages are matched by phone and username only. A failure is
+// logged; the next sync tries again.
+func (s *Service) syncPortfolio(ctx context.Context, acc db.WhatsappAccount, token string) {
+	if acc.BusinessPortfolioID != nil {
+		return
+	}
+	id, err := s.wa.GetOwnerBusinessID(ctx, acc.WabaID, token)
+	switch {
+	case err != nil:
+		s.log.WarnContext(ctx, "account business portfolio not read", "account_id", acc.ID, "error", err)
+		return
+	case !digits.MatchString(id):
+		s.log.WarnContext(ctx, "account business portfolio unknown: Meta did not report the WABA's owner", "account_id", acc.ID)
+		return
+	}
+	if err := s.q.SetWhatsAppAccountPortfolio(ctx, db.SetWhatsAppAccountPortfolioParams{ID: acc.ID, BusinessPortfolioID: &id}); err != nil {
+		s.log.WarnContext(ctx, "store the account business portfolio", "account_id", acc.ID, "error", err)
+	}
 }
 
 // syncCurrency stores the account's billing currency; rates and Meta's

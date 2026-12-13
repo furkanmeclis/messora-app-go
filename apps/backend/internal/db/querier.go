@@ -1001,6 +1001,8 @@ type Querier interface {
 	// The newest recorded preference of a number for a category: webhooks may
 	// arrive out of order, only the latest choice counts.
 	LatestMetaUserPreference(ctx context.Context, arg LatestMetaUserPreferenceParams) (MetaUserPreference, error)
+	// Like LatestMetaUserPreference, for a user Meta names only by BSUID.
+	LatestMetaUserPreferenceByUserID(ctx context.Context, arg LatestMetaUserPreferenceByUserIDParams) (MetaUserPreference, error)
 	// The contact's most recent campaign recipient reached (sent) at or before
 	// at, with its campaign's number and reaction map: the only campaign an
 	// inbound message or opt-out at that moment may be attributed to.
@@ -1323,6 +1325,10 @@ type Querier interface {
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
 	LockContact(ctx context.Context, id uuid.UUID) (Contact, error)
+	// Serialises the webhooks of one person (key: their parent BSUID, BSUID,
+	// phone or username) until the transaction ends, so two messages processed
+	// at once do not create two contacts.
+	LockContactIdentity(ctx context.Context, key string) error
 	// ── Conversation ownership, AI loop, notes, handoffs, activity ─────────────
 	LockConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// ── Conversations (inbox) ───────────────────────────────────────────────────
@@ -1620,6 +1626,9 @@ type Querier interface {
 	RecountActivity(ctx context.Context, arg RecountActivityParams) (int64, error)
 	ReferralRewardCounts(ctx context.Context, since time.Time) ([]ReferralRewardCountsRow, error)
 	ReferralStatusCounts(ctx context.Context, since time.Time) ([]ReferralStatusCountsRow, error)
+	// The WhatsApp profile name of a contact found by its BSUID (the phone
+	// path does this in UpsertInboundContact).
+	RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
 	ReleaseIdempotencyKey(ctx context.Context, arg ReleaseIdempotencyKeyParams) error
 	ReleaseMessageForRetry(ctx context.Context, arg ReleaseMessageForRetryParams) error
@@ -1704,6 +1713,10 @@ type Querier interface {
 	// Sets the consent status of the chosen categories and keeps the legacy
 	// opted_out_at flag equal to "both categories opted out".
 	SetContactConsent(ctx context.Context, arg SetContactConsentParams) (Contact, error)
+	// The phone WhatsApp reported for a contact known by its BSUID: filled in,
+	// or changed when the person moved to another number (the caller keeps
+	// the old one as an identity).
+	SetContactPhoneFromWhatsApp(ctx context.Context, arg SetContactPhoneFromWhatsAppParams) error
 	SetContactProfile(ctx context.Context, arg SetContactProfileParams) error
 	SetContactType(ctx context.Context, arg SetContactTypeParams) error
 	SetContactUndeliverable(ctx context.Context, arg SetContactUndeliverableParams) (int64, error)
@@ -1801,6 +1814,9 @@ type Querier interface {
 	SetWebhookEndpointSecret(ctx context.Context, arg SetWebhookEndpointSecretParams) (WebhookEndpoint, error)
 	// ── Account signals ─────────────────────────────────────────────────────────
 	SetWhatsAppAccountCurrency(ctx context.Context, arg SetWhatsAppAccountCurrencyParams) error
+	// Records the business portfolio once; BSUIDs already stored under it
+	// would stop matching if it changed.
+	SetWhatsAppAccountPortfolio(ctx context.Context, arg SetWhatsAppAccountPortfolioParams) error
 	// Records what Meta's debug_token said about the stored token.
 	SetWhatsAppTokenInfo(ctx context.Context, arg SetWhatsAppTokenInfoParams) (WhatsappAccount, error)
 	SettlePartnerCreditReservation(ctx context.Context, arg SettlePartnerCreditReservationParams) (PartnerCreditReservation, error)
