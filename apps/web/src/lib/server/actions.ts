@@ -87,6 +87,7 @@ export async function runAction<T>(
                 message: msg,
                 fieldErrors,
                 upgrade,
+                explanation: err.explanation,
             };
         }
         throw err;

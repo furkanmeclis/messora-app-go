@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getT } from '@/i18n/server';
+import { getLocale, getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { requirePermission } from '@/lib/server/auth';
 import type {
@@ -27,7 +27,9 @@ export default async function MetaConnectionPage() {
         api<WhatsAppAccount[]>('/channels/accounts').then((r) => r.data),
     ]);
     const techProvider = connection.tech_provider_enabled
-        ? await api<TechProvider>('/channels/tech-provider')
+        ? await api<TechProvider>('/channels/tech-provider', {
+              locale: await getLocale(),
+          })
               .then((r) => r.data)
               .catch(() => null)
         : null;

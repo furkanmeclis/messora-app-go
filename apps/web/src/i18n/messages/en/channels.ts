@@ -321,6 +321,13 @@ const channels = {
                     "The numbers' recent messages could not be read; skipped.",
             },
         },
+        explain: {
+            where: 'Where to fix it',
+            details: 'Details',
+            code: "Meta's code",
+            raw: "Meta's own text",
+            trace: 'Trace ID (for support)',
+        },
         tp: {
             title: 'Connect with Meta',
             description:

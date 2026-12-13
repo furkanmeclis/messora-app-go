@@ -7593,6 +7593,8 @@ components:
           items:
             $ref: '#/components/schemas/ErrorDetail'
           type: array
+        explanation:
+          $ref: '#/components/schemas/MetaErrorExplanation'
         message:
           type: string
       required:
@@ -10137,6 +10139,8 @@ components:
         code:
           description: Names the outcome (for translations).
           type: string
+        explanation:
+          $ref: '#/components/schemas/MetaErrorExplanation'
         key:
           enum:
             - app_secret
@@ -10215,6 +10219,56 @@ components:
       required:
         - data
         - meta
+      type: object
+    MetaErrorExplanation:
+      description: What a Meta error means in plain language, in the language of the
+        request's Accept-Language header (Turkish when it is missing, English for
+        every language except Turkish). Meta's own words and its fbtrace_id are kept
+        in `raw` and `trace_id` for a "Details" disclosure and for support.
+      properties:
+        code:
+          description: Meta's error code (0 when the error did not come from Meta's
+            API).
+          type: integer
+        field:
+          description: The field or Meta screen to fix.
+          type: string
+        field_key:
+          description: The form field to highlight (access_token, waba_id); "" when
+            the fix is on a Meta screen.
+          type: string
+        fix:
+          description: What to do about it.
+          type: string
+        key:
+          description: Names the explanation (token_expired, already_shared_with_partner,
+            …); "unknown" when there is no ready text.
+          type: string
+        raw:
+          description: Meta's own text (English).
+          type: string
+        subcode:
+          type: integer
+        title:
+          description: A short headline.
+          type: string
+        trace_id:
+          description: Meta's fbtrace_id, for support.
+          type: string
+        what:
+          description: What happened.
+          type: string
+      required:
+        - key
+        - title
+        - what
+        - fix
+        - field
+        - field_key
+        - code
+        - subcode
+        - raw
+        - trace_id
       type: object
     MetaRate:
       properties:
@@ -14996,6 +15050,8 @@ components:
           type:
             - string
             - "null"
+        explanation:
+          $ref: '#/components/schemas/MetaErrorExplanation'
         id:
           format: uuid
           type: string

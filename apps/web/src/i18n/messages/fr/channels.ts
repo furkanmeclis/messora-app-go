@@ -329,6 +329,13 @@ const channels: Messages['channels'] = {
                     'Les messages récents des numéros n’ont pas pu être lus ; vérification ignorée.',
             },
         },
+        explain: {
+            where: 'Où le corriger',
+            details: 'Détails',
+            code: 'Code Meta',
+            raw: 'Texte original de Meta',
+            trace: 'ID de trace (pour l’assistance)',
+        },
         tp: {
             title: 'Se connecter avec Meta',
             description:
