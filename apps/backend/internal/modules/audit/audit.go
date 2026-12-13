@@ -113,6 +113,12 @@ func recordPlatform(ctx context.Context, q db.Querier, e Entry) error {
 		id := p.ID
 		actorID, email = &id, nonEmpty(p.Email)
 	}
+	// A platform admin acting through the admin MCP gate: the entry says so.
+	var via, viaClient *string
+	if p != nil && p.PlatformMCP != nil {
+		v := ViaMCP
+		via, viaClient = &v, nonEmpty(p.PlatformMCP.ClientName)
+	}
 	changes, err := json.Marshal(redact(e.Changes))
 	if err != nil {
 		return fmt.Errorf("audit: marshal changes: %w", err)
@@ -126,6 +132,7 @@ func recordPlatform(ctx context.Context, q db.Querier, e Entry) error {
 	return q.InsertPlatformAuditLog(ctx, db.InsertPlatformAuditLogParams{
 		ActorID: actorID, ActorEmail: email, Action: e.Action, EntityType: nonEmpty(e.EntityType), EntityID: e.EntityID,
 		TenantID: e.Tenant, RequestID: nonEmpty(m.RequestID), Ip: ip, UserAgent: nonEmpty(m.UserAgent), Changes: changes,
+		Via: via, ViaClient: viaClient,
 	})
 }
 
