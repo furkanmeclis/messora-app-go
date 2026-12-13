@@ -205,6 +205,32 @@ latency), and a log of recent calls with outcome — all in six languages.
   Users with `conversations.read_all` see everything and see the department on
   each conversation.
 
+### D11 — Assignment inside a department
+Per-department setting:
+- **Pool** (default): the conversation waits in the department's shared queue;
+  any member takes it (today's "unassigned", per department).
+- **Round robin** among available members.
+- **Least busy**: the available member with the fewest open conversations.
+Automatic modes respect an optional per-member cap ("at most N open at once";
+conversations waiting on the customer do not count). If nobody is available
+the conversation waits in the pool and is assigned when someone becomes
+available or frees capacity. A reopened conversation goes back to its last
+assignee when they are available. An `assignee` from the external classifier
+(D7) wins when that user is a member.
+
+### D12 — Member status (presence)
+There is no presence today (only `last_seen_at`). The module adds a member
+status, set by the member in the panel and the mobile app:
+- **Available** — receives automatic assignments;
+- **Busy** — keeps their conversations, gets no new automatic ones;
+- **On break** — like busy, with an optional "back at" time;
+- **Offline** — automatic when the member has no live panel/mobile connection
+  for a while (builder: ~10 min), or set by hand.
+Status shows next to members in a **department sidebar** (department →
+members with a status dot and open-conversation count), in the transfer sheet
+and on mobile. Leads see their department's statuses; status changes are kept
+for reports (time available / on break per member).
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
