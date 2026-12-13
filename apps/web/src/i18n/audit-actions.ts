@@ -521,6 +521,26 @@ const ACTIONS: [string, string, string][] = [
         'Platform yöneticisi çıkarıldı',
     ],
     [
+        'platform.admin_mcp_connection_create',
+        'AI app connected to the admin panel (MCP)',
+        'Yönetim paneline yapay zekâ uygulaması bağlandı (MCP)',
+    ],
+    [
+        'platform.admin_mcp_connection_revoke',
+        'AI app disconnected from the admin panel (MCP)',
+        'Yönetim panelinden yapay zekâ uygulamasının bağlantısı kesildi (MCP)',
+    ],
+    [
+        'platform.admin_mcp_refresh_reuse',
+        'Admin MCP connection closed: an old key was used again',
+        'Admin MCP bağlantısı kapatıldı: eski anahtar yeniden kullanıldı',
+    ],
+    [
+        'platform.admin_mcp_tool_call',
+        'Tool used over the admin MCP',
+        'Admin MCP üzerinden araç kullanıldı',
+    ],
+    [
         'platform.ai_provider_create',
         'Platform AI provider added',
         'Platform AI sağlayıcısı eklendi',

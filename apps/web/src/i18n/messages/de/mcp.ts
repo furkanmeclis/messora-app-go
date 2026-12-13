@@ -148,6 +148,54 @@ const mcp: Messages['mcp'] = {
         revoked: 'Getrennt',
         empty: 'Keine Verbindungen',
     },
+    gate: {
+        title: 'Admin-MCP',
+        description:
+            'Verbinden Sie eine KI-App wie Claude mit dem Admin-Bereich: Sie sichtet Fehler, bearbeitet Support-Anfragen und liest die Kennzahlen, in Ihrem Namen.',
+        endpointTitle: 'Admin-MCP-Adresse',
+        endpointHint:
+            'Fügen Sie diese Adresse in Ihrer KI-App als entfernten MCP-Server (benutzerdefinierter Connector) hinzu. Die App öffnet diesen Bereich zur Freigabe; Zwei-Faktor-Anmeldung ist Pflicht.',
+        warning:
+            'Antworten auf Anfragen, die die App schreibt, gehen sofort per E-Mail an Kunden. Jeder Tool-Aufruf, auch Lesezugriffe, wird im Audit-Log festgehalten.',
+        toolsTitle: 'Tools',
+        groups: {
+            errors: 'Fehler',
+            mobile: 'Mobile App',
+            support: 'Support',
+            companies: 'Firmen und Nutzer',
+            system: 'System',
+            google: 'Google und Akquise',
+        },
+        readOnly: 'Nur lesen',
+        writes: 'Ändert Daten',
+        connectionsTitle: 'Verbindungen',
+        columns: {
+            app: 'App',
+            admin: 'Admin',
+            calls: 'Aufrufe',
+            lastUsed: 'Zuletzt genutzt',
+            connected: 'Verbunden',
+            status: 'Status',
+        },
+        mine: 'Sie',
+        status: { active: 'Verbunden', revoked: 'Getrennt' },
+        revoke: 'Trennen',
+        confirmTitle: 'Diese App trennen?',
+        confirmBody:
+            'Alle Tokens der Verbindung enden sofort; die App muss neu freigegeben werden.',
+        revoked: 'Verbindung beendet',
+        empty: 'Noch keine App verbunden',
+        consent: {
+            metaTitle: 'App mit dem Admin-Bereich verbinden',
+            title: '{client} möchte im Messora-Admin-Bereich arbeiten',
+            subtitle:
+                'Sie handelt in Ihrem Namen mit Plattform-Admin-Rechten, bis Sie sie trennen. Die Zwei-Faktor-Anmeldung bleibt Pflicht.',
+            accessTitle: 'Sie kann',
+            accessHint:
+                'Abrechnung, Zahlungen, Tarife, Admin-Konten und Einstellungen sind für Apps nie zugänglich.',
+            reply: 'Support-Antworten, die sie schreibt, gehen sofort an Kunden.',
+        },
+    },
     via: 'über {client} (MCP)',
 };
 

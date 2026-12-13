@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { api, ApiError, type ApiResult } from './api';
 import { isSessionEnd } from '../session-end';
 import { getPlatformToken } from './session';
+import { withNext } from '../safe-next';
 import type { Schemas } from '@/lib/types';
 
 export type PlatformMe = Schemas['PlatformMe'];
@@ -50,11 +51,12 @@ export const tryPlatformMe = cache(
  * authentication must enrol first.
  */
 export async function requirePlatformMe(
-    opts: { allowMfaPending?: boolean } = {},
+    opts: { allowMfaPending?: boolean; next?: string } = {},
 ): Promise<PlatformMe> {
     const me = await tryPlatformMe();
-    if (me === null) redirect('/login');
-    if (me === 'invalid') redirect('/logout');
+    // next: where a fresh sign-in continues (the admin consent page).
+    if (me === null) redirect(withNext('/login', opts.next));
+    if (me === 'invalid') redirect(withNext('/logout', opts.next));
     if (me.mfa_required && !opts.allowMfaPending) redirect('/enroll');
     return me;
 }

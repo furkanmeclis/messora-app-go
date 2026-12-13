@@ -4,6 +4,7 @@ import { Info, ShieldCheck } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { tryPlatformMe } from '@/lib/server/platform';
+import { safeNext } from '@/lib/safe-next';
 import type { Schemas } from '@/lib/types';
 import { FormAlert } from '@/app/(auth)/_components/fields';
 import { AuthCard } from '@/app/(auth)/_components/shell';
@@ -15,9 +16,16 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('platform.login.metaTitle') };
 }
 
-export default async function PlatformLoginPage() {
+export default async function PlatformLoginPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ next?: string | string[] }>;
+}) {
+    const raw = (await searchParams).next;
+    // Where to go afterwards, e.g. an AI app's admin consent page.
+    const next = safeNext(Array.isArray(raw) ? raw[0] : raw);
     const me = await tryPlatformMe().catch(() => null);
-    if (me && me !== 'invalid') redirect('/');
+    if (me && me !== 'invalid') redirect(next);
     const [t, caps] = await Promise.all([
         getT(),
         api<Schemas['PlatformAuthCapabilities']>(
@@ -45,11 +53,11 @@ export default async function PlatformLoginPage() {
                         <span>{t('platform.login.bootstrapHint')}</span>
                     </FormAlert>
                 )}
-                <PlatformLoginForm />
+                <PlatformLoginForm next={next} />
                 {caps.passkeys && (
                     <>
                         <OrDivider />
-                        <PasskeySignIn platform />
+                        <PasskeySignIn platform next={next} />
                     </>
                 )}
             </div>

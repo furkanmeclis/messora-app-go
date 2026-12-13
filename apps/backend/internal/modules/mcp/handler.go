@@ -101,3 +101,44 @@ func (h *Handler) RevokePlatformMCPConnection(w http.ResponseWriter, r *http.Req
 	}
 	httpx.NoContent(w)
 }
+
+// PreviewPlatformOAuthConsent implements api.ServerInterface.
+func (h *Handler) PreviewPlatformOAuthConsent(w http.ResponseWriter, r *http.Request) {
+	in, ok := decode[api.OAuthAuthorizationRequest](h, w, r)
+	if !ok {
+		return
+	}
+	v, err := h.svc.AdminPreview(r.Context(), principal.From(r.Context()), in)
+	respond(h, w, r, v, err)
+}
+
+// DecidePlatformOAuthConsent implements api.ServerInterface.
+func (h *Handler) DecidePlatformOAuthConsent(w http.ResponseWriter, r *http.Request) {
+	in, ok := decode[api.OAuthConsentDecision](h, w, r)
+	if !ok {
+		return
+	}
+	to, err := h.svc.AdminDecide(r.Context(), principal.From(r.Context()), in)
+	respond(h, w, r, map[string]string{"redirect_url": to}, err)
+}
+
+// GetPlatformAdminMCPInfo implements api.ServerInterface.
+func (h *Handler) GetPlatformAdminMCPInfo(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.AdminInfo(r.Context())
+	respond(h, w, r, v, err)
+}
+
+// ListPlatformAdminMCPConnections implements api.ServerInterface.
+func (h *Handler) ListPlatformAdminMCPConnections(w http.ResponseWriter, r *http.Request) {
+	v, err := h.svc.AdminConnections(r.Context(), principal.From(r.Context()))
+	respond(h, w, r, v, err)
+}
+
+// RevokePlatformAdminMCPConnection implements api.ServerInterface.
+func (h *Handler) RevokePlatformAdminMCPConnection(w http.ResponseWriter, r *http.Request, id api.ConnectionId) {
+	if err := h.svc.AdminRevokeConnection(r.Context(), principal.From(r.Context()), id); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.NoContent(w)
+}

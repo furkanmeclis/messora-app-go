@@ -148,6 +148,54 @@ const mcp: Messages['mcp'] = {
         revoked: 'Déconnectée',
         empty: 'Aucune connexion',
     },
+    gate: {
+        title: 'MCP d’administration',
+        description:
+            'Connectez une app d’IA comme Claude au panneau d’administration : elle trie les erreurs, traite le support et lit les chiffres, en votre nom.',
+        endpointTitle: 'Adresse MCP d’administration',
+        endpointHint:
+            'Ajoutez cette adresse dans votre app d’IA comme serveur MCP distant (connecteur personnalisé). L’app ouvre ce panneau pour que vous l’autorisiez ; la connexion à deux facteurs est obligatoire.',
+        warning:
+            'Les réponses aux tickets écrites par l’app partent aussitôt par e-mail aux clients. Chaque appel d’outil, lectures comprises, est inscrit au journal d’audit.',
+        toolsTitle: 'Outils',
+        groups: {
+            errors: 'Erreurs',
+            mobile: 'App mobile',
+            support: 'Support',
+            companies: 'Entreprises et utilisateurs',
+            system: 'Système',
+            google: 'Google et acquisition',
+        },
+        readOnly: 'Lecture seule',
+        writes: 'Modifie des données',
+        connectionsTitle: 'Connexions',
+        columns: {
+            app: 'App',
+            admin: 'Administrateur',
+            calls: 'Appels',
+            lastUsed: 'Dernière utilisation',
+            connected: 'Connectée',
+            status: 'Statut',
+        },
+        mine: 'Vous',
+        status: { active: 'Connectée', revoked: 'Déconnectée' },
+        revoke: 'Déconnecter',
+        confirmTitle: 'Déconnecter cette app ?',
+        confirmBody:
+            'Tous les jetons de la connexion expirent aussitôt ; il faudra autoriser l’app de nouveau.',
+        revoked: 'Connexion terminée',
+        empty: 'Aucune app connectée pour l’instant',
+        consent: {
+            metaTitle: 'Connecter une app au panneau d’administration',
+            title: '{client} souhaite travailler dans le panneau d’administration Messora',
+            subtitle:
+                'Elle agira en votre nom, avec les droits d’administrateur de la plateforme, jusqu’à ce que vous la déconnectiez. La connexion à deux facteurs reste obligatoire.',
+            accessTitle: 'Elle pourra',
+            accessHint:
+                'La facturation, les paiements, les offres, les comptes administrateur et les réglages ne sont jamais accessibles aux apps.',
+            reply: 'Les réponses de support qu’elle écrit partent aussitôt aux clients.',
+        },
+    },
     via: 'via {client} (MCP)',
 };
 

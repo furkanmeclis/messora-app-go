@@ -54,7 +54,7 @@ export async function finishPasskeyLoginAction(
         );
         if (!res.ok) return res;
         await setPlatformToken(res.data.session_token);
-        redirect('/');
+        redirect(safeNext(next));
     }
     const ws = workspaceId(workspace ?? '');
     const res = await runAction(

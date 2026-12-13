@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { getPlatformMfaToken } from '@/lib/server/session';
+import { safeNext, withNext } from '@/lib/safe-next';
 import { AuthCard } from '@/app/(auth)/_components/shell';
 import { PlatformVerifyForm } from '../../forms';
 
@@ -11,8 +12,14 @@ export async function generateMetadata(): Promise<Metadata> {
     return { title: t('platform.login.verifyTitle') };
 }
 
-export default async function PlatformVerifyPage() {
-    if (!(await getPlatformMfaToken())) redirect('/login');
+export default async function PlatformVerifyPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ next?: string | string[] }>;
+}) {
+    const raw = (await searchParams).next;
+    const next = safeNext(Array.isArray(raw) ? raw[0] : raw);
+    if (!(await getPlatformMfaToken())) redirect(withNext('/login', next));
     const t = await getT();
     return (
         <AuthCard
@@ -20,7 +27,7 @@ export default async function PlatformVerifyPage() {
             title={t('platform.login.verifyTitle')}
             description={t('platform.login.verifyDescription')}
         >
-            <PlatformVerifyForm />
+            <PlatformVerifyForm next={next} />
         </AuthCard>
     );
 }

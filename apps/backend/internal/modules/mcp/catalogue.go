@@ -67,6 +67,12 @@ const idempotencyArg = "idempotency_key"
 // on an unknown operation, parameter or property, so a spec change that
 // breaks a tool fails at start-up (and in the tests).
 func NewCatalogue(spec *openapi3.T) (*Catalogue, error) {
+	return newCatalogue(spec, toolDefs, categoryOf)
+}
+
+// newCatalogue binds defs to spec's operations; catOf resolves a
+// definition's category (a workspace pack or an admin group).
+func newCatalogue(spec *openapi3.T, defs []toolDef, catOf func(string) (Category, bool)) (*Catalogue, error) {
 	ops := map[string]struct {
 		method, path string
 		op           *openapi3.Operation
@@ -97,7 +103,7 @@ func NewCatalogue(spec *openapi3.T) (*Catalogue, error) {
 	}
 	c := &Catalogue{}
 	seen := map[string]bool{}
-	for _, d := range toolDefs {
+	for _, d := range defs {
 		if seen[d.Name] {
 			return nil, fmt.Errorf("mcp: tool %s declared twice", d.Name)
 		}
@@ -106,7 +112,10 @@ func NewCatalogue(spec *openapi3.T) (*Catalogue, error) {
 		if !ok {
 			return nil, fmt.Errorf("mcp: tool %s: no operation %s", d.Name, d.Op)
 		}
-		cat, ok := categoryOf(d.Category)
+		if StepUp(found.op) {
+			return nil, fmt.Errorf("mcp: tool %s: %s needs a step-up code (x-messora-step-up)", d.Name, d.Op)
+		}
+		cat, ok := catOf(d.Category)
 		if !ok {
 			return nil, fmt.Errorf("mcp: tool %s: unknown category %s", d.Name, d.Category)
 		}
@@ -117,6 +126,17 @@ func NewCatalogue(spec *openapi3.T) (*Catalogue, error) {
 		c.tools = append(c.tools, t)
 	}
 	return c, nil
+}
+
+// StepUpExtension ("x-messora-step-up: true") marks an operation that asks
+// the platform admin for a fresh TOTP code (identity.ConfirmPlatformStepUp):
+// never a tool, whatever its path.
+const StepUpExtension = "x-messora-step-up"
+
+// StepUp reports whether op carries StepUpExtension.
+func StepUp(op *openapi3.Operation) bool {
+	v, _ := op.Extensions[StepUpExtension].(bool)
+	return v
 }
 
 func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, item *openapi3.PathItem, comps map[string]any) (*Tool, error) {

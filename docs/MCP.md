@@ -10,7 +10,10 @@ Code: `apps/backend/internal/modules/mcp` (server, OAuth, tool catalogue),
 `apps/backend/internal/platform/apiguard` (`WithDelegate`), migration 00049, panel pages
 `apps/web/src/app/oauth/authorize` (consent),
 `apps/web/src/app/(panel)/settings/connected-apps`,
-`apps/web/src/app/platform-admin/(console)/mcp`.
+`apps/web/src/app/platform-admin/(console)/mcp-connections`; the admin gate
+(below): `admin_*.go` in the same module, migration 00108,
+`apps/web/src/app/platform-admin/(auth)/oauth/authorize` and
+`apps/web/src/app/platform-admin/(console)/admin-mcp`.
 
 ## Connecting a client
 
@@ -219,6 +222,61 @@ plan features like any other, edited in the platform panel's plan editor.
 Migration 00049 gives Growth `mcp_server` with contacts, inbox, messaging,
 templates, library and insights; Pro and Enterprise every pack; Starter
 none. The built-in default plan (self-hosted without plans) has everything.
+
+## Admin gate
+
+A second MCP endpoint for **platform admins**, at the admin host
+(`https://admin.<base>/mcp`), with its own authorization server at the same
+host (`/.well-known/oauth-protected-resource/mcp`,
+`/.well-known/oauth-authorization-server`, `/oauth/register`,
+`/oauth/token`, `/oauth/revoke`; consent at `/oauth/authorize`, the admin
+panel's page). Design: docs/superpowers/specs/2026-12-13-admin-mcp-gate-design.md.
+
+- **Who:** every active platform admin with two-factor authentication. Role,
+  status and 2FA are checked on every request. Losing the role, the active
+  account, the password (changed, reset or a reset forced) or the confirmed
+  authenticator ends every admin gate connection of that admin for good (a
+  trigger on `users`): getting them back never revives one. Allowing an app
+  again ends what it held before (tokens, unused codes) and keeps the one
+  "connected" entry.
+- **Tokens:** `mpa_` access (1 h), `mpr_` refresh (7 days, rotated, a reused
+  one ends the connection), `mpc_` codes; one scope, `admin`; the resource
+  must be the admin host's `/mcp`. Workspace tokens are refused at the admin
+  gate and admin tokens at workspaces and on the API. Tables
+  `platform_oauth_grants|codes|tokens` (migration 00108); clients are shared
+  with the workspace gate (`oauth_clients`).
+- **Tools (37),** each an existing `/platform/...` operation called
+  in-process as the admin (`apiguard.WithDelegate`: a platform delegate only
+  reaches platform operations):
+
+  | Group | Read | Write |
+  | --- | --- | --- |
+  | Errors | list_errors, get_error | update_error |
+  | Mobile app | list_mobile_errors, get_mobile_error, get_mobile_versions, get_mobile_version_impact, list_mobile_source_maps | update_mobile_error |
+  | Support | list_tickets, get_ticket, list_canned_responses, list_support_admins, list_feedback | update_ticket, reply_to_ticket, update_feedback, convert_feedback_to_ticket |
+  | Companies | list_companies, get_company, get_company_insight, list_users, get_user | — |
+  | System | get_system_health, list_failed_jobs, list_status_incidents | — |
+  | Google | get_analytics, get_analytics_realtime, get_search_console, get_search_query, get_search_page, get_conversions, get_index_status, list_sitemaps, get_tags, get_google_sync_status, get_acquisition | — |
+
+  `reply_to_ticket` sends the reply to the customer at once (no draft step);
+  attachments are not offered. Billing, payments, revenue (the overview), plans, admin accounts,
+  settings and Google's quota-spending `refresh` are never tools.
+- **Limits:** 120 calls a minute per access token, counted before the token
+  is looked up, and 120 per connection.
+- **Step-up:** operations that ask for a fresh TOTP code carry
+  `x-messora-step-up: true` in the spec; a catalogue refuses to build a tool
+  on one.
+- **Audit:** every call, reads and failures included, as
+  `platform.admin_mcp_tool_call` (tool, operation, status, target) in the
+  platform audit log with `via = 'mcp'` and `via_client`; platform actions
+  the tools cause carry the same marker. Copies written to a company's own
+  audit log stay plain. Also `platform.admin_mcp_connection_create`,
+  `platform.admin_mcp_connection_revoke`, `platform.admin_mcp_refresh_reuse`.
+- **Panel:** Platform admin → **Admin MCP** (`/admin-mcp`): the address, the
+  tools, every admin's connections with **Disconnect**. API (admin host):
+  `GET /platform/admin-mcp/info`, `GET /platform/admin-mcp/connections`,
+  `DELETE /platform/admin-mcp/connections/{id}`,
+  `POST /platform/oauth/consent/preview`, `POST /platform/oauth/consent`.
 
 ## Not (yet)
 

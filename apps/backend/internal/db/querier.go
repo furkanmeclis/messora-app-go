@@ -261,6 +261,7 @@ type Querier interface {
 	// workspace moves from another of its active accounts is not added twice.
 	CountPlanPhoneNumbersAmong(ctx context.Context, phoneNumberIds []string) (int64, error)
 	CountPlatformAdmins(ctx context.Context) (int64, error)
+	CountPlatformOAuthGrantToolCall(ctx context.Context, id uuid.UUID) error
 	CountQualifiedReferrals(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	CountQualifiedReferralsSince(ctx context.Context, arg CountQualifiedReferralsSinceParams) (int64, error)
 	CountRecentPasswordResets(ctx context.Context, userID uuid.UUID) (int64, error)
@@ -351,6 +352,8 @@ type Querier interface {
 	DeleteExpiredOAuthCodes(ctx context.Context, grantID uuid.UUID) error
 	// Housekeeping when a connection gets new tokens.
 	DeleteExpiredOAuthTokens(ctx context.Context, grantID uuid.UUID) error
+	DeleteExpiredPlatformOAuthCodes(ctx context.Context, grantID uuid.UUID) error
+	DeleteExpiredPlatformOAuthTokens(ctx context.Context, grantID uuid.UUID) error
 	DeleteExpiredPlatformSessions(ctx context.Context) (int64, error)
 	DeleteExpiredSessions(ctx context.Context) (int64, error)
 	DeleteExtensionConnection(ctx context.Context, id uuid.UUID) (int64, error)
@@ -375,6 +378,7 @@ type Querier interface {
 	DeletePartnerTemplateSetting(ctx context.Context, templateName string) error
 	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	DeletePlatformAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
+	DeletePlatformOAuthGrantCodes(ctx context.Context, grantID uuid.UUID) error
 	DeletePlatformSetting(ctx context.Context, key string) error
 	DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) (int64, error)
 	DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) error
@@ -556,6 +560,7 @@ type Querier interface {
 	// The company's reserved or active discount (at most one), locked.
 	GetLiveDiscount(ctx context.Context) (PromoRedemption, error)
 	GetLiveOAuthGrant(ctx context.Context, arg GetLiveOAuthGrantParams) (OauthGrant, error)
+	GetLivePlatformOAuthGrant(ctx context.Context, arg GetLivePlatformOAuthGrantParams) (PlatformOauthGrant, error)
 	GetMediaAsset(ctx context.Context, arg GetMediaAssetParams) (MediaAsset, error)
 	// An asset regardless of the viewer: sends from campaigns and automations
 	// (the asset was checked when it was chosen).
@@ -621,6 +626,11 @@ type Querier interface {
 	GetPlatformAdmin(ctx context.Context, id uuid.UUID) (GetPlatformAdminRow, error)
 	GetPlatformCardPayment(ctx context.Context, id uuid.UUID) (CardPayment, error)
 	GetPlatformInvoice(ctx context.Context, id uuid.UUID) (Invoice, error)
+	// A live access token with its connection and client.
+	GetPlatformOAuthAccessToken(ctx context.Context, tokenHash []byte) (GetPlatformOAuthAccessTokenRow, error)
+	GetPlatformOAuthCodeForUpdate(ctx context.Context, codeHash []byte) (PlatformOauthCode, error)
+	GetPlatformOAuthGrant(ctx context.Context, id uuid.UUID) (GetPlatformOAuthGrantRow, error)
+	GetPlatformOAuthTokenForUpdate(ctx context.Context, tokenHash []byte) (GetPlatformOAuthTokenForUpdateRow, error)
 	// Any company's proforma (platform panel).
 	GetPlatformProforma(ctx context.Context, id uuid.UUID) (Proforma, error)
 	GetPlatformPromoRedemption(ctx context.Context, id uuid.UUID) (PromoRedemption, error)
@@ -864,6 +874,8 @@ type Querier interface {
 	InsertPlanLimitNotice(ctx context.Context, arg InsertPlanLimitNoticeParams) (int64, error)
 	InsertPlatformAIProvider(ctx context.Context, arg InsertPlatformAIProviderParams) (PlatformAiProvider, error)
 	InsertPlatformAuditLog(ctx context.Context, arg InsertPlatformAuditLogParams) error
+	InsertPlatformOAuthCode(ctx context.Context, arg InsertPlatformOAuthCodeParams) error
+	InsertPlatformOAuthToken(ctx context.Context, arg InsertPlatformOAuthTokenParams) (uuid.UUID, error)
 	InsertPlatformSettingIfAbsent(ctx context.Context, arg InsertPlatformSettingIfAbsentParams) (int64, error)
 	InsertProforma(ctx context.Context, arg InsertProformaParams) (Proforma, error)
 	// ── Batches ─────────────────────────────────────────────────────────────────
@@ -1192,6 +1204,8 @@ type Querier interface {
 	ListPlatformAuditLogs(ctx context.Context, arg ListPlatformAuditLogsParams) ([]ListPlatformAuditLogsRow, error)
 	ListPlatformCardPayments(ctx context.Context, arg ListPlatformCardPaymentsParams) ([]ListPlatformCardPaymentsRow, error)
 	ListPlatformInvoices(ctx context.Context, arg ListPlatformInvoicesParams) ([]ListPlatformInvoicesRow, error)
+	// Every admin's connections: live ones first, newest first.
+	ListPlatformOAuthAdminGrants(ctx context.Context) ([]ListPlatformOAuthAdminGrantsRow, error)
 	ListPlatformProformas(ctx context.Context, arg ListPlatformProformasParams) ([]ListPlatformProformasRow, error)
 	ListPlatformPromoRedemptions(ctx context.Context, arg ListPlatformPromoRedemptionsParams) ([]ListPlatformPromoRedemptionsRow, error)
 	// Connections whose health check is due (the 5-minute probe).
@@ -1622,6 +1636,9 @@ type Querier interface {
 	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
 	RevokeOAuthGrantTokens(ctx context.Context, grantID uuid.UUID) (int64, error)
 	RevokeOAuthToken(ctx context.Context, id uuid.UUID) error
+	RevokePlatformOAuthGrant(ctx context.Context, arg RevokePlatformOAuthGrantParams) (PlatformOauthGrant, error)
+	RevokePlatformOAuthGrantTokens(ctx context.Context, grantID uuid.UUID) (int64, error)
+	RevokePlatformOAuthToken(ctx context.Context, id uuid.UUID) error
 	RevokePlatformSession(ctx context.Context, id uuid.UUID) (int64, error)
 	RevokePlatformSessionsOf(ctx context.Context, arg RevokePlatformSessionsOfParams) (int64, error)
 	RevokeSession(ctx context.Context, arg RevokeSessionParams) (int64, error)
@@ -1859,6 +1876,7 @@ type Querier interface {
 	TouchOAuthGrant(ctx context.Context, arg TouchOAuthGrantParams) error
 	// After a sign-in: the new sign counter and flags, when and from where.
 	TouchPasskey(ctx context.Context, arg TouchPasskeyParams) error
+	TouchPlatformOAuthGrant(ctx context.Context, arg TouchPlatformOAuthGrantParams) error
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	TouchSupportTicket(ctx context.Context, id uuid.UUID) error
@@ -1956,6 +1974,8 @@ type Querier interface {
 	// sync); a throughput Meta did not report keeps the stored one.
 	UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberParams) (PhoneNumber, error)
 	UpsertPlatformAIModel(ctx context.Context, arg UpsertPlatformAIModelParams) error
+	// The admin MCP gate (docs/MCP.md "Admin gate"): platform role only.
+	UpsertPlatformOAuthGrant(ctx context.Context, arg UpsertPlatformOAuthGrantParams) (PlatformOauthGrant, error)
 	UpsertPlatformSetting(ctx context.Context, arg UpsertPlatformSettingParams) error
 	// ── Web push devices ───────────────────────────────────────────────────────
 	// A browser subscribes again with the same endpoint (new keys, or another
@@ -1972,6 +1992,8 @@ type Querier interface {
 	UseEmailVerification(ctx context.Context, userID uuid.UUID) error
 	UseOAuthCode(ctx context.Context, codeHash []byte) error
 	UseOAuthRefreshToken(ctx context.Context, id uuid.UUID) error
+	UsePlatformOAuthCode(ctx context.Context, codeHash []byte) error
+	UsePlatformOAuthRefreshToken(ctx context.Context, id uuid.UUID) error
 	UseRecoveryCode(ctx context.Context, arg UseRecoveryCodeParams) (int64, error)
 	UserPermissions(ctx context.Context, userID uuid.UUID) ([]string, error)
 	// ── Tech Provider ───────────────────────────────────────────────────────────

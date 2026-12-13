@@ -8866,6 +8866,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/platform/oauth/consent/preview': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check an AI client's authorization request for the admin gate's consent screen
+         * @description The admin panel's consent page (/oauth/authorize on the admin host) sends the authorization request; the answer describes the client, the signed-in admin and the admin tools. Errors are as for previewOAuthConsent.
+         */
+        post: operations['previewPlatformOAuthConsent'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/oauth/consent': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve or deny an AI client's access to the admin gate
+         * @description Approving opens (or updates) the admin's connection of the client; the categories field is ignored.
+         */
+        post: operations['decidePlatformOAuthConsent'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/admin-mcp/info': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The admin gate's MCP address and tools */
+        get: operations['getPlatformAdminMCPInfo'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/admin-mcp/connections': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every platform admin's connected apps, live ones first */
+        get: operations['listPlatformAdminMCPConnections'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/platform/admin-mcp/connections/{connectionId}': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Disconnect an admin's app */
+        delete: operations['revokePlatformAdminMCPConnection'];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/assistant/info': {
         parameters: {
             query?: never;
@@ -12375,6 +12466,70 @@ export interface components {
             /** Format: date-time */
             revoked_at?: string | null;
             revoked_by?: string | null;
+        };
+        PlatformAdminMCPTool: {
+            name: string;
+            title: string;
+            /** @enum {string} */
+            group:
+                | 'errors'
+                | 'mobile'
+                | 'support'
+                | 'companies'
+                | 'system'
+                | 'google';
+            read_only: boolean;
+        };
+        PlatformOAuthConsent: {
+            client: components['schemas']['MCPClientInfo'];
+            admin: {
+                name: string;
+                email: string;
+            };
+            tools: components['schemas']['PlatformAdminMCPTool'][];
+            /** @description The admin gate's MCP address the tokens will be for. */
+            resource: string;
+            /** @description The admin already connected this client (approving updates it). */
+            existing?: boolean;
+        };
+        PlatformOAuthConsentResponse: {
+            data: components['schemas']['PlatformOAuthConsent'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformAdminMCPInfo: {
+            /** @description The admin gate's MCP address. */
+            endpoint: string;
+            tools: components['schemas']['PlatformAdminMCPTool'][];
+        };
+        PlatformAdminMCPInfoResponse: {
+            data: components['schemas']['PlatformAdminMCPInfo'];
+            meta: components['schemas']['Meta'];
+        };
+        PlatformAdminMCPConnection: {
+            /** Format: uuid */
+            id: string;
+            client: components['schemas']['MCPClientInfo'];
+            admin: {
+                /** Format: uuid */
+                id: string;
+                name: string;
+                email: string;
+            };
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_used_at?: string | null;
+            /** Format: int64 */
+            tool_calls: number;
+            /** Format: date-time */
+            revoked_at?: string | null;
+            /** @enum {string|null} */
+            revoked_by?: 'user' | 'admin' | null;
+            mine: boolean;
+        };
+        PlatformAdminMCPConnectionListResponse: {
+            data: components['schemas']['PlatformAdminMCPConnection'][];
+            meta: components['schemas']['Meta'];
         };
         AssistantInfo: {
             available: boolean;
@@ -39549,6 +39704,122 @@ export interface operations {
         };
     };
     revokePlatformMCPConnection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                connectionId: components['parameters']['ConnectionId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    previewPlatformOAuthConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OAuthAuthorizationRequest'];
+            };
+        };
+        responses: {
+            /** @description The consent screen */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformOAuthConsentResponse'];
+                };
+            };
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    decidePlatformOAuthConsent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['OAuthConsentDecision'];
+            };
+        };
+        responses: {
+            /** @description Where to send the browser */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['OAuthConsentResultResponse'];
+                };
+            };
+            422: components['responses']['ValidationFailed'];
+            default: components['responses']['Error'];
+        };
+    };
+    getPlatformAdminMCPInfo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Address and tools */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAdminMCPInfoResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    listPlatformAdminMCPConnections: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Connections */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['PlatformAdminMCPConnectionListResponse'];
+                };
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    revokePlatformAdminMCPConnection: {
         parameters: {
             query?: never;
             header?: never;

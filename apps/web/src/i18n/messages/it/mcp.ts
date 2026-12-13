@@ -147,6 +147,54 @@ const mcp: Messages['mcp'] = {
         revoked: 'Scollegata',
         empty: 'Nessuna connessione',
     },
+    gate: {
+        title: 'MCP di amministrazione',
+        description:
+            'Collega un’app di IA come Claude al pannello di amministrazione: smista gli errori, gestisce il supporto e legge i dati, a nome tuo.',
+        endpointTitle: 'Indirizzo MCP di amministrazione',
+        endpointHint:
+            'Aggiungi questo indirizzo alla tua app di IA come server MCP remoto (connettore personalizzato). L’app apre questo pannello per l’autorizzazione; l’accesso in due passaggi è obbligatorio.',
+        warning:
+            'Le risposte ai ticket scritte dall’app arrivano subito ai clienti via e-mail. Ogni chiamata, letture comprese, finisce nel registro di audit.',
+        toolsTitle: 'Strumenti',
+        groups: {
+            errors: 'Errori',
+            mobile: 'App mobile',
+            support: 'Supporto',
+            companies: 'Aziende e utenti',
+            system: 'Sistema',
+            google: 'Google e acquisizione',
+        },
+        readOnly: 'Sola lettura',
+        writes: 'Modifica dati',
+        connectionsTitle: 'Connessioni',
+        columns: {
+            app: 'App',
+            admin: 'Amministratore',
+            calls: 'Chiamate',
+            lastUsed: 'Ultimo uso',
+            connected: 'Collegata',
+            status: 'Stato',
+        },
+        mine: 'Tu',
+        status: { active: 'Collegata', revoked: 'Scollegata' },
+        revoke: 'Scollega',
+        confirmTitle: 'Scollegare questa app?',
+        confirmBody:
+            'Tutti i token della connessione scadono subito; l’app dovrà essere autorizzata di nuovo.',
+        revoked: 'Connessione terminata',
+        empty: 'Nessuna app collegata',
+        consent: {
+            metaTitle: 'Collega un’app al pannello di amministrazione',
+            title: '{client} vuole lavorare nel pannello di amministrazione di Messora',
+            subtitle:
+                'Agirà a nome tuo, con i permessi di amministratore della piattaforma, finché non la scolleghi. L’accesso in due passaggi resta obbligatorio.',
+            accessTitle: 'Potrà',
+            accessHint:
+                'Fatturazione, pagamenti, piani, account amministratore e impostazioni non sono mai disponibili per le app.',
+            reply: 'Le risposte di supporto che scrive arrivano subito ai clienti.',
+        },
+    },
     via: 'tramite {client} (MCP)',
 };
 export default mcp;

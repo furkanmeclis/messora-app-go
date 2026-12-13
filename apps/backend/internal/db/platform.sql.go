@@ -661,9 +661,10 @@ func (q *Queries) GetTenantForUpdate(ctx context.Context, id uuid.UUID) (Tenant,
 }
 
 const insertPlatformAuditLog = `-- name: InsertPlatformAuditLog :exec
-INSERT INTO platform_audit_logs (actor_id, actor_email, action, entity_type, entity_id, tenant_id, request_id, ip, user_agent, changes)
+INSERT INTO platform_audit_logs (actor_id, actor_email, action, entity_type, entity_id, tenant_id, request_id, ip, user_agent, changes,
+                                 via, via_client)
 VALUES ($1, $2, $3, $4, $5, $6,
-        $7, $8, $9, $10)
+        $7, $8, $9, $10, $11, $12)
 `
 
 type InsertPlatformAuditLogParams struct {
@@ -677,6 +678,8 @@ type InsertPlatformAuditLogParams struct {
 	Ip         *netip.Addr
 	UserAgent  *string
 	Changes    []byte
+	Via        *string
+	ViaClient  *string
 }
 
 func (q *Queries) InsertPlatformAuditLog(ctx context.Context, arg InsertPlatformAuditLogParams) error {
@@ -691,6 +694,8 @@ func (q *Queries) InsertPlatformAuditLog(ctx context.Context, arg InsertPlatform
 		arg.Ip,
 		arg.UserAgent,
 		arg.Changes,
+		arg.Via,
+		arg.ViaClient,
 	)
 	return err
 }
@@ -841,7 +846,7 @@ func (q *Queries) ListPlatformAdminAccounts(ctx context.Context) ([]ListPlatform
 }
 
 const listPlatformAuditLogs = `-- name: ListPlatformAuditLogs :many
-SELECT a.id, a.occurred_at, a.actor_id, a.actor_email, a.action, a.entity_type, a.entity_id, a.tenant_id, a.request_id, a.ip, a.user_agent, a.changes, t.slug AS tenant_slug
+SELECT a.id, a.occurred_at, a.actor_id, a.actor_email, a.action, a.entity_type, a.entity_id, a.tenant_id, a.request_id, a.ip, a.user_agent, a.changes, a.via, a.via_client, t.slug AS tenant_slug
 FROM platform_audit_logs a LEFT JOIN tenants t ON t.id = a.tenant_id
 WHERE ($1::uuid IS NULL OR a.tenant_id = $1::uuid)
   AND ($2::uuid IS NULL OR a.id < $2::uuid)
@@ -868,6 +873,8 @@ type ListPlatformAuditLogsRow struct {
 	Ip         *netip.Addr
 	UserAgent  *string
 	Changes    []byte
+	Via        *string
+	ViaClient  *string
 	TenantSlug *string
 }
 
@@ -893,6 +900,8 @@ func (q *Queries) ListPlatformAuditLogs(ctx context.Context, arg ListPlatformAud
 			&i.Ip,
 			&i.UserAgent,
 			&i.Changes,
+			&i.Via,
+			&i.ViaClient,
 			&i.TenantSlug,
 		); err != nil {
 			return nil, err

@@ -152,6 +152,54 @@ const mcp: Messages['mcp'] = {
         revoked: 'Desconectada',
         empty: 'No hay conexiones',
     },
+    gate: {
+        title: 'MCP de administración',
+        description:
+            'Conecta una app de IA como Claude al panel de administración: revisa errores, atiende el soporte y lee las cifras, en tu nombre.',
+        endpointTitle: 'Dirección MCP de administración',
+        endpointHint:
+            'Añade esta dirección a tu app de IA como servidor MCP remoto (conector personalizado). La app abre este panel para que la autorices; se exige el inicio de sesión en dos pasos.',
+        warning:
+            'Las respuestas a tickets que escribe la app llegan a los clientes por correo al instante. Cada llamada, incluidas las lecturas, queda en el registro de auditoría.',
+        toolsTitle: 'Herramientas',
+        groups: {
+            errors: 'Errores',
+            mobile: 'App móvil',
+            support: 'Soporte',
+            companies: 'Empresas y usuarios',
+            system: 'Sistema',
+            google: 'Google y adquisición',
+        },
+        readOnly: 'Solo lectura',
+        writes: 'Modifica datos',
+        connectionsTitle: 'Conexiones',
+        columns: {
+            app: 'App',
+            admin: 'Administrador',
+            calls: 'Llamadas',
+            lastUsed: 'Último uso',
+            connected: 'Conectada',
+            status: 'Estado',
+        },
+        mine: 'Tú',
+        status: { active: 'Conectada', revoked: 'Desconectada' },
+        revoke: 'Desconectar',
+        confirmTitle: '¿Desconectar esta app?',
+        confirmBody:
+            'Todos los tokens de la conexión caducan al instante; habrá que autorizar la app de nuevo.',
+        revoked: 'Conexión terminada',
+        empty: 'Aún no hay apps conectadas',
+        consent: {
+            metaTitle: 'Conectar una app al panel de administración',
+            title: '{client} quiere trabajar en el panel de administración de Messora',
+            subtitle:
+                'Actuará en tu nombre, con permisos de administrador de la plataforma, hasta que la desconectes. El inicio de sesión en dos pasos sigue siendo obligatorio.',
+            accessTitle: 'Podrá',
+            accessHint:
+                'La facturación, los pagos, los planes, las cuentas de administrador y los ajustes nunca están disponibles para las apps.',
+            reply: 'Las respuestas de soporte que escriba llegan a los clientes al instante.',
+        },
+    },
     via: 'a través de {client} (MCP)',
 };
 

@@ -361,3 +361,22 @@ func (s *Service) CreatePlatformAdmin(ctx context.Context, email, name, password
 	})
 	return id, created, err
 }
+
+// PlatformAdminPrincipal is the platform admin behind a connection of the
+// admin MCP gate (docs/MCP.md "Admin gate"), read at every request: only an
+// active platform admin with two-factor authentication confirmed passes, so
+// revoking the role, disabling the account or removing two-factor ends the
+// connection at once.
+func (s *Service) PlatformAdminPrincipal(ctx context.Context, userID uuid.UUID) (*principal.Principal, error) {
+	u, err := s.q.GetUserByID(tenant.Platform(ctx), userID)
+	if isNoRows(err) {
+		return nil, errInvalidPlatformSession
+	}
+	if err != nil {
+		return nil, err
+	}
+	if u.Status != "active" || !u.IsPlatformAdmin || u.TotpConfirmedAt == nil {
+		return nil, errInvalidPlatformSession
+	}
+	return &principal.Principal{Kind: principal.KindUser, Platform: true, ID: u.ID, Name: u.Name, Email: u.Email}, nil
+}

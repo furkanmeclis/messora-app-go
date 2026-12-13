@@ -121,3 +121,19 @@ export async function revokeMcpConnectionAction(
     refresh();
     return r;
 }
+
+/** Disconnects an AI client from the admin MCP gate (any admin's). */
+export async function revokeAdminMcpConnectionAction(
+    id: string,
+): Promise<ActionResult> {
+    const t = await getT();
+    const r = await runAction(
+        () =>
+            papi(`/platform/admin-mcp/connections/${encodeURIComponent(id)}`, {
+                method: 'DELETE',
+            }).then(() => undefined),
+        t('mcp.gate.revoked'),
+    );
+    refresh();
+    return r;
+}

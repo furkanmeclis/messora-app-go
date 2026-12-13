@@ -49,6 +49,10 @@ type Principal struct {
 	// MCP is set when a member acts through an AI client connected to the
 	// MCP endpoint (OAuth); the member's role still decides every call.
 	MCP *MCP
+	// PlatformMCP is set for a platform admin acting through the admin MCP
+	// gate (docs/MCP.md "Admin gate"): the platform audit log names the
+	// client; the copies in companies' own audit logs do not.
+	PlatformMCP *MCP
 	// DeviceID is set for a session of the mobile app (msa_ access token):
 	// the device record the session is bound to. Such a session may call
 	// the operations of the mobile subset only (x-mobile).
@@ -106,6 +110,9 @@ func (p *Principal) ReauthValid(window time.Duration, now time.Time) bool {
 func (p *Principal) Key() string {
 	if p.MCP != nil {
 		return "mcp:" + p.MCP.GrantID.String()
+	}
+	if p.PlatformMCP != nil {
+		return "pmcp:" + p.PlatformMCP.GrantID.String()
 	}
 	return string(p.Kind) + ":" + p.ID.String()
 }

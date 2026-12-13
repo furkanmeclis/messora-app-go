@@ -643,8 +643,14 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	if err != nil {
 		return err
 	}
+	// The admin gate (docs/MCP.md "Admin gate"): platform admins' tools.
+	adminCatalogue, err := mcp.NewAdminCatalogue(spec)
+	if err != nil {
+		return err
+	}
 	mcpSvc := mcp.New(mcp.Options{Pool: pool, Members: svc.identity, Tenants: svc.tenants, Hosts: svc.hosts, Plans: svc.planOf(),
-		Limiter: ratelimit.New(rdb, "messora:rl"), Catalogue: catalogue, Version: Version, Logger: log})
+		Limiter: ratelimit.New(rdb, "messora:rl"), Catalogue: catalogue, Admins: svc.identity, AdminCatalogue: adminCatalogue,
+		Version: Version, Logger: log})
 	svc.mcp = mcpSvc
 	srv.mcpHandler = mcp.NewHandler(mcpSvc, log)
 	// The in-panel AI assistant (docs/ASSISTANT.md): the MCP
@@ -754,10 +760,11 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		}})
 	mcpSvc.SetAPI(inner)
 	// /mcp and its OAuth 2.1 authorization server, at workspace addresses
-	// (the shared app host: the token names its workspace). The consent
-	// page itself (/oauth/authorize) is the panel's.
+	// (the shared app host: the token names its workspace) and at the
+	// admin host (the admin gate). The consent page itself
+	// (/oauth/authorize) is the panel's, or the admin panel's.
 	r.Group(func(g chi.Router) {
-		g.Use(byHost, httpx.ClientMeta, mcp.WorkspaceHostsOnly, mcp.CORS)
+		g.Use(byHost, httpx.ClientMeta, mcp.GateHosts, mcp.CORS)
 		g.Handle(mcp.EndpointPath, mcpSvc.Handler())
 		g.HandleFunc(mcp.ResourceMetadataPath, mcpSvc.ResourceMetadata)
 		g.HandleFunc(mcp.ResourceMetadataPath+mcp.EndpointPath, mcpSvc.ResourceMetadata)
