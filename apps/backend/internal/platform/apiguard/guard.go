@@ -444,8 +444,10 @@ type delegateKey struct{}
 // operation as for p's panel session (the session scheme and its
 // permissions; nothing that only the panel or only API keys may call);
 // a connected app has the budget and monthly quota of an API key, the
-// assistant the member's session budget. A context value set by Go code
-// only: no request can carry it.
+// assistant the member's session budget. A platform admin (p.Platform, the
+// admin MCP gate) is served as for a platform session instead, and only on
+// platform operations. A context value set by Go code only: no request can
+// carry it.
 func WithDelegate(ctx context.Context, p *principal.Principal) context.Context {
 	return context.WithValue(ctx, delegateKey{}, p)
 }
@@ -458,6 +460,16 @@ func delegated(ctx context.Context) *principal.Principal {
 // authorizeDelegate checks a delegated member against the operation's
 // session alternatives.
 func authorizeDelegate(p *principal.Principal, reqs openapi3.SecurityRequirements) error {
+	if p.Platform {
+		// A platform admin (the admin MCP gate) reaches the platform
+		// panel's operations and nothing else.
+		for _, req := range reqs {
+			if _, ok := req[SchemePlatform]; ok {
+				return nil
+			}
+		}
+		return apperr.Forbidden("FORBIDDEN", "This operation is not available to connected apps")
+	}
 	var missing []string
 	session := false
 	for _, req := range reqs {

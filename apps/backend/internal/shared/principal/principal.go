@@ -111,6 +111,9 @@ func (p *Principal) Key() string {
 	if p.MCP != nil {
 		return "mcp:" + p.MCP.GrantID.String()
 	}
+	if p.PlatformMCP != nil {
+		return "pmcp:" + p.PlatformMCP.GrantID.String()
+	}
 	return string(p.Kind) + ":" + p.ID.String()
 }
 
