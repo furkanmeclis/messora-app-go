@@ -90,7 +90,7 @@ in-panel AI assistant.
   sub-modules `ticket.*`, `sla.warning`, `sla.breached`.
 - **MCP and AI assistant:** department/ticket tools appear only when the
   extension is active and the member has the permission, and only for the
-  member's own departments. A department member can, from their assistant
+  member's own departments. A department member can, from their assistant (subject to D23)
   chat, read and act on their department's tickets and conversations (send a
   message, transfer, add a note); changing actions keep the assistant's
   existing explicit-approval step. The assistant can also coach a company
@@ -346,6 +346,50 @@ SLA targets, template assignment, the approval screen.
 **Safety:** when a conversation leaves the member's departments its cached
 copy on the phone is dropped; push for conversations the member can no longer
 see carries no message preview.
+
+### D23 — Built on the extension core (modules-as-extensions, owner-approved)
+Source: `docs/superpowers/specs/2026-12-13-modules-as-extensions-design.md`
+(branch `design/modules-as-extensions`). That work lands first or together
+with this module (it brings `requires`, the plan × extension matrix and
+rights).
+- **Extension package "Departmanlar"**, one Market page. Members:
+  `departments` (main), `departments.tickets`, `departments.notes`,
+  `departments.sla`, later `departments.kb`. Each sub-extension declares
+  `requires: [departments]`; the main one cannot be uninstalled while a
+  sub-extension is installed (D20 matches).
+- All `runtime: builtin` (code in the main app; gates read the database).
+- Each member has its own plan × extension matrix row; all are free →
+  **Dahil** on every plan. Each still has its own price and trial fields (empty
+  now) so pricing can change later without schema work.
+- **Not auto-installed**: the Market shows "Planınıza dahil"; the company
+  installs only what it needs.
+- "Active" = installed + entitled + not paused. A paused member behaves like an
+  uninstalled one (D20): nothing deleted.
+- **privacy.yaml in six languages for each member, now.** Departments must
+  declare that routing may send message text and contact data to the
+  company's AI provider (Messora platform keys = listed sub-processors; own
+  key = customer-chosen) and to the company's external classifier
+  (customer-chosen third party). Tickets/notes/SLA declare what they store.
+- **`sensitive` flag** on every settings field. Sensitive: external
+  classifier URL and secret, "send phone number" switch. Non-sensitive:
+  department names/descriptions, routing order, assignment mode, caps, SLA
+  targets, reopen rule, transfer visibility.
+
+**Interplay with other extensions (revises D3):**
+- Department API endpoints and scopes require **Departments + Public API**
+  active; department webhook events and the `department` field in payloads
+  require **Departments + Webhook**. The external classifier's direct-answer
+  mode is part of Departments itself; its webhook→API mode needs Webhook and
+  Public API.
+- **MCP / assistant:** department tools form their own MCP tool packs —
+  `mcp_departments` (departments, transfer, status, routing info) and
+  `mcp_tickets` — sub-extensions of MCP that also require `departments` /
+  `departments.tickets`. Prices per the admin matrix. The AI assistant uses
+  them only when active.
+- **AI assistant limits:** it recommends Departments and its sub-extensions
+  and links to the Market page; it never installs, buys or activates them. It
+  may create departments and edit non-sensitive settings; sensitive ones stay
+  with a person.
 
 ## Open for brainstorming
 
