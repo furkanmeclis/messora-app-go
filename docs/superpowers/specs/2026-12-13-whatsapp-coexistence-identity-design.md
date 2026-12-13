@@ -264,7 +264,13 @@ Limits and UX:
   `(tenant_id, kind, value, business_portfolio_id)`, instead of columns on
   `contacts`. `contacts.phone_e164` stays as the display/primary phone and
   becomes nullable.
-- **Merge rules (A1):** automatic, audited, reversible from the audit entry.
+- **Merge rules (A1):** automatic only when one Meta payload names both
+  identities (phone and BSUID of two of our contacts); any other conflict
+  (number change onto another contact's phone, several matches) clears the
+  stale phone and creates a "may be the same person" review item a team
+  member merges or dismisses. Merges are audited and reversible from the
+  audit entry. (Tightened 2026-12-13 after studying Chatwoot, which never
+  auto-merges conflicting identities.)
   - Consent: the most restrictive wins (any opt-out survives; never
     re-subscribe).
   - Name: a name the team set wins over profile names.
