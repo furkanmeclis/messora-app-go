@@ -98,6 +98,18 @@ in-panel AI assistant.
 - **Realtime:** a department inbox channel so members get live updates only for
   their departments.
 
+### D4 — Fallback: a mandatory default department, and "stick to the last one"
+- The setup wizard requires a **default department**; any conversation no rule
+  places goes there (no match, AI unsure, external endpoint down or late).
+  The default can be changed **during setup and at any time after it**
+  (department settings); the change applies to new routing only.
+- A customer who already belongs to a department goes back to it (the
+  conversation keeps its department), so the same customer is not classified
+  again on every message and AI usage is not wasted.
+- Every conversation stores **why** it is in its department
+  (`routing_reason`: sticky, number, tag, ai, external, default, manual,
+  transfer), shown on the conversation and sent in webhooks.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
