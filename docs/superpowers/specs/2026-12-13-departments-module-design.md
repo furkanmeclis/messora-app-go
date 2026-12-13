@@ -277,6 +277,33 @@ Internal notes already exist for everyone (`conversation_notes`, incl.
 - the **transfer note** lands as a note for the receiving department.
 Uninstalling it keeps every note; mentions just stop notifying.
 
+### D16 — Departments never break the rest of the product
+Users outside any department (a marketing person running campaigns, for
+example) keep working exactly as today. The module adds a layer to the inbox,
+it does not take features away from other screens.
+
+### D17 — Templates per department (hard gate)
+- Templates are assigned to one or more departments by a manager.
+- **Inside a department, only templates assigned to it are listed**; an
+  unassigned template does not appear in any department's conversations.
+  Templates must be assigned to be used there.
+- Outside departments (campaigns, users with no department, admins) the
+  template list works as today.
+
+### D18 — Company approval mechanism (core, not part of this module)
+A general approval flow in the core product, usable without Departments:
+- Creating a template by a non-admin goes to the **company admin's approval
+  screen** (owner/admin, not the department lead). Approved → the flow
+  continues (draft submitted to Meta); rejected or pending → the status is
+  visible to the requester (pending / approved / rejected, with a reason).
+- The admin can set **"always allow"** so the approval is skipped (my call:
+  per person and per role).
+- Built as a generic "approval request" (action type, requester, payload,
+  status, decided by, reason) so later actions can use it; template creation
+  is the first action type. Notifications, API, webhooks
+  (`approval.requested|decided`), MCP/assistant and mobile follow D3, and all
+  six languages (D2).
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
