@@ -118,6 +118,23 @@ business chose.
   (c) "own İYS API user" as an advanced option for large brands.
   Confirm the 250,000 rule and the Art. 7/14 reading with İYS before building.
 
+## Owner decisions (2026-12-13, fourth round)
+
+- **Provider choice at install:** the extension's setup lets the company pick
+  the İYS integrator it already works with. First two providers:
+  **İleti Merkezi** (public API: consent create, consent check, up to 5,000
+  recipients per request; API access toggle in their panel) and **NetGSM**
+  (address upload, result query, consent-change webhook). Build a provider
+  interface so more integrators can be added later. Direct İYS access stays
+  an advanced option for large brands.
+- **Help center:** İYS articles with step-by-step setup: "İleti Merkezi ile
+  İYS bağlama", "NetGSM ile İYS kontrolü", what is checked and when, and the
+  scope rule below.
+- **Website:** list "İYS izinleri desteklenir" as a feature, stating plainly
+  that it applies **only in Turkey and only to the phone numbers of customers
+  in Turkey (+90)**; link to the help center setup articles.
+- Verify both providers' endpoints against their live docs before building.
+
 ## Open for the brainstorming session
 
 1. (answered above) 2. (answered above) 3. Setup UX for the company's own
