@@ -3,6 +3,7 @@
 import QRCode from 'qrcode';
 import { revalidatePath } from 'next/cache';
 import { field, runAction, safeNext } from '@/lib/server/actions';
+import { withNext } from '@/lib/safe-next';
 import { papi } from '@/lib/server/platform';
 import {
     clearPlatformMfaToken,
@@ -27,10 +28,6 @@ type Detail = Schemas['PlatformTenantDetail'];
  */
 type Next = ActionResult<{ to: string }>;
 const go = (to: string): Next => ({ ok: true, data: { to } });
-
-/** A sign-in page that carries on to next afterwards. */
-const withNext = (path: string, next: string) =>
-    next === '/' ? path : `${path}?next=${encodeURIComponent(next)}`;
 
 function refresh() {
     revalidatePath('/platform-admin', 'layout');

@@ -98,7 +98,7 @@ func TestAdminMCPOAuthLifecycle(t *testing.T) {
 		body: map[string]any{"response_type": "code", "client_id": client, "redirect_uri": adminRedirect,
 			"code_challenge": challenge, "code_challenge_method": "S256"}})
 	h.expect(r, 200, "")
-	if d := r.data(); d["resource"] != "https://"+adminHost+"/mcp" || len(d["tools"].([]any)) != 38 ||
+	if d := r.data(); d["resource"] != "https://"+adminHost+"/mcp" || len(d["tools"].([]any)) != 37 ||
 		d["admin"].(map[string]any)["email"] != "platform-admin@messora.test" {
 		t.Fatalf("preview: %v", d)
 	}
@@ -193,7 +193,7 @@ func (h *harness) adminAccess() string {
 func TestAdminMCPToolsList(t *testing.T) {
 	h := newHarness(t)
 	names := toolNames(t, h.adminSession(h.adminAccess()))
-	if len(names) != 38 || !slicesContains(names, "reply_to_ticket") || slicesContains(names, "search_contacts") {
+	if len(names) != 37 || !slicesContains(names, "reply_to_ticket") || slicesContains(names, "search_contacts") {
 		t.Fatalf("tools: %v", names)
 	}
 }
@@ -285,29 +285,105 @@ func TestAdminMCPLiveness(t *testing.T) {
 	h := newHarness(t)
 	token := h.adminAccess()
 	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
-	check := func(name string, want int) {
-		t.Helper()
-		if want == 200 {
-			if len(toolNames(t, h.adminSession(token))) != 38 {
-				t.Fatalf("%s: tools", name)
-			}
-			return
-		}
-		if st, _, _ := h.mcpHTTP(adminHost, "POST", "/mcp", "application/json", list, token); st != want {
-			t.Fatalf("%s: %d, want %d", name, st, want)
-		}
+	if len(toolNames(t, h.adminSession(token))) != 37 {
+		t.Fatal("tools")
 	}
+	if _, err := h.owner.Exec(h.ctx(), `UPDATE users SET is_platform_admin = false WHERE email = 'platform-admin@messora.test'`); err != nil {
+		t.Fatal(err)
+	}
+	if st, _, _ := h.mcpHTTP(adminHost, "POST", "/mcp", "application/json", list, token); st != 401 {
+		t.Fatalf("role revoked: %d", st)
+	}
+}
+
+// A connection ends for good when its admin loses the role, the active
+// account, the password or the authenticator: getting them back does not
+// revive it.
+func TestAdminMCPEndsForGood(t *testing.T) {
+	h := newHarness(t)
+	session := h.platformSession()
+	client := h.adminClient("Claude")
+	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
 	exec := func(sql string) {
 		t.Helper()
 		if _, err := h.owner.Exec(h.ctx(), sql+` WHERE email = 'platform-admin@messora.test'`); err != nil {
 			t.Fatal(err)
 		}
 	}
-	check("admin", 200)
-	exec(`UPDATE users SET is_platform_admin = false`)
-	check("role revoked", 401)
-	exec(`UPDATE users SET is_platform_admin = true`)
-	check("role back", 200)
-	exec(`UPDATE users SET totp_confirmed_at = NULL`)
-	check("two-factor removed", 401)
+	for _, c := range []struct{ name, lose, back string }{
+		{"role", `UPDATE users SET is_platform_admin = false`, `UPDATE users SET is_platform_admin = true`},
+		{"account", `UPDATE users SET status = 'disabled'`, `UPDATE users SET status = 'active'`},
+		{"forced reset", `UPDATE users SET password_reset_required = true`, `UPDATE users SET password_reset_required = false`},
+		{"password changed", `UPDATE users SET password_hash = 'x' || password_hash`, `UPDATE users SET password_hash = substr(password_hash, 2)`},
+		{"authenticator", `UPDATE users SET totp_confirmed_at = NULL`, `UPDATE users SET totp_confirmed_at = now()`},
+	} {
+		tok := h.adminConnect(session, client)
+		if n := len(toolNames(t, h.adminSession(tok["access_token"].(string)))); n != 37 {
+			t.Fatalf("%s: %d tools before", c.name, n)
+		}
+		exec(c.lose)
+		exec(c.back)
+		if st, _, _ := h.mcpHTTP(adminHost, "POST", "/mcp", "application/json", list, tok["access_token"].(string)); st != 401 {
+			t.Fatalf("%s back: access token %d", c.name, st)
+		}
+		if st, _ := h.adminToken(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {tok["refresh_token"].(string)}, "client_id": {client}}); st != 400 {
+			t.Fatalf("%s back: refresh token %d", c.name, st)
+		}
+		var live int
+		_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_oauth_grants WHERE revoked_at IS NULL`).Scan(&live)
+		if live != 0 {
+			t.Fatalf("%s back: %d live connections", c.name, live)
+		}
+	}
+	// Other accounts' changes leave the connection alone.
+	tok := h.adminConnect(session, client)
+	if _, err := h.owner.Exec(h.ctx(), `UPDATE users SET password_reset_required = true WHERE email <> 'platform-admin@messora.test'`); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(toolNames(t, h.adminSession(tok["access_token"].(string)))); n != 37 {
+		t.Fatalf("after another account's change: %d tools", n)
+	}
+}
+
+// The 120 calls a minute are counted before the token is looked up: a
+// flood of made-up tokens costs no database queries past the limit.
+func TestAdminMCPRateLimitBeforeLookup(t *testing.T) {
+	h := newHarness(t)
+	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
+	fake := "mpa_" + strings.Repeat("x", 43)
+	for i := 1; i <= 121; i++ {
+		st, _, _ := h.mcpHTTP(adminHost, "POST", "/mcp", "application/json", list, fake)
+		if want := 401; i == 121 {
+			if st != 429 {
+				t.Fatalf("call %d: %d, want 429", i, st)
+			}
+		} else if st != want {
+			t.Fatalf("call %d: %d, want %d", i, st, want)
+		}
+	}
+}
+
+// Allowing the same app again ends the tokens it held and keeps one
+// "connected" entry.
+func TestAdminMCPReconsentEndsOldTokens(t *testing.T) {
+	h := newHarness(t)
+	session := h.platformSession()
+	client := h.adminClient("Claude")
+	first := h.adminConnect(session, client)
+	second := h.adminConnect(session, client)
+	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
+	if st, _, _ := h.mcpHTTP(adminHost, "POST", "/mcp", "application/json", list, first["access_token"].(string)); st != 401 {
+		t.Fatalf("first access token after re-consent: %d", st)
+	}
+	if st, _ := h.adminToken(url.Values{"grant_type": {"refresh_token"}, "refresh_token": {first["refresh_token"].(string)}, "client_id": {client}}); st != 400 {
+		t.Fatalf("first refresh token after re-consent: %d", st)
+	}
+	if n := len(toolNames(t, h.adminSession(second["access_token"].(string)))); n != 37 {
+		t.Fatalf("second token: %d tools", n)
+	}
+	var created int
+	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.admin_mcp_connection_create'`).Scan(&created)
+	if created != 1 {
+		t.Fatalf("%d connection_create entries", created)
+	}
 }

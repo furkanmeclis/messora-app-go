@@ -112,6 +112,9 @@ func newCatalogue(spec *openapi3.T, defs []toolDef, catOf func(string) (Category
 		if !ok {
 			return nil, fmt.Errorf("mcp: tool %s: no operation %s", d.Name, d.Op)
 		}
+		if StepUp(found.op) {
+			return nil, fmt.Errorf("mcp: tool %s: %s needs a step-up code (x-messora-step-up)", d.Name, d.Op)
+		}
 		cat, ok := catOf(d.Category)
 		if !ok {
 			return nil, fmt.Errorf("mcp: tool %s: unknown category %s", d.Name, d.Category)
@@ -123,6 +126,17 @@ func newCatalogue(spec *openapi3.T, defs []toolDef, catOf func(string) (Category
 		c.tools = append(c.tools, t)
 	}
 	return c, nil
+}
+
+// StepUpExtension ("x-messora-step-up: true") marks an operation that asks
+// the platform admin for a fresh TOTP code (identity.ConfirmPlatformStepUp):
+// never a tool, whatever its path.
+const StepUpExtension = "x-messora-step-up"
+
+// StepUp reports whether op carries StepUpExtension.
+func StepUp(op *openapi3.Operation) bool {
+	v, _ := op.Extensions[StepUpExtension].(bool)
+	return v
 }
 
 func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, item *openapi3.PathItem, comps map[string]any) (*Tool, error) {

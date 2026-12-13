@@ -116,13 +116,32 @@ func (s *Service) AdminDecide(ctx context.Context, p *principal.Principal, in ap
 		return "", err
 	}
 	err = s.tx(ctx, func(q *db.Queries) error {
+		_, err := q.GetLivePlatformOAuthGrant(ctx, db.GetLivePlatformOAuthGrantParams{UserID: p.ID, ClientID: a.client.ID})
+		again := err == nil
+		if err != nil && !isNoRows(err) {
+			return err
+		}
 		g, err := q.UpsertPlatformOAuthGrant(ctx, db.UpsertPlatformOAuthGrantParams{UserID: p.ID, ClientID: a.client.ID, Scopes: a.scopes, Resource: a.resource})
 		if err != nil {
 			return err
 		}
+		if again {
+			// Allowed again: the app starts over with the new code; what it
+			// held before (tokens, unused codes) ends, and the connection is
+			// still the one recorded when it was first allowed.
+			if _, err := q.RevokePlatformOAuthGrantTokens(ctx, g.ID); err != nil {
+				return err
+			}
+			if err := q.DeletePlatformOAuthGrantCodes(ctx, g.ID); err != nil {
+				return err
+			}
+		}
 		if err := q.InsertPlatformOAuthCode(ctx, db.InsertPlatformOAuthCodeParams{CodeHash: crypto.HashToken(code), GrantID: g.ID,
 			RedirectUri: a.redirect, CodeChallenge: a.challenge, Scopes: a.scopes, Resource: a.resource, ExpiresAt: s.now().Add(codeTTL)}); err != nil {
 			return err
+		}
+		if again {
+			return nil
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: adminConnectionCreated, EntityType: adminConnectionEntity, EntityID: &g.ID,
 			Changes: map[string]any{"client": a.client.Name, "client_id": a.client.ClientID, "redirect": a.redirect}})

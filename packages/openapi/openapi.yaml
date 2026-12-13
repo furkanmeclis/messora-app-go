@@ -7014,6 +7014,7 @@ paths:
   /platform/me/passkeys/options:
     post:
       operationId: startPlatformPasskeyRegistration
+      x-messora-step-up: true
       tags: [platform]
       summary: Begin adding a passkey (confirmed with a current TOTP code)
       security: [{ platform: [] }]
@@ -7056,6 +7057,7 @@ paths:
   /platform/me/passkeys/{passkeyId}/delete:
     post:
       operationId: deletePlatformPasskey
+      x-messora-step-up: true
       tags: [platform]
       summary: Remove a passkey (confirmed with a current TOTP code)
       security: [{ platform: [] }]
@@ -7526,6 +7528,7 @@ paths:
         default: { $ref: "#/components/responses/Error" }
     post:
       operationId: grantPlatformAdmin
+      x-messora-step-up: true
       tags: [platform]
       summary: Make an existing account a platform admin (confirmed with a current TOTP code)
       description: >-
@@ -7553,6 +7556,7 @@ paths:
     parameters: [{ $ref: "#/components/parameters/UserId" }]
     post:
       operationId: revokePlatformAdmin
+      x-messora-step-up: true
       tags: [platform]
       summary: Remove a platform admin (confirmed with a current TOTP code)
       description: >-

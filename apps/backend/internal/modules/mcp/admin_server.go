@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -72,6 +73,12 @@ func (s *Service) adminAuthenticate(w http.ResponseWriter, r *http.Request) (*ca
 	if !strings.HasPrefix(token, adminAccessPrefix) || len(token) > 200 {
 		return nil, challenge("invalid_token", "The access token is invalid")
 	}
+	// The per-token budget is spent before any database query, so a flood
+	// (made-up tokens included) stops here; the per-connection one below
+	// covers a client that holds several tokens.
+	if s.adminLimited(ctx, w, "rl:pmcp:t:"+hex.EncodeToString(crypto.HashToken(token)[:16])) {
+		return nil, errors.New("rate")
+	}
 	row, err := s.q.GetPlatformOAuthAccessToken(ctx, crypto.HashToken(token))
 	if isNoRows(err) {
 		return nil, challenge("invalid_token", "The access token is invalid, expired or revoked")
@@ -87,13 +94,8 @@ func (s *Service) adminAuthenticate(w http.ResponseWriter, r *http.Request) (*ca
 		return nil, challenge("invalid_token", "The account is no longer a platform admin with two-factor authentication")
 	}
 	p.PlatformMCP = &principal.MCP{GrantID: row.GrantID, ClientID: row.ClientKey, ClientName: row.ClientName}
-	if s.o.Limiter != nil {
-		res, err := s.o.Limiter.AllowRaw(ctx, tenant.GlobalRedisKey("rl:pmcp:"+row.GrantID.String()), ratelimit.PerMinute(adminCallsPerMinute))
-		if err == nil && !res.Allowed {
-			w.Header().Set("Retry-After", strconv.Itoa(int(res.RetryAfter.Seconds())+1))
-			writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited", "error_description": "Too many requests"})
-			return nil, errors.New("rate")
-		}
+	if s.adminLimited(ctx, w, "rl:pmcp:"+row.GrantID.String()) {
+		return nil, errors.New("rate")
 	}
 	ip := principal.Meta(ctx).IP
 	ipp := &ip
@@ -102,6 +104,21 @@ func (s *Service) adminAuthenticate(w http.ResponseWriter, r *http.Request) (*ca
 	}
 	_ = s.q.TouchPlatformOAuthGrant(ctx, db.TouchPlatformOAuthGrantParams{ID: row.GrantID, Ip: ipp})
 	return &callSession{values: apiguard.WithDelegate(principal.With(ctx, p), p), p: p, scopes: row.Scopes, grantID: row.GrantID}, nil
+}
+
+// adminLimited spends one of key's adminCallsPerMinute and answers 429
+// when none is left.
+func (s *Service) adminLimited(ctx context.Context, w http.ResponseWriter, key string) bool {
+	if s.o.Limiter == nil {
+		return false
+	}
+	res, err := s.o.Limiter.AllowRaw(ctx, tenant.GlobalRedisKey(key), ratelimit.PerMinute(adminCallsPerMinute))
+	if err != nil || res.Allowed {
+		return false
+	}
+	w.Header().Set("Retry-After", strconv.Itoa(int(res.RetryAfter.Seconds())+1))
+	writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "rate_limited", "error_description": "Too many requests"})
+	return true
 }
 
 func (s *Service) adminToolHandler(t *Tool) sdk.ToolHandler {
@@ -130,8 +147,10 @@ func (s *Service) adminCall(ctx context.Context, sess *callSession, t *Tool, arg
 		return toolError("SERVICE_UNAVAILABLE", "The MCP server is starting", nil)
 	}
 	out := s.Invoke(ctx, t, args)
+	// The call may have changed something (a reply e-mailed) before the
+	// client went away: its count and audit entry are written regardless.
 	if out.Status != 0 {
-		_ = s.q.CountPlatformOAuthGrantToolCall(sess.values, sess.grantID)
+		_ = s.q.CountPlatformOAuthGrantToolCall(context.WithoutCancel(sess.values), sess.grantID)
 	}
 	s.adminAuditCall(sess, t, args, out)
 	if out.IsError {
@@ -145,7 +164,7 @@ func (s *Service) adminCall(ctx context.Context, sess *callSession, t *Tool, arg
 }
 
 func (s *Service) adminAuditCall(sess *callSession, t *Tool, args map[string]any, out Outcome) {
-	ctx := sess.values
+	ctx := context.WithoutCancel(sess.values)
 	changes := map[string]any{"tool": t.Name, "operation": t.Op, "status": out.Status, "client": sess.p.PlatformMCP.ClientName}
 	if out.Code != "" {
 		changes["error"] = out.Code

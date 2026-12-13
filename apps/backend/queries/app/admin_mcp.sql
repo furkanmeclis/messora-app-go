@@ -75,6 +75,9 @@ UPDATE platform_oauth_tokens SET used_at = now() WHERE id = @id;
 -- name: RevokePlatformOAuthGrantTokens :execrows
 UPDATE platform_oauth_tokens SET revoked_at = now() WHERE grant_id = @grant_id AND revoked_at IS NULL;
 
+-- name: DeletePlatformOAuthGrantCodes :exec
+DELETE FROM platform_oauth_codes WHERE grant_id = @grant_id;
+
 -- name: RevokePlatformOAuthToken :exec
 UPDATE platform_oauth_tokens SET revoked_at = now() WHERE id = @id AND revoked_at IS NULL;
 

@@ -61,7 +61,6 @@ var adminToolDefs = []toolDef{
 	{Name: "convert_feedback_to_ticket", Category: "support", Op: "convertPlatformFeedback", Title: "Turn feedback into a ticket"},
 
 	// Companies and users
-	{Name: "get_overview", Category: "companies", Op: "getPlatformOverview", Title: "Platform overview"},
 	{Name: "list_companies", Category: "companies", Op: "listPlatformTenants", Title: "List companies"},
 	{Name: "get_company", Category: "companies", Op: "getPlatformTenant", Title: "Get a company"},
 	{Name: "get_company_insight", Category: "companies", Op: "getPlatformTenantInsight", Title: "Company usage insight"},

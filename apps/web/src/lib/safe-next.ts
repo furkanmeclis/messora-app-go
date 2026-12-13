@@ -9,3 +9,9 @@ export function safeNext(raw: string | null | undefined): string {
     if (/[\u0000-\u001f\u007f]/.test(raw)) return '/';
     return raw;
 }
+
+/** A sign-in page (login, verify, logout) that carries on to next afterwards. */
+export function withNext(path: string, next: string | null | undefined) {
+    const to = safeNext(next);
+    return to === '/' ? path : `${path}?next=${encodeURIComponent(to)}`;
+}

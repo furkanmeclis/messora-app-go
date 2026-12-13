@@ -102,11 +102,11 @@
 **Interfaces:**
 - Produces `AdminScope = "admin"`, `AdminGroups = []string{"errors","mobile","support","companies","system","google"}` (consent grouping), `adminToolDefs []toolDef` (field `Category` holds the group), `func NewAdminCatalogue(spec *openapi3.T) (*Catalogue, error)`.
 - Admin `Category` values carry no plan feature (`Feature: ""`); admin tools are never checked with `Allowed`/`Usable` (the gate checks the principal itself).
-- Tool names, groups and operationIds: exactly the spec's Tools table (38 tools: get_support_message_html left out, it answers HTML). Titles in English, short. Descriptions: operation summary (default) except `reply_to_ticket`: "Reply to the customer (they receive it by e-mail) or add an internal note the customer never sees. Check the ticket first with get_ticket."
+- Tool names, groups and operationIds: exactly the spec's Tools table (37 tools: get_support_message_html left out, it answers HTML; get_overview left out after review, it carries revenue and payment alerts). Titles in English, short. Descriptions: operation summary (default) except `reply_to_ticket`: "Reply to the customer (they receive it by e-mail) or add an internal note the customer never sees. Check the ticket first with get_ticket."
 - `list_*` tools expose all query params except export/format params.
 
 - [ ] **Step 1: Failing tests**
-  - `TestAdminCatalogueBuilds`: `NewAdminCatalogue(spec)` (spec loaded as in `catalogue_test.go`) → no error, 38 tools, names unique.
+  - `TestAdminCatalogueBuilds`: `NewAdminCatalogue(spec)` (spec loaded as in `catalogue_test.go`) → no error, 37 tools, names unique.
   - `TestAdminCatalogueExactTools`: sorted tool names equal the literal list from the spec table.
   - `TestAdminCatalogueOnlyPlatformOps`: every tool's path starts with `/platform/` and its security contains only the `platform` scheme.
   - `TestAdminCatalogueExcludesNeverOps`: none of these operationIds is bound: `suspendPlatformTenant, unsuspendPlatformTenant, disablePlatformUser, enablePlatformUser, forcePlatformUserPasswordReset, startSupportSession, startPlatformSupportTicketAccess, mergePlatformSupportTicket, uploadPlatformSupportAttachment, downloadPlatformSupportAttachment, retryPlatformFailedJob, deletePlatformFailedJob, rotateMobileSourceMapToken, syncPlatformGoogle, publishPlatformGoogleTags, submitPlatformGoogleSitemap, refreshPlatformGoogleIndex, inspectPlatformGoogleUrl, exportPlatformAcquisition, exportPlatformGoogleConversions, setPlatformTenantPlan, grantPlatformTenantAICredits, applyPlatformBillingAction, getPlatformTenantBilling` and no path under `/platform/billing`, `/platform/admins`, `/platform/settings`, `/platform/plans`.
@@ -165,7 +165,7 @@
 - Workspace `authenticate` untouched (an `mpa_` token already fails `tokenTenant`).
 
 - [ ] **Step 1: Failing tests** (integration unless noted)
-  - `TestAdminMCPToolsList`: `tools/list` with a fresh `mpa_` token at admin `/mcp` → 38 tools, includes `reply_to_ticket`, excludes `search_contacts`.
+  - `TestAdminMCPToolsList`: `tools/list` with a fresh `mpa_` token at admin `/mcp` → 37 tools, includes `reply_to_ticket`, excludes `search_contacts`.
   - `TestAdminMCPReadAndWrite`: `list_errors` → result has `data`; seed an error group, `update_error` with `status: resolved` → group resolved; `reply_to_ticket` on a seeded ticket (`internal: false`) → customer message stored; platform audit has `platform.admin_mcp_tool_call` rows for all three with `via='mcp'`, `via_client` = client name; the tenant audit row `support.ticket_answer` has `via IS NULL`.
   - `TestAdminMCPFailedCallAudited`: `get_ticket` with a random UUID → tool error `NOT_FOUND` and a `platform.admin_mcp_tool_call` row with `status: 404`.
   - `TestAdminMCPIsolation`: `mca_` token at admin `/mcp` → 401; `mpa_` token at workspace `/mcp` → 401; `mpa_` as bearer to `GET /api/v1/platform/errors` on admin host → 401.

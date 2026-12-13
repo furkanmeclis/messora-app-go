@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { ShieldCheck } from 'lucide-react';
 import { getT } from '@/i18n/server';
 import { getPlatformMfaToken } from '@/lib/server/session';
-import { safeNext } from '@/lib/safe-next';
+import { safeNext, withNext } from '@/lib/safe-next';
 import { AuthCard } from '@/app/(auth)/_components/shell';
 import { PlatformVerifyForm } from '../../forms';
 
@@ -19,10 +19,7 @@ export default async function PlatformVerifyPage({
 }) {
     const raw = (await searchParams).next;
     const next = safeNext(Array.isArray(raw) ? raw[0] : raw);
-    if (!(await getPlatformMfaToken()))
-        redirect(
-            next === '/' ? '/login' : `/login?next=${encodeURIComponent(next)}`,
-        );
+    if (!(await getPlatformMfaToken())) redirect(withNext('/login', next));
     const t = await getT();
     return (
         <AuthCard

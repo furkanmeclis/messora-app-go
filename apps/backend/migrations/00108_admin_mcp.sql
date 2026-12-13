@@ -58,16 +58,47 @@ CREATE TABLE platform_oauth_tokens (
 CREATE INDEX platform_oauth_tokens_grant_idx ON platform_oauth_tokens (grant_id, kind);
 
 ALTER TABLE platform_oauth_grants ENABLE ROW LEVEL SECURITY;
-ALTER TABLE platform_oauth_grants FORCE ROW LEVEL SECURITY;
 CREATE POLICY platform_access ON platform_oauth_grants TO messora_platform USING (true) WITH CHECK (true);
 ALTER TABLE platform_oauth_codes ENABLE ROW LEVEL SECURITY;
-ALTER TABLE platform_oauth_codes FORCE ROW LEVEL SECURITY;
 CREATE POLICY platform_access ON platform_oauth_codes TO messora_platform USING (true) WITH CHECK (true);
 ALTER TABLE platform_oauth_tokens ENABLE ROW LEVEL SECURITY;
-ALTER TABLE platform_oauth_tokens FORCE ROW LEVEL SECURITY;
 CREATE POLICY platform_access ON platform_oauth_tokens TO messora_platform USING (true) WITH CHECK (true);
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON platform_oauth_grants, platform_oauth_codes, platform_oauth_tokens TO messora_platform;
+
+-- An admin gate connection ends for good when its admin loses what it was
+-- allowed under: the admin role, an active account, the password (changed,
+-- reset or a reset forced) or the confirmed authenticator. Getting them
+-- back never revives it; the admin allows the app again. A trigger, so
+-- that every path that changes the account (the admin panel, the panel's
+-- own security settings, a password reset) is covered. It runs as the
+-- owner (row-level security is enabled but not forced on these tables).
+-- +goose StatementBegin
+CREATE FUNCTION platform_oauth_end_on_account_change() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, public AS $$
+BEGIN
+    IF (OLD.is_platform_admin AND NOT NEW.is_platform_admin)
+        OR (OLD.status = 'active' AND NEW.status <> 'active')
+        OR (NEW.password_hash IS DISTINCT FROM OLD.password_hash)
+        OR (NEW.password_reset_required AND NOT OLD.password_reset_required)
+        OR (OLD.totp_confirmed_at IS NOT NULL AND NEW.totp_confirmed_at IS DISTINCT FROM OLD.totp_confirmed_at)
+    THEN
+        UPDATE platform_oauth_tokens t SET revoked_at = now()
+        FROM platform_oauth_grants g
+        WHERE t.grant_id = g.id AND g.user_id = NEW.id AND t.revoked_at IS NULL;
+        DELETE FROM platform_oauth_codes c USING platform_oauth_grants g
+        WHERE c.grant_id = g.id AND g.user_id = NEW.id;
+        UPDATE platform_oauth_grants SET revoked_at = now(), revoked_by = 'admin', updated_at = now()
+        WHERE user_id = NEW.id AND revoked_at IS NULL;
+    END IF;
+    RETURN NULL;
+END
+$$;
+-- +goose StatementEnd
+REVOKE ALL ON FUNCTION platform_oauth_end_on_account_change() FROM PUBLIC;
+CREATE TRIGGER platform_oauth_end_on_account_change
+    AFTER UPDATE OF is_platform_admin, status, password_hash, password_reset_required, totp_confirmed_at ON users
+    FOR EACH ROW EXECUTE FUNCTION platform_oauth_end_on_account_change();
 REVOKE ALL ON platform_oauth_grants, platform_oauth_codes, platform_oauth_tokens FROM messora_app;
 -- Clients register and fetch their metadata documents at the admin host too.
 GRANT INSERT, UPDATE ON oauth_clients TO messora_platform;
@@ -78,6 +109,9 @@ ALTER TABLE platform_audit_logs ADD COLUMN via text CHECK (via IN ('mcp'));
 ALTER TABLE platform_audit_logs ADD COLUMN via_client text CHECK (length(via_client) <= 200);
 
 -- +goose Down
+DROP TRIGGER IF EXISTS platform_oauth_end_on_account_change ON users;
+-- squawk-ignore ban-drop-function
+DROP FUNCTION IF EXISTS platform_oauth_end_on_account_change();
 -- squawk-ignore ban-drop-column
 ALTER TABLE platform_audit_logs DROP COLUMN IF EXISTS via_client;
 -- squawk-ignore ban-drop-column

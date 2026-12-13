@@ -378,6 +378,7 @@ type Querier interface {
 	DeletePartnerTemplateSetting(ctx context.Context, templateName string) error
 	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
 	DeletePlatformAIProvider(ctx context.Context, id uuid.UUID) (int64, error)
+	DeletePlatformOAuthGrantCodes(ctx context.Context, grantID uuid.UUID) error
 	DeletePlatformSetting(ctx context.Context, key string) error
 	DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) (int64, error)
 	DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) error

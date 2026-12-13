@@ -24,8 +24,8 @@ func adminCatalogue(t *testing.T) *Catalogue {
 
 func TestAdminCatalogueBuilds(t *testing.T) {
 	c := adminCatalogue(t)
-	if n := len(c.Tools()); n != 38 {
-		t.Fatalf("%d tools, want 38", n)
+	if n := len(c.Tools()); n != 37 {
+		t.Fatalf("%d tools, want 37", n)
 	}
 	for _, tool := range c.Tools() {
 		var s map[string]any
@@ -45,7 +45,7 @@ func TestAdminCatalogueExactTools(t *testing.T) {
 	want := []string{
 		"convert_feedback_to_ticket", "get_acquisition", "get_analytics", "get_analytics_realtime", "get_company",
 		"get_company_insight", "get_conversions", "get_error", "get_google_sync_status", "get_index_status",
-		"get_mobile_error", "get_mobile_version_impact", "get_mobile_versions", "get_overview", "get_search_console",
+		"get_mobile_error", "get_mobile_version_impact", "get_mobile_versions", "get_search_console",
 		"get_search_page", "get_search_query", "get_system_health", "get_tags",
 		"get_ticket", "get_user", "list_canned_responses", "list_companies", "list_errors", "list_failed_jobs",
 		"list_feedback", "list_mobile_errors", "list_mobile_source_maps", "list_sitemaps", "list_status_incidents",
@@ -83,7 +83,7 @@ func TestAdminCatalogueOnlyPlatformOps(t *testing.T) {
 // Account-level, destructive, billing and settings operations are never
 // admin tools, read or write.
 func TestAdminCatalogueExcludesNeverOps(t *testing.T) {
-	never := []string{"suspendPlatformTenant", "unsuspendPlatformTenant", "disablePlatformUser", "enablePlatformUser",
+	never := []string{"getPlatformOverview", "suspendPlatformTenant", "unsuspendPlatformTenant", "disablePlatformUser", "enablePlatformUser",
 		"forcePlatformUserPasswordReset", "startSupportSession", "startPlatformSupportTicketAccess", "mergePlatformSupportTicket",
 		"uploadPlatformSupportAttachment", "downloadPlatformSupportAttachment", "retryPlatformFailedJob", "deletePlatformFailedJob",
 		"rotateMobileSourceMapToken", "syncPlatformGoogle", "publishPlatformGoogleTags", "submitPlatformGoogleSitemap",
@@ -98,5 +98,40 @@ func TestAdminCatalogueExcludesNeverOps(t *testing.T) {
 				t.Errorf("%s: %s", tool.Name, tool.Path)
 			}
 		}
+	}
+}
+
+// Operations that ask the admin for a fresh TOTP code (step-up) carry
+// x-messora-step-up in the spec; the catalogue refuses them by that marker,
+// whatever their path.
+func TestStepUpOperationsMarkedAndRefused(t *testing.T) {
+	spec, err := api.GetSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	marked := map[string]bool{}
+	for _, item := range spec.Paths.Map() {
+		for _, op := range item.Operations() {
+			if StepUp(op) {
+				marked[strings.ToLower(op.OperationID)] = true
+			}
+		}
+	}
+	// Every operation whose handler calls ConfirmPlatformStepUp or
+	// platformStepUp (identity/passkeys.go, platform/admins.go).
+	for _, id := range []string{"grantPlatformAdmin", "revokePlatformAdmin", "startPlatformPasskeyRegistration", "deletePlatformPasskey"} {
+		if !marked[strings.ToLower(id)] {
+			t.Errorf("%s asks for a step-up code but has no x-messora-step-up", id)
+		}
+	}
+	for _, tool := range adminCatalogue(t).Tools() {
+		if marked[strings.ToLower(tool.Op)] {
+			t.Errorf("%s binds step-up operation %s", tool.Name, tool.Op)
+		}
+	}
+	// A tool declared on a marked operation does not build.
+	if _, err := newCatalogue(spec, []toolDef{{Name: "grant_admin", Category: "system", Op: "grantPlatformAdmin", Title: "x"}}, adminGroupOf); err == nil ||
+		!strings.Contains(err.Error(), "step-up") {
+		t.Fatalf("step-up tool built: %v", err)
 	}
 }

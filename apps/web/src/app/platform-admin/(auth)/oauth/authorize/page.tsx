@@ -39,8 +39,6 @@ export default async function AdminAuthorizePage({
 }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    await requirePlatformMe();
-    const t = await getT();
     const sp = await searchParams;
     const req: Record<string, string> = {};
     for (const k of PARAMS) {
@@ -48,6 +46,11 @@ export default async function AdminAuthorizePage({
         const s = Array.isArray(v) ? v[0] : v;
         if (s) req[k] = s.slice(0, 1000);
     }
+    // An ended session signs in again and comes back here.
+    await requirePlatformMe({
+        next: `/oauth/authorize?${new URLSearchParams(req).toString()}`,
+    });
+    const t = await getT();
     const request = { client_id: '', ...req } as Request;
     let consent: Schemas['PlatformOAuthConsent'];
     try {

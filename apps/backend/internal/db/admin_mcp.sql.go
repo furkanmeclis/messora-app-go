@@ -40,6 +40,15 @@ func (q *Queries) DeleteExpiredPlatformOAuthTokens(ctx context.Context, grantID 
 	return err
 }
 
+const deletePlatformOAuthGrantCodes = `-- name: DeletePlatformOAuthGrantCodes :exec
+DELETE FROM platform_oauth_codes WHERE grant_id = $1
+`
+
+func (q *Queries) DeletePlatformOAuthGrantCodes(ctx context.Context, grantID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deletePlatformOAuthGrantCodes, grantID)
+	return err
+}
+
 const getLivePlatformOAuthGrant = `-- name: GetLivePlatformOAuthGrant :one
 SELECT id, user_id, client_id, scopes, resource, created_at, updated_at, last_used_at, last_used_ip, tool_calls, revoked_at, revoked_by FROM platform_oauth_grants WHERE user_id = $1 AND client_id = $2 AND revoked_at IS NULL
 `
