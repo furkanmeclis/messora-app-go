@@ -121,7 +121,9 @@ type Filter struct {
 	UnreadOnly    bool
 	PhoneNumberID *uuid.UUID
 	Query         string
-	AI            string // "", "ai" (the AI owns it) or "waiting_human" (escalated, not taken)
+	AI            string    // "", "ai" (the AI owns it) or "waiting_human" (escalated, not taken)
+	Window        string    // "", "open", "closing" (open, ends within messaging.WindowClosingThreshold) or "closed"
+	Now           time.Time // clock for Window; zero means time.Now()
 }
 
 // params turns f into query parameters for p.
@@ -136,6 +138,20 @@ func (f Filter) params(p *principal.Principal) (db.ListConversationsParams, erro
 		out.OnlyPendingHandoff = true
 	default:
 		return out, apperr.Validation("ai", "Use ai or waiting_human.")
+	}
+	switch f.Window {
+	case "":
+	case "open", "closing", "closed":
+		now := f.Now
+		if now.IsZero() {
+			now = time.Now()
+		}
+		w := f.Window
+		out.ServiceWindow = &w
+		out.WindowFloor = now.Add(-messaging.ServiceWindow)
+		out.WindowClosingCeil = out.WindowFloor.Add(messaging.WindowClosingThreshold)
+	default:
+		return out, apperr.Validation("window", "Use open, closing or closed.")
 	}
 	switch a := strings.TrimSpace(f.Assignee); a {
 	case "":

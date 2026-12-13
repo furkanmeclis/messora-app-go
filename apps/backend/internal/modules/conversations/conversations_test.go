@@ -11,6 +11,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -187,5 +188,32 @@ func TestReplyInput(t *testing.T) {
 	in, _, _ = replyInput(api.ReplyRequest{Type: "image", Media: &api.MediaRef{Link: &link}})
 	if in.Media == nil || in.Media.Link != link {
 		t.Fatalf("media: %+v", in)
+	}
+}
+
+func TestFilterWindowParams(t *testing.T) {
+	owner := user(PermRead, PermReadAll)
+	now := time.Date(2026, 12, 13, 12, 0, 0, 0, time.UTC)
+
+	p, err := Filter{Window: "closing", Now: now}.params(owner)
+	if err != nil || p.ServiceWindow == nil || *p.ServiceWindow != "closing" {
+		t.Fatalf("closing: %+v %v", p, err)
+	}
+	if want := now.Add(-messaging.ServiceWindow); !p.WindowFloor.Equal(want) {
+		t.Fatalf("floor %v, want %v", p.WindowFloor, want)
+	}
+	if want := now.Add(-messaging.ServiceWindow + messaging.WindowClosingThreshold); !p.WindowClosingCeil.Equal(want) {
+		t.Fatalf("closing ceiling %v, want %v", p.WindowClosingCeil, want)
+	}
+	for _, w := range []string{"open", "closed"} {
+		if p, err = (Filter{Window: w, Now: now}).params(owner); err != nil || p.ServiceWindow == nil || *p.ServiceWindow != w {
+			t.Fatalf("%s: %+v %v", w, p, err)
+		}
+	}
+	if _, err = (Filter{Window: "soon", Now: now}).params(owner); !isValidation(err, "window") {
+		t.Fatalf("bad window: %v", err)
+	}
+	if p, _ = (Filter{}).params(owner); p.ServiceWindow != nil {
+		t.Fatalf("no window filter must stay nil: %+v", p)
 	}
 }

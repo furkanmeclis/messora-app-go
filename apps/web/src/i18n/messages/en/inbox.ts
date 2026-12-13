@@ -31,6 +31,10 @@ const inbox = {
         mine: 'Mine',
         unassigned: 'Unassigned',
         unread: 'Unread',
+        window: 'Service window',
+        windowOpen: 'Window open',
+        windowClosing: 'Window closing',
+        windowClosed: 'Window closed',
     },
     list: {
         empty: 'No conversations',

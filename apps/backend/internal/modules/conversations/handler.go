@@ -191,6 +191,10 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 	if p.Ai != nil {
 		f.AI = string(*p.Ai)
 	}
+	if p.Window != nil {
+		f.Window = string(*p.Window)
+		f.Now = h.now()
+	}
 	cursor, err := parseCursor(p.Cursor)
 	if err != nil {
 		h.fail(w, r, err)
