@@ -192,6 +192,19 @@ latency), and a log of recent calls with outcome — all in six languages.
 - On transfer, the receiving department's profile takes over; the
   conversation's `ai_profile_id` is updated and the change is logged.
 
+### D10 — Visibility after transfer
+- The receiving department sees the **whole history**.
+- Default: the person who transferred keeps **read-only** access; the rest of
+  the old department loses it. Company setting with three values: *nobody*,
+  *only the person who transferred (read-only)* — default —, *the whole old
+  department read-only until the conversation closes*.
+- Every hop is logged (from → to, who, note, time) and shown in the timeline;
+  a transfer always reports its real result (no silent failure).
+- Multi-department membership: a user can be in several departments (my
+  call, matching D1); they see the union of their departments' conversations.
+  Users with `conversations.read_all` see everything and see the department on
+  each conversation.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
