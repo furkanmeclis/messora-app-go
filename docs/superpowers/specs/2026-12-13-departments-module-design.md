@@ -118,6 +118,14 @@ A department setting, "when a closed conversation gets a new message":
 - **always route again** (spends AI usage each time if AI routing is on).
 An open conversation always keeps its department.
 
+### D6 — Routing methods combine as an ordered chain
+Any number of methods can be on at once; they are tried in order and the
+**first match wins**. Default order: receiving number → contact tag → AI →
+external endpoint → default department (always last, cannot be removed). The
+company reorders the methods by dragging. Sticky rules (D4, D5) run before the
+chain. Cheap, exact methods first means AI and the external endpoint run only
+when needed.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
