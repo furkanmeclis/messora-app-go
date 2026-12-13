@@ -35,19 +35,16 @@ func explanationAPI(x whatsapp.Explanation, acceptLanguage string) *api.MetaErro
 
 // onboardingExplanation explains a failed onboarding: Meta's answer when
 // the step failed at Meta, else the step's own code.
-func onboardingExplanation(errorCode *string, errorMessage *string, meta []byte, acceptLanguage string) *api.MetaErrorExplanation {
-	step, raw := "", ""
+func onboardingExplanation(errorCode *string, meta []byte, acceptLanguage string) *api.MetaErrorExplanation {
+	step := ""
 	if errorCode != nil {
 		step = *errorCode
-	}
-	if errorMessage != nil {
-		raw = *errorMessage
 	}
 	var f metaFault
 	if len(meta) > 0 && json.Unmarshal(meta, &f) == nil {
 		return explanationAPI(whatsapp.ExplainParts(f.Code, f.Subcode, step, f.Raw, f.TraceID), acceptLanguage)
 	}
-	return explanationAPI(whatsapp.ExplainParts(0, 0, step, raw, ""), acceptLanguage)
+	return explanationAPI(whatsapp.ExplainParts(0, 0, step, "", ""), acceptLanguage)
 }
 
 // explainMeta explains err when it is a refusal from Meta's API (nil for

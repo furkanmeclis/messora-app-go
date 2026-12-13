@@ -18,7 +18,7 @@ func onboardingToAPI(o Onboarding, acceptLanguage string) api.TechProviderOnboar
 		AccountId: r.AccountID, Attempts: int(r.Attempts), ErrorCode: r.ErrorCode, ErrorMessage: r.ErrorMessage,
 		PinGenerated: r.PinGenerated, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, CompletedAt: r.CompletedAt}
 	if r.Status == OnboardingFailed {
-		out.Explanation = onboardingExplanation(r.ErrorCode, r.ErrorMessage, r.ErrorMeta, acceptLanguage)
+		out.Explanation = onboardingExplanation(r.ErrorCode, r.ErrorMeta, acceptLanguage)
 	}
 	if o.PIN != "" {
 		pin := o.PIN

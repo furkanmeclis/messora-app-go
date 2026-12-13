@@ -17,26 +17,26 @@ func TestMetaStepErrorKeepsWhatMetaSaid(t *testing.T) {
 		t.Fatalf("meta = %+v", se.meta)
 	}
 	b, _ := json.Marshal(se.meta)
-	x := onboardingExplanation(&se.code, &se.msg, b, "tr-TR")
+	x := onboardingExplanation(&se.code, b, "tr-TR")
 	if x.Key != "already_shared_with_partner" || x.TraceId != "TR1" || x.Raw != "already shared" {
 		t.Fatalf("explanation = %+v", x)
 	}
 	if !strings.Contains(x.Title, "iş ortağı") {
 		t.Errorf("not Turkish: %q", x.Title)
 	}
-	if en := onboardingExplanation(&se.code, &se.msg, b, "en-US"); !strings.Contains(en.Title, "partner") {
+	if en := onboardingExplanation(&se.code, b, "en-US"); !strings.Contains(en.Title, "partner") {
 		t.Errorf("not English: %q", en.Title)
 	}
 }
 
 func TestOnboardingExplanationWithoutMetaUsesStep(t *testing.T) {
-	code, msg := "waba_not_granted", "The access token has no access."
-	x := onboardingExplanation(&code, &msg, nil, "")
+	code := "waba_not_granted"
+	x := onboardingExplanation(&code, nil, "")
 	if x.Key != "step_waba_not_granted" {
 		t.Fatalf("key = %q", x.Key)
 	}
 	internal := "internal"
-	if x := onboardingExplanation(&internal, &msg, nil, ""); x.Key != "unknown" || x.Raw != msg {
+	if x := onboardingExplanation(&internal, nil, ""); x.Key != "unknown" || x.Raw != "" {
 		t.Fatalf("internal = %+v", x)
 	}
 }

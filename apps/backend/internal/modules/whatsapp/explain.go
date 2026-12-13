@@ -108,6 +108,15 @@ func find(code, subcode int, step string) (tableEntry, bool) {
 	if code > 200 && code <= 299 {
 		code = 200
 	}
+	// A step with its own text beats the generic codes (0 and 100 say
+	// little about which step failed).
+	if step != "" && (code == 0 || code == 100) {
+		for _, e := range table.Entries {
+			if e.Step == step {
+				return e, true
+			}
+		}
+	}
 	if code != 0 || subcode != 0 {
 		for _, e := range table.Entries {
 			if intIs(e.Code, code) && intIs(e.Subcode, subcode) {
@@ -144,11 +153,8 @@ func Explain(err error, step string) Explanation {
 		}
 		return explain(api.Code, api.Subcode, step, raw, api.FBTraceID, true)
 	}
-	raw := ""
-	if err != nil {
-		raw = err.Error()
-	}
-	return explain(0, 0, step, raw, "", false)
+	// Internal error text is never passed on: Raw stays empty.
+	return explain(0, 0, step, "", "", false)
 }
 
 // ExplainParts is Explain for an error that was stored as its parts.

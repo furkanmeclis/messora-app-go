@@ -102,8 +102,8 @@ func TestExplainStepAndNonAPIErrors(t *testing.T) {
 	if x.Key != "step_waba_not_granted" {
 		t.Fatalf("key = %q", x.Key)
 	}
-	if x.Raw != "boom" {
-		t.Errorf("raw = %q", x.Raw)
+	if x.Raw != "" {
+		t.Errorf("internal error text leaked: %q", x.Raw)
 	}
 	// A Graph code outranks the step; a step is used when the code is unknown.
 	if got := Explain(apiErr(190, 463, "", ""), "token_check_failed").Key; got != "token_expired" {
@@ -114,6 +114,22 @@ func TestExplainStepAndNonAPIErrors(t *testing.T) {
 	}
 	if got := Explain(nil, "").Key; got != "unknown" {
 		t.Errorf("nil error key = %q", got)
+	}
+}
+
+func TestExplainStepBeatsGenericCodes(t *testing.T) {
+	for _, c := range []int{0, 100} {
+		x := Explain(apiErr(c, 0, "m", "T"), "register_failed")
+		if x.Key != "step_register_failed" || x.FieldKey != "" {
+			t.Errorf("code %d: key %q field %q", c, x.Key, x.FieldKey)
+		}
+		if x.Raw != "m" || x.TraceID != "T" {
+			t.Errorf("code %d lost Meta's words: %+v", c, x)
+		}
+	}
+	// Without a step the generic code still explains itself.
+	if got := Explain(apiErr(100, 0, "m", ""), "").Key; got != "invalid_parameter" {
+		t.Errorf("no step: %q", got)
 	}
 }
 
