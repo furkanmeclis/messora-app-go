@@ -319,6 +319,7 @@ const errors: Messages['errors'] = {
         'Este intento de inicio de sesión ha caducado o ya se ha usado. Empiece de nuevo.',
     OFFER_EXPIRED:
         'La oferta ha terminado. Elija una oferta en curso o cree una nueva.',
+    QUICK_REPLY_SHORTCUT_TAKEN: 'Otra respuesta rápida ya usa este atajo.',
     ONBOARDING_CODE_REQUIRED:
         'El intercambio del código ha fallado: la empresa debe volver a conectar con Meta desde su panel.',
     OUTSIDE_SERVICE_WINDOW:

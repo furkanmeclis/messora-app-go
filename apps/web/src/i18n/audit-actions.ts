@@ -463,6 +463,9 @@ const ACTIONS: [string, string, string][] = [
     ['offer.create', 'Offer created', 'Teklif oluşturuldu'],
     ['offer.delete', 'Offer deleted', 'Teklif silindi'],
     ['offer.update', 'Offer changed', 'Teklif değiştirildi'],
+    ['quick_reply.create', 'Quick reply created', 'Hazır yanıt oluşturuldu'],
+    ['quick_reply.delete', 'Quick reply deleted', 'Hazır yanıt silindi'],
+    ['quick_reply.update', 'Quick reply changed', 'Hazır yanıt değiştirildi'],
     [
         'partner_application.approve',
         'Provider application approved',

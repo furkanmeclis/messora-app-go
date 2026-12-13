@@ -382,6 +382,7 @@ type Querier interface {
 	DeletePlatformSetting(ctx context.Context, key string) error
 	DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) (int64, error)
 	DeletePushSubscriptionByID(ctx context.Context, id uuid.UUID) error
+	DeleteQuickReply(ctx context.Context, id uuid.UUID) (int64, error)
 	// ── Recovery codes ──────────────────────────────────────────────────────────
 	DeleteRecoveryCodes(ctx context.Context, userID uuid.UUID) error
 	// The person ended the authorization at the provider. A link made after
@@ -645,6 +646,7 @@ type Querier interface {
 	GetPromoCode(ctx context.Context, id uuid.UUID) (PromoCode, error)
 	GetPromoCodeByCode(ctx context.Context, code string) (GetPromoCodeByCodeRow, error)
 	GetPromoRedemptionForUpdate(ctx context.Context, id uuid.UUID) (PromoRedemption, error)
+	GetQuickReply(ctx context.Context, id uuid.UUID) (QuickReply, error)
 	GetReferralByReferee(ctx context.Context, refereeTenantID uuid.UUID) (Referral, error)
 	GetReferralByRefereeForUpdate(ctx context.Context, refereeTenantID uuid.UUID) (Referral, error)
 	// The referral programme (migration 00070, docs/BILLING.md "Referral
@@ -892,6 +894,7 @@ type Querier interface {
 	// A taken code inserts nothing.
 	InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams) (PromoCode, error)
 	InsertPromoRedemption(ctx context.Context, arg InsertPromoRedemptionParams) (PromoRedemption, error)
+	InsertQuickReply(ctx context.Context, arg InsertQuickReplyParams) (QuickReply, error)
 	InsertRecipient(ctx context.Context, arg InsertRecipientParams) (int64, error)
 	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
 	// ── Referrals ───────────────────────────────────────────────────────────────
@@ -1218,6 +1221,8 @@ type Querier interface {
 	ListPromoCodesForExport(ctx context.Context, batchID *uuid.UUID) ([]ListPromoCodesForExportRow, error)
 	ListPublicPlans(ctx context.Context) ([]Plan, error)
 	ListPushSubscriptions(ctx context.Context, userID uuid.UUID) ([]PushSubscription, error)
+	// Team quick replies (docs/WHATSAPP.md, "Quick replies").
+	ListQuickReplies(ctx context.Context) ([]QuickReply, error)
 	// The current reaction of each side (direction) to each of the given
 	// messages: the side's latest reaction that was not refused or failed. An
 	// empty emoji means the side removed its reaction. member_name is set for
@@ -1908,6 +1913,8 @@ type Querier interface {
 	UpdateProfile(ctx context.Context, arg UpdateProfileParams) (User, error)
 	UpdatePromoCode(ctx context.Context, arg UpdatePromoCodeParams) (PromoCode, error)
 	UpdatePromoRedemption(ctx context.Context, arg UpdatePromoRedemptionParams) (PromoRedemption, error)
+	// Replaces every editable field (the service merges the request first).
+	UpdateQuickReply(ctx context.Context, arg UpdateQuickReplyParams) (QuickReply, error)
 	UpdateReferral(ctx context.Context, arg UpdateReferralParams) (Referral, error)
 	UpdateReferralReward(ctx context.Context, arg UpdateReferralRewardParams) (ReferralReward, error)
 	UpdateSegment(ctx context.Context, arg UpdateSegmentParams) (Segment, error)

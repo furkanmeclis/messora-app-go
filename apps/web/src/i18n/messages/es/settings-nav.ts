@@ -28,6 +28,7 @@ const settingsNav: Messages['settingsNav'] = {
         'quiet-hours': 'Horas de silencio',
         'template-defaults': 'Valores predeterminados de plantillas',
         library: 'Biblioteca multimedia',
+        'quick-replies': 'Respuestas rápidas',
         'ai-settings': 'Configuración de IA',
         'ai-profiles': 'Perfiles de IA',
         'ai-providers': 'Proveedores',
@@ -105,6 +106,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Biblioteca multimedia',
             description:
                 'Si los archivos nuevos se comparten con todo el equipo de forma predeterminada.',
+        },
+        'quick-replies': {
+            title: 'Respuestas rápidas',
+            description:
+                'Respuestas guardadas que todo el equipo inserta con "/" en la bandeja de entrada.',
         },
         ai: {
             title: 'IA',

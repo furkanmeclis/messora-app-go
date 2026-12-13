@@ -249,6 +249,13 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/QueueName'
+    QuickReplyId:
+      in: path
+      name: quickReplyId
+      required: true
+      schema:
+        format: uuid
+        type: string
     RunId:
       in: path
       name: runId
@@ -12811,6 +12818,118 @@ components:
         - bulk
         - extensions
       type: string
+    QuickReply:
+      example:
+        body: Hello {{contact.name}}, we are open 09:00-18:00 on weekdays. - {{agent.name}}
+        created_at: "2026-12-13T10:00:00Z"
+        created_by: 019a8c2e-4f1b-7a07-9c3d-5e7a10000007
+        id: 019a8c2e-4f1b-7a13-9c3d-5e7a10000031
+        media_asset_id: null
+        shortcut: hours
+        title: Opening hours
+        updated_at: "2026-12-13T10:00:00Z"
+      properties:
+        body:
+          description: The reply text; may hold {{contact.name}} and {{agent.name}}.
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        created_by:
+          format: uuid
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        media_asset_id:
+          description: A media library file sent with the reply.
+          format: uuid
+          type:
+            - string
+            - "null"
+        shortcut:
+          description: Typed after "/" in the composer; unique in the workspace, case-insensitive.
+          type: string
+        title:
+          type: string
+        updated_at:
+          format: date-time
+          type: string
+      required:
+        - id
+        - shortcut
+        - title
+        - body
+        - created_at
+        - updated_at
+      type: object
+    QuickReplyInput:
+      additionalProperties: false
+      properties:
+        body:
+          maxLength: 4096
+          minLength: 1
+          type: string
+        media_asset_id:
+          format: uuid
+          type: string
+        shortcut:
+          description: Letters, digits, - and _ (a leading "/" is dropped).
+          maxLength: 32
+          minLength: 1
+          type: string
+        title:
+          description: Defaults to the shortcut.
+          maxLength: 120
+          type: string
+      required:
+        - shortcut
+        - body
+      type: object
+    QuickReplyListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/QuickReply'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    QuickReplyResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/QuickReply'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    QuickReplyUpdate:
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        body:
+          maxLength: 4096
+          minLength: 1
+          type: string
+        media_asset_id:
+          description: A library file's id; empty string clears.
+          maxLength: 36
+          type: string
+        shortcut:
+          maxLength: 32
+          minLength: 1
+          type: string
+        title:
+          maxLength: 120
+          type: string
+      type: object
     QuietHours:
       properties:
         active:
@@ -22741,6 +22860,156 @@ paths:
       summary: The operations center
       tags:
         - system
+      x-mobile: true
+  /quick-replies:
+    get:
+      description: Saved answers the whole team types with "/" in the inbox composer,
+        ordered by shortcut. Bodies may hold `{{contact.name}}` and `{{agent.name}}`;
+        the client fills them in before sending.
+      operationId: listQuickReplies
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickReplyListResponse'
+          description: Quick replies, by shortcut
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - quick_replies.read
+      summary: The team's quick replies
+      tags:
+        - conversations
+      x-mobile: true
+    post:
+      description: The shortcut is unique in the workspace regardless of case (a duplicate
+        answers 409 QUICK_REPLY_SHORTCUT_TAKEN). `media_asset_id` attaches a media
+        library file.
+      operationId: createQuickReply
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuickReplyInput'
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickReplyResponse'
+          description: Created
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - quick_replies.manage
+      summary: Create a quick reply
+      tags:
+        - conversations
+      x-mobile: true
+  /quick-replies/{quickReplyId}:
+    delete:
+      operationId: deleteQuickReply
+      parameters:
+        - $ref: '#/components/parameters/QuickReplyId'
+      responses:
+        "204":
+          description: Deleted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - quick_replies.manage
+      summary: Delete a quick reply
+      tags:
+        - conversations
+      x-mobile: true
+    get:
+      operationId: getQuickReply
+      parameters:
+        - $ref: '#/components/parameters/QuickReplyId'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickReplyResponse'
+          description: The quick reply
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - quick_replies.read
+      summary: One quick reply
+      tags:
+        - conversations
+      x-mobile: true
+    patch:
+      description: Fields left out keep their value; an empty `media_asset_id` removes
+        the attachment.
+      operationId: updateQuickReply
+      parameters:
+        - $ref: '#/components/parameters/QuickReplyId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuickReplyUpdate'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuickReplyResponse'
+          description: Updated
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - quick_replies.manage
+      summary: Edit a quick reply
+      tags:
+        - conversations
       x-mobile: true
   /realtime/connection-token:
     post:

@@ -61,6 +61,12 @@ import {
     EmptyTitle,
 } from '@/components/ui/empty';
 import { MediaLibraryPicker } from '@/components/media-library/picker';
+import {
+    matchQuickReplies,
+    renderQuickReply,
+    slashQuery,
+} from '@/lib/quick-replies';
+import { getAssetAction } from '../library/actions';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -120,6 +126,7 @@ import type {
     ConversationNote,
     InboxMessage,
     MediaAsset,
+    QuickReply,
     Template,
 } from '@/lib/types';
 import type { ThreadData } from './page';
@@ -1759,6 +1766,8 @@ function ThreadMain({
                     <ReplyBox
                         c={c}
                         templates={data.templates}
+                        quickReplies={data.quickReplies}
+                        agentName={meName ?? ''}
                         contact={sampleOf(data)}
                         contactName={contactName}
                         quote={activeQuote}
@@ -1971,6 +1980,8 @@ function ComposerEmoji({
 function ReplyBox({
     c,
     templates,
+    quickReplies,
+    agentName,
     contact,
     contactName,
     quote,
@@ -1978,6 +1989,10 @@ function ReplyBox({
 }: {
     c: Conversation;
     templates: Template[];
+    /** The team's quick replies, offered after typing "/". */
+    quickReplies: QuickReply[];
+    /** The signed-in member's name ({{agent.name}}). */
+    agentName: string;
     contact: SampleContact;
     contactName: string;
     /** The message the next free-form message quotes. */
@@ -2008,6 +2023,40 @@ function ReplyBox({
     const [file, setFile] = useState<File | null>(null);
     const [asset, setAsset] = useState<MediaAsset | null>(null);
     const [uploading, setUploading] = useState(false);
+
+    // "/hou" in an empty box offers the team's quick replies.
+    const slash = file || asset ? null : slashQuery(text);
+    const quickMatches =
+        slash !== null && quickReplies.length > 0
+            ? matchQuickReplies(quickReplies, slash)
+            : [];
+    const [quickIndex, setQuickIndex] = useState(0);
+    const [quickDismissed, setQuickDismissed] = useState<string | null>(null);
+    const quickOpen =
+        slash !== null && quickReplies.length > 0 && quickDismissed !== text;
+    const quickActive = Math.min(
+        quickIndex,
+        Math.max(0, quickMatches.length - 1),
+    );
+    const chooseQuick = (r: QuickReply) => {
+        const body = renderQuickReply(
+            r.body,
+            c.contact.name || c.contact.profile_name || '',
+            agentName,
+        );
+        setText(r.media_asset_id ? body.slice(0, 1024) : body);
+        setQuickIndex(0);
+        caret.current = null;
+        requestAnimationFrame(() => textarea.current?.focus());
+        if (r.media_asset_id) {
+            void getAssetAction(r.media_asset_id).then((res) => {
+                if (res.ok) {
+                    setAsset(res.data);
+                    setFile(null);
+                }
+            });
+        }
+    };
 
     /** Puts emoji at the caret (or the end) and keeps typing after it. */
     const insertEmoji = (emoji: string) => {
@@ -2188,7 +2237,56 @@ function ReplyBox({
                                     el.setSelectionRange(at.start, at.end);
                             }}
                         />
-                        <div className="flex-1 space-y-1">
+                        <div className="relative flex-1 space-y-1">
+                            {quickOpen && (
+                                <div
+                                    role="listbox"
+                                    aria-label={t('quickReplies.pickerLabel')}
+                                    data-testid="quick-reply-picker"
+                                    className="absolute right-0 bottom-full left-0 z-20 mb-1 max-h-60 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+                                >
+                                    {quickMatches.length === 0 ? (
+                                        <p className="px-2 py-1.5 text-sm text-muted-foreground">
+                                            {t('quickReplies.pickerNone', {
+                                                query: slash ?? '',
+                                            })}
+                                        </p>
+                                    ) : (
+                                        quickMatches.slice(0, 8).map((r, i) => (
+                                            <button
+                                                key={r.id}
+                                                type="button"
+                                                role="option"
+                                                aria-selected={
+                                                    i === quickActive
+                                                }
+                                                data-testid={`quick-reply-option-${r.shortcut}`}
+                                                className={cn(
+                                                    'flex w-full flex-col items-start gap-0.5 rounded-sm px-2 py-1.5 text-left text-sm',
+                                                    i === quickActive
+                                                        ? 'bg-accent text-accent-foreground'
+                                                        : 'hover:bg-accent/60',
+                                                )}
+                                                onMouseEnter={() =>
+                                                    setQuickIndex(i)
+                                                }
+                                                onMouseDown={(e) => {
+                                                    // The box keeps the focus.
+                                                    e.preventDefault();
+                                                    chooseQuick(r);
+                                                }}
+                                            >
+                                                <span className="font-medium text-primary">
+                                                    /{r.shortcut}
+                                                </span>
+                                                <span className="line-clamp-2 text-xs text-muted-foreground">
+                                                    {r.body}
+                                                </span>
+                                            </button>
+                                        ))
+                                    )}
+                                </div>
+                            )}
                             {(file || asset) && (
                                 <div className="flex items-center gap-2 text-sm">
                                     <Badge
@@ -2238,6 +2336,43 @@ function ReplyBox({
                                     caret.current = null;
                                 }}
                                 onKeyDown={(e) => {
+                                    if (quickOpen && quickMatches.length > 0) {
+                                        const shown = Math.min(
+                                            quickMatches.length,
+                                            8,
+                                        );
+                                        if (e.key === 'ArrowDown') {
+                                            e.preventDefault();
+                                            setQuickIndex(
+                                                (quickActive + 1) % shown,
+                                            );
+                                            return;
+                                        }
+                                        if (e.key === 'ArrowUp') {
+                                            e.preventDefault();
+                                            setQuickIndex(
+                                                (quickActive + shown - 1) %
+                                                    shown,
+                                            );
+                                            return;
+                                        }
+                                        if (
+                                            (e.key === 'Enter' &&
+                                                !e.ctrlKey &&
+                                                !e.metaKey) ||
+                                            e.key === 'Tab'
+                                        ) {
+                                            e.preventDefault();
+                                            const r = quickMatches[quickActive];
+                                            if (r) chooseQuick(r);
+                                            return;
+                                        }
+                                    }
+                                    if (e.key === 'Escape' && quickOpen) {
+                                        e.preventDefault();
+                                        setQuickDismissed(text);
+                                        return;
+                                    }
                                     // Escape drops the quote, as in WhatsApp.
                                     if (e.key === 'Escape' && quoted) {
                                         e.preventDefault();

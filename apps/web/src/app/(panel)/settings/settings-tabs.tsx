@@ -31,6 +31,7 @@ import {
     Sparkles,
     Users,
     Webhook,
+    Zap,
     type LucideIcon,
 } from 'lucide-react';
 import {
@@ -65,6 +66,7 @@ const ICONS: Record<string, LucideIcon> = {
     'campaign-protection': ShieldAlert,
     'quiet-hours': MoonStar,
     'template-defaults': FileCog,
+    'quick-replies': Zap,
     'ai-settings': Sparkles,
     'ai-profiles': Bot,
     'ai-providers': PlugZap,

@@ -270,6 +270,8 @@ const errors: Messages['errors'] = {
         'Bu giriş denemesinin süresi doldu ya da zaten kullanıldı. Baştan başlayın.',
     OFFER_EXPIRED:
         'Teklifin süresi doldu. Süren bir teklif seçin ya da yenisini oluşturun.',
+    QUICK_REPLY_SHORTCUT_TAKEN:
+        'Başka bir hazır yanıt bu kısayolu zaten kullanıyor.',
     ONBOARDING_CODE_REQUIRED:
         'Kod değişimi başarısız: firma kendi panelinden Meta ile yeniden bağlanmalı.',
     OUTSIDE_SERVICE_WINDOW:

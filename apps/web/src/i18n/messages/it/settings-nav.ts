@@ -28,6 +28,7 @@ const settingsNav: Messages['settingsNav'] = {
         'quiet-hours': 'Ore di silenzio',
         'template-defaults': 'Impostazioni predefinite dei modelli',
         library: 'Libreria multimediale',
+        'quick-replies': 'Risposte rapide',
         'ai-settings': 'Impostazioni IA',
         'ai-profiles': 'Profili IA',
         'ai-providers': 'Fornitori',
@@ -107,6 +108,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Libreria multimediale',
             description:
                 'Se i nuovi caricamenti vengono condivisi con tutto il team per impostazione predefinita.',
+        },
+        'quick-replies': {
+            title: 'Risposte rapide',
+            description:
+                'Risposte salvate che tutto il team inserisce con "/" nella posta in arrivo.',
         },
         ai: {
             title: 'IA',

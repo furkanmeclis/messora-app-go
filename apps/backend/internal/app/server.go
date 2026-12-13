@@ -47,6 +47,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/plans"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/platform"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/privacy"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/quickreplies"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/quiethours"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/referrals"
@@ -76,41 +77,42 @@ import (
 
 // Aliases give each embedded module handler a distinct field name.
 type (
-	identityHandler   = identity.Handler
-	settingsHandler   = settings.Handler
-	auditHandler      = audit.Handler
-	systemHandler     = system.Handler
-	channelsHandler   = channels.Handler
-	messagesHandler   = messaging.Handler
-	contactsHandler   = contacts.Handler
-	campaignHandler   = campaigns.Handler
-	realtimeHandler   = realtime.Handler
-	inboxHandler      = conversations.Handler
-	webhooksHandler   = webhooks.Handler
-	automationHandler = automation.Handler
-	offersHandler     = offers.Handler
-	consentHandler    = consent.Handler
-	aiHandler         = ai.Handler
-	opsHandler        = ops.Handler
-	platformHandler   = platform.Handler
-	plansHandler      = plans.Handler
-	billingHandler    = billing.Handler
-	libraryHandler    = library.Handler
-	supportHandler    = support.Handler
-	notifyHandler     = notify.Handler
-	statusHandler     = status.Handler
-	alertsHandler     = alerts.Handler
-	errorsHandler     = errtrack.Handler
-	searchHandler     = search.Handler
-	mcpHandler        = mcp.Handler
-	assistantHandler  = assistant.Handler
-	quietHandler      = quiethours.Handler
-	privacyHandler    = privacy.Handler
-	referralsHandler  = referrals.Handler
-	partnersHandler   = partners.Handler
-	googleHandler     = google.Handler
-	marketHandler     = extensions.Handler
-	mobileHandler     = mobileapp.Handler
+	identityHandler     = identity.Handler
+	settingsHandler     = settings.Handler
+	auditHandler        = audit.Handler
+	systemHandler       = system.Handler
+	channelsHandler     = channels.Handler
+	messagesHandler     = messaging.Handler
+	contactsHandler     = contacts.Handler
+	campaignHandler     = campaigns.Handler
+	realtimeHandler     = realtime.Handler
+	inboxHandler        = conversations.Handler
+	webhooksHandler     = webhooks.Handler
+	automationHandler   = automation.Handler
+	offersHandler       = offers.Handler
+	quickRepliesHandler = quickreplies.Handler
+	consentHandler      = consent.Handler
+	aiHandler           = ai.Handler
+	opsHandler          = ops.Handler
+	platformHandler     = platform.Handler
+	plansHandler        = plans.Handler
+	billingHandler      = billing.Handler
+	libraryHandler      = library.Handler
+	supportHandler      = support.Handler
+	notifyHandler       = notify.Handler
+	statusHandler       = status.Handler
+	alertsHandler       = alerts.Handler
+	errorsHandler       = errtrack.Handler
+	searchHandler       = search.Handler
+	mcpHandler          = mcp.Handler
+	assistantHandler    = assistant.Handler
+	quietHandler        = quiethours.Handler
+	privacyHandler      = privacy.Handler
+	referralsHandler    = referrals.Handler
+	partnersHandler     = partners.Handler
+	googleHandler       = google.Handler
+	marketHandler       = extensions.Handler
+	mobileHandler       = mobileapp.Handler
 )
 
 // apiServer composes every module handler into api.ServerInterface; the
@@ -129,6 +131,7 @@ type apiServer struct {
 	*webhooksHandler
 	*automationHandler
 	*offersHandler
+	*quickRepliesHandler
 	*consentHandler
 	*aiHandler
 	*opsHandler
@@ -611,13 +614,14 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		campaignHandler: campaigns.NewHandler(svc.campaigns, log),
 		realtimeHandler: realtime.NewHandler(rtIssuer.WithConversationAccess(svc.inbox.CanRead), log).WithSync(svc.inbox.ChangedSince, svc.campaigns.ChangedSince).
 			WithNotificationSync(nh.Sync()),
-		inboxHandler:      conversations.NewHandler(svc.inbox, log),
-		webhooksHandler:   webhooks.NewHandler(svc.webhooks, log),
-		automationHandler: automation.NewHandler(svc.automation, log),
-		consentHandler:    consent.NewHandler(pool, log),
-		offersHandler:     offers.NewHandler(svc.offers, log),
-		aiHandler:         aih,
-		platformHandler:   platform.NewHandler(svc.platform, ch.ListMetaRates, aih.ListAllPrices, sys.FailedJobs(), log),
+		inboxHandler:        conversations.NewHandler(svc.inbox, log),
+		webhooksHandler:     webhooks.NewHandler(svc.webhooks, log),
+		automationHandler:   automation.NewHandler(svc.automation, log),
+		consentHandler:      consent.NewHandler(pool, log),
+		offersHandler:       offers.NewHandler(svc.offers, log),
+		quickRepliesHandler: quickreplies.NewHandler(quickreplies.New(pool), log),
+		aiHandler:           aih,
+		platformHandler:     platform.NewHandler(svc.platform, ch.ListMetaRates, aih.ListAllPrices, sys.FailedJobs(), log),
 		opsHandler: ops.NewHandler(ops.New(pool, ops.Deps{Campaigns: svc.campaigns, FailedJobs: sys.FailedJobsTotal,
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:     plans.NewHandler(svc.plansSvc, svc.mail, log),

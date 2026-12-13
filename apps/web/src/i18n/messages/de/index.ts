@@ -44,6 +44,7 @@ import signin from './signin';
 import acquisition from './acquisition';
 import google from './google';
 import library from './library';
+import quickReplies from './quick-replies';
 import mcp from './mcp';
 import assistant from './assistant';
 import support from './support';
@@ -100,6 +101,7 @@ export const de: Messages = {
     acquisition,
     google,
     library,
+    quickReplies,
     mcp,
     assistant,
     support,

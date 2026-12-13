@@ -213,7 +213,16 @@ const inbox: Messages['inbox'] = {
         textMissing: 'Bitte schreiben Sie die Antwort.',
         saved: 'Schnellantwort gespeichert',
         deleted: 'Schnellantwort gelöscht',
-        local: 'Schnellantworten werden auf diesem Gerät für diesen Workspace gespeichert.',
+        team: 'Schnellantworten werden mit dem ganzen Team geteilt. Inhaber, Admins und Manager können sie ändern.',
+        emptyReadOnly:
+            'Ihr Team hat noch keine Schnellantworten. Bitten Sie Inhaber, Admin oder Manager, welche anzulegen.',
+        uploaded: 'Schnellantworten mit dem Team geteilt',
+        offerTitle: 'Antworten auf diesem Gerät',
+        offerBody:
+            'Auf diesem Gerät gespeicherte Schnellantworten: {count}. Mit dem Team teilen? Das wird nur einmal gefragt.',
+        offerUpload: 'Mit dem Team teilen',
+        offerSkip: 'Nicht jetzt',
+        variables: 'Variablen: {{contact.name}}, {{agent.name}}',
     },
     actions: {
         title: 'Unterhaltung',
