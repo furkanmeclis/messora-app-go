@@ -1,6 +1,6 @@
 # Platform admin cleanup and tenant home redesign — design
 
-Date: 2026-12-13 · Status: choices approved by the owner in brainstorming (13.12); document awaiting approval ·
+Date: 2026-12-13 · Status: **approved by the owner** (13.12) ·
 Queue item 3b, after the search/MCP/assistant coverage plan, before the
 departments module.
 
