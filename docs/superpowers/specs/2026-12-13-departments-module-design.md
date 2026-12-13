@@ -181,6 +181,17 @@ latency), and a log of recent calls with outcome — all in six languages.
   dedicated `ai_usage` purpose, e.g. `route`), with calls, tokens, cost, per
   day, per chosen department, and how often it was unsure/fell through.
 
+### D9 — Department AI profiles
+- A department can have its own AI profile. Priority: **department profile,
+  else the receiving number's profile** (today's `ai_profiles.phone_number_id`
+  rule), else no AI.
+- On a new conversation, **routing runs first** and the first automatic reply
+  comes from the chosen department's profile (a sales question is not greeted
+  by the support profile). Routing takes seconds; AI auto-reply waits for it
+  (with a hard cap, after which the number's profile answers).
+- On transfer, the receiving department's profile takes over; the
+  conversation's `ai_profile_id` is updated and the change is logged.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
