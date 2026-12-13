@@ -2,6 +2,7 @@ package whatsapp_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"strings"
 	"testing"
@@ -216,5 +217,132 @@ func TestWebhookOverridesAreRead(t *testing.T) {
 		if level, uri := cfg.Effective(); err != nil || cfg != tc.cfg || level != tc.level || uri != tc.uri {
 			t.Fatalf("configuration %+v: got %+v %s %s %v", tc.cfg, cfg, level, uri, err)
 		}
+	}
+}
+
+func TestMarkReadSendsStatusRead(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	c := newClient(t, m, 5*time.Second)
+	if err := c.MarkRead(context.Background(), "PN1", "tok", "wamid.A", false); err != nil {
+		t.Fatal(err)
+	}
+	calls := m.MarkReads()
+	if len(calls) != 1 || calls[0].PhoneNumberID != "PN1" || calls[0].Token != "tok" || calls[0].WAMID != "wamid.A" || calls[0].Typing {
+		t.Fatalf("calls: %+v", calls)
+	}
+	var body map[string]any
+	if err := json.Unmarshal(calls[0].Raw, &body); err != nil {
+		t.Fatal(err)
+	}
+	if body["status"] != "read" || body["message_id"] != "wamid.A" || body["messaging_product"] != "whatsapp" {
+		t.Fatalf("body: %s", calls[0].Raw)
+	}
+	if _, has := body["typing_indicator"]; has {
+		t.Fatalf("typing_indicator must be absent: %s", calls[0].Raw)
+	}
+	if len(m.Sent()) != 0 {
+		t.Fatal("a read receipt is not an outbound message")
+	}
+}
+
+func TestMarkReadWithTyping(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	c := newClient(t, m, 5*time.Second)
+	if err := c.MarkRead(context.Background(), "PN1", "tok", "wamid.A", true); err != nil {
+		t.Fatal(err)
+	}
+	calls := m.MarkReads()
+	if len(calls) != 1 || !calls[0].Typing {
+		t.Fatalf("calls: %+v", calls)
+	}
+	var body struct {
+		TypingIndicator struct {
+			Type string `json:"type"`
+		} `json:"typing_indicator"`
+	}
+	if err := json.Unmarshal(calls[0].Raw, &body); err != nil || body.TypingIndicator.Type != "text" {
+		t.Fatalf("typing body: %s %v", calls[0].Raw, err)
+	}
+}
+
+func TestMarkReadSurfacesGraphError(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	m.FailOnce("POST", "messages", 131009, "too old")
+	if err := newClient(t, m, 5*time.Second).MarkRead(context.Background(), "PN1", "tok", "wamid.A", false); err == nil {
+		t.Fatal("want error")
+	}
+}
+
+func TestRequestSMBSync(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	c := newClient(t, m, 5*time.Second)
+	ctx := context.Background()
+	for kind, want := range map[whatsapp.SMBSyncKind]string{whatsapp.SMBSyncContacts: "smb_app_state_sync", whatsapp.SMBSyncHistory: "history"} {
+		id, err := c.RequestSMBSync(ctx, "PN1", "tok", kind)
+		if err != nil || id == "" {
+			t.Fatalf("%s: %q %v", kind, id, err)
+		}
+		if string(kind) != want {
+			t.Fatalf("constant %q, want %q", kind, want)
+		}
+	}
+	calls := m.SMBSyncs()
+	if len(calls) != 2 || calls[0].PhoneNumberID != "PN1" || calls[0].Token != "tok" {
+		t.Fatalf("calls: %+v", calls)
+	}
+	kinds := map[whatsapp.SMBSyncKind]bool{calls[0].Kind: true, calls[1].Kind: true}
+	if !kinds[whatsapp.SMBSyncContacts] || !kinds[whatsapp.SMBSyncHistory] {
+		t.Fatalf("kinds: %+v", calls)
+	}
+
+	m.SetSMBSyncError(whatsapp.SMBSyncHistory, 2593109)
+	_, err := c.RequestSMBSync(ctx, "PN1", "tok", whatsapp.SMBSyncHistory)
+	var api *whatsapp.APIError
+	if !errors.As(err, &api) || api.Code != 2593109 {
+		t.Fatalf("scripted error: %v", err)
+	}
+	if _, err := c.RequestSMBSync(ctx, "PN1", "tok", whatsapp.SMBSyncContacts); err != nil {
+		t.Fatalf("other kind unaffected: %v", err)
+	}
+}
+
+func TestSendToRecipient(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	c := newClient(t, m, 5*time.Second)
+	res, err := c.SendMessage(context.Background(), "PN1", "tok",
+		whatsapp.Message{Recipient: "TR.13491208655302741918", Type: "text", Text: &whatsapp.Text{Body: "hi"}}, 0)
+	if err != nil || res.MessageID == "" {
+		t.Fatalf("send: %+v %v", res, err)
+	}
+	sent := m.Sent()
+	if len(sent) != 1 {
+		t.Fatalf("sent: %+v", sent)
+	}
+	var raw map[string]any
+	if err := json.Unmarshal(sent[0].Raw, &raw); err != nil {
+		t.Fatal(err)
+	}
+	if _, has := raw["to"]; has {
+		t.Fatalf("to must be absent: %s", sent[0].Raw)
+	}
+	if raw["recipient"] != "TR.13491208655302741918" || raw["recipient_type"] != "individual" {
+		t.Fatalf("body: %s", sent[0].Raw)
+	}
+}
+
+func TestSendToPhoneKeepsToAndNoRecipient(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	if _, err := newClient(t, m, 5*time.Second).SendMessage(context.Background(), "PN1", "tok", text("+905551112233"), 0); err != nil {
+		t.Fatal(err)
+	}
+	want := `{"messaging_product":"whatsapp","recipient_type":"individual","to":"+905551112233","type":"text","biz_opaque_callback_data":"m:123","text":{"body":"hello"}}`
+	if got := string(m.Sent()[0].Raw); got != want {
+		t.Fatalf("body changed:\n got %s\nwant %s", got, want)
 	}
 }
