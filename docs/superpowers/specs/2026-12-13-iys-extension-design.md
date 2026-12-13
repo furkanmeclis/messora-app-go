@@ -82,12 +82,25 @@ business chose.
 - Every choice is written to the audit log with user, time, campaign and the
   shown text version.
 
+## Owner answers (2026-12-13, third round)
+
+- **No "send anyway" path.** When the requirement is on, the only choices are
+  "install the İYS extension" or "send only to people who consented".
+  Exceptions are made per company by the platform admin.
+- **API and partner bulk sends are covered too:** a MARKETING template sent
+  in bulk to +90 recipients without consent returns an error; UTILITY and
+  AUTHENTICATION sends are not affected.
+- **İYS access:** Messora will **not** become an İYS integrator. Each company
+  uses its own İYS access, if the İYS API is easy enough for a company to set
+  up (being researched; decide the setup UX from that).
+- **Region and İYS:** the extension is **visible to companies of every
+  region**. When the admin requirement is on, a MARKETING template sent to
+  Turkish (+90) recipients is gated **whatever the company's region** (a
+  foreign company marketing to Turkey is held to the same rule).
+
 ## Open for the brainstorming session
 
-1. Is the "send anyway with responsibility" path allowed when the admin
-   requirement is off for that company, and for which roles?
-2. Does the gate apply to API/partner bulk sends too?
-3. Is Messora registering as an İYS integrator (needed for API access), or does
-   each tenant bring its own İYS credentials?
+1. (answered above) 2. (answered above) 3. Setup UX for the company's own
+   İYS API user, after the research.
 4. Extension SDK fit: does the extension runtime (`internal/extensions`)
    allow a hook into campaign preflight, or does core need an extension point?

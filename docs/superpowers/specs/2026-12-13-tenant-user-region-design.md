@@ -44,9 +44,18 @@ platform has no such field:
   country, address), anything unclear defaults to `TR` and is flagged for
   the admin to review.
 
+## Owner answers (2026-12-13)
+
+- Region limits are on, but in the first scope they affect **only payment**
+  (TR → PayTR + TRY + KDV; others → USD) **and İYS**. All other features stay
+  open to every region.
+- İYS is not hidden from non-TR companies; the İYS gate follows the
+  recipient (+90), not the company's region (see the İYS design).
+- User region: language, time zone and which legal texts are shown (author's
+  call).
+
 ## Open for the brainstorming session
 
-1. Is the user's region only informational, or does it change what a user
-   sees (legal texts, currency display)?
-2. Which existing companies need manual review, and who confirms them?
-3. Does region limit which features a company can buy (e.g. İYS only for TR)?
+1. Which existing companies need manual review: author's call — those whose
+   billing country, phone country and address disagree; the platform admin
+   confirms them in a review list.
