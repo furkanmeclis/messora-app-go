@@ -298,6 +298,7 @@
 ### Task 16: Coexistence UI, help and docs (A3)
 
 **Files:**
+- Modify: coexistence connect screen: notice that the business is the data controller and Messora the processor (link to the DPA), and a required checkbox "Müşterilerimi aydınlattım ve rehberimi ile son 6 ay sohbet geçmişimi aktarmak için hukuki dayanağım var" stored with timestamp and user in the onboarding row; onboarding refuses to start the sync steps without it. Test: `TestCoexistenceRequiresKVKKConfirmation` in `channels/coexistence_onboarding_integration_test.go`.
 - Modify: web inbox (message marker "Telefondan gönderildi", channel page import progress from `history` progress and declined note, coexistence badge + 20 mps note, help text: re-link companion devices, disconnect from the phone app under Settings › Account › Business Platform); mobile message bubble marker
 - Modify: `packages/openapi/openapi.yaml` (message `source` enum adds `phone`, `history`; phone number `coexistence`, `history_import{status, progress}`)
 - Modify: `docs/WHATSAPP.md`, `docs/TECH_PROVIDER.md`, `docs/FEATURE_MATRIX.md` (Embedded Signup present; coexistence, BSUID, reconnect, quick replies, ad data added), `docs/META_SETUP.md` (webhook fields)
