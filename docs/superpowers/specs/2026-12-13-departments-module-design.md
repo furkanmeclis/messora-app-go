@@ -248,6 +248,25 @@ for reports (time available / on break per member).
   separate; their patterns (hidden internal notes, SLA targets per priority)
   are reused.
 
+### D14 — SLA (sub-module): conversations and tickets
+- **Conversation SLA** (needs only the main module): first response and next
+  response targets.
+- **Ticket SLA** (when Tickets is installed): also a resolution target,
+  optionally per priority.
+- Targets are per department and count **department business hours** (each
+  department has a schedule; builder may reuse the company's hours as the
+  default). The clock **pauses** while waiting on the customer, while the
+  conversation is closed/snoozed, and outside hours; a reopen never breaches
+  at once. Internal notes never count as a reply.
+- On transfer the first-response clock keeps running (no reset); the new
+  department's next-response target applies from the transfer.
+- Warnings before a breach go first to the assignee, then to the department
+  lead; a breach keeps a permanent flag for reports. Webhooks `sla.warning`,
+  `sla.breached`.
+- The **WhatsApp 24-hour window** is a separate countdown on wall-clock time
+  ("window closes in 2 h"), with a warning; when it closes the state is
+  "template required", not an SLA breach.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
