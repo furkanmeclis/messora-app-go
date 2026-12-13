@@ -110,6 +110,14 @@ in-panel AI assistant.
   (`routing_reason`: sticky, number, tag, ai, external, default, manual,
   transfer), shown on the conversation and sent in webhooks.
 
+### D5 — Reopened conversations: the company chooses
+A department setting, "when a closed conversation gets a new message":
+- **return to the same department if it closed within N days, otherwise route
+  again** — the default, N = 7, editable;
+- **always return to the same department** (agents transfer by hand);
+- **always route again** (spends AI usage each time if AI routing is on).
+An open conversation always keeps its department.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
