@@ -165,6 +165,22 @@ webhook transaction; the conversation shows "routing…" meanwhile.
 to send, department codes, "test with a sample message" (shows answer and
 latency), and a log of recent calls with outcome — all in six languages.
 
+### D8 — AI routing uses the company's own AI setup, no extra choices
+- A company's AI is **one channel**: in its AI settings it already chooses its
+  provider and default model (its own key or Messora's AI, which bills the
+  company's AI credits). Not every company has its own key.
+- AI routing simply uses **that default** (`ai.Settings.DefaultProviderID` /
+  `DefaultModel`). The module offers **no provider or model choice** of its
+  own. If the company's AI is off, the AI method is shown disabled with a link
+  to the AI settings.
+- Each department has a short description ("what this department handles");
+  the classifier sees the descriptions and the message and answers a
+  department plus a confidence. Below the threshold (default set by the
+  builder, editable) the chain continues.
+- **Usage reporting:** AI routing is its own line in the usage pages (a
+  dedicated `ai_usage` purpose, e.g. `route`), with calls, tokens, cost, per
+  day, per chosen department, and how often it was unsure/fell through.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
