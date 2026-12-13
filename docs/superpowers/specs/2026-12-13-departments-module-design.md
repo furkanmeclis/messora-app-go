@@ -267,6 +267,16 @@ for reports (time available / on break per member).
   ("window closes in 2 h"), with a warning; when it closes the state is
   "template required", not an SLA breach.
 
+### D15 — Internal notes (sub-module): on top of today's notes
+Internal notes already exist for everyone (`conversation_notes`, incl.
+`for_ai`). The sub-module does not duplicate them; it adds:
+- **@mentions** of people and departments, with panel and mobile push
+  notifications;
+- note **visibility**: "my department only" or "whole company";
+- notes on **tickets** (when Tickets is installed);
+- the **transfer note** lands as a note for the receiving department.
+Uninstalling it keeps every note; mentions just stop notifying.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
