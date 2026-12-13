@@ -23,6 +23,10 @@ CREATE TABLE contact_identities (
     value                 text NOT NULL CHECK (length(value) BETWEEN 1 AND 200),
     business_portfolio_id text CHECK (business_portfolio_id IS NULL OR (kind IN ('bsuid', 'parent_bsuid') AND length(business_portfolio_id) BETWEEN 1 AND 64)),
     created_at            timestamptz NOT NULL DEFAULT now(),
+    -- A BSUID is only meaningful with its portfolio, and has Meta's shape
+    -- (country code, optional ENT. for a parent id, then the id).
+    CONSTRAINT contact_identities_bsuid_portfolio CHECK (kind NOT IN ('bsuid', 'parent_bsuid') OR business_portfolio_id IS NOT NULL),
+    CONSTRAINT contact_identities_bsuid_format CHECK (kind NOT IN ('bsuid', 'parent_bsuid') OR value ~ '^[A-Z]{2}\.(ENT\.)?[A-Za-z0-9]{1,128}$'),
     CONSTRAINT contact_identities_contact_fkey FOREIGN KEY (tenant_id, contact_id) REFERENCES contacts (tenant_id, id) ON DELETE CASCADE
 );
 -- One owner per identity: the same BSUID in another portfolio is another
@@ -37,16 +41,12 @@ ALTER TABLE contact_identities FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON contact_identities USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
 -- A phone once per company, and none at all for a contact known only by
--- its WhatsApp ids. ON CONFLICT on the phone names the predicate:
+-- its WhatsApp ids. Built under a temporary name now (SHARE lock: reads go
+-- on); the old constraint is swapped for it at the end, so the ACCESS
+-- EXCLUSIVE steps come last. ON CONFLICT on the phone names the predicate:
 -- ON CONFLICT (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL.
--- squawk-ignore ban-drop-constraint
-ALTER TABLE contacts DROP CONSTRAINT contacts_phone_e164_key;
 -- squawk-ignore require-concurrent-index-creation
-CREATE UNIQUE INDEX contacts_phone_e164_key ON contacts (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL;
--- Deliberate: Go reads it through db.Contact.Phone() ("" when NULL) and
--- read queries through coalesce(phone_e164, '').
--- squawk-ignore ban-drop-not-null
-ALTER TABLE contacts ALTER COLUMN phone_e164 DROP NOT NULL;
+CREATE UNIQUE INDEX contacts_phone_e164_partial_key ON contacts (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL;
 
 -- New contacts record their phone identity (one statement, so imports pay
 -- one insert per batch). A phone already recorded for another contact (a
@@ -89,6 +89,18 @@ CREATE TRIGGER phone_identity_upd AFTER UPDATE OF phone_e164 ON contacts
 INSERT INTO contact_identities (tenant_id, contact_id, kind, value)
 SELECT tenant_id, id, 'phone', phone_e164 FROM contacts WHERE phone_e164 IS NOT NULL
 ON CONFLICT (tenant_id, kind, value, coalesce(business_portfolio_id, '')) DO NOTHING;
+
+-- Last, the steps that take ACCESS EXCLUSIVE on contacts.
+-- squawk-ignore ban-drop-constraint
+ALTER TABLE contacts DROP CONSTRAINT contacts_phone_e164_key;
+-- The index takes over the dropped constraint's name; nothing refers to
+-- the temporary one.
+-- squawk-ignore renaming-object
+ALTER INDEX contacts_phone_e164_partial_key RENAME TO contacts_phone_e164_key;
+-- Deliberate: Go reads it through db.Contact.Phone() ("" when NULL) and
+-- read queries through coalesce(phone_e164, '').
+-- squawk-ignore ban-drop-not-null
+ALTER TABLE contacts ALTER COLUMN phone_e164 DROP NOT NULL;
 
 -- +goose Down
 -- Down migrations intentionally drop what Up created. Contacts without a

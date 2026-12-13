@@ -23,6 +23,11 @@ func TestMain(m *testing.M) { testutil.Main(m) }
 
 func sp(s string) *string { return &s }
 
+func checkViolation(err error) bool {
+	var pe *pgconn.PgError
+	return errors.As(err, &pe) && pe.Code == "23514"
+}
+
 func uniqueViolation(err error) bool {
 	var pe *pgconn.PgError
 	return errors.As(err, &pe) && pe.Code == "23505"
@@ -64,8 +69,32 @@ func TestIdentitiesBackfillPhones(t *testing.T) {
 		t.Fatalf("backfill: %d contacts without a phone identity, %d identities (want 0, 3)", missing, total)
 	}
 
+	// A phone-less contact: the down migration must remove it to restore
+	// NOT NULL.
+	tx, err := owner.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := tx.Exec(ctx, `SELECT set_config('app.tenant_id', $1, true)`, other.String()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.New(tx).CreateContactWithIdentity(ctx, db.CreateContactWithIdentityParams{Kind: "bsuid", Value: "TR.DOWN1", BusinessPortfolioID: sp("1001")}); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.Commit(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var phoneless int
+	if err := owner.QueryRow(ctx, `SELECT count(*) FROM contacts WHERE phone_e164 IS NULL`).Scan(&phoneless); err != nil || phoneless != 1 {
+		t.Fatalf("phone-less contacts before down: %d, %v", phoneless, err)
+	}
+
 	if _, err := p.DownTo(ctx, 111); err != nil {
 		t.Fatal(err)
+	}
+	var left int
+	if err := owner.QueryRow(ctx, `SELECT count(*) FROM contacts`).Scan(&left); err != nil || left != 3 {
+		t.Fatalf("contacts after down: %d, %v (want the 3 with phones)", left, err)
 	}
 	var nullable string
 	if err := owner.QueryRow(ctx, `SELECT is_nullable FROM information_schema.columns WHERE table_name = 'contacts' AND column_name = 'phone_e164'`).Scan(&nullable); err != nil {
@@ -183,6 +212,18 @@ func TestContactIdentities(t *testing.T) {
 		}
 		if got, err := q.AddContactIdentity(ctx, db.AddContactIdentityParams{ContactID: other.ID, Kind: "parent_bsuid", Value: "TR.ENT.P1", BusinessPortfolioID: sp("1001")}); err != nil || got != other.ID {
 			t.Fatalf("add parent BSUID: %s, %v", got, err)
+		}
+		// A BSUID needs its portfolio and Meta's format.
+		if _, err := q.AddContactIdentity(ctx, db.AddContactIdentityParams{ContactID: other.ID, Kind: "bsuid", Value: "TR.NOPORT1"}); !checkViolation(err) {
+			t.Fatal("BSUID without a portfolio accepted")
+		}
+		for _, bad := range []string{"tr.abc", "TR-ABC", "TR.", "TR.ENT.", "TUR.ABC", "TR.AB_C", "TR.ENT.X.Y"} {
+			if _, err := q.AddContactIdentity(ctx, db.AddContactIdentityParams{ContactID: other.ID, Kind: "bsuid", Value: bad, BusinessPortfolioID: sp("1001")}); !checkViolation(err) {
+				t.Fatalf("malformed BSUID %q: %v", bad, err)
+			}
+		}
+		if _, err := q.AddContactIdentity(ctx, db.AddContactIdentityParams{ContactID: other.ID, Kind: "parent_bsuid", Value: "bad", BusinessPortfolioID: sp("1001")}); !checkViolation(err) {
+			t.Fatal("malformed parent BSUID accepted")
 		}
 		// Phones and usernames carry no portfolio.
 		if _, err := tdb.App.Exec(ctx, `INSERT INTO contact_identities (contact_id, kind, value, business_portfolio_id) VALUES ($1, 'username', 'x', '1001')`, other.ID); err == nil {
