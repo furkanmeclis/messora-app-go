@@ -306,6 +306,27 @@ A general approval flow in the core product, usable without Departments:
   (`approval.requested|decided`), MCP/assistant and mobile follow D3, and all
   six languages (D2).
 
+### D19 — Deleting a department means archiving it
+- A department with any history is **archived**, never hard-deleted. When
+  archiving, the admin picks the department that receives its open
+  conversations and tickets; the move is logged on each.
+- Closed conversations keep showing the archived department's name; reports
+  stay correct. An archived department can be restored.
+- Hard delete only for a department that never had a conversation or ticket.
+
+### D20 — Uninstall keeps everything (my call, from the owner's rule)
+- Sub-modules must be removed before the main module (new extension
+  dependency support in the market runtime: `requires` in the manifest;
+  install of a sub-module needs the main one active; uninstall of the main one
+  is refused while a dependent is installed, with the list shown).
+- Uninstalling is a soft disable: no table or row is deleted. Routing stops,
+  the inbox falls back to today's visibility rules (assigned / unassigned /
+  read_all), department fields disappear from API responses and webhooks, the
+  department scopes and event types become unavailable, and existing webhook
+  subscriptions to those events pause (they are not deleted).
+- Reinstalling restores departments, memberships, rules, tickets, SLA history
+  and notes as they were.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
