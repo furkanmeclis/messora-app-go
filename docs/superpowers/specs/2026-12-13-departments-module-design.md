@@ -327,6 +327,13 @@ A general approval flow in the core product, usable without Departments:
 - Reinstalling restores departments, memberships, rules, tickets, SLA history
   and notes as they were.
 
+### D21 — Campaign replies
+- A campaign may set an optional **"replies go to department X"**. Replies
+  arriving within a window after the send (my call: 72 h, editable on the
+  campaign) go straight there, routing reason `campaign`. This rule runs
+  before the sticky rules of D4/D5 (a fresh campaign reply is a new intent).
+- Without that setting, replies go through normal routing.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
