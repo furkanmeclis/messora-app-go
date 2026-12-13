@@ -56,8 +56,11 @@ type cachedServer struct {
 func (s *Service) Handler() http.Handler {
 	transport := sdk.NewStreamableHTTPHandler(func(r *http.Request) *sdk.Server {
 		sess, _ := r.Context().Value(sessionKey{}).(*callSession)
-		if sess == nil {
+		switch {
+		case sess == nil:
 			return nil
+		case sess.p.PlatformMCP != nil:
+			return s.adminServer()
 		}
 		return s.serverFor(sess)
 	}, &sdk.StreamableHTTPOptions{Stateless: true, JSONResponse: true, DisableLocalhostProtection: true,
@@ -72,7 +75,15 @@ func (s *Service) Handler() http.Handler {
 			Extra: map[string]any{"session": sess}}, nil
 	}, nil)(transport)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		sess, err := s.authenticate(w, r)
+		authenticate := s.authenticate
+		if s.adminHost(r.Context()) {
+			if !s.serves(r.Context()) {
+				http.NotFound(w, r)
+				return
+			}
+			authenticate = s.adminAuthenticate
+		}
+		sess, err := authenticate(w, r)
 		if err != nil || sess == nil {
 			return // answered
 		}

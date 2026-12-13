@@ -24,6 +24,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
@@ -122,6 +123,10 @@ type Service struct {
 
 	mu      sync.Mutex
 	servers map[string]*cachedServer
+
+	// adminSrv is the admin gate's one server (admin_server.go).
+	adminOnce sync.Once
+	adminSrv  *sdk.Server
 
 	// docs caches metadata document clients per replica (metadata.go).
 	docMu   sync.Mutex

@@ -3,10 +3,14 @@
 package app
 
 import (
+	"context"
+	"net/http"
 	"net/url"
 	"strings"
 	"testing"
 	"time"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // The admin MCP gate (docs/MCP.md "Admin gate"): platform admins connect an
@@ -166,4 +170,144 @@ func TestAdminMCPConsentNeedsAdmin(t *testing.T) {
 	if status != 400 || out["error"] != "invalid_grant" {
 		t.Fatalf("admin code at a workspace: %d %v", status, out)
 	}
+}
+
+// adminSession connects the official MCP client to the admin gate.
+func (h *harness) adminSession(token string) *sdk.ClientSession {
+	h.t.Helper()
+	c := sdk.NewClient(&sdk.Implementation{Name: "messora-test", Version: "1"}, nil)
+	s, err := c.Connect(context.Background(), &sdk.StreamableClientTransport{Endpoint: h.srv.URL + "/mcp",
+		HTTPClient: &http.Client{Transport: hostTransport{host: adminHost, token: token}}}, nil)
+	if err != nil {
+		h.t.Fatalf("connect: %v", err)
+	}
+	h.t.Cleanup(func() { _ = s.Close() })
+	return s
+}
+
+func (h *harness) adminAccess() string {
+	h.t.Helper()
+	return h.adminConnect(h.platformSession(), h.adminClient("Claude"))["access_token"].(string)
+}
+
+func TestAdminMCPToolsList(t *testing.T) {
+	h := newHarness(t)
+	names := toolNames(t, h.adminSession(h.adminAccess()))
+	if len(names) != 38 || !slicesContains(names, "reply_to_ticket") || slicesContains(names, "search_contacts") {
+		t.Fatalf("tools: %v", names)
+	}
+}
+
+func slicesContains(list []string, v string) bool {
+	for _, x := range list {
+		if x == v {
+			return true
+		}
+	}
+	return false
+}
+
+func TestAdminMCPReadAndWrite(t *testing.T) {
+	h := newHarness(t)
+	s := h.adminSession(h.adminAccess())
+
+	var errID string
+	if err := h.owner.QueryRow(h.ctx(), `INSERT INTO error_events (fingerprint, source, kind, message) VALUES
+		('0123456789abcdef0123456789abcdef', 'server', 'error', 'boom from the test') RETURNING id`).Scan(&errID); err != nil {
+		t.Fatal(err)
+	}
+	out, isErr := callTool(t, s, "list_errors", map[string]any{"q": "boom"})
+	if isErr || len(out["data"].([]any)) != 1 {
+		t.Fatalf("list_errors: %v", out)
+	}
+	if out, isErr := callTool(t, s, "update_error", map[string]any{"errorId": errID, "status": "resolved"}); isErr {
+		t.Fatalf("update_error: %v", out)
+	}
+	var status string
+	_ = h.owner.QueryRow(h.ctx(), `SELECT status FROM error_events WHERE id = $1`, errID).Scan(&status)
+	if status != "resolved" {
+		t.Fatalf("error status %s", status)
+	}
+
+	owner := h.ownerSession("owner-mcp@messora.test", "Owner")
+	r := h.do(call{method: "POST", path: "/api/v1/support/tickets", token: owner,
+		body: map[string]any{"category": "bug", "priority": "high", "subject": "Rapor açılmıyor", "description": "Kampanya raporu boş."}})
+	h.expect(r, 201, "")
+	ticket := r.data()["id"].(string)
+	if out, isErr := callTool(t, s, "reply_to_ticket", map[string]any{"ticketId": ticket, "body": "Merhaba, inceliyoruz.", "internal": false}); isErr {
+		t.Fatalf("reply_to_ticket: %v", out)
+	}
+	var calls int
+	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.mcp_tool_call' AND via = 'mcp' AND via_client = 'Claude'`).Scan(&calls)
+	if calls != 3 {
+		t.Fatalf("%d audited tool calls, want 3", calls)
+	}
+	var answers, marked int
+	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*), count(via) FROM audit_logs WHERE action = 'support.ticket_answer'`).Scan(&answers, &marked)
+	if answers != 1 || marked != 0 {
+		t.Fatalf("tenant answer entries %d, marked %d", answers, marked)
+	}
+}
+
+func TestAdminMCPFailedCallAudited(t *testing.T) {
+	h := newHarness(t)
+	s := h.adminSession(h.adminAccess())
+	out, isErr := callTool(t, s, "get_ticket", map[string]any{"ticketId": "0193b3a1-0000-7000-8000-000000000000"})
+	if !isErr || out["error"].(map[string]any)["code"] != "NOT_FOUND" {
+		t.Fatalf("get_ticket: %v", out)
+	}
+	var n int
+	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.mcp_tool_call' AND changes->>'status' = '404'`).Scan(&n)
+	if n != 1 {
+		t.Fatalf("failed call audited %d times", n)
+	}
+}
+
+func TestAdminMCPIsolation(t *testing.T) {
+	h := newHarness(t)
+	admin := h.adminAccess()
+	owner := h.ownerSession("owner-iso@messora.test", "Owner")
+	workspace := h.mcpConnect(owner, h.mcpClient("Claude", "https://claude.ai/api/mcp/auth_callback"), "https://claude.ai/api/mcp/auth_callback", "")["access_token"].(string)
+	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
+	if st, hdr, _ := h.mcpHTTP(adminHost, "POST", "/mcp", "application/json", list, workspace); st != 401 ||
+		!strings.Contains(hdr.Get("WWW-Authenticate"), adminHost) {
+		t.Fatalf("workspace token at the admin gate: %d %s", st, hdr.Get("WWW-Authenticate"))
+	}
+	if st, _, _ := h.mcpHTTP(h.host, "POST", "/mcp", "application/json", list, admin); st != 401 {
+		t.Fatalf("admin token at a workspace: %d", st)
+	}
+	if r := h.do(call{host: adminHost, method: "GET", path: "/api/v1/platform/errors", token: admin}); r.status != 401 {
+		t.Fatalf("admin token on the API: %d", r.status)
+	}
+}
+
+func TestAdminMCPLiveness(t *testing.T) {
+	h := newHarness(t)
+	token := h.adminAccess()
+	list := `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`
+	check := func(name string, want int) {
+		t.Helper()
+		if want == 200 {
+			if len(toolNames(t, h.adminSession(token))) != 38 {
+				t.Fatalf("%s: tools", name)
+			}
+			return
+		}
+		if st, _, _ := h.mcpHTTP(adminHost, "POST", "/mcp", "application/json", list, token); st != want {
+			t.Fatalf("%s: %d, want %d", name, st, want)
+		}
+	}
+	exec := func(sql string) {
+		t.Helper()
+		if _, err := h.owner.Exec(h.ctx(), sql+` WHERE email = 'platform-admin@messora.test'`); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check("admin", 200)
+	exec(`UPDATE users SET is_platform_admin = false`)
+	check("role revoked", 401)
+	exec(`UPDATE users SET is_platform_admin = true`)
+	check("role back", 200)
+	exec(`UPDATE users SET totp_confirmed_at = NULL`)
+	check("two-factor removed", 401)
 }
