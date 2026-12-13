@@ -423,6 +423,37 @@ usable channel (its own key, or Messora's AI with AI credits available).
 - Revises D8 only in the gate; the provider/model is still the company's
   default.
 
+### D26 — Visibility rule while the module is active (owner-approved)
+- **Users with `conversations.read_all`:** everything, with the department
+  shown.
+- **Department member:** conversations of their departments, plus any
+  conversation assigned directly to them, plus read-only transfer grants
+  (D10).
+- **User in no department (only `conversations.read`):** conversations
+  assigned to them, and unassigned conversations **that have no department**.
+  They never see department pools.
+- **"Routing…" conversations** (seconds, no department yet): only
+  `read_all` users.
+- This one rule drives list, load, realtime channels, search, push previews,
+  MCP/assistant and the mobile cache.
+
+### D27 — Existing conversations at install (owner-approved)
+- The setup wizard's last step places **open** conversations through the
+  number and tag rules; the rest go to the default department. **No AI** in
+  this step (no usage spent).
+- **Closed** conversations stay without a department; a new message routes
+  them normally.
+- After uninstall → reinstall, conversations that arrived in between get the
+  same treatment.
+
+### D28 — Who creates templates (owner-approved, core change)
+- A new permission "create templates" is granted to the **manager** role and
+  to **department leads** (lead role in any department).
+- Every template they create goes to the company admin's approval by default
+  (D18; admins can set "always allow" per person or role).
+- This is a core change for **every company**, with or without Departments;
+  owner and admin keep creating without approval.
+
 ### D25 — Builder-check calls (mine, owner may correct)
 - **Extension core first:** modules-as-extensions is a prerequisite delivered
   by its own work; this release starts when it has landed (or lands in the
