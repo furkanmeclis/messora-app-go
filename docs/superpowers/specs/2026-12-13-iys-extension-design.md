@@ -1,7 +1,8 @@
 # İYS as a free market extension — design sketch
 
-Date: 2026-12-13 · Status: queued. Starts **after**
-`docs/superpowers/plans/2026-12-13-search-commands-mcp-coverage.md`. Before
+Date: 2026-12-13 · Status: queued. Starts **after** the coverage plan and
+the region work (`docs/superpowers/specs/2026-12-13-tenant-user-region-design.md`),
+which it depends on. Before
 implementation, finish this design with the owner (brainstorming) and write
 its plan.
 
@@ -33,6 +34,30 @@ business chose.
   not knowingly send unlawful messages. Copy must not promise "you are now
   compliant".
 
+## Owner's requirements (2026-12-13, second round)
+
+- **Scope is Turkey only, a hard line.** İYS applies to messages to Turkish
+  recipients. A company from any country may install it, but only contacts
+  with a **+90 phone number** are in scope. Messages sent to a username/BSUID
+  without a phone are **out of scope** (İYS covers phone numbers and e-mail).
+- **Platform admin enforcement setting.** In the platform admin there is an
+  "İYS required" control for this extension:
+  - When on and Messora detects a marketing send (MARKETING template, or a
+    bulk send) to in-scope recipients, the company gets a warning and must
+    use the extension.
+  - Not required for informational (UTILITY/AUTHENTICATION) templates.
+  - **Exceptions are decided only by us:** the platform admin can turn the
+    requirement off globally or for a single company; companies cannot.
+  - Every change is written to the platform audit log; the company's install
+    and settings changes are written to its own audit log.
+- **The extension is fully dynamic (configured in its settings).**
+  - Opt-out detection: STOP-like phrases ("istemiyorum", "dur", "beni
+    silin", "RET" …) are detected; the list is editable in the extension.
+    The company is notified when one arrives.
+  - İYS notification: whether and how opt-outs/consents are reported to İYS
+    (automatic, or queued for approval) is chosen in the extension settings.
+  - The extension brings **no** preset templates and **no** automations.
+
 ## What the extension does (first sketch)
 
 - Settings: İYS brand code, MERSİS number, trade name (esnaf: name + ID),
@@ -59,7 +84,8 @@ business chose.
 
 ## Open for the brainstorming session
 
-1. Is the "send anyway with responsibility" path allowed, and for which roles?
+1. Is the "send anyway with responsibility" path allowed when the admin
+   requirement is off for that company, and for which roles?
 2. Does the gate apply to API/partner bulk sends too?
 3. Is Messora registering as an İYS integrator (needed for API access), or does
    each tenant bring its own İYS credentials?
