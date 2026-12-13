@@ -231,6 +231,23 @@ members with a status dot and open-conversation count), in the transfer sheet
 and on mobile. Leads see their department's statuses; status changes are kept
 for reports (time available / on break per member).
 
+### D13 — Tickets (sub-module): linked to conversations
+- A ticket is **opened from a conversation** ("open ticket"); one conversation
+  can have **several tickets** (a refund and an invoice problem). A ticket can
+  also be opened **without a conversation** for a contact (a phone complaint);
+  writing to the customer from it starts/uses that contact's conversation on
+  the chosen number (template required outside the 24-hour window).
+- A ticket has its own number per company (e.g. #1042), subject, status
+  (builder proposes: open, waiting on customer, waiting internally, resolved,
+  closed), priority, department, assignee and contact; it **references**
+  messages of the conversation instead of owning copies.
+- A message written from the ticket screen is sent over WhatsApp into the same
+  conversation and is linked to the ticket.
+- The conversation stays the primary object; tickets are a layer on top.
+  Tickets are not the tenant→Messora support tickets (`support_*`), which stay
+  separate; their patterns (hidden internal notes, SLA targets per priority)
+  are reused.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
