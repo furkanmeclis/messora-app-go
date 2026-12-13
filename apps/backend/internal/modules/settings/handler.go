@@ -89,7 +89,7 @@ func toAPI(s Settings) api.Settings {
 		locked = []string{}
 	}
 	return api.Settings{OrganizationName: s.OrganizationName, DefaultTimezone: s.DefaultTimezone, MfaRequiredRoles: roles,
-		SessionIdleHours: s.SessionIdleHours, SessionLifetimeDays: s.SessionLifetimeDays,
+		SessionIdleHours: s.SessionIdleHours, SessionLifetimeDays: s.SessionLifetimeDays, SendReadReceipts: s.SendReadReceipts,
 		DefaultLocale: api.Locale(s.DefaultLocale), DateFormat: api.DateFormat(s.DateFormat), TimeFormat: api.TimeFormat(s.TimeFormat),
 		Logo: logoToAPI(s.Logo), Setup: api.SetupProgress{Completed: s.Setup.Completed, Steps: steps,
 			Suggestions: api.SetupSuggestions{Templates: s.Setup.Suggestions.Templates, Automations: s.Setup.Suggestions.Automations}},
@@ -136,7 +136,7 @@ func (h *Handler) UpdateSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	actor := principal.From(r.Context())
 	p := Patch{OrganizationName: req.OrganizationName, DefaultTimezone: req.DefaultTimezone,
-		SessionIdleHours: req.SessionIdleHours, SessionLifetimeDays: req.SessionLifetimeDays, SetupCompleted: req.SetupCompleted}
+		SessionIdleHours: req.SessionIdleHours, SessionLifetimeDays: req.SessionLifetimeDays, SendReadReceipts: req.SendReadReceipts, SetupCompleted: req.SetupCompleted}
 	if req.MfaRequiredRoles != nil {
 		roles := make([]string, len(*req.MfaRequiredRoles))
 		for i, rk := range *req.MfaRequiredRoles {
@@ -287,6 +287,9 @@ func changes(a, b Settings) map[string]any {
 	}
 	if a.SessionLifetimeDays != b.SessionLifetimeDays {
 		out["session_lifetime_days"] = []int{a.SessionLifetimeDays, b.SessionLifetimeDays}
+	}
+	if a.SendReadReceipts != b.SendReadReceipts {
+		out["send_read_receipts"] = []bool{a.SendReadReceipts, b.SendReadReceipts}
 	}
 	str("template_defaults.language", a.TemplateDefaults.Language, b.TemplateDefaults.Language)
 	str("template_defaults.category", a.TemplateDefaults.Category, b.TemplateDefaults.Category)

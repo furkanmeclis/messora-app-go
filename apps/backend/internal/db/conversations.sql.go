@@ -239,6 +239,70 @@ func (q *Queries) InsertConversationEvent(ctx context.Context, arg InsertConvers
 	return i, err
 }
 
+const latestInboundForReceipt = `-- name: LatestInboundForReceipt :one
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages
+WHERE contact_id = $1 AND phone_number_id = $2
+  AND direction = 'inbound' AND wamid IS NOT NULL
+ORDER BY occurred_at DESC, id DESC
+LIMIT 1
+`
+
+type LatestInboundForReceiptParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+}
+
+// The newest customer message of a conversation Meta knows by wamid: one
+// read receipt on it covers every earlier message.
+func (q *Queries) LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error) {
+	row := q.db.QueryRow(ctx, latestInboundForReceipt, arg.ContactID, arg.PhoneNumberID)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.Direction,
+		&i.Wamid,
+		&i.Type,
+		&i.Body,
+		&i.Payload,
+		&i.Status,
+		&i.StatusRank,
+		&i.ReplyToWamid,
+		&i.ErrorCode,
+		&i.ErrorTitle,
+		&i.Attempts,
+		&i.Source,
+		&i.CreatedBy,
+		&i.SentAt,
+		&i.DeliveredAt,
+		&i.ReadAt,
+		&i.FailedAt,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CampaignID,
+		&i.MetaStatus,
+		&i.PricingType,
+		&i.PricingCategory,
+		&i.PricingModel,
+		&i.Billable,
+		&i.RecipientCountry,
+		&i.CostAmount,
+		&i.CostCurrency,
+		&i.CostSource,
+		&i.FailureClass,
+		&i.ConsentCategory,
+		&i.NextAttemptAt,
+		&i.RetryOf,
+		&i.SentBy,
+		&i.AiUsageID,
+		&i.TenantID,
+		&i.TemplateSnapshot,
+	)
+	return i, err
+}
+
 const listConversationEvents = `-- name: ListConversationEvents :many
 SELECT e.id, e.conversation_id, e.kind, e.actor_type, e.actor_id, e.assignee_id, e.created_at, e.tenant_id, actor.name AS actor_name, assignee.name AS assignee_name
 FROM conversation_events e

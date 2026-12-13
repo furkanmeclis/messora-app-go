@@ -3,6 +3,7 @@
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { Input } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { notify } from '@/components/notify';
 import { useT } from '@/i18n/client';
 import type { Locale } from '@/i18n/config';
@@ -24,6 +25,7 @@ type Values = Pick<
     | 'default_timezone'
     | 'date_format'
     | 'time_format'
+    | 'send_read_receipts'
 >;
 
 const pick = (s: Settings): Values => ({
@@ -32,6 +34,7 @@ const pick = (s: Settings): Values => ({
     default_timezone: s.default_timezone,
     date_format: s.date_format,
     time_format: s.time_format,
+    send_read_receipts: s.send_read_receipts,
 });
 
 export function GeneralForm({
@@ -100,18 +103,51 @@ export function GeneralForm({
                     </Row>
                 </Section>
             )}
+            {part === 'organization' && (
+                <Section
+                    title={t('settings.general.readReceipts')}
+                    readOnly={readOnly}
+                    dirty={changed.includes('send_read_receipts')}
+                    saving={saving}
+                    onSave={save}
+                    onReset={() =>
+                        set('send_read_receipts', saved.send_read_receipts)
+                    }
+                >
+                    <Row
+                        label={t('settings.general.readReceipts')}
+                        hint={t('settings.general.readReceiptsHint')}
+                        badge={badge('send_read_receipts')}
+                        htmlFor="send_read_receipts"
+                    >
+                        <Switch
+                            id="send_read_receipts"
+                            checked={v.send_read_receipts}
+                            disabled={readOnly || locked('send_read_receipts')}
+                            onCheckedChange={(on) =>
+                                set('send_read_receipts', on)
+                            }
+                        />
+                    </Row>
+                </Section>
+            )}
             {part === 'regional' && (
                 <Section
                     title={t('settings.general.regional')}
                     description={t('settings.general.regionalHint')}
                     readOnly={readOnly}
-                    dirty={changed.some((k) => k !== 'organization_name')}
+                    dirty={changed.some(
+                        (k) =>
+                            k !== 'organization_name' &&
+                            k !== 'send_read_receipts',
+                    )}
                     saving={saving}
                     onSave={save}
                     onReset={() =>
                         setV((p) => ({
                             ...saved,
                             organization_name: p.organization_name,
+                            send_read_receipts: p.send_read_receipts,
                         }))
                     }
                 >

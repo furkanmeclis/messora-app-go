@@ -152,6 +152,7 @@ import {
     reactAction,
     replyAction,
     setStatusAction,
+    typingAction,
 } from './actions';
 
 type UserOption = { id: string; name: string };
@@ -2018,6 +2019,15 @@ function ReplyBox({
         if (quote) requestAnimationFrame(() => textarea.current?.focus());
     }, [quote]);
 
+    // The customer sees "typing..." while the agent writes: at most one
+    // request per 20 seconds (WhatsApp shows it for 25).
+    const typedAt = useRef(0);
+    const signalTyping = () => {
+        if (!c.window_open || Date.now() - typedAt.current < 20_000) return;
+        typedAt.current = Date.now();
+        void typingAction(c.id);
+    };
+
     const [pending, startTransition] = useTransition();
     const key = useRef(newIdempotencyKey());
     const [attachOpen, setAttachOpen] = useState(false);
@@ -2329,6 +2339,7 @@ function ReplyBox({
                                 onChange={(e) => {
                                     setText(e.target.value);
                                     caret.current = null;
+                                    if (e.target.value) signalTyping();
                                 }}
                                 onBlur={(e) => {
                                     caret.current = {

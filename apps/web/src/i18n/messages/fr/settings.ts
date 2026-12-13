@@ -46,6 +46,9 @@ const settings: Messages['settings'] = {
         organizationName: 'Nom de l’organisation',
         organizationHint:
             'Affiché dans le panneau, dans les e-mails et sur la page de connexion.',
+        readReceipts: 'Accusés de lecture et indicateur de saisie',
+        readReceiptsHint:
+            "Indique aux clients WhatsApp que leurs messages ont été lus (coches bleues) et qu'un agent écrit, dès que quelqu'un ouvre ou répond à la conversation.",
         regional: 'Langue et région',
         regionalHint:
             'Valeurs par défaut pour les nouveaux utilisateurs ; chacun peut choisir les siennes dans son profil.',

@@ -982,6 +982,9 @@ type Querier interface {
 	// When the company's grants of a feature end (to extend rather than
 	// overlap a running one); no row without a running grant.
 	LatestFeatureGrantEnd(ctx context.Context, arg LatestFeatureGrantEndParams) (time.Time, error)
+	// The newest customer message of a conversation Meta knows by wamid: one
+	// read receipt on it covers every earlier message.
+	LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error)
 	// The customer's latest message in a thread (debounce: only the newest one
 	// of a burst is answered).
 	LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error)

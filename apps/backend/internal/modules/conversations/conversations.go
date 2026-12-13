@@ -582,6 +582,13 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id uuid.
 			return err
 		}
 		changed = true
+		// A person opening it also reads the customer's messages at
+		// WhatsApp (blue ticks); only when something new came in.
+		if p != nil && p.Kind == principal.KindUser {
+			if err := messaging.ScheduleMarkRead(ctx, tx, id); err != nil {
+				return err
+			}
+		}
 	}
 	if p != nil && p.Kind == principal.KindUser {
 		n, err := notify.ReadConversation(ctx, tx, p.ID, id)
@@ -594,6 +601,15 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id uuid.
 		return nil
 	}
 	return tx.Commit(ctx)
+}
+
+// Typing tells the customer an agent is writing: only people who may reply
+// to the conversation (the route checks the permission) and can see it.
+func (s *Service) Typing(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
+	if _, err := s.load(ctx, s.q, p, id); err != nil {
+		return err
+	}
+	return s.msg.Typing(ctx, id)
 }
 
 // Events returns the conversation's recent history.

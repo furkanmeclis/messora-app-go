@@ -446,6 +446,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	}, log)
 	camp.SetQuietHours(quiet.Until)
 	msg.SetQuietHours(quiet.Until)
+	// Read receipts and the typing indicator follow the workspace setting.
+	msg.SetReceipts(rdb, func(ctx context.Context) (bool, error) {
+		v, err := st.Get(ctx)
+		return v.SendReadReceipts, err
+	})
 	auto.SetQuietHours(quiet.Until)
 	// Plan-limit notifications (docs/NOTIFICATIONS.md): refusals whose
 	// transaction rolled back are reported after it, in their own.

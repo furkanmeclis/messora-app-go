@@ -44,6 +44,9 @@ const settings = {
         organizationName: 'Organisation name',
         organizationHint:
             'Shown in the panel, in e-mails and on the sign-in page.',
+        readReceipts: 'Read receipts and typing',
+        readReceiptsHint:
+            'Tell WhatsApp customers their messages were read (blue ticks) and that an agent is typing, as soon as someone opens or answers the conversation.',
         regional: 'Language and region',
         regionalHint:
             'Defaults for new users; everyone can choose their own in their profile.',

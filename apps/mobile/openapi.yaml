@@ -13933,6 +13933,11 @@ components:
           maxLength: 120
           minLength: 1
           type: string
+        send_read_receipts:
+          description: Tell WhatsApp customers their messages were read (blue ticks)
+            when an agent opens the conversation, and show "typing..." while an agent
+            writes. On by default.
+          type: boolean
         session_idle_hours:
           maximum: 720
           minimum: 1
@@ -13954,6 +13959,7 @@ components:
         - mfa_required_roles
         - session_idle_hours
         - session_lifetime_days
+        - send_read_receipts
         - logo
         - setup
         - locked
@@ -15871,6 +15877,8 @@ components:
           maxLength: 120
           minLength: 1
           type: string
+        send_read_receipts:
+          type: boolean
         session_idle_hours:
           maximum: 720
           minimum: 1
@@ -20536,6 +20544,38 @@ paths:
       tags:
         - conversations
       x-messora-read-only: allow
+      x-mobile: true
+  /conversations/{conversationId}/typing:
+    post:
+      description: 'Tells WhatsApp an agent is writing in this conversation: the customer
+        sees "typing..." for up to 25 seconds and the latest customer message is marked
+        read. Fire-and-forget: at most one request per conversation is forwarded every
+        20 seconds (others are accepted and ignored), nothing is sent when the workspace
+        turned read receipts off, the latest customer message is older than 30 days,
+        or the conversation has no customer message. Failures at WhatsApp are logged,
+        never returned. Needs the permission to reply in the conversation.'
+      operationId: typeInConversation
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        "204":
+          description: Accepted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+      summary: Show "typing..." to the customer
+      tags:
+        - conversations
       x-mobile: true
   /extension-automation-points:
     get:
