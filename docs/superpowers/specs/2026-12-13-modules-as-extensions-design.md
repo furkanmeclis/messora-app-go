@@ -1,7 +1,6 @@
 # Modules as extensions: plan-included and paid extensions — design
 
-Date: 2026-12-13 · Status: design agreed with the owner in conversation,
-waiting for the owner's approval of this document. No code yet.
+Date: 2026-12-13 · Status: approved by the owner ("tamam", 2026-12-13). No code yet.
 
 ## 1. Intent
 
@@ -268,6 +267,29 @@ MCP. Gates read the database, never the service.
 - **Enterprise custom price** (my call): extensions are billed **on top** of
   the custom price; to give an enterprise customer an extension free, the
   admin marks it included for that company (§5.1 per-company override).
+
+### 5.11 The AI assistant and the Market (owner, 2026-12-13)
+
+In its base mode (from the first conversation on, whatever packs are
+active) the assistant knows the extension pool:
+
+- **Recommends**: when a user describes a need ("I want X"), it may say
+  "the Y extension could help your setup — shall I take you to its page?"
+  and give a link to the Market detail page. It explains included /
+  purchasable / trial status for the company's plan.
+- **Never installs, activates, buys or uninstalls** an extension; those
+  stay with a person in the Market (owner/admin).
+- **Sees** which extensions are installed, active, paused or in trial.
+- **Reads and edits an installed extension's settings except fields marked
+  sensitive.** Every settings field in a manifest gets `sensitive: bool`
+  (default true for secrets, credentials, connection fields and anything
+  that changes billing or data sharing; the builder marks the built-ins).
+  Edits go through the same permission check as the user's own role and
+  are audited as made by the assistant on the user's behalf.
+- New assistant/MCP tools for this (e.g. `list_extensions`,
+  `get_extension_settings`, `update_extension_settings`,
+  `suggest_extension`) belong to the always-included part of MCP, so the
+  assistant has them without extra packs.
 
 ## 6. Data (outline for the builder)
 
