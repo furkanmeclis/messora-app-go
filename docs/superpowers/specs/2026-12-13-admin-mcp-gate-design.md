@@ -89,10 +89,10 @@ Calls the assistant made and the owner accepted:
 - Access tokens live 1 hour, refresh tokens **7 days** (workspace: 30),
   rotating on every use; reuse of a used refresh token revokes the whole
   connection.
-- Every tool call is audited as `platform.mcp_tool_call` (admin, client
+- Every tool call is audited as `platform.admin_mcp_tool_call` (admin, client
   name, tool, operation, status, target id), reads included. Connection
-  events: `platform.mcp_connection_create`, `platform.mcp_connection_revoke`,
-  `platform.mcp_refresh_reuse`. Changes made through a tool keep their own
+  events: `platform.admin_mcp_connection_create`, `platform.admin_mcp_connection_revoke`,
+  `platform.admin_mcp_refresh_reuse`. Changes made through a tool keep their own
   platform audit entries, marked `via = 'mcp'` and `via_client` (migration:
   `platform_audit_logs` gets these two columns). The platform MCP principal
   uses a marker of its own, **not** the workspace `p.MCP` marker: entries a
@@ -183,7 +183,7 @@ catalogue does; a spec change that breaks a tool fails the build/tests.
 |---|---|---|
 | Errors | list_errors (`listErrorGroups`), get_error (`getErrorGroup`) | update_error (`updateErrorGroup`: resolve / ignore / reopen) |
 | Mobile app | list_mobile_errors (`listMobileErrorIssues`), get_mobile_error (`getMobileErrorIssue`), get_mobile_versions (`getPlatformMobileVersions`), get_mobile_version_impact (`getPlatformMobileVersionImpact`), list_mobile_source_maps (`listMobileSourceMaps`) | update_mobile_error (`updateMobileErrorIssue`) |
-| Support | list_tickets (`listPlatformSupportTickets`), get_ticket (`getPlatformSupportTicket`), list_canned_responses (`listPlatformCannedResponses`), list_support_admins (`listPlatformSupportAdmins`), list_feedback (`listPlatformFeedback`), get_support_message_html (`getPlatformSupportMessageHTML`) | update_ticket (`updatePlatformSupportTicket`: status, priority, category, assignee), reply_to_ticket (`replyPlatformSupportTicket`: reply to the customer or internal note), update_feedback (`updatePlatformFeedback`), convert_feedback_to_ticket (`convertPlatformFeedback`) |
+| Support | list_tickets (`listPlatformSupportTickets`), get_ticket (`getPlatformSupportTicket`), list_canned_responses (`listPlatformCannedResponses`), list_support_admins (`listPlatformSupportAdmins`), list_feedback (`listPlatformFeedback`) | update_ticket (`updatePlatformSupportTicket`: status, priority, category, assignee), reply_to_ticket (`replyPlatformSupportTicket`: reply to the customer or internal note), update_feedback (`updatePlatformFeedback`), convert_feedback_to_ticket (`convertPlatformFeedback`) |
 | Companies & users | get_overview (`getPlatformOverview`), list_companies (`listPlatformTenants`), get_company (`getPlatformTenant`), get_company_insight (`getPlatformTenantInsight`), list_users (`listPlatformUsers`), get_user (`getPlatformUser`) | — |
 | System | get_system_health (`getPlatformSystemHealth`), list_failed_jobs (`listPlatformFailedJobs`), list_status_incidents (`listStatusIncidents`) | — |
 | Google & acquisition | get_analytics (`getPlatformGoogleAnalytics`), get_analytics_realtime (`getPlatformGoogleRealtime`), get_search_console (`getPlatformGoogleSearch`), get_search_query (`getPlatformGoogleSearchQuery`), get_search_page (`getPlatformGoogleSearchPage`), get_conversions (`getPlatformGoogleConversions`), get_index_status (`getPlatformGoogleIndex`), list_sitemaps (`listPlatformGoogleSitemaps`), get_tags (`getPlatformGoogleTags`), get_google_sync_status (`getPlatformGoogleSync`), get_acquisition (`getPlatformAcquisition`) | — |
@@ -241,7 +241,7 @@ the JSON tool result; the ticket view lists attachment names.
   rotation and reuse → revoke all, 7-day refresh expiry, revocation.
 - Liveness: admin role revoked / account disabled / 2FA removed → next
   call 401.
-- Audit: a read and a write tool call each produce `platform.mcp_tool_call`;
+- Audit: a read and a write tool call each produce `platform.admin_mcp_tool_call`;
   a reply produces the support module's platform entry with `via = 'mcp'`
   and a tenant entry without via/client.
 

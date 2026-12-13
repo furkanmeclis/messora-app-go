@@ -74,10 +74,10 @@ const (
 	adminCodePrefix         = "mpc_"
 	adminRefreshTTL         = 7 * 24 * time.Hour
 	adminCallsPerMinute     = 120
-	adminConnectionCreated  = "platform.mcp_connection_create"
-	adminConnectionRevoked  = "platform.mcp_connection_revoke"
-	adminToolCallAction     = "platform.mcp_tool_call"
-	adminRefreshReuseAction = "platform.mcp_refresh_reuse"
+	adminConnectionCreated  = "platform.admin_mcp_connection_create"
+	adminConnectionRevoked  = "platform.admin_mcp_connection_revoke"
+	adminToolCallAction     = "platform.admin_mcp_tool_call"
+	adminRefreshReuseAction = "platform.admin_mcp_refresh_reuse"
 	adminConnectionEntity   = "admin_mcp_connection"
 )
 

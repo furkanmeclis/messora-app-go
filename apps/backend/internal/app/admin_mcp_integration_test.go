@@ -140,7 +140,7 @@ func TestAdminMCPOAuthLifecycle(t *testing.T) {
 		t.Fatalf("refresh reuse: %d %v", status, out)
 	}
 	var reuse int
-	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.mcp_refresh_reuse'`).Scan(&reuse)
+	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.admin_mcp_refresh_reuse'`).Scan(&reuse)
 	if reuse != 1 {
 		t.Fatalf("refresh reuse audited %d times", reuse)
 	}
@@ -238,7 +238,7 @@ func TestAdminMCPReadAndWrite(t *testing.T) {
 		t.Fatalf("reply_to_ticket: %v", out)
 	}
 	var calls int
-	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.mcp_tool_call' AND via = 'mcp' AND via_client = 'Claude'`).Scan(&calls)
+	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.admin_mcp_tool_call' AND via = 'mcp' AND via_client = 'Claude'`).Scan(&calls)
 	if calls != 3 {
 		t.Fatalf("%d audited tool calls, want 3", calls)
 	}
@@ -257,7 +257,7 @@ func TestAdminMCPFailedCallAudited(t *testing.T) {
 		t.Fatalf("get_ticket: %v", out)
 	}
 	var n int
-	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.mcp_tool_call' AND changes->>'status' = '404'`).Scan(&n)
+	_ = h.owner.QueryRow(h.ctx(), `SELECT count(*) FROM platform_audit_logs WHERE action = 'platform.admin_mcp_tool_call' AND changes->>'status' = '404'`).Scan(&n)
 	if n != 1 {
 		t.Fatalf("failed call audited %d times", n)
 	}

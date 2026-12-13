@@ -34,7 +34,7 @@ func adminViaMCP() *principal.Principal {
 func TestRecordPlatformMarksAdminMCP(t *testing.T) {
 	q := &captureQ{}
 	ctx := tenant.Platform(context.Background())
-	if err := Record(ctx, q, Entry{Action: "platform.mcp_tool_call", Actor: adminViaMCP()}); err != nil {
+	if err := Record(ctx, q, Entry{Action: "platform.admin_mcp_tool_call", Actor: adminViaMCP()}); err != nil {
 		t.Fatal(err)
 	}
 	if q.platform == nil || q.platform.Via == nil || *q.platform.Via != ViaMCP || q.platform.ViaClient == nil || *q.platform.ViaClient != "Claude" {

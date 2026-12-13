@@ -40,7 +40,14 @@ function useFollow(state: ActionResult<{ to: string }> | null) {
     }, [state]);
 }
 
-export function PlatformLoginForm() {
+/** Where the sign-in continues (a safe path, see lib/safe-next). */
+function NextField({ next }: { next?: string }) {
+    return next && next !== '/' ? (
+        <input type="hidden" name="next" value={next} />
+    ) : null;
+}
+
+export function PlatformLoginForm({ next }: { next?: string }) {
     const t = useT();
     const f = useAuthForm(platformLoginAction, {
         email: rules.email(
@@ -52,6 +59,7 @@ export function PlatformLoginForm() {
     useFollow(f.state);
     return (
         <form {...f.formProps} className="flex flex-col gap-5">
+            <NextField next={next} />
             <ServerError state={f.state} />
             <AuthField
                 label={t('auth.email')}
@@ -77,7 +85,7 @@ export function PlatformLoginForm() {
     );
 }
 
-export function PlatformVerifyForm() {
+export function PlatformVerifyForm({ next }: { next?: string }) {
     const t = useT();
     const [recovery, setRecovery] = useState(false);
     const f = useAuthForm(
@@ -92,6 +100,7 @@ export function PlatformVerifyForm() {
     useFollow(f.state);
     return (
         <form {...f.formProps} className="flex flex-col gap-5">
+            <NextField next={next} />
             <ServerError state={f.state} />
             {recovery ? (
                 <AuthField

@@ -1,6 +1,7 @@
 import {
     BadgeCheck,
     Bot,
+    BotMessageSquare,
     BellRing,
     ChartNoAxesCombined,
     Bug,
@@ -158,6 +159,11 @@ export const NAV: NavGroup[] = [
                 href: '/mcp-connections',
                 label: 'mcp.admin.title',
                 icon: Plug,
+            },
+            {
+                href: '/admin-mcp',
+                label: 'mcp.gate.title',
+                icon: BotMessageSquare,
             },
             {
                 href: '/assistant-usage',

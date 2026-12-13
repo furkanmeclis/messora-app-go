@@ -100,7 +100,4 @@ export function field(form: FormData, name: string): string {
 }
 
 /** Same-origin relative path for post-login redirects (no open redirects). */
-export function safeNext(raw: string | null | undefined): string {
-    if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return '/';
-    return raw;
-}
+export { safeNext } from '@/lib/safe-next';

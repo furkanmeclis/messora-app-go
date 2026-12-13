@@ -146,6 +146,54 @@ const mcp: Messages['mcp'] = {
         revoked: 'Bağlantı kesildi',
         empty: 'Bağlantı yok',
     },
+    gate: {
+        title: 'Admin MCP',
+        description:
+            'Claude gibi bir yapay zekâ uygulamasını yönetim paneline bağlayın: hataları ayıklar, destek taleplerini yanıtlar ve rakamları okur; sizin adınıza.',
+        endpointTitle: 'Admin MCP adresi',
+        endpointHint:
+            'Bu adresi yapay zekâ uygulamanıza uzak MCP sunucusu (özel bağlayıcı) olarak ekleyin. Uygulama onay için bu paneli açar; iki adımlı giriş şarttır.',
+        warning:
+            'Uygulamanın yazdığı destek yanıtları müşteriye hemen e-postayla gider. Okumalar dahil her araç çağrısı denetim kaydına yazılır.',
+        toolsTitle: 'Araçlar',
+        groups: {
+            errors: 'Hatalar',
+            mobile: 'Mobil uygulama',
+            support: 'Destek',
+            companies: 'Firmalar ve kullanıcılar',
+            system: 'Sistem',
+            google: 'Google ve edinim',
+        },
+        readOnly: 'Salt okunur',
+        writes: 'Değişiklik yapar',
+        connectionsTitle: 'Bağlantılar',
+        columns: {
+            app: 'Uygulama',
+            admin: 'Yönetici',
+            calls: 'Çağrı',
+            lastUsed: 'Son kullanım',
+            connected: 'Bağlandı',
+            status: 'Durum',
+        },
+        mine: 'Siz',
+        status: { active: 'Bağlı', revoked: 'Kesildi' },
+        revoke: 'Bağlantıyı kes',
+        confirmTitle: 'Bu uygulamanın bağlantısı kesilsin mi?',
+        confirmBody:
+            'Bağlantının bütün token’ları hemen sona erer; uygulamaya yeniden izin vermek gerekir.',
+        revoked: 'Bağlantı kesildi',
+        empty: 'Henüz bağlı uygulama yok',
+        consent: {
+            metaTitle: 'Yönetim paneline uygulama bağla',
+            title: '{client}, Messora yönetim panelinde çalışmak istiyor',
+            subtitle:
+                'Bağlantıyı kesene kadar sizin adınıza, platform yöneticisi yetkisiyle çalışır. İki adımlı giriş şartı sürer.',
+            accessTitle: 'Yapabilecekleri',
+            accessHint:
+                'Faturalama, ödemeler, planlar, yönetici hesapları ve ayarlar uygulamalara hiçbir zaman açılmaz.',
+            reply: 'Yazdığı destek yanıtları müşteriye hemen gider.',
+        },
+    },
     via: '{client} üzerinden (MCP)',
 };
 export default mcp;

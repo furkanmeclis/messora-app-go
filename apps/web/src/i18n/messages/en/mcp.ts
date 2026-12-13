@@ -145,6 +145,54 @@ const mcp = {
         revoked: 'Disconnected',
         empty: 'No connections',
     },
+    gate: {
+        title: 'Admin MCP',
+        description:
+            'Connect an AI app such as Claude to the admin panel: it triages errors, works the support inbox and reads the figures, as you.',
+        endpointTitle: 'Admin MCP address',
+        endpointHint:
+            'Add this address to your AI app as a remote MCP server (custom connector). The app opens this panel so that you can allow it; two-factor sign-in is required.',
+        warning:
+            'Ticket replies the app writes reach customers by e-mail at once. Every tool call, reads included, is written to the audit log.',
+        toolsTitle: 'Tools',
+        groups: {
+            errors: 'Errors',
+            mobile: 'Mobile app',
+            support: 'Support',
+            companies: 'Companies and users',
+            system: 'System',
+            google: 'Google and acquisition',
+        },
+        readOnly: 'Read only',
+        writes: 'Changes data',
+        connectionsTitle: 'Connections',
+        columns: {
+            app: 'App',
+            admin: 'Admin',
+            calls: 'Calls',
+            lastUsed: 'Last used',
+            connected: 'Connected',
+            status: 'Status',
+        },
+        mine: 'You',
+        status: { active: 'Connected', revoked: 'Disconnected' },
+        revoke: 'Disconnect',
+        confirmTitle: 'Disconnect this app?',
+        confirmBody:
+            'All of the connection’s tokens end at once; the app has to be allowed again.',
+        revoked: 'Connection ended',
+        empty: 'No app is connected yet',
+        consent: {
+            metaTitle: 'Connect an app to the admin panel',
+            title: '{client} wants to work in the Messora admin panel',
+            subtitle:
+                'It will act as you, with platform admin rights, until you disconnect it. Two-factor sign-in stays required.',
+            accessTitle: 'It will be able to',
+            accessHint:
+                'Billing, payments, plans, admin accounts and settings are never available to apps.',
+            reply: 'Support replies it writes go to customers at once.',
+        },
+    },
     via: 'via {client} (MCP)',
 };
 

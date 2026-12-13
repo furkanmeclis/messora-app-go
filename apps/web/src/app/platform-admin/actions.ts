@@ -2,7 +2,7 @@
 
 import QRCode from 'qrcode';
 import { revalidatePath } from 'next/cache';
-import { field, runAction } from '@/lib/server/actions';
+import { field, runAction, safeNext } from '@/lib/server/actions';
 import { papi } from '@/lib/server/platform';
 import {
     clearPlatformMfaToken,
@@ -28,6 +28,10 @@ type Detail = Schemas['PlatformTenantDetail'];
 type Next = ActionResult<{ to: string }>;
 const go = (to: string): Next => ({ ok: true, data: { to } });
 
+/** A sign-in page that carries on to next afterwards. */
+const withNext = (path: string, next: string) =>
+    next === '/' ? path : `${path}?next=${encodeURIComponent(next)}`;
+
 function refresh() {
     revalidatePath('/platform-admin', 'layout');
 }
@@ -38,6 +42,7 @@ export async function platformLoginAction(
     _prev: Next | null,
     form: FormData,
 ): Promise<Next> {
+    const next = safeNext(field(form, 'next'));
     const res = await runAction(
         async () =>
             (
@@ -57,19 +62,20 @@ export async function platformLoginAction(
     if (!res.ok) return res;
     if (res.data.status === 'mfa_required' && res.data.mfa_token) {
         await setPlatformMfaToken(res.data.mfa_token);
-        return go('/login/verify');
+        return go(withNext('/login/verify', next));
     }
     if (res.data.session)
         await setPlatformToken(res.data.session.session_token);
-    return go('/');
+    return go(next);
 }
 
 export async function platformVerifyAction(
     _prev: Next | null,
     form: FormData,
 ): Promise<Next> {
+    const next = safeNext(field(form, 'next'));
     const token = await getPlatformMfaToken();
-    if (!token) return go('/login');
+    if (!token) return go(withNext('/login', next));
     const code = field(form, 'code');
     const recovery = field(form, 'recovery_code');
     const res = await runAction(
@@ -93,13 +99,13 @@ export async function platformVerifyAction(
     if (!res.ok) {
         if (res.code === 'MFA_EXPIRED') {
             await clearPlatformMfaToken();
-            return go('/login');
+            return go(withNext('/login', next));
         }
         return res;
     }
     await setPlatformToken(res.data.session_token);
     await clearPlatformMfaToken();
-    return go('/');
+    return go(next);
 }
 
 export async function bootstrapAction(
