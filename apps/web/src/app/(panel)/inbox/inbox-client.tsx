@@ -60,6 +60,7 @@ import {
     EmptyMedia,
     EmptyTitle,
 } from '@/components/ui/empty';
+import { toast } from 'sonner';
 import { MediaLibraryPicker } from '@/components/media-library/picker';
 import {
     matchQuickReplies,
@@ -2044,13 +2045,16 @@ function ReplyBox({
             c.contact.name || c.contact.profile_name || '',
             agentName,
         );
+        if (r.media_asset_id && body.length > 1024) {
+            toast.warning(t('quickReplies.truncated'));
+        }
         setText(r.media_asset_id ? body.slice(0, 1024) : body);
         setQuickIndex(0);
         caret.current = null;
         requestAnimationFrame(() => textarea.current?.focus());
         if (r.media_asset_id) {
             void getAssetAction(r.media_asset_id).then((res) => {
-                if (res.ok) {
+                if (notify(res)) {
                     setAsset(res.data);
                     setFile(null);
                 }

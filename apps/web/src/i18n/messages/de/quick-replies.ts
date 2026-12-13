@@ -29,6 +29,8 @@ const quickReplies: Messages['quickReplies'] = {
     pickerLabel: 'Schnellantworten',
     pickerNone: 'Keine Schnellantwort beginnt mit "/{query}".',
     pickerManage: 'Schnellantworten verwalten',
+    truncated:
+        'Die Antwort wurde auf 1024 Zeichen gekürzt, weil sie mit einer Datei gesendet wird.',
     pickerHint: 'Enter zum Verwenden',
 };
 

@@ -68,6 +68,11 @@ describe('team quick replies', () => {
         expect(list.map((r) => r.body)).toEqual(['Server text']);
     });
 
+    it('lowercases like the server and the panel, not like Turkish', () => {
+        expect(normalizeShortcut('Istanbul')).toBe('istanbul');
+        expect(slashQuery('/Istanbul')).toBe('istanbul');
+    });
+
     it('normalises shortcuts like the server and matches "/"', () => {
         expect(normalizeShortcut('/Kargo Süresi!')).toBe('kargo-süresi');
         expect(slashQuery('/ho')).toBe('ho');

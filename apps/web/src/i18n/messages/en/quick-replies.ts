@@ -26,6 +26,8 @@ const quickReplies = {
     pickerLabel: 'Quick replies',
     pickerNone: 'No quick reply starts with "/{query}".',
     pickerManage: 'Manage quick replies',
+    truncated:
+        'The reply was cut to 1024 characters because it is sent with a file.',
     pickerHint: 'Enter to use',
 };
 

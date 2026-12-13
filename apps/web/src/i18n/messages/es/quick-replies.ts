@@ -30,6 +30,8 @@ const quickReplies: Messages['quickReplies'] = {
     pickerLabel: 'Respuestas rápidas',
     pickerNone: 'Ninguna respuesta rápida empieza por "/{query}".',
     pickerManage: 'Gestionar respuestas rápidas',
+    truncated:
+        'La respuesta se acortó a 1024 caracteres porque se envía con un archivo.',
     pickerHint: 'Intro para usar',
 };
 

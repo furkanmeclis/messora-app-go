@@ -24,7 +24,7 @@ export function normalizeShortcut(s: string): string {
     return s
         .trim()
         .replace(/^\/+/, '')
-        .toLocaleLowerCase('tr')
+        .toLowerCase()
         .replace(/\s+/g, '-')
         .replace(/[^\p{L}\p{N}_-]/gu, '')
         .slice(0, 32);
@@ -33,18 +33,18 @@ export function normalizeShortcut(s: string): string {
 /** "/hou" at the start of the composer → the query "hou". */
 export function slashQuery(text: string): string | null {
     const m = /^\/([\p{L}\p{N}_-]*)$/u.exec(text);
-    return m ? (m[1] ?? '').toLocaleLowerCase('tr') : null;
+    return m ? (m[1] ?? '').toLowerCase() : null;
 }
 
 export function matchQuickReplies(
     list: QuickReply[],
     query: string,
 ): QuickReply[] {
-    const q = query.toLocaleLowerCase('tr');
+    const q = query.toLowerCase();
     return list.filter(
         (r) =>
             r.shortcut.startsWith(q) ||
-            (q.length >= 2 && r.body.toLocaleLowerCase('tr').includes(q)),
+            (q.length >= 2 && r.body.toLowerCase().includes(q)),
     );
 }
 
@@ -103,7 +103,7 @@ export async function offerDeviceReplies(
     team: QuickReply[],
 ): Promise<DeviceReply[]> {
     if ((await AsyncStorage.getItem(doneKey(ws))) !== null) return [];
-    const taken = new Set(team.map((r) => r.shortcut.toLocaleLowerCase('tr')));
+    const taken = new Set(team.map((r) => r.shortcut.toLowerCase()));
     return parseDevice(await AsyncStorage.getItem(deviceKey(ws)))
         .map((r) => ({ ...r, shortcut: normalizeShortcut(r.shortcut) }))
         .filter((r) => r.shortcut && r.text.trim() && !taken.has(r.shortcut))

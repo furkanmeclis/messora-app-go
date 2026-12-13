@@ -29,6 +29,7 @@ const quickReplies: Messages['quickReplies'] = {
     pickerLabel: 'Hazır yanıtlar',
     pickerNone: '"/{query}" ile başlayan hazır yanıt yok.',
     pickerManage: 'Hazır yanıtları yönet',
+    truncated: 'Yanıt dosyayla gönderildiği için 1024 karaktere kısaltıldı.',
     pickerHint: 'Kullanmak için Enter',
 };
 
