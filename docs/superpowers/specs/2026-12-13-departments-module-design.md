@@ -1,6 +1,6 @@
 # Departments module (market extension package) — design
 
-Date: 2026-12-13 · Status: **designed with the owner, awaiting approval**.
+Date: 2026-12-13 · Status: **approved by the owner (2026-12-13, "tamam")**.
 Work-queue item **3c**, after the admin/home redesign and before region and
 İYS. Expected to raise revenue (owner's words: "kazanım artıracak bir
 modül"): companies with several teams on one WhatsApp presence can split work
