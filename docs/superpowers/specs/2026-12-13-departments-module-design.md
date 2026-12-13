@@ -1,9 +1,27 @@
-# Departments module (market extension family) — design sketch
+# Departments module (market extension package) — design
 
-Date: 2026-12-13 · Status: queued as item **3c**, after the admin/home
-redesign and before region and İYS. Finish the design with the owner
-(brainstorming) before writing the plan. Expected to raise revenue
-(owner's words: "kazanım artıracak bir modül").
+Date: 2026-12-13 · Status: **designed with the owner, awaiting approval**.
+Work-queue item **3c**, after the admin/home redesign and before region and
+İYS. Expected to raise revenue (owner's words: "kazanım artıracak bir
+modül"): companies with several teams on one WhatsApp presence can split work
+cleanly, and the package pulls in AI, API, Webhook and MCP usage.
+
+## Goals, non-goals, anti-goals
+
+**Goals:** departments with clean visibility; reliable routing that never
+leaves a conversation homeless; transfers that keep context; an ecosystem
+where each installed piece shows up on every surface (panel, mobile, API,
+webhooks, MCP, assistant) in six languages; install only what you need.
+
+**Non-goals:** company-built custom roles (D1); a separate email-style
+helpdesk; the knowledge base (later, designed separately); provider/model
+choice for routing (D8).
+
+**Anti-goals (a failure even if it works):** anyone outside departments loses
+a feature (D16); uninstall or archive loses data (D19, D20); a conversation
+silently lands nowhere or a transfer silently fails (D4, D10); members see
+another department's conversations through API, realtime, search, push or
+the assistant.
 
 ## Owner's requirements (2026-12-13)
 
@@ -405,12 +423,52 @@ usable channel (its own key, or Messora's AI with AI credits available).
 - Revises D8 only in the gate; the provider/model is still the company's
   default.
 
-## Open for brainstorming
+## Approaches (delivery) — owner chose B
 
-1. Fallback when routing fails or AI is unsure (default department, queue)?
-2. Can a user belong to several departments? Department managers vs members?
-3. Does a transferred conversation keep its history visible to the old
-   department?
-4. Campaign replies: route to the campaign's department?
-5. How tickets relate to the existing support module (tenant → Messora) —
-   separate, customer-facing tickets.
+- **A. Step by step:** core first, then the main module, then AI routing,
+  approval, notes, tickets, SLA — each its own PR on staging. Earlier
+  feedback, smaller risk per step.
+- **B. One release (chosen by the owner):** everything in this document ships
+  together as one release of the Departmanlar package (main + Tickets + Notes
+  + SLA), together with the core approval mechanism. The extension core
+  (modules-as-extensions) must land before or with it. Work may still be
+  split into several PRs on a feature branch, but nothing reaches customers
+  until the whole package is done and tested on staging.
+- Rejected: building departments on a custom-role system first (D1, too
+  large); shipping departments as an external service extension (it must
+  gate core inbox visibility, so it is `runtime: builtin`, D23).
+
+## Data model sketch (builder may refine)
+
+All tables tenant-scoped with forced RLS like every other tenant table.
+- `departments` (name, code, description for AI, default flag, assignment
+  mode, member cap, business hours, reopen rule + N days, transfer-visibility
+  rule, ai_profile_id, status active/archived).
+- `department_members` (department, user, role lead/member).
+- `department_routing` (ordered methods with their config: number →
+  department map, tag → department map, AI threshold, external classifier
+  config with sensitive fields encrypted).
+- On `conversations`: `department_id`, `routing_reason`, `routed_at`; a
+  `conversation_transfers` log (from, to, by, note, result); read-only
+  grants for the transferring person (D10).
+- `member_status` (+ history) for presence (D12).
+- `template_departments` (template ↔ department, many-to-many).
+- `approval_requests` + `approval_policies` (core, D18).
+- Campaign: `reply_department_id`, `reply_window_hours`.
+- Sub-modules: `tickets` (+ ticket↔message links, per-company number
+  sequence), note visibility + mentions, `sla_policies` / `sla_clocks` /
+  `sla_events`.
+- `ai_usage` gets a `route` purpose; external classifier calls get a log
+  table (D7 screen).
+- Visibility is enforced in one place (the conversation scope used by list,
+  load, realtime sync, search, MCP and push), extending today's
+  `(see_all OR assignee …)` predicate with "or in one of my departments or
+  holding a read-only transfer grant".
+
+## Left to the builder
+
+Exact table/column names; confidence threshold default; offline timeout
+(~10 min suggested); ticket status names; how business hours reuse existing
+company hours; API paths and scope names beyond those listed; circuit-breaker
+numbers; Centrifugo channel naming; migration numbering and order relative to
+the extension core; test plan.
