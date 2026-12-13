@@ -126,6 +126,45 @@ company reorders the methods by dragging. Sticky rules (D4, D5) run before the
 chain. Cheap, exact methods first means AI and the external endpoint run only
 when needed.
 
+### D7 — External classifier: two modes, one contract
+The company picks one of two modes; both use the same request body and the
+same answer format.
+
+**Request body (both modes)** — everything Messora already knows, so the
+other side needs no extra API calls: the triggering message(s) (text, type,
+media type), the conversation (id, receiving number, reopened or new, when it
+was last closed), the contact (id, name, phone — phone can be switched off —,
+tags, custom fields, language), **previous departments** of this contact with
+dates, and the **list of active departments** (id, code, name) the answer may
+choose from. Signed like outbound webhooks (`Messora-Signature`, HMAC-SHA256,
+`t=…,v1=…`, secret rotation with overlap).
+
+**Answer format** — JSON defined by Messora:
+`{"department": "<code or id>", "assignee": "<user id or email, optional>",
+"note": "<optional internal note>"}`. `assignee` is honoured only if that user
+is a member of the department; otherwise in-department assignment runs as
+usual (owner may correct this call).
+
+1. **Direct answer (simplest, default):** Messora POSTs the body to the
+   company's HTTPS URL and reads the JSON answer from the response. Timeout
+   default 3 s, at most 5 s.
+2. **Webhook → API:** Messora sends a `conversation.routing_requested` webhook
+   event with the same body; the company's system answers later through the
+   public API (`POST /conversations/{id}/route` with the same JSON). If no
+   answer arrives within a waiting time (default 60 s, editable), the chain
+   continues.
+
+**No answer / bad answer, both modes:** timeout, HTTP error, invalid JSON or
+an unknown department → the next method in the chain, finally the default
+department; the reason is logged on the conversation. After repeated failures
+the endpoint is skipped for a few minutes (circuit breaker) and admins get a
+notification. Routing runs in the background, never inside the inbound
+webhook transaction; the conversation shows "routing…" meanwhile.
+
+**Screen:** URL, secret (copy / rotate), mode, timeout, which contact fields
+to send, department codes, "test with a sample message" (shows answer and
+latency), and a log of recent calls with outcome — all in six languages.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
