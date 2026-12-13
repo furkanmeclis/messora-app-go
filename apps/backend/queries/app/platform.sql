@@ -297,9 +297,10 @@ ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = now();
 DELETE FROM platform_settings WHERE key = @key;
 
 -- name: InsertPlatformAuditLog :exec
-INSERT INTO platform_audit_logs (actor_id, actor_email, action, entity_type, entity_id, tenant_id, request_id, ip, user_agent, changes)
+INSERT INTO platform_audit_logs (actor_id, actor_email, action, entity_type, entity_id, tenant_id, request_id, ip, user_agent, changes,
+                                 via, via_client)
 VALUES (sqlc.narg(actor_id), sqlc.narg(actor_email), @action, sqlc.narg(entity_type), sqlc.narg(entity_id), sqlc.narg(tenant_id),
-        sqlc.narg(request_id), sqlc.narg(ip), sqlc.narg(user_agent), @changes);
+        sqlc.narg(request_id), sqlc.narg(ip), sqlc.narg(user_agent), @changes, sqlc.narg(via), sqlc.narg(via_client));
 
 -- name: ListPlatformAuditLogs :many
 SELECT a.*, t.slug AS tenant_slug

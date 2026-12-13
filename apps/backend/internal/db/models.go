@@ -1991,6 +1991,47 @@ type PlatformAuditLog struct {
 	Ip         *netip.Addr
 	UserAgent  *string
 	Changes    []byte
+	Via        *string
+	ViaClient  *string
+}
+
+type PlatformOauthCode struct {
+	CodeHash      []byte
+	GrantID       uuid.UUID
+	RedirectUri   string
+	CodeChallenge string
+	Scopes        []string
+	Resource      string
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+	UsedAt        *time.Time
+}
+
+type PlatformOauthGrant struct {
+	ID         uuid.UUID
+	UserID     uuid.UUID
+	ClientID   uuid.UUID
+	Scopes     []string
+	Resource   string
+	CreatedAt  time.Time
+	UpdatedAt  time.Time
+	LastUsedAt *time.Time
+	LastUsedIp *netip.Addr
+	ToolCalls  int64
+	RevokedAt  *time.Time
+	RevokedBy  *string
+}
+
+type PlatformOauthToken struct {
+	ID        uuid.UUID
+	GrantID   uuid.UUID
+	Kind      string
+	TokenHash []byte
+	Scopes    []string
+	CreatedAt time.Time
+	ExpiresAt time.Time
+	UsedAt    *time.Time
+	RevokedAt *time.Time
 }
 
 type PlatformSession struct {
