@@ -19,6 +19,7 @@ import { SetupBanner } from './setup-banner';
 import { SupportBanner } from './support-banner';
 import { CreditsBanner } from './credits-banner';
 import { BillingBanner } from './billing-banner';
+import { AppPrompt } from './app-prompt';
 import { prefsFor } from '@/lib/format';
 import { myMemberships } from '@/lib/server/memberships';
 import { lockOf, locksFor } from '@/lib/feature-gates';
@@ -175,6 +176,12 @@ export default async function PanelLayout({
                                             timeFormat={appearance.time_format}
                                         >
                                             {children}
+                                            {!me.mfa_required &&
+                                                !me.support && (
+                                                    <AppPrompt
+                                                        userId={me.user.id}
+                                                    />
+                                                )}
                                             {!me.mfa_required && (
                                                 <AssistantSheet
                                                     userName={me.user.name}

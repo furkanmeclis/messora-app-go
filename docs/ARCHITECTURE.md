@@ -454,7 +454,7 @@ Ayarlar `platform_settings` tablosunda `fairness` anahtarındadır (`{"tenant_sh
 
 | Bileşen | Sürüm | Kaynak / not |
 |---|---|---|
-| Go | **1.27.4** | go.dev/dl (yerel makinede 1.26.4 var, güncellenmeli; build Docker'da 1.27.4 ile yapılır) |
+| Go | **1.27.5** | go.dev/dl (yerel makinede 1.26.4 var, güncellenmeli; build Docker'da 1.27.5 ile yapılır) |
 | chi | v5.5.0 | GitHub release 2026-10-14 |
 | pgx | **v5.13.0** | 2026-11-11. Güvenlik düzeltmesi içeriyor (GHSA-w9rp-vfrh-q8vv). Phase 0'da GitHub "latest release" v5.11.0 gösteriyordu; Go modülleri için kaynak artık modül proxy'si (`go list -m -versions`). |
 | sqlc | v1.31.1 | 2026-04-22 |

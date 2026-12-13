@@ -64,9 +64,10 @@ func (l *Local) path(key string) (string, error) {
 	if err := ValidateKey(key); err != nil {
 		return "", err
 	}
+	// Belt and braces: the validated key cannot escape the root. Join
+	// cleans the path, so a prefix check on the result is enough.
 	p := filepath.Join(l.root, filepath.FromSlash(key))
-	// Belt and braces: the validated key cannot escape the root.
-	if rel, err := filepath.Rel(l.root, p); err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	if !strings.HasPrefix(p, strings.TrimSuffix(l.root, string(filepath.Separator))+string(filepath.Separator)) {
 		return "", ErrInvalidKey
 	}
 	return p, nil

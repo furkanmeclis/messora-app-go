@@ -79,6 +79,11 @@ describe('device locale', () => {
     });
 });
 
-test('the App Store lists every language the app speaks', () => {
-    expect(config.ios?.infoPlist?.CFBundleLocalizations).toEqual([...locales]);
+test('the stores and the system settings list every language the app speaks', () => {
+    // expo-localization writes them to CFBundleLocalizations (iOS) and the
+    // Android localeConfig (per-app language, Android 13+).
+    const entry = config.plugins?.find(
+        (p) => Array.isArray(p) && p[0] === 'expo-localization',
+    ) as [string, { supportedLocales?: string[] }] | undefined;
+    expect(entry?.[1].supportedLocales).toEqual([...locales]);
 });

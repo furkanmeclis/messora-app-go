@@ -1,6 +1,8 @@
 // Measurement settings from the environment: what /api/config.js gives the
 // page (src/scripts/site.ts) and the Content-Security-Policy that goes with
 // it. A Google host is allowed only when a tag that needs it is configured.
+import { badgeHosts } from './app-stores.mjs';
+
 const ok = (v, re) => (v && re.test(v) ? v : '');
 
 export function tagConfig(env) {
@@ -29,7 +31,7 @@ export function csp(cfg, media) {
     "default-src 'self'",
     src('script-src', "'self'", "'unsafe-inline'", ...(any ? GTM : []), ...(cfg.ads ? ['https://www.googleadservices.com', 'https://googleads.g.doubleclick.net', 'https://www.google.com'] : [])),
     "style-src 'self' 'unsafe-inline'",
-    src('img-src', "'self'", 'data:', media, ...hosts),
+    src('img-src', "'self'", 'data:', media, ...badgeHosts(), ...hosts),
     src('media-src', "'self'", media),
     "font-src 'self'",
     src('connect-src', "'self'", ...hosts, ...(cfg.ads ? ['https://ad.doubleclick.net'] : [])),

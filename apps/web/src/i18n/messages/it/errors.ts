@@ -67,6 +67,7 @@ const errors: Messages['errors'] = {
     NUMBER_OWNED_ELSEWHERE: 'Questo numero appartiene a un altro account.',
     OWNER_ONLY: 'Solo il proprietario può eseguire questa operazione.',
     PAYLOAD_TOO_LARGE: 'Il file o la richiesta è troppo grande.',
+    SOURCE_MAP_TOO_LARGE: 'La source map è troppo grande (al massimo 64 MB).',
     PARTNER_APPLICATION_DECIDED:
         'Questa candidatura è già stata valutata. Ricarichi la pagina.',
     PARTNER_CUSTOMER_SUSPENDED:

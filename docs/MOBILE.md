@@ -536,6 +536,133 @@ have to:
 - **Segmented:** M3 segmented buttons with one-line labels for up to
   three choices; four or more become a scrolling row of `FilterChip`s.
 
+## App 1.0.1
+
+The server contract is [`MOBILE-101.md`](MOBILE-101.md). 1.0.1 is a native
+release (new native modules); it goes through App Review, not OTA.
+
+### Launch splash
+
+The native splash is only the mint dot (`assets/images/splash-dot.png`, from
+`scripts/brand-assets.mjs`), on the brand background in both themes. JavaScript
+takes over without a flash (`src/ui/animated-splash.tsx`): the dot pulses, the
+"m" draws into it and the bubble fills, then it fades over the first screen. It
+waits for the app to be ready, at most 450 ms past the animation's end
+(`maxHoldAfterReady`). A start within 10 minutes of the last one, or from a
+push or link, plays the short version; Reduce Motion shows the mark without
+motion. A blocking update screen or a crash hides it at once.
+
+### Pull to refresh
+
+Every list uses `useBrandRefresh` (`src/ui/kit/brand-refresh.tsx`) instead of
+`RefreshControl`. In 1.0.1 it is unchanged from 1.0: the native control in
+`primary`. Only a refresh the user pulled for shows: a background refetch
+doesn't hold the list down.
+
+The branded iOS mark (the "m" uncovered with the finger, the dot popping at
+72 dp with a light haptic) is in the same file behind `BRAND_MARK`, off: on
+the iPad simulator it drew only right after launch in the light theme, never
+in dark or after a theme change, and Reanimated's updates to its SVG never
+reached the screen. It comes back in a later version with the design's
+refresh loop. (iOS scroll events don't include the navigation bar's inset, so
+the mark learns the list's resting offset from where it settles.)
+
+### Updates
+
+Every request carries `X-App-Version` (`src/api/app-version.ts`). At launch and
+when the app returns to the front (at most every 5 minutes) `UpdateGate`
+(`src/app-update/`) reads `GET /mobile/app-config` from the active workspace's
+host: below `minimum_version` a blocking screen leads to the store; below
+`latest_version` an alert offers the update once per version. An unreachable
+server or a bad answer skips the check.
+
+### Review prompt
+
+`src/review/review.ts` asks for a store review with `expo-store-review` after
+positive moments (a reply sent 1 point, a conversation closed 2, a campaign
+started 5), only after 7 days and 5 days of use with 15 points, once per
+version and at most every 120 days. Settings has a "Rate the app" row that
+opens the store's review page.
+
+### Language
+
+`expo-localization`'s `supportedLocales` lists the six languages, which gives
+iOS its `CFBundleLocalizations` and Android 13+ its `localeConfig`, so the
+system settings offer a per-app language. `src/i18n/system-language.ts` keeps
+both sides equal: a change in the system settings wins at the next start, and
+a choice in the app is written to the system (`AppleLanguages` on iOS,
+`LocaleManager` on Android, through `modules/messora-native`). The Apple
+sign-in button is drawn by the app (`src/auth/apple-button.tsx`), because
+Apple's own button follows the system language and said "Apple ile Devam Et"
+in an English app.
+
+### Error reports
+
+No third-party crash service. `src/reporting/` keeps a queue of up to 50
+reports in AsyncStorage and sends them in batches of 20 to
+`POST /mobile/error-reports` at start and when the app returns to the front.
+Sources: the global JavaScript handler (fatal errors wait up to 1.5 s for the
+queue), unhandled promise rejections, the error boundaries (screen and root),
+and native crashes from `modules/messora-native` (MetricKit on iOS, delivered
+at a later launch; on Android the uncaught exception handler and
+`ApplicationExitInfo` for native crashes and ANRs). A report carries the route
+pattern (never ids), the last 30 breadcrumbs (screens, app state), versions,
+OS and device model, a random installation id of its own and whether someone
+is signed in; texts are scrubbed of e-mail addresses, numbers, tokens and ids
+before they leave the phone. Stacks become readable with the source maps
+described under [Secrets and variables](#secrets-and-variables).
+
+### Widgets
+
+Code in `src/widgets` (expo-widgets, App Group `group.tech.messora.app`):
+Inbox (iOS small, medium, large; Android 4×2, resizable), Campaign (iOS small,
+medium; Android 4×2) and a Lock Screen glance (iOS). The app fetches
+`GET /mobile/widget-summary` and writes the props (`snapshot.ts` → `sync.ts`)
+when it comes to the front, 15 s after realtime events, on a silent
+`widget_refresh` push (background task `messora-widget-refresh`,
+`src/widgets/background.ts`; iOS needs `enableBackgroundRemoteNotifications`),
+after sign-in or a workspace switch, and when a setting changes. iOS gets a
+timeline with a stale entry at +30 minutes; Android gets a snapshot. Unchanged
+props are not written again, and sign-out writes the signed-out state. Names
+and messages show only with Settings → Notifications → "Show names and
+messages in widgets" (its default follows the push preview setting; app lock
+forces it off). The device reports `widgets_enabled` after the first
+successful write. Deep links use the inbox filters (`?filter=unread|mine|unassigned`,
+`src/navigation/deep-links.ts`). Limitation (expo-widgets 58): tapping an
+Android widget does not open the app yet; the gallery names stay English.
+
+### iPad sidebar
+
+expo-router's native tabs give each tab its own `SafeAreaProvider`, measured on
+the tab's native view, and on iPadOS 26 the floating sidebar is part of that
+view's left safe area. `SidebarInset` (`src/ui/kit/sidebar-inset.tsx`, the
+`screenLayout` of each tab's stack) pads the screen by the left and right
+insets and gives its children zero sides, so lists and split views start next
+to the sidebar, as the native headers do. (The first fix compared that
+provider with a nested one; both read the same insets, so it padded nothing.)
+
+iOS draws the sidebar in its own material, lighter than the app's dark
+surfaces, and has no setting for it. `SidebarPainter` (in
+`modules/messora-native/ios/MessoraNativeModule.swift`) paints it with the
+theme's `surface`: it finds the tab bar controller through the views (it is
+hosted inside React Native's views), takes the collection view outside the
+tabs' content as the sidebar list and paints that column, never anything
+wider than the list. It runs on theme changes and rotations
+(`useSidebarPaint` in `src/navigation/ipad-sidebar.ts`) and when the sidebar
+is shown or hidden. If a new iOS lays the sidebar out differently, nothing is
+painted (the system look stays) and the app sends one error report a launch.
+`IPAD_SIDEBAR = false` in that file turns the sidebar off: iPad then shows the
+floating tab bar at the top, as in portrait.
+
+### iPhone Duo and resizable windows
+
+`requireFullScreen: false` (no `UIRequiresFullScreen`, every orientation), so
+iOS 27 resizes the app instead of letterboxing it on iPhone Duo and in iPad
+windows. Layouts read the window size (`useLayout`, `useWindowDimensions`),
+never the screen, so closed, half-open and open postures get the compact,
+medium or expanded layout of their width, and the sidebar padding above
+covers the rail.
+
 ## Run locally
 
 ```bash
@@ -623,6 +750,7 @@ push to apps/mobile/** on `mobile` (preview) or `main` (production)
 | `EXPO_TOKEN` | Xcode Cloud environment secret | Required for iOS OTA updates. `ci_post_xcodebuild.sh` uses it to upload each binary and record its fingerprint, and `ci_post_clone.sh` uses it to stop builds that are not needed. Without it, every iOS release is a native build. |
 | `IOS_BINARY_FINGERPRINTS` | EAS variable (`preview`, `production`), plaintext | Written by Xcode Cloud; do not edit by hand. To force the next push to build natively, delete the fingerprint from the list. |
 | `FORCE_NATIVE_BUILD` | Xcode Cloud workflow environment | Optional. Set it to `1` to archive even when the fingerprint is already listed. |
+| `MESSORA_SOURCEMAP_TOKEN` | GitHub repository secret, EAS variable (`preview`, `production`, visibility **Secret**), Xcode Cloud environment secret | Uploads JavaScript source maps for readable error reports (`scripts/upload-source-maps.mjs`). Create it in the admin panel → Mobile app → Errors → Source maps → **New upload token** (shown once; a new one replaces the old). The GitHub workflow uploads after every `eas update`, the EAS build hook `eas-build-on-success` after every Android build, and `ci_post_xcodebuild.sh` after every iOS archive (`ci_post_clone.sh` sets `SOURCEMAP_FILE` so the bundle phase writes the composed Hermes map). Without the token, uploads are skipped with a warning; a release never fails because of them. `MESSORA_SOURCEMAP_URL` overrides the server (default `https://app.messora.tech`). |
 
 ### Android: first Play release (manual)
 

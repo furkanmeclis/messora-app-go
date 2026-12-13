@@ -8,6 +8,60 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Mobile app 1.0.1** (`apps/mobile`, a native release through App Review;
+  docs/MOBILE.md "App 1.0.1").
+  - Home-screen widgets: Inbox (small, medium, large), Campaign (small,
+    medium) and a Lock Screen glance (iOS). They follow the active workspace,
+    refresh after new messages through a silent push, mark old data after 30
+    minutes, and hide names and messages unless "Show names and messages in
+    widgets" is on (off under app lock).
+  - An animated launch splash that grows out of the native splash's mint dot,
+    shorter on warm starts and links, still with Reduce Motion.
+  - Pull to refresh: background refreshes no longer hold the list down
+    (otherwise unchanged from 1.0).
+  - iPad: the sidebar takes the app theme's surface colour (it kept iOS's
+    lighter material in the dark theme).
+  - Forced and suggested updates from the admin panel's version rules; the
+    app sends its version with every request.
+  - A store review prompt after good moments (rate-limited) and a "Rate the
+    app" row in settings.
+  - The app's language follows the system's per-app language and the other
+    way round; the Apple sign-in button speaks the app's language.
+  - Own crash and error reporting without a third-party service: JavaScript
+    errors, native crashes and ANRs, batched and scrubbed; source maps are
+    uploaded after every build and OTA update.
+
+- **The server side of mobile app 1.0.1** (contract in `docs/MOBILE-101.md`).
+  - Forced updates: platform admin → Mobile app → Versions sets the latest
+    and minimum version, store link and an optional Turkish and English
+    message per platform. The app reads them from the public, cacheable
+    `GET /mobile/app-config`. Every change is audited. Before saving a new
+    minimum, the page shows how many active devices are older. The app reports
+    its version in an `X-App-Version` header. A minimum above the latest
+    version is flagged.
+  - Own error reporting: `POST /mobile/error-reports` takes batches of up to
+    20 reports, with or without a session, rate- and size-limited and
+    scrubbed of personal data. Reports group into issues by kind, name and
+    top app frames. Hermes stacks are symbolicated with source maps that CI
+    uploads (`PUT /mobile/source-maps`, a dedicated token). Platform admin →
+    Mobile app → Errors lists the issues with filters and shows stacks,
+    breadcrumbs and versions. Resolved issues reopen on a newer version,
+    platform admins are alerted to new ones, and reports are kept for 90 days.
+  - `GET /mobile/widget-summary` gives the home screen widgets their unread,
+    unassigned and assigned-to-me counts, the last three conversations and the
+    current campaign, within the user's permissions.
+  - Devices that report widgets (`widgets_enabled`) get a silent
+    `widget_refresh` push when the inbox counts change, at most one per device
+    every five minutes.
+- **The website and the panel point to the iOS app.** Safari's Smart App
+  Banner appears on messora.tech and on the panel's workspace hosts; on the
+  panel it opens the same page in the app where the app has it. The home page
+  has a "Download the app" section, with header and footer links and the
+  official App Store badge in six languages; Google Play is one switch in
+  `apps/website/server/app-stores.mjs`. The panel shows a dismissible app card
+  on Apple devices without the banner (at most weekly, not on a first visit or
+  during setup), and the user menu has a "Mobile app" entry.
+
 - **The App Store lists all six languages of the iOS app.** `CFBundleLocalizations`
   names English, Turkish, German, French, Italian and Spanish; before, the
   store showed English only.
@@ -41,6 +95,12 @@ All notable changes to this project are documented here. The format follows
   (existing admins take their bootstrap or `messora admin create` time).
 
 ### Fixed
+
+- iPad (mobile app): lists and split views no longer slide under the docked
+  sidebar on iPadOS 26; the earlier fix measured the same insets twice and
+  padded nothing.
+- Go 1.27.5 and golang.org/x/net 0.64.0 (GO-2026-7052: CPU use with many
+  trailers in HTTP/2).
 
 - **iPad and Mac: screens no longer slide under the sidebar.** With the tab bar
   shown as a sidebar, the inbox, contacts, notifications and search lists sat

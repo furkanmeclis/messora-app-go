@@ -54,6 +54,10 @@ var platformTables = []string{
 	// about the installation, never about a company.
 	"status_probes", "status_samples", "status_components", "status_daily",
 	"status_incidents", "status_incident_updates", "alert_events", "error_events",
+	// The mobile app's own error reports and source maps: about the app
+	// build, read in the platform panel only (docs/MOBILE-101.md).
+	"mobile_error_issues", "mobile_error_events", "mobile_error_issue_installs",
+	"mobile_error_issue_versions", "mobile_source_maps",
 	// Sign-up attribution: written by the sign-up, read by
 	// the platform panel only; a company never sees its own row.
 	"tenant_attribution",

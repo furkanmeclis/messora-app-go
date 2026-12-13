@@ -22,6 +22,7 @@ UPDATE mobile_devices SET
     os_version = coalesce(sqlc.narg(os_version)::text, os_version),
     app_version = coalesce(sqlc.narg(app_version)::text, app_version),
     locale = coalesce(sqlc.narg(locale)::text, locale),
+    widgets_enabled = coalesce(sqlc.narg(widgets_enabled)::boolean, widgets_enabled),
     last_seen_at = now()
 WHERE id = @id AND user_id = @user_id
 RETURNING *;
@@ -92,6 +93,16 @@ SELECT d.id, d.push_token::text AS push_token, d.platform, d.locale FROM mobile_
 WHERE d.user_id = @user_id AND d.push_token IS NOT NULL AND EXISTS (
     SELECT 1 FROM user_sessions s WHERE s.device_id = d.id AND s.revoked_at IS NULL AND s.expires_at > now())
 ORDER BY d.id;
+
+-- name: ClaimWidgetRefreshTargets :many
+-- The workspace's signed-in devices with widgets and a push token that got
+-- no widget_refresh push within the interval; claimed (widget_push_at) so
+-- the next change in the interval sends nothing to them.
+UPDATE mobile_devices d SET widget_push_at = now()
+WHERE d.widgets_enabled AND d.push_token IS NOT NULL
+  AND (d.widget_push_at IS NULL OR d.widget_push_at <= now() - make_interval(secs => @interval_seconds::float8))
+  AND EXISTS (SELECT 1 FROM user_sessions s WHERE s.device_id = d.id AND s.revoked_at IS NULL AND s.expires_at > now())
+RETURNING d.id, d.push_token::text AS push_token, d.platform;
 
 -- name: MarkMobilePushSent :exec
 UPDATE mobile_devices SET push_failures = 0 WHERE id = @id;

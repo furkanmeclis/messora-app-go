@@ -1437,5 +1437,12 @@ export default {
  "Cannot sign in?": "Non riesce ad accedere?",
  "If you cannot sign in, reset your password from the sign-in page. You can also send your deletion request by e-mail or with the request form:": "Se non riesce ad accedere, reimposti la password dalla pagina di accesso. Può anche inviare la richiesta di eliminazione via e-mail o con il modulo di richiesta:",
  "Grace period: {0} days. Signing in again during it cancels the deletion.": "Periodo di attesa: {0} giorni. Un nuovo accesso durante questo periodo annulla l’eliminazione.",
- "To export or delete a workspace’s data without deleting your account, use Settings → Data and privacy in the workspace.": "Per esportare o eliminare i dati di uno spazio di lavoro senza eliminare il Suo account, usi Impostazioni → Dati e privacy nello spazio di lavoro."
+ "To export or delete a workspace’s data without deleting your account, use Settings → Data and privacy in the workspace.": "Per esportare o eliminare i dati di uno spazio di lavoro senza eliminare il Suo account, usi Impostazioni → Dati e privacy nello spazio di lavoro.",
+ "Mobile app": "App mobile",
+ "Your conversations in your pocket.": "Le tue conversazioni in tasca.",
+ "With Messora for iPhone and iPad, answer your customers wherever you are, follow your campaigns and hear about new messages at once.": "Con Messora per iPhone e iPad rispondi ai clienti ovunque tu sia, segui le campagne e scopri subito i nuovi messaggi.",
+ "Inbox, assignments and notes": "Posta in arrivo, assegnazioni e note",
+ "Campaign results and notifications": "Risultati delle campagne e notifiche",
+ "The same account and data as the panel": "Lo stesso account e gli stessi dati del pannello",
+ "The Android version is coming soon.": "La versione Android arriverà presto."
 };

@@ -29,6 +29,7 @@ import {
     StateView,
     useToast,
 } from '@/ui/kit';
+import { WidgetPrivacySection } from '@/widgets/privacy-setting';
 
 import { useNotificationPreferences, useSavePreferences } from './api';
 import { notificationLook } from './center';
@@ -210,6 +211,7 @@ function Loaded({
                         }
                     />
                 </FormSection>
+                <WidgetPrivacySection previews={p.mobile_previews} />
                 <FormSection
                     title={t('notifications.quietHours')}
                     footer={

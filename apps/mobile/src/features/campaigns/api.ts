@@ -12,6 +12,7 @@ import { randomUUID } from 'expo-crypto';
 import { unwrap, unwrapEmpty, type Schemas } from '@/api/client';
 import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
+import { noteMoment } from '@/review/review';
 import {
     RESYNCED,
     useRealtimeChannel,
@@ -191,8 +192,8 @@ export function useCampaignAction(id: string) {
         ): Promise<Campaign | null> => {
             const path = { campaignId: id };
             switch (args.action) {
-                case 'start':
-                    return (
+                case 'start': {
+                    const started = (
                         await unwrap(
                             api.POST('/campaigns/{campaignId}/start', {
                                 params: {
@@ -205,6 +206,9 @@ export function useCampaignAction(id: string) {
                             }),
                         )
                     ).data;
+                    void noteMoment('campaign');
+                    return started;
+                }
                 case 'pause':
                     return (
                         await unwrap(
@@ -391,7 +395,7 @@ export function useCreateCampaign() {
                 )
             ).data;
             if (!args.start) return created;
-            return (
+            const started = (
                 await unwrap(
                     api.POST('/campaigns/{campaignId}/start', {
                         params: {
@@ -404,6 +408,8 @@ export function useCreateCampaign() {
                     }),
                 )
             ).data;
+            void noteMoment('campaign');
+            return started;
         },
         onSuccess: (c) => {
             qc.setQueryData(campaignKeys.one(ws.id, c.id), c);

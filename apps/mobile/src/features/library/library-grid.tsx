@@ -4,7 +4,6 @@ import { Images, Lock, Play, SearchX } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
 import {
     Pressable,
-    RefreshControl,
     Share,
     Text,
     View,
@@ -27,6 +26,7 @@ import {
     StateView,
     systemType,
     useBottomSpace,
+    useBrandRefresh,
     useToast,
     type MenuItem,
 } from '@/ui/kit';
@@ -197,6 +197,13 @@ export function LibraryGrid({
         </View>
     );
 
+    const refresh = useBrandRefresh({
+        refreshing: list.isRefetching && !list.isFetchingNextPage,
+        onRefresh: () => {
+            void list.refetch();
+            void summary.refetch();
+        },
+    });
     return (
         <View style={{ flex: 1 }} onLayout={onLayout} testID="library-grid">
             <FlashList
@@ -204,24 +211,18 @@ export function LibraryGrid({
                 numColumns={cols}
                 extraData={`${selectedId}|${tile}`}
                 keyExtractor={(a) => a.id}
-                ListHeaderComponent={header}
+                ListHeaderComponent={
+                    <View>
+                        {refresh.indicator}
+                        {header}
+                    </View>
+                }
                 contentInsetAdjustmentBehavior="automatic"
                 contentContainerStyle={{ paddingHorizontal: pad }}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
-                refreshControl={
-                    <RefreshControl
-                        refreshing={
-                            list.isRefetching && !list.isFetchingNextPage
-                        }
-                        onRefresh={() => {
-                            void list.refetch();
-                            void summary.refetch();
-                        }}
-                        tintColor={colors.primary}
-                        colors={[colors.primary]}
-                    />
-                }
+                refreshControl={refresh.refreshControl}
+                {...refresh.scrollProps}
                 onEndReachedThreshold={0.5}
                 onEndReached={() => {
                     if (list.hasNextPage && !list.isFetchingNextPage)

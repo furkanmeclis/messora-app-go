@@ -1,4 +1,6 @@
 import type { DeepString } from '../types';
+import app from './app';
+import widgets from './widgets';
 import auth from './auth';
 import common from './common';
 import contacts from './contacts';
@@ -36,6 +38,8 @@ import links from './links';
  */
 export const en = {
     common,
+    app,
+    widgets,
     nav,
     states,
     workspace,

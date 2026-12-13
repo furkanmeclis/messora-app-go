@@ -5,6 +5,7 @@ import { useUnreadConversationCount } from '@/features/inbox/api';
 import { useUnreadNotificationCount } from '@/features/notifications/api';
 import { useT } from '@/i18n/i18n';
 import { tabBadge } from '@/navigation/app-routes';
+import { IPAD_SIDEBAR, useSidebarPaint } from '@/navigation/ipad-sidebar';
 import { useTabBarHidden } from '@/navigation/tab-bar';
 
 export const unstable_settings = { anchor: 'inbox' };
@@ -20,6 +21,7 @@ export default function TabsLayout() {
     const inbox = useUnreadConversationCount();
     const notifications = useUnreadNotificationCount();
     const hidden = useTabBarHidden();
+    useSidebarPaint();
     return (
         <NativeTabs
             hidden={hidden}
@@ -29,7 +31,7 @@ export default function TabsLayout() {
             badgeBackgroundColor={colors.primary}
             labelVisibilityMode="labeled"
             minimizeBehavior="onScrollDown"
-            sidebarAdaptable
+            sidebarAdaptable={IPAD_SIDEBAR}
         >
             <NativeTabs.Trigger name="inbox">
                 <NativeTabs.Trigger.Label>

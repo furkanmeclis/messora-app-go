@@ -1,0 +1,9 @@
+{
+    "platforms": ["apple", "android"],
+    "apple": {
+        "modules": ["MessoraNativeModule"]
+    },
+    "android": {
+        "modules": ["tech.messora.nativekit.MessoraNativeModule"]
+    }
+}

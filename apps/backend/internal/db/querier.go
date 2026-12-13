@@ -145,6 +145,10 @@ type Querier interface {
 	ClaimSignupEvent(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	// Takes a due delivery, or one whose previous worker vanished mid-request.
 	ClaimWebhookDelivery(ctx context.Context, arg ClaimWebhookDeliveryParams) (WebhookDelivery, error)
+	// The workspace's signed-in devices with widgets and a push token that got
+	// no widget_refresh push within the interval; claimed (widget_push_at) so
+	// the next change in the interval sends nothing to them.
+	ClaimWidgetRefreshTargets(ctx context.Context, intervalSeconds float64) ([]ClaimWidgetRefreshTargetsRow, error)
 	// The model override of the profiles that use a connection which is about
 	// to be deleted (it belongs to that connection).
 	ClearAIProfileModels(ctx context.Context, providerID *uuid.UUID) error

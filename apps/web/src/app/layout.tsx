@@ -18,6 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
     const { organization_name: org, logo } = await getAppearance();
     // The version changes with the logo, so browsers refetch it.
     const v = encodeURIComponent(logo?.version ?? 'messora');
+    const banner = (await headers()).get('x-app-banner');
     return {
         title: { default: org, template: `%s · ${org}` },
         icons: {
@@ -30,6 +31,8 @@ export async function generateMetadata(): Promise<Metadata> {
         },
         description: (await getT())('common.appDescription'),
         robots: { index: false, follow: false },
+        // Safari's Smart App Banner (set by the proxy on workspace hosts).
+        ...(banner ? { other: { 'apple-itunes-app': banner } } : {}),
     };
 }
 

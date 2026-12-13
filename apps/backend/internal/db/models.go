@@ -1462,6 +1462,65 @@ type MobileDevice struct {
 	PushFailures       int64
 	CreatedAt          time.Time
 	LastSeenAt         time.Time
+	WidgetsEnabled     bool
+	WidgetPushAt       *time.Time
+}
+
+type MobileErrorEvent struct {
+	ID             uuid.UUID
+	IssueID        uuid.UUID
+	ReceivedAt     time.Time
+	OccurredAt     time.Time
+	Platform       string
+	AppVersion     string
+	BuildNumber    string
+	UpdateID       *string
+	RuntimeVersion string
+	OsVersion      string
+	DeviceModel    string
+	Locale         string
+	Kind           string
+	Name           string
+	Message        string
+	Stack          string
+	RawStack       string
+	Symbolicated   bool
+	Screen         string
+	Breadcrumbs    []string
+	InstallHash    string
+	SignedIn       bool
+}
+
+type MobileErrorIssue struct {
+	ID                uuid.UUID
+	Fingerprint       string
+	Kind              string
+	Name              string
+	Message           string
+	Culprit           string
+	Platforms         []string
+	Status            string
+	ResolvedInVersion *string
+	ResolvedAt        *time.Time
+	Count             int64
+	Installs          int64
+	FirstVersion      string
+	LastVersion       string
+	FirstSeen         time.Time
+	LastSeen          time.Time
+}
+
+type MobileErrorIssueInstall struct {
+	IssueID     uuid.UUID
+	InstallHash string
+}
+
+type MobileErrorIssueVersion struct {
+	IssueID    uuid.UUID
+	Platform   string
+	AppVersion string
+	Count      int64
+	LastSeen   time.Time
 }
 
 type MobileRefreshToken struct {
@@ -1472,6 +1531,17 @@ type MobileRefreshToken struct {
 	CreatedAt time.Time
 	ExpiresAt time.Time
 	UsedAt    *time.Time
+}
+
+type MobileSourceMap struct {
+	ID          uuid.UUID
+	Platform    string
+	AppVersion  string
+	BuildNumber string
+	UpdateID    string
+	StorageKey  string
+	Size        int64
+	UploadedAt  time.Time
 }
 
 type Notification struct {

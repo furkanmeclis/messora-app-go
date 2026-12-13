@@ -142,6 +142,36 @@ func TestLocalTraversal(t *testing.T) {
 	}
 }
 
+func TestLocalPathStaysUnderRoot(t *testing.T) {
+	dir := t.TempDir()
+	st, err := NewLocal(dir, Private, testSigningKey, testAppURL, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"t/acme/media/x", "a..b/c", "t/acme/x..png"} {
+		p, err := st.path(k)
+		if err != nil {
+			t.Fatalf("path %q: %v", k, err)
+		}
+		if want := filepath.Join(dir, filepath.FromSlash(k)); p != want {
+			t.Errorf("path %q = %q, want %q", k, p, want)
+		}
+	}
+	for _, k := range []string{"..", "../x", "a/../../x", "/abs", "a/./b", "a//b", "a/", "t\\..\\x", ".hidden", "_staging/x", "x" + metaSuffix, ""} {
+		if p, err := st.path(k); !errors.Is(err, ErrInvalidKey) {
+			t.Errorf("path %q = %q, %v; want ErrInvalidKey", k, p, err)
+		}
+		if _, err := st.Stat(context.Background(), k); !errors.Is(err, ErrInvalidKey) {
+			t.Errorf("stat %q: %v", k, err)
+		}
+	}
+	// A store rooted at the filesystem root still maps keys under it.
+	sys := &Local{root: string(filepath.Separator)}
+	if p, err := sys.path("srv/x"); err != nil || p != filepath.Join(string(filepath.Separator), "srv", "x") {
+		t.Errorf("root store path = %q, %v", p, err)
+	}
+}
+
 func TestLocalLegacyLayout(t *testing.T) {
 	// MEDIA_DIR files written before the object store keep opening.
 	dir := t.TempDir()

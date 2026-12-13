@@ -23,6 +23,7 @@ import {
 } from '@/ui/kit';
 import { MessoraMark } from '@/ui/logo';
 import { useWorkspaceBrand } from '@/workspace/brand';
+import { widgetsShowWorkspace } from '@/widgets/sync';
 import { useWorkspaces, type Workspace } from '@/workspace/workspaces';
 
 /** A workspace's logo, or its initials (the Messora mark without one). */
@@ -126,6 +127,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
             return;
         }
         switchTo(ws.id);
+        void widgetsShowWorkspace(ws);
     };
 
     const openMembership = async (tenantId: string, label: string) => {
@@ -135,6 +137,7 @@ export function WorkspaceSwitcher({ compact = false }: { compact?: boolean }) {
         try {
             const ws = await switchToMembership(active, tenantId);
             switchTo(ws.id);
+            void widgetsShowWorkspace(ws);
             setOpen(false);
             toast.show(t('auth.switched', { name: label }), 'success');
         } catch (err) {

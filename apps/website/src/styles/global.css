@@ -639,3 +639,17 @@ p a:not(.btn), li a:not(.btn) { overflow-wrap: anywhere; }
 .ftr li a { -webkit-hyphens: auto; hyphens: auto; }
 /* Long single words in titles (German legal documents) on phones. */
 @media (max-width: 640px) { .page-hero h1 { overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 14 5 5; } }
+
+/* Mobile app: store badges and the home page's app section. */
+.store-badges { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; padding: 0; }
+.store-badge { display: inline-flex; border-radius: 8px; }
+.store-badge img { display: block; height: 40px; width: auto; }
+.store-badge.sb-android img { height: 60px; margin: -10px; }
+.store-badge:focus-visible { outline: 2px solid var(--indigo); outline-offset: 3px; }
+.app-note { margin-top: 12px; }
+.app-shot { display: flex; justify-content: center; }
+.app-shot .phone { width: min(300px, 70vw); padding: 10px; border-radius: 46px; background: #0B1220; box-shadow: 0 30px 60px -20px rgba(11,18,32,.45); }
+.app-shot .phone img { display: block; width: 100%; height: auto; border-radius: 36px; }
+.ftr .store-badges { margin-top: 16px; }
+.hdr .app-link { display: none; }
+@media (min-width: 1240px) { .hdr .app-link { display: inline-flex; } }

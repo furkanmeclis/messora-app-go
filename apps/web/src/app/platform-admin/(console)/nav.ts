@@ -17,6 +17,7 @@ import {
     DatabaseZap,
     UserRoundX,
     CreditCard,
+    FileCode2,
     FileText,
     Flag,
     Gauge,
@@ -269,6 +270,27 @@ export const NAV: NavGroup[] = [
                 href: '/extensions',
                 label: 'market.admin.nav',
                 icon: Puzzle,
+            },
+        ],
+    },
+    {
+        id: 'mobile',
+        label: 'mobileApp.nav.group',
+        items: [
+            {
+                href: '/mobile/versions',
+                label: 'mobileApp.nav.versions',
+                icon: Smartphone,
+            },
+            {
+                href: '/mobile/errors',
+                label: 'mobileApp.nav.errors',
+                icon: Bug,
+            },
+            {
+                href: '/mobile/source-maps',
+                label: 'mobileApp.nav.sourceMaps',
+                icon: FileCode2,
             },
         ],
     },

@@ -57,6 +57,7 @@ import guide from './guide';
 import gates from './gates';
 import settingsNav from './settings-nav';
 import emoji from './emoji';
+import mobileApp from './mobile-app';
 
 /**
  * The English dictionary defines the shape every language must match.
@@ -116,6 +117,7 @@ export const en = {
     gates,
     settingsNav,
     emoji,
+    mobileApp,
     auth,
     overview,
     inbox,

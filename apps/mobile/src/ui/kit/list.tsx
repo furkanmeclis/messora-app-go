@@ -7,7 +7,6 @@ import type { LucideIcon } from 'lucide-react-native';
 import type { ReactElement, ReactNode } from 'react';
 import {
     Platform,
-    RefreshControl,
     ScrollView,
     Text,
     View,
@@ -20,6 +19,7 @@ import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { useT } from '@/i18n/i18n';
 
+import { useBrandRefresh } from './brand-refresh';
 import { CellSeparator } from './cell';
 import { BackdropProvider } from './page';
 import { GROUPED_BACKGROUND, useGroupedHeader } from './form';
@@ -80,6 +80,7 @@ export function NativeList<T>({
     getItemType,
     numColumns,
     bottomExtra = 0,
+    onScroll,
     ...rest
 }: {
     query: ListQuery;
@@ -114,6 +115,11 @@ export function NativeList<T>({
         separatorInset === null
             ? undefined
             : () => <CellSeparator inset={separatorInset ?? spacing.lg} />;
+    const refresh = useBrandRefresh({
+        refreshing: Boolean(query.isRefetching && !query.isFetchingNextPage),
+        onRefresh: () => void query.refetch(),
+        onScroll,
+    });
     return (
         <FlashList
             testID={testID}
@@ -123,7 +129,16 @@ export function NativeList<T>({
             extraData={extraData}
             getItemType={getItemType}
             numColumns={numColumns}
-            ListHeaderComponent={header}
+            ListHeaderComponent={
+                refresh.indicator ? (
+                    <View>
+                        {refresh.indicator}
+                        {header}
+                    </View>
+                ) : (
+                    header
+                )
+            }
             ItemSeparatorComponent={Separator}
             contentInsetAdjustmentBehavior="automatic"
             ListEmptyComponent={
@@ -163,16 +178,8 @@ export function NativeList<T>({
                 if (query.hasNextPage && !query.isFetchingNextPage)
                     void query.fetchNextPage?.();
             }}
-            refreshControl={
-                <RefreshControl
-                    refreshing={Boolean(
-                        query.isRefetching && !query.isFetchingNextPage,
-                    )}
-                    onRefresh={() => void query.refetch()}
-                    tintColor={colors.primary}
-                    colors={[colors.primary]}
-                />
-            }
+            refreshControl={refresh.refreshControl}
+            {...refresh.scrollProps}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag"
             {...rest}
@@ -197,6 +204,7 @@ export function ScrollBody({
     grouped = false,
     contentContainerStyle,
     testID,
+    onScroll,
     ...rest
 }: {
     children: ReactNode;
@@ -217,6 +225,7 @@ export function ScrollBody({
     const bottom = useBottomSpace();
     useGroupedHeader(grouped);
     const { scrollRef, innerRef, reveal } = useRevealRoot();
+    const refresh = useBrandRefresh({ refreshing, onRefresh, onScroll });
     // The keyboard controller's view takes a scroll view's props and ref.
     const Scroll = (
         keyboard ? KeyboardAwareScrollView : ScrollView
@@ -244,18 +253,11 @@ export function ScrollBody({
                 { paddingBottom: bottom, flexGrow: 1 },
                 contentContainerStyle,
             ]}
-            refreshControl={
-                onRefresh ? (
-                    <RefreshControl
-                        refreshing={refreshing}
-                        onRefresh={onRefresh}
-                        tintColor={colors.primary}
-                        colors={[colors.primary]}
-                    />
-                ) : undefined
-            }
+            refreshControl={refresh.refreshControl}
+            {...refresh.scrollProps}
             {...rest}
         >
+            {refresh.indicator}
             <BackdropProvider
                 value={grouped && Platform.OS === 'ios' ? 'grouped' : 'plain'}
             >

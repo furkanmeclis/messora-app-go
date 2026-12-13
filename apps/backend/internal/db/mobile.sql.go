@@ -13,6 +13,43 @@ import (
 	"github.com/google/uuid"
 )
 
+const claimWidgetRefreshTargets = `-- name: ClaimWidgetRefreshTargets :many
+UPDATE mobile_devices d SET widget_push_at = now()
+WHERE d.widgets_enabled AND d.push_token IS NOT NULL
+  AND (d.widget_push_at IS NULL OR d.widget_push_at <= now() - make_interval(secs => $1::float8))
+  AND EXISTS (SELECT 1 FROM user_sessions s WHERE s.device_id = d.id AND s.revoked_at IS NULL AND s.expires_at > now())
+RETURNING d.id, d.push_token::text AS push_token, d.platform
+`
+
+type ClaimWidgetRefreshTargetsRow struct {
+	ID        uuid.UUID
+	PushToken string
+	Platform  string
+}
+
+// The workspace's signed-in devices with widgets and a push token that got
+// no widget_refresh push within the interval; claimed (widget_push_at) so
+// the next change in the interval sends nothing to them.
+func (q *Queries) ClaimWidgetRefreshTargets(ctx context.Context, intervalSeconds float64) ([]ClaimWidgetRefreshTargetsRow, error) {
+	rows, err := q.db.Query(ctx, claimWidgetRefreshTargets, intervalSeconds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ClaimWidgetRefreshTargetsRow{}
+	for rows.Next() {
+		var i ClaimWidgetRefreshTargetsRow
+		if err := rows.Scan(&i.ID, &i.PushToken, &i.Platform); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const clearMobilePushToken = `-- name: ClearMobilePushToken :exec
 UPDATE mobile_devices SET push_token = NULL, push_token_updated_at = now()
 WHERE id = $1 AND push_token = $2
@@ -153,7 +190,7 @@ func (q *Queries) DeleteStaleMobileDevices(ctx context.Context) (int64, error) {
 }
 
 const getMobileDevice = `-- name: GetMobileDevice :one
-SELECT id, tenant_id, user_id, installation_id, platform, name, os_version, app_version, locale, push_token, push_token_updated_at, push_failures, created_at, last_seen_at FROM mobile_devices WHERE id = $1
+SELECT id, tenant_id, user_id, installation_id, platform, name, os_version, app_version, locale, push_token, push_token_updated_at, push_failures, created_at, last_seen_at, widgets_enabled, widget_push_at FROM mobile_devices WHERE id = $1
 `
 
 func (q *Queries) GetMobileDevice(ctx context.Context, id uuid.UUID) (MobileDevice, error) {
@@ -174,6 +211,8 @@ func (q *Queries) GetMobileDevice(ctx context.Context, id uuid.UUID) (MobileDevi
 		&i.PushFailures,
 		&i.CreatedAt,
 		&i.LastSeenAt,
+		&i.WidgetsEnabled,
+		&i.WidgetPushAt,
 	)
 	return i, err
 }
@@ -257,7 +296,7 @@ func (q *Queries) GetMobileSession(ctx context.Context, id uuid.UUID) (UserSessi
 }
 
 const listMobileDevices = `-- name: ListMobileDevices :many
-SELECT d.id, d.tenant_id, d.user_id, d.installation_id, d.platform, d.name, d.os_version, d.app_version, d.locale, d.push_token, d.push_token_updated_at, d.push_failures, d.created_at, d.last_seen_at FROM mobile_devices d
+SELECT d.id, d.tenant_id, d.user_id, d.installation_id, d.platform, d.name, d.os_version, d.app_version, d.locale, d.push_token, d.push_token_updated_at, d.push_failures, d.created_at, d.last_seen_at, d.widgets_enabled, d.widget_push_at FROM mobile_devices d
 WHERE d.user_id = $1 AND EXISTS (
     SELECT 1 FROM user_sessions s WHERE s.device_id = d.id AND s.revoked_at IS NULL AND s.expires_at > now())
 ORDER BY d.last_seen_at DESC
@@ -288,6 +327,8 @@ func (q *Queries) ListMobileDevices(ctx context.Context, userID uuid.UUID) ([]Mo
 			&i.PushFailures,
 			&i.CreatedAt,
 			&i.LastSeenAt,
+			&i.WidgetsEnabled,
+			&i.WidgetPushAt,
 		); err != nil {
 			return nil, err
 		}
@@ -455,20 +496,22 @@ UPDATE mobile_devices SET
     os_version = coalesce($4::text, os_version),
     app_version = coalesce($5::text, app_version),
     locale = coalesce($6::text, locale),
+    widgets_enabled = coalesce($7::boolean, widgets_enabled),
     last_seen_at = now()
-WHERE id = $7 AND user_id = $8
-RETURNING id, tenant_id, user_id, installation_id, platform, name, os_version, app_version, locale, push_token, push_token_updated_at, push_failures, created_at, last_seen_at
+WHERE id = $8 AND user_id = $9
+RETURNING id, tenant_id, user_id, installation_id, platform, name, os_version, app_version, locale, push_token, push_token_updated_at, push_failures, created_at, last_seen_at, widgets_enabled, widget_push_at
 `
 
 type UpdateMobileDeviceParams struct {
-	SetPushToken bool
-	PushToken    *string
-	Name         *string
-	OsVersion    *string
-	AppVersion   *string
-	Locale       *string
-	ID           uuid.UUID
-	UserID       uuid.UUID
+	SetPushToken   bool
+	PushToken      *string
+	Name           *string
+	OsVersion      *string
+	AppVersion     *string
+	Locale         *string
+	WidgetsEnabled *bool
+	ID             uuid.UUID
+	UserID         uuid.UUID
 }
 
 func (q *Queries) UpdateMobileDevice(ctx context.Context, arg UpdateMobileDeviceParams) (MobileDevice, error) {
@@ -479,6 +522,7 @@ func (q *Queries) UpdateMobileDevice(ctx context.Context, arg UpdateMobileDevice
 		arg.OsVersion,
 		arg.AppVersion,
 		arg.Locale,
+		arg.WidgetsEnabled,
 		arg.ID,
 		arg.UserID,
 	)
@@ -498,6 +542,8 @@ func (q *Queries) UpdateMobileDevice(ctx context.Context, arg UpdateMobileDevice
 		&i.PushFailures,
 		&i.CreatedAt,
 		&i.LastSeenAt,
+		&i.WidgetsEnabled,
+		&i.WidgetPushAt,
 	)
 	return i, err
 }

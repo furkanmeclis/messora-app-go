@@ -180,6 +180,14 @@ func (s *Service) AuthenticateSession(ctx context.Context, token string) (*princ
 		if err := s.q.TouchSession(ctx, row.ID); err != nil {
 			return nil, err
 		}
+		// The app reports its version on every request (X-App-Version):
+		// the device record follows updates without a new sign-in.
+		if v := principal.Meta(ctx).AppVersion; mobile && row.DeviceID != nil && v != "" {
+			if _, err := s.pool.Exec(ctx, `UPDATE mobile_devices SET app_version = $2, last_seen_at = now()
+				WHERE id = $1 AND app_version IS DISTINCT FROM $2`, *row.DeviceID, v); err != nil {
+				return nil, err
+			}
+		}
 	}
 	u, err := s.q.GetUserByID(ctx, row.UserID)
 	if err != nil {

@@ -10,6 +10,7 @@ import {
 import { unwrap, type Schemas } from '@/api/client';
 import { qk, type ConversationFilters } from '@/api/keys';
 import { useApi } from '@/api/use-api';
+import { noteMoment } from '@/review/review';
 
 import { reactInPages } from './chat/reactions';
 
@@ -327,8 +328,8 @@ export function useConversationAction(id: string) {
                             ),
                         )
                     ).data;
-                case 'close':
-                    return (
+                case 'close': {
+                    const closed = (
                         await unwrap(
                             api.POST(
                                 '/conversations/{conversationId}/close',
@@ -336,6 +337,9 @@ export function useConversationAction(id: string) {
                             ),
                         )
                     ).data;
+                    void noteMoment('closed');
+                    return closed;
+                }
                 case 'reopen':
                     return (
                         await unwrap(

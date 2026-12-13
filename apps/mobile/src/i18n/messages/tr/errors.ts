@@ -2,6 +2,8 @@ import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
     generic: 'Bir sorun oluştu. Tekrar deneyin.',
+    secureStorage:
+        'Messora oturumunuzu bu cihaza kaydedemedi. Cihazın kilidini açıp tekrar deneyin.',
     network: 'Bağlantı yok. İnternetinizi kontrol edip tekrar deneyin.',
     INVALID_CREDENTIALS: 'E-posta adresi ya da şifre hatalı.',
     ACCOUNT_LOCKED:

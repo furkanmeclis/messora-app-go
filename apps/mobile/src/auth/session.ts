@@ -1,3 +1,4 @@
+import { appVersionHeaders } from '@/api/app-version';
 import { ApiError, toApiError } from '@/api/errors';
 
 import { installationId } from './device';
@@ -162,6 +163,7 @@ async function refreshOverHttp(
             headers: {
                 Accept: 'application/json',
                 'Content-Type': 'application/json',
+                ...appVersionHeaders(),
             },
             body: JSON.stringify({
                 refresh_token: refreshToken,

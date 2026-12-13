@@ -2,6 +2,8 @@ import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
     generic: 'Si è verificato un errore. Riprovi.',
+    secureStorage:
+        "Messora non è riuscita a salvare l'accesso su questo dispositivo. Lo sblocchi e riprovi.",
     network: 'Nessuna connessione. Verifichi Internet e riprovi.',
     INVALID_CREDENTIALS: 'Indirizzo e-mail o password non corretti.',
     ACCOUNT_LOCKED:

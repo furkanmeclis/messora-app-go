@@ -2,6 +2,8 @@ import type { Messages } from '../en';
 
 const errors: Messages['errors'] = {
     generic: 'Algo ha fallado. Inténtelo de nuevo.',
+    secureStorage:
+        'Messora no pudo guardar su inicio de sesión en este dispositivo. Desbloquéelo e inténtelo de nuevo.',
     network:
         'Sin conexión. Compruebe su conexión a internet e inténtelo de nuevo.',
     INVALID_CREDENTIALS:

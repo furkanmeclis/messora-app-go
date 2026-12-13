@@ -23,7 +23,8 @@ func ClientMeta(next http.Handler) http.Handler {
 		if len(ua) > 512 {
 			ua = ua[:512]
 		}
-		m := principal.RequestMeta{RequestID: RequestIDFrom(r.Context()), IP: clientIP(r), UserAgent: ua}
+		m := principal.RequestMeta{RequestID: RequestIDFrom(r.Context()), IP: clientIP(r), UserAgent: ua,
+			AppVersion: appVersion(r.Header.Get(AppVersionHeader))}
 		next.ServeHTTP(w, r.WithContext(principal.WithMeta(r.Context(), m)))
 	})
 }
@@ -50,4 +51,26 @@ func clientIP(r *http.Request) netip.Addr {
 		return ip.Unmap()
 	}
 	return peer
+}
+
+// AppVersionHeader carries the mobile app's version on every request
+// (docs/MOBILE-101.md): the device record keeps it current.
+const AppVersionHeader = "X-App-Version"
+
+// appVersion keeps a header value that looks like a version ("1.0.1",
+// "1.0.1-beta.2"), at most 40 characters.
+func appVersion(v string) string {
+	v = strings.TrimSpace(v)
+	if v == "" || len(v) > 40 {
+		return ""
+	}
+	for _, c := range v {
+		if (c < '0' || c > '9') && (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') && c != '.' && c != '-' && c != '+' {
+			return ""
+		}
+	}
+	if v[0] < '0' || v[0] > '9' {
+		return ""
+	}
+	return v
 }

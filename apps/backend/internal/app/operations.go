@@ -74,6 +74,7 @@ func newMonitor(svc *services, pool *pgxpool.Pool, rdb goredis.UniversalClient, 
 	// Retention of the other operations tables rides on the monitor.
 	m.AddMaintenance(svc.alerts.Prune)
 	m.AddMaintenance(svc.errors.Prune)
+	m.AddMaintenance(svc.mobile.Prune)
 	return m
 }
 

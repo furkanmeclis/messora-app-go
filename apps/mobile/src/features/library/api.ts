@@ -8,6 +8,7 @@ import {
 import { File, UploadType } from 'expo-file-system';
 
 import { unwrap, unwrapEmpty, type Schemas } from '@/api/client';
+import { appVersionHeaders } from '@/api/app-version';
 import { ApiError, toApiError } from '@/api/errors';
 import { apiBaseUrl } from '@/api/host';
 import { normalizeFilters } from '@/api/keys';
@@ -239,6 +240,7 @@ export async function uploadLibraryAsset(
             headers: {
                 Accept: 'application/json',
                 'Content-Type': file.mimeType,
+                ...appVersionHeaders(),
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
         };

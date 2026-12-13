@@ -19,7 +19,7 @@ import {
     type LucideIcon,
 } from 'lucide-react-native';
 import { memo, useCallback, useMemo, useState } from 'react';
-import { Platform, RefreshControl, ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 
 import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
@@ -44,6 +44,7 @@ import {
     MAX_FONT_SCALE,
     systemType,
     useToast,
+    useBrandRefresh,
     type MenuItem,
     type SwipeAction,
 } from '@/ui/kit';
@@ -398,11 +399,14 @@ function LiveDot() {
  */
 export function ConversationList({
     selectedId,
+    initialChip,
     onSelect,
     onInfo,
     query = '',
 }: {
     selectedId?: string;
+    /** A link's chip (widgets, the panel's inbox filters); a new one replaces the pick. */
+    initialChip?: InboxChip;
     onSelect: (c: Conversation) => void;
     onInfo?: (c: Conversation) => void;
     query?: string;
@@ -417,7 +421,12 @@ export function ConversationList({
     const chips = chipsFor(readAll);
     // Until the person picks one, the first chip for their role (which
     // changes once /me loads).
-    const [picked, setChip] = useState<InboxChip | null>(null);
+    const [picked, setChip] = useState<InboxChip | null>(initialChip ?? null);
+    const [linkedChip, setLinkedChip] = useState(initialChip);
+    if (initialChip !== linkedChip) {
+        setLinkedChip(initialChip);
+        if (initialChip) setChip(initialChip);
+    }
     const chip = picked && chips.includes(picked) ? picked : chips[0]!;
     const [status, setStatus] = useState<Status>('open');
     const [tagId, setTagId] = useState<string | undefined>();
@@ -580,6 +589,10 @@ export function ConversationList({
     );
 
     const filtered = chip !== chips[0] || status !== 'open' || tagId || query;
+    const refresh = useBrandRefresh({
+        refreshing: list.isRefetching && !list.isFetchingNextPage,
+        onRefresh: () => void list.refetch(),
+    });
     return (
         <>
             <FlashList
@@ -588,7 +601,12 @@ export function ConversationList({
                 keyExtractor={(c) => c.id}
                 renderItem={renderItem}
                 extraData={selectedId}
-                ListHeaderComponent={header}
+                ListHeaderComponent={
+                    <View>
+                        {refresh.indicator}
+                        {header}
+                    </View>
+                }
                 ItemSeparatorComponent={CellSeparator}
                 contentInsetAdjustmentBehavior="automatic"
                 ListEmptyComponent={
@@ -635,16 +653,8 @@ export function ConversationList({
                     if (list.hasNextPage && !list.isFetchingNextPage)
                         void list.fetchNextPage();
                 }}
-                refreshControl={
-                    <RefreshControl
-                        refreshing={
-                            list.isRefetching && !list.isFetchingNextPage
-                        }
-                        onRefresh={() => void list.refetch()}
-                        tintColor={colors.primary}
-                        colors={[colors.primary]}
-                    />
-                }
+                refreshControl={refresh.refreshControl}
+                {...refresh.scrollProps}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode="on-drag"
             />

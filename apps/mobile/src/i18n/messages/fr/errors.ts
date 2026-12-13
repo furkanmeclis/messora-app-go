@@ -1,6 +1,8 @@
 import type { Messages } from '../en';
 const errors: Messages['errors'] = {
     generic: 'Une erreur s’est produite. Réessayez.',
+    secureStorage:
+        "Messora n'a pas pu enregistrer votre connexion sur cet appareil. Déverrouillez-le et réessayez.",
     network: 'Pas de connexion. Vérifiez votre accès à Internet et réessayez.',
     INVALID_CREDENTIALS: 'L’adresse e-mail ou le mot de passe est incorrect.',
     ACCOUNT_LOCKED:

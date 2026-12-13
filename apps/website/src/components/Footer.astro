@@ -3,6 +3,7 @@ import type { Lang } from '../data/types';
 import Logo from './Logo.astro';
 import Icon from './Icon.astro';
 import { appUrls } from '../data/routes';
+import AppBadges from './AppBadges.astro';
 import { t } from '../i18n/ui';
 import { features, solutions, fPath, sPath, r } from '../lib/site';
 import { legalRoutes } from '../data/routes';
@@ -40,6 +41,7 @@ const year = new Date().getFullYear();
             <a class="btn btn-sm" href={appUrls(lang).signup} data-signup>{u.trial}<Icon name="arrow-right" /></a>
             <a class="btn btn-sm btn-ghost" href={r(lang, 'demo')}>{u.demo}</a>
           </div>
+          <AppBadges lang={lang} />
         </div>
         <div>
           <h2>{u.footer.product}</h2>
@@ -47,6 +49,7 @@ const year = new Date().getFullYear();
             {features(lang).map((f) => <li><a href={fPath(lang, f.key)}>{f.nav}</a></li>)}
             <li><a href={r(lang, 'pricing')}>{u.nav.pricing}</a></li>
             <li><a href={r(lang, 'security')}>{u.nav.security}</a></li>
+            <li><a href={`${r(lang, 'home')}#app`}>{u.app.nav}</a></li>
           </ul>
         </div>
         <div>

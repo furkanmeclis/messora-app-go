@@ -14,6 +14,7 @@ import {
     Lock,
     LogOut,
     MessageSquareHeart,
+    Smartphone,
     Monitor,
     Moon,
     Sun,
@@ -52,6 +53,7 @@ import { LanguageOption } from '@/components/language-option';
 import { activeNav, visibleNav, type NavItem } from '@/lib/navigation';
 import type { Membership } from '@/lib/auth/contracts';
 import type { User } from '@/lib/types';
+import { APP_STORE_URL } from '@/lib/mobile-app';
 import { switchWorkspaceAction } from '../(auth)/actions';
 import { setLanguageAction } from './actions';
 import { roleLabel } from '@/i18n/roles';
@@ -372,6 +374,17 @@ export function AppSidebar({
                                         >
                                             <MessageSquareHeart className="size-4" />
                                             {t('support.feedback.menu')}
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem asChild>
+                                            <a
+                                                href={APP_STORE_URL}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                data-testid="mobile-app-link"
+                                            >
+                                                <Smartphone className="size-4" />
+                                                {t('mobileApp.menu')}
+                                            </a>
                                         </DropdownMenuItem>
                                     </>
                                 )}

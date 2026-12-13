@@ -1,5 +1,7 @@
 const errors = {
     generic: 'Something went wrong. Try again.',
+    secureStorage:
+        "Messora couldn't save your sign-in on this device. Unlock it and try again.",
     network: 'No connection. Check your internet and try again.',
     INVALID_CREDENTIALS: 'The e-mail address or password is not right.',
     ACCOUNT_LOCKED:

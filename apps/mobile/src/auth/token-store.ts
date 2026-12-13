@@ -1,5 +1,7 @@
 import * as SecureStore from 'expo-secure-store';
 
+import { captureError } from '@/reporting/reporter';
+
 /**
  * Session tokens, one entry per signed-in workspace, in the platform
  * keychain (iOS Keychain, Android Keystore-backed storage) via
@@ -46,14 +48,39 @@ export async function readSession(id: string): Promise<StoredSession | null> {
     }
 }
 
+/**
+ * The keychain refused to store or read a secret (a locked device, a missing
+ * entitlement in a broken build). Shown as its own message, not "Something
+ * went wrong", and sent to the error reports.
+ */
+export class SecureStorageError extends Error {
+    constructor(cause: unknown) {
+        super(cause instanceof Error ? cause.message : String(cause));
+        this.name = 'SecureStorageError';
+    }
+}
+
+/** Runs a keychain call; a failure is reported and becomes SecureStorageError. */
+export async function guardKeychain<T>(call: () => Promise<T>): Promise<T> {
+    try {
+        return await call();
+    } catch (err) {
+        const wrapped = new SecureStorageError(err);
+        void captureError(wrapped);
+        throw wrapped;
+    }
+}
+
 export async function writeSession(
     id: string,
     session: StoredSession,
 ): Promise<void> {
-    await SecureStore.setItemAsync(
-        sessionKey(id),
-        JSON.stringify(session),
-        options,
+    await guardKeychain(() =>
+        SecureStore.setItemAsync(
+            sessionKey(id),
+            JSON.stringify(session),
+            options,
+        ),
     );
 }
 

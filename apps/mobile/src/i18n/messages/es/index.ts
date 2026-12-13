@@ -1,4 +1,6 @@
 import type { Messages } from '../en';
+import app from './app';
+import widgets from './widgets';
 import auth from './auth';
 import common from './common';
 import contacts from './contacts';
@@ -32,6 +34,8 @@ import links from './links';
 
 export const es: Messages = {
     common,
+    app,
+    widgets,
     nav,
     states,
     workspace,

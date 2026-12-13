@@ -20,6 +20,7 @@ import {
 import { ConversationList } from './conversation-list';
 import { ConversationView } from './conversation-view';
 import { InboxSearch } from './inbox-search';
+import type { InboxChip } from './list-logic';
 
 /**
  * The inbox: a native large title with a search bar (the global search,
@@ -27,7 +28,14 @@ import { InboxSearch } from './inbox-search';
  * tabs; wide windows show the list and the conversation side by side
  * (rotating keeps the selection).
  */
-export function InboxScreen({ initialId }: { initialId?: string }) {
+export function InboxScreen({
+    initialId,
+    initialChip,
+}: {
+    initialId?: string;
+    /** The chip a link opens the list with. */
+    initialChip?: InboxChip;
+}) {
     const { t } = useI18n();
     const router = useRouter();
     const { ws } = useApi();
@@ -47,6 +55,7 @@ export function InboxScreen({ initialId }: { initialId?: string }) {
     const all = (
         <ConversationList
             selectedId={split ? current : undefined}
+            initialChip={initialChip}
             query={debounced}
             onSelect={(c) => {
                 if (split) setSelected(c.id);

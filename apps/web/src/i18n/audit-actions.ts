@@ -455,6 +455,11 @@ const ACTIONS: [string, string, string][] = [
         'Meta’s prices imported',
         'Meta fiyatları içe aktarıldı',
     ],
+    [
+        'mobile_error.update',
+        'Mobile app error changed',
+        'Mobil uygulama hatası değiştirildi',
+    ],
     ['offer.create', 'Offer created', 'Teklif oluşturuldu'],
     ['offer.delete', 'Offer deleted', 'Teklif silindi'],
     ['offer.update', 'Offer changed', 'Teklif değiştirildi'],
@@ -665,9 +670,19 @@ const ACTIONS: [string, string, string][] = [
         'MCP bağlantısını Messora iptal etti',
     ],
     [
+        'platform.mobile_sourcemap_token_rotate',
+        'Mobile app source map upload token replaced',
+        'Mobil uygulama kaynak haritası yükleme anahtarı yenilendi',
+    ],
+    [
         'platform.mobile_push_update',
         'Mobile notification settings changed',
         'Mobil bildirim ayarları değiştirildi',
+    ],
+    [
+        'platform.mobile_versions_update',
+        'Mobile app versions changed',
+        'Mobil uygulama sürümleri değiştirildi',
     ],
     [
         'platform.passkey_login',
