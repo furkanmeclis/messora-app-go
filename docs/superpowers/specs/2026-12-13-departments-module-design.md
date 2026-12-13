@@ -300,7 +300,9 @@ A general approval flow in the core product, usable without Departments:
   per person and per role).
 - Built as a generic "approval request" (action type, requester, payload,
   status, decided by, reason) so later actions can use it; template creation
-  is the first action type. Notifications, API, webhooks
+  is the first action type.
+- **Scope:** everyone who may create templates except the owner and admins —
+  department members and non-department users (e.g. marketing) alike. Notifications, API, webhooks
   (`approval.requested|decided`), MCP/assistant and mobile follow D3, and all
   six languages (D2).
 
