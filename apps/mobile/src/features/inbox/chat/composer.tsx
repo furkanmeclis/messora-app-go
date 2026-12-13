@@ -30,7 +30,7 @@ import {
 } from 'react-native';
 
 import { errorMessage } from '@/api/error-message';
-import { useCan, useUsers } from '@/api/use-api';
+import { useCan, useMe, useUsers } from '@/api/use-api';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
 import { LibraryPicker } from '@/features/library/picker';
@@ -48,6 +48,7 @@ import {
 } from '../mentions';
 import {
     matchQuickReplies,
+    renderQuickReply,
     slashQuery,
     useQuickReplies,
 } from '../quick-replies';
@@ -80,7 +81,7 @@ export type ComposerHandle = {
     attach: (
         from: 'camera' | 'photos' | 'document' | 'library' | 'note',
     ) => void;
-    /** Adds a quick reply to the text and brings the keyboard back. */
+    /** Adds a quick reply (variables filled) and brings the keyboard back. */
     insert: (text: string) => void;
 };
 
@@ -100,7 +101,6 @@ const attachButton = {
  * @mentions instead.
  */
 export function ChatComposer({
-    ws,
     conversationId,
     palette,
     contactName,
@@ -120,7 +120,6 @@ export function ChatComposer({
     /** The window is closed: only internal notes (Back leaves note mode). */
     noteOnly?: boolean;
     onExitNote?: () => void;
-    ws: string;
     conversationId: string;
     palette: ChatPalette;
     contactName: string;
@@ -162,7 +161,11 @@ export function ChatComposer({
     });
     const input = useRef<ComponentRef<typeof TextInput>>(null);
     const note = useCreateNote(conversationId);
-    const quick = useQuickReplies(ws);
+    const quick = useQuickReplies();
+    const me = useMe();
+    // {{contact.name}} and {{agent.name}} of a quick reply.
+    const fill = (body: string) =>
+        renderQuickReply(body, contactName, me.data?.user.name ?? '');
     const users = useUsers();
     const members: Member[] = useMemo(
         () =>
@@ -253,7 +256,7 @@ export function ChatComposer({
             else takeNote();
         },
         insert: (reply) => {
-            insert(reply);
+            insert(fill(reply));
             input.current?.focus();
         },
     }));
@@ -321,8 +324,8 @@ export function ChatComposer({
                         <Pressable
                             key={r.id}
                             role="button"
-                            accessibilityLabel={`/${r.shortcut}: ${r.text}`}
-                            onPress={() => setText(r.text)}
+                            accessibilityLabel={`/${r.shortcut}: ${r.body}`}
+                            onPress={() => setText(fill(r.body))}
                             style={({ pressed }) => ({
                                 paddingHorizontal: 14,
                                 paddingVertical: 10,
@@ -349,7 +352,7 @@ export function ChatComposer({
                                     { color: colors.textMuted },
                                 ]}
                             >
-                                {r.text}
+                                {r.body}
                             </Text>
                         </Pressable>
                     ))}

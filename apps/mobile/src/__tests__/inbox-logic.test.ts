@@ -18,12 +18,6 @@ import {
 } from '@/features/inbox/mentions';
 import { libraryReply } from '@/features/inbox/library-reply';
 import { offerReply } from '@/features/inbox/offer';
-import {
-    matchQuickReplies,
-    normalizeShortcut,
-    slashQuery,
-    upsertQuickReply,
-} from '@/features/inbox/quick-replies';
 import { templateView } from '@/features/inbox/template-snapshot';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
@@ -291,30 +285,6 @@ describe('mentions', () => {
                 members,
             ).map((m) => m.id),
         ).toEqual(['1', '2']);
-    });
-});
-
-describe('quick replies', () => {
-    it('keeps shortcuts unique and matches "/"', () => {
-        let list = upsertQuickReply([], {
-            id: '1',
-            shortcut: '/Hours ',
-            text: 'We open at 9',
-        });
-        list = upsertQuickReply(list, {
-            id: '2',
-            shortcut: 'hours',
-            text: 'Replaced',
-        });
-        expect(list).toEqual([
-            { id: '2', shortcut: 'hours', text: 'Replaced' },
-        ]);
-        expect(normalizeShortcut('Kargo Süresi!')).toBe('kargo-süresi');
-        expect(slashQuery('/ho')).toBe('ho');
-        expect(slashQuery('hi /ho')).toBeNull();
-        expect(matchQuickReplies(list, 'ho')).toHaveLength(1);
-        expect(matchQuickReplies(list, 'place')).toHaveLength(1);
-        expect(matchQuickReplies(list, 'x')).toHaveLength(0);
     });
 });
 

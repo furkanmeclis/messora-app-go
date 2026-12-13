@@ -1,0 +1,38 @@
+import type { Messages } from '../en';
+
+const quickReplies: Messages['quickReplies'] = {
+    title: 'Respuestas rápidas',
+    description:
+        'Respuestas que todo el equipo inserta con "/" en la bandeja de entrada.',
+    add: 'Nueva respuesta rápida',
+    empty: 'Aún no hay respuestas rápidas',
+    emptyHint:
+        'Crea una y cualquier persona del equipo podrá escribir "/" en una conversación para usarla.',
+    shortcut: 'Atajo',
+    shortcutHint:
+        'Se escribe después de "/". Letras, dígitos, - y _; único en el espacio de trabajo.',
+    titleField: 'Título',
+    body: 'Texto de la respuesta',
+    bodyHint:
+        'Variables: {vars}. Se rellenan con el nombre del cliente y el tuyo al usar la respuesta.',
+    attachment: 'Adjunto',
+    attachmentNone: 'Sin archivo',
+    edit: 'Editar respuesta rápida',
+    create: 'Nueva respuesta rápida',
+    remove: 'Eliminar',
+    deleteTitle: '¿Eliminar esta respuesta rápida?',
+    deleteBody: '"/{shortcut}" dejará de ofrecerse al equipo.',
+    created: 'Respuesta rápida creada.',
+    saved: 'Respuesta rápida guardada.',
+    deleted: 'Respuesta rápida eliminada.',
+    readOnly:
+        'Solo propietarios, administradores y gerentes pueden cambiar las respuestas rápidas.',
+    pickerLabel: 'Respuestas rápidas',
+    pickerNone: 'Ninguna respuesta rápida empieza por "/{query}".',
+    pickerManage: 'Gestionar respuestas rápidas',
+    truncated:
+        'La respuesta se acortó a 1024 caracteres porque se envía con un archivo.',
+    pickerHint: 'Intro para usar',
+};
+
+export default quickReplies;

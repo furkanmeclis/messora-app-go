@@ -213,7 +213,16 @@ const inbox: Messages['inbox'] = {
         textMissing: 'Veuillez rédiger la réponse.',
         saved: 'Réponse rapide enregistrée',
         deleted: 'Réponse rapide supprimée',
-        local: 'Les réponses rapides sont conservées sur cet appareil pour cet espace de travail.',
+        team: 'Les réponses rapides sont partagées avec toute l’équipe. Propriétaires, administrateurs et responsables peuvent les modifier.',
+        emptyReadOnly:
+            'Votre équipe n’a pas encore de réponses rapides. Demandez à un propriétaire, administrateur ou responsable d’en ajouter.',
+        uploaded: 'Réponses rapides partagées avec l’équipe',
+        offerTitle: 'Réponses sur cet appareil',
+        offerBody:
+            'Réponses rapides enregistrées sur cet appareil : {count}. Les partager avec l’équipe ? Cette question n’est posée qu’une fois.',
+        offerUpload: 'Partager avec l’équipe',
+        offerSkip: 'Pas maintenant',
+        variables: 'Variables : {{contact.name}}, {{agent.name}}',
     },
     actions: {
         title: 'Conversation',

@@ -561,3 +561,21 @@ A campaign links one with `offer_id`:
   campaign with the event detail `{"reason": "offer_expired", …}`; the
   remaining recipients wait. A scheduled campaign whose offer ended pauses
   the same way when it starts.
+
+## Quick replies
+
+Answers the whole team inserts in the inbox composer by typing `/`, on the
+panel and in the mobile app (`/api/v1/quick-replies`). Table
+`quick_replies`: a `shortcut` unique per workspace regardless of case
+(`409 QUICK_REPLY_SHORTCUT_TAKEN`), a `title`, a `body` of up to 4096
+characters and an optional media library file (`media_asset_id`).
+
+- Permissions: `quick_replies.read` (every role) lists and uses them;
+  `quick_replies.manage` (owner, admin, manager) creates, edits and deletes.
+  Every change is audited (`quick_reply.create|update|delete`).
+- Variables `{{contact.name}}` and `{{agent.name}}` are filled in by the
+  client when a reply is picked (the shared rules: a missing name is empty,
+  the result is trimmed; `quickreplies.Render` is the reference).
+- The mobile app used to keep quick replies on the device. On first use it
+  offers to upload them once; the answer (upload or "not now") is remembered
+  per workspace. Older app versions keep working: they do not call the API.

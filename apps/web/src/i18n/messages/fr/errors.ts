@@ -317,6 +317,8 @@ const errors: Messages['errors'] = {
         'Cette tentative de connexion a expiré ou a déjà été utilisée. Recommencez.',
     OFFER_EXPIRED:
         'L’offre est terminée. Choisissez une offre en cours ou créez-en une nouvelle.',
+    QUICK_REPLY_SHORTCUT_TAKEN:
+        'Une autre réponse rapide utilise déjà ce raccourci.',
     ONBOARDING_CODE_REQUIRED:
         'L’échange de code a échoué : l’entreprise doit se reconnecter avec Meta depuis son panneau.',
     OUTSIDE_SERVICE_WINDOW:

@@ -862,7 +862,6 @@ export function ConversationView({
                         key={replyOpen ? 'reply' : 'note'}
                         noteOnly={!replyOpen}
                         onExitNote={() => setNoting(false)}
-                        ws={ws.id}
                         conversationId={id}
                         palette={palette}
                         contactName={name}
@@ -937,7 +936,6 @@ export function ConversationView({
                 ) : dock.page === 'quick' ? (
                     <QuickPage
                         dock={dock}
-                        ws={ws.id}
                         onBack={backToGrid}
                         onPick={(text) => composer.current?.insert(text)}
                     />

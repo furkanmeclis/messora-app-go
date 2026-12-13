@@ -274,6 +274,8 @@ const errors = {
         'This sign-in attempt expired or was already used. Start again.',
     OFFER_EXPIRED:
         'The offer has ended. Choose a running offer or create a new one.',
+    QUICK_REPLY_SHORTCUT_TAKEN:
+        'Another quick reply already uses this shortcut.',
     ONBOARDING_CODE_REQUIRED:
         'The code exchange failed: the company must connect with Meta again from its panel.',
     OUTSIDE_SERVICE_WINDOW:

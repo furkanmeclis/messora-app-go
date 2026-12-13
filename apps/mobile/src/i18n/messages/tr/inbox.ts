@@ -212,7 +212,16 @@ const inbox: Messages['inbox'] = {
         textMissing: 'Lütfen yanıtı yazın.',
         saved: 'Hazır yanıt kaydedildi',
         deleted: 'Hazır yanıt silindi',
-        local: 'Hazır yanıtlar bu cihazda, bu çalışma alanı için saklanır.',
+        team: 'Hazır yanıtlar tüm ekiple paylaşılır. Sahipler, yöneticiler ve müdürler değiştirebilir.',
+        emptyReadOnly:
+            'Ekibin henüz hazır yanıtı yok. Bir sahipten, yöneticiden ya da müdürden eklemesini isteyin.',
+        uploaded: 'Hazır yanıtlar ekiple paylaşıldı',
+        offerTitle: 'Bu cihazdaki yanıtlar',
+        offerBody:
+            'Bu cihazda kayıtlı hazır yanıt sayısı: {count}. Ekiple paylaşılsın mı? Bu yalnızca bir kez sorulur.',
+        offerUpload: 'Ekiple paylaş',
+        offerSkip: 'Şimdi değil',
+        variables: 'Değişkenler: {{contact.name}}, {{agent.name}}',
     },
     actions: {
         title: 'Konuşma',

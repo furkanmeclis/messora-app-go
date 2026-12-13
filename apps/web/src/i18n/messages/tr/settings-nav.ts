@@ -28,6 +28,7 @@ const settingsNav: Messages['settingsNav'] = {
         'quiet-hours': 'Sessiz saatler',
         'template-defaults': 'Şablon varsayılanları',
         library: 'Medya kütüphanesi',
+        'quick-replies': 'Hazır yanıtlar',
         'ai-settings': 'Yapay zekâ ayarları',
         'ai-profiles': 'Yapay zekâ profilleri',
         'ai-providers': 'Sağlayıcılar',
@@ -96,6 +97,11 @@ const settingsNav: Messages['settingsNav'] = {
             title: 'Medya kütüphanesi',
             description:
                 'Yeni yüklenen dosyaların varsayılan olarak bütün ekiple paylaşılıp paylaşılmayacağı.',
+        },
+        'quick-replies': {
+            title: 'Hazır yanıtlar',
+            description:
+                'Ekibin gelen kutusunda "/" ile eklediği kayıtlı yanıtlar.',
         },
         'campaign-protection': {
             title: 'Kampanya koruması',

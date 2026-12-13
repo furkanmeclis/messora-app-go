@@ -1,0 +1,34 @@
+const quickReplies = {
+    title: 'Quick replies',
+    description: 'Answers the whole team types with "/" in the inbox.',
+    add: 'New quick reply',
+    empty: 'No quick replies yet',
+    emptyHint:
+        'Create one and everyone on the team can type "/" in a conversation to use it.',
+    shortcut: 'Shortcut',
+    shortcutHint:
+        'Typed after "/". Letters, digits, - and _; unique in the workspace.',
+    titleField: 'Title',
+    body: 'Reply text',
+    bodyHint:
+        'Variables: {vars}. They are filled in for the customer and for you when the reply is used.',
+    attachment: 'Attachment',
+    attachmentNone: 'No file',
+    edit: 'Edit quick reply',
+    create: 'New quick reply',
+    remove: 'Delete',
+    deleteTitle: 'Delete this quick reply?',
+    deleteBody: '"/{shortcut}" will no longer be offered to the team.',
+    created: 'Quick reply created.',
+    saved: 'Quick reply saved.',
+    deleted: 'Quick reply deleted.',
+    readOnly: 'Only owners, admins and managers can change quick replies.',
+    pickerLabel: 'Quick replies',
+    pickerNone: 'No quick reply starts with "/{query}".',
+    pickerManage: 'Manage quick replies',
+    truncated:
+        'The reply was cut to 1024 characters because it is sent with a file.',
+    pickerHint: 'Enter to use',
+};
+
+export default quickReplies;

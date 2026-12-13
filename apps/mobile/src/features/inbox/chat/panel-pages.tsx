@@ -123,12 +123,10 @@ export function TemplatesPage({
 
 export function QuickPage({
     dock,
-    ws,
     onBack,
     onPick,
 }: {
     dock: PanelDock;
-    ws: string;
     onBack: () => void;
     onPick: (text: string) => void;
 }) {
@@ -162,7 +160,6 @@ export function QuickPage({
             />
             <PageScroll>
                 <QuickRepliesList
-                    ws={ws}
                     editing={editing}
                     onEditing={edit}
                     onPick={onPick}

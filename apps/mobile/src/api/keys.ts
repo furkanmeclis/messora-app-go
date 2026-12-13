@@ -58,6 +58,7 @@ export const qk = {
     templates: (ws: string, accountId: string) =>
         wsKey(ws, 'templates', accountId),
     offers: (ws: string) => wsKey(ws, 'offers'),
+    quickReplies: (ws: string) => wsKey(ws, 'quick-replies'),
     notifications: (ws: string) => wsKey(ws, 'notifications'),
     notificationPrefs: (ws: string) => wsKey(ws, 'notification-preferences'),
     search: (ws: string, q: string, types?: string) =>

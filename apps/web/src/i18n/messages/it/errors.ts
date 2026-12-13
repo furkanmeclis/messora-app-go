@@ -298,6 +298,8 @@ const errors: Messages['errors'] = {
         'Questo tentativo di accesso è scaduto o è già stato usato. Ricominci.',
     OFFER_EXPIRED:
         'L’offerta è terminata. Scelga un’offerta in corso o ne crei una nuova.',
+    QUICK_REPLY_SHORTCUT_TAKEN:
+        'Un’altra risposta rapida usa già questa scorciatoia.',
     ONBOARDING_CODE_REQUIRED:
         'Lo scambio del codice non è riuscito: l’azienda deve ricollegarsi a Meta dal proprio pannello.',
     OUTSIDE_SERVICE_WINDOW:

@@ -15,6 +15,7 @@ import type {
     ConversationNote,
     InboxMessage,
     Note,
+    QuickReply,
     Template,
     User,
 } from '@/lib/types';
@@ -34,6 +35,8 @@ export type ThreadData = {
     nextCursor?: string;
     events: ConversationEvent[];
     templates: Template[];
+    /** The team's quick replies (the composer's "/" picker). */
+    quickReplies: QuickReply[];
     contact?: Contact;
     notes: Note[];
     /** Internal notes of the conversation (never sent to the customer). */
@@ -86,7 +89,7 @@ async function loadThread(
                   .catch(() => undefined)
             : undefined;
         const contactId = conversation.data.contact.id;
-        const [templates, contact, notes] = await Promise.all([
+        const [templates, quickReplies, contact, notes] = await Promise.all([
             // Only the templates of the account the conversation's number
             // belongs to can be sent from it.
             perms.includes('templates.read')
@@ -96,6 +99,11 @@ async function loadThread(
                       .then((r) => r.data)
                       .catch(() => [])
                 : Promise.resolve([] as Template[]),
+            perms.includes('quick_replies.read')
+                ? api<QuickReply[]>('/quick-replies')
+                      .then((r) => r.data)
+                      .catch(() => [] as QuickReply[])
+                : Promise.resolve([] as QuickReply[]),
             perms.includes('contacts.read')
                 ? api<Contact>(`/contacts/${contactId}`)
                       .then((r) => r.data)
@@ -113,6 +121,7 @@ async function loadThread(
             nextCursor: messages.nextCursor,
             events: events.data,
             templates,
+            quickReplies,
             contact,
             notes,
             convNotes,
