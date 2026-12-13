@@ -70,6 +70,10 @@ func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent
 				wa = &e.WaID
 			}
 			c, err = q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: e.PhoneE164, WaID: wa})
+			if err == nil {
+				// The BSUID Meta sent with the phone, as for an inbound message.
+				err = s.recordUserIDs(ctx, q, e.BusinessPortfolioID, c.ID, e.UserID, e.ParentUserID)
+			}
 		} else {
 			// Known only by BSUID: found (or created without a phone, so the
 			// Stop is never lost) like the sender of a message.

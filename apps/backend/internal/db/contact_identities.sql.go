@@ -138,12 +138,13 @@ func (q *Queries) ListContactIdentities(ctx context.Context, contactID uuid.UUID
 }
 
 const lockContactIdentity = `-- name: LockContactIdentity :exec
-SELECT pg_advisory_xact_lock(hashtextextended('messora.contact_identity:' || app_tenant_id()::text || ':' || $1::text, 0))
+SELECT contact_identity_lock($1::text)
 `
 
 // Serialises the webhooks of one person (key: their parent BSUID, BSUID,
 // phone or username) until the transaction ends, so two messages processed
 // at once do not create two contacts.
+// Fails (42501) when no tenant is set rather than locking nothing.
 func (q *Queries) LockContactIdentity(ctx context.Context, key string) error {
 	_, err := q.db.Exec(ctx, lockContactIdentity, key)
 	return err

@@ -58,4 +58,5 @@ WHERE id = @id AND @profile_name::text <> '' AND profile_name IS DISTINCT FROM @
 -- Serialises the webhooks of one person (key: their parent BSUID, BSUID,
 -- phone or username) until the transaction ends, so two messages processed
 -- at once do not create two contacts.
-SELECT pg_advisory_xact_lock(hashtextextended('messora.contact_identity:' || app_tenant_id()::text || ':' || @key::text, 0));
+-- Fails (42501) when no tenant is set rather than locking nothing.
+SELECT contact_identity_lock(@key::text);

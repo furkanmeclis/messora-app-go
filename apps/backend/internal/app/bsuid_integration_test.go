@@ -3,6 +3,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"sort"
@@ -12,9 +13,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
 // The webhook harness lives in this package, so the BSUID tests of
@@ -403,5 +407,56 @@ func TestMissingPortfolioFallsBackToPhone(t *testing.T) {
 	}
 	if n := h.count("SELECT count(*) FROM contact_identities WHERE kind IN ('bsuid', 'parent_bsuid')"); n != 0 {
 		t.Fatalf("BSUIDs stored without a portfolio: %d", n)
+	}
+}
+
+// Missing portfolio and nothing but a BSUID: the message cannot be stored
+// (the hourly portfolio sync closes this window). Pinned so the gap stays
+// visible.
+func TestMissingPortfolioDropsBSUIDOnlySender(t *testing.T) {
+	h := newHarness(t)
+	h.connect()
+	if _, err := h.pool.Exec(h.ctx(), "UPDATE whatsapp_accounts SET business_portfolio_id = NULL"); err != nil {
+		t.Fatal(err)
+	}
+	h.inboundFrom(whatsapptest.Sender{UserID: "TR.d1"}, "wamid.d1", "Merhaba")
+	if h.count("SELECT count(*) FROM messages WHERE wamid = 'wamid.d1'") != 0 || h.count("SELECT count(*) FROM contacts") != 0 {
+		t.Fatal("a BSUID-only message was stored without a portfolio")
+	}
+	if h.count("SELECT count(*) FROM webhook_events WHERE status = 'pending'") != 0 {
+		t.Fatal("the event must not be left for retries")
+	}
+}
+
+// A Stop that names the phone and the BSUID records the BSUID on the phone
+// contact, as an inbound message does.
+func TestUserPreferenceWithPhoneRecordsBSUID(t *testing.T) {
+	h := newHarness(t)
+	h.connect()
+
+	h.inbound(testCustomer, "wamid.v1", "Merhaba", time.Now())
+	c := h.contactID("+" + testCustomer)
+	h.webhook(whatsapptest.UserPreferences(testWABA, testPNID, whatsapp.UserPreference{WaID: testCustomer, UserID: "TR.v1",
+		ParentUserID: "TR.ENT.v1", Category: "marketing_messages", Value: "stop", Timestamp: json.Number(fmtUnix(time.Now().Add(-time.Minute)))}))
+	h.drain()
+	if ids := h.identities(c); !has(ids, "bsuid:TR.v1@"+portfolio) || !has(ids, "parent_bsuid:TR.ENT.v1@"+portfolio) {
+		t.Fatalf("BSUID not recorded on the phone contact: %v", ids)
+	}
+}
+
+// The identity lock refuses to run without a tenant instead of locking
+// nothing.
+func TestContactIdentityLockNeedsTenant(t *testing.T) {
+	h := newHarness(t)
+	ctx := tenant.System(context.Background()) // the app role, no tenant set
+	tx, err := h.pool.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(ctx) }()
+	err = db.New(tx).LockContactIdentity(ctx, "phone:+905551112233")
+	var pe *pgconn.PgError
+	if !errors.As(err, &pe) || pe.Code != "42501" {
+		t.Fatalf("lock without a tenant: %v", err)
 	}
 }

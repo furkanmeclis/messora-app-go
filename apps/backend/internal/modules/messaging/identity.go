@@ -212,6 +212,12 @@ func (s *Service) addIdentity(ctx context.Context, q *db.Queries, contact uuid.U
 // setContactPhone gives a contact the phone WhatsApp reported for it. A
 // previous phone stays an identity of the contact (the phone trigger moves
 // the identity with the column; the old one is added back).
+//
+// The caller holds the person's BSUID lock, which does not cover the phone:
+// a webhook of the same number without a BSUID (locked on the phone) may
+// create that phone's contact at the same time. The write then fails on
+// the unique phone index (23505), the whole webhook event rolls back and
+// is retried, and the retry finds the phone contact.
 func (s *Service) setContactPhone(ctx context.Context, q *db.Queries, contact uuid.UUID, e164, waID string) error {
 	c, err := q.GetContact(ctx, contact)
 	if err != nil {
@@ -331,11 +337,18 @@ func (s *Service) systemIdentityChange(ctx context.Context, q *db.Queries, portf
 // recordRecipientIDs keeps the BSUIDs a status names for its recipient as
 // identities of the message's contact.
 func (s *Service) recordRecipientIDs(ctx context.Context, q *db.Queries, portfolio string, contact uuid.UUID, st *whatsapp.Status) error {
-	if portfolio == "" || (st.RecipientUserID == "" && st.RecipientParentUserID == "") {
+	return s.recordUserIDs(ctx, q, portfolio, contact, st.RecipientUserID, st.RecipientParentUserID)
+}
+
+// recordUserIDs keeps a BSUID and its parent, which Meta reported next to
+// an already matched contact, as identities of that contact (under the
+// person's lock; malformed ids and an unknown portfolio are skipped).
+func (s *Service) recordUserIDs(ctx context.Context, q *db.Queries, portfolio string, contact uuid.UUID, userID, parentUserID string) error {
+	if portfolio == "" || (userID == "" && parentUserID == "") {
 		return nil
 	}
-	bsuid := s.validBSUID(ctx, identityBSUID, st.RecipientUserID)
-	parent := s.validBSUID(ctx, identityParentBSUID, st.RecipientParentUserID)
+	bsuid := s.validBSUID(ctx, identityBSUID, userID)
+	parent := s.validBSUID(ctx, identityParentBSUID, parentUserID)
 	key := lockKey(portfolio, "", bsuid, parent, "")
 	if key == "" {
 		return nil

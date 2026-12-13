@@ -1328,6 +1328,7 @@ type Querier interface {
 	// Serialises the webhooks of one person (key: their parent BSUID, BSUID,
 	// phone or username) until the transaction ends, so two messages processed
 	// at once do not create two contacts.
+	// Fails (42501) when no tenant is set rather than locking nothing.
 	LockContactIdentity(ctx context.Context, key string) error
 	// ── Conversation ownership, AI loop, notes, handoffs, activity ─────────────
 	LockConversation(ctx context.Context, id uuid.UUID) (Conversation, error)

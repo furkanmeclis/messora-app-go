@@ -528,6 +528,14 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 		return uuid.Nil, err
 	}
 	if cid == uuid.Nil {
+		if portfolio == "" && (bsuidFormat.MatchString(bsuid) || bsuidFormat.MatchString(sender.ParentUserID)) {
+			// Only a BSUID, and the account's business portfolio is not known
+			// yet, so it cannot be stored: the message is lost. The hourly
+			// account sync records the portfolio and closes this window.
+			s.log.ErrorContext(ctx, "inbound message from a BSUID-only sender dropped: the account's business portfolio is unknown",
+				"account_id", pn.AccountID, "wamid", m.ID)
+			return uuid.Nil, nil
+		}
 		s.log.WarnContext(ctx, "inbound message without a usable sender", "wamid", m.ID)
 		return uuid.Nil, nil
 	}
