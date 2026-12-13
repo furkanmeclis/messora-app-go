@@ -681,6 +681,18 @@ type ContactIdentity struct {
 	CreatedAt           pgtype.Timestamptz
 }
 
+type ContactIdentityConflict struct {
+	ID         pgtype.UUID
+	TenantID   pgtype.UUID
+	ContactA   pgtype.UUID
+	ContactB   pgtype.UUID
+	Reason     string
+	CreatedAt  pgtype.Timestamptz
+	ResolvedAt pgtype.Timestamptz
+	Resolution *string
+	ResolvedBy pgtype.UUID
+}
+
 type ContactImport struct {
 	ID              pgtype.UUID
 	Filename        string

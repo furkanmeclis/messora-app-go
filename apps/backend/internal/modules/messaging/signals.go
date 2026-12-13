@@ -49,7 +49,7 @@ func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent
 	if e.PhoneE164 == "" && (e.UserID == "" || e.BusinessPortfolioID == "") {
 		return nil
 	}
-	return s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		var latest db.MetaUserPreference
 		var err error
 		if e.PhoneE164 != "" {
@@ -69,16 +69,26 @@ func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent
 			if e.WaID != "" {
 				wa = &e.WaID
 			}
-			c, err = q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: e.PhoneE164, WaID: wa})
+			// A number the contact moved away from still finds them.
+			var id uuid.UUID
+			var onPhone bool
+			if id, onPhone, err = contactForPhone(ctx, q, e.PhoneE164); err == nil && (id == uuid.Nil || onPhone) {
+				c, err = q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: e.PhoneE164, WaID: wa})
+				id = c.ID
+			}
 			if err == nil {
-				// The BSUID Meta sent with the phone, as for an inbound message.
-				err = s.recordUserIDs(ctx, q, e.BusinessPortfolioID, c.ID, e.UserID, e.ParentUserID)
+				// The BSUID Meta sent with the phone, as for an inbound message
+				// (a BSUID of another contact merges the two).
+				id, err = s.recordUserIDs(ctx, tx, e.BusinessPortfolioID, id, e.UserID, e.ParentUserID)
+			}
+			if err == nil {
+				c, err = q.GetContact(ctx, id)
 			}
 		} else {
 			// Known only by BSUID: found (or created without a phone, so the
 			// Stop is never lost) like the sender of a message.
 			var id uuid.UUID
-			id, err = s.resolveContact(ctx, q, e.BusinessPortfolioID, "", e.UserID, e.ParentUserID, "", "")
+			id, err = s.resolveContact(ctx, tx, e.BusinessPortfolioID, "", e.UserID, e.ParentUserID, "", "")
 			if err == nil && id == uuid.Nil {
 				return nil // a malformed id
 			}

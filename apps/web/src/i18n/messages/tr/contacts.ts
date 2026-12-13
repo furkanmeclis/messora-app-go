@@ -468,6 +468,19 @@ const contacts: Messages['contacts'] = {
         another: 'Başka bir dosya aktar',
         viewContacts: 'Kişileri görüntüle',
     },
+    conflicts: {
+        title: 'Aynı kişi olabilir',
+        description:
+            'WhatsApp bu kişilerin aynı kişi olduğunu gösteriyor. Birleştirince telefon numarası olan kişi kalır; mesajlar, konuşmalar, etiketler, notlar ve izinler ona taşınır, en kısıtlayıcı izin geçerli olur.',
+        numberChange:
+            '{a}, {b} kişisinin numarasına geçti. Numara {b} kişisinden kaldırıldı.',
+        identityConflict: 'WhatsApp iki kişiyi de aynı kişi için gösterdi.',
+        noPhone: 'telefon numarası yok',
+        merge: 'Birleştir',
+        dismiss: 'Farklı kişiler',
+        merged: 'Kişiler birleştirildi.',
+        dismissed: 'Kişiler ayrı kalıyor.',
+    },
     toast: {
         contactAdded: 'Kişi eklendi.',
         contactSaved: 'Kişi kaydedildi.',

@@ -210,9 +210,9 @@ func TestPhoneThenBSUIDSameContact(t *testing.T) {
 	}
 }
 
-// Phone and BSUID name two different contacts: the phone contact keeps
-// the message, nothing is moved (merging is a separate step).
-func TestPhoneAndBSUIDOnDifferentContactsKeepsPhone(t *testing.T) {
+// Phone and BSUID name two different contacts in one payload: they are
+// one person and are merged into the phone contact (contact_merge tests).
+func TestPhoneAndBSUIDOnDifferentContactsMerge(t *testing.T) {
 	h := newHarness(t)
 	h.connect()
 
@@ -221,12 +221,16 @@ func TestPhoneAndBSUIDOnDifferentContactsKeepsPhone(t *testing.T) {
 	h.inbound(testCustomer, "wamid.c2", "Telefon", time.Now())
 	p := h.contactID("+" + testCustomer)
 	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.c1"}, "wamid.c3", "İkisi")
-	if h.messageContact("wamid.c3") != p {
-		t.Fatal("message not on the phone contact")
+	if h.messageContact("wamid.c3") != p || h.messageContact("wamid.c1") != p {
+		t.Fatal("messages not on the phone contact")
 	}
-	if h.identityOwner("bsuid", "TR.c1") != b || h.count("SELECT count(*) FROM contacts WHERE id = $1 AND phone_e164 IS NULL", b) != 1 {
-		t.Fatal("identities moved between contacts")
+	if h.identityOwner("bsuid", "TR.c1") != p || h.count("SELECT count(*) FROM contacts WHERE id = $1", b) != 0 {
+		t.Fatal("the BSUID contact was not merged into the phone contact")
 	}
+	if n := h.count("SELECT count(*) FROM conversations"); n != 1 {
+		t.Fatalf("conversations: %d (want one thread)", n)
+	}
+	h.consistentPhones()
 }
 
 func TestStatusAddsAliases(t *testing.T) {

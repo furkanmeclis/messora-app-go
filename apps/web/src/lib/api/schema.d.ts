@@ -2202,6 +2202,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    '/contact-identity-conflicts': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contacts that may be the same person
+         * @description Open review items: two contacts WhatsApp suggests are one person, but not in a way that is merged automatically (a number change onto a phone another contact had). A team member merges or dismisses each one. Newest first, at most 100.
+         */
+        get: operations['listContactIdentityConflicts'];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/contact-identity-conflicts/{conflictId}/merge': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge the two contacts of a review item
+         * @description Merges the two contacts into one: the contact with a phone number is kept (else the older one); messages, conversations, tags, groups, notes and consent history move to it, and the most restrictive consent wins. The other contact is deleted. Audited with both contacts' values (`contact.merged`).
+         */
+        post: operations['mergeContactIdentityConflict'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/contact-identity-conflicts/{conflictId}/dismiss': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep the two contacts of a review item apart
+         * @description Closes the review item: the two contacts are different people. Audited.
+         */
+        post: operations['dismissContactIdentityConflict'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     '/contact-exports': {
         parameters: {
             query?: never;
@@ -15595,6 +15655,33 @@ export interface components {
             data: components['schemas']['Note'];
             meta: components['schemas']['Meta'];
         };
+        ContactIdentityConflictContact: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            profile_name: string;
+            /** @description E.164, or an empty string for a contact without a phone number */
+            phone: string;
+            /** Format: date-time */
+            created_at: string;
+        };
+        ContactIdentityConflict: {
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description number_change: contact_a moved to a number contact_b had (contact_b's phone was cleared).
+             * @enum {string}
+             */
+            reason: 'number_change' | 'identity_conflict';
+            /** Format: date-time */
+            created_at: string;
+            contact_a: components['schemas']['ContactIdentityConflictContact'];
+            contact_b: components['schemas']['ContactIdentityConflictContact'];
+        };
+        ContactIdentityConflictListResponse: {
+            data: components['schemas']['ContactIdentityConflict'][];
+            meta: components['schemas']['Meta'];
+        };
         NoteListResponse: {
             data: components['schemas']['Note'][];
             meta: components['schemas']['Meta'];
@@ -25263,6 +25350,7 @@ export interface components {
         MediaId: string;
         ContactId: string;
         NoteId: string;
+        ConflictId: string;
         DraftId: string;
         ImportId: string;
         TagId: string;
@@ -29031,6 +29119,79 @@ export interface operations {
                 };
                 content?: never;
             };
+            default: components['responses']['Error'];
+        };
+    };
+    listContactIdentityConflicts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open review items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactIdentityConflictListResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            default: components['responses']['Error'];
+        };
+    };
+    mergeContactIdentityConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflictId: components['parameters']['ConflictId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The kept contact */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['ContactResponse'];
+                };
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            default: components['responses']['Error'];
+        };
+    };
+    dismissContactIdentityConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflictId: components['parameters']['ConflictId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dismissed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
             default: components['responses']['Error'];
         };
     };

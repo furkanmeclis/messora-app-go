@@ -297,6 +297,11 @@ const ACTIONS: [string, string, string][] = [
         'Birden çok kişiden etiket kaldırıldı',
     ],
     [
+        'contact.conflict_dismissed',
+        'Possible duplicate dismissed',
+        'Olası aynı kişi kaydı kapatıldı',
+    ],
+    [
         'contact.consent',
         'Contact’s consent changed',
         'Kişinin izni değiştirildi',
@@ -305,6 +310,7 @@ const ACTIONS: [string, string, string][] = [
     ['contact.delete', 'Contact deleted', 'Kişi silindi'],
     ['contact.export', 'Contacts exported', 'Kişiler dışa aktarıldı'],
     ['contact.import_upload', 'Contact file uploaded', 'Kişi dosyası yüklendi'],
+    ['contact.merged', 'Contacts merged', 'Kişiler birleştirildi'],
     ['contact.opt_in', 'Contact’s consent recorded', 'Kişinin izni kaydedildi'],
     ['contact.opt_out', 'Contact opted out', 'Kişinin izni kaldırıldı'],
     ['contact.update', 'Contact changed', 'Kişi değiştirildi'],

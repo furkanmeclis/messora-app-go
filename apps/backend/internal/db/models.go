@@ -683,6 +683,18 @@ type ContactIdentity struct {
 	CreatedAt           time.Time
 }
 
+type ContactIdentityConflict struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	ContactA   uuid.UUID
+	ContactB   uuid.UUID
+	Reason     string
+	CreatedAt  time.Time
+	ResolvedAt *time.Time
+	Resolution *string
+	ResolvedBy *uuid.UUID
+}
+
 type ContactImport struct {
 	ID              uuid.UUID
 	Filename        string

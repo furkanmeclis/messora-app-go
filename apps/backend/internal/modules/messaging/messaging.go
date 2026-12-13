@@ -181,6 +181,8 @@ type Service struct {
 	// noPortfolio holds the accounts whose missing business portfolio was
 	// already logged.
 	noPortfolio sync.Map
+	// merger merges contacts that are one person and changes numbers.
+	merger ContactMerger
 }
 
 // ContactGate checks the plan's contact quota before a send creates a

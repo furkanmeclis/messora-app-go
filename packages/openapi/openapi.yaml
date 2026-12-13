@@ -3322,6 +3322,67 @@ paths:
         "204": { description: Deleted }
         default: { $ref: "#/components/responses/Error" }
 
+  /contact-identity-conflicts:
+    get:
+      operationId: listContactIdentityConflicts
+      tags: [contacts]
+      summary: Contacts that may be the same person
+      description: >-
+        Open review items: two contacts WhatsApp suggests are one person, but not in a way that is
+        merged automatically (a number change onto a phone another contact had). A team member
+        merges or dismisses each one. Newest first, at most 100.
+      security: [{ session: [contacts.read] }]
+      responses:
+        "200":
+          description: Open review items
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactIdentityConflictListResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /contact-identity-conflicts/{conflictId}/merge:
+    post:
+      operationId: mergeContactIdentityConflict
+      tags: [contacts]
+      summary: Merge the two contacts of a review item
+      description: >-
+        Merges the two contacts into one: the contact with a phone number is kept (else the older
+        one); messages, conversations, tags, groups, notes and consent history move to it, and the
+        most restrictive consent wins. The other contact is deleted. Audited with both contacts'
+        values (`contact.merged`).
+      security: [{ session: [contacts.update] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConflictId" }
+      responses:
+        "200":
+          description: The kept contact
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ContactResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /contact-identity-conflicts/{conflictId}/dismiss:
+    post:
+      operationId: dismissContactIdentityConflict
+      tags: [contacts]
+      summary: Keep the two contacts of a review item apart
+      description: >-
+        Closes the review item: the two contacts are different people. Audited.
+      security: [{ session: [contacts.update] }]
+      parameters:
+        - { $ref: "#/components/parameters/ConflictId" }
+      responses:
+        "204": { description: Dismissed }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        default: { $ref: "#/components/responses/Error" }
+
   /contact-exports:
     get:
       operationId: exportContacts
@@ -13957,6 +14018,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid }
+    ConflictId:
+      name: conflictId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
     DraftId:
       name: draftId
       in: path
@@ -19397,6 +19463,34 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/Note" }, meta: { $ref: "#/components/schemas/Meta" } }
+    ContactIdentityConflictContact:
+      type: object
+      required: [id, name, profile_name, phone, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        profile_name: { type: string }
+        phone: { type: string, description: "E.164, or an empty string for a contact without a phone number" }
+        created_at: { type: string, format: date-time }
+    ContactIdentityConflict:
+      type: object
+      required: [id, reason, created_at, contact_a, contact_b]
+      properties:
+        id: { type: string, format: uuid }
+        reason:
+          type: string
+          enum: [number_change, identity_conflict]
+          description: >-
+            number_change: contact_a moved to a number contact_b had (contact_b's phone was cleared).
+        created_at: { type: string, format: date-time }
+        contact_a: { $ref: "#/components/schemas/ContactIdentityConflictContact" }
+        contact_b: { $ref: "#/components/schemas/ContactIdentityConflictContact" }
+    ContactIdentityConflictListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: "#/components/schemas/ContactIdentityConflict" } }
+        meta: { $ref: "#/components/schemas/Meta" }
     NoteListResponse:
       type: object
       required: [data, meta]

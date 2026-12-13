@@ -486,6 +486,20 @@ const contacts: Messages['contacts'] = {
         another: 'Importar otro archivo',
         viewContacts: 'Ver contactos',
     },
+    conflicts: {
+        title: 'Puede ser la misma persona',
+        description:
+            'WhatsApp indica que estos contactos son una sola persona. Al combinarlos se conserva el contacto con número de teléfono y se le pasan mensajes, conversaciones, etiquetas, notas y consentimientos; prevalece el consentimiento más estricto.',
+        numberChange:
+            '{a} pasó al número que tenía {b}. El número se quitó de {b}.',
+        identityConflict:
+            'WhatsApp indicó ambos contactos para la misma persona.',
+        noPhone: 'sin número de teléfono',
+        merge: 'Combinar',
+        dismiss: 'Personas distintas',
+        merged: 'Contactos combinados.',
+        dismissed: 'Los contactos siguen separados.',
+    },
     toast: {
         contactAdded: 'Contacto añadido.',
         contactSaved: 'Contacto guardado.',

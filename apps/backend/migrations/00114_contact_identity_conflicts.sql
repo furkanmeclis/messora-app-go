@@ -1,0 +1,38 @@
+-- +goose Up
+SET LOCAL lock_timeout = '5s';
+SET LOCAL statement_timeout = '1min';
+
+-- "May be the same person" review items: two contacts WhatsApp suggests
+-- are one person, but not in a way we merge on our own (a number change
+-- onto a phone another contact had). A team member merges them or
+-- dismisses the item. A merge deletes the dropped contact and, with it,
+-- its items (the merge is in the audit log).
+CREATE TABLE contact_identity_conflicts (
+    id          uuid PRIMARY KEY DEFAULT uuidv7(),
+    tenant_id   uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
+    contact_a   uuid NOT NULL,
+    contact_b   uuid NOT NULL,
+    reason      text NOT NULL CHECK (reason IN ('number_change', 'identity_conflict')),
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    resolved_at timestamptz,
+    resolution  text CHECK (resolution IN ('merged', 'dismissed')),
+    resolved_by uuid REFERENCES users (id) ON DELETE SET NULL,
+    CONSTRAINT contact_identity_conflicts_pair CHECK (contact_a <> contact_b),
+    CONSTRAINT contact_identity_conflicts_resolved CHECK ((resolved_at IS NULL) = (resolution IS NULL)),
+    CONSTRAINT contact_identity_conflicts_a_fkey FOREIGN KEY (tenant_id, contact_a) REFERENCES contacts (tenant_id, id) ON DELETE CASCADE,
+    CONSTRAINT contact_identity_conflicts_b_fkey FOREIGN KEY (tenant_id, contact_b) REFERENCES contacts (tenant_id, id) ON DELETE CASCADE
+);
+-- One open item per pair, whichever way round.
+CREATE UNIQUE INDEX contact_identity_conflicts_open_key ON contact_identity_conflicts
+    (tenant_id, least(contact_a, contact_b), greatest(contact_a, contact_b)) WHERE resolved_at IS NULL;
+CREATE INDEX contact_identity_conflicts_open_idx ON contact_identity_conflicts (tenant_id, created_at) WHERE resolved_at IS NULL;
+CREATE INDEX contact_identity_conflicts_a_idx ON contact_identity_conflicts (contact_a);
+CREATE INDEX contact_identity_conflicts_b_idx ON contact_identity_conflicts (contact_b);
+
+ALTER TABLE contact_identity_conflicts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contact_identity_conflicts FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON contact_identity_conflicts USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
+
+-- +goose Down
+-- squawk-ignore ban-drop-table
+DROP TABLE IF EXISTS contact_identity_conflicts;

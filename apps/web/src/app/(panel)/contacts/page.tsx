@@ -6,9 +6,16 @@ import { getT } from '@/i18n/server';
 import { api } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import { isConsentStatus } from '@/lib/consent';
-import type { Contact, ContactGroup, Segment, Tag } from '@/lib/types';
+import type {
+    Contact,
+    ContactGroup,
+    ContactIdentityConflict,
+    Segment,
+    Tag,
+} from '@/lib/types';
 import { PageHeading } from '../panel-header';
 import { ContactsTable } from './contacts-table';
+import { IdentityConflictsCard } from './identity-conflicts';
 import {
     ContactFilters,
     ExportMenu,
@@ -70,13 +77,16 @@ export default async function ContactsPage({
     listQuery.set('limit', String(pageSize));
     listQuery.set('sort', sort);
 
-    const [list, tags, groups, segments] = await Promise.all([
+    const [list, tags, groups, segments, conflicts] = await Promise.all([
         api<Contact[]>(`/contacts?${listQuery}`),
         api<Tag[]>('/tags').then((r) => r.data),
         api<ContactGroup[]>('/groups').then((r) => r.data),
         canSegments
             ? api<Segment[]>('/segments').then((r) => r.data)
             : Promise.resolve([] as Segment[]),
+        api<ContactIdentityConflict[]>('/contact-identity-conflicts').then(
+            (r) => r.data,
+        ),
     ]);
 
     return (
@@ -101,6 +111,10 @@ export default async function ContactsPage({
                 }
             />
             <div className="space-y-4">
+                <IdentityConflictsCard
+                    items={conflicts}
+                    canUpdate={can(me, 'contacts.update')}
+                />
                 <ContactFilters
                     key={query.toString()}
                     filters={filters}
