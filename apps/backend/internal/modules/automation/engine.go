@@ -626,7 +626,7 @@ func (s *Service) exec(ctx context.Context, tx pgx.Tx, q *db.Queries, in Instr, 
 	res := stepResult{outcome: "ok", next: next}
 	switch st.Type {
 	case "reply", "send_template":
-		in := messaging.SendInput{PhoneNumberID: ev.PhoneNumberID, To: c.PhoneE164, Source: "automation"}
+		in := messaging.SendInput{PhoneNumberID: ev.PhoneNumberID, To: c.Phone(), Source: "automation"}
 		if st.Type == "reply" {
 			in.Type, in.Text = "text", &whatsapp.Text{Body: rc.fill(st.Text)}
 		} else {
@@ -872,7 +872,7 @@ func (s *Service) evalCondition(ctx context.Context, q *db.Queries, cnd Conditio
 	case "contact.name":
 		v = c.Name
 	case "contact.phone":
-		v = c.PhoneE164
+		v = c.Phone()
 	case "contact.email":
 		v = deref(c.Email)
 	case "contact.var1":

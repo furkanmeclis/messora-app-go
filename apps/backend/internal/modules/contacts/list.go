@@ -291,7 +291,7 @@ func (s *Service) ForecastGroups(ctx context.Context, f Filter, phoneNumberID, a
 	n := len(args)
 	args = append(args, phoneNumberID, accountID)
 	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT c.marketing_consent, c.service_consent, c.opted_out_at IS NOT NULL,
-			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, left(c.phone_e164, 5),
+			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, left(coalesce(c.phone_e164, ''), 5),
 			EXISTS (SELECT 1 FROM conversations v WHERE v.contact_id = c.id AND v.phone_number_id = $%d
 			        AND v.last_inbound_at > now() - interval '24 hours'),
 			EXISTS (SELECT 1 FROM portfolio_reach pr WHERE pr.account_id = $%d AND pr.contact_id = c.id

@@ -44,7 +44,7 @@ func contactToAPI(c db.Contact, tags []db.Tag, groups []uuid.UUID) api.Contact {
 	if groups == nil {
 		groups = []uuid.UUID{}
 	}
-	return api.Contact{Id: c.ID, Phone: c.PhoneE164, Name: c.Name, ProfileName: c.ProfileName, Email: c.Email,
+	return api.Contact{Id: c.ID, Phone: c.Phone(), Name: c.Name, ProfileName: c.ProfileName, Email: c.Email,
 		Var1: c.Var1, Var2: c.Var2, Var3: c.Var3, Var4: c.Var4, Var5: c.Var5, Attributes: attrs, Tags: refs,
 		GroupIds: groups, OptedOut: c.OptedOutAt != nil, OptedOutAt: c.OptedOutAt, LastInboundAt: c.LastInboundAt,
 		Consent: ConsentToAPI(c), Source: api.ContactSource(c.Source), CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
@@ -473,7 +473,7 @@ func (h *Handler) ExportContacts(w http.ResponseWriter, r *http.Request, p api.E
 			if c.OptedOutAt != nil {
 				opted = "true"
 			}
-			if err := out.Write(safeCSV([]string{c.PhoneE164, c.Name, c.ProfileName, s(c.Email), s(c.Var1), s(c.Var2), s(c.Var3), s(c.Var4), s(c.Var5),
+			if err := out.Write(safeCSV([]string{c.Phone(), c.Name, c.ProfileName, s(c.Email), s(c.Var1), s(c.Var2), s(c.Var3), s(c.Var4), s(c.Var5),
 				strings.Join(names, ";"), opted, c.CreatedAt.UTC().Format("2006-01-02T15:04:05Z")})); err != nil {
 				return err
 			}

@@ -308,7 +308,7 @@ func (q *Queries) OpsActiveRuns(ctx context.Context, lim int32) ([]OpsActiveRuns
 const opsAwaitingHuman = `-- name: OpsAwaitingHuman :many
 SELECT c.id, c.contact_id, c.assignee_id, c.owner_type, c.ai_mode, c.last_message_at,
     h.id AS handoff_id, h.reason, h.reason_detail, h.created_at AS escalated_at, h.to_user_id,
-    ct.phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
+    coalesce(ct.phone_e164, '')::text AS phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
 JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
@@ -574,7 +574,7 @@ func (q *Queries) OpsMessageHours(ctx context.Context, sinceID uuid.UUID) ([]Ops
 const opsRecentMessages = `-- name: OpsRecentMessages :many
 SELECT m.id, m.contact_id, m.direction, m.type, m.status, m.source, m.created_at, m.error_code,
     left(m.body, 120)::text AS preview, c.id AS conversation_id,
-    ct.phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name
+    coalesce(ct.phone_e164, '')::text AS phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name
 FROM messages m
 JOIN contacts ct ON ct.id = m.contact_id
 LEFT JOIN conversations c ON c.contact_id = m.contact_id AND c.phone_number_id = m.phone_number_id
@@ -651,7 +651,7 @@ func (q *Queries) OpsRecentMessages(ctx context.Context, arg OpsRecentMessagesPa
 
 const opsUnassignedWaiting = `-- name: OpsUnassignedWaiting :many
 SELECT c.id, c.contact_id, c.last_inbound_at, c.unread_count, c.owner_type,
-    ct.phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
+    coalesce(ct.phone_e164, '')::text AS phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
@@ -706,7 +706,7 @@ func (q *Queries) OpsUnassignedWaiting(ctx context.Context, lim int32) ([]OpsUna
 
 const opsWaitingReply = `-- name: OpsWaitingReply :many
 SELECT c.id, c.contact_id, c.assignee_id, c.last_inbound_at, c.unread_count, c.owner_type,
-    ct.phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
+    coalesce(ct.phone_e164, '')::text AS phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     u.name AS assignee_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c

@@ -149,7 +149,7 @@ func notifyAssignee(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversa
 			label = ct.ProfileName
 		}
 		if label == "" {
-			label = ct.PhoneE164
+			label = ct.Phone()
 		}
 	}
 	body := m.Body

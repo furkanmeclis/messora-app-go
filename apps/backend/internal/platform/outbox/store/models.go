@@ -604,7 +604,7 @@ type ConsentEvent struct {
 
 type Contact struct {
 	ID                     pgtype.UUID
-	PhoneE164              string
+	PhoneE164              *string
 	WaID                   *string
 	Name                   string
 	ProfileName            string
@@ -669,6 +669,16 @@ type ContactGroupMember struct {
 	ContactID pgtype.UUID
 	AddedAt   pgtype.Timestamptz
 	TenantID  pgtype.UUID
+}
+
+type ContactIdentity struct {
+	ID                  pgtype.UUID
+	TenantID            pgtype.UUID
+	ContactID           pgtype.UUID
+	Kind                string
+	Value               string
+	BusinessPortfolioID *string
+	CreatedAt           pgtype.Timestamptz
 }
 
 type ContactImport struct {

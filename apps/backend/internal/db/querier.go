@@ -52,6 +52,10 @@ type Querier interface {
 	// ── Activity per day (worker, system role) ──────────────────────────────────
 	ActivityLastDay(ctx context.Context) (pgtype.Date, error)
 	AddCardRefund(ctx context.Context, arg AddCardRefundParams) (CardPayment, error)
+	// Records an identity of a contact. It returns the contact that owns the
+	// identity: the given one, or another contact that already has it (the
+	// caller decides whether that is a merge).
+	AddContactIdentity(ctx context.Context, arg AddContactIdentityParams) (uuid.UUID, error)
 	AddContactTag(ctx context.Context, arg AddContactTagParams) error
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
@@ -293,6 +297,11 @@ type Querier interface {
 	CountWebhookEndpoints(ctx context.Context) (int64, error)
 	// ── API keys ────────────────────────────────────────────────────────────────
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (ApiKey, error)
+	// A contact WhatsApp names only by a user id or username: no phone, the
+	// identity inserted in the same statement, so no contact is left with
+	// neither. Returns the new contact's id; fails on a duplicate identity, so
+	// look it up first.
+	CreateContactWithIdentity(ctx context.Context, arg CreateContactWithIdentityParams) (uuid.UUID, error)
 	// ── E-mail verification ─────────────────────────────────────────────────────
 	CreateEmailVerification(ctx context.Context, arg CreateEmailVerificationParams) error
 	CreateIdentity(ctx context.Context, arg CreateIdentityParams) (UserIdentity, error)
@@ -467,6 +476,10 @@ type Querier interface {
 	// The recipient's unread notification of the same kind and object updated
 	// within the window, locked: a repeated event folds into it.
 	FindCoalescibleNotification(ctx context.Context, arg FindCoalescibleNotificationParams) (Notification, error)
+	// The ways WhatsApp names a contact (phone, BSUID, parent BSUID, username).
+	// Phone identities follow contacts.phone_e164 through triggers; the others
+	// are recorded here. business_portfolio_id is set for BSUIDs only.
+	FindContactByIdentity(ctx context.Context, arg FindContactByIdentityParams) (uuid.UUID, error)
 	FindContactGroupByName(ctx context.Context, name string) (ContactGroup, error)
 	// An automation an earlier installation of the same pack left behind: the
 	// same name and trigger type, not linked to another installation.
@@ -1062,6 +1075,7 @@ type Querier interface {
 	ListContactFieldSources(ctx context.Context, contactID uuid.UUID) ([]ContactFieldSource, error)
 	// ── Groups ──────────────────────────────────────────────────────────────────
 	ListContactGroups(ctx context.Context) ([]ListContactGroupsRow, error)
+	ListContactIdentities(ctx context.Context, contactID uuid.UUID) ([]ContactIdentity, error)
 	ListContactImports(ctx context.Context) ([]ContactImport, error)
 	ListContactNotes(ctx context.Context, contactID uuid.UUID) ([]ListContactNotesRow, error)
 	ListContactTypes(ctx context.Context) ([]ListContactTypesRow, error)

@@ -388,7 +388,7 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 		}
 		in.Reaction.MessageID = target
 	}
-	in.To, in.PhoneNumberID, in.CreatedBy = ct.PhoneE164, &c.PhoneNumberID, &p.ID
+	in.To, in.PhoneNumberID, in.CreatedBy = ct.Phone(), &c.PhoneNumberID, &p.ID
 	in.Source, in.SentBy = "api", string(p.Kind)
 	if p.Kind == principal.KindUser {
 		in.Source = "panel"

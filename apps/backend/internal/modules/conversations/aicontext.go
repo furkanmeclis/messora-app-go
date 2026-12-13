@@ -44,7 +44,7 @@ func BuildTurn(in TurnInput) ai.Request {
 	}
 	field("name", c.Name)
 	field("whatsapp_name", c.ProfileName)
-	field("phone", c.PhoneE164)
+	field("phone", c.Phone())
 	field("email", deref(c.Email))
 	for i, v := range []*string{c.Var1, c.Var2, c.Var3, c.Var4, c.Var5} {
 		field(fmt.Sprintf("var%d", i+1), deref(v))

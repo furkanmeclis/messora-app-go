@@ -32,7 +32,7 @@ func value(key string, c db.Contact) string {
 		}
 		return ""
 	case "phone":
-		return c.PhoneE164
+		return c.Phone()
 	case "email":
 		return deref(c.Email)
 	case "var1":

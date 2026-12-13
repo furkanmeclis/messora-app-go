@@ -106,7 +106,7 @@ func base(o loadOptions, id uuid.UUID, folded ...string) Doc {
 
 var loaders = map[Kind]loader{
 	KindContacts: {
-		sql: `SELECT c.id, c.name, c.profile_name, c.phone_e164, c.email, c.attributes, c.var1, c.var2, c.var3, c.var4, c.var5,
+		sql: `SELECT c.id, c.name, c.profile_name, coalesce(c.phone_e164, ''), c.email, c.attributes, c.var1, c.var2, c.var3, c.var4, c.var5,
 			coalesce((SELECT array_agg(t.name ORDER BY t.name) FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.contact_id = c.id), '{}'),
 			c.updated_at
 			FROM contacts c WHERE true` + fmt.Sprintf(page, "c.id"),
@@ -128,7 +128,7 @@ var loaders = map[Kind]loader{
 		},
 	},
 	KindConversations: {
-		sql: `SELECT cv.id, cv.contact_id, cv.status, cv.assignee_id, cv.last_message_at, c.name, c.profile_name, c.phone_e164,
+		sql: `SELECT cv.id, cv.contact_id, cv.status, cv.assignee_id, cv.last_message_at, c.name, c.profile_name, coalesce(c.phone_e164, ''),
 			coalesce(nullif(m.body, ''), m.template_snapshot->'body'->>'text', '')
 			FROM conversations cv JOIN contacts c ON c.id = cv.contact_id
 			LEFT JOIN messages m ON m.id = cv.last_message_id WHERE true` + fmt.Sprintf(page, "cv.id"),
@@ -151,7 +151,7 @@ var loaders = map[Kind]loader{
 		},
 	},
 	KindMessages: {
-		sql: `SELECT m.id, m.contact_id, cv.id, cv.assignee_id, m.direction, m.occurred_at, c.name, c.profile_name, c.phone_e164,
+		sql: `SELECT m.id, m.contact_id, cv.id, cv.assignee_id, m.direction, m.occurred_at, c.name, c.profile_name, coalesce(c.phone_e164, ''),
 			coalesce(nullif(m.body, ''), concat_ws(' ', m.template_snapshot->'header'->'text'->>'text', m.template_snapshot->'body'->>'text', m.template_snapshot->>'footer'), '')
 			FROM messages m
 			JOIN conversations cv ON cv.contact_id = m.contact_id AND cv.phone_number_id = m.phone_number_id

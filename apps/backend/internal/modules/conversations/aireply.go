@@ -596,7 +596,7 @@ func (s *Service) send(ctx context.Context, t *turn, reply ai.Reply, usageID *uu
 		if err != nil {
 			return err
 		}
-		m, err := s.msg.QueueTx(ctx, sp, messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, To: t.contact.PhoneE164, Type: "text",
+		m, err := s.msg.QueueTx(ctx, sp, messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, To: t.contact.Phone(), Type: "text",
 			Text: &whatsapp.Text{Body: text}, Source: "ai", SentBy: activity.ActorAI, AIUsageID: usageID})
 		if ae, isApp := apperr.As(err); isApp {
 			_ = sp.Rollback(ctx)

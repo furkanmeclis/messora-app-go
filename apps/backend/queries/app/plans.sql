@@ -75,7 +75,7 @@ SELECT
 SELECT count(*) FROM contacts;
 
 -- name: ExistingContactPhones :many
-SELECT phone_e164 FROM contacts WHERE phone_e164 = ANY (@phones::text[]);
+SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY (@phones::text[]);
 
 -- name: CountSeatsForPlan :one
 -- Seats taken: active members and open invitations (an invitation holds a

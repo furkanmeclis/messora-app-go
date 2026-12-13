@@ -99,11 +99,12 @@ func TestBuildTurnKeepsNotesOutOfCustomerContent(t *testing.T) {
 	secret := "INTERNAL-NOTE-7781: müşteri VIP, kargo ücretsiz"
 	attrs, _ := json.Marshal(map[string]any{"plan": "gold"})
 	email := "ayse@example.com"
+	phone := "+905551112233"
 	in := TurnInput{
 		Profile:  ai.Profile{SystemPrompt: "Sen Acme asistanısın.", DisclosureMode: ai.DiscloseFirstMessage},
 		Settings: ai.DefaultSettings(),
 		Lang:     ai.LangTR,
-		Contact:  db.Contact{Name: "Ayşe", PhoneE164: "+905551112233", Email: &email, Attributes: attrs},
+		Contact:  db.Contact{Name: "Ayşe", PhoneE164: &phone, Email: &email, Attributes: attrs},
 		Messages: []db.Message{
 			{Direction: "inbound", Type: "text", Body: "Merhaba", OccurredAt: t0},
 			{Direction: "outbound", Type: "text", Body: "Merhaba, nasıl yardımcı olabilirim?", CreatedAt: t0.Add(time.Minute)},
