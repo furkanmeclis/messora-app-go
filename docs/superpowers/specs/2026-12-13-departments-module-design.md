@@ -391,6 +391,20 @@ rights).
   may create departments and edit non-sensitive settings; sensitive ones stay
   with a person.
 
+### D24 — One question first: does the company have AI access?
+Both AI features of the module — **AI routing** and **department AI
+profiles** — depend on a single check, "does this company have AI access":
+the **AI ajanları** extension is active **and** the company's AI is on with a
+usable channel (its own key, or Messora's AI with AI credits available).
+- Without AI access: the AI routing method and the department AI profile
+  fields are shown disabled with one explanation and a link (Market page of AI
+  ajanları or AI settings); the chain skips AI.
+- If AI access is lost later (extension paused, credits run out, key fails),
+  routing skips the AI step and falls through (D4); department profiles stop
+  answering like any AI profile; admins are notified once. Nothing is deleted.
+- Revises D8 only in the gate; the provider/model is still the company's
+  default.
+
 ## Open for brainstorming
 
 1. Fallback when routing fails or AI is unsure (default department, queue)?
