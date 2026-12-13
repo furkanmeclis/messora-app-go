@@ -98,6 +98,26 @@ business chose.
   Turkish (+90) recipients is gated **whatever the company's region** (a
   foreign company marketing to Turkey is held to the same rule).
 
+## İYS access research (2026-12-13, unverified parts marked)
+
+- The İYS API itself is simple: OAuth2 password grant (`POST /oauth2/token`),
+  `iysCode` + `brandCode`, sandbox `https://api.sandbox.iys.org.tr`, production
+  `https://api.iys.org.tr`; single/bulk consent add, status query, change pull
+  (no push to brands found). Small open-source clients exist (Go:
+  github.com/icobani/iys).
+- But "each company enters its own İYS API user" is **not realistic for most
+  SMEs**: direct API access needs a contract with the İYS operator (Tebliğ RG
+  32666, 18.09.2024, Art. 14), a secondary source says only brands with more
+  than 250,000 approved addresses may connect directly (unverified), and a SaaS
+  doing consent work for a brand may count as an unlicensed integrator
+  (Art. 7(1)).
+- Realistic options (owner rejected becoming an integrator ourselves):
+  (a) **connect through an existing licensed integrator** (NetGSM, Verimor,
+  İleti Merkezi …): the company selects that integrator in its İYS panel and
+  enters the integrator's API key in our extension — recommended;
+  (c) "own İYS API user" as an advanced option for large brands.
+  Confirm the 250,000 rule and the Art. 7/14 reading with İYS before building.
+
 ## Open for the brainstorming session
 
 1. (answered above) 2. (answered above) 3. Setup UX for the company's own
