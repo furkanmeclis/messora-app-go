@@ -223,11 +223,48 @@ func classifyTransport(err error, wrote bool, attempt int) error {
 	return &SendError{Outcome: Ambiguous, Err: err}
 }
 
+// MarkRead marks the inbound message wamid (and every earlier one) read.
+// With typing it also shows the typing indicator, which WhatsApp dismisses
+// after 25 seconds or when a message is sent. Meta only accepts messages
+// younger than 30 days.
+func (c *Client) MarkRead(ctx context.Context, phoneNumberID, token, wamid string, typing bool) error {
+	body := map[string]any{"messaging_product": "whatsapp", "status": "read", "message_id": wamid}
+	if typing {
+		body["typing_indicator"] = map[string]string{"type": "text"}
+	}
+	b, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	_, err = c.do(ctx, http.MethodPost, c.endpoint(url.PathEscape(phoneNumberID)+"/messages", nil), token,
+		bytes.NewReader(b), "application/json", nil)
+	return err
+}
+
+// RequestSMBSync asks the WhatsApp Business app of a coexistence number to
+// send its contacts or its chat history through webhooks. Meta allows each
+// kind once, within 24 hours of onboarding. The returned request ID ties
+// the resulting webhooks to the request.
+func (c *Client) RequestSMBSync(ctx context.Context, phoneNumberID, token string, kind SMBSyncKind) (requestID string, err error) {
+	b, err := json.Marshal(map[string]string{"messaging_product": "whatsapp", "sync_type": string(kind)})
+	if err != nil {
+		return "", err
+	}
+	var out struct {
+		RequestID string `json:"request_id"`
+	}
+	if _, err := c.do(ctx, http.MethodPost, c.endpoint(url.PathEscape(phoneNumberID)+"/smb_app_data", nil), token,
+		bytes.NewReader(b), "application/json", &out); err != nil {
+		return "", err
+	}
+	return out.RequestID, nil
+}
+
 // ── Account and phone numbers ──────────────────────────────────────────────
 
 // ListPhoneNumbers returns the WABA's phone numbers.
 func (c *Client) ListPhoneNumbers(ctx context.Context, wabaID, token string) ([]PhoneNumber, error) {
-	q := url.Values{"fields": {"id,display_phone_number,verified_name,quality_rating,code_verification_status,status,whatsapp_business_manager_messaging_limit,throughput"}}
+	q := url.Values{"fields": {"id,display_phone_number,verified_name,quality_rating,code_verification_status,status,whatsapp_business_manager_messaging_limit,throughput,is_on_biz_app,platform_type"}}
 	var out struct {
 		Data []PhoneNumber `json:"data"`
 	}
@@ -237,7 +274,7 @@ func (c *Client) ListPhoneNumbers(ctx context.Context, wabaID, token string) ([]
 
 // GetPhoneNumber returns one number's details.
 func (c *Client) GetPhoneNumber(ctx context.Context, phoneNumberID, token string) (PhoneNumber, error) {
-	q := url.Values{"fields": {"id,display_phone_number,verified_name,quality_rating,code_verification_status,status,whatsapp_business_manager_messaging_limit,throughput"}}
+	q := url.Values{"fields": {"id,display_phone_number,verified_name,quality_rating,code_verification_status,status,whatsapp_business_manager_messaging_limit,throughput,is_on_biz_app,platform_type"}}
 	var out PhoneNumber
 	_, err := c.do(ctx, http.MethodGet, c.endpoint(url.PathEscape(phoneNumberID), q), token, nil, "", &out)
 	return out, err
