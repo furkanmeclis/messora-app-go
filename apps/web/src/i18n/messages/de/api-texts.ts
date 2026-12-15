@@ -955,6 +955,8 @@ const apiTexts: ApiTexts = {
         'channel.tech_provider.cancel': 'WhatsApp-Verbindung abgebrochen',
         'channel.tech_provider.disconnect': 'WhatsApp-Konto getrennt',
         'channel.tech_provider.fail': 'WhatsApp-Verbindung fehlgeschlagen',
+        'channel.coexistence_end':
+            'Nummer als nicht mehr auf dem Telefon genutzt markiert',
         'channel.coexistence_sync': 'WhatsApp-Daten vom Telefon angefordert',
         'channel.coexistence_sync_failed':
             'WhatsApp-Daten vom Telefon nicht übertragen',

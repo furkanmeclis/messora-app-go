@@ -41,7 +41,21 @@ type Service struct {
 	plans entitlements.Provider
 	// onDisconnect follows an account that is disconnected or back.
 	onDisconnect DisconnectHooks
+	// onCap follows a number whose throughput got a limit of its own.
+	onCap func(ctx context.Context, number uuid.UUID, mps int)
+	// onboardingTimeout bounds one run of an onboarding's steps.
+	onboardingTimeout time.Duration
 }
+
+// OnThroughputCap installs what follows a number that got a throughput
+// limit, after it is stored.
+func (s *Service) OnThroughputCap(fn func(ctx context.Context, number uuid.UUID, mps int)) {
+	s.onCap = fn
+}
+
+// SetOnboardingTimeout changes how long one run of an onboarding's steps
+// may take (tests).
+func (s *Service) SetOnboardingTimeout(d time.Duration) { s.onboardingTimeout = d }
 
 // SetPlans installs the plan provider.
 func (s *Service) SetPlans(p entitlements.Provider) { s.plans = p }
@@ -74,7 +88,7 @@ func metaIDs(numbers []whatsapp.PhoneNumber) []string {
 // New returns the service. Every Meta credential is the tenant's own and
 // lives in the database: there is no platform-wide app, token or secret.
 func New(pool *pgxpool.Pool, sealer *crypto.Sealer, wa *whatsapp.Client, log *slog.Logger) *Service {
-	return &Service{pool: pool, q: db.New(pool), sealer: sealer, wa: wa, log: log}
+	return &Service{pool: pool, q: db.New(pool), sealer: sealer, wa: wa, log: log, onboardingTimeout: onboardingTimeout}
 }
 
 // Client returns the Graph API client.

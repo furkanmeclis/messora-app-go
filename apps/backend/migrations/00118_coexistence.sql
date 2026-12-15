@@ -25,8 +25,14 @@ ALTER TABLE phone_numbers
 -- The two syncs (contacts, then history) can be requested once per number:
 -- *_attempted_at is written before Meta is asked, *_requested_at and
 -- *_request_id after it accepted. An attempt without requested_at failed
--- or its answer was lost. sync_until is when Meta stops taking requests;
--- sync_failed_at is when Messora gave up and told the company.
+-- or its answer was lost. *_elsewhere: Meta says the one request was made,
+-- and not by Messora (requested_at is when it said so). sync_until is when
+-- Meta stops taking requests; sync_failed_at is when Messora gave up and
+-- told the company.
+--
+-- left_app_confirmed_*: who said, and when, that a number connected with
+-- coexistence before is no longer in the WhatsApp Business app, so that an
+-- ordinary onboarding may register it (Meta did not know).
 ALTER TABLE meta_onboardings
     ADD COLUMN coexistence                boolean NOT NULL DEFAULT false,
     ADD COLUMN reconnect_account_id       uuid,
@@ -38,9 +44,13 @@ ALTER TABLE meta_onboardings
     ADD COLUMN history_sync_attempted_at  timestamptz,
     ADD COLUMN history_sync_requested_at  timestamptz,
     ADD COLUMN history_sync_request_id    text,
+    ADD COLUMN contacts_sync_elsewhere    boolean NOT NULL DEFAULT false,
+    ADD COLUMN history_sync_elsewhere     boolean NOT NULL DEFAULT false,
     ADD COLUMN sync_until                 timestamptz,
     ADD COLUMN sync_error                 text,
-    ADD COLUMN sync_failed_at             timestamptz;
+    ADD COLUMN sync_failed_at             timestamptz,
+    ADD COLUMN left_app_confirmed_at      timestamptz,
+    ADD COLUMN left_app_confirmed_by      uuid;
 
 -- A few rows per workspace: validated at once.
 -- squawk-ignore ban-drop-constraint
@@ -122,7 +132,15 @@ ALTER TABLE meta_onboardings
     -- squawk-ignore ban-drop-column
     DROP COLUMN IF EXISTS sync_error,
     -- squawk-ignore ban-drop-column
-    DROP COLUMN IF EXISTS sync_failed_at;
+    DROP COLUMN IF EXISTS sync_failed_at,
+    -- squawk-ignore ban-drop-column
+    DROP COLUMN IF EXISTS contacts_sync_elsewhere,
+    -- squawk-ignore ban-drop-column
+    DROP COLUMN IF EXISTS history_sync_elsewhere,
+    -- squawk-ignore ban-drop-column
+    DROP COLUMN IF EXISTS left_app_confirmed_at,
+    -- squawk-ignore ban-drop-column
+    DROP COLUMN IF EXISTS left_app_confirmed_by;
 ALTER TABLE phone_numbers
     -- squawk-ignore ban-drop-column
     DROP COLUMN IF EXISTS coexistence,

@@ -395,6 +395,70 @@
       }
     },
     {
+      "key": "step_coexistence_required",
+      "step": "coexistence_required",
+      "tr": {
+        "title": "Bu numara WhatsApp Business uygulamasında kullanılıyor",
+        "what": "Numara şu anda telefondaki WhatsApp Business uygulamasında açık. Bu yolla bağlasaydık numara uygulamadan çıkar, telefondan mesaj yazamazdınız. Bu yüzden hiçbir şeyi değiştirmedik.",
+        "fix": "Bağlantı ekranında \"Hem telefonda hem Messora’da\" seçeneğiyle yeniden bağlanın. Bu seçeneği görmüyorsanız destek ekibimize yazın. Numarayı artık telefonda kullanmayacaksanız önce uygulamadaki hesabı silin, sonra yeniden deneyin.",
+        "where": "Ayarlar → Meta bağlantısı"
+      },
+      "en": {
+        "title": "This number is used in the WhatsApp Business app",
+        "what": "The number is open in the WhatsApp Business app on a phone. Connecting it this way would take it out of the app, and you could no longer write from the phone. So nothing was changed.",
+        "fix": "Connect again with the choice \"On the phone and in Messora\" on the connection screen. If you do not see that choice, contact support. If you no longer want the number on the phone, delete its account in the app first, then try again.",
+        "where": "Settings → Meta connection"
+      }
+    },
+    {
+      "key": "step_coexistence_disabled",
+      "step": "coexistence_disabled",
+      "tr": {
+        "title": "Bu numara şu anda bu yolla bağlanamıyor",
+        "what": "WhatsApp Business uygulamasındaki numaraları bağlama seçeneği çalışma alanınızda açık değil. Yalnızca daha önce bu yolla bağlanmış numaralar yeniden bağlanabilir; Meta penceresinde seçilen numara onlardan biri değil.",
+        "fix": "Meta penceresinde, daha önce bağladığınız numarayı seçin. Yeni bir numara bağlamak istiyorsanız destek ekibimize yazın.",
+        "where": "Meta penceresi"
+      },
+      "en": {
+        "title": "This number cannot be connected this way now",
+        "what": "Connecting numbers that stay in the WhatsApp Business app is not turned on for your workspace. Only numbers connected that way before can be connected again, and the one chosen in Meta's window is not one of them.",
+        "fix": "In Meta's window, choose the number you had connected before. To connect a new one, contact support.",
+        "where": "Meta's window"
+      }
+    },
+    {
+      "key": "step_left_app_unconfirmed",
+      "step": "left_app_unconfirmed",
+      "tr": {
+        "title": "Numara hâlâ telefondaki uygulamada mı?",
+        "what": "Bu numara daha önce WhatsApp Business uygulamasıyla birlikte bağlanmıştı. Meta, numaranın hâlâ uygulamada olup olmadığını şu anda söylemiyor. Uygulamadaysa bu bağlantı onu uygulamadan çıkarırdı.",
+        "fix": "Numara artık WhatsApp Business uygulamasında kullanılmıyorsa bunu aşağıda onaylayıp devam edin. Hâlâ kullanılıyorsa iptal edin ve numarayı uygulamayla birlikte bağlayın.",
+        "where": "Ayarlar → Meta bağlantısı"
+      },
+      "en": {
+        "title": "Is the number still in the app on the phone?",
+        "what": "This number was connected together with the WhatsApp Business app before. Meta does not say right now whether it still is in the app. If it is, this connection would take it out.",
+        "fix": "If the number is no longer used in the WhatsApp Business app, confirm that below and go on. If it still is, cancel and connect the number together with the app.",
+        "where": "Settings → Meta connection"
+      }
+    },
+    {
+      "key": "step_number_check_failed",
+      "step": "number_check_failed",
+      "tr": {
+        "title": "Numaranın durumu Meta'dan okunamadı",
+        "what": "Numarayı kaydetmeden önce telefondaki WhatsApp Business uygulamasında kullanılıp kullanılmadığına bakıyoruz. Meta şu anda yanıt vermedi, bu yüzden numaraya dokunmadık.",
+        "fix": "Birkaç dakika sonra Yeniden dene'ye basın.",
+        "where": "Ayarlar → Meta bağlantısı"
+      },
+      "en": {
+        "title": "The number's state could not be read from Meta",
+        "what": "Before registering a number we check that it is not used in the WhatsApp Business app on a phone. Meta did not answer just now, so the number was left alone.",
+        "fix": "Press Retry in a few minutes.",
+        "where": "Settings → Meta connection"
+      }
+    },
+    {
       "key": "step_reconnect_other_number",
       "step": "reconnect_other_number",
       "tr": {

@@ -328,9 +328,7 @@ func TestFinishWithoutPhoneNumberID(t *testing.T) {
 		}
 		// The number gave its data the first time.
 		h.wantSyncs(kindContacts, kindHistory)
-		if s := again["coexistence_sync"].(map[string]any); s["contacts"] != "requested" || s["history"] != "requested" {
-			t.Fatalf("sync of the reconnect: %v", s)
-		}
+		wantSyncState(t, again, "transferred_earlier", "transferred_earlier")
 	})
 	t.Run("reconnect of another number", func(t *testing.T) {
 		h := newHarness(t)
@@ -345,31 +343,13 @@ func TestFinishWithoutPhoneNumberID(t *testing.T) {
 	})
 }
 
-// The ordinary signup of a number that is in the phone app does not
-// register it either: that would take it out of the app.
+// The ordinary signup registers a number, and only one that is not in the
+// phone app (TestOrdinarySignupOfAPhoneAppNumberIsRefused): that would take
+// it out of the app.
 func TestRegisterIsSkippedForBusinessAppNumbers(t *testing.T) {
-	t.Run("unknown number Meta says is in the app", func(t *testing.T) {
+	t.Run("a coexistence number", func(t *testing.T) {
 		h := newHarness(t)
-		owner, _ := h.setupOwner()
-		h.enableTechProvider()
-		code, _ := h.meta.AddSignup(whatsapptest.Signup{AppID: tpAppID, WABA: tpWABA1, PhoneNumberID: tpPhone1, OnBizApp: ptrTo(true), PlatformType: "CLOUD_API"})
-		wantOnboarding(t, h.onboard(owner, map[string]any{"code": code, "waba_id": tpWABA1, "phone_number_id": tpPhone1}), "completed", "done", "")
-		if h.meta.Calls("POST", "register") != 0 {
-			t.Fatal("registered")
-		}
-		if h.count(`SELECT count(*) FROM phone_numbers WHERE coexistence AND throughput_cap_mps = 20`) != 1 {
-			t.Fatal("not marked as a coexistence number")
-		}
-		h.wantSyncs() // nobody confirmed handing the history over
-	})
-	t.Run("stored flag, and Meta does not know", func(t *testing.T) {
-		h := newHarness(t)
-		token, o := h.coexConnect()
-		h.tpRemoved("")
-		h.meta.SetOnBizApp(testWABA, testPNID, nil, "NOT_APPLICABLE")
-		h.meta.SetNumberStatus(testWABA, testPNID, "PENDING")
-		wantOnboarding(t, h.onboard(token, map[string]any{"code": h.esSignup(testWABA, testPNID), "waba_id": testWABA, "phone_number_id": testPNID,
-			"reconnect_account_id": o["account_id"]}), "completed", "done", "")
+		h.coexConnect()
 		if h.meta.Calls("POST", "register") != 0 {
 			t.Fatal("registered")
 		}

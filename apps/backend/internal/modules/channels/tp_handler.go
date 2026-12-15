@@ -37,8 +37,12 @@ func syncToAPI(r db.MetaOnboarding) *api.CoexistenceSync {
 	if !r.Coexistence {
 		return nil
 	}
-	state := func(requestedAt *time.Time) api.CoexistenceSyncState {
+	state := func(requestedAt *time.Time, elsewhere bool) api.CoexistenceSyncState {
 		switch {
+		case elsewhere:
+			return api.CoexistenceSyncStateRequestedElsewhere
+		case requestedAt != nil && requestedAt.Before(r.CreatedAt):
+			return api.CoexistenceSyncStateTransferredEarlier
 		case requestedAt != nil:
 			return api.CoexistenceSyncStateRequested
 		case r.SyncFailedAt != nil:
@@ -46,7 +50,7 @@ func syncToAPI(r db.MetaOnboarding) *api.CoexistenceSync {
 		}
 		return api.CoexistenceSyncStatePending
 	}
-	return &api.CoexistenceSync{Contacts: state(r.ContactsSyncRequestedAt), History: state(r.HistorySyncRequestedAt), Until: r.SyncUntil}
+	return &api.CoexistenceSync{Contacts: state(r.ContactsSyncRequestedAt, r.ContactsSyncElsewhere), History: state(r.HistorySyncRequestedAt, r.HistorySyncElsewhere), Until: r.SyncUntil}
 }
 
 // GetTechProvider implements api.ServerInterface.
@@ -101,7 +105,9 @@ func (h *Handler) RetryTechProviderOnboarding(w http.ResponseWriter, r *http.Req
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	o, err := h.svc.RetryOnboarding(r.Context(), id, deref(req.Code), deref(req.Pin))
+	actor := principal.From(r.Context())
+	o, err := h.svc.RetryOnboarding(r.Context(), id, RetryInput{Code: deref(req.Code), PIN: deref(req.Pin),
+		KVKKConfirmed: req.KvkkConfirmed != nil && *req.KvkkConfirmed, LeftAppConfirmed: req.LeftAppConfirmed != nil && *req.LeftAppConfirmed}, &actor.ID)
 	h.writeOnboarding(w, r, o, err)
 }
 

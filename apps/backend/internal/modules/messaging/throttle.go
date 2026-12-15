@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	goredis "github.com/redis/go-redis/v9"
 
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 )
 
@@ -87,13 +88,34 @@ func (t *Throttle) CeilingFor(ctx context.Context, pn uuid.UUID) int {
 		return c.v
 	}
 	v, err := t.lookup(ctx, pn)
-	if err != nil || v <= 0 {
+	if err != nil {
+		// Not remembered. The last known value is better than a guess, and
+		// a guess must not be too fast for any number.
+		if ok {
+			return c.v
+		}
+		return min(t.Ceiling, channels.CoexistenceMPS)
+	}
+	if v <= 0 {
 		v = t.Ceiling
 	}
 	t.mu.Lock()
 	t.cache[ck] = cachedCeiling{v: v, expires: now.Add(ceilingTTL)}
 	t.mu.Unlock()
 	return v
+}
+
+// LimitTo makes a new, lower limit of number pn count at once. Other
+// processes remember the old ceiling for up to a minute; until then the
+// shared rate, which may not grow meanwhile, holds them.
+func (t *Throttle) LimitTo(ctx context.Context, pn uuid.UUID, mps int) {
+	t.mu.Lock()
+	delete(t.cache, ceilingKey{tenant.ID(ctx), pn})
+	t.mu.Unlock()
+	if v, err := t.rdb.Get(ctx, t.rateKey(ctx, pn)).Int(); err != nil || v > mps {
+		_ = t.rdb.Set(ctx, t.rateKey(ctx, pn), mps, 10*time.Minute).Err()
+	}
+	_ = t.rdb.Set(ctx, t.rateKey(ctx, pn)+":cool", 1, ceilingTTL+5*time.Second).Err()
 }
 
 // rateKey is the AIMD rate of pn, under its tenant's Redis prefix.

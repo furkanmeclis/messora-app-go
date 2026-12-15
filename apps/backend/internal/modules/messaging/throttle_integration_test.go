@@ -4,6 +4,7 @@ package messaging_test
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -127,5 +128,53 @@ func TestCeilingOfACoexistenceNumber(t *testing.T) {
 	}
 	if v := ceiling(); v != 1000 {
 		t.Fatalf("without a limit: %d", v)
+	}
+}
+
+// A failed lookup never raises a number's rate: the last known ceiling
+// stays, and an unknown number gets the lowest one Meta has.
+func TestCeilingAfterAFailedLookup(t *testing.T) {
+	ctx, pn := tenant.WithID(context.Background(), uuid.New()), uuid.New()
+	var v int
+	var fail bool
+	th := messaging.NewThrottle(testutil.Redis(t), 80).WithCeilings(func(context.Context, uuid.UUID) (int, error) {
+		if fail {
+			return 0, errors.New("database is away")
+		}
+		return v, nil
+	})
+	fail = true
+	if got := th.CeilingFor(ctx, pn); got != 20 {
+		t.Fatalf("never known: %d", got)
+	}
+	fail, v = false, 1000
+	if got := th.CeilingFor(ctx, pn); got != 1000 {
+		t.Fatalf("a failure was remembered: %d", got)
+	}
+	messaging.ExpireCeilings(th)
+	fail = true
+	if got := th.CeilingFor(ctx, pn); got != 1000 {
+		t.Fatalf("known before: %d", got)
+	}
+}
+
+// A number that gets a limit has it at once, in every process.
+func TestLimitToCountsAtOnce(t *testing.T) {
+	ctx, pn := tenant.WithID(context.Background(), uuid.New()), uuid.New()
+	v := 80
+	fn := func(context.Context, uuid.UUID) (int, error) { return v, nil }
+	rdb := testutil.Redis(t)
+	here, there := messaging.NewThrottle(rdb, 80).WithCeilings(fn), messaging.NewThrottle(rdb, 80).WithCeilings(fn)
+	if here.CeilingFor(ctx, pn) != 80 || there.Rate(ctx, pn) != 80 {
+		t.Fatal("not at Meta's default")
+	}
+	v = 20
+	here.LimitTo(ctx, pn, 20)
+	if got := here.CeilingFor(ctx, pn); got != 20 {
+		t.Fatalf("here: %d", got)
+	}
+	there.Succeeded(ctx, pn)
+	if got := there.Rate(ctx, pn); got != 20 {
+		t.Fatalf("another process: %d", got)
 	}
 }

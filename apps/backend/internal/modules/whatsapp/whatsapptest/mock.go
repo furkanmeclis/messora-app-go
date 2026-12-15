@@ -97,7 +97,8 @@ type Server struct {
 	registered map[string]string // phone number ID → PIN
 	failures   map[string][]failure
 	outages    map[string]failure // like failures, until EndOutage
-	calls      map[string]int     // requests by "METHOD edge"
+	delays     map[string]time.Duration
+	calls      map[string]int // requests by "METHOD edge"
 	autoSignup bool
 	markReads  []MarkReadCall
 	smbSyncs   []SMBSyncCall
@@ -599,6 +600,33 @@ func (s *Server) EndOutage(method, edge string) {
 	s.mu.Unlock()
 }
 
+// Delay makes every method request for edge wait d before it is looked at;
+// one whose caller gave up meanwhile has no effect. 0 ends it.
+func (s *Server) Delay(method, edge string, d time.Duration) {
+	s.mu.Lock()
+	s.delays[method+" "+edge] = d
+	s.mu.Unlock()
+}
+
+// delayed waits as Delay says; true when the caller is gone.
+func (s *Server) delayed(r *http.Request, edge string) bool {
+	s.mu.Lock()
+	d := s.delays[r.Method+" "+edge]
+	s.mu.Unlock()
+	if d <= 0 {
+		return false
+	}
+	// Reading the body lets the server notice that the caller is gone.
+	b, _ := io.ReadAll(r.Body)
+	r.Body = io.NopCloser(bytes.NewReader(b))
+	select {
+	case <-r.Context().Done():
+		return true
+	case <-time.After(d):
+		return false
+	}
+}
+
 // Calls is how many method requests for edge arrived.
 func (s *Server) Calls(method, edge string) int {
 	s.mu.Lock()
@@ -667,7 +695,7 @@ func newServer() *Server {
 		pricing: map[string][]whatsapp.PricingDataPoint{}, subscribed: map[string][]string{},
 		overrides: map[string]string{}, webhookCfg: map[string]whatsapp.WebhookConfiguration{},
 		codes: map[string]signupCode{}, apps: map[string]string{}, appSubs: map[string][]whatsapp.AppSubscription{},
-		registered: map[string]string{}, failures: map[string][]failure{}, outages: map[string]failure{}, calls: map[string]int{}, smbErrors: map[whatsapp.SMBSyncKind]int{},
+		registered: map[string]string{}, failures: map[string][]failure{}, outages: map[string]failure{}, delays: map[string]time.Duration{}, calls: map[string]int{}, smbErrors: map[whatsapp.SMBSyncKind]int{},
 		smbDone: map[string]bool{}, smbDrops: map[whatsapp.SMBSyncKind]bool{}}
 }
 
@@ -778,7 +806,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	if parts[1] == "oauth" || parts[1] == "debug_token" {
 		edge = parts[1]
 	}
-	if s.scriptedFailure(w, r.Method, edge) {
+	if s.delayed(r, edge) || s.scriptedFailure(w, r.Method, edge) {
 		return
 	}
 	// Token endpoints authenticate with an app token, not the inspected one.

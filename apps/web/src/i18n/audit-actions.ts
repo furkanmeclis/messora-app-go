@@ -241,6 +241,11 @@ const ACTIONS: [string, string, string][] = [
         'Numara başka bir hesaba taşındı',
     ],
     [
+        'channel.coexistence_end',
+        'Number marked as no longer used on the phone',
+        'Numara artık telefonda kullanılmıyor olarak işaretlendi',
+    ],
+    [
         'channel.coexistence_sync',
         'WhatsApp data requested from the phone',
         'Telefondaki WhatsApp verileri istendi',

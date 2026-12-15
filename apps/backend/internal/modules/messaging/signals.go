@@ -144,6 +144,9 @@ func (s *Service) ThroughputCeiling(ctx context.Context, pn uuid.UUID) (int, err
 func NumberCeiling(q *db.Queries) CeilingFunc {
 	return func(ctx context.Context, pn uuid.UUID) (int, error) {
 		r, err := q.GetPhoneNumberThroughput(ctx, pn)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return 0, nil // no such number: nothing is known about it
+		}
 		if err != nil {
 			return 0, err
 		}

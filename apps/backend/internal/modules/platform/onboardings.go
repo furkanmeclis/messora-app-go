@@ -23,7 +23,7 @@ import (
 // Onboardings is what the platform needs from the channels module.
 type Onboardings interface {
 	TechProviderEnabled(ctx context.Context) bool
-	RetryOnboarding(ctx context.Context, id uuid.UUID, code, pin string) (channels.Onboarding, error)
+	RetryOnboarding(ctx context.Context, id uuid.UUID, in channels.RetryInput, actor *uuid.UUID) (channels.Onboarding, error)
 	CancelOnboarding(ctx context.Context, id uuid.UUID) (channels.Onboarding, error)
 }
 
@@ -180,7 +180,7 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID) (api.Platfo
 		return api.PlatformOnboarding{}, apperr.Conflict("ONBOARDING_CODE_REQUIRED",
 			"The code exchange failed: the company must connect with Meta again from its panel.")
 	}
-	res, err := s.o.Onboardings.RetryOnboarding(asTenant(ctx, o.TenantID), id, "", "")
+	res, err := s.o.Onboardings.RetryOnboarding(asTenant(ctx, o.TenantID), id, channels.RetryInput{}, nil)
 	if err != nil {
 		return api.PlatformOnboarding{}, err
 	}

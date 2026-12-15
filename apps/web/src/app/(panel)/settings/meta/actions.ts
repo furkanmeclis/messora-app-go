@@ -151,14 +151,23 @@ export async function startOnboardingAction(
 /** Retries a failed onboarding (a new code after Meta's popup, or a new PIN). */
 export async function retryOnboardingAction(
     id: string,
-    input: { code?: string; pin?: string },
+    input: {
+        code?: string;
+        pin?: string;
+        /** With a new code, for a number that stays in the phone app. */
+        kvkk_confirmed?: boolean;
+        /** The number is no longer used in the WhatsApp Business app. */
+        left_app_confirmed?: boolean;
+    },
 ): Promise<ActionResult<TechProviderOnboarding>> {
     if (!UUID.test(id)) throw new Error('invalid id');
     if (input.pin && !PIN.test(input.pin)) throw new Error('invalid pin');
     if (input.code && input.code.length > 2048) throw new Error('invalid code');
-    const body: Record<string, string> = {};
+    const body: Record<string, string | boolean> = {};
     if (input.code) body.code = input.code;
     if (input.pin) body.pin = input.pin;
+    if (input.kvkk_confirmed) body.kvkk_confirmed = true;
+    if (input.left_app_confirmed) body.left_app_confirmed = true;
     const locale = await getLocale();
     const res = await runAction(
         async () =>

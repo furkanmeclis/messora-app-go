@@ -419,6 +419,15 @@ const channels: Messages['channels'] = {
                 update: 'L’app WhatsApp Business sul telefono non è aggiornata. La aggiorni e riprovi.',
                 disconnect:
                     'Questo numero resta nell’app WhatsApp Business del telefono. Il collegamento presso Meta si rimuove da lì: apra Impostazioni → Account → Business Platform e scolleghi.',
+                elsewhereHint:
+                    'Per trasferirlo, rimuova il vecchio collegamento nell’app del telefono (Impostazioni → Account → Business Platform), poi ricolleghi il numero qui.',
+                reconnectOnly:
+                    'Al momento non si può collegare un nuovo numero che resta sul telefono. Con questa scelta può solo ricollegare un numero già collegato così, dal suo account qui sotto.',
+                leftConfirm:
+                    'Questo numero non è più usato nell’app WhatsApp Business',
+                cancelTitle: 'Annullare il collegamento?',
+                cancelBody:
+                    'I dati del telefono sono già stati richiesti per Messora, e Meta accetta questa richiesta una sola volta. Se annulla ora, i dati in arrivo possono andare persi e non potranno essere richiesti di nuovo per questo numero. Per completare il collegamento, riprovi.',
                 syncTitle: 'Trasferimento dal telefono',
                 contacts: 'Contatti',
                 history: 'Cronologia delle chat',
@@ -426,6 +435,10 @@ const channels: Messages['channels'] = {
                     pending:
                         'non ancora accettato da Meta, nuovo tentativo automatico',
                     requested: 'richiesto, in arrivo dal telefono',
+                    transferred_earlier:
+                        'trasferito al primo collegamento di questo numero, non viene richiesto di nuovo',
+                    requested_elsewhere:
+                        'secondo Meta è già stato richiesto tramite un altro collegamento; non arriverà in Messora',
                     failed: 'non trasferito, il tempo è scaduto',
                 },
             },
@@ -473,6 +486,14 @@ const channels: Messages['channels'] = {
                     'L’account WhatsApp Business scelto ha più numeri e Meta non indica quale è stato scelto. Si ricolleghi con Meta e crei un nuovo account per questo numero, oppure ne scelga uno con un solo numero.',
                 reconnect_other_number:
                     'Nella finestra di Meta è stato scelto un numero che non appartiene a questo account. Non è stato modificato nulla. Si ricolleghi e scelga il numero scollegato.',
+                coexistence_required:
+                    'Questo numero è usato nell’app WhatsApp Business di un telefono. Non è stato modificato nulla. Lo ricolleghi con «Sul telefono e in Messora» qui sopra.',
+                coexistence_disabled:
+                    'In questo spazio di lavoro non si possono ancora collegare nuovi numeri che restano sul telefono. Nella finestra di Meta scelga il numero già collegato in precedenza.',
+                left_app_unconfirmed:
+                    'Questo numero era collegato insieme all’app del telefono e Meta non indica se è ancora lì. Se non vi è più usato, lo confermi e riprovi.',
+                number_check_failed:
+                    'Meta non ha indicato se il numero è usato nell’app di un telefono, quindi non è stato toccato. Riprovi tra qualche minuto.',
                 number_limit:
                     'Il Suo piano non consente altri numeri. Passi a un piano superiore o scolleghi un numero che non usa più.',
                 waba_in_use:

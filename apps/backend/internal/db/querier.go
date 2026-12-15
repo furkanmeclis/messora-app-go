@@ -37,6 +37,8 @@ type Querier interface {
 	// The person's workspaces (not deleted ones) with what the rules need:
 	// the person's role and the other active owners and members.
 	AccountDeletionMemberships(ctx context.Context, userID uuid.UUID) ([]AccountDeletionMembershipsRow, error)
+	// phone_number_id '' is any number of the account.
+	AccountHasCoexistenceNumber(ctx context.Context, arg AccountHasCoexistenceNumberParams) (bool, error)
 	// scheduled → active once starts_at passed (and the offer has not ended).
 	ActivateDueOffers(ctx context.Context) ([]Offer, error)
 	ActivateWhatsAppAccount(ctx context.Context, id uuid.UUID) error
@@ -164,7 +166,9 @@ type Querier interface {
 	ClaimPhoneIdentity(ctx context.Context, arg ClaimPhoneIdentityParams) error
 	// Written before Meta is asked for the contacts or (history) the chat
 	// history: at most one request at a time, five minutes apart, and the
-	// history only after the contacts. No row: nothing to ask now.
+	// history only after the contacts. In the last three hours Meta takes
+	// requests the history no longer waits for contacts that keep failing. No
+	// row: nothing to ask now.
 	ClaimSMBSync(ctx context.Context, arg ClaimSMBSyncParams) (MetaOnboarding, error)
 	ClaimSignupEvent(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	// Takes a due delivery, or one whose previous worker vanished mid-request.
@@ -266,7 +270,8 @@ type Querier interface {
 	ConvertAccountToTechProvider(ctx context.Context, arg ConvertAccountToTechProviderParams) (WhatsappAccount, error)
 	ConvertFeedbackItem(ctx context.Context, arg ConvertFeedbackItemParams) (FeedbackItem, error)
 	// What an earlier onboarding of the same number requested already: Meta
-	// takes each request once per number.
+	// takes each request once per number. What another app requested is asked
+	// again: the number may have been taken out of the app and added since.
 	CopySMBSyncs(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	// Handoffs from the AI to people between @from_at and @to_at.
 	CountAIEscalations(ctx context.Context, arg CountAIEscalationsParams) (int64, error)
@@ -504,6 +509,8 @@ type Querier interface {
 	// operator.
 	DueResumes(ctx context.Context) ([]uuid.UUID, error)
 	DueScheduledCampaigns(ctx context.Context) ([]uuid.UUID, error)
+	// The number left the WhatsApp Business app and is an ordinary one.
+	EndCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (int64, error)
 	EndSupportGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
 	EnsureExtensionSettings(ctx context.Context, key string) error
 	// The Google section of the platform admin panel (migration 00092,
@@ -581,7 +588,8 @@ type Querier interface {
 	// A request made while the run was going on stays for the next one.
 	FinishGoogleSync(ctx context.Context, arg FinishGoogleSyncParams) error
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
-	// Meta accepted the request (request_id is NULL when its answer was lost).
+	// Meta accepted the request (request_id is NULL when its answer was lost),
+	// or says that another app had made it (elsewhere).
 	FinishSMBSync(ctx context.Context, arg FinishSMBSyncParams) (MetaOnboarding, error)
 	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
@@ -592,6 +600,9 @@ type Querier interface {
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
+	// The WABA's replaced onboardings end like cancelled ones (phone_number_id
+	// '' is every number): no token, and no syncs to wait for.
+	ForgetReplacedOnboardings(ctx context.Context, arg ForgetReplacedOnboardingsParams) error
 	GetAIModel(ctx context.Context, arg GetAIModelParams) (AiModel, error)
 	GetAIPrice(ctx context.Context, id uuid.UUID) (GetAIPriceRow, error)
 	GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, error)
@@ -943,7 +954,8 @@ type Querier interface {
 	// Returns no row when another request created the tenant's row first.
 	InsertMetaConnection(ctx context.Context, arg InsertMetaConnectionParams) (MetaConnection, error)
 	// A coexistence onboarding (kvkk_confirmed_by confirmed just now) may ask
-	// for the syncs for a day.
+	// for the syncs for a day. account_id is what an onboarding it replaces had
+	// connected so far.
 	InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboardingParams) (MetaOnboarding, error)
 	// ── User preferences ────────────────────────────────────────────────────────
 	InsertMetaUserPreference(ctx context.Context, arg InsertMetaUserPreferenceParams) (MetaUserPreference, error)
@@ -1068,6 +1080,11 @@ type Querier interface {
 	InsightNumbers(ctx context.Context) ([]InsightNumbersRow, error)
 	InsightWebhooks(ctx context.Context) ([]InsightWebhooksRow, error)
 	InvalidatePasswordResets(ctx context.Context, userID uuid.UUID) error
+	// Whether what the WhatsApp Business app sends about this number is wanted:
+	// it is connected with coexistence, or an onboarding of its WABA with
+	// coexistence is under way, done or replaced by another signup (the events
+	// may come before it is finished), and not cancelled by a person.
+	KeepsCoexistenceEvents(ctx context.Context, arg KeepsCoexistenceEventsParams) (bool, error)
 	// The company's own AI connections, deleted ones included.
 	KnownAIConnections(ctx context.Context) ([]uuid.UUID, error)
 	// The model ids of the company's own AI connections.
@@ -1291,8 +1308,10 @@ type Querier interface {
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
 	ListOpenPartnerCreditLots(ctx context.Context, customerID uuid.UUID) ([]PartnerCreditLot, error)
 	ListOpenPartnerCreditLotsFor(ctx context.Context, ids []uuid.UUID) ([]PartnerCreditLot, error)
-	// Connected numbers with a sync that was not accepted yet. Only the last
-	// onboarding of a number counts.
+	// Numbers with a sync that was not accepted yet: connected ones, and those
+	// whose onboarding got as far as the syncs and then failed, was replaced by
+	// another signup (it keeps its token) or died (no progress for two
+	// minutes). Only a later completed onboarding of the number takes over.
 	ListOpenSMBSyncs(ctx context.Context) ([]MetaOnboarding, error)
 	// The workspaces the account with this address owns (an approval may
 	// enable one of them instead of opening a new one).
@@ -1497,7 +1516,7 @@ type Querier interface {
 	MarkCardPaymentFailed(ctx context.Context, arg MarkCardPaymentFailedParams) (CardPayment, error)
 	MarkCardPaymentPaid(ctx context.Context, arg MarkCardPaymentPaidParams) (CardPayment, error)
 	// The number stays in the WhatsApp Business app; its throughput is fixed.
-	MarkCoexistenceNumber(ctx context.Context, arg MarkCoexistenceNumberParams) error
+	MarkCoexistenceNumber(ctx context.Context, arg MarkCoexistenceNumberParams) (uuid.UUID, error)
 	MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID) error
 	MarkConversationRead(ctx context.Context, id uuid.UUID) (Conversation, error)
 	MarkDataRequestAlerted(ctx context.Context, id uuid.UUID) error
@@ -1812,6 +1831,11 @@ type Querier interface {
 	RenameExtensionConnection(ctx context.Context, arg RenameExtensionConnectionParams) (ExtensionConnection, error)
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (WebauthnCredential, error)
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
+	// A new signup of the WABA takes the place of an unfinished coexistence
+	// one, unless that is being worked on. What Meta still has to be asked for
+	// is asked with the token it keeps (ListOpenSMBSyncs), until a signup of
+	// the WABA is completed or cancelled.
+	ReplaceMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
 	// The dropped contact's other items move to the kept one, answered ones
 	// too. One that would pair keep with itself goes with the dropped contact,
@@ -1852,6 +1876,9 @@ type Querier interface {
 	RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUserSessionsEverywhereParams) (int64, error)
 	RolePermissionKeys(ctx context.Context, roleKey string) ([]string, error)
 	RotateMobileAccessToken(ctx context.Context, arg RotateMobileAccessTokenParams) (UserSession, error)
+	// Whether Messora asked for this sync of the number before and the answer
+	// may have been lost. Asked before the next attempt is stored.
+	SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error)
 	SaveGoogleInspection(ctx context.Context, arg SaveGoogleInspectionParams) (GoogleUrlInspection, error)
 	SaveGoogleInspectionError(ctx context.Context, arg SaveGoogleInspectionErrorParams) error
 	// What a part of a run stored; written after each part, so the next run
@@ -1929,14 +1956,13 @@ type Querier interface {
 	SetMetaConnectionMethod(ctx context.Context, method string) error
 	// Only an actual change touches the row (and returns 1).
 	SetMetaMarketingStopped(ctx context.Context, arg SetMetaMarketingStoppedParams) (int64, error)
-	// A retry may bring a new code (a new business token) or a new PIN. A new
-	// code is a new signup: the day for the syncs starts over.
+	// A retry may bring a new code (a new business token) or a new PIN.
+	// left_app_confirmed_by said that the number is no longer in the WhatsApp
+	// Business app; that counts for the signup it was said about.
 	SetMetaOnboardingInput(ctx context.Context, arg SetMetaOnboardingInputParams) (MetaOnboarding, error)
 	// ── Coexistence (numbers that stay in the WhatsApp Business app) ──────────
 	// The exchange step found out which number it was.
 	SetMetaOnboardingNumber(ctx context.Context, arg SetMetaOnboardingNumberParams) (MetaOnboarding, error)
-	// The account this popup was opened for, when the number is not known yet.
-	SetMetaOnboardingReconnect(ctx context.Context, arg SetMetaOnboardingReconnectParams) error
 	SetMetaVerifyToken(ctx context.Context, verifyTokenEnc []byte) (MetaConnection, error)
 	SetMetaWebhookKey(ctx context.Context, arg SetMetaWebhookKeyParams) (MetaConnection, error)
 	SetMobilePreviews(ctx context.Context, arg SetMobilePreviewsParams) error

@@ -163,7 +163,7 @@ func (s *Service) store(ctx context.Context, body []byte) error {
 			return nil // nothing for this tenant's accounts
 		}
 		sum := sha256.Sum256(body)
-		id, err := q.InsertWebhookEvent(ctx, db.InsertWebhookEventParams{PayloadSha256: sum[:], Body: body})
+		id, err := q.InsertWebhookEvent(ctx, db.InsertWebhookEventParams{PayloadSha256: sum[:], Body: storableJSON(body)})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil // Meta retried an event we already have
 		}
@@ -377,12 +377,22 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 	if err := json.Unmarshal(ev.Body, &n); err != nil {
 		return s.q.MarkWebhookAttempt(ctx, db.MarkWebhookAttemptParams{ID: id, LastError: ptr("invalid json: " + err.Error()), Final: true})
 	}
-	var unmatched int
+	var unmatched, unwanted int
 	var media []uuid.UUID
 	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		unmatched, media = 0, nil
+		unmatched, unwanted, media = 0, 0, nil
 		for _, e := range n.Entry {
 			for _, c := range e.Changes {
+				if fromBusinessApp(c.Field) {
+					kept, err := keepCoexistence(ctx, q, e, c)
+					if err != nil {
+						return fmt.Errorf("%s: %w", c.Field, err)
+					}
+					if !kept {
+						unwanted++
+					}
+					continue
+				}
 				u, m, err := s.applyChange(ctx, tx, q, e, c)
 				if err != nil {
 					return fmt.Errorf("%s: %w", c.Field, err)
@@ -405,6 +415,9 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 		final := attempt+1 >= maxAttempts
 		_ = s.q.MarkWebhookAttempt(context.WithoutCancel(ctx), db.MarkWebhookAttemptParams{ID: id, LastError: ptr(truncate(err.Error(), 500)), Final: final})
 		return err
+	}
+	if unwanted > 0 {
+		s.log.WarnContext(ctx, "dropped contacts, chats or echoes of numbers that are not connected with coexistence", "event_id", id, "count", unwanted)
 	}
 	if unmatched > 0 && time.Since(ev.ReceivedAt) < statusGrace {
 		return &ErrRetry{After: 30 * time.Second, Reason: fmt.Sprintf("%d status update(s) for unknown messages", unmatched)}
@@ -488,16 +501,22 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 	case "phone_number_quality_update", "account_update", "message_template_quality_update",
 		"business_capability_update", "user_preferences":
 		return 0, nil, s.accountChange(ctx, tx, q, e, c)
-	case "history", "smb_app_state_sync", "smb_message_echoes":
-		return 0, nil, keepCoexistence(ctx, q, e, c)
 	}
 	return unmatched, media, nil
 }
 
+// fromBusinessApp reports whether a webhook field carries data of the
+// WhatsApp Business app.
+func fromBusinessApp(field string) bool {
+	return field == "history" || field == "smb_app_state_sync" || field == "smb_message_echoes"
+}
+
 // keepCoexistence stores what the WhatsApp Business app of a coexistence
 // number sent, as it came. Meta sends it once, so it must outlive the
-// webhook's own row; rows without processed_at wait for the import.
-func keepCoexistence(ctx context.Context, q *db.Queries, e whatsapp.Entry, c whatsapp.Change) error {
+// webhook's own row; rows without processed_at wait for the import. false:
+// the number is not a coexistence number, so nobody agreed to have its
+// contacts and chats here.
+func keepCoexistence(ctx context.Context, q *db.Queries, e whatsapp.Entry, c whatsapp.Change) (kept bool, err error) {
 	var v struct {
 		Metadata struct {
 			PhoneNumberID string `json:"phone_number_id"`
@@ -505,8 +524,12 @@ func keepCoexistence(ctx context.Context, q *db.Queries, e whatsapp.Entry, c wha
 	}
 	// A value of another shape is kept too, without its number.
 	_ = json.Unmarshal(c.Value, &v)
+	wanted, err := q.KeepsCoexistenceEvents(ctx, db.KeepsCoexistenceEventsParams{PhoneNumberID: v.Metadata.PhoneNumberID, WabaID: e.ID})
+	if err != nil || !wanted {
+		return false, err
+	}
 	sum := sha256.Sum256(c.Value)
-	return q.InsertCoexistenceEvent(ctx, db.InsertCoexistenceEventParams{WabaID: e.ID, PhoneNumberID: v.Metadata.PhoneNumberID,
+	return true, q.InsertCoexistenceEvent(ctx, db.InsertCoexistenceEventParams{WabaID: e.ID, PhoneNumberID: v.Metadata.PhoneNumberID,
 		Field: c.Field, Value: c.Value, ValueSha256: sum[:]})
 }
 

@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { notify } from '@/components/notify';
+import { useConfirm } from '@/components/confirm';
 import { useReauth } from '@/components/reauth';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
@@ -195,7 +196,11 @@ export function TechProviderCard({
     // The number stays in the WhatsApp Business app, if this workspace may.
     const [numberKind, setNumberKind] = useState<'cloud' | 'app'>('cloud');
     const [confirmed, setConfirmed] = useState(false);
-    const inApp = config.coexistence_enabled && numberKind === 'app';
+    // Without the switch only a number connected that way before may be
+    // connected again.
+    const mayApp =
+        config.coexistence_enabled || config.coexistence_account_ids.length > 0;
+    const inApp = mayApp && numberKind === 'app';
     const [, start] = useTransition();
     // What the popup said and what FB.login returned, joined when both are in.
     const session = useRef<SignupEvent | null>(null);
@@ -237,7 +242,10 @@ export function TechProviderCard({
             reconnectOf.current = null;
             const r = await guard(() =>
                 again
-                    ? retryOnboardingAction(again, { code: c })
+                    ? retryOnboardingAction(again, {
+                          code: c,
+                          kvkk_confirmed: app ? confirmed : undefined,
+                      })
                     : startOnboardingAction({
                           code: c,
                           waba_id: s.wabaId,
@@ -283,7 +291,7 @@ export function TechProviderCard({
                     setPhase({
                         kind: 'message',
                         tone: 'error',
-                        text: config.coexistence_enabled
+                        text: mayApp
                             ? t('channels.meta.tp.app.chooseFirst')
                             : t('channels.meta.tp.coexistence'),
                     });
@@ -321,7 +329,7 @@ export function TechProviderCard({
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
-    }, [config.coexistence_enabled, submit, t]);
+    }, [mayApp, submit, t]);
 
     /**
      * Opens Meta's popup; retrying an onboarding, or connecting a
@@ -421,8 +429,9 @@ export function TechProviderCard({
                     </p>
                 </section>
 
-                {config.coexistence_enabled && (
+                {mayApp && (
                     <NumberKind
+                        reconnectOnly={!config.coexistence_enabled}
                         value={numberKind}
                         onChange={setNumberKind}
                         confirmed={confirmed}
@@ -484,7 +493,11 @@ export function TechProviderCard({
                 <div className="flex flex-wrap items-center gap-3">
                     <Button
                         onClick={() => connect()}
-                        disabled={busy || !ready}
+                        disabled={
+                            busy ||
+                            !ready ||
+                            (inApp && !config.coexistence_enabled)
+                        }
                         data-testid="tp-connect"
                         className="bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
                     >
@@ -531,6 +544,7 @@ export function TechProviderCard({
                 {phase.kind === 'failed' && (
                     <Failure
                         onboarding={phase.onboarding}
+                        confirmed={inApp && confirmed}
                         onConnect={connect}
                         onResult={finished}
                     />
@@ -545,6 +559,7 @@ export function TechProviderCard({
                             <Failure
                                 key={o.id}
                                 onboarding={o}
+                                confirmed={inApp && confirmed}
                                 onConnect={connect}
                                 onResult={finished}
                             />
@@ -572,9 +587,7 @@ export function TechProviderCard({
                                                 o.status === 'completed',
                                         )?.coexistence_sync ?? null
                                     }
-                                    needsConfirm={
-                                        config.coexistence_enabled && !inApp
-                                    }
+                                    needsConfirm={!inApp}
                                     disabled={busy || !ready}
                                     onReconnect={() => connect(undefined, a.id)}
                                 />
@@ -601,11 +614,14 @@ function MetaMark() {
  * the data protection confirmation before Meta's popup opens.
  */
 function NumberKind({
+    reconnectOnly,
     value,
     onChange,
     confirmed,
     onConfirm,
 }: {
+    /** New numbers of this kind cannot be connected. */
+    reconnectOnly: boolean;
     value: 'cloud' | 'app';
     onChange: (v: 'cloud' | 'app') => void;
     confirmed: boolean;
@@ -639,6 +655,11 @@ function NumberKind({
             </RadioCards>
             {value === 'app' && (
                 <div className="space-y-3 rounded-lg border p-4">
+                    {reconnectOnly && (
+                        <p data-testid="tp-reconnect-only">
+                            {t('channels.meta.tp.app.reconnectOnly')}
+                        </p>
+                    )}
                     <ul className="list-disc space-y-1.5 pl-4 text-muted-foreground">
                         <li>{t('channels.meta.tp.app.once')}</li>
                         <li>{t('channels.meta.tp.app.speed')}</li>
@@ -746,6 +767,12 @@ function SyncStatus({ sync }: { sync: Schemas['CoexistenceSync'] }) {
                     {t(`channels.meta.tp.app.states.${sync[k]}`)}
                 </p>
             ))}
+            {(sync.contacts === 'requested_elsewhere' ||
+                sync.history === 'requested_elsewhere') && (
+                <p className="text-muted-foreground">
+                    {t('channels.meta.tp.app.elsewhereHint')}
+                </p>
+            )}
         </div>
     );
 }
@@ -763,7 +790,10 @@ function Success({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
                 {o.coexistence_sync && (
                     <>
                         <SyncStatus sync={o.coexistence_sync} />
-                        <p>{t('channels.meta.tp.app.once')}</p>
+                        {(o.coexistence_sync.contacts === 'requested' ||
+                            o.coexistence_sync.history === 'requested') && (
+                            <p>{t('channels.meta.tp.app.once')}</p>
+                        )}
                     </>
                 )}
                 <p className="flex gap-2" data-testid="tp-payment-method">
@@ -799,10 +829,13 @@ function Success({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
 /** A failed onboarding: where it stopped, why, and how to go on. */
 function Failure({
     onboarding: o,
+    confirmed,
     onConnect,
     onResult,
 }: {
     onboarding: TechProviderOnboarding;
+    /** The data protection confirmation is ticked above. */
+    confirmed: boolean;
     onConnect: (
         retry: string | undefined,
         reconnect: undefined,
@@ -812,11 +845,19 @@ function Failure({
 }) {
     const t = useT();
     const { guard } = useReauth();
+    const ask = useConfirm();
     const [pending, start] = useTransition();
     const [newPin, setNewPin] = useState('');
     const needsCode =
         o.error_code === 'code_required' || o.error_code === 'code_invalid';
-    const needsPin = o.step === 'register';
+    const needsPin =
+        o.step === 'register' && o.error_code === 'register_failed';
+    const needsLeft = o.error_code === 'left_app_unconfirmed';
+    const [left, setLeft] = useState(false);
+    // Meta takes these requests once: cancelling may lose what is coming.
+    const loses =
+        o.coexistence_sync?.contacts === 'requested' ||
+        o.coexistence_sync?.history === 'requested';
     const key =
         `channels.meta.tp.errors.${o.error_code ?? 'internal'}` as MessageKey;
     const explained = t(key);
@@ -827,17 +868,29 @@ function Failure({
             const r = await guard(() =>
                 retryOnboardingAction(o.id, {
                     pin: /^[0-9]{6}$/.test(newPin) ? newPin : undefined,
+                    left_app_confirmed: needsLeft ? left : undefined,
                 }),
             );
             if (!r.ok) void notify(r);
             else onResult(r.data);
         });
-    const cancel = () =>
+    const cancel = async () => {
+        if (
+            loses &&
+            !(await ask({
+                title: t('channels.meta.tp.app.cancelTitle'),
+                description: t('channels.meta.tp.app.cancelBody'),
+                confirmLabel: t('channels.meta.tp.cancel'),
+                destructive: true,
+            }))
+        )
+            return;
         start(async () => {
             const r = await guard(() => cancelOnboardingAction(o.id));
             if (r.ok) toast.success(r.message);
             else void notify(r);
         });
+    };
 
     return (
         <Alert
@@ -869,6 +922,29 @@ function Failure({
                     </>
                 )}
                 <StepList onboarding={o} />
+                {o.coexistence_sync && loses && (
+                    <SyncStatus sync={o.coexistence_sync} />
+                )}
+                {needsLeft && (
+                    <div className="flex items-start gap-2">
+                        <Checkbox
+                            id={`tp-left-${o.id}`}
+                            checked={left}
+                            onCheckedChange={(v) => setLeft(v === true)}
+                            className="mt-0.5"
+                            data-testid="tp-left-app"
+                        />
+                        <Label
+                            htmlFor={`tp-left-${o.id}`}
+                            className="leading-snug font-normal"
+                        >
+                            {t('channels.meta.tp.app.leftConfirm')}
+                        </Label>
+                    </div>
+                )}
+                {needsCode && o.coexistence && !confirmed && (
+                    <p>{t('channels.meta.tp.app.confirmFirst')}</p>
+                )}
                 {needsPin && (
                     <div className="max-w-48 space-y-1.5">
                         <Label htmlFor={`tp-new-pin-${o.id}`}>
@@ -893,7 +969,7 @@ function Failure({
                             onClick={() =>
                                 onConnect(o.id, undefined, o.coexistence)
                             }
-                            disabled={pending}
+                            disabled={pending || (o.coexistence && !confirmed)}
                         >
                             <MetaMark /> {t('channels.meta.tp.retryWithMeta')}
                         </Button>
@@ -903,6 +979,7 @@ function Failure({
                             onClick={retry}
                             disabled={
                                 pending ||
+                                (needsLeft && !left) ||
                                 (newPin !== '' && !/^[0-9]{6}$/.test(newPin))
                             }
                             data-testid="tp-retry"
@@ -916,6 +993,7 @@ function Failure({
                         variant="outline"
                         onClick={cancel}
                         disabled={pending}
+                        data-testid="tp-cancel"
                     >
                         {t('channels.meta.tp.cancel')}
                     </Button>

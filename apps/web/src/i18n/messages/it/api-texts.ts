@@ -946,6 +946,8 @@ const apiTexts: ApiTexts = {
         'channel.tech_provider.cancel': 'Connessione WhatsApp annullata',
         'channel.tech_provider.disconnect': 'Account WhatsApp scollegato',
         'channel.tech_provider.fail': 'Connessione WhatsApp non riuscita',
+        'channel.coexistence_end':
+            'Numero segnato come non più usato sul telefono',
         'channel.coexistence_sync': 'Dati WhatsApp richiesti al telefono',
         'channel.coexistence_sync_failed':
             'Dati WhatsApp del telefono non trasferiti',

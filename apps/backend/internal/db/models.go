@@ -1482,9 +1482,13 @@ type MetaOnboarding struct {
 	HistorySyncAttemptedAt  *time.Time
 	HistorySyncRequestedAt  *time.Time
 	HistorySyncRequestID    *string
+	ContactsSyncElsewhere   bool
+	HistorySyncElsewhere    bool
 	SyncUntil               *time.Time
 	SyncError               *string
 	SyncFailedAt            *time.Time
+	LeftAppConfirmedAt      *time.Time
+	LeftAppConfirmedBy      *uuid.UUID
 }
 
 type MetaRate struct {

@@ -30,8 +30,10 @@ import (
 // and sends the data through webhooks. An attempt is stored before the
 // request and Meta's request id after it. A repeat is safe: when the answer
 // to an accepted request was lost, Meta refuses the next one with 2593107,
-// which settles it. What the onboarding could not request is repeated by
-// WatchCoexistence, without holding up the connection.
+// which settles it. (Without an attempt before, 2593107 means that another
+// app took the data.) What the onboarding could not request is repeated by
+// WatchCoexistence, without holding up the connection, and also when the
+// onboarding itself stopped.
 
 // The onboarding steps of a coexistence number.
 const (
@@ -68,11 +70,69 @@ func (c TechProviderConfig) CoexistenceFor(id uuid.UUID) bool {
 	return c.CoexistenceEnabled && (c.CoexistenceRollout == RolloutAll || slices.Contains(c.CoexistenceWorkspaces, id))
 }
 
-func checkCoexistence(ctx context.Context, c TechProviderConfig) error {
-	if !c.CoexistenceFor(tenant.ID(ctx)) {
-		return apperr.Forbidden("COEXISTENCE_DISABLED", "Connecting a number that stays in the WhatsApp Business app is not available.")
+// checkCoexistence refuses a coexistence onboarding the workspace may not
+// start. While the switch is off, a number that is connected that way in
+// account may be connected again; phone "" is not known yet, and the
+// exchange step checks the one it finds.
+func (s *Service) checkCoexistence(ctx context.Context, c TechProviderConfig, account *uuid.UUID, phone string) error {
+	if c.CoexistenceFor(tenant.ID(ctx)) {
+		return nil
 	}
-	return nil
+	if account != nil {
+		had, err := s.q.AccountHasCoexistenceNumber(ctx, db.AccountHasCoexistenceNumberParams{AccountID: *account, PhoneNumberID: phone})
+		if err != nil || had {
+			return err
+		}
+	}
+	return apperr.Forbidden("COEXISTENCE_DISABLED", "Connecting a number that stays in the WhatsApp Business app is not available.")
+}
+
+// checkPhoneApp checks a signup's number against what Meta just said about
+// it (n): an ordinary onboarding never takes a number out of somebody's
+// WhatsApp Business app. leaves: the number was connected with coexistence
+// and is no longer in the app, as Meta or a person says.
+func (s *Service) checkPhoneApp(ctx context.Context, cfg TechProviderConfig, row db.MetaOnboarding, n whatsapp.PhoneNumber) (leaves bool, err error) {
+	if row.Coexistence {
+		err := s.checkCoexistence(ctx, cfg, row.ReconnectAccountID, row.PhoneNumberID)
+		var ae *apperr.Error
+		if errors.As(err, &ae) && ae.Status < 500 {
+			return false, failStep("coexistence_disabled", ae.Message)
+		}
+		return false, err
+	}
+	stored, err := s.q.GetCoexistenceOfNumber(ctx, n.ID)
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
+	on := n.OnBizApp()
+	switch {
+	case on != nil && *on:
+		return false, failStep("coexistence_required", "The number is in the WhatsApp Business app. Connect it as a number that stays in the app; registering it here would take it out.")
+	case !stored:
+		return false, nil
+	case on != nil && n.PlatformType == "CLOUD_API", row.LeftAppConfirmedAt != nil:
+		return true, nil
+	}
+	return false, failStep("left_app_unconfirmed", "The number was connected together with the WhatsApp Business app, and Meta does not say whether it still is in the app. Confirm that it is not.")
+}
+
+// endCoexistence makes the number of row an ordinary one.
+func (s *Service) endCoexistence(ctx context.Context, row db.MetaOnboarding) error {
+	return s.tx(ctx, func(q *db.Queries) error {
+		n, err := q.EndCoexistenceOfNumber(ctx, row.PhoneNumberID)
+		if err != nil || n == 0 {
+			return err
+		}
+		id := row.ID
+		return audit.Record(ctx, q, audit.Entry{Action: "channel.coexistence_end", EntityType: "meta_onboarding", EntityID: &id,
+			Changes: map[string]any{"phone_number_id": row.PhoneNumberID, "confirmed": row.LeftAppConfirmedAt != nil}})
+	})
+}
+
+// afterwards is a context to store what happened, with time of its own:
+// that of ctx may be over.
+func afterwards(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 }
 
 // signupNumber finds the number of a signup that did not name it: for a
@@ -126,6 +186,8 @@ func (s *Service) stepSync(ctx context.Context, cfg TechProviderConfig, row db.M
 	if row, err = s.requestSync(ctx, s.tpClient(cfg), row, kind, token); err != nil {
 		return row, err
 	}
+	ctx, cancel := afterwards(ctx)
+	defer cancel()
 	return s.q.AdvanceMetaOnboarding(ctx, db.AdvanceMetaOnboardingParams{ID: row.ID, Step: next})
 }
 
@@ -138,6 +200,10 @@ func (s *Service) requestSync(ctx context.Context, wa *whatsapp.Client, row db.M
 		return row, err
 	}
 	history := kind == whatsapp.SMBSyncHistory
+	asked, err := s.q.SMBSyncAttempted(ctx, db.SMBSyncAttemptedParams{PhoneNumberID: row.PhoneNumberID, History: history})
+	if err != nil {
+		return row, err
+	}
 	claimed, err := s.q.ClaimSMBSync(ctx, db.ClaimSMBSyncParams{ID: row.ID, History: history})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, nil
@@ -148,7 +214,7 @@ func (s *Service) requestSync(ctx context.Context, wa *whatsapp.Client, row db.M
 	row = claimed
 	requestID, rerr := wa.RequestSMBSync(ctx, row.PhoneNumberID, token, kind)
 	// What Meta answered is stored even when the time for the run is over.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	ctx, cancel := afterwards(ctx)
 	defer cancel()
 	var ge *whatsapp.APIError
 	code := 0
@@ -160,21 +226,24 @@ func (s *Service) requestSync(ctx context.Context, wa *whatsapp.Client, row db.M
 		s.log.WarnContext(ctx, "coexistence sync request failed", "onboarding_id", row.ID, "kind", kind, "code", code, "error", rerr)
 		return s.q.FailSMBSync(ctx, db.FailSMBSyncParams{ID: row.ID, SyncError: ptrS(truncate(se.msg, 500)), Closed: code == errSyncWindowClosed})
 	}
+	elsewhere := code == errSyncRequestedBefore && !asked
 	err = s.tx(ctx, func(q *db.Queries) error {
 		var err error
-		if row, err = q.FinishSMBSync(ctx, db.FinishSMBSyncParams{ID: row.ID, History: history, RequestID: nonEmpty(requestID)}); err != nil {
+		if row, err = q.FinishSMBSync(ctx, db.FinishSMBSyncParams{ID: row.ID, History: history, RequestID: nonEmpty(requestID), Elsewhere: elsewhere}); err != nil {
 			return err
 		}
 		id := row.ID
 		return audit.Record(ctx, q, audit.Entry{Action: "channel.coexistence_sync", EntityType: "meta_onboarding", EntityID: &id,
-			Changes: map[string]any{"kind": string(kind), "phone_number_id": row.PhoneNumberID, "request_id": requestID}})
+			Changes: map[string]any{"kind": string(kind), "phone_number_id": row.PhoneNumberID, "request_id": requestID, "elsewhere": elsewhere}})
 	})
 	return row, err
 }
 
 // WatchCoexistence repeats the context tenant's syncs Meta has not accepted
 // yet, every five minutes until their 24 hours are over, and then tells the
-// people who manage channels. It also asks Meta again about numbers whose
+// people who manage channels. An onboarding that died in those steps is
+// finished; for one that failed only the syncs are requested, since the
+// rest needs a person and they do not wait. It also asks Meta again about numbers whose
 // is_on_biz_app it did not know right after the signup. It does not look at
 // the coexistence switch: a connected number is finished without it.
 func (s *Service) WatchCoexistence(ctx context.Context) error {
@@ -205,6 +274,17 @@ func (s *Service) WatchCoexistence(ctx context.Context) error {
 }
 
 func (s *Service) watchSync(ctx context.Context, cfg TechProviderConfig, row db.MetaOnboarding) error {
+	if row.Status == OnboardingRunning {
+		claimed, err := s.q.ClaimMetaOnboarding(ctx, row.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // somebody else goes on with it
+		}
+		if err != nil {
+			return err
+		}
+		_, err = s.runOnboarding(ctx, cfg, claimed, "")
+		return err
+	}
 	// Requested by another onboarding of the number, or too late?
 	row, err := s.q.CopySMBSyncs(ctx, row.ID)
 	if err != nil || (row.ContactsSyncRequestedAt != nil && row.HistorySyncRequestedAt != nil) {
@@ -213,12 +293,8 @@ func (s *Service) watchSync(ctx context.Context, cfg TechProviderConfig, row db.
 	if row.SyncUntil == nil || !time.Now().Before(*row.SyncUntil) {
 		return s.giveUpSync(ctx, row)
 	}
-	acc, err := s.q.GetWhatsAppAccount(ctx, *row.AccountID)
-	if err != nil || acc.Status == "disabled" || acc.Status == StatusDisconnected {
-		return err // what Meta sends would not arrive
-	}
-	_, token, err := s.accountToken(ctx, acc.ID)
-	if err != nil {
+	token, err := s.syncToken(ctx, row)
+	if err != nil || token == "" {
 		return err
 	}
 	for _, kind := range []whatsapp.SMBSyncKind{whatsapp.SMBSyncContacts, whatsapp.SMBSyncHistory} {
@@ -227,6 +303,24 @@ func (s *Service) watchSync(ctx context.Context, cfg TechProviderConfig, row db.
 		}
 	}
 	return nil
+}
+
+// syncToken is the token to request row's syncs with: the account's, or the
+// onboarding's while it is not finished. Empty when what Meta sends would
+// not arrive.
+func (s *Service) syncToken(ctx context.Context, row db.MetaOnboarding) (string, error) {
+	if row.Status != OnboardingCompleted {
+		return s.onboardingToken(row)
+	}
+	if row.AccountID == nil {
+		return "", nil
+	}
+	acc, err := s.q.GetWhatsAppAccount(ctx, *row.AccountID)
+	if err != nil || acc.Status == "disabled" || acc.Status == StatusDisconnected {
+		return "", err
+	}
+	_, token, err := s.accountToken(ctx, acc.ID)
+	return token, err
 }
 
 // giveUpSync ends the syncs of row and tells the people who manage
@@ -238,18 +332,25 @@ func (s *Service) giveUpSync(ctx context.Context, row db.MetaOnboarding) error {
 			return err
 		}
 		what := [2]string{"Sohbet geçmişi", "The chat history"}
-		if row.ContactsSyncRequestedAt == nil {
+		switch {
+		case row.HistorySyncRequestedAt != nil:
+			what = [2]string{"Rehber", "The contacts"}
+		case row.ContactsSyncRequestedAt == nil:
 			what = [2]string{"Rehber ve sohbet geçmişi", "The contacts and the chat history"}
+		}
+		data := map[string]string{}
+		if row.AccountID != nil {
+			data["account_id"] = row.AccountID.String()
 		}
 		id := row.ID
 		if err := audit.Record(ctx, q, audit.Entry{Action: "channel.coexistence_sync_failed", EntityType: "meta_onboarding", EntityID: &id,
-			Changes: map[string]any{"phone_number_id": row.PhoneNumberID, "contacts": row.ContactsSyncRequestedAt != nil, "history": false}}); err != nil {
+			Changes: map[string]any{"phone_number_id": row.PhoneNumberID, "contacts": row.ContactsSyncRequestedAt != nil, "history": row.HistorySyncRequestedAt != nil}}); err != nil {
 			return err
 		}
 		return notify.Send(ctx, tx, notify.Event{Kind: notify.ChannelSyncFailed, Permission: "channels.manage", Link: "/settings/meta",
 			Key:    "channel.sync_failed:" + row.ID.String(),
 			Params: map[string]string{"account": row.Name, "what.tr": what[0], "what.en": what[1]},
-			Data:   map[string]string{"account_id": row.AccountID.String()}})
+			Data:   data})
 	})
 }
 
@@ -271,18 +372,6 @@ func (s *Service) readOnBizApp(ctx context.Context, cfg TechProviderConfig, n db
 		return nil // asked again in a minute
 	}
 	return s.q.SetNumberOnBizApp(ctx, db.SetNumberOnBizAppParams{ID: n.ID, IsOnBizApp: *on})
-}
-
-// staysInApp reports whether the number is in the WhatsApp Business app:
-// Messora connected it that way, or Meta says so. Registering such a
-// number for Cloud API would take it out of the app.
-func (s *Service) staysInApp(ctx context.Context, n whatsapp.PhoneNumber) (bool, error) {
-	stored, err := s.q.GetCoexistenceOfNumber(ctx, n.ID)
-	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-		return false, err
-	}
-	on := n.OnBizApp()
-	return stored || (on != nil && *on), nil
 }
 
 // missingCoexistenceFields are the CoexistenceFields not in fields.

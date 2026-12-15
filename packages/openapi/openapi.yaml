@@ -2052,7 +2052,8 @@ paths:
         is registered with the PIN (generated when none is given) and the
         account becomes active. A failing step is stored (status failed, an
         error code) and can be retried; the response is the onboarding either
-        way. Continuing an unfinished onboarding of the same WABA retries it.
+        way. Continuing an unfinished onboarding of the same WABA retries it;
+        with coexistence a new one takes its place.
         A disconnected account of the same WABA is connected again: its waiting
         messages go out and the campaigns the disconnect paused go on. With
         reconnect_account_id a popup that returned another number (409
@@ -17642,8 +17643,10 @@ components:
           type: [string, "null"]
           description: >-
             code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted,
-            phone_not_in_waba, phone_ambiguous, reconnect_other_number, number_limit, waba_in_use,
-            waba_connected_own_app, subscribe_failed, register_failed, finish_failed, number_in_use or internal.
+            phone_not_in_waba, phone_ambiguous, reconnect_other_number, number_limit, coexistence_required (the
+            number is in the WhatsApp Business app: connect it with coexistence), coexistence_disabled,
+            left_app_unconfirmed (retry with left_app_confirmed), waba_in_use, waba_connected_own_app,
+            subscribe_failed, number_check_failed, register_failed, finish_failed, number_in_use or internal.
         error_message: { type: [string, "null"] }
         # Present when the onboarding failed; explains the failure in plain language.
         explanation:
@@ -17663,7 +17666,7 @@ components:
       type: object
       description: >-
         The two transfers Messora asks the WhatsApp Business app for, once per number and within a day of
-        connecting it. A request that fails is repeated until then.
+        connecting it. A request that fails is repeated until then, also while the onboarding itself is not finished.
       required: [contacts, history, until]
       properties:
         contacts: { $ref: "#/components/schemas/CoexistenceSyncState" }
@@ -17671,8 +17674,12 @@ components:
         until: { type: [string, "null"], format: date-time, description: When Meta stops taking requests. }
     CoexistenceSyncState:
       type: string
-      enum: [pending, requested, failed]
-      description: "pending: not accepted yet; requested: Meta accepted the request; failed: the day is over, it was not transferred."
+      enum: [pending, requested, transferred_earlier, requested_elsewhere, failed]
+      description: >-
+        pending: not accepted yet. requested: Meta accepted the request of this onboarding. transferred_earlier:
+        requested when this number was connected before; Meta does not send it twice. requested_elsewhere: Meta says
+        it was requested before, and not by Messora; nothing arrives. failed: the day is over, it was not
+        transferred.
 
     StartTechProviderOnboardingRequest:
       type: object
@@ -17689,7 +17696,9 @@ components:
           type: boolean
           description: >-
             The popup ended with FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING: the number stays in the WhatsApp Business
-            app. Refused (403 COEXISTENCE_DISABLED) unless the platform turned it on for this workspace.
+            app. Refused (403 COEXISTENCE_DISABLED) unless the platform turned it on for this workspace, or
+            reconnect_account_id is an account of the workspace whose number is connected that way already. A
+            signup of a number that is in the app without it fails with coexistence_required.
         kvkk_confirmed:
           type: boolean
           description: >-
@@ -17713,6 +17722,16 @@ components:
       properties:
         code: { type: string, maxLength: 2048, description: A new code from Meta's popup (needed when the exchange failed). }
         pin: { type: string, pattern: "^[0-9]{6}$" }
+        kvkk_confirmed:
+          type: boolean
+          description: >-
+            Required to be true with a new code for a coexistence onboarding: that is a new signup, confirmed as in
+            startTechProviderOnboarding. It replaces this onboarding (the response has another id).
+        left_app_confirmed:
+          type: boolean
+          description: >-
+            After left_app_unconfirmed: the person confirms that the number is no longer used in the WhatsApp
+            Business app, so it may be registered for the Cloud API. Stored with the time and the user.
 
     TechProviderDisconnect:
       type: object

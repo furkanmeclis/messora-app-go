@@ -1480,9 +1480,13 @@ type MetaOnboarding struct {
 	HistorySyncAttemptedAt  pgtype.Timestamptz
 	HistorySyncRequestedAt  pgtype.Timestamptz
 	HistorySyncRequestID    *string
+	ContactsSyncElsewhere   bool
+	HistorySyncElsewhere    bool
 	SyncUntil               pgtype.Timestamptz
 	SyncError               *string
 	SyncFailedAt            pgtype.Timestamptz
+	LeftAppConfirmedAt      pgtype.Timestamptz
+	LeftAppConfirmedBy      pgtype.UUID
 }
 
 type MetaRate struct {
