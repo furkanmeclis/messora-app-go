@@ -77,7 +77,7 @@ const campaigns: Messages['campaigns'] = {
         quiet_hours:
             'En attente de la fin des heures calmes ; reprend automatiquement.',
         contact_limit:
-            'La limite de contacts de l’espace de travail est atteinte et la personne suivante est nouvelle. Vous pourrez reprendre dès qu’il y aura de la place.',
+            'La limite de contacts de l’espace de travail est atteinte et la personne suivante est nouvelle. Elle ne reprend pas d’elle-même : reprenez-la dès qu’il y a de la place, ou annulez-la et créez une nouvelle campagne avec une audience sans nouvelles personnes.',
         subscription_read_only: 'L’espace de travail est en lecture seule.',
         message_balance:
             'Mise en pause par l’ancien contrôle du solde de messages ; vous pouvez la reprendre.',

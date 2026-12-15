@@ -732,9 +732,9 @@ test('messages from the phone are marked, edited and deleted ones say so', async
     ];
     await render(wrap(<ConversationView id={CID} native />));
     expect(await screen.findByText(/^Kargoda/)).toBeTruthy();
-    // Both messages from the phone; not the imported one, which has the line.
-    expect(screen.getAllByTestId('from-phone')).toHaveLength(2);
-    expect(screen.getAllByText('Sent from the phone')).toHaveLength(2);
+    // Not the deleted one, nor the imported one, which has the line.
+    expect(screen.getAllByTestId('from-phone')).toHaveLength(1);
+    expect(screen.getAllByText('Sent from the phone')).toHaveLength(1);
     expect(screen.getAllByTestId('import-end')).toHaveLength(1);
     expect(screen.getByText(/^edited · /)).toBeTruthy();
     expect(screen.getByText(/^This message was deleted/)).toBeTruthy();
@@ -748,6 +748,9 @@ test('messages from the phone are marked, edited and deleted ones say so', async
     expect(bubble(/Kargoda/).props.accessibilityLabel).toMatch(
         /Sent from the phone, Kargoda, edited/,
     );
+    expect(
+        bubble(/This message was deleted/).props.accessibilityLabel,
+    ).not.toMatch(/phone/);
     // Nothing to reply to, copy or react to in a deleted message.
     expect(
         bubble(/This message was deleted/).props.accessibilityActions.map(

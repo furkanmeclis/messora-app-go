@@ -97,7 +97,7 @@ const admin: Messages['admin'] = {
         title: 'Tech Provider bağlantıları',
         description:
             'Firmaların Messora’nın Meta uygulamasıyla yaptığı Embedded Signup bağlantıları: hangi adımda, ne hata verdi, kaç kez denendi.',
-        detailHint: 'Embedded Signup’ın beş adımı ve her adımda ne olduğu.',
+        detailHint: 'Embedded Signup’ın {count} adımı ve her adımda ne olduğu.',
         search: 'Firma, WABA, numara ya da ad ara',
         empty: 'Henüz bağlantı yok.',
         emptyHint:

@@ -78,7 +78,7 @@ const campaigns: Messages['campaigns'] = {
         quiet_hours:
             'Wartet auf das Ende der Ruhezeit; wird automatisch fortgesetzt.',
         contact_limit:
-            'Das Kontaktlimit des Workspace ist erreicht und die nächste Person ist neu. Sie können fortsetzen, sobald Platz ist.',
+            'Das Kontaktlimit des Workspace ist erreicht und die nächste Person ist neu. Sie geht nicht von selbst weiter: Setzen Sie sie fort, sobald Platz ist, oder brechen Sie sie ab und erstellen Sie eine neue Kampagne mit einer Zielgruppe ohne neue Personen.',
         subscription_read_only: 'Der Workspace ist schreibgeschützt.',
         message_balance:
             'Durch die frühere Prüfung des Nachrichtenguthabens pausiert; Sie können sie fortsetzen.',

@@ -205,6 +205,8 @@ const campaigns: Messages['campaigns'] = {
         pausedReasonTitle: 'Pausiert: {reason}',
         resumesAfterReconnect:
             'Sie geht von selbst an die übrigen Personen weiter, sobald das Konto wieder verbunden ist.',
+        contactLimitHint:
+            'Sie geht nicht von selbst weiter. Setzen Sie sie hier fort, sobald Sie den Tarif erweitert haben oder ein neuer Zeitraum Platz schafft. Die Zielgruppe lässt sich nicht mehr ändern: Für weniger Personen brechen Sie sie ab und erstellen eine neue Kampagne mit einer Zielgruppe ohne neue Personen.',
         keepPaused: 'Pausiert lassen',
         keepPausedTitle: 'Diese Kampagne pausiert lassen?',
         keepPausedBody:

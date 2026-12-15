@@ -10,6 +10,7 @@ import type { InboxMessage, PhoneNumber, Schemas } from './types.ts';
 /** Where the transfer of the chat history stands, for the channel page. */
 export type HistoryState =
     | Schemas['HistoryImport']['status']
+    | 'nothing'
     | Exclude<Schemas['CoexistenceSyncState'], 'requested'>;
 
 type SyncState = Schemas['CoexistenceSyncState'];
@@ -33,19 +34,34 @@ const CONTACTS = new Set<string>([
     'failed',
 ]);
 
+/** Whether the day in which the phone's data is requested is over. */
+function windowOver(n: PhoneNumber, now: number): boolean {
+    const until = n.coexistence_sync?.until;
+    return !!until && Date.parse(until) < now;
+}
+
 /**
- * The state of the history: what arrived, or why nothing does. null for an
+ * The state of the history: what arrived, or why nothing does ('nothing':
+ * requested, and the window passed without a part of it). null for an
  * ordinary number and for a state this version does not know.
  */
-export function historyState(n: PhoneNumber): HistoryState | null {
+export function historyState(
+    n: PhoneNumber,
+    now = Date.now(),
+): HistoryState | null {
     const asked = n.coexistence_sync?.history;
     const s: string | undefined =
         n.history_import?.status ?? (asked === 'requested' ? 'waiting' : asked);
+    if (s === 'waiting' && windowOver(n, now)) return 'nothing';
     return s && HISTORY.has(s) ? (s as HistoryState) : null;
 }
 
-export function historyText(t: Translate, n: PhoneNumber): string | null {
-    const s = historyState(n);
+export function historyText(
+    t: Translate,
+    n: PhoneNumber,
+    now = Date.now(),
+): string | null {
+    const s = historyState(n, now);
     return (
         s &&
         t(`channels.phoneApp.historyStates.${s}` as MessageKey, {
@@ -71,27 +87,37 @@ export type PollPlan = {
 
 /**
  * The refreshing of the channel page: quick while a history is coming in,
- * slow while WhatsApp has sent nothing yet, none once everything settled.
- * Ten minutes without a change end it as well.
+ * slow while WhatsApp has sent nothing yet, none once everything settled or
+ * the window passed. Ten minutes without a change end it as well.
  */
-export function pollPlan(numbers: readonly PhoneNumber[]): PollPlan | null {
-    const states = numbers.map(historyState);
+export function pollPlan(
+    numbers: readonly PhoneNumber[],
+    now = Date.now(),
+): PollPlan | null {
+    const states = numbers.map((n) => historyState(n, now));
     const key = numbers
         .map((n, i) => `${states[i]}:${n.history_import?.progress ?? ''}`)
         .join();
     if (states.includes('running')) return { every: 5_000, times: 120, key };
     if (
-        states.includes('waiting') ||
-        states.includes('pending') ||
-        numbers.some((n) => n.coexistence_sync?.contacts === 'pending')
+        numbers.some(
+            (n, i) =>
+                !windowOver(n, now) &&
+                (states[i] === 'waiting' ||
+                    states[i] === 'pending' ||
+                    n.coexistence_sync?.contacts === 'pending'),
+        )
     )
         return { every: 30_000, times: 20, key };
     return null;
 }
 
-/** Whether somebody wrote m in the WhatsApp Business app. */
-export function fromPhone(m: Pick<InboxMessage, 'source'>): boolean {
-    return m.source === 'phone';
+/** Whether m says that it was written in the WhatsApp Business app; a
+ * deleted message says only that. */
+export function fromPhone(
+    m: Pick<InboxMessage, 'source' | 'revoked_at'>,
+): boolean {
+    return m.source === 'phone' && !m.revoked_at;
 }
 
 /** Whether m was edited and is still there. */

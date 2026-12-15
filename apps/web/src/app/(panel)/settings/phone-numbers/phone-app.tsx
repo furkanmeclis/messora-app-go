@@ -29,6 +29,7 @@ import { cn } from '@/lib/utils';
 
 const ICON: Record<HistoryState, LucideIcon> = {
     waiting: Clock,
+    nothing: MinusCircle,
     pending: Clock,
     running: Loader2,
     done: Check,
@@ -39,17 +40,24 @@ const ICON: Record<HistoryState, LucideIcon> = {
 };
 
 const HINTS = new Set<HistoryState>([
-    'waiting',
     'running',
+    'nothing',
     'declined',
     'failed',
 ]);
 
 /** The numbers that are also used in the WhatsApp Business app: what came
- * from the phone, and what to know about using both. */
-export function PhoneAppNumbers({ numbers }: { numbers: PhoneNumber[] }) {
+ * from the phone, and what to know about using both. now is the time of the
+ * page's data. */
+export function PhoneAppNumbers({
+    numbers,
+    now,
+}: {
+    numbers: PhoneNumber[];
+    now: number;
+}) {
     const router = useRouter();
-    const plan = pollPlan(numbers);
+    const plan = pollPlan(numbers, now);
     const { every = 0, times = 0, key = '' } = plan ?? {};
     useEffect(() => {
         if (!every) return;
@@ -67,7 +75,7 @@ export function PhoneAppNumbers({ numbers }: { numbers: PhoneNumber[] }) {
         <div className="space-y-4">
             <ul className="space-y-3">
                 {numbers.map((n) => (
-                    <PhoneAppNumber key={n.id} n={n} />
+                    <PhoneAppNumber key={n.id} n={n} now={now} />
                 ))}
             </ul>
             <PhoneAppHelp />
@@ -75,10 +83,11 @@ export function PhoneAppNumbers({ numbers }: { numbers: PhoneNumber[] }) {
     );
 }
 
-function PhoneAppNumber({ n }: { n: PhoneNumber }) {
+function PhoneAppNumber({ n, now }: { n: PhoneNumber; now: number }) {
     const t = useT();
     const locale = intlLocale(useLocale());
-    const state = historyState(n);
+    const state = historyState(n, now);
+    const history = historyText(t, n, now);
     const contacts = contactsText(t, n);
     const asked = n.coexistence_sync?.contacts;
     const progress = n.history_import?.progress ?? 0;
@@ -128,7 +137,7 @@ function PhoneAppNumber({ n }: { n: PhoneNumber }) {
                             testId="phone-app-history"
                             state={state}
                         >
-                            {historyText(t, n)}
+                            {history}
                         </Transfer>
                     )}
                 </dl>
@@ -140,10 +149,11 @@ function PhoneAppNumber({ n }: { n: PhoneNumber }) {
                     aria-valuemin={0}
                     aria-valuemax={100}
                     aria-valuenow={progress}
+                    aria-valuetext={history ?? undefined}
                     className="h-2 w-full overflow-hidden rounded-full bg-muted"
                 >
                     <div
-                        className="h-full rounded-full bg-primary transition-[width] duration-300"
+                        className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
                         style={{ width: `${progress}%` }}
                     />
                 </div>
@@ -195,7 +205,8 @@ function Transfer({
                         <Mark
                             className={cn(
                                 'mt-0.5 size-3.5 shrink-0',
-                                state === 'running' && 'animate-spin',
+                                state === 'running' &&
+                                    'animate-spin motion-reduce:animate-none',
                                 state === 'done' && 'text-success',
                             )}
                         />
@@ -232,7 +243,7 @@ function PhoneAppHelp() {
                 {t('channels.phoneApp.help.title')}
                 <ChevronDown
                     className={cn(
-                        'ml-auto size-4 shrink-0 transition-transform',
+                        'ml-auto size-4 shrink-0 transition-transform motion-reduce:transition-none',
                         open && 'rotate-180',
                     )}
                 />

@@ -111,9 +111,12 @@ function quotedWamid(row: ChatRow): string | undefined {
     return undefined;
 }
 
-/** Whether somebody wrote m in the WhatsApp Business app. */
-export function fromPhone(m: Pick<InboxMessage, 'source'>): boolean {
-    return m.source === 'phone';
+/** Whether m says that it was written in the WhatsApp Business app; a
+ * deleted message says only that. */
+export function fromPhone(
+    m: Pick<InboxMessage, 'source' | 'revoked_at'>,
+): boolean {
+    return m.source === 'phone' && !m.revoked_at;
 }
 
 /** Whether m was edited and is still there. */
@@ -126,7 +129,7 @@ export function isEdited(
 /** Who sent one of our messages (a key of `inbox.infoSheet`). */
 export function senderKey(m: Pick<InboxMessage, 'source' | 'sent_by'>) {
     if (m.sent_by === 'ai' || m.source === 'ai') return 'ai';
-    if (fromPhone(m)) return 'phone';
+    if (m.source === 'phone') return 'phone';
     if (m.source === 'history') return 'history';
     if (m.source === 'automation') return 'automation';
     if (m.source === 'campaign') return 'campaign';

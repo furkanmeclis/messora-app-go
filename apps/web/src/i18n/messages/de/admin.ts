@@ -100,7 +100,7 @@ const admin: Messages['admin'] = {
         description:
             'Das Embedded Signup jedes Unternehmens mit der Meta-App von Messora: Stand, Fehler und Anzahl der Versuche.',
         detailHint:
-            'Die fünf Schritte des Embedded Signup und was bei jedem passiert ist.',
+            'Die {count} Schritte des Embedded Signup und was bei jedem passiert ist.',
         search: 'Unternehmen, WABA, Nummer oder Name suchen',
         empty: 'Noch keine Onboardings.',
         emptyHint:

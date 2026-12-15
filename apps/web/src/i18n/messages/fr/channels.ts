@@ -144,7 +144,8 @@ const channels: Messages['channels'] = {
         contactStates: {
             pending:
                 'pas encore accepté par Meta, nouvelle tentative automatique',
-            requested: 'demandé, les contacts s’ajoutent au fur et à mesure',
+            requested:
+                'demandé ; les contacts reçus apparaissent dans Contacts',
             transferred_earlier: 'déjà demandé, ne sera pas redemandé',
             requested_elsewhere:
                 'demandé par une autre connexion, n’arrive pas dans Messora',
@@ -153,7 +154,8 @@ const channels: Messages['channels'] = {
         historyStates: {
             pending:
                 'pas encore accepté par Meta, nouvelle tentative automatique',
-            waiting: 'en attente du téléphone',
+            waiting: 'en attente de l’envoi par Meta depuis le téléphone',
+            nothing: 'rien n’est arrivé du téléphone',
             running: 'transfert en cours, {progress} %',
             done: 'transféré',
             declined: 'non partagé sur le téléphone',
@@ -163,19 +165,19 @@ const channels: Messages['channels'] = {
             failed: 'non transféré, le délai est dépassé',
         },
         historyHints: {
-            waiting:
-                'Gardez l’application WhatsApp Business ouverte sur le téléphone. Si vous n’avez pas de discussions antérieures, rien ne change ici.',
             running:
-                'Gardez l’application ouverte sur le téléphone jusqu’à la fin du transfert. Vous pouvez continuer à échanger pendant ce temps.',
+                'Meta recommande de garder l’application ouverte sur le téléphone pendant le transfert.',
+            nothing:
+                'Meta a accepté la demande, mais n’a envoyé aucune ancienne discussion. S’il n’y en a pas sur le téléphone, Meta n’envoie rien.',
             declined:
-                'Lors de la connexion, vous avez choisi sur le téléphone de ne pas partager l’historique ; les anciennes discussions ne sont donc pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone continuent d’arriver. Meta demande cette autorisation une fois par connexion : l’historique ne peut pas être redemandé avec cette connexion.',
+                'Pour le partager malgré tout, déconnectez dans l’application du téléphone et reconnectez le numéro ; l’historique est alors demandé une nouvelle fois.',
             failed: 'Les anciennes discussions ne sont pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone continuent d’arriver.',
         },
         help: {
             title: 'Bon à savoir si vous utilisez aussi le téléphone',
             devices:
-                'Après la connexion, associez de nouveau depuis le téléphone les ordinateurs et tablettes où WhatsApp était ouvert ; Meta les déconnecte tous. Ce que vous écrivez dans WhatsApp pour Windows ou sur une montre Wear OS n’arrive pas dans Messora.',
-            open: 'Ouvrez l’application sur le téléphone de temps en temps. Si elle n’est pas utilisée pendant environ 14 jours, Meta peut mettre fin à la connexion.',
+                'Lors de la connexion, Meta dissocie les ordinateurs et tablettes associés au téléphone ; associez-les ensuite de nouveau depuis le téléphone. WhatsApp pour Windows et Wear OS ne sont pas pris en charge.',
+            open: 'Si l’application du téléphone n’est pas utilisée pendant environ 14 jours, Meta peut mettre fin à la connexion.',
             notSynced:
                 'Les discussions de groupe et les appels vocaux et vidéo restent uniquement sur le téléphone.',
             turnedOff:

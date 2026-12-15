@@ -99,7 +99,7 @@ const admin: Messages['admin'] = {
         description:
             'El registro integrado (Embedded Signup) de cada empresa con la app de Meta de Messora: en qué punto está, qué ha fallado y cuántas veces se ha intentado.',
         detailHint:
-            'Los cinco pasos del registro integrado y lo que ocurrió en cada uno.',
+            'Los {count} pasos del registro integrado y lo que ocurrió en cada uno.',
         search: 'Buscar empresa, WABA, número o nombre',
         empty: 'Aún no hay altas.',
         emptyHint:

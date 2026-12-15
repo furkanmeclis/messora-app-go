@@ -200,6 +200,8 @@ const campaigns = {
         pausedReasonTitle: 'Paused: {reason}',
         resumesAfterReconnect:
             'It goes on by itself to the remaining people once the account is connected again.',
+        contactLimitHint:
+            'It does not continue by itself. Resume it here once you have upgraded the plan or a new period has made room. Its audience can no longer be changed: to send to fewer people, cancel it and create a new campaign with an audience without new people.',
         keepPaused: 'Keep paused',
         keepPausedTitle: 'Keep this campaign paused?',
         keepPausedBody:

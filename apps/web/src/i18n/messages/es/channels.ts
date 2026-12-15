@@ -145,7 +145,7 @@ const channels: Messages['channels'] = {
         contactStates: {
             pending: 'Meta aún no lo ha aceptado, se reintenta automáticamente',
             requested:
-                'solicitada, los contactos se añaden a medida que llegan',
+                'solicitada; los contactos que llegan aparecen en Contactos',
             transferred_earlier:
                 'ya se solicitó antes, no se vuelve a solicitar',
             requested_elsewhere:
@@ -154,7 +154,8 @@ const channels: Messages['channels'] = {
         },
         historyStates: {
             pending: 'Meta aún no lo ha aceptado, se reintenta automáticamente',
-            waiting: 'esperando al teléfono',
+            waiting: 'esperando a que Meta lo envíe desde el teléfono',
+            nothing: 'no llegó nada desde el teléfono',
             running: 'transfiriéndose, {progress} %',
             done: 'transferido',
             declined: 'no compartido en el teléfono',
@@ -165,19 +166,19 @@ const channels: Messages['channels'] = {
             failed: 'no transferido, el plazo ha terminado',
         },
         historyHints: {
-            waiting:
-                'Mantenga abierta la aplicación WhatsApp Business en el teléfono. Si no tiene chats anteriores, aquí no cambia nada.',
             running:
-                'Mantenga la aplicación abierta en el teléfono hasta que termine la transferencia. Mientras tanto puede seguir escribiendo.',
+                'Meta recomienda mantener abierta la aplicación en el teléfono durante la transferencia.',
+            nothing:
+                'Meta aceptó la solicitud, pero no envió chats anteriores. Si en el teléfono no hay ninguno, Meta no envía nada.',
             declined:
-                'Al conectar, eligió en el teléfono no compartir el historial, por lo que los chats anteriores no llegaron. Los mensajes nuevos y lo que escribe en el teléfono siguen llegando. Meta pide este permiso una vez por conexión: con esta conexión no se puede volver a solicitar el historial.',
+                'Si quiere compartirlo, desconecte en la aplicación del teléfono y vuelva a conectar el número; el historial se solicita entonces una vez más.',
             failed: 'Los chats anteriores no llegaron. Los mensajes nuevos y lo que escribe en el teléfono siguen llegando.',
         },
         help: {
             title: 'Lo que conviene saber si también usa el teléfono',
             devices:
-                'Después de conectar, vuelva a vincular desde el teléfono los ordenadores y tabletas que tenían WhatsApp abierto; Meta cierra la sesión en todos. Lo que escriba en WhatsApp para Windows o en un reloj Wear OS no llega a Messora.',
-            open: 'Abra la aplicación en el teléfono de vez en cuando. Si no se usa durante unos 14 días, Meta puede cerrar la conexión.',
+                'Al conectar, Meta desvincula los ordenadores y tabletas vinculados al teléfono; después vuelva a vincularlos desde el teléfono. WhatsApp para Windows y Wear OS no son compatibles.',
+            open: 'Si la aplicación del teléfono no se usa durante unos 14 días, Meta puede cerrar la conexión.',
             notSynced:
                 'Los chats de grupo y las llamadas de voz y vídeo se quedan solo en el teléfono.',
             turnedOff:

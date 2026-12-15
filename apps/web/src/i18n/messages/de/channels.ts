@@ -145,7 +145,8 @@ const channels: Messages['channels'] = {
         contactStates: {
             pending:
                 'von Meta noch nicht angenommen, wird automatisch erneut versucht',
-            requested: 'angefordert, Kontakte werden nach und nach hinzugefügt',
+            requested:
+                'angefordert; eingehende Kontakte erscheinen unter Kontakte',
             transferred_earlier:
                 'früher angefordert, wird nicht erneut angefordert',
             requested_elsewhere:
@@ -155,7 +156,8 @@ const channels: Messages['channels'] = {
         historyStates: {
             pending:
                 'von Meta noch nicht angenommen, wird automatisch erneut versucht',
-            waiting: 'warten auf das Telefon',
+            waiting: 'warten, bis Meta ihn vom Telefon sendet',
+            nothing: 'vom Telefon ist nichts angekommen',
             running: 'wird übertragen, {progress} %',
             done: 'übertragen',
             declined: 'auf dem Telefon nicht freigegeben',
@@ -166,19 +168,19 @@ const channels: Messages['channels'] = {
             failed: 'nicht übertragen, die Frist ist abgelaufen',
         },
         historyHints: {
-            waiting:
-                'Lassen Sie die WhatsApp-Business-App auf dem Telefon geöffnet. Wenn Sie keine früheren Chats haben, ändert sich hier nichts.',
             running:
-                'Lassen Sie die App auf dem Telefon geöffnet, bis die Übertragung fertig ist. Sie können währenddessen weiter schreiben.',
+                'Meta empfiehlt, die App auf dem Telefon während der Übertragung geöffnet zu lassen.',
+            nothing:
+                'Meta hat die Anfrage angenommen, aber keine früheren Chats gesendet. Gibt es auf dem Telefon keine, sendet Meta nichts.',
             declined:
-                'Beim Verbinden haben Sie auf dem Telefon den Verlauf nicht freigegeben, daher sind frühere Chats nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen weiterhin an. Meta fragt diese Freigabe pro Verbindung einmal ab: Mit dieser Verbindung kann der Verlauf nicht erneut angefordert werden.',
+                'Wenn Sie ihn doch freigeben möchten, trennen Sie die Verbindung in der App auf dem Telefon und verbinden Sie die Nummer erneut; der Verlauf wird dann noch einmal angefordert.',
             failed: 'Frühere Chats sind nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen weiterhin an.',
         },
         help: {
             title: 'Gut zu wissen, wenn Sie auch das Telefon nutzen',
             devices:
-                'Verknüpfen Sie nach dem Verbinden Computer und Tablets mit WhatsApp erneut über das Telefon; Meta meldet alle ab. Was Sie in WhatsApp für Windows oder auf einer Wear-OS-Uhr schreiben, kommt nicht in Messora an.',
-            open: 'Öffnen Sie die App auf dem Telefon ab und zu. Wird sie etwa 14 Tage nicht genutzt, kann Meta die Verbindung beenden.',
+                'Beim Verbinden trennt Meta die mit dem Telefon verknüpften Computer und Tablets; verknüpfen Sie sie danach erneut über das Telefon. WhatsApp für Windows und Wear OS werden nicht unterstützt.',
+            open: 'Wird die App auf dem Telefon etwa 14 Tage nicht genutzt, kann Meta die Verbindung beenden.',
             notSynced:
                 'Gruppenchats sowie Sprach- und Videoanrufe bleiben nur auf dem Telefon.',
             turnedOff:

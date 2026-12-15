@@ -313,6 +313,12 @@ describe('messages from the WhatsApp Business app', () => {
         expect(fromPhone(out('a', at, { source: 'phone' }))).toBe(true);
     });
 
+    it('puts no marker on a deleted one, its details still name the phone', () => {
+        const gone = out('a', at, { source: 'phone', revoked_at: at });
+        expect(fromPhone(gone)).toBe(false);
+        expect(senderKey(gone)).toBe('phone');
+    });
+
     it('says in one line that a message was deleted', () => {
         expect(
             messageSnippet(

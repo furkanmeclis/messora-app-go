@@ -140,7 +140,7 @@ const channels = {
         counts: '{messages} messages and {contacts} new contacts transferred.',
         contactStates: {
             pending: 'not accepted by Meta yet, tried again automatically',
-            requested: 'requested, contacts are added as they arrive',
+            requested: 'requested; contacts that arrive show under Contacts',
             transferred_earlier: 'requested earlier, not requested again',
             requested_elsewhere:
                 'requested through another connection, does not arrive in Messora',
@@ -148,7 +148,8 @@ const channels = {
         },
         historyStates: {
             pending: 'not accepted by Meta yet, tried again automatically',
-            waiting: 'waiting for the phone',
+            waiting: 'waiting for Meta to send it from the phone',
+            nothing: 'nothing arrived from the phone',
             running: 'coming in, {progress}%',
             done: 'transferred',
             declined: 'not shared on the phone',
@@ -158,19 +159,19 @@ const channels = {
             failed: 'not transferred, the time is over',
         },
         historyHints: {
-            waiting:
-                'Keep the WhatsApp Business app open on the phone. If you have no earlier chats, nothing changes here.',
             running:
-                'Keep the app open on the phone until the transfer is done. You can go on messaging meanwhile.',
+                'Meta recommends keeping the app open on the phone during the transfer.',
+            nothing:
+                'Meta accepted the request but sent no earlier chats. Meta sends nothing when the phone has none.',
             declined:
-                'When connecting, you chose on the phone not to share the history, so earlier chats did not arrive. New messages and what you write on the phone keep arriving. Meta asks for this permission once per connection: the history cannot be requested again with this connection.',
+                'To share it after all, disconnect in the app on the phone and connect the number again; the history is then requested once more.',
             failed: 'Earlier chats did not arrive. New messages and what you write on the phone keep arriving.',
         },
         help: {
             title: 'Good to know when you also use the phone',
             devices:
-                'After connecting, link the computers and tablets that had WhatsApp open again from the phone; Meta signs all of them out. What you write in WhatsApp for Windows or on a Wear OS watch does not arrive in Messora.',
-            open: 'Open the app on the phone now and then. If it is not used for about 14 days, Meta may end the connection.',
+                'When you connect, Meta unlinks the computers and tablets linked to the phone; link them again from the phone afterwards. WhatsApp for Windows and Wear OS are not supported.',
+            open: 'If the app on the phone is not used for about 14 days, Meta may end the connection.',
             notSynced:
                 'Group chats and voice and video calls stay on the phone only.',
             turnedOff:

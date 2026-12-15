@@ -163,13 +163,17 @@ test('the channel page follows the transfer from the phone', async () => {
     await expect(card).toContainText('Also on the phone');
     await expect(card).toContainText('At most 20 messages per second');
     await expect(card.getByTestId('phone-app-contacts')).toContainText(
-        'contacts are added as they arrive',
+        'contacts that arrive show under Contacts',
     );
     const state = card.getByTestId('phone-app-history');
     await expect(state).toContainText('coming in, 40%');
     await expect(card.getByRole('progressbar')).toHaveAttribute(
         'aria-valuenow',
         '40',
+    );
+    await expect(card.getByRole('progressbar')).toHaveAttribute(
+        'aria-valuetext',
+        'coming in, 40%',
     );
     await expect(card).toContainText('1,240 messages and 86 new contacts');
     await card.getByRole('button', { name: /Good to know/ }).click();
@@ -195,9 +199,23 @@ test('the channel page follows the transfer from the phone', async () => {
     await page.reload();
     await expect(state).toContainText('not shared on the phone');
     await expect(card).toContainText(
-        'cannot be requested again with this connection',
+        'disconnect in the app on the phone and connect the number again',
     );
     await shoot(page, 'channel-declined');
+
+    // Requested, and the day passed without a part of it.
+    history(`history = NULL, finished_at = NULL`);
+    const until = (v: string) =>
+        sql(
+            `UPDATE meta_onboardings SET sync_until = now() + interval '${v}' WHERE waba_id = '${WABA}'`,
+        );
+    until('1 hour');
+    await page.reload();
+    await expect(state).toContainText('waiting for Meta to send it');
+    until('-1 hour');
+    await page.reload();
+    await expect(state).toContainText('nothing arrived from the phone');
+    await shoot(page, 'channel-nothing');
 });
 
 test('the inbox marks messages from the phone and where the past ends', async () => {
@@ -219,8 +237,8 @@ test('the inbox marks messages from the phone and where the past ends', async ()
     await expect(bubble('wamid.coex-2')).toContainText(
         'Open this message in WhatsApp on the phone',
     );
-    // Only the two live ones; the imported ones end with one line.
-    await expect(page.getByTestId('from-phone')).toHaveCount(2);
+    // Not the deleted one; the imported ones end with one line.
+    await expect(page.getByTestId('from-phone')).toHaveCount(1);
     const end = page.getByTestId('import-end');
     await expect(end).toHaveCount(1);
     expect(
@@ -253,6 +271,9 @@ test('abandoning an onboarding says what is lost', async ({ browser }) => {
     await admin.goto(`${PLATFORM.adminUrl}/onboardings/${id}`);
     const lost =
         /what is on its way is lost and cannot be requested again for this number/;
+    await expect(
+        admin.getByText('The 6 steps of the Embedded Signup'),
+    ).toBeVisible();
     await expect(admin.getByTestId('onboarding-loses-data')).toContainText(
         lost,
     );
@@ -265,14 +286,16 @@ test('abandoning an onboarding says what is lost', async ({ browser }) => {
         'failed',
     );
 
-    // Nothing was requested from the phone: no warning.
+    // Nothing was requested from the phone: no warning. The dialog asks the
+    // server, so the open page need not be loaded again.
     sql(
         `UPDATE meta_onboardings SET contacts_sync_requested_at = NULL, history_sync_requested_at = NULL WHERE id = '${id}'`,
     );
-    await admin.reload();
     await admin.getByTestId('onboarding-abandon').click();
     await expect(dialog).toBeVisible();
     await expect(dialog).not.toContainText(lost);
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await admin.reload();
     await expect(admin.getByTestId('onboarding-loses-data')).toHaveCount(0);
     await ctx.close();
 });

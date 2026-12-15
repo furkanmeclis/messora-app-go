@@ -204,6 +204,8 @@ const campaigns: Messages['campaigns'] = {
         pausedReasonTitle: 'In pausa: {reason}',
         resumesAfterReconnect:
             'Riprende da sola con le persone rimanenti quando l’account è di nuovo collegato.',
+        contactLimitHint:
+            'Non riprende da sola. La riprenda qui dopo aver ampliato il piano o quando un nuovo periodo ha liberato spazio. Il suo pubblico non si può più cambiare: per inviare a meno persone, la annulli e crei una nuova campagna con un pubblico senza persone nuove.',
         keepPaused: 'Lascia in pausa',
         keepPausedTitle: 'Lasciare in pausa questa campagna?',
         keepPausedBody:

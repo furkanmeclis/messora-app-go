@@ -40,7 +40,9 @@ export default async function OnboardingPage({
             <Heading
                 icon={<Workflow />}
                 title={`${o.tenant.name} · ${o.name || o.waba_id}`}
-                description={t('admin.onboardings.detailHint')}
+                description={t('admin.onboardings.detailHint', {
+                    count: o.timeline?.length ?? 5,
+                })}
             />
             <OnboardingDetail o={o} />
         </>

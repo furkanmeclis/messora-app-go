@@ -97,7 +97,7 @@ const admin = {
         description:
             'Every company’s Embedded Signup with Messora’s Meta app: where it stands, what failed and how often it was tried.',
         detailHint:
-            'The five steps of the Embedded Signup and what happened at each.',
+            'The {count} steps of the Embedded Signup and what happened at each.',
         search: 'Search company, WABA, number or name',
         empty: 'No onboardings yet.',
         emptyHint:

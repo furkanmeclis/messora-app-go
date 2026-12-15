@@ -46,6 +46,8 @@ export default async function ChannelsPage() {
               partnerNumbers.map((n) => [n.id, n.notification_only]),
           )
         : null;
+    // eslint-disable-next-line react-hooks/purity -- rendered per request
+    const now = Date.now();
     const onPhone = numbers.filter((n) => n.coexistence);
 
     return (
@@ -98,7 +100,7 @@ export default async function ChannelsPage() {
                             </CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <PhoneAppNumbers numbers={onPhone} />
+                            <PhoneAppNumbers numbers={onPhone} now={now} />
                         </CardContent>
                     </Card>
                 )}

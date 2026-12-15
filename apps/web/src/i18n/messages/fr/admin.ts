@@ -99,7 +99,7 @@ const admin: Messages['admin'] = {
         description:
             'L’Embedded Signup de chaque entreprise avec l’application Meta de Messora : où il en est, ce qui a échoué et combien de fois il a été tenté.',
         detailHint:
-            'Les cinq étapes de l’Embedded Signup et ce qui s’est passé à chacune.',
+            'Les {count} étapes de l’Embedded Signup et ce qui s’est passé à chacune.',
         search: 'Rechercher une entreprise, un WABA, un numéro ou un nom',
         empty: 'Aucune intégration pour le moment.',
         emptyHint:

@@ -206,6 +206,8 @@ const campaigns: Messages['campaigns'] = {
         pausedReasonTitle: 'Suspendue : {reason}',
         resumesAfterReconnect:
             'Elle reprend d’elle-même pour les personnes restantes dès que le compte est reconnecté.',
+        contactLimitHint:
+            'Elle ne reprend pas d’elle-même. Reprenez-la ici une fois le forfait augmenté ou quand une nouvelle période a libéré de la place. Son audience ne peut plus être modifiée : pour écrire à moins de personnes, annulez-la et créez une nouvelle campagne avec une audience sans nouvelles personnes.',
         keepPaused: 'Laisser en pause',
         keepPausedTitle: 'Laisser cette campagne en pause ?',
         keepPausedBody:

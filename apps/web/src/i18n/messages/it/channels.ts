@@ -144,7 +144,7 @@ const channels: Messages['channels'] = {
         contactStates: {
             pending: 'non ancora accettata da Meta, si riprova automaticamente',
             requested:
-                'richiesta, i contatti vengono aggiunti man mano che arrivano',
+                'richiesta; i contatti che arrivano compaiono in Contatti',
             transferred_earlier:
                 'già richiesta in precedenza, non viene richiesta di nuovo',
             requested_elsewhere:
@@ -153,7 +153,8 @@ const channels: Messages['channels'] = {
         },
         historyStates: {
             pending: 'non ancora accettata da Meta, si riprova automaticamente',
-            waiting: 'in attesa del telefono',
+            waiting: 'in attesa che Meta la invii dal telefono',
+            nothing: 'dal telefono non è arrivato nulla',
             running: 'trasferimento in corso, {progress}%',
             done: 'trasferita',
             declined: 'non condivisa sul telefono',
@@ -164,19 +165,19 @@ const channels: Messages['channels'] = {
             failed: 'non trasferita, il tempo è scaduto',
         },
         historyHints: {
-            waiting:
-                'Tenga aperta l’app WhatsApp Business sul telefono. Se non ha chat precedenti, qui non cambia nulla.',
             running:
-                'Tenga aperta l’app sul telefono fino alla fine del trasferimento. Nel frattempo può continuare a scrivere.',
+                'Meta consiglia di tenere aperta l’app sul telefono durante il trasferimento.',
+            nothing:
+                'Meta ha accettato la richiesta, ma non ha inviato chat precedenti. Se sul telefono non ce ne sono, Meta non invia nulla.',
             declined:
-                'Durante il collegamento ha scelto sul telefono di non condividere la cronologia, quindi le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono continuano ad arrivare. Meta chiede questo permesso una volta per connessione: con questa connessione la cronologia non può essere richiesta di nuovo.',
+                'Se vuole condividerla, scolleghi nell’app del telefono e colleghi di nuovo il numero; la cronologia viene allora richiesta ancora una volta.',
             failed: 'Le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono continuano ad arrivare.',
         },
         help: {
             title: 'Cosa sapere se usa anche il telefono',
             devices:
-                'Dopo il collegamento, colleghi di nuovo dal telefono i computer e i tablet su cui WhatsApp era aperto; Meta li disconnette tutti. Ciò che scrive in WhatsApp per Windows o su un orologio Wear OS non arriva in Messora.',
-            open: 'Apra l’app sul telefono di tanto in tanto. Se non viene usata per circa 14 giorni, Meta può chiudere la connessione.',
+                'Durante il collegamento Meta scollega i computer e i tablet collegati al telefono; poi li colleghi di nuovo dal telefono. WhatsApp per Windows e Wear OS non sono supportati.',
+            open: 'Se l’app sul telefono non viene usata per circa 14 giorni, Meta può chiudere la connessione.',
             notSynced:
                 'Le chat di gruppo e le chiamate vocali e video restano solo sul telefono.',
             turnedOff:

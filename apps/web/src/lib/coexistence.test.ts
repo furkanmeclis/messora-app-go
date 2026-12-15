@@ -75,7 +75,7 @@ test('the import state: running 40%, done, declined', () => {
     );
     assert.match(
         historyText(tTr, number({ status: 'waiting' }))!,
-        /telefondan bekleniyor/,
+        /Meta’nın telefondan göndermesi bekleniyor/,
     );
 });
 
@@ -108,6 +108,46 @@ test('without an import the request to the phone says why', () => {
         historyState({ id: 'p', coexistence: false } as PhoneNumber),
         null,
     );
+});
+
+test('nothing arrived from the phone once the window has passed', () => {
+    const until = '2026-12-15T10:00:00Z';
+    const before = Date.parse(until) - 1000;
+    const after = Date.parse(until) + 1000;
+    for (const n of [
+        number(undefined, { until }),
+        number({ status: 'waiting' }, { until }),
+    ]) {
+        assert.equal(historyState(n, before), 'waiting');
+        assert.equal(pollPlan([n], before)?.every, 30_000);
+        assert.equal(historyState(n, after), 'nothing');
+        assert.equal(historyText(tTr, n, after), 'telefondan bir şey gelmedi');
+        assert.equal(pollPlan([n], after), null);
+    }
+    // A part that comes later counts again.
+    const late = number({ status: 'running', progress: 5 }, { until });
+    assert.equal(historyState(late, after), 'running');
+    assert.equal(pollPlan([late], after)?.every, 5_000);
+    // A request Meta never took: the page does not ask for ever either.
+    const pending = number(undefined, {
+        contacts: 'pending',
+        history: 'pending',
+        until,
+    });
+    assert.equal(pollPlan([pending], before)?.every, 30_000);
+    assert.equal(pollPlan([pending], after), null);
+});
+
+test('what is said about Meta stays with what Meta documents', async () => {
+    for (const l of ['tr', 'en', 'de', 'es', 'fr', 'it']) {
+        const m = (await import(`../i18n/messages/${l}/index.ts`))[l];
+        const { historyHints, help } = m.channels.phoneApp;
+        assert.equal(historyHints.waiting, undefined, l);
+        // Windows and Wear OS: not supported, nothing about the messages.
+        assert.doesNotMatch(help.devices, /Messora/, l);
+        assert.match(help.devices, /Windows.*Wear ?OS/, l);
+        assert.match(m.admin.onboardings.detailHint, /\{count\}/, l);
+    }
 });
 
 test('the page polls while something is coming, and then stops', () => {
@@ -158,6 +198,9 @@ test('only messages written on the phone carry the marker', () => {
     assert.equal(fromPhone(message({ source: 'panel' })), false);
     // The past has the divider instead of a marker on every bubble.
     assert.equal(fromPhone(message({ source: 'history' })), false);
+    // Nothing is left of a deleted one to say it about.
+    const revoked_at = '2026-12-15T10:00:00Z';
+    assert.equal(fromPhone(message({ source: 'phone', revoked_at })), false);
 });
 
 test('the divider follows the last imported message', () => {
