@@ -440,26 +440,40 @@ func registerSignals(mux *asynq.ServeMux, ch *channels.Service, m *messaging.Ser
 	})
 }
 
+// campaignEngine is what the campaign tasks call (*campaigns.Service).
+type campaignEngine interface {
+	Materialize(ctx context.Context, id uuid.UUID) error
+	Dispatch(ctx context.Context, id uuid.UUID, gen int32) error
+	ResumeAfterReconnect(ctx context.Context, accountID uuid.UUID) error
+	StartDue(ctx context.Context) (int, error)
+	ReconcileCounters(ctx context.Context) (int, error)
+	RunExport(ctx context.Context, exportID uuid.UUID) error
+	Reap(ctx context.Context, send func(context.Context, uuid.UUID) error) (int, error)
+}
+
 // registerCampaigns wires the campaign engine's task handlers.
-func registerCampaigns(mux *asynq.ServeMux, c *campaigns.Service, m *messaging.Service, log *slog.Logger) {
-	var p struct {
+func registerCampaigns(mux *asynq.ServeMux, c campaignEngine, m *messaging.Service, log *slog.Logger) {
+	type payload struct {
 		CampaignID uuid.UUID `json:"campaign_id"`
 		Gen        int32     `json:"gen"`
 	}
-	decode := func(t *asynq.Task) error {
+	// Handlers run at the same time: each call has its own payload.
+	decode := func(t *asynq.Task) (p payload, err error) {
 		if err := json.Unmarshal(t.Payload(), &p); err != nil {
-			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+			return p, fmt.Errorf("%w: %w", asynq.SkipRetry, err)
 		}
-		return nil
+		return p, nil
 	}
 	mux.HandleFunc(campaigns.TypeMaterialize, func(ctx context.Context, t *asynq.Task) error {
-		if err := decode(t); err != nil {
+		p, err := decode(t)
+		if err != nil {
 			return err
 		}
 		return c.Materialize(ctx, p.CampaignID)
 	})
 	mux.HandleFunc(campaigns.TypeDispatch, func(ctx context.Context, t *asynq.Task) error {
-		if err := decode(t); err != nil {
+		p, err := decode(t)
+		if err != nil {
 			return err
 		}
 		return c.Dispatch(ctx, p.CampaignID, p.Gen)
