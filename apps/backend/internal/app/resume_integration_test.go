@@ -348,6 +348,8 @@ func TestResumeWithoutTemplate(t *testing.T) {
 	h.partnerRemoved()
 	h.exec(`UPDATE message_templates SET status = 'PAUSED' WHERE name = 'order_update'`)
 	h.reconnected("")
+	// The templates were read since, so the campaign does not wait for them.
+	h.exec(`UPDATE whatsapp_accounts SET last_synced_at = now()`)
 	for range 2 {
 		h.pump(h.ctx(), 2)
 		h.startDue()
