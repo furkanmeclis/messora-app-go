@@ -18,6 +18,10 @@ type Error struct {
 	// Details are extra machine-readable entries of error.details (e.g. the
 	// feature a plan lacks).
 	Details []Detail
+	// Explanation, when set, builds error.explanation of the response in
+	// the language of the request's Accept-Language header (a Meta error
+	// explained in plain language).
+	Explanation func(acceptLanguage string) any
 }
 
 // Detail is one entry of error.details.

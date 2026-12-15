@@ -422,6 +422,8 @@ const automations: Messages['automations'] = {
         var: 'var{n} del contacto',
         contact_tag: 'Etiquetas del contacto',
         contact_opted_out: 'El contacto se ha dado de baja',
+        contact_came_from_ad: 'Llegó desde un anuncio',
+        contact_ad_source_id: 'ID del anuncio',
         conversation_window_open: 'Ventana de 24 horas abierta',
         event_tag: 'Etiqueta añadida (disparador)',
         event_status: 'Estado del mensaje (disparador)',

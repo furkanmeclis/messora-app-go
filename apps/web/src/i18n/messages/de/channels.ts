@@ -328,6 +328,13 @@ const channels: Messages['channels'] = {
                     'Die letzten Nachrichten der Nummern konnten nicht gelesen werden; übersprungen.',
             },
         },
+        explain: {
+            where: 'Wo es zu beheben ist',
+            details: 'Details',
+            code: 'Meta-Code',
+            raw: 'Originaltext von Meta',
+            trace: 'Trace-ID (für den Support)',
+        },
         tp: {
             title: 'Mit Meta verbinden',
             description:

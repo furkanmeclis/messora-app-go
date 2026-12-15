@@ -175,6 +175,21 @@ export async function markReadAction(
     );
 }
 
+/**
+ * Tells the customer an agent is typing. Fire-and-forget: the server paces
+ * and filters, and nothing about a failure is shown.
+ */
+export async function typingAction(conversationId: string): Promise<void> {
+    check(conversationId);
+    try {
+        await api(`/conversations/${conversationId}/typing`, {
+            method: 'POST',
+        });
+    } catch {
+        // Not worth interrupting the agent.
+    }
+}
+
 /** Older messages of a thread, for "Load older". */
 export async function olderMessagesAction(
     conversationId: string,
@@ -206,6 +221,9 @@ export async function moreConversationsAction(
         if (v) q.set(k, v);
     }
     if (given.get('unread')) q.set('unread', 'true');
+    const win = given.get('window');
+    if (win === 'open' || win === 'closing' || win === 'closed')
+        q.set('window', win);
     q.set('cursor', cursor);
     q.set('limit', '50');
     return runAction(async () => {

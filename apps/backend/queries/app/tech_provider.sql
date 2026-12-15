@@ -85,7 +85,7 @@ WHERE id = @id
 RETURNING *;
 
 -- name: FailMetaOnboarding :one
-UPDATE meta_onboardings SET status = 'failed', error_code = @error_code, error_message = @error_message, updated_at = now()
+UPDATE meta_onboardings SET status = 'failed', error_code = @error_code, error_message = @error_message, error_meta = sqlc.narg('error_meta')::jsonb, updated_at = now()
 WHERE id = @id
 RETURNING *;
 

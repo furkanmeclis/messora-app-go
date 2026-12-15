@@ -3,6 +3,7 @@ package channels
 import (
 	"context"
 	"crypto/rand"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math/big"
@@ -75,7 +76,11 @@ type Onboarding struct {
 
 // stepError is a step's failure: a code the panel translates and Meta's
 // (or Messora's) English explanation.
-type stepError struct{ code, msg string }
+type stepError struct {
+	code, msg string
+	// meta is what Meta answered, when the step failed at Meta.
+	meta *metaFault
+}
 
 func (e *stepError) Error() string { return e.code + ": " + e.msg }
 
@@ -89,7 +94,9 @@ func metaStepError(code string, err error) *stepError {
 		if msg == "" {
 			msg = api.Message
 		}
-		return failStep(code, fmt.Sprintf("Meta refused the request (%d): %s", api.Code, msg))
+		se := failStep(code, fmt.Sprintf("Meta refused the request (%d): %s", api.Code, msg))
+		se.meta = &metaFault{Code: api.Code, Subcode: api.Subcode, TraceID: api.FBTraceID, Raw: truncate(msg, 500)}
+		return se
 	}
 	if errors.Is(err, whatsapp.ErrDryRun) {
 		return failStep(code, "Requests to Meta are disabled (META_DRY_RUN or APP_ENV=test).")
@@ -352,8 +359,12 @@ func (s *Service) runOnboarding(parent context.Context, cfg TechProviderConfig, 
 func (s *Service) failOnboarding(ctx context.Context, row db.MetaOnboarding, err error) (Onboarding, error) {
 	var se *stepError
 	code, msg, internal := "internal", "Messora could not finish this step; try again.", err
+	var meta []byte
 	if errors.As(err, &se) {
 		code, msg, internal = se.code, se.msg, nil
+		if se.meta != nil {
+			meta, _ = json.Marshal(se.meta)
+		}
 	}
 	if len(msg) > 1000 {
 		msg = msg[:1000]
@@ -362,7 +373,7 @@ func (s *Service) failOnboarding(ctx context.Context, row db.MetaOnboarding, err
 	var failed db.MetaOnboarding
 	ferr := s.tx(ctx, func(q *db.Queries) error {
 		var e error
-		if failed, e = q.FailMetaOnboarding(ctx, db.FailMetaOnboardingParams{ID: row.ID, ErrorCode: &code, ErrorMessage: &msg}); e != nil {
+		if failed, e = q.FailMetaOnboarding(ctx, db.FailMetaOnboardingParams{ID: row.ID, ErrorCode: &code, ErrorMessage: &msg, ErrorMeta: meta}); e != nil {
 			return e
 		}
 		id := row.ID

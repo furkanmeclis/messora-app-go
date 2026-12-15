@@ -26,6 +26,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+	goredis "github.com/redis/go-redis/v9"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
@@ -47,6 +48,10 @@ const (
 
 // ServiceWindow is Meta's customer service window.
 const ServiceWindow = 24 * time.Hour
+
+// WindowClosingThreshold is how close to its end an open customer service
+// window counts as "closing" in the inbox filter.
+const WindowClosingThreshold = 4 * time.Hour
 
 // SendPayload is the payload of a TypeSend task. A campaign message names its
 // campaign, which routes the task to the campaigns queue (queue.RouteTask);
@@ -177,6 +182,10 @@ type Service struct {
 	assets Assets
 	// links reads the previews of links in messages.
 	links LinkFetcher
+	// typingRDB paces typing indicators; receiptsOn is the workspace's
+	// "send read receipts" setting (receipts.go).
+	typingRDB  goredis.UniversalClient
+	receiptsOn func(ctx context.Context) (bool, error)
 }
 
 // ContactGate checks the plan's contact quota before a send creates a

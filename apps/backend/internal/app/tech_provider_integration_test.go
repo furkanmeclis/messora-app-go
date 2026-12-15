@@ -306,6 +306,12 @@ func TestTechProviderOnboardingAndRouting(t *testing.T) {
 	if !strings.Contains(o["error_message"].(string), "133005") {
 		t.Fatalf("register error: %v", o["error_message"])
 	}
+	// The failure is explained in plain language (the stored Graph code
+	// has no table entry, so the step's text applies) and keeps Meta's words.
+	ex, _ := o["explanation"].(map[string]any)
+	if ex["key"] != "step_register_failed" || ex["code"] != float64(133005) || !strings.Contains(ex["raw"].(string), "PIN Mismatch") || ex["title"] == "" || ex["fix"] == "" {
+		t.Fatalf("register explanation: %v", o["explanation"])
+	}
 	h.meta.FailOnce("GET", "phone_numbers", 2, "Service temporarily unavailable")
 	o = h.retryOnboarding(ownerA, id, map[string]any{"pin": "123456"})
 	wantOnboarding(t, o, "failed", "finish", "finish_failed")

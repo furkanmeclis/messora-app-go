@@ -9,7 +9,7 @@ import { plainWhatsApp } from './wa-format';
 type Conversation = Schemas['Conversation'];
 
 /** The inbox's quick filters, one at a time (as WhatsApp's chips). */
-export type InboxChip = 'all' | 'unread' | 'mine' | 'unassigned';
+export type InboxChip = 'all' | 'unread' | 'mine' | 'unassigned' | 'closing';
 
 /**
  * The list query for the chips, the status menu, a label and the search.
@@ -35,6 +35,7 @@ export function chipFilters(
                   : everyone,
         status: opts.status,
         ...(chip === 'unread' ? { unread: true } : {}),
+        ...(chip === 'closing' ? { window: 'closing' as const } : {}),
         ...(opts.tagId ? { tagId: opts.tagId } : {}),
         ...(opts.q?.trim() ? { q: opts.q.trim() } : {}),
     };
@@ -43,8 +44,8 @@ export function chipFilters(
 /** The chips a member sees ("All" and "Unread" span the whole team). */
 export function chipsFor(readAll: boolean): InboxChip[] {
     return readAll
-        ? ['all', 'unread', 'mine', 'unassigned']
-        : ['mine', 'unread', 'unassigned'];
+        ? ['all', 'unread', 'mine', 'unassigned', 'closing']
+        : ['mine', 'unread', 'unassigned', 'closing'];
 }
 
 /** The icon kind shown before a last-message preview. */

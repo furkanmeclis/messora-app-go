@@ -354,6 +354,22 @@ The thread shows what was sent, too. `InboxMessage.media` is filled for
 previews. When a file was stored, `message.updated` (`changed: media`) tells
 open threads.
 
+## Read receipts and typing indicator
+
+- **Read receipt.** When a person opens a conversation with new customer messages
+  (`POST /conversations/{id}/read`), the transaction queues `whatsapp:mark_read`.
+  The worker marks the newest customer message read at Meta; one call covers the
+  earlier ones. Messages older than 30 days are skipped.
+- **Typing.** `POST /conversations/{id}/typing` (needs `conversations.reply` and a
+  visible conversation) shows "typing..." for up to 25 seconds and marks the latest
+  customer message read. The panel and the app call it while an agent types, at most
+  once per 20 seconds; the server also forwards at most one per conversation per 20
+  seconds (a Redis key with a 20 s expiry).
+- **Setting.** Workspace setting `send_read_receipts` (on by default; Settings, General)
+  turns both off for companies that do not want blue ticks.
+- **Failures** at Meta are logged, never shown and never retried; the next open or
+  keystroke tries again.
+
 ## Link previews
 
 A text message with a link shows the page's title, description and picture
@@ -579,3 +595,18 @@ characters and an optional media library file (`media_asset_id`).
 - The mobile app used to keep quick replies on the device. On first use it
   offers to upload them once; the answer (upload or "not now") is remembered
   per workspace. Older app versions keep working: they do not call the API.
+
+## Click-to-WhatsApp ad data
+
+A first message that comes from a Click-to-WhatsApp ad carries Meta's
+`referral` object. Every such message stores a `contact_referrals` row (source
+id, type and link, headline, body, media and thumbnail URLs, `ctwa_clid`, the
+ad's welcome text); a retry of the same message adds nothing, and the rows are
+kept for every ad message, not only the first. `GET /contacts/{id}` returns
+them as `referrals[]` (newest first), and the panel and the mobile app show
+"Came from ad: <headline>" with the thumbnail and a link to the ad.
+
+The segment fields `came_from_ad` (true when any ad message exists) and
+`ad_source_id` (any ad the contact ever came from; "is not" means never; is / is not / is one of / is none of only), and the automation conditions
+`contact.came_from_ad` and `contact.ad_source_id`, filter on them. Sending
+conversions back to Meta is not part of this.

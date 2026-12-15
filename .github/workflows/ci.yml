@@ -101,7 +101,7 @@ jobs:
             # The Go tests read the spec, extensions/, docs/API.md and the
             # panel's slug rules; go-static checks the generated code,
             # docs/API.md and the mobile subset against the spec.
-            if has backend openapi extensions go-input; then job[go]=true; fi
+            if has backend openapi extensions go-input packages; then job[go]=true; fi
             if has backend; then job[migrations]=true; fi
             # The web unit tests read apps/backend/internal, packages/meta-texts
             # and the app's copy of it; schema.d.ts comes from the spec.
@@ -269,6 +269,8 @@ jobs:
         run: make api-docs-check
       - name: Mobile OpenAPI subset (apps/mobile/openapi.yaml) is current
         run: make mobile-api-check
+      - name: The backend's copy of the shared Meta error texts is current
+        run: make meta-texts-check
       - run: make vuln
       - name: Go dependency licenses
         working-directory: apps/backend

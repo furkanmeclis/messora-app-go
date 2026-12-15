@@ -191,6 +191,10 @@ func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p ap
 	if p.Ai != nil {
 		f.AI = string(*p.Ai)
 	}
+	if p.Window != nil {
+		f.Window = string(*p.Window)
+		f.Now = h.now()
+	}
 	cursor, err := parseCursor(p.Cursor)
 	if err != nil {
 		h.fail(w, r, err)
@@ -376,6 +380,22 @@ func (h *Handler) MarkConversationRead(w http.ResponseWriter, r *http.Request, i
 		return
 	}
 	h.writeConversation(w, r, id)
+}
+
+// TypeInConversation implements api.ServerInterface. The indicator is
+// fire-and-forget: a failure at WhatsApp never reaches the agent.
+func (h *Handler) TypeInConversation(w http.ResponseWriter, r *http.Request, id api.ConversationId) {
+	if err := h.svc.Typing(r.Context(), principal.From(r.Context()), id); err != nil {
+		var ae *apperr.Error
+		if !errors.As(err, &ae) {
+			h.log.ErrorContext(r.Context(), "typing indicator", "conversation_id", id, "err", err)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		h.fail(w, r, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // ListConversationEvents implements api.ServerInterface.

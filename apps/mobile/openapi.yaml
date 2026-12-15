@@ -6030,6 +6030,12 @@ components:
           type:
             - string
             - "null"
+        referrals:
+          description: Click-to-WhatsApp ads the contact came from, newest first,
+            at most 50 (single contact reads only).
+          items:
+            $ref: '#/components/schemas/ContactReferral'
+          type: array
         source:
           enum:
             - webhook
@@ -6475,6 +6481,65 @@ components:
       type:
         - object
         - "null"
+    ContactReferral:
+      description: The Meta ad (or post) a customer's first message came from; one
+        per ad message.
+      properties:
+        body:
+          type: string
+        created_at:
+          format: date-time
+          type: string
+        ctwa_clid:
+          description: Meta's click id of the ad tap.
+          type: string
+        headline:
+          type: string
+        id:
+          format: uuid
+          type: string
+        image_url:
+          type: string
+        media_type:
+          description: image or video.
+          type: string
+        message_id:
+          format: uuid
+          type:
+            - string
+            - "null"
+        source_id:
+          description: Meta's id of the ad or post.
+          type: string
+        source_type:
+          description: ad or post.
+          type: string
+        source_url:
+          description: The ad or post link.
+          type: string
+        thumbnail_url:
+          type: string
+        video_url:
+          type: string
+        welcome_text:
+          description: The ad's welcome message text.
+          type: string
+      required:
+        - id
+        - message_id
+        - source_type
+        - source_id
+        - source_url
+        - headline
+        - body
+        - media_type
+        - image_url
+        - video_url
+        - thumbnail_url
+        - ctwa_clid
+        - welcome_text
+        - created_at
+      type: object
     ContactResponse:
       properties:
         data:
@@ -7593,6 +7658,8 @@ components:
           items:
             $ref: '#/components/schemas/ErrorDetail'
           type: array
+        explanation:
+          $ref: '#/components/schemas/MetaErrorExplanation'
         message:
           type: string
       required:
@@ -10137,6 +10204,8 @@ components:
         code:
           description: Names the outcome (for translations).
           type: string
+        explanation:
+          $ref: '#/components/schemas/MetaErrorExplanation'
         key:
           enum:
             - app_secret
@@ -10215,6 +10284,56 @@ components:
       required:
         - data
         - meta
+      type: object
+    MetaErrorExplanation:
+      description: What a Meta error means in plain language, in the language of the
+        request's Accept-Language header (Turkish when it is missing, English for
+        every language except Turkish). Meta's own words and its fbtrace_id are kept
+        in `raw` and `trace_id` for a "Details" disclosure and for support.
+      properties:
+        code:
+          description: Meta's error code (0 when the error did not come from Meta's
+            API).
+          type: integer
+        field:
+          description: The field or Meta screen to fix.
+          type: string
+        field_key:
+          description: The form field to highlight (access_token, waba_id); "" when
+            the fix is on a Meta screen.
+          type: string
+        fix:
+          description: What to do about it.
+          type: string
+        key:
+          description: Names the explanation (token_expired, already_shared_with_partner,
+            …); "unknown" when there is no ready text.
+          type: string
+        raw:
+          description: Meta's own text (English).
+          type: string
+        subcode:
+          type: integer
+        title:
+          description: A short headline.
+          type: string
+        trace_id:
+          description: Meta's fbtrace_id, for support.
+          type: string
+        what:
+          description: What happened.
+          type: string
+      required:
+        - key
+        - title
+        - what
+        - fix
+        - field
+        - field_key
+        - code
+        - subcode
+        - raw
+        - trace_id
       type: object
     MetaRate:
       properties:
@@ -13656,7 +13775,9 @@ components:
       additionalProperties: true
       description: 'A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule
         {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone,
-        email, var1–var5, created_at, last_inbound_at, opted_out, tag, group.'
+        email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from
+        a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from),
+        tag, group.'
       type: object
     SegmentInput:
       additionalProperties: false
@@ -13933,6 +14054,11 @@ components:
           maxLength: 120
           minLength: 1
           type: string
+        send_read_receipts:
+          description: Tell WhatsApp customers their messages were read (blue ticks)
+            when an agent opens the conversation, and show "typing..." while an agent
+            writes. On by default.
+          type: boolean
         session_idle_hours:
           maximum: 720
           minimum: 1
@@ -13954,6 +14080,7 @@ components:
         - mfa_required_roles
         - session_idle_hours
         - session_lifetime_days
+        - send_read_receipts
         - logo
         - setup
         - locked
@@ -14990,6 +15117,8 @@ components:
           type:
             - string
             - "null"
+        explanation:
+          $ref: '#/components/schemas/MetaErrorExplanation'
         id:
           format: uuid
           type: string
@@ -15871,6 +16000,8 @@ components:
           maxLength: 120
           minLength: 1
           type: string
+        send_read_receipts:
+          type: boolean
         session_idle_hours:
           maximum: 720
           minimum: 1
@@ -19601,8 +19732,8 @@ paths:
   /conversations:
     get:
       description: Conversations the caller may see, most recent activity first. Filter
-        by status, assignee (`me`, `unassigned` or a user ID), unread, phone number
-        or a contact search. Paged with `cursor`.
+        by status, assignee (`me`, `unassigned` or a user ID), unread, phone number,
+        service window or a contact search. Paged with `cursor`.
       operationId: listConversations
       parameters:
         - in: query
@@ -19642,6 +19773,17 @@ paths:
             enum:
               - ai
               - waiting_human
+            type: string
+        - description: Customer service window. `open` — the 24-hour window is open
+            (closing ones included); `closing` — open and ends within 4 hours; `closed`
+            — expired or the customer never wrote. Omit for every conversation.
+          in: query
+          name: window
+          schema:
+            enum:
+              - open
+              - closing
+              - closed
             type: string
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -20536,6 +20678,38 @@ paths:
       tags:
         - conversations
       x-messora-read-only: allow
+      x-mobile: true
+  /conversations/{conversationId}/typing:
+    post:
+      description: 'Tells WhatsApp an agent is writing in this conversation: the customer
+        sees "typing..." for up to 25 seconds and the latest customer message is marked
+        read. Fire-and-forget: at most one request per conversation is forwarded every
+        20 seconds (others are accepted and ignored), nothing is sent when the workspace
+        turned read receipts off, the latest customer message is older than 30 days,
+        or the conversation has no customer message. Failures at WhatsApp are logged,
+        never returned. Needs the permission to reply in the conversation.'
+      operationId: typeInConversation
+      parameters:
+        - $ref: '#/components/parameters/ConversationId'
+      responses:
+        "204":
+          description: Accepted
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - conversations.reply
+      summary: Show "typing..." to the customer
+      tags:
+        - conversations
       x-mobile: true
   /extension-automation-points:
     get:

@@ -51,6 +51,7 @@ import {
     windowState,
     windowTone,
 } from '@/features/inbox/format';
+import { conversationQuery } from '@/features/inbox/api';
 import { chipFilters, chipsFor, rowPreview } from '@/features/inbox/list-logic';
 import { fileBadge } from '@/features/inbox/media';
 import { filterTemplates } from '@/features/inbox/template-picker';
@@ -584,6 +585,24 @@ describe('inbox list', () => {
         ).toEqual({ assignee: 'unassigned', status: 'all', tagId: 'g' });
         expect(chipsFor(true)[0]).toBe('all');
         expect(chipsFor(false)).not.toContain('all');
+    });
+
+    it('offers a "window closing" chip that asks the API for window=closing', () => {
+        expect(chipsFor(true)).toContain('closing');
+        expect(chipsFor(false)).toContain('closing');
+        expect(
+            chipFilters('closing', { readAll: true, status: 'open' }),
+        ).toEqual({ assignee: 'all', status: 'open', window: 'closing' });
+        expect(
+            chipFilters('closing', { readAll: false, status: 'open' }),
+        ).toEqual({ assignee: 'me', status: 'open', window: 'closing' });
+        expect(
+            conversationQuery({ status: 'open', window: 'closing' }),
+        ).toEqual({ status: 'open', window: 'closing' });
+        // Other chips never send the parameter.
+        expect(conversationQuery({ status: 'open' })).not.toHaveProperty(
+            'window',
+        );
     });
 
     it('previews the last message with ticks and a kind icon', () => {

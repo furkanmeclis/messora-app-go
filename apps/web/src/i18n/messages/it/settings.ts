@@ -46,6 +46,9 @@ const settings: Messages['settings'] = {
         organizationName: 'Nome dell’organizzazione',
         organizationHint:
             'Mostrato nel pannello, nelle e-mail e nella pagina di accesso.',
+        readReceipts: 'Conferme di lettura e indicatore di scrittura',
+        readReceiptsHint:
+            'Avvisa i clienti WhatsApp che i loro messaggi sono stati letti (spunte blu) e che un operatore sta scrivendo, appena qualcuno apre o risponde alla conversazione.',
         regional: 'Lingua e area geografica',
         regionalHint:
             'Valori predefiniti per i nuovi utenti; ognuno può scegliere i propri nel profilo.',

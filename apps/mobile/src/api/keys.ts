@@ -11,6 +11,8 @@ export type ConversationFilters = {
     assignee?: 'me' | 'unassigned' | 'all';
     status?: 'open' | 'closed' | 'all';
     unread?: boolean;
+    /** Customer service window: only the ones that end within 4 hours. */
+    window?: 'closing';
     q?: string;
     tagId?: string;
 };

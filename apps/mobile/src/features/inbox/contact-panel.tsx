@@ -1,5 +1,6 @@
 import { RNHostView } from '@expo/ui';
 import * as Clipboard from 'expo-clipboard';
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import {
     ArrowRightLeft,
@@ -47,6 +48,11 @@ import { formatDuration, windowState } from './format';
 import { TemplateSheet } from './template-sheet';
 import { useAuthHeaders } from './media';
 import { useNow } from './chat/use-now';
+
+/** Meta's ad links and images are https; anything else is not used. */
+function httpsOnly(url: string): string | null {
+    return /^https:\/\//i.test(url) ? url : null;
+}
 
 /**
  * The contact panel, opened from the chat's header: who the customer is
@@ -238,6 +244,54 @@ function Panel({ c }: { c: Schemas['Conversation'] }) {
                         />
                     ) : null}
                 </FormSection>
+                {k?.referrals?.length ? (
+                    <FormSection title={t('inbox.info.ad')}>
+                        {k.referrals.slice(0, 3).map((r) => {
+                            const thumb = httpsOnly(
+                                r.thumbnail_url || r.image_url,
+                            );
+                            const link = httpsOnly(r.source_url);
+                            return (
+                                <FormItem
+                                    key={r.id}
+                                    testID="panel-ad-referral"
+                                    title={
+                                        r.headline
+                                            ? t('inbox.info.adFrom', {
+                                                  headline: r.headline,
+                                              })
+                                            : t('inbox.info.adFromNoHeadline')
+                                    }
+                                    subtitle={r.body || undefined}
+                                    leading={
+                                        thumb ? (
+                                            <Image
+                                                source={{ uri: thumb }}
+                                                contentFit="cover"
+                                                style={{
+                                                    width: 40,
+                                                    height: 40,
+                                                    borderRadius: 6,
+                                                }}
+                                            />
+                                        ) : (
+                                            icon(Megaphone)
+                                        )
+                                    }
+                                    chevron={link != null}
+                                    onPress={
+                                        link
+                                            ? () =>
+                                                  void Linking.openURL(
+                                                      link,
+                                                  ).catch(() => undefined)
+                                            : undefined
+                                    }
+                                />
+                            );
+                        })}
+                    </FormSection>
+                ) : null}
                 <FormSection title={t('inbox.info.notes')}>
                     {(notes.data ?? []).slice(0, 3).map((n) => (
                         <FormItem
