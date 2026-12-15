@@ -180,12 +180,9 @@ func TestCampaignSchedulerSharesByPriority(t *testing.T) {
 // by itself when the oldest ones age out.
 func TestCampaignPortfolioLimitPausesAndResumes(t *testing.T) {
 	h := newHarness(t)
-	token, _ := h.connect()
+	token, _ := h.connectWithLimit("TIER_250")
 	h.svc.campaigns.TickInterval = 0
 	ctx := h.ctx()
-	if _, err := h.pool.Exec(ctx, "UPDATE phone_numbers SET messaging_limit = 'TIER_250'"); err != nil {
-		t.Fatal(err)
-	}
 	tag := h.seedTagged(300, "+90563", "limit")
 	// Ten customers wrote in the last day: their window is open and they do
 	// not count.
