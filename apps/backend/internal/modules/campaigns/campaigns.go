@@ -1139,6 +1139,15 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 		if err != nil {
 			return n, false, err
 		}
+		// A merge may have left the contact in the campaign twice.
+		if again, err := q.RecipientRepeated(ctx, db.RecipientRepeatedParams{ID: r.ID, CampaignID: &c.ID, ContactID: ct.ID, State: r.State}); err != nil {
+			return n, false, err
+		} else if again {
+			if err := q.MarkRecipientSkipped(ctx, db.MarkRecipientSkippedParams{ID: r.ID, SkipReason: ptr("contact_merged")}); err != nil {
+				return n, false, err
+			}
+			continue
+		}
 		// Consent may have changed since materialisation.
 		if d := rules.decide(ct); !d.Allowed() {
 			if err := q.MarkRecipientSkipped(ctx, db.MarkRecipientSkippedParams{ID: r.ID, SkipReason: ptr(d.Reason)}); err != nil {

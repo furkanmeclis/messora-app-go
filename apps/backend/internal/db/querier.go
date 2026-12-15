@@ -95,6 +95,13 @@ type Querier interface {
 	CampaignCostDaily(ctx context.Context, arg CampaignCostDailyParams) ([]CampaignCostDailyRow, error)
 	// Sends, deliveries, reads and replies per hour, from the recipient rows.
 	CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]CampaignHourlyRow, error)
+	CampaignMessageContact(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
+	// Whether a queued campaign message must give way to another one of the
+	// same campaign to the same contact (they were merged after both were
+	// queued): one already handed to Meta, else the one of the older recipient
+	// row. Called with the contact's lock held (messaging.claim), so two
+	// workers cannot each give way to the other.
+	CampaignMessageRepeated(ctx context.Context, id uuid.UUID) (bool, error)
 	CampaignMessageStats(ctx context.Context, campaignID *uuid.UUID) ([]CampaignMessageStatsRow, error)
 	CampaignNames(ctx context.Context, ids []uuid.UUID) ([]CampaignNamesRow, error)
 	// Campaigns that are sending or waiting for the portfolio limit, with what
@@ -117,6 +124,7 @@ type Querier interface {
 	CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	CancelPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
+	CancelRepeatedCampaignMessage(ctx context.Context, id uuid.UUID) error
 	CancelRunsOfAutomation(ctx context.Context, automationID uuid.UUID) (int64, error)
 	CancelUnsentMessages(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	ClaimAccountDeletion(ctx context.Context, arg ClaimAccountDeletionParams) (AccountDeletion, error)
@@ -146,6 +154,10 @@ type Querier interface {
 	// (no progress for two minutes). Concurrent retries get no row.
 	ClaimMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRecipientsParams) ([]ClaimPendingRecipientsRow, error)
+	// contacts.phone_e164 is the source of truth: the identity of a contact's
+	// phone is its own, even when the trigger left it on another contact (a
+	// number that changed hands).
+	ClaimPhoneIdentity(ctx context.Context, arg ClaimPhoneIdentityParams) error
 	ClaimSignupEvent(ctx context.Context, tenantID uuid.UUID) (int64, error)
 	// Takes a due delivery, or one whose previous worker vanished mid-request.
 	ClaimWebhookDelivery(ctx context.Context, arg ClaimWebhookDeliveryParams) (WebhookDelivery, error)
@@ -159,6 +171,9 @@ type Querier interface {
 	ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Campaign, error)
 	// A newer attempt took over (or the proforma no longer needs one).
 	ClearCardRetry(ctx context.Context, proformaID uuid.UUID) error
+	// The phone goes elsewhere (a merge or a number change): the phone trigger
+	// removes the contact's phone identity with it.
+	ClearContactPhone(ctx context.Context, id uuid.UUID) error
 	ClearContactTags(ctx context.Context, contactID uuid.UUID) error
 	ClearContactUndeliverable(ctx context.Context, id uuid.UUID) (int64, error)
 	ClearDefaultCard(ctx context.Context) error
@@ -204,15 +219,30 @@ type Querier interface {
 	ConnectionTenants(ctx context.Context) ([]uuid.UUID, error)
 	ConsumePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error)
+	ContactConversationsForUpdate(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
 	// Whether the contact ever came from the ad (any of its ad messages).
 	ContactHasAdSource(ctx context.Context, arg ContactHasAdSourceParams) (bool, error)
 	ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error)
+	ContactHasOpenNumberChange(ctx context.Context, contactID uuid.UUID) (bool, error)
+	// Whether the contact is known in the portfolio by a user id other than
+	// the given ones ('' = the payload named none of that kind).
+	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
+	// A contact's row as JSON (column names), kept in contact_merge_snapshots.
+	ContactSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error)
 	ContactTags(ctx context.Context, contactID uuid.UUID) ([]Tag, error)
+	// Whether two contacts cannot be merged on a payload's word: both have a
+	// phone, the pair has a review item (open, or dismissed as different
+	// people), or they have different user ids of one kind in one business
+	// portfolio. explained_ids are ids of b whose difference the payload
+	// itself explains (user_changed_user_id).
+	ContactsContradict(ctx context.Context, arg ContactsContradictParams) (bool, error)
 	// Running campaigns on a number that still have recipients to send to: the
 	// contenders for the number's campaign capacity.
 	ContendingCampaigns(ctx context.Context, phoneNumberID uuid.UUID) ([]ContendingCampaignsRow, error)
+	// A conversation's row as JSON (column names), kept in contact_merge_snapshots.
+	ConversationSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error)
 	ConversationThreadOf(ctx context.Context, id uuid.UUID) (ConversationThreadOfRow, error)
 	// A disconnected Tech Provider account switches back to the company's own app.
 	ConvertAccountToOwnApp(ctx context.Context, arg ConvertAccountToOwnAppParams) (WhatsappAccount, error)
@@ -300,6 +330,10 @@ type Querier interface {
 	CountWebhookEndpoints(ctx context.Context) (int64, error)
 	// ── API keys ────────────────────────────────────────────────────────────────
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (ApiKey, error)
+	// ── Review items ────────────────────────────────────────────────────────────
+	// An open item for the pair, unless one is open already or a member said
+	// they are different people.
+	CreateContactIdentityConflict(ctx context.Context, arg CreateContactIdentityConflictParams) error
 	// A contact WhatsApp names only by a user id or username: no phone, the
 	// identity inserted in the same statement, so no contact is left with
 	// neither. Returns the new contact's id; fails on a duplicate identity, so
@@ -339,6 +373,7 @@ type Querier interface {
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	// Millicredits charged to AI calls with the platform's keys since @since.
 	CreditsUsedSince(ctx context.Context, since time.Time) (int64, error)
+	CurrentTenantIs(ctx context.Context, tenantID uuid.UUID) (bool, error)
 	// Open requests close to (or past) the legal deadline, not alerted yet.
 	DataRequestsToAlert(ctx context.Context, before time.Time) ([]DataRequestsToAlertRow, error)
 	DecideAIDraft(ctx context.Context, arg DecideAIDraftParams) (ConversationAiDraft, error)
@@ -359,6 +394,7 @@ type Querier interface {
 	DeleteContactGroup(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteContactImport(ctx context.Context, id uuid.UUID) error
 	DeleteContactNote(ctx context.Context, arg DeleteContactNoteParams) (int64, error)
+	DeleteConversation(ctx context.Context, id uuid.UUID) error
 	// Authorizations nobody finished within their time.
 	DeleteExpiredExtensionConnects(ctx context.Context) (int64, error)
 	DeleteExpiredOAuthCodes(ctx context.Context, grantID uuid.UUID) error
@@ -483,6 +519,9 @@ type Querier interface {
 	// Phone identities follow contacts.phone_e164 through triggers; the others
 	// are recorded here. business_portfolio_id is set for BSUIDs only.
 	FindContactByIdentity(ctx context.Context, arg FindContactByIdentityParams) (uuid.UUID, error)
+	// The contact a phone was an identity of (an old number after a number
+	// change), for a phone no contact has as its phone.
+	FindContactByPhoneIdentity(ctx context.Context, value string) (uuid.UUID, error)
 	FindContactGroupByName(ctx context.Context, name string) (ContactGroup, error)
 	// An automation an earlier installation of the same pack left behind: the
 	// same name and trigger type, not linked to another installation.
@@ -511,6 +550,10 @@ type Querier interface {
 	FinishReplyClassification(ctx context.Context, arg FinishReplyClassificationParams) error
 	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
+	// Two conversations of one person on the same number become keep: open if
+	// either is, the assignee, owner and pending handoff of the one active
+	// last, the later last message.
+	FoldConversation(ctx context.Context, arg FoldConversationParams) error
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
@@ -548,6 +591,7 @@ type Querier interface {
 	GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 	GetContactByPhone(ctx context.Context, phoneE164 string) (Contact, error)
 	GetContactGroup(ctx context.Context, id uuid.UUID) (ContactGroup, error)
+	GetContactIdentityConflict(ctx context.Context, id uuid.UUID) (ContactIdentityConflict, error)
 	GetContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error)
 	GetConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	GetConversationByThread(ctx context.Context, arg GetConversationByThreadParams) (Conversation, error)
@@ -1184,6 +1228,7 @@ type Querier interface {
 	// first, newest first.
 	ListOAuthGrants(ctx context.Context, userID *uuid.UUID) ([]ListOAuthGrantsRow, error)
 	ListOffers(ctx context.Context, status *string) ([]Offer, error)
+	ListOpenContactIdentityConflicts(ctx context.Context, lim int32) ([]ListOpenContactIdentityConflictsRow, error)
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
 	ListOpenPartnerCreditLots(ctx context.Context, customerID uuid.UUID) ([]PartnerCreditLot, error)
 	ListOpenPartnerCreditLotsFor(ctx context.Context, ids []uuid.UUID) ([]PartnerCreditLot, error)
@@ -1340,6 +1385,11 @@ type Querier interface {
 	// at once do not create two contacts.
 	// Fails (42501) when no tenant is set rather than locking nothing.
 	LockContactIdentity(ctx context.Context, key string) error
+	// Merging two contacts that are one person, number changes, and the
+	// "may be the same person" review items. The re-pointing of every table
+	// that refers to a contact is in contacts/merge.go (mergeRepoints).
+	// Both contacts of a merge, locked in id order.
+	LockContactsForMerge(ctx context.Context, ids []uuid.UUID) ([]Contact, error)
 	// ── Conversation ownership, AI loop, notes, handoffs, activity ─────────────
 	LockConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// ── Conversations (inbox) ───────────────────────────────────────────────────
@@ -1349,6 +1399,7 @@ type Querier interface {
 	// Serialises two uploads of the same content in one tenant.
 	LockMediaChecksum(ctx context.Context, checksum string) error
 	LockOffer(ctx context.Context, id uuid.UUID) (Offer, error)
+	LockOpenContactIdentityConflict(ctx context.Context, id uuid.UUID) (ContactIdentityConflict, error)
 	// The company's open proformas of one currency in the order money is
 	// applied to them.
 	LockOpenProformas(ctx context.Context, currency string) ([]Proforma, error)
@@ -1441,6 +1492,7 @@ type Querier interface {
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.
 	MetaRateCandidates(ctx context.Context, arg MetaRateCandidatesParams) ([]MetaRateCandidatesRow, error)
+	MoveConversationToContact(ctx context.Context, arg MoveConversationToContactParams) error
 	// A feedback item turned into a ticket brings its files along.
 	MoveFeedbackAttachments(ctx context.Context, arg MoveFeedbackAttachmentsParams) error
 	// A number stored under another account of the same workspace moves to the
@@ -1449,6 +1501,9 @@ type Querier interface {
 	// messages and campaigns stay with it. A row of another workspace is never
 	// moved: the account must belong to the number's workspace.
 	MovePhoneNumber(ctx context.Context, arg MovePhoneNumberParams) (int64, error)
+	// Usernames can be given up and taken by someone else: it belongs to the
+	// person who writes with it now.
+	MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error
 	MuteContactAutomations(ctx context.Context, arg MuteContactAutomationsParams) error
 	// ── Proformas ───────────────────────────────────────────────────────────────
 	NextProformaNumber(ctx context.Context) (int64, error)
@@ -1609,7 +1664,18 @@ type Querier interface {
 	// (reaction, campaign_reply): contact, the campaign's number and the
 	// conversation of that thread.
 	RecipientAutomationTarget(ctx context.Context, id uuid.UUID) (RecipientAutomationTargetRow, error)
+	// Whether a recipient about to be queued is in the campaign twice (its
+	// contact was merged) and the other row's message was or will be sent, or
+	// the other row waits for a resend and this one was never tried. Found
+	// through the contact's messages, which are indexed.
+	RecipientRepeated(ctx context.Context, arg RecipientRepeatedParams) (bool, error)
 	RecomputeCampaignCounters(ctx context.Context, campaignID uuid.UUID) (bool, error)
+	// Which rows of a table a merge moved off from_id (the dropped contact or
+	// a folded conversation).
+	RecordContactMergeMove(ctx context.Context, arg RecordContactMergeMoveParams) error
+	// The personal values a merge or number change replaced, kept with the
+	// surviving contact (never in the audit log).
+	RecordContactMergeSnapshot(ctx context.Context, arg RecordContactMergeSnapshotParams) error
 	// Counts messages a dispatcher tick queued and, every two seconds, turns
 	// them into the measured rate; rolled = true when a new rate was computed
 	// (live progress is published then).
@@ -1658,12 +1724,17 @@ type Querier interface {
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (WebauthnCredential, error)
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
+	// The dropped contact's other items move to the kept one, answered ones
+	// too. One that would pair keep with itself goes with the dropped contact,
+	// as does an open one whose exact pair (keep, other) is open already.
+	RepointContactIdentityConflicts(ctx context.Context, arg RepointContactIdentityConflictsParams) error
 	RequestGoogleIndexRun(ctx context.Context, arg RequestGoogleIndexRunParams) error
 	RequestGoogleSync(ctx context.Context, arg RequestGoogleSyncParams) error
 	RequestImportCancel(ctx context.Context, id uuid.UUID) (ContactImport, error)
 	RequirePasswordReset(ctx context.Context, id uuid.UUID) error
 	// Manual redelivery: a fresh attempt budget, due now.
 	ResetWebhookDelivery(ctx context.Context, id uuid.UUID) (WebhookDelivery, error)
+	ResolveContactIdentityConflict(ctx context.Context, arg ResolveContactIdentityConflictParams) error
 	ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanChangeRequestParams) (PlanChangeRequest, error)
 	// A failed attempt of the current step: wait, then run the same step again.
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error
@@ -1724,6 +1795,7 @@ type Querier interface {
 	// Sets the consent status of the chosen categories and keeps the legacy
 	// opted_out_at flag equal to "both categories opted out".
 	SetContactConsent(ctx context.Context, arg SetContactConsentParams) (Contact, error)
+	SetContactPhone(ctx context.Context, arg SetContactPhoneParams) error
 	// The phone WhatsApp reported for a contact known by its BSUID: filled in,
 	// or changed when the person moved to another number (the caller keeps
 	// the old one as an identity).
@@ -1835,6 +1907,11 @@ type Querier interface {
 	// (a retried webhook) finds it settled and changes nothing.
 	SettlePartnerMessage(ctx context.Context, arg SettlePartnerMessageParams) (PartnerMessage, error)
 	SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error)
+	// After a merge a contact can be in one campaign twice: a row still to be
+	// sent is skipped when another one was or will be sent to them (first the
+	// sent, then the one waiting for a resend, then the older one).
+	SkipRepeatedCampaignRecipients(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
+	SkipRepeatedMessageRecipient(ctx context.Context, messageID *uuid.UUID) error
 	// Deleted tenants keep their slug: an address is never handed to someone else.
 	SlugInUse(ctx context.Context, arg SlugInUseParams) (bool, error)
 	// The campaign's last n attempts (recipients whose message reached Meta)
@@ -1944,6 +2021,7 @@ type Querier interface {
 	UpdateExtensionSettings(ctx context.Context, arg UpdateExtensionSettingsParams) (ExtensionSetting, error)
 	UpdateFeedbackItem(ctx context.Context, arg UpdateFeedbackItemParams) (FeedbackItem, error)
 	UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetParams) (MediaAsset, error)
+	UpdateMergedContact(ctx context.Context, arg UpdateMergedContactParams) error
 	UpdateMobileDevice(ctx context.Context, arg UpdateMobileDeviceParams) (MobileDevice, error)
 	// Replaces every editable field (the service merges the request first).
 	UpdateOffer(ctx context.Context, arg UpdateOfferParams) (Offer, error)

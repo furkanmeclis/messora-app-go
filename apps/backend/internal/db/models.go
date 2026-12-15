@@ -683,6 +683,18 @@ type ContactIdentity struct {
 	CreatedAt           time.Time
 }
 
+type ContactIdentityConflict struct {
+	ID         uuid.UUID
+	TenantID   uuid.UUID
+	ContactA   uuid.UUID
+	ContactB   uuid.UUID
+	Reason     string
+	CreatedAt  time.Time
+	ResolvedAt *time.Time
+	Resolution *string
+	ResolvedBy *uuid.UUID
+}
+
 type ContactImport struct {
 	ID              uuid.UUID
 	Filename        string
@@ -710,6 +722,25 @@ type ContactImport struct {
 	FinishedAt      *time.Time
 	UpdatedAt       time.Time
 	TenantID        uuid.UUID
+}
+
+type ContactMergeMove struct {
+	TenantID  uuid.UUID
+	MergeID   uuid.UUID
+	FromID    uuid.UUID
+	TableName string
+	RowIds    []uuid.UUID
+	CreatedAt time.Time
+}
+
+type ContactMergeSnapshot struct {
+	ID        uuid.UUID
+	TenantID  uuid.UUID
+	ContactID uuid.UUID
+	Kind      string
+	MergeID   *uuid.UUID
+	Data      []byte
+	CreatedAt time.Time
 }
 
 type ContactNote struct {

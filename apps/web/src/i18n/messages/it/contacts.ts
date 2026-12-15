@@ -494,6 +494,23 @@ const contacts: Messages['contacts'] = {
         another: 'Importa un altro file',
         viewContacts: 'Vedi contatti',
     },
+    conflicts: {
+        title: 'Potrebbe essere la stessa persona',
+        description:
+            'WhatsApp indica che questi contatti potrebbero essere la stessa persona. L’unione mantiene il contatto con il numero di telefono e vi sposta messaggi, conversazioni, tag, note e consensi; vale il consenso più restrittivo.',
+        numberChange:
+            '{a} è passato al numero che aveva {b}. Il numero è stato rimosso da {b}.',
+        identityConflict:
+            'WhatsApp ha indicato insieme entrambi i contatti, ma potrebbero essere persone diverse.',
+        noPhone: 'nessun numero di telefono',
+        merge: 'Unisci',
+        mergeTitle: 'Unire questi contatti?',
+        mergeConfirm:
+            '{a} e {b} diventano un solo contatto con i messaggi, le note e i consensi di entrambi. Da qui non si può annullare.',
+        dismiss: 'Persone diverse',
+        merged: 'Contatti uniti.',
+        dismissed: 'I contatti restano separati.',
+    },
     toast: {
         contactAdded: 'Contatto aggiunto.',
         contactSaved: 'Contatto salvato.',

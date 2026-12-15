@@ -221,6 +221,38 @@ export async function deleteContactNoteAction(
     return res;
 }
 
+// ── May be the same person ─────────────────────────────────────────────────
+
+export async function mergeIdentityConflictAction(
+    id: string,
+): Promise<ActionResult> {
+    check(id);
+    const res = await runAction(
+        () =>
+            api(`/contact-identity-conflicts/${id}/merge`, {
+                method: 'POST',
+            }).then(() => undefined),
+        (await getT())('contacts.conflicts.merged'),
+    );
+    if (res.ok) revalidatePath('/contacts');
+    return res;
+}
+
+export async function dismissIdentityConflictAction(
+    id: string,
+): Promise<ActionResult> {
+    check(id);
+    const res = await runAction(
+        () =>
+            api(`/contact-identity-conflicts/${id}/dismiss`, {
+                method: 'POST',
+            }).then(() => undefined),
+        (await getT())('contacts.conflicts.dismissed'),
+    );
+    if (res.ok) revalidatePath('/contacts');
+    return res;
+}
+
 // ── Groups ─────────────────────────────────────────────────────────────────
 
 export async function groupMembersAction(

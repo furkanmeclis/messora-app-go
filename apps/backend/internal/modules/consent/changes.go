@@ -54,6 +54,9 @@ type Change struct {
 	Source     string
 	Reason     string
 	ActorID    *uuid.UUID
+	// inherited: the change repeats a choice already recorded on another
+	// contact, so the opt-out observer (campaign attribution) is not told.
+	inherited bool
 }
 
 // kindOf maps a status to its consent_events kind.
@@ -151,7 +154,7 @@ func Apply(ctx context.Context, tx pgx.Tx, q *db.Queries, ch Change) (Result, er
 		Source: ch.Source, Note: ch.Reason, ActorID: ch.ActorID, Category: cat, Status: &status}); err != nil {
 		return res, err
 	}
-	if ch.Status == OptedOut && slices.Contains(res.Changed, CatMarketing) {
+	if ch.Status == OptedOut && !ch.inherited && slices.Contains(res.Changed, CatMarketing) {
 		if err := notifyOptOut(ctx, tx, q, ch.ContactID, time.Now()); err != nil {
 			return res, err
 		}
@@ -193,6 +196,59 @@ func SetMetaMarketingStopped(ctx context.Context, q *db.Queries, contactID uuid.
 		}
 	}
 	return true, nil
+}
+
+// InheritRefusals carries the refusals of contact from over to contact to,
+// which took over its phone number: an opt-out (or a request for one) and
+// WhatsApp's marketing Stop, each with a consent event that names from.
+// Anything less restrictive than what to already has is left alone, and
+// nothing is ever opted back in.
+func InheritRefusals(ctx context.Context, tx pgx.Tx, q *db.Queries, to uuid.UUID, from db.Contact) error {
+	c, err := q.GetContact(ctx, to)
+	if err != nil {
+		return err
+	}
+	note := "Carried over from contact " + from.ID.String() + ", which had this phone number."
+	have, src := StateOf(c), StateOf(from)
+	var changes []Change
+	for _, x := range []struct {
+		cat        string
+		have, from Status
+		source     *string
+	}{
+		{CatMarketing, have.Marketing.Status, src.Marketing.Status, from.MarketingConsentSource},
+		{CatService, have.Service.Status, src.Service.Status, from.ServiceConsentSource},
+	} {
+		if x.from != OptedOut && (x.from != OptOutRequested || x.have == OptedOut) {
+			continue
+		}
+		source := SourceInbound
+		if x.source != nil && *x.source != "" {
+			source = *x.source
+		}
+		// Both categories alike: one change, one event.
+		if len(changes) == 1 && changes[0].Status == x.from && changes[0].Source == source {
+			changes[0].Categories = append(changes[0].Categories, x.cat)
+			continue
+		}
+		changes = append(changes, Change{ContactID: to, Categories: []string{x.cat}, Status: x.from, Source: source, Reason: note, inherited: true})
+	}
+	for _, ch := range changes {
+		if _, err := Apply(ctx, tx, q, ch); err != nil {
+			return err
+		}
+	}
+	if from.MetaMarketingStoppedAt == nil {
+		return nil
+	}
+	n, err := q.SetMetaMarketingStopped(ctx, db.SetMetaMarketingStoppedParams{ID: to, Stopped: true, At: *from.MetaMarketingStoppedAt})
+	if err != nil || n == 0 {
+		return err
+	}
+	cat := CatMarketing
+	_, err = q.InsertConsentEvent(ctx, db.InsertConsentEventParams{ContactID: to, Kind: "meta_marketing_stopped",
+		Source: SourceMetaUserPreferences, Note: note, Category: &cat})
+	return err
 }
 
 // SetUndeliverable flags a number Meta could not deliver to (131026).

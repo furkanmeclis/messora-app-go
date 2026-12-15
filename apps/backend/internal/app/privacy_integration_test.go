@@ -556,6 +556,63 @@ func TestDataRequestAnonymize(t *testing.T) {
 	}
 }
 
+// Two recipients of one campaign that were merged into one contact (and one
+// whose contact was deleted) each get a placeholder of their own.
+func TestDataRequestAnonymizeMergedRecipients(t *testing.T) {
+	h := newHarness(t)
+	h.runPrivacy()
+	ctx := context.Background()
+	admin := h.platformAdmin("privacy-admin@messora.test")
+	owner, secret := h.privacyOwner()
+	var contactA, contactB, gone, campaign, item string
+	one := func(dst *string, sql string, args ...any) {
+		t.Helper()
+		if err := h.pool.QueryRow(h.ctx(), sql, args...).Scan(dst); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	one(&contactA, `INSERT INTO contacts (phone_e164) VALUES ('+905550000001') RETURNING id::text`)
+	one(&contactB, `INSERT INTO contacts (phone_e164) VALUES ('+905550000002') RETURNING id::text`)
+	one(&gone, `INSERT INTO contacts (phone_e164) VALUES ('+905550000003') RETURNING id::text`)
+	one(&campaign, `INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, audience)
+		SELECT 'c', 'completed', id, 't', 'tr', '{"all": true}' FROM phone_numbers LIMIT 1 RETURNING id::text`)
+	if _, err := h.pool.Exec(h.ctx(), `INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164, state)
+		SELECT $1, id, phone_e164, 'cancelled' FROM contacts WHERE id::text IN ($2, $3, $4)`, campaign, contactA, contactB, gone); err != nil {
+		t.Fatal(err)
+	}
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + gone, token: owner}), 204, "")
+	one(&item, `INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason) VALUES ($1, $2, 'number_change') RETURNING id::text`, contactA, contactB)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/contact-identity-conflicts/" + item + "/merge", token: owner}), 200, "")
+	if n := h.countRows(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND contact_id IS NOT NULL`, campaign); n != 2 {
+		t.Fatalf("recipients of the merged contact: %d", n)
+	}
+	if n := h.countRows(`SELECT count(*) FROM contact_merge_snapshots`); n != 1 {
+		t.Fatalf("merge snapshots: %d", n)
+	}
+
+	r := h.requestData(owner, "anonymize", ownerPassword, h.totpCode(secret))
+	h.expect(r, 201, "")
+	id := r.data()["id"].(string)
+	h.expect(h.admin(admin, "POST", "/data-requests/"+id+"/approve", nil), 200, "")
+	h.svc.privacy.SetClock(func() time.Time { return time.Now().Add(31 * 24 * time.Hour) })
+	defer h.svc.privacy.SetClock(time.Now)
+	if _, err := h.svc.privacy.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.svc.privacy.Run(ctx, uuid.MustParse(id)); err != nil {
+		t.Fatal(err)
+	}
+	if n := h.countRows(`SELECT count(*) FROM data_requests WHERE id = $1 AND status = 'completed'`, id); n != 1 {
+		t.Fatal("the anonymization did not complete")
+	}
+	if n := h.countRows(`SELECT count(DISTINCT phone_e164) FROM campaign_recipients WHERE campaign_id = $1 AND phone_e164 LIKE '+999%'`, campaign); n != 3 {
+		t.Fatalf("recipients with a placeholder of their own: %d", n)
+	}
+	if n := h.countRows(`SELECT count(*) FROM contact_merge_snapshots`); n != 0 {
+		t.Fatalf("%d merge snapshots survived the anonymization", n)
+	}
+}
+
 func TestDataRequestDeleteAndCancel(t *testing.T) {
 	h := newHarness(t)
 	jobs := h.runPrivacy()

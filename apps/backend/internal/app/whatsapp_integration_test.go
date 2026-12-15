@@ -32,7 +32,17 @@ const (
 // approved template.
 func (h *harness) connect() (token string, phoneID string) {
 	h.t.Helper()
-	h.meta.AddPhoneNumber(testWABA, whatsapp.PhoneNumber{ID: testPNID, DisplayPhoneNumber: "+1 555-010-0000", VerifiedName: "Acme", QualityRating: "GREEN"})
+	return h.connectWithLimit("")
+}
+
+// connectWithLimit is connect with the messaging limit Meta reports for the
+// number. Connecting an account syncs its numbers once more in the
+// background, so a limit a test writes to the database itself may be
+// overwritten while the test runs.
+func (h *harness) connectWithLimit(tier string) (token string, phoneID string) {
+	h.t.Helper()
+	h.meta.AddPhoneNumber(testWABA, whatsapp.PhoneNumber{ID: testPNID, DisplayPhoneNumber: "+1 555-010-0000", VerifiedName: "Acme", QualityRating: "GREEN",
+		MessagingLimit: tier})
 	h.meta.AddTemplate(testWABA, whatsapp.TemplateInfo{ID: "777", Name: "order_update", Language: "en", Category: "UTILITY", Status: "APPROVED",
 		Components: []byte(`[{"type":"BODY","text":"Your order shipped."}]`)})
 	h.meta.AddTemplate(testWABA, whatsapp.TemplateInfo{ID: "778", Name: "promo", Language: "en", Category: "MARKETING", Status: "PENDING"})

@@ -216,6 +216,7 @@ const campaigns: Messages['campaigns'] = {
                 'il precedente controllo del saldo messaggi (può riprenderla)',
         },
         contactDeleted: 'Contatto eliminato',
+        contactMerged: 'Unito a un contatto già nella campagna',
         pauses: 'Storico delle pause',
         noPauses: 'La campagna non è stata messa in pausa.',
         pausedAt: 'In pausa',

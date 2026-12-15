@@ -516,14 +516,14 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	if bsuid == "" {
 		bsuid = sender.UserID
 	}
-	moved, err := s.systemIdentityChange(ctx, q, portfolio, m)
+	moved, err := s.systemIdentityChange(ctx, tx, portfolio, m)
 	if err != nil {
 		return uuid.Nil, err
 	}
 	if moved != "" {
 		phone = moved
 	}
-	cid, err := s.resolveContact(ctx, q, portfolio, phone, bsuid, sender.ParentUserID, sender.Profile.Username, sender.Profile.Name)
+	cid, err := s.resolveContact(ctx, tx, portfolio, phone, bsuid, sender.ParentUserID, sender.Profile.Username, sender.Profile.Name)
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -693,10 +693,13 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 	if err != nil {
 		return false, err
 	}
-	// Meta names the recipient by BSUID too: kept as the contact's ids.
-	if err := s.recordRecipientIDs(ctx, q, portfolio, updated.ContactID, st); err != nil {
+	// Meta names the recipient by BSUID too: kept as the contact's ids. That
+	// may merge the contact away; everything below uses the one left.
+	contact, err := s.recordRecipientIDs(ctx, tx, portfolio, updated.ContactID, st)
+	if err != nil {
 		return false, err
 	}
+	updated.ContactID, m.ContactID = contact, contact
 	if p := st.Pricing; p != nil {
 		c, err := q.GetContact(ctx, updated.ContactID)
 		if err != nil {

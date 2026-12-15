@@ -49,7 +49,7 @@ func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent
 	if e.PhoneE164 == "" && (e.UserID == "" || e.BusinessPortfolioID == "") {
 		return nil
 	}
-	return s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		var latest db.MetaUserPreference
 		var err error
 		if e.PhoneE164 != "" {
@@ -69,16 +69,18 @@ func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent
 			if e.WaID != "" {
 				wa = &e.WaID
 			}
-			c, err = q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: e.PhoneE164, WaID: wa})
+			// Matched like the sender of a message: a user id whose contact has
+			// another phone changed number, and the choice is theirs.
+			var id uuid.UUID
+			id, err = s.preferenceContact(ctx, tx, e, wa)
 			if err == nil {
-				// The BSUID Meta sent with the phone, as for an inbound message.
-				err = s.recordUserIDs(ctx, q, e.BusinessPortfolioID, c.ID, e.UserID, e.ParentUserID)
+				c, err = q.GetContact(ctx, id)
 			}
 		} else {
 			// Known only by BSUID: found (or created without a phone, so the
 			// Stop is never lost) like the sender of a message.
 			var id uuid.UUID
-			id, err = s.resolveContact(ctx, q, e.BusinessPortfolioID, "", e.UserID, e.ParentUserID, "", "")
+			id, err = s.resolveContact(ctx, tx, e.BusinessPortfolioID, "", e.UserID, e.ParentUserID, "", "")
 			if err == nil && id == uuid.Nil {
 				return nil // a malformed id
 			}
@@ -96,6 +98,37 @@ func (s *Service) ApplyUserPreference(ctx context.Context, e UserPreferenceEvent
 		_, err = consent.SetMetaMarketingStopped(ctx, q, c.ID, e.Value == "stop", e.OccurredAt, consent.SourceMetaUserPreferences, note)
 		return err
 	})
+}
+
+// preferenceContact finds or creates the contact of a preference that names
+// a phone (and maybe user ids, which are recorded on it).
+func (s *Service) preferenceContact(ctx context.Context, tx pgx.Tx, e UserPreferenceEvent, waID *string) (uuid.UUID, error) {
+	q := db.New(tx)
+	bsuid := s.validBSUID(ctx, identityBSUID, e.UserID)
+	parent := s.validBSUID(ctx, identityParentBSUID, e.ParentUserID)
+	if e.BusinessPortfolioID == "" {
+		bsuid, parent = "", ""
+	}
+	if err := q.LockContactIdentity(ctx, lockKey(e.BusinessPortfolioID, e.PhoneE164, bsuid, parent, "")); err != nil {
+		return uuid.Nil, err
+	}
+	id, onPhone, err := s.matchContact(ctx, tx, e.BusinessPortfolioID, e.PhoneE164, e.WaID, bsuid, parent)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if id == uuid.Nil || onPhone {
+		c, err := q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: e.PhoneE164, WaID: waID})
+		if err != nil {
+			return uuid.Nil, err
+		}
+		if id == uuid.Nil {
+			if err := q.ClaimPhoneIdentity(ctx, db.ClaimPhoneIdentityParams{ContactID: c.ID, Value: e.PhoneE164}); err != nil {
+				return uuid.Nil, err
+			}
+		}
+		id = c.ID
+	}
+	return s.recordUserIDs(ctx, tx, e.BusinessPortfolioID, id, bsuid, parent)
 }
 
 // ThroughputCeiling returns the throughput Meta reported for a number

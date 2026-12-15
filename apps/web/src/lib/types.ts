@@ -24,6 +24,7 @@ export type InboxMessage = Schemas['InboxMessage'];
 export type ConversationEvent = Schemas['ConversationEvent'];
 export type Template = Schemas['Template'];
 export type Contact = Schemas['Contact'];
+export type ContactIdentityConflict = Schemas['ContactIdentityConflict'];
 export type Note = Schemas['Note'];
 export type ConversationNote = Schemas['ConversationNote'];
 export type ConversationHandoff = Schemas['ConversationHandoff'];

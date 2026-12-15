@@ -215,6 +215,7 @@ const campaigns: Messages['campaigns'] = {
                 'eski mesaj bakiyesi kontrolü (devam ettirebilirsiniz)',
         },
         contactDeleted: 'Kişi silindi',
+        contactMerged: 'Kampanyada zaten olan bir kişiyle birleştirildi',
         pauses: 'Duraklatma geçmişi',
         noPauses: 'Kampanya hiç duraklatılmadı.',
         pausedAt: 'Duraklatıldı',

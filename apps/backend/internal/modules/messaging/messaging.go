@@ -186,6 +186,8 @@ type Service struct {
 	// noPortfolio holds the accounts whose missing business portfolio was
 	// already logged.
 	noPortfolio sync.Map
+	// merger merges contacts that are one person and changes numbers.
+	merger ContactMerger
 	// typingRDB paces typing indicators; receiptsOn is the workspace's
 	// "send read receipts" setting (receipts.go).
 	typingRDB  goredis.UniversalClient
@@ -572,7 +574,11 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 	}
-	m, err := s.q.ClaimMessageForSend(ctx, id)
+	m, err := s.claim(ctx, id)
+	if errors.Is(err, errRepeated) {
+		s.log.InfoContext(ctx, "contact already in the campaign after a merge; message not sent", "message_id", id)
+		return nil
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		cur, gerr := s.q.GetMessage(ctx, id)
 		if errors.Is(gerr, pgx.ErrNoRows) {
@@ -740,6 +746,66 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 			return applyMetaRefusal(bg, q, m, code)
 		})
 	}
+}
+
+// errRepeated: the message was cancelled because its contact gets the same
+// campaign through another message.
+var errRepeated = errors.New("messaging: repeated campaign message")
+
+// claim takes a message for sending (pgx.ErrNoRows: it cannot be sent now).
+// A campaign message is claimed under its contact's lock, which a merge
+// takes too: when a merge left the contact with two messages of the
+// campaign, one is claimed and the other is cancelled, its recipient
+// skipped as contact_merged (errRepeated).
+func (s *Service) claim(ctx context.Context, id uuid.UUID) (m db.Message, err error) {
+	contact, err := s.q.CampaignMessageContact(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return s.q.ClaimMessageForSend(ctx, id)
+	}
+	if err != nil {
+		return m, err
+	}
+	repeated := false
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		// The contact may be merged away while we wait for its lock: lock
+		// the one the message belongs to then.
+		for {
+			if err := q.LockContactIdentity(ctx, "contact:"+contact.String()); err != nil {
+				return err
+			}
+			now, err := q.CampaignMessageContact(ctx, id)
+			if err != nil {
+				return err
+			}
+			if now == contact {
+				break
+			}
+			contact = now
+		}
+		if repeated, err = q.CampaignMessageRepeated(ctx, id); err != nil {
+			return err
+		}
+		if !repeated {
+			m, err = q.ClaimMessageForSend(ctx, id)
+			return err
+		}
+		// The message first: its recipient mirrors it.
+		if err := q.CancelRepeatedCampaignMessage(ctx, id); err != nil {
+			return err
+		}
+		if err := q.SkipRepeatedMessageRecipient(ctx, &id); err != nil {
+			return err
+		}
+		cur, err := q.GetMessage(ctx, id)
+		if err != nil {
+			return err
+		}
+		return announceStatus(ctx, tx, q, cur)
+	})
+	if err == nil && repeated {
+		err = errRepeated
+	}
+	return m, err
 }
 
 // maxEcosystemAttempts bounds 131049 deferrals (one a day).

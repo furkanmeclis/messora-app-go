@@ -482,6 +482,23 @@ const contacts = {
         another: 'Import another file',
         viewContacts: 'View contacts',
     },
+    conflicts: {
+        title: 'May be the same person',
+        description:
+            'WhatsApp suggests these contacts may be the same person. Merging keeps the contact with a phone number and moves messages, conversations, tags, notes and consent to it; the strictest consent wins.',
+        numberChange:
+            '{a} moved to the number {b} had. The phone was removed from {b}.',
+        identityConflict:
+            'WhatsApp named both contacts together, but they may be different people.',
+        noPhone: 'no phone number',
+        merge: 'Merge',
+        mergeTitle: 'Merge these contacts?',
+        mergeConfirm:
+            '{a} and {b} become one contact with the messages, notes and consent of both. This cannot be undone here.',
+        dismiss: 'Different people',
+        merged: 'Contacts merged.',
+        dismissed: 'The contacts stay separate.',
+    },
     toast: {
         contactAdded: 'Contact added.',
         contactSaved: 'Contact saved.',
