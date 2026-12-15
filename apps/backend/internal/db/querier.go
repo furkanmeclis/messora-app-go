@@ -229,9 +229,14 @@ type Querier interface {
 	// the given ones ('' = the payload named none of that kind).
 	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
+	// The user id a number of the account can send to, '' when the contact has
+	// none of the account's business portfolio.
+	ContactSendUserID(ctx context.Context, arg ContactSendUserIDParams) (string, error)
 	// A contact's row as JSON (column names), kept in contact_merge_snapshots.
 	ContactSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error)
 	ContactTags(ctx context.Context, contactID uuid.UUID) ([]Tag, error)
+	// The user id and username shown for contacts ('' when there is none).
+	ContactWhatsAppIDs(ctx context.Context, ids []uuid.UUID) ([]ContactWhatsAppIDsRow, error)
 	// Whether two contacts cannot be merged on a payload's word: both have a
 	// phone, the pair has a review item (open, or dismissed as different
 	// people), or they have different user ids of one kind in one business
@@ -422,6 +427,8 @@ type Querier interface {
 	DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error)
 	// Keeps a member's newest @keep threads.
 	DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error
+	// The contact opt-out of the one who has the phone now.
+	DeletePartnerContactOptOut(ctx context.Context, phoneE164 string) (int64, error)
 	DeletePartnerOptOut(ctx context.Context, arg DeletePartnerOptOutParams) (PartnerOptOut, error)
 	DeletePartnerTemplateSetting(ctx context.Context, templateName string) error
 	DeletePasskey(ctx context.Context, arg DeletePasskeyParams) (int64, error)
@@ -921,6 +928,8 @@ type Querier interface {
 	// ── Applications ───────────────────────────────────────────────────────────
 	InsertPartnerApplication(ctx context.Context, arg InsertPartnerApplicationParams) (PartnerApplication, error)
 	InsertPartnerApplicationEvent(ctx context.Context, arg InsertPartnerApplicationEventParams) error
+	// A stop word from a contact without a phone: every customer's opt-out.
+	InsertPartnerContactOptOut(ctx context.Context, arg InsertPartnerContactOptOutParams) (PartnerContactOptOut, error)
 	InsertPartnerCreditEntry(ctx context.Context, arg InsertPartnerCreditEntryParams) (PartnerCreditEntry, error)
 	// ── Credit ledger ──────────────────────────────────────────────────────────
 	InsertPartnerCreditLot(ctx context.Context, arg InsertPartnerCreditLotParams) (PartnerCreditLot, error)
@@ -958,6 +967,7 @@ type Querier interface {
 	InsertPromoCode(ctx context.Context, arg InsertPromoCodeParams) (PromoCode, error)
 	InsertPromoRedemption(ctx context.Context, arg InsertPromoRedemptionParams) (PromoRedemption, error)
 	InsertQuickReply(ctx context.Context, arg InsertQuickReplyParams) (QuickReply, error)
+	// Each phone once per campaign; a contact without a phone (NULL) once too.
 	InsertRecipient(ctx context.Context, arg InsertRecipientParams) (int64, error)
 	InsertRecoveryCode(ctx context.Context, arg InsertRecoveryCodeParams) error
 	// ── Referrals ───────────────────────────────────────────────────────────────
@@ -1245,7 +1255,9 @@ type Querier interface {
 	ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID) ([]PartnerCustomer, error)
 	// Sends, newest first (message ids are time-ordered).
 	ListPartnerMessages(ctx context.Context, arg ListPartnerMessagesParams) ([]ListPartnerMessagesRow, error)
-	ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]PartnerOptOut, error)
+	// By phone, and by contact for a stop word from someone without one
+	// (contact_id; global, its phone once WhatsApp told it).
+	ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]ListPartnerOptOutsRow, error)
 	// ── Platform panel ─────────────────────────────────────────────────────────
 	// Platform role: the companies whose plan includes the partner feature or
 	// that have sub-customers (a provider whose plan changed keeps its
@@ -1568,7 +1580,8 @@ type Querier interface {
 	OwnKeyAIUsage(ctx context.Context, ids []uuid.UUID) ([]uuid.UUID, error)
 	// Each customer's latest send (whenever it was).
 	PartnerLastSends(ctx context.Context, ids []uuid.UUID) ([]PartnerLastSendsRow, error)
-	// Whether a recipient opted out of every customer or of this one.
+	// Whether a recipient opted out of every customer or of this one; also
+	// before WhatsApp told their phone (a stop word from a user id).
 	PartnerOptedOut(ctx context.Context, arg PartnerOptedOutParams) (bool, error)
 	PartnerUsageCostByCustomer(ctx context.Context, arg PartnerUsageCostByCustomerParams) ([]PartnerUsageCostByCustomerRow, error)
 	// Meta's cost of the sends: the per-message estimate (Meta's pricing
@@ -1771,7 +1784,8 @@ type Querier interface {
 	ScheduleRecipientResend(ctx context.Context, arg ScheduleRecipientResendParams) (ScheduleRecipientResendRow, error)
 	// ── Accounts ────────────────────────────────────────────────────────────────
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
-	// A new period starts with the contacts that exist now.
+	// A new period starts with the contacts that exist now (one without a
+	// phone by its id, as contact_quota_track counts it).
 	SeedContactQuota(ctx context.Context, periodStart time.Time) error
 	// ── The shared app host ────────────────────────────────────────────────────
 	// The tenant of a workspace session, for the shared app host (platform

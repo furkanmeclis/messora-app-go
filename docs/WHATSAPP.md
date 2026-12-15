@@ -151,6 +151,32 @@ accepted (`422 OUTSIDE_SERVICE_WINDOW`); the window opens with the
 customer's last inbound message to the sending number (reactions and system
 notices do not open it).
 
+### Contacts without a phone number
+
+Someone who hides their number in WhatsApp is a contact with an empty phone,
+a business-scoped user id (BSUID) and often a username
+(`contact_identities`). `messaging/recipient.go` decides where a message
+goes:
+
+- A contact with a phone is always sent to the phone (`to`).
+- Without one, the message goes to the user id of the sending account's
+  business portfolio, in `recipient` (with `recipient_type: individual`).
+  A user id is **never** put in `to`: Meta answers 200 with a wamid and
+  drops the message. The test double refuses it.
+- Without either, the message is refused before Meta is called
+  (`422 CONTACT_NOT_REACHABLE`). An id that another portfolio got does not
+  count: Meta knows it to that portfolio only.
+- Authentication templates (one-tap, zero-tap, copy-code) need a phone
+  (`422 TEMPLATE_NEEDS_PHONE`). Meta's own refusal is `131062`: the message
+  fails for good, the account is not flagged.
+- The address is looked up again when the message is sent, so a phone that
+  became known while it waited is used.
+
+`POST /messages` takes `contact_id` in place of `to`. API answers and
+webhooks keep `phone` as a string (empty here) and add `wa_user_id` and
+`wa_username`; searches find `@username`. Campaigns skip who cannot be
+addressed (reasons in CONSENT.md), and the wizard counts them beforehand.
+
 ## Cost and account signals
 
 ### Message cost

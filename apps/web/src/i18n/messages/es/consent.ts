@@ -35,6 +35,9 @@ const consent: Messages['consent'] = {
         opt_out_requested: 'Pidió la baja',
         consent_unknown: 'Sin consentimiento registrado',
         replied_after_opt_out: 'Volvió a escribir tras darse de baja',
+        authentication_needs_phone:
+            'Los códigos de un solo uso necesitan un teléfono',
+        no_whatsapp_id: 'No se le puede escribir por WhatsApp',
     },
     reasonHelp: {
         opted_out: 'Se dio de baja de este tipo de mensajes.',
@@ -47,6 +50,10 @@ const consent: Messages['consent'] = {
         consent_unknown: 'No consta que haya aceptado recibir marketing.',
         replied_after_opt_out:
             'Se dio de baja, pero volvió a escribir, así que se permite responder en esa conversación.',
+        authentication_needs_phone:
+            'Las plantillas con códigos de un solo uso solo se envían a números de teléfono, y estas personas ocultan el suyo en WhatsApp.',
+        no_whatsapp_id:
+            'No tienen número de teléfono y WhatsApp no ha dado a este número una forma de escribirles. Esto cambia en cuanto le escriban.',
     },
     events: {
         opt_in: 'Suscrito',

@@ -139,6 +139,8 @@ type RecipientRow struct {
 	Cost              *string
 	UnreachedClass    string
 	ErrorTitle        *string // from the message
+	// WaUserID and WaUsername name a contact without a phone.
+	WaUserID, WaUsername string
 }
 
 const recipientColumns = `r.id, r.campaign_id, r.contact_id, r.phone_e164, r.state, r.skip_reason, r.message_id, r.created_at, r.updated_at,
@@ -146,7 +148,8 @@ const recipientColumns = `r.id, r.campaign_id, r.contact_id, r.phone_e164, r.sta
 	r.failure_class, r.cost_amount::text, r.cost_currency, r.replied_at, r.reply_message_id, r.reply_payload, r.reaction,
 	r.reaction_source, r.reaction_at, r.opted_out_at, coalesce(c.name, ''), coalesce(c.contact_type, ''),
 	coalesce(campaign_recipient_class(r.state, r.skip_reason, r.msg_status, r.failure_class), ''),
-	(SELECT m.error_title FROM messages m WHERE m.id = r.message_id)`
+	(SELECT m.error_title FROM messages m WHERE m.id = r.message_id),
+	coalesce(contact_wa_user_id(r.contact_id), ''), coalesce(contact_wa_username(r.contact_id), '')`
 
 func scanRecipient(rows pgx.Rows) (RecipientRow, error) {
 	var x RecipientRow
@@ -154,7 +157,7 @@ func scanRecipient(rows pgx.Rows) (RecipientRow, error) {
 	err := rows.Scan(&r.ID, &r.CampaignID, &r.ContactID, &r.PhoneE164, &r.State, &r.SkipReason, &r.MessageID, &r.CreatedAt, &r.UpdatedAt,
 		&r.NextAttemptAt, &r.Resends, &r.MsgStatus, &r.AttemptedAt, &r.SentAt, &r.DeliveredAt, &r.ReadAt, &r.FailedAt, &r.ErrorCode,
 		&r.FailureClass, &x.Cost, &r.CostCurrency, &r.RepliedAt, &r.ReplyMessageID, &r.ReplyPayload, &r.Reaction,
-		&r.ReactionSource, &r.ReactionAt, &r.OptedOutAt, &x.Name, &x.ContactType, &x.UnreachedClass, &x.ErrorTitle)
+		&r.ReactionSource, &r.ReactionAt, &r.OptedOutAt, &x.Name, &x.ContactType, &x.UnreachedClass, &x.ErrorTitle, &x.WaUserID, &x.WaUsername)
 	return x, err
 }
 

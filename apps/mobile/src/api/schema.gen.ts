@@ -2912,7 +2912,7 @@ export interface paths {
         put?: never;
         /**
          * Queue a WhatsApp message
-         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely.
+         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE).
          */
         post: operations["sendMessage"];
         delete?: never;
@@ -5114,7 +5114,10 @@ export interface components {
                 /** Format: date-time */
                 last_inbound_at: string | null;
                 name: string;
+                /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
                 phone: string;
+                /** @description WhatsApp username without "@", an empty string when there is none. */
+                wa_username?: string;
             }[];
             /** @description The last 90 days. */
             messaging: {
@@ -5355,6 +5358,7 @@ export interface components {
             finished_at?: string | null;
             /** Format: uuid */
             id: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone?: string;
             /** Format: date-time */
             resume_at?: string | null;
@@ -5369,6 +5373,8 @@ export interface components {
             };
             /** @description Ids of the steps the run executed, in order (run trace for the canvas). Empty for runs started before step ids existed. */
             visited: string[];
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
         };
         AutomationRunListResponse: {
             data: components["schemas"]["AutomationRun"][];
@@ -6871,6 +6877,7 @@ export interface components {
              * @enum {string}
              */
             outcome?: "pending" | "retry_scheduled" | "in_flight" | "deferred" | "sent" | "delivered" | "read" | "unknown" | "failed" | "skipped" | "cancelled";
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
             /** @description New messages sent after Meta withheld an accepted one (131049). */
             resends?: number;
@@ -6882,6 +6889,10 @@ export interface components {
              * @enum {string|null}
              */
             unreached_class?: "temporary" | "rejected_by_meta" | "ecosystem_limit" | "undeliverable" | "permanent" | "never_sent" | "user_stopped_marketing" | "blocked_by_consent" | null;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
         };
         CampaignRecipientBulkRequest: {
             /** @enum {string} */
@@ -6983,6 +6994,7 @@ export interface components {
             /** Format: date-time */
             opted_out_at?: string | null;
             outcome: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
             /** @enum {string|null} */
             reaction?: "positive" | "negative" | "neutral" | null;
@@ -7000,6 +7012,10 @@ export interface components {
             state: string;
             /** @description "" = reached or in progress. */
             unreached_class: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
         };
         /**
          * @example {
@@ -7294,7 +7310,9 @@ export interface components {
          *       "var2": null,
          *       "var3": null,
          *       "var4": null,
-         *       "var5": null
+         *       "var5": null,
+         *       "wa_user_id": "",
+         *       "wa_username": ""
          *     }
          */
         Contact: {
@@ -7324,6 +7342,7 @@ export interface components {
             opted_out: boolean;
             /** Format: date-time */
             opted_out_at?: string | null;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
             /** @description Name from the customer's WhatsApp profile. */
             profile_name: string;
@@ -7345,6 +7364,10 @@ export interface components {
             var3?: string | null;
             var4?: string | null;
             var5?: string | null;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
         };
         ContactAISetting: {
             ai_disabled: boolean;
@@ -7727,8 +7750,13 @@ export interface components {
             id: string;
             name: string;
             opted_out: boolean;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
             profile_name: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
         };
         /**
          * @example {
@@ -9159,8 +9187,13 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "sending" | "unknown" | "sent" | "delivered" | "read" | "failed" | "received" | "held" | "cancelled" | "deferred" | "skipped";
+            /** @description The contact's phone number in E.164; an empty string for a contact without one (sent to wa_user_id then). */
             to: string;
             type: string;
+            /** @description The contact's WhatsApp business-scoped user id (BSUID), an empty string when there is none. */
+            wa_user_id?: string;
+            /** @description The contact's WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             wamid?: string | null;
         };
         /**
@@ -10153,10 +10186,13 @@ export interface components {
             escalated_at: string;
             /** Format: uuid */
             handoff_id: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone_e164: string;
             /** @description Why the AI handed over (as ConversationHandoff.reason). */
             reason: string;
             reason_detail: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
         };
         OpsMessage: {
             /** Format: uuid */
@@ -10171,12 +10207,15 @@ export interface components {
             error_code: string | null;
             /** Format: uuid */
             id: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone_e164: string;
             /** @description The first 120 characters of a text message. */
             preview: string;
             source: string;
             status: string;
             type: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
         };
         OpsNumberAlert: {
             /** Format: uuid */
@@ -10212,8 +10251,11 @@ export interface components {
             conversation_id: string;
             /** @enum {string} */
             owner_type: "human" | "ai" | "none";
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone_e164: string;
             unread_count: number;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /**
              * Format: date-time
              * @description The customer's last message.
@@ -10334,8 +10376,11 @@ export interface components {
             count: number;
             /** @description A hard block cannot be overridden by any setting. */
             hard: boolean;
-            /** @enum {string} */
-            reason: "opted_out" | "meta_marketing_stopped" | "undeliverable" | "opt_out_requested" | "consent_unknown" | "replied_after_opt_out";
+            /**
+             * @description authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to.
+             * @enum {string}
+             */
+            reason: "opted_out" | "meta_marketing_stopped" | "undeliverable" | "opt_out_requested" | "consent_unknown" | "replied_after_opt_out" | "authentication_needs_phone" | "no_whatsapp_id";
         };
         /**
          * @example {
@@ -10983,7 +11028,13 @@ export interface components {
             data: components["schemas"]["Segment"];
             meta: components["schemas"]["Meta"];
         };
+        /** @description Exactly one of to and contact_id names the recipient. */
         SendMessageRequest: {
+            /**
+             * Format: uuid
+             * @description Recipient contact, instead of to: for people WhatsApp shows without a phone number. Their phone is used when they have one.
+             */
+            contact_id?: string;
             /** @description Meta's interactive object (button, list or cta_url). */
             interactive?: {
                 [key: string]: unknown;
@@ -11020,7 +11071,7 @@ export interface components {
                 preview_url?: boolean;
             };
             /** @description Recipient phone number in international format. */
-            to: string;
+            to?: string;
             /** @enum {string} */
             type: "text" | "template" | "image" | "video" | "audio" | "document" | "sticker" | "location" | "reaction" | "interactive";
         };
@@ -14593,7 +14644,7 @@ export interface operations {
     listContacts: {
         parameters: {
             query?: {
-                /** @description Name, phone or e-mail contains */
+                /** @description Name, phone, e-mail or WhatsApp username (with or without "@") contains */
                 q?: string;
                 tag_id?: string;
                 group_id?: string;
@@ -15042,7 +15093,7 @@ export interface operations {
                 /** @description Only conversations with unread customer messages. */
                 unread?: boolean;
                 phone_number_id?: string;
-                /** @description Contact name or phone contains */
+                /** @description Contact name, phone or WhatsApp username (with or without "@") contains */
                 q?: string;
                 /** @description `ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet. */
                 ai?: "ai" | "waiting_human";

@@ -13,6 +13,7 @@ import { errorMessage } from '@/api/error-message';
 import { useCan } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
+import { contactAddress } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import {
     BoxRow,
@@ -286,12 +287,12 @@ function Runs({ id }: { id: string }) {
                                         />
                                     }
                                     title={
-                                        r.phone ??
+                                        contactAddress(r) ||
                                         t(`automations.runs.status.${r.status}`)
                                     }
                                     note={[
                                         [
-                                            r.phone &&
+                                            contactAddress(r) &&
                                                 t(
                                                     `automations.runs.status.${r.status}`,
                                                 ),

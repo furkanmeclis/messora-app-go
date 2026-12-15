@@ -11,6 +11,7 @@ import { qk } from '@/api/keys';
 import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
 
+import { contactQuery } from './label';
 import { historyOf, type Contact } from './helpers';
 
 export const PAGE_SIZE = 50;
@@ -129,7 +130,7 @@ export function useContactNotes(id: string) {
     });
 }
 
-/** The contact's conversations (a search by phone, filtered to the contact). */
+/** The contact's conversations (a search by phone or @username, filtered to the contact). */
 export function useContactHistory(
     contact: Contact | undefined,
     enabled = true,
@@ -142,7 +143,7 @@ export function useContactHistory(
             const res = await unwrap(
                 api.GET('/conversations', {
                     params: {
-                        query: { q: contact!.phone.slice(0, 100), limit: 50 },
+                        query: { q: contactQuery(contact!), limit: 50 },
                     },
                 }),
             );

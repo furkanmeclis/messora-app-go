@@ -34,6 +34,7 @@ import { DatePicker } from '@/components/ui/date-picker';
 import { NumberField } from '@/components/ui/number-field';
 import { useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { contactAddress } from '@/lib/contact-label';
 import { cn } from '@/lib/utils';
 import type { Segment, SegmentPreview } from '@/lib/types';
 import {
@@ -498,21 +499,15 @@ function PreviewCard({
                                                 href={`/contacts/${c.id}`}
                                                 className="font-medium hover:underline"
                                             >
-                                                {contactName(
-                                                    c,
-                                                    t('contacts.unnamed'),
-                                                )}
+                                                {contactName(t, c)}
                                             </Link>
                                         ) : (
                                             <span className="font-medium">
-                                                {contactName(
-                                                    c,
-                                                    t('contacts.unnamed'),
-                                                )}
+                                                {contactName(t, c)}
                                             </span>
                                         )}
                                         <span className="block font-mono text-xs text-muted-foreground">
-                                            {c.phone}
+                                            {contactAddress(c)}
                                         </span>
                                     </li>
                                 ))}

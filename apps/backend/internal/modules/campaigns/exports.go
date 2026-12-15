@@ -148,7 +148,7 @@ func (x *sheetWriter) Close() error { return x.sw.Flush() }
 // RecipientColumns is the header of a recipients export.
 var RecipientColumns = []string{"phone", "name", "contact_type", "state", "outcome", "message_status", "unreached_class",
 	"failure_class", "error_code", "sent_at", "delivered_at", "read_at", "failed_at", "replied_at", "reaction", "reaction_source",
-	"opted_out_at", "cost", "currency"}
+	"opted_out_at", "cost", "currency", "wa_user_id", "wa_username"}
 
 func ts(t *time.Time) string {
 	if t == nil {
@@ -165,9 +165,9 @@ func str(p *string) string {
 }
 
 func recipientRecord(x RecipientRow) []string {
-	return []string{x.PhoneE164, x.Name, x.ContactType, x.State, Outcome(x.State, x.MsgStatus), str(x.MsgStatus), x.UnreachedClass,
+	return []string{str(x.PhoneE164), x.Name, x.ContactType, x.State, Outcome(x.State, x.MsgStatus), str(x.MsgStatus), x.UnreachedClass,
 		str(x.FailureClass), str(x.ErrorCode), ts(x.SentAt), ts(x.DeliveredAt), ts(x.ReadAt), ts(x.FailedAt), ts(x.RepliedAt),
-		str(x.Reaction), str(x.ReactionSource), ts(x.OptedOutAt), str(x.Cost), str(x.CostCurrency)}
+		str(x.Reaction), str(x.ReactionSource), ts(x.OptedOutAt), str(x.Cost), str(x.CostCurrency), x.WaUserID, x.WaUsername}
 }
 
 func (s *Service) writeRecipients(ctx context.Context, id uuid.UUID, f RecipientFilter, out rowWriter) (int64, error) {

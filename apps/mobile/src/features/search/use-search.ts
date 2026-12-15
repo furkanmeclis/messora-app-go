@@ -5,6 +5,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { unwrap } from '@/api/client';
 import { qk } from '@/api/keys';
 import { wsKey } from '@/api/query';
+import { contactLabel } from '@/features/contacts/label';
+import { useT } from '@/i18n/i18n';
 import { useApi, useCan } from '@/api/use-api';
 
 import {
@@ -109,6 +111,7 @@ export type LatestChat = { id: string; name: string; text: string };
  */
 export function useLatestChats(): LatestChat[] {
     const { api, ws } = useApi();
+    const t = useT();
     const can = useCan();
     const q = useQuery({
         queryKey: wsKey(ws.id, 'search', 'latest'),
@@ -125,7 +128,7 @@ export function useLatestChats(): LatestChat[] {
     });
     return (q.data ?? []).map((c) => ({
         id: c.id,
-        name: c.contact.name || c.contact.profile_name || c.contact.phone || '',
+        name: contactLabel(t, c.contact),
         text: c.last_message?.body ?? '',
     }));
 }

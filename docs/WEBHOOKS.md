@@ -219,6 +219,14 @@ a committed change always produces its event.
 > them. Treat webhook bodies like the rest of your customer data. Payloads
 > never contain secrets, tokens or media files.
 
+> **Customers without a phone number.** Someone who hides their number in
+> WhatsApp has `"phone": ""` in every payload that carries a contact. Use
+> `wa_user_id` (WhatsApp's id of the person for your business, such as
+> `TR.1309…`) and `wa_username` (without the `@`) then; both are empty
+> strings when WhatsApp gave none. The contact's `id` is the safest key: it
+> stays the same when the number becomes known. Answer such a customer with
+> `POST /messages` and `contact_id` in place of `to`.
+
 ### `message.received`
 
 A customer sent a message.
@@ -228,7 +236,7 @@ A customer sent a message.
   "message_id": "01a2…", "wamid": "wamid.HBgM…", "conversation_id": "01a2…",
   "phone_number_id": "01a2…", "direction": "inbound", "message_type": "text",
   "status": "received",
-  "contact": {"id": "01a2…", "phone": "+905551112233", "name": "Ali"},
+  "contact": {"id": "01a2…", "phone": "+905551112233", "wa_user_id": "", "wa_username": "", "name": "Ali"},
   "text": "Where is my order?", "reply_to_wamid": null,
   "occurred_at": "2026-11-23T09:30:04Z"
 }
@@ -254,7 +262,7 @@ Meta that do not advance the state are not.
 ```json
 {
   "conversation_id": "01a2…", "phone_number_id": "01a2…",
-  "contact": {"id": "01a2…", "phone": "+905551112233", "name": "Ali"},
+  "contact": {"id": "01a2…", "phone": "+905551112233", "wa_user_id": "", "wa_username": "", "name": "Ali"},
   "status": "open", "assignee_id": "01a2…",
   "actor": {"type": "user", "id": "01a2…"}
 }
@@ -283,7 +291,8 @@ arriving afterwards as `message.status`.
 
 ```json
 {
-  "contact_id": "01a2…", "phone": "+905551112233", "name": "Zeynep",
+  "contact_id": "01a2…", "phone": "+905551112233", "wa_user_id": "",
+  "wa_username": "", "name": "Zeynep",
   "email": null, "opted_out": true, "opted_out_at": "…", "source": "api",
   "updated_at": "…"
 }

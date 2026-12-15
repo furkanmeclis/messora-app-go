@@ -46,7 +46,7 @@ var AllKinds = []Kind{KindContacts, KindConversations, KindMessages, KindCampaig
 // SchemaVersion is the version of the documents and index settings. A
 // tenant indexed under another version is reindexed by the next
 // reconcile run (search:reconcile).
-const SchemaVersion = 2 // 2: the media library
+const SchemaVersion = 3 // 2: the media library; 3: WhatsApp usernames
 
 // indexSettings are each index's attributes. Every index filters on
 // tenant_id (the isolation filter) and rev (stale documents after a
@@ -55,10 +55,10 @@ var indexSettings = map[Kind]struct {
 	searchable, filterable, sortable []string
 	noTypos                          []string
 }{
-	KindContacts: {searchable: []string{"name", "profile_name", "phones", "email", "tags", "fields", "folded"},
-		sortable: []string{"updated_at"}, noTypos: []string{"phones", "email"}},
-	KindConversations: {searchable: []string{"contact_name", "phones", "snippet", "folded"},
-		filterable: []string{"assignee", "status", "contact_id"}, sortable: []string{"at"}, noTypos: []string{"phones"}},
+	KindContacts: {searchable: []string{"name", "profile_name", "phones", "username", "email", "tags", "fields", "folded"},
+		sortable: []string{"updated_at"}, noTypos: []string{"phones", "username", "email"}},
+	KindConversations: {searchable: []string{"contact_name", "phones", "username", "snippet", "folded"},
+		filterable: []string{"assignee", "status", "contact_id"}, sortable: []string{"at"}, noTypos: []string{"phones", "username"}},
 	KindMessages: {searchable: []string{"body", "contact_name", "folded"},
 		filterable: []string{"assignee", "conversation_id", "contact_id", "at"}, sortable: []string{"at"}},
 	KindCampaigns:   {searchable: []string{"name", "template_name", "folded"}, filterable: []string{"status"}, sortable: []string{"updated_at"}},

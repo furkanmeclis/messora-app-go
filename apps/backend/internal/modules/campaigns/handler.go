@@ -385,7 +385,7 @@ func (h *Handler) ListCampaignRecipients(w http.ResponseWriter, r *http.Request,
 	}
 	out := make([]api.CampaignRecipient, len(rows))
 	for i, x := range rows {
-		out[i] = api.CampaignRecipient{Id: x.ID, ContactId: x.ContactID, Phone: x.PhoneE164, State: api.CampaignRecipientState(x.State),
+		out[i] = api.CampaignRecipient{Id: x.ID, ContactId: x.ContactID, Phone: str(x.PhoneE164), WaUserId: &x.WaUserID, WaUsername: &x.WaUsername, State: api.CampaignRecipientState(x.State),
 			SkipReason: x.SkipReason, MessageId: x.MessageID, MessageStatus: x.MessageStatus, ErrorCode: x.ErrorCode, ErrorTitle: x.ErrorTitle,
 			FailureClass: (*api.FailureClass)(x.FailureClass), Outcome: ptr(api.CampaignRecipientOutcome(Outcome(x.State, x.MessageStatus))),
 			Resends: ptr(int(x.Resends)), NextAttemptAt: x.NextAttemptAt}

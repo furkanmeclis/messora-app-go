@@ -204,7 +204,13 @@ const ID = {
     account: '01a207bd-9b11-7c41-8a6e-3f0e2d1c0a09',
 };
 const AT = '2026-11-23T09:30:05.123Z';
-const contact = { id: ID.contact, phone: '+905551112233', name: 'Ali' };
+const contact = {
+    id: ID.contact,
+    phone: '+905551112233',
+    wa_user_id: '',
+    wa_username: '',
+    name: 'Ali',
+};
 
 const message = {
     message_id: ID.message,
@@ -247,6 +253,8 @@ const campaign = (status: string, lastError: string | null) => ({
 const contactData = (optedOut: boolean, source = 'api') => ({
     contact_id: ID.contact,
     phone: '+905551112233',
+    wa_user_id: '',
+    wa_username: '',
     name: 'Zeynep',
     email: null,
     opted_out: optedOut,
@@ -352,6 +360,8 @@ function partnerExamples(): Record<string, unknown> {
         'recipient.opted_out': {
             customer,
             phone: '+905551112233',
+            wa_user_id: '',
+            wa_username: '',
             scope: 'global',
             source: 'keyword',
             reason: 'Keyword: İPTAL',
@@ -367,6 +377,8 @@ function partnerExamples(): Record<string, unknown> {
             wamid: 'wamid.HBgMOTA1NTUxMTEyMjMzFQIAEhgh',
             phone_number_id: ID.phone,
             from: '+905551112233',
+            from_user_id: '',
+            from_username: '',
             profile_name: 'Ali',
             message_type: 'text',
             text: 'Teşekkürler, ödedim.',

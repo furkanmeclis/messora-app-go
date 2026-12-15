@@ -16,6 +16,11 @@ import { errorMessage } from '@/api/error-message';
 import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
+import {
+    contactAddress,
+    contactLabel,
+    contactQuery,
+} from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import {
     Avatar,
@@ -58,7 +63,9 @@ export function NewConversation({ contactId }: { contactId?: string }) {
         queryFn: async () => {
             const res = await unwrap(
                 api.GET('/conversations', {
-                    params: { query: { q: contact.data!.phone, limit: 10 } },
+                    params: {
+                        query: { q: contactQuery(contact.data!), limit: 10 },
+                    },
                 }),
             );
             return res.data.find((c) => c.contact.id === contactId) ?? null;
@@ -94,7 +101,7 @@ export function NewConversation({ contactId }: { contactId?: string }) {
             </>
         );
     const c = contact.data;
-    const name = c?.name || c?.profile_name || c?.phone || '';
+    const name = c ? contactLabel(t, c) : '';
     const canSend = Boolean(number && c && !c.opted_out) && !busy;
 
     return (
@@ -105,7 +112,7 @@ export function NewConversation({ contactId }: { contactId?: string }) {
                     <RNHostView matchContents={{ vertical: true }}>
                         <View
                             accessible
-                            accessibilityLabel={`${name}, ${c?.phone ?? ''}`}
+                            accessibilityLabel={`${name}, ${c ? contactAddress(c) : ''}`}
                             style={{
                                 flexDirection: 'row',
                                 gap: spacing.md,
@@ -131,7 +138,7 @@ export function NewConversation({ contactId }: { contactId?: string }) {
                                         { color: colors.textMuted },
                                     ]}
                                 >
-                                    {c?.phone}
+                                    {c ? contactAddress(c) : null}
                                 </Text>
                             </View>
                         </View>
@@ -225,7 +232,11 @@ export function NewConversation({ contactId }: { contactId?: string }) {
                                 },
                             },
                             body: {
-                                to: c.phone,
+                                // Someone without a phone is named by their
+                                // contact (older servers know only "to").
+                                ...(c.phone
+                                    ? { to: c.phone }
+                                    : { contact_id: c.id }),
                                 type: 'template',
                                 phone_number_id: number.id,
                                 template: {

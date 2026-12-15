@@ -13,6 +13,8 @@ test('statuses and reasons are recognised', () => {
     assert.ok(isConsentStatus('opt_out_requested'));
     assert.ok(!isConsentStatus('subscribed'));
     assert.ok(isConsentReason('meta_marketing_stopped'));
+    assert.ok(isConsentReason('authentication_needs_phone'));
+    assert.ok(isConsentReason('no_whatsapp_id'));
     assert.ok(!isConsentReason('duplicate'));
 });
 

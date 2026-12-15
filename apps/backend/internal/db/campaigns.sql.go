@@ -286,7 +286,7 @@ func (q *Queries) ClaimCampaignProgress(ctx context.Context, id uuid.UUID) (Clai
 }
 
 const claimDueRetries = `-- name: ClaimDueRetries :many
-SELECT r.id, r.contact_id, r.phone_e164, r.message_id, r.state FROM campaign_recipients r
+SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r
 WHERE r.campaign_id = $1 AND r.state = 'retry' AND r.next_attempt_at <= now()
 ORDER BY r.next_attempt_at, r.id LIMIT $2
 FOR UPDATE SKIP LOCKED
@@ -300,7 +300,6 @@ type ClaimDueRetriesParams struct {
 type ClaimDueRetriesRow struct {
 	ID        uuid.UUID
 	ContactID *uuid.UUID
-	PhoneE164 string
 	MessageID *uuid.UUID
 	State     string
 }
@@ -319,7 +318,6 @@ func (q *Queries) ClaimDueRetries(ctx context.Context, arg ClaimDueRetriesParams
 		if err := rows.Scan(
 			&i.ID,
 			&i.ContactID,
-			&i.PhoneE164,
 			&i.MessageID,
 			&i.State,
 		); err != nil {
@@ -334,7 +332,7 @@ func (q *Queries) ClaimDueRetries(ctx context.Context, arg ClaimDueRetriesParams
 }
 
 const claimPendingRecipients = `-- name: ClaimPendingRecipients :many
-SELECT r.id, r.contact_id, r.phone_e164, r.message_id, r.state FROM campaign_recipients r
+SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r
 WHERE r.campaign_id = $1 AND r.state = 'pending'
 ORDER BY r.id LIMIT $2
 FOR UPDATE SKIP LOCKED
@@ -348,7 +346,6 @@ type ClaimPendingRecipientsParams struct {
 type ClaimPendingRecipientsRow struct {
 	ID        uuid.UUID
 	ContactID *uuid.UUID
-	PhoneE164 string
 	MessageID *uuid.UUID
 	State     string
 }
@@ -365,7 +362,6 @@ func (q *Queries) ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRe
 		if err := rows.Scan(
 			&i.ID,
 			&i.ContactID,
-			&i.PhoneE164,
 			&i.MessageID,
 			&i.State,
 		); err != nil {
@@ -949,18 +945,21 @@ func (q *Queries) InsertCampaignPause(ctx context.Context, arg InsertCampaignPau
 
 const insertRecipient = `-- name: InsertRecipient :execrows
 INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164, state, skip_reason)
-VALUES ($1, $2, $3, $4, $5)
+SELECT $1::uuid, $2::uuid, $3::text, $4::text, $5::text
+WHERE $3::text IS NOT NULL OR NOT EXISTS (SELECT 1 FROM campaign_recipients r
+    WHERE r.campaign_id = $1::uuid AND r.contact_id = $2::uuid AND r.phone_e164 IS NULL)
 ON CONFLICT (campaign_id, phone_e164) DO NOTHING
 `
 
 type InsertRecipientParams struct {
 	CampaignID uuid.UUID
-	ContactID  *uuid.UUID
-	PhoneE164  string
+	ContactID  uuid.UUID
+	PhoneE164  *string
 	State      string
 	SkipReason *string
 }
 
+// Each phone once per campaign; a contact without a phone (NULL) once too.
 func (q *Queries) InsertRecipient(ctx context.Context, arg InsertRecipientParams) (int64, error) {
 	result, err := q.db.Exec(ctx, insertRecipient,
 		arg.CampaignID,
@@ -1184,7 +1183,8 @@ func (q *Queries) ListCampaignsChangedSince(ctx context.Context, arg ListCampaig
 
 const listRecipients = `-- name: ListRecipients :many
 SELECT r.id, r.campaign_id, r.contact_id, r.phone_e164, r.state, r.skip_reason, r.message_id, r.created_at, r.updated_at, r.next_attempt_at, r.resends, r.msg_status, r.attempted_at, r.sent_at, r.delivered_at, r.read_at, r.failed_at, r.error_code, r.failure_class, r.cost_amount, r.cost_currency, r.replied_at, r.reply_message_id, r.reply_payload, r.reaction, r.reaction_source, r.reaction_at, r.opted_out_at, r.tenant_id, m.status AS message_status, m.error_code, m.error_title, m.failure_class,
-    coalesce(campaign_recipient_class(r.state, r.skip_reason, m.status, m.failure_class), '')::text AS unreached_class
+    coalesce(campaign_recipient_class(r.state, r.skip_reason, m.status, m.failure_class), '')::text AS unreached_class,
+    coalesce(contact_wa_user_id(r.contact_id), '')::text AS wa_user_id, coalesce(contact_wa_username(r.contact_id), '')::text AS wa_username
 FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
 WHERE r.campaign_id = $1
   AND ($2::text IS NULL OR r.state = $2::text)
@@ -1205,7 +1205,7 @@ type ListRecipientsRow struct {
 	ID             uuid.UUID
 	CampaignID     uuid.UUID
 	ContactID      *uuid.UUID
-	PhoneE164      string
+	PhoneE164      *string
 	State          string
 	SkipReason     *string
 	MessageID      *uuid.UUID
@@ -1236,6 +1236,8 @@ type ListRecipientsRow struct {
 	ErrorTitle     *string
 	FailureClass_2 *string
 	UnreachedClass string
+	WaUserID       string
+	WaUsername     string
 }
 
 func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) ([]ListRecipientsRow, error) {
@@ -1288,6 +1290,8 @@ func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) 
 			&i.ErrorTitle,
 			&i.FailureClass_2,
 			&i.UnreachedClass,
+			&i.WaUserID,
+			&i.WaUsername,
 		); err != nil {
 			return nil, err
 		}
@@ -1523,12 +1527,17 @@ func (q *Queries) ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID
 const remainingConsentGroups = `-- name: RemainingConsentGroups :many
 SELECT c.marketing_consent, c.service_consent, (c.opted_out_at IS NOT NULL)::boolean AS opted_out,
     (c.meta_marketing_stopped_at IS NOT NULL)::boolean AS stopped, (c.undeliverable_at IS NOT NULL)::boolean AS undeliverable,
+    (c.phone_e164 IS NULL)::boolean AS no_phone,
+    (c.phone_e164 IS NULL AND contact_send_user_id(c.id, a.business_portfolio_id) = '')::boolean AS no_address,
     count(*) AS n
 FROM campaign_recipients r JOIN contacts c ON c.id = r.contact_id
+JOIN campaigns cp ON cp.id = r.campaign_id
+JOIN phone_numbers pn ON pn.id = cp.phone_number_id
+JOIN whatsapp_accounts a ON a.id = pn.account_id
 LEFT JOIN messages m ON m.id = r.message_id
 WHERE r.campaign_id = $1
   AND (r.state IN ('pending', 'retry') OR (r.state = 'queued' AND m.status = 'held'))
-GROUP BY 1, 2, 3, 4, 5
+GROUP BY 1, 2, 3, 4, 5, 6, 7
 `
 
 type RemainingConsentGroupsRow struct {
@@ -1537,6 +1546,8 @@ type RemainingConsentGroupsRow struct {
 	OptedOut         bool
 	Stopped          bool
 	Undeliverable    bool
+	NoPhone          bool
+	NoAddress        bool
 	N                int64
 }
 
@@ -1558,6 +1569,8 @@ func (q *Queries) RemainingConsentGroups(ctx context.Context, campaignID uuid.UU
 			&i.OptedOut,
 			&i.Stopped,
 			&i.Undeliverable,
+			&i.NoPhone,
+			&i.NoAddress,
 			&i.N,
 		); err != nil {
 			return nil, err

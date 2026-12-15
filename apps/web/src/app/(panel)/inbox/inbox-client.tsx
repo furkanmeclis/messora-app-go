@@ -108,6 +108,7 @@ import {
 } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
+import { contactAddress, contactLabel } from '@/lib/contact-label';
 import {
     canReact,
     ownReaction,
@@ -157,10 +158,6 @@ import {
 } from './actions';
 
 type UserOption = { id: string; name: string };
-
-function displayName(c: Conversation['contact']): string {
-    return c.name || c.profile_name || c.phone;
-}
 
 /** The translated name of a WhatsApp message type, or the type itself. */
 function kindLabel(t: Translate, type: string): string {
@@ -489,7 +486,7 @@ export function ConversationList({
         <div className="min-h-0 flex-1 overflow-y-auto">
             <ul data-testid="conversation-list">
                 {items.map((c) => {
-                    const name = displayName(c.contact);
+                    const name = contactLabel(t, c.contact);
                     const last = c.last_message;
                     return (
                         <li key={c.id}>
@@ -1457,7 +1454,7 @@ function ThreadMain({
             });
         });
     };
-    const contactName = displayName(c.contact);
+    const contactName = contactLabel(t, c.contact);
     const loadedByWamid = byWamid(messages);
 
     /** The quote shown in m's bubble, when m replies to a message. */
@@ -1618,7 +1615,7 @@ function ThreadMain({
             return t('inbox.thread.yesterday');
         return d;
     };
-    const name = displayName(c.contact);
+    const name = contactLabel(t, c.contact);
 
     return (
         <div className="flex min-h-0 flex-col border-r">
@@ -1644,7 +1641,9 @@ function ThreadMain({
                     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                         <span className="truncate">
                             {t('inbox.thread.via', {
-                                phone: c.contact.phone,
+                                phone:
+                                    contactAddress(c.contact) ||
+                                    t('contacts.whatsappUser'),
                                 channel:
                                     c.phone_number.verified_name ||
                                     c.phone_number.display_phone_number,
@@ -2654,7 +2653,7 @@ function CustomerDetails({
     const { contact, notes, events } = data;
     const [note, setNote] = useState('');
     const [pending, startTransition] = useTransition();
-    const name = displayName(data.conversation.contact);
+    const name = contactLabel(t, data.conversation.contact);
     return (
         <div className="space-y-5">
             <div className="flex flex-col items-center gap-2 text-center">
@@ -2666,7 +2665,7 @@ function CustomerDetails({
                 <div>
                     <p className="font-semibold">{name}</p>
                     <p className="text-sm text-muted-foreground">
-                        {data.conversation.contact.phone}
+                        {contactAddress(data.conversation.contact)}
                     </p>
                     {contact?.email && (
                         <p className="text-sm text-muted-foreground">

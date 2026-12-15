@@ -454,6 +454,7 @@ func (h *Handler) ListAutomationRuns(w http.ResponseWriter, r *http.Request, id 
 		out[i] = runToAPI(db.AutomationRun{ID: x.ID, AutomationID: x.AutomationID, ContactID: x.ContactID, Status: x.Status, Event: x.Event,
 			Error: x.Error, ResumeAt: x.ResumeAt, CreatedAt: x.CreatedAt, UpdatedAt: x.UpdatedAt, FinishedAt: x.FinishedAt, Visited: x.Visited,
 			Vars: x.Vars, Attempt: x.Attempt, ErrorCode: x.ErrorCode}, x.Phone)
+		out[i].WaUsername = &x.WaUsername
 		errs[i] = ai.RunError{RunID: x.ID, Text: out[i].Error}
 	}
 	if err := ai.HideRunErrors(r.Context(), h.svc.q, errs); err != nil {

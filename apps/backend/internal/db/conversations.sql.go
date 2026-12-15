@@ -108,7 +108,7 @@ func (q *Queries) GetConversationByThread(ctx context.Context, arg GetConversati
 }
 
 const getConversationRow = `-- name: GetConversationRow :one
-SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, coalesce(ct.phone_e164, '')::text AS phone_e164, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
        u.name AS assignee_name
@@ -145,6 +145,8 @@ type GetConversationRowRow struct {
 	PendingHandoffID   *uuid.UUID
 	TenantID           uuid.UUID
 	PhoneE164          string
+	WaUserID           string
+	WaUsername         string
 	ContactName        string
 	ProfileName        string
 	OptedOutAt         *time.Time
@@ -187,6 +189,8 @@ func (q *Queries) GetConversationRow(ctx context.Context, id uuid.UUID) (GetConv
 		&i.PendingHandoffID,
 		&i.TenantID,
 		&i.PhoneE164,
+		&i.WaUserID,
+		&i.WaUsername,
 		&i.ContactName,
 		&i.ProfileName,
 		&i.OptedOutAt,
@@ -363,7 +367,7 @@ func (q *Queries) ListConversationEvents(ctx context.Context, arg ListConversati
 }
 
 const listConversations = `-- name: ListConversations :many
-SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, coalesce(ct.phone_e164, '')::text AS phone_e164, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
+SELECT c.id, c.contact_id, c.phone_number_id, c.status, c.assignee_id, c.last_message_id, c.last_message_at, c.last_inbound_at, c.unread_count, c.closed_at, c.created_at, c.updated_at, c.owner_type, c.ai_mode, c.ai_profile_id, c.ai_paused_reason, c.ai_status, c.ai_status_detail, c.ai_mode_set_at, c.ai_handled_message_id, c.ai_disclosed_at, c.pending_handoff_id, c.tenant_id, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
        pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
        u.name AS assignee_name
@@ -383,20 +387,22 @@ WHERE ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
   AND ($8::text IS NULL OR c.owner_type = $8::text)
   AND (NOT $9::bool OR c.pending_handoff_id IS NOT NULL)
   AND ($10::text IS NULL OR ct.name ILIKE $10::text OR ct.profile_name ILIKE $10::text
-       OR ct.phone_e164 LIKE $10::text)
+       OR ct.phone_e164 LIKE $10::text
+       -- username_q is the search without "@" ('' matches nobody).
+       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $11::text))
   -- Customer service window (all bounds computed in Go from one "now"):
   -- open = window_floor < last_inbound_at; closing = open and it ends within
   -- the closing threshold (last_inbound_at <= window_closing_ceil);
   -- closed = never wrote or window_floor >= last_inbound_at.
-  AND ($11::text IS NULL
-       OR ($11::text = 'open' AND c.last_inbound_at > $12::timestamptz)
-       OR ($11::text = 'closing' AND c.last_inbound_at > $12::timestamptz
-           AND c.last_inbound_at <= $13::timestamptz)
-       OR ($11::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $12::timestamptz)))
-  AND ($14::timestamptz IS NULL
-       OR (c.last_message_at, c.id) < ($14::timestamptz, $15::uuid))
+  AND ($12::text IS NULL
+       OR ($12::text = 'open' AND c.last_inbound_at > $13::timestamptz)
+       OR ($12::text = 'closing' AND c.last_inbound_at > $13::timestamptz
+           AND c.last_inbound_at <= $14::timestamptz)
+       OR ($12::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $13::timestamptz)))
+  AND ($15::timestamptz IS NULL
+       OR (c.last_message_at, c.id) < ($15::timestamptz, $16::uuid))
 ORDER BY c.last_message_at DESC, c.id DESC
-LIMIT $16
+LIMIT $17
 `
 
 type ListConversationsParams struct {
@@ -410,6 +416,7 @@ type ListConversationsParams struct {
 	OwnerType          *string
 	OnlyPendingHandoff bool
 	Q                  *string
+	UsernameQ          string
 	ServiceWindow      *string
 	WindowFloor        time.Time
 	WindowClosingCeil  time.Time
@@ -443,6 +450,8 @@ type ListConversationsRow struct {
 	PendingHandoffID   *uuid.UUID
 	TenantID           uuid.UUID
 	PhoneE164          string
+	WaUserID           string
+	WaUsername         string
 	ContactName        string
 	ProfileName        string
 	OptedOutAt         *time.Time
@@ -471,6 +480,7 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 		arg.OwnerType,
 		arg.OnlyPendingHandoff,
 		arg.Q,
+		arg.UsernameQ,
 		arg.ServiceWindow,
 		arg.WindowFloor,
 		arg.WindowClosingCeil,
@@ -510,6 +520,8 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 			&i.PendingHandoffID,
 			&i.TenantID,
 			&i.PhoneE164,
+			&i.WaUserID,
+			&i.WaUsername,
 			&i.ContactName,
 			&i.ProfileName,
 			&i.OptedOutAt,

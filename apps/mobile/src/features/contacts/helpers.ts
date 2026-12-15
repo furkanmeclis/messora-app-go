@@ -1,4 +1,7 @@
+import type { Translate } from '@/i18n/translate';
 import type { Schemas } from '@/api/client';
+
+import { contactAddress, contactLabel } from './label';
 
 /**
  * Pure helpers of the contacts module (forms, phone numbers, history),
@@ -216,9 +219,20 @@ export function messageTarget(
         : { kind: 'new', contactId };
 }
 
-/** The name to show: saved name, WhatsApp profile name, or the number. */
+/** The number as people write it, or the @username of someone without one. */
+export function formatAddress(
+    c: Pick<Contact, 'phone' | 'wa_username'>,
+): string {
+    return c.phone ? formatPhone(c.phone) : contactAddress(c);
+}
+
+/**
+ * The name to show: saved name, WhatsApp profile name, the number, the
+ * @username or "WhatsApp user".
+ */
 export function displayName(
-    c: Pick<Contact, 'name' | 'profile_name' | 'phone'>,
+    t: Translate,
+    c: Pick<Contact, 'name' | 'profile_name' | 'phone' | 'wa_username'>,
 ) {
-    return c.name.trim() || c.profile_name.trim() || formatPhone(c.phone);
+    return contactLabel(t, { ...c, phone: formatPhone(c.phone) });
 }

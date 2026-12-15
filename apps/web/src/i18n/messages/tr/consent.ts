@@ -35,6 +35,9 @@ const consent: Messages['consent'] = {
         opt_out_requested: 'Mesajları durdurmak istedi',
         consent_unknown: 'Kayıtlı izni yok',
         replied_after_opt_out: 'Çıktıktan sonra yeniden yazdı',
+        authentication_needs_phone:
+            'Doğrulama kodu için telefon numarası gerekiyor',
+        no_whatsapp_id: 'WhatsApp’tan yazmanın yolu yok',
     },
     reasonHelp: {
         opted_out: 'Bu tür mesajları almak istemediğini bildirdi.',
@@ -46,6 +49,10 @@ const consent: Messages['consent'] = {
         consent_unknown: 'Pazarlama mesajlarına izin verdiğine dair kayıt yok.',
         replied_after_opt_out:
             'Abonelikten çıktı ama yeniden yazdı; o konuşmada yanıt verilebilir.',
+        authentication_needs_phone:
+            'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişiler numaralarını WhatsApp’ta gizliyor.',
+        no_whatsapp_id:
+            'Telefon numaraları yok ve WhatsApp, bu numaranın onlara yazması için bir yol vermedi. Bu numaraya yazdıklarında yazabilirsiniz.',
     },
     events: {
         opt_in: 'İzin verdi',

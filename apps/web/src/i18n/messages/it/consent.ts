@@ -35,6 +35,9 @@ const consent: Messages['consent'] = {
         opt_out_requested: 'Ha chiesto di interrompere',
         consent_unknown: 'Nessun consenso registrato',
         replied_after_opt_out: 'Ha scritto di nuovo dopo la disiscrizione',
+        authentication_needs_phone:
+            'I codici monouso richiedono un numero di telefono',
+        no_whatsapp_id: 'Non raggiungibile su WhatsApp',
     },
     reasonHelp: {
         opted_out: 'Si è disiscritto da questo tipo di messaggi.',
@@ -47,6 +50,10 @@ const consent: Messages['consent'] = {
         consent_unknown: 'Non risulta che abbia acconsentito al marketing.',
         replied_after_opt_out:
             'Si è disiscritto ma ha scritto di nuovo, quindi è consentita una risposta in quella conversazione.',
+        authentication_needs_phone:
+            'I modelli con codici monouso si inviano solo a numeri di telefono, e queste persone nascondono il proprio in WhatsApp.',
+        no_whatsapp_id:
+            'Non hanno un numero di telefono e WhatsApp non ha dato a questo numero un modo per scrivere loro. Cambia non appena gli scrivono.',
     },
     events: {
         opt_in: 'Iscritto',

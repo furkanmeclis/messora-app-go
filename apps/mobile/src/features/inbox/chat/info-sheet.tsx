@@ -2,6 +2,7 @@ import { Check, CheckCheck, Eye, Send, XCircle } from 'lucide-react-native';
 import { Text } from 'react-native';
 
 import type { Schemas } from '@/api/client';
+import { deliveryError } from '@/features/campaigns/failures';
 import { useI18n } from '@/i18n/i18n';
 import {
     ErrorNotice,
@@ -116,7 +117,10 @@ export function MessageInfoSheet({
                     {outbound && (m.error_title || m.error_code) ? (
                         <ErrorNotice
                             title={t('inbox.infoSheet.error')}
-                            body={[m.error_code, m.error_title]
+                            body={[
+                                m.error_code,
+                                deliveryError(t, m.error_code, m.error_title),
+                            ]
                                 .filter(Boolean)
                                 .join(' · ')}
                         />

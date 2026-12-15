@@ -5,6 +5,7 @@ import {
     createBody,
     displayName,
     emptyForm,
+    formatAddress,
     formatPhone,
     formFromContact,
     hasErrors,
@@ -15,6 +16,7 @@ import {
     updateBody,
     validateForm,
 } from '@/features/contacts/helpers';
+import { contactQuery } from '@/features/contacts/label';
 import {
     BULK_MAX_IDS,
     NO_SELECTION,
@@ -31,6 +33,8 @@ import {
 import { exportFilename, exportQuery } from '@/features/contacts/export';
 import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
+
+const tr = createTranslator(dictionaries.tr, 'tr');
 
 const contact = (over: Partial<Schemas['Contact']> = {}): Schemas['Contact'] =>
     ({
@@ -187,11 +191,30 @@ describe('history and the message action', () => {
     });
 
     it('names a contact by name, profile name or number', () => {
-        expect(displayName(contact())).toBe('Ayşe Yılmaz');
-        expect(displayName(contact({ name: '' }))).toBe('Ayşe');
-        expect(displayName(contact({ name: '', profile_name: '' }))).toBe(
+        expect(displayName(tr, contact())).toBe('Ayşe Yılmaz');
+        expect(displayName(tr, contact({ name: '' }))).toBe('Ayşe');
+        expect(displayName(tr, contact({ name: '', profile_name: '' }))).toBe(
             '+90 532 123 45 67',
         );
+    });
+
+    it('names someone without a phone by @username, else as a WhatsApp user', () => {
+        const hidden = contact({
+            name: '',
+            profile_name: '',
+            phone: '',
+            wa_user_id: 'TR.u1x9',
+            wa_username: 'ayse.d',
+        });
+        expect(displayName(tr, hidden)).toBe('@ayse.d');
+        expect(formatAddress(hidden)).toBe('@ayse.d');
+        expect(contactQuery(hidden)).toBe('@ayse.d');
+        expect(displayName(tr, { ...hidden, wa_username: '' })).toBe(
+            'WhatsApp kullanıcısı',
+        );
+        const card = toVCard(tr, [hidden]);
+        expect(card).toContain('FN:@ayse.d');
+        expect(card).not.toContain('TEL');
     });
 });
 
@@ -342,14 +365,14 @@ describe('selection', () => {
     });
 
     it('writes vCards with escaped values', () => {
-        const card = toVCard([b]);
+        const card = toVCard(tr, [b]);
         expect(card).toContain('BEGIN:VCARD\r\nVERSION:3.0');
         expect(card).toContain('FN:Mehmet\\; Kaya');
         expect(card).toContain('TEL;TYPE=CELL:+905321234567');
         expect(card).toContain('EMAIL:m@x.co');
-        expect(toVCard([a, b]).match(/BEGIN:VCARD/g)).toHaveLength(2);
-        expect(toVCard([contact({ name: '', profile_name: '' })])).toContain(
-            'FN:+905321234567',
-        );
+        expect(toVCard(tr, [a, b]).match(/BEGIN:VCARD/g)).toHaveLength(2);
+        expect(
+            toVCard(tr, [contact({ name: '', profile_name: '' })]),
+        ).toContain('FN:+905321234567');
     });
 });

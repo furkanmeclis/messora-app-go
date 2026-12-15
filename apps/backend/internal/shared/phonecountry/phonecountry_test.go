@@ -31,6 +31,10 @@ func TestOf(t *testing.T) {
 		"+0123456789":    "",
 		"+90 555":        "",
 		"+999123456":     "",
+		"TR.1a2b3c":      "TR",
+		"US.ENT.118157":  "US",
+		"tr.1a2b3c":      "",
+		"TR.":            "",
 	}
 	for in, want := range cases {
 		if got := Of(in); got != want {

@@ -152,6 +152,9 @@ const campaigns: Messages['campaigns'] = {
             opt_out_requested: 'Pidió la baja',
             consent_unknown: 'Sin consentimiento registrado',
             replied_after_opt_out: 'Volvió a escribir tras darse de baja',
+            authentication_needs_phone:
+                'Los códigos de un solo uso necesitan un teléfono',
+            no_whatsapp_id: 'No se le puede escribir por WhatsApp',
         },
         kinds: {
             segment: 'Un segmento',
@@ -336,6 +339,8 @@ const campaigns: Messages['campaigns'] = {
             'No se ha podido subir el archivo multimedia. Compruebe el tipo y el tamaño del archivo.',
         '131056':
             'Demasiados mensajes a esta persona en poco tiempo. Vuelva a intentarlo en breve.',
+        '131062':
+            'WhatsApp no acepta este mensaje para personas que ocultan su número de teléfono. Añada el teléfono del contacto o envíe otro mensaje.',
         '132000':
             'El número de variables de la plantilla no coincide con los valores enviados.',
         '132001':
@@ -343,6 +348,10 @@ const campaigns: Messages['campaigns'] = {
         '132015': 'Meta ha pausado la plantilla por su baja calidad.',
         '132016':
             'Meta ha desactivado la plantilla de forma definitiva por su baja calidad.',
+        CONTACT_NOT_REACHABLE:
+            'Este contacto no tiene número de teléfono y WhatsApp no ha dado a este número una forma de escribirle. Añada su teléfono o espere a que escriba.',
+        TEMPLATE_NEEDS_PHONE:
+            'Las plantillas con códigos de un solo uso solo se pueden enviar a un número de teléfono, y este contacto oculta el suyo. Añada su teléfono o envíe otra plantilla.',
     },
     filters: {
         all: 'Todas',

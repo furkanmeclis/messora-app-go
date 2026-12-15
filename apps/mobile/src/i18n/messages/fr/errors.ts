@@ -41,6 +41,10 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Un contact avec ce numéro de téléphone existe déjà.',
     CONTACT_OPTED_OUT:
         'Ce contact s’est désinscrit des messages. Il doit vous écrire en premier.',
+    CONTACT_NOT_REACHABLE:
+        'Ce contact n’a pas de numéro de téléphone et WhatsApp n’a pas donné à ce numéro de moyen de lui écrire. Ajoutez son numéro ou attendez qu’il écrive.',
+    TEMPLATE_NEEDS_PHONE:
+        'Les modèles de code à usage unique ne peuvent être envoyés qu’à un numéro de téléphone, et ce contact masque le sien. Ajoutez son numéro ou envoyez un autre modèle.',
     INVALID_TRANSITION: 'Cela a changé entre-temps. Actualisez et réessayez.',
     NO_PHONE_NUMBER:
         'Connectez d’abord un numéro WhatsApp dans le panneau web.',

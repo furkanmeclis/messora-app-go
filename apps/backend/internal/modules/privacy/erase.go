@@ -53,8 +53,8 @@ var personalTables = []string{
 	"media_asset_uses", "media_asset_meta", "media_assets", "media_files", "link_previews", "whatsapp_account_events",
 	"password_reset_tokens", "email_verification_tokens", "tenant_attribution", "audit_logs",
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
-	// A provider's opt-out list: recipients' numbers only.
-	"partner_opt_outs",
+	// A provider's opt-out list: recipients' numbers (or contacts) only.
+	"partner_opt_outs", "partner_contact_opt_outs",
 	// The phones, WhatsApp user ids and usernames of the contacts.
 	"contact_identities",
 	// Contacts as they were before a merge or a number change.

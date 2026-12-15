@@ -170,8 +170,13 @@ func (f Filter) params(p *principal.Principal) (db.ListConversationsParams, erro
 		if len([]rune(q)) > 100 {
 			return out, apperr.Validation("q", "Search is limited to 100 characters.")
 		}
-		like := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q) + "%"
+		esc := strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q)
+		like := "%" + esc + "%"
 		out.Q = &like
+		// "@ayse" and "ayse" both find the WhatsApp username.
+		if u := strings.TrimPrefix(esc, "@"); u != "" {
+			out.UsernameQ = "%" + u + "%"
+		}
 	}
 	return out, nil
 }
@@ -387,6 +392,9 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 		if err != nil {
 			return db.Message{}, err
 		}
+		if err := messaging.CheckAddress(ctx, s.q, ct, pn.AccountID, t.Category); err != nil {
+			return db.Message{}, err
+		}
 		sh := campaigns.ShapeOf(t.Components, t.ParameterFormat, t.Category)
 		if err := campaigns.CheckParams(sh, *params); err != nil {
 			return db.Message{}, err
@@ -404,7 +412,7 @@ func (s *Service) Reply(ctx context.Context, p *principal.Principal, id uuid.UUI
 		}
 		in.Reaction.MessageID = target
 	}
-	in.To, in.PhoneNumberID, in.CreatedBy = ct.Phone(), &c.PhoneNumberID, &p.ID
+	in.ContactID, in.PhoneNumberID, in.CreatedBy = &ct.ID, &c.PhoneNumberID, &p.ID
 	in.Source, in.SentBy = "api", string(p.Kind)
 	if p.Kind == principal.KindUser {
 		in.Source = "panel"

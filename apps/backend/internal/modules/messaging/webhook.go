@@ -1,6 +1,7 @@
 package messaging
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -528,7 +529,7 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 		return uuid.Nil, err
 	}
 	if cid == uuid.Nil {
-		if portfolio == "" && (bsuidFormat.MatchString(bsuid) || bsuidFormat.MatchString(sender.ParentUserID)) {
+		if portfolio == "" && (whatsapp.IsUserID(bsuid) || whatsapp.IsUserID(sender.ParentUserID)) {
 			// Only a BSUID, and the account's business portfolio is not known
 			// yet, so it cannot be stored: the message is lost. The hourly
 			// account sync records the portfolio and closes this window.
@@ -706,7 +707,7 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 			return false, err
 		}
 		pricing := metacost.Pricing{Type: p.Type, Category: p.Category, Model: p.PricingModel, Billable: p.Billable}
-		if err := metacost.PriceMessage(ctx, q, updated, pricing, c.Phone()); err != nil {
+		if err := metacost.PriceMessage(ctx, q, updated, pricing, cmp.Or(c.Phone(), st.RecipientUserID, st.RecipientParentUserID)); err != nil {
 			return false, fmt.Errorf("price message: %w", err)
 		}
 	}

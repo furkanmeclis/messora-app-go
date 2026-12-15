@@ -164,7 +164,7 @@ WHERE id = @id;
 INSERT INTO automation_run_steps (run_id, pc, action, outcome, detail) VALUES (@run_id, @pc, @action, @outcome, @detail);
 
 -- name: ListAutomationRuns :many
-SELECT r.*, coalesce(c.phone_e164, '')::text AS phone
+SELECT r.*, coalesce(c.phone_e164, '')::text AS phone, coalesce(contact_wa_username(c.id), '')::text AS wa_username
 FROM automation_runs r LEFT JOIN contacts c ON c.id = r.contact_id
 WHERE r.automation_id = @automation_id
   AND (sqlc.narg(before_id)::uuid IS NULL OR r.id < sqlc.narg(before_id)::uuid)

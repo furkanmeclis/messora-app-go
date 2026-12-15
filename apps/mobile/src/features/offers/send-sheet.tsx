@@ -10,6 +10,7 @@ import { useDebounced } from '@/features/contacts/parts';
 import { useConversations } from '@/features/inbox/api';
 import { windowState } from '@/features/inbox/format';
 import { offerReply } from '@/features/inbox/offer';
+import { contactAddress, contactLabel } from '@/features/contacts/label';
 import { useT } from '@/i18n/i18n';
 import { queueMessage } from '@/outbox/runner';
 import {
@@ -86,8 +87,7 @@ export function SendOfferSheet({
     const [now] = useState(() => Date.now());
 
     const send = (c: Conversation) => {
-        const name =
-            c.contact.name || c.contact.profile_name || c.contact.phone;
+        const name = contactLabel(t, c.contact);
         const plan = planOfferSend(offer, windowOpenNow(c));
         if (plan.kind === 'no-template') {
             setProblem(t('offers.send.noTemplate'));
@@ -140,10 +140,7 @@ export function SendOfferSheet({
             ) : null}
             <SheetSection>
                 {items.map((c) => {
-                    const name =
-                        c.contact.name ||
-                        c.contact.profile_name ||
-                        c.contact.phone;
+                    const name = contactLabel(t, c.contact);
                     const open = windowState(c, now).open;
                     const label = open
                         ? t('offers.send.windowOpen')
@@ -153,7 +150,7 @@ export function SendOfferSheet({
                             key={c.id}
                             testID={`offer-send-${c.id}`}
                             title={name}
-                            subtitle={c.contact.phone}
+                            subtitle={contactAddress(c.contact)}
                             leading={<Avatar name={name} size={36} />}
                             trailing={
                                 <Pill

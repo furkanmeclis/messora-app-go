@@ -88,7 +88,7 @@ func (s *Service) WidgetSummary(ctx context.Context, p *principal.Principal) (Wi
 			QueryRow(func(row pgx.Row) error {
 				return row.Scan(&out.Inbox.Unread, &out.Inbox.Unassigned, &out.Inbox.AssignedToMe)
 			})
-		b.Queue(`SELECT c.id, coalesce(nullif(ct.name, ''), nullif(ct.profile_name, ''), ct.phone_e164, ''), c.last_message_at,
+		b.Queue(`SELECT c.id, coalesce(nullif(ct.name, ''), nullif(ct.profile_name, ''), ct.phone_e164, '@' || nullif(contact_wa_username(ct.id), ''), ''), c.last_message_at,
 			  c.unread_count > 0, coalesce(m.direction, ''), coalesce(m.type, ''), coalesce(m.body, '')
 			FROM conversations c
 			JOIN contacts ct ON ct.id = c.contact_id

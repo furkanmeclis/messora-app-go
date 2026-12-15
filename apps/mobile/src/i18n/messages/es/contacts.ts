@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
+    whatsappUser: 'Usuario de WhatsApp',
     title: 'Contactos',
     searchPlaceholder: 'Nombre, teléfono o correo',
     allTags: 'Todas',

@@ -152,6 +152,9 @@ const campaigns: Messages['campaigns'] = {
             opt_out_requested: 'Mesajları durdurmak istedi',
             consent_unknown: 'Kayıtlı izni yok',
             replied_after_opt_out: 'Çıktıktan sonra yeniden yazdı',
+            authentication_needs_phone:
+                'Doğrulama kodu için telefon numarası gerekiyor',
+            no_whatsapp_id: 'WhatsApp’tan yazmanın yolu yok',
         },
         kinds: {
             segment: 'Bir segment',
@@ -333,12 +336,18 @@ const campaigns: Messages['campaigns'] = {
         '131053': 'Medya yüklenemedi. Dosya türünü ve boyutunu kontrol edin.',
         '131056':
             'Bu kişiye kısa sürede çok fazla mesaj gönderildi. Biraz sonra yeniden deneyin.',
+        '131062':
+            'WhatsApp, telefon numarasını gizleyen kişilere bu mesajı kabul etmiyor. Kişinin telefon numarasını ekleyin ya da başka bir mesaj gönderin.',
         '132000': 'Şablondaki değişken sayısı gönderilen değerlerle uyuşmuyor.',
         '132001': 'Şablon bu dilde yok ya da henüz onaylanmadı.',
         '132015':
             'Şablon, düşük kalite nedeniyle Meta tarafından duraklatıldı.',
         '132016':
             'Şablon, düşük kalite nedeniyle Meta tarafından kalıcı olarak kapatıldı.',
+        CONTACT_NOT_REACHABLE:
+            'Bu kişinin telefon numarası yok ve WhatsApp, bu numaranın ona yazması için bir yol vermedi. Telefon numarasını ekleyin ya da yazmasını bekleyin.',
+        TEMPLATE_NEEDS_PHONE:
+            'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişi numarasını gizliyor. Telefon numarasını ekleyin ya da başka bir şablon gönderin.',
     },
     filters: {
         all: 'Tümü',

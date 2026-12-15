@@ -15,6 +15,7 @@ import {
     CardTitle,
 } from '@/components/ui/card';
 import { useT } from '@/i18n/client';
+import { contactAddress } from '@/lib/contact-label';
 import type { ContactIdentityConflict } from '@/lib/types';
 import {
     dismissIdentityConflictAction,
@@ -39,7 +40,6 @@ export function IdentityConflictsCard({
     const ask = useConfirm();
     const [pending, startTransition] = useTransition();
     if (items.length === 0) return null;
-    const unnamed = t('contacts.unnamed');
     const run = (fn: () => Promise<Parameters<typeof notify>[0]>) =>
         startTransition(async () => {
             if (notify(await fn())) router.refresh();
@@ -58,8 +58,8 @@ export function IdentityConflictsCard({
             <CardContent>
                 <ul className="divide-y">
                     {items.map((x) => {
-                        const a = contactName(x.contact_a, unnamed);
-                        const b = contactName(x.contact_b, unnamed);
+                        const a = contactName(t, x.contact_a);
+                        const b = contactName(t, x.contact_b);
                         return (
                             <li
                                 key={x.id}
@@ -73,10 +73,10 @@ export function IdentityConflictsCard({
                                                 href={`/contacts/${c.id}`}
                                                 className="font-medium hover:underline"
                                             >
-                                                {contactName(c, unnamed)}{' '}
+                                                {contactName(t, c)}{' '}
                                                 <span className="font-normal text-muted-foreground">
                                                     (
-                                                    {c.phone ||
+                                                    {contactAddress(c) ||
                                                         t(
                                                             'contacts.conflicts.noPhone',
                                                         )}

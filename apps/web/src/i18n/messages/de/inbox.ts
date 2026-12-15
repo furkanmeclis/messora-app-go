@@ -16,10 +16,15 @@ const inbox: Messages['inbox'] = {
         131051: 'Dieser Nachrichtentyp wird nicht unterstützt.',
         131053: 'Die Mediendatei konnte nicht hochgeladen werden. Prüfen Sie Dateityp und -größe.',
         131056: 'Zu viele Nachrichten an diese Person in kurzer Zeit. Versuchen Sie es in Kürze erneut.',
+        131062: 'WhatsApp nimmt diese Nachricht nicht für Personen an, die ihre Telefonnummer verbergen. Fügen Sie die Telefonnummer des Kontakts hinzu oder senden Sie eine andere Nachricht.',
         132000: 'Die Anzahl der Vorlagenvariablen stimmt nicht mit den gesendeten Werten überein.',
         132001: 'Die Vorlage existiert in dieser Sprache nicht oder ist noch nicht genehmigt.',
         132015: 'Meta hat die Vorlage wegen geringer Qualität pausiert.',
         132016: 'Meta hat die Vorlage wegen geringer Qualität dauerhaft deaktiviert.',
+        CONTACT_NOT_REACHABLE:
+            'Dieser Kontakt hat keine Telefonnummer, und WhatsApp hat dieser Nummer keinen Weg gegeben, ihm zu schreiben. Fügen Sie die Telefonnummer hinzu oder warten Sie, bis der Kontakt schreibt.',
+        TEMPLATE_NEEDS_PHONE:
+            'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und dieser Kontakt verbirgt seine. Fügen Sie die Telefonnummer hinzu oder senden Sie eine andere Vorlage.',
     },
     filters: {
         searchLabel: 'Unterhaltungen suchen',

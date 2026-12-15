@@ -35,6 +35,8 @@ const consent: Messages['consent'] = {
         opt_out_requested: 'Bat um Abmeldung',
         consent_unknown: 'Keine erfasste Einwilligung',
         replied_after_opt_out: 'Nach Abmeldung wieder geschrieben',
+        authentication_needs_phone: 'Einmalcodes benötigen eine Telefonnummer',
+        no_whatsapp_id: 'Über WhatsApp nicht erreichbar',
     },
     reasonHelp: {
         opted_out:
@@ -49,6 +51,10 @@ const consent: Messages['consent'] = {
             'Es gibt keinen Nachweis, dass der Kontakt Marketing zugestimmt hat.',
         replied_after_opt_out:
             'Der Kontakt hat sich abgemeldet, aber wieder geschrieben, daher ist eine Antwort in dieser Unterhaltung erlaubt.',
+        authentication_needs_phone:
+            'Vorlagen mit Einmalcodes gehen nur an Telefonnummern, und diese Personen verbergen ihre in WhatsApp.',
+        no_whatsapp_id:
+            'Sie haben keine Telefonnummer, und WhatsApp hat dieser Nummer keinen Weg gegeben, ihnen zu schreiben. Das ändert sich, sobald sie ihr schreiben.',
     },
     events: {
         opt_in: 'Eingewilligt',

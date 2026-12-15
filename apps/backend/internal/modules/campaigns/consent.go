@@ -10,6 +10,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -18,6 +19,10 @@ import (
 type sendRules struct {
 	category string
 	policy   consent.Policy
+	// account is the sending account; needsPhone: the template goes to
+	// phone numbers only.
+	account    uuid.UUID
+	needsPhone bool
 }
 
 // rulesFor reads the template category and the consent policy. A template
@@ -26,10 +31,11 @@ func rulesFor(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, name,
 	r := sendRules{category: consent.Marketing}
 	pn, err := q.GetPhoneNumber(ctx, phoneNumberID)
 	if err == nil {
+		r.account = pn.AccountID
 		t, terr := q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: name, Language: language})
 		switch {
 		case terr == nil:
-			r.category = consent.MessageCategory(t.Category)
+			r.category, r.needsPhone = consent.MessageCategory(t.Category), messaging.NeedsPhone(t.Category)
 		case !errors.Is(terr, pgx.ErrNoRows):
 			return r, terr
 		}
@@ -44,8 +50,34 @@ func rulesFor(ctx context.Context, q *db.Queries, phoneNumberID uuid.UUID, name,
 	return r, nil
 }
 
-func (r sendRules) decide(c db.Contact) consent.Decision {
-	return consent.Decide(consent.StateOf(c), r.category, r.policy)
+// decide is what the rules say for one contact, and where its message goes:
+// consent first, then whether WhatsApp lets the number write to it.
+func (r sendRules) decide(ctx context.Context, q *db.Queries, c db.Contact) (consent.Decision, messaging.Address, error) {
+	d := consent.Decide(consent.StateOf(c), r.category, r.policy)
+	if !d.Allowed() {
+		return d, messaging.Address{}, nil
+	}
+	a, reason, err := messaging.AddressOf(ctx, q, c, r.account, r.needsPhone)
+	if reason != "" {
+		d = unaddressable(reason)
+	}
+	return d, a, err
+}
+
+// decideGroup is decide for contacts counted together.
+func (r sendRules) decideGroup(st consent.State, noPhone, noUserID bool) consent.Decision {
+	d := consent.Decide(st, r.category, r.policy)
+	if !d.Allowed() {
+		return d
+	}
+	if reason := messaging.Unaddressable(!noPhone, !noUserID, r.needsPhone); reason != "" {
+		return unaddressable(reason)
+	}
+	return d
+}
+
+func unaddressable(reason string) consent.Decision {
+	return consent.Decision{Verdict: consent.Block, Reason: reason, Hard: true}
 }
 
 // PreflightReason counts one reason.
@@ -103,7 +135,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	if err != nil {
 		return Preflight{}, err
 	}
-	groups, err := s.contacts.ConsentGroups(ctx, f)
+	groups, err := s.contacts.ConsentGroups(ctx, f, pn.AccountID)
 	if err != nil {
 		return Preflight{}, err
 	}
@@ -115,7 +147,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	warned := map[string]*PreflightReason{}
 	for _, g := range groups {
 		out.Total += g.N
-		d := consent.Decide(g.State, rules.category, rules.policy)
+		d := rules.decideGroup(g.State, g.NoPhone, g.NoUserID)
 		switch d.Verdict {
 		case consent.Block:
 			out.Blocked += g.N

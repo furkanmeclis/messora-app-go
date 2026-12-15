@@ -60,3 +60,14 @@ WHERE id = @id AND @profile_name::text <> '' AND profile_name IS DISTINCT FROM @
 -- at once do not create two contacts.
 -- Fails (42501) when no tenant is set rather than locking nothing.
 SELECT contact_identity_lock(@key::text);
+
+-- name: ContactWhatsAppIDs :many
+-- The user id and username shown for contacts ('' when there is none).
+SELECT c.id, contact_wa_user_id(c.id)::text AS wa_user_id, contact_wa_username(c.id)::text AS wa_username
+FROM contacts c WHERE c.id = ANY (@ids::uuid[]);
+
+-- name: ContactSendUserID :one
+-- The user id a number of the account can send to, '' when the contact has
+-- none of the account's business portfolio.
+SELECT coalesce(contact_send_user_id(@contact_id::uuid, a.business_portfolio_id), '')::text
+FROM whatsapp_accounts a WHERE a.id = @account_id;

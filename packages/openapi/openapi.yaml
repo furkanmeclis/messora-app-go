@@ -2534,6 +2534,10 @@ paths:
         The message is stored and sent asynchronously; poll GET /messages/{messageId}
         or use webhooks for the outcome. Outside the 24-hour customer service window
         only approved templates are accepted. Use Idempotency-Key to retry safely.
+        Name the recipient by phone number (to) or by contact (contact_id): people
+        who hide their number in WhatsApp have none. Such a contact cannot get
+        authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave
+        this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE).
       security: [{ session: [messages.send] }, { apiKey: [messages.send] }]
       parameters:
         - { $ref: "#/components/parameters/IdempotencyKey" }
@@ -2542,7 +2546,7 @@ paths:
         content:
           application/json:
             schema: { $ref: "#/components/schemas/SendMessageRequest" }
-            examples: {"text": {"summary": "Text (inside the 24-hour window)", "value": {"to": "+905321234567", "type": "text", "text": {"body": "Siparişiniz yola çıktı."}}}, "template": {"summary": "Approved template", "value": {"to": "+905321234567", "type": "template", "template": {"name": "order_shipped", "language": "tr", "components": [{"type": "body", "parameters": [{"type": "text", "text": "Ayşe"}, {"type": "text", "text": "TR123456789"}]}]}}}, "image": {"summary": "Image by link", "value": {"to": "+905321234567", "type": "image", "media": {"link": "https://shop.example.com/img/invoice.jpg", "caption": "Faturanız"}}}}
+            examples: {"text": {"summary": "Text (inside the 24-hour window)", "value": {"to": "+905321234567", "type": "text", "text": {"body": "Siparişiniz yola çıktı."}}}, "template": {"summary": "Approved template", "value": {"to": "+905321234567", "type": "template", "template": {"name": "order_shipped", "language": "tr", "components": [{"type": "body", "parameters": [{"type": "text", "text": "Ayşe"}, {"type": "text", "text": "TR123456789"}]}]}}}, "image": {"summary": "Image by link", "value": {"to": "+905321234567", "type": "image", "media": {"link": "https://shop.example.com/img/invoice.jpg", "caption": "Faturanız"}}}, "contact": {"summary": "To a contact without a phone number", "value": {"contact_id": "019a8c2e-4f1b-7a09-9c3d-5e7a10000009", "type": "text", "text": {"body": "Merhaba, nasıl yardımcı olabiliriz?"}}}}
       responses:
         "202":
           description: Queued
@@ -2959,7 +2963,7 @@ paths:
         `page` for numbered pages (then `meta.total` is set).
       security: [{ session: [contacts.read] }, { apiKey: [contacts.read] }]
       parameters:
-        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Name, phone or e-mail contains" }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Name, phone, e-mail or WhatsApp username (with or without \"@\") contains" }
         - { name: tag_id, in: query, schema: { type: string, format: uuid } }
         - { name: group_id, in: query, schema: { type: string, format: uuid } }
         - { name: segment_id, in: query, schema: { type: string, format: uuid } }
@@ -4836,7 +4840,7 @@ paths:
           schema: { type: string, maxLength: 36 }
         - { name: unread, in: query, schema: { type: boolean }, description: Only conversations with unread customer messages. }
         - { name: phone_number_id, in: query, schema: { type: string, format: uuid } }
-        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Contact name or phone contains" }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Contact name, phone or WhatsApp username (with or without \"@\") contains" }
         - name: ai
           in: query
           description: "`ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet."
@@ -15598,7 +15602,9 @@ components:
       required: [id, phone, customer, source, reason, created_at]
       properties:
         id: { type: string, format: uuid }
-        phone: { type: string }
+        phone: { type: string, description: "E.164; an empty string for a stop word from someone without a phone number (then wa_user_id names them)." }
+        wa_user_id: { type: string, description: "WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         customer:
           oneOf: [{ $ref: "#/components/schemas/PartnerCustomerRef" }, { type: "null" }]
           description: "null: every sub-customer (global)."
@@ -17219,7 +17225,8 @@ components:
         handoff_id: { type: string, format: uuid }
         contact_id: { type: string, format: uuid }
         contact_name: { type: string }
-        phone_e164: { type: string }
+        phone_e164: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         reason: { type: string, description: Why the AI handed over (as ConversationHandoff.reason). }
         reason_detail: { type: string }
         escalated_at: { type: string, format: date-time }
@@ -17232,7 +17239,8 @@ components:
         conversation_id: { type: string, format: uuid }
         contact_id: { type: string, format: uuid }
         contact_name: { type: string }
-        phone_e164: { type: string }
+        phone_e164: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         waiting_since: { type: string, format: date-time, description: The customer's last message. }
         unread_count: { type: integer }
         owner_type: { type: string, enum: [human, ai, none] }
@@ -17247,7 +17255,8 @@ components:
         conversation_id: { type: [string, "null"], format: uuid }
         contact_id: { type: string, format: uuid }
         contact_name: { type: string }
-        phone_e164: { type: string }
+        phone_e164: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         direction: { type: string, enum: [inbound, outbound] }
         type: { type: string }
         status: { type: string }
@@ -18164,9 +18173,11 @@ components:
     SendMessageRequest:
       type: object
       additionalProperties: false
-      required: [to, type]
+      required: [type]
+      description: Exactly one of to and contact_id names the recipient.
       properties:
         to: { type: string, minLength: 7, maxLength: 24, description: Recipient phone number in international format. }
+        contact_id: { type: string, format: uuid, description: "Recipient contact, instead of to: for people WhatsApp shows without a phone number. Their phone is used when they have one." }
         phone_number_id: { type: string, format: uuid, description: Sender; defaults to the default number. }
         type: { type: string, enum: [text, template, image, video, audio, document, sticker, location, reaction, interactive] }
         reply_to: { type: string, maxLength: 200, description: WhatsApp message ID to quote. }
@@ -18242,7 +18253,9 @@ components:
         id: { type: string, format: uuid }
         phone_number_id: { type: string, format: uuid }
         contact_id: { type: string, format: uuid }
-        to: { type: string }
+        to: { type: string, description: "The contact's phone number in E.164; an empty string for a contact without one (sent to wa_user_id then)." }
+        wa_user_id: { type: string, description: "The contact's WhatsApp business-scoped user id (BSUID), an empty string when there is none." }
+        wa_username: { type: string, description: "The contact's WhatsApp username without \"@\", an empty string when there is none." }
         direction: { type: string, enum: [inbound, outbound] }
         wamid: { type: [string, "null"] }
         type: { type: string }
@@ -18921,6 +18934,8 @@ components:
         phone: "+905321234567"
         name: Ayşe Yılmaz
         profile_name: Ayşe
+        wa_user_id: ""
+        wa_username: ""
         email: ayse@example.com
         var1: Gold
         var2: null
@@ -18949,7 +18964,9 @@ components:
       required: [id, phone, name, profile_name, tags, group_ids, attributes, opted_out, consent, source, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
-        phone: { type: string }
+        phone: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+        wa_user_id: { type: string, description: "WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         name: { type: string }
         profile_name: { type: string, description: Name from the customer's WhatsApp profile. }
         email: { type: [string, "null"] }
@@ -19562,6 +19579,8 @@ components:
         name: { type: string }
         profile_name: { type: string }
         phone: { type: string, description: "E.164, or an empty string for a contact without a phone number" }
+        wa_user_id: { type: string, description: "WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         created_at: { type: string, format: date-time }
     ContactIdentityConflict:
       type: object
@@ -19643,7 +19662,9 @@ components:
       required: [id, phone, name, profile_name, opted_out, ai_disabled]
       properties:
         id: { type: string, format: uuid }
-        phone: { type: string }
+        phone: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+        wa_user_id: { type: string, description: "WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         name: { type: string }
         profile_name: { type: string }
         opted_out: { type: boolean }
@@ -20626,7 +20647,9 @@ components:
       properties:
         id: { type: string, format: uuid }
         contact_id: { type: [string, "null"], format: uuid }
-        phone: { type: string }
+        phone: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+        wa_user_id: { type: string, description: "WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         state: { type: string, enum: [pending, queued, skipped, cancelled] }
         skip_reason: { type: [string, "null"] }
         message_id: { type: [string, "null"], format: uuid }
@@ -20665,7 +20688,8 @@ components:
       properties:
         reason:
           type: string
-          enum: [opted_out, meta_marketing_stopped, undeliverable, opt_out_requested, consent_unknown, replied_after_opt_out]
+          enum: [opted_out, meta_marketing_stopped, undeliverable, opt_out_requested, consent_unknown, replied_after_opt_out, authentication_needs_phone, no_whatsapp_id]
+          description: "authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to."
         count: { type: integer, format: int64 }
         hard: { type: boolean, description: A hard block cannot be overridden by any setting. }
 
@@ -21420,7 +21444,9 @@ components:
       properties:
         id: { type: string, format: uuid }
         contact_id: { type: [string, "null"], format: uuid }
-        phone: { type: string }
+        phone: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+        wa_user_id: { type: string, description: "WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         name: { type: string }
         contact_type: { type: string }
         state: { type: string }
@@ -21826,7 +21852,8 @@ components:
         id: { type: string, format: uuid }
         automation_id: { type: string, format: uuid }
         contact_id: { type: [string, "null"], format: uuid }
-        phone: { type: string }
+        phone: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+        wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         status: { type: string, enum: [queued, running, waiting, completed, failed, cancelled] }
         event: { type: object, additionalProperties: true }
         error: { type: [string, "null"] }
@@ -22160,7 +22187,8 @@ components:
             properties:
               id: { type: string, format: uuid }
               name: { type: string }
-              phone: { type: string }
+              phone: { type: string, description: "E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username)." }
+              wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
               inbound_30d: { type: integer, format: int64 }
               last_inbound_at: { type: [string, "null"], format: date-time }
     AudienceCampaign:

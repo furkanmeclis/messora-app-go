@@ -33,6 +33,7 @@ import {
 } from '@/features/templates/params';
 import { TemplatePreviewBubble } from '@/features/templates/preview';
 import { messageView } from '@/features/templates/slots';
+import { contactAddress, contactLabel } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import { useRealtimeState } from '@/realtime/realtime';
 import { useTimeZone } from '@/ui/date';
@@ -428,7 +429,7 @@ function Message({
     const contact: SampleContact | undefined = person
         ? {
               ...person,
-              name: person.name || person.profile_name || person.phone,
+              name: contactLabel(t, person),
           }
         : undefined;
     if (templates.isPending) return <StateView kind="loading" />;
@@ -579,9 +580,9 @@ function NotReached({ campaign: c }: { campaign: Campaign }) {
                         <SheetRow
                             key={r.id}
                             testID={`failed-${r.id}`}
-                            title={r.name || r.phone}
+                            title={contactLabel(t, r)}
                             subtitle={[
-                                r.name ? r.phone : null,
+                                r.name ? contactAddress(r) : null,
                                 failureReason(t, r),
                             ]
                                 .filter(Boolean)

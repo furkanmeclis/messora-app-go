@@ -3,7 +3,6 @@ package messaging
 import (
 	"context"
 	"errors"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -24,17 +23,13 @@ const (
 	identityUsername    = "username"
 )
 
-// bsuidFormat is Meta's business-scoped user id: country code, "ENT." for
-// a parent id, then the id. The database refuses anything else.
-var bsuidFormat = regexp.MustCompile(`^[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}$`)
-
 // maxUsername is the longest identity value the database accepts.
 const maxUsername = 200
 
 // validBSUID returns v when it has Meta's shape; a malformed id is logged
 // and ignored (the message is still matched by its other identities).
 func (s *Service) validBSUID(ctx context.Context, kind, v string) string {
-	if v == "" || bsuidFormat.MatchString(v) {
+	if v == "" || whatsapp.IsUserID(v) {
 		return v
 	}
 	s.log.WarnContext(ctx, "malformed WhatsApp user id ignored", "kind", kind, "length", len(v))

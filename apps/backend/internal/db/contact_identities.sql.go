@@ -48,6 +48,57 @@ func (q *Queries) AddContactIdentity(ctx context.Context, arg AddContactIdentity
 	return contact_id, err
 }
 
+const contactSendUserID = `-- name: ContactSendUserID :one
+SELECT coalesce(contact_send_user_id($1::uuid, a.business_portfolio_id), '')::text
+FROM whatsapp_accounts a WHERE a.id = $2
+`
+
+type ContactSendUserIDParams struct {
+	ContactID uuid.UUID
+	AccountID uuid.UUID
+}
+
+// The user id a number of the account can send to, ” when the contact has
+// none of the account's business portfolio.
+func (q *Queries) ContactSendUserID(ctx context.Context, arg ContactSendUserIDParams) (string, error) {
+	row := q.db.QueryRow(ctx, contactSendUserID, arg.ContactID, arg.AccountID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const contactWhatsAppIDs = `-- name: ContactWhatsAppIDs :many
+SELECT c.id, contact_wa_user_id(c.id)::text AS wa_user_id, contact_wa_username(c.id)::text AS wa_username
+FROM contacts c WHERE c.id = ANY ($1::uuid[])
+`
+
+type ContactWhatsAppIDsRow struct {
+	ID         uuid.UUID
+	WaUserID   string
+	WaUsername string
+}
+
+// The user id and username shown for contacts (” when there is none).
+func (q *Queries) ContactWhatsAppIDs(ctx context.Context, ids []uuid.UUID) ([]ContactWhatsAppIDsRow, error) {
+	rows, err := q.db.Query(ctx, contactWhatsAppIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ContactWhatsAppIDsRow{}
+	for rows.Next() {
+		var i ContactWhatsAppIDsRow
+		if err := rows.Scan(&i.ID, &i.WaUserID, &i.WaUsername); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createContactWithIdentity = `-- name: CreateContactWithIdentity :one
 WITH c AS (
     INSERT INTO contacts (wa_id, profile_name, created_by_inbound_at, profile_status)

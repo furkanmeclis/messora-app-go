@@ -89,6 +89,7 @@ type InsightContact struct {
 	ID          uuid.UUID  `json:"id"`
 	Name        string     `json:"name"`
 	Phone       string     `json:"phone"`
+	WaUsername  string     `json:"wa_username"`
 	Inbound     int64      `json:"inbound_30d"`
 	LastInbound *time.Time `json:"last_inbound_at"`
 }
@@ -256,7 +257,7 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 	}
 
 	rows, err = tx.Query(ctx, `
-		SELECT c.id, coalesce(nullif(c.name, ''), c.profile_name), coalesce(c.phone_e164, ''), count(m.id), c.last_inbound_at
+		SELECT c.id, coalesce(nullif(c.name, ''), c.profile_name), coalesce(c.phone_e164, ''), contact_wa_username(c.id), count(m.id), c.last_inbound_at
 		FROM aud a JOIN contacts c ON c.id = a.id
 		JOIN messages m ON m.contact_id = c.id AND m.direction = 'inbound' AND m.occurred_at > now() - interval '30 days'
 		GROUP BY c.id
@@ -267,7 +268,7 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 	}
 	for rows.Next() {
 		var c InsightContact
-		if err := rows.Scan(&c.ID, &c.Name, &c.Phone, &c.Inbound, &c.LastInbound); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.Phone, &c.WaUsername, &c.Inbound, &c.LastInbound); err != nil {
 			rows.Close()
 			return out, err
 		}

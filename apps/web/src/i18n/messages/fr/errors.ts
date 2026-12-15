@@ -26,6 +26,8 @@ const errors: Messages['errors'] = {
     CONFLICT:
         'Cela entre en conflit avec l’état actuel. Rechargez la page et réessayez.',
     CONTACT_EXISTS: 'Un contact avec ce numéro existe déjà.',
+    CONTACT_NOT_REACHABLE:
+        'Ce contact n’a pas de numéro de téléphone et WhatsApp n’a pas donné à ce numéro de moyen de lui écrire. Ajoutez son numéro ou attendez qu’il écrive.',
     CREDIT_EXPIRY_REQUIRED:
         'Les crédits nécessitent une date d’expiration future.',
     DATA_REQUEST_OPEN:
@@ -128,6 +130,8 @@ const errors: Messages['errors'] = {
     FEATURE_NOT_IN_PLAN: 'Votre forfait n’inclut pas cette fonctionnalité.',
     PLAN_UNAVAILABLE:
         'Le forfait de l’espace de travail ne peut pas être lu pour le moment. Réessayez dans un instant.',
+    TEMPLATE_NEEDS_PHONE:
+        'Les modèles de code à usage unique ne peuvent être envoyés qu’à un numéro de téléphone, et ce contact masque le sien. Ajoutez son numéro ou envoyez un autre modèle.',
     TENANT_HOST_NOT_IN_PLAN:
         'Cette adresse est réservée aux espaces de travail du forfait Enterprise. Utilisez plutôt l’adresse partagée.',
     PLAN_REQUEST_OPEN: 'Une demande de changement de forfait est déjà ouverte.',

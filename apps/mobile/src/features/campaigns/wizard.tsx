@@ -37,6 +37,7 @@ import {
     TemplateStatusNotice,
 } from '@/features/templates/template-picker';
 import { TemplateValuesEditor } from '@/features/templates/values-editor';
+import { contactLabel } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import { OfflineBanner } from '@/ui/error-boundary';
 import { useTimeZone } from '@/ui/date';
@@ -164,7 +165,7 @@ export function CampaignWizard({
     const person = people.length ? people[who % people.length] : undefined;
     const contact: SampleContact | undefined = person && {
         ...person,
-        name: person.name || person.profile_name || person.phone,
+        name: contactLabel(t, person),
     };
 
     const pfBody = last ? preflightBody(state) : null;

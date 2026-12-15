@@ -48,6 +48,7 @@ import {
 import { useNumbers, useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { contactAddress, contactLabel } from '@/lib/contact-label';
 
 type Insights = Schemas['AudienceInsights'];
 const rate = (part: number, whole: number) => (whole > 0 ? part / whole : null);
@@ -664,10 +665,10 @@ export function AudienceInsightsView({
                                         className="flex flex-col gap-0.5 rounded-lg border p-3 hover:bg-muted/50"
                                     >
                                         <span className="truncate font-medium">
-                                            {c.name || c.phone}
+                                            {contactLabel(t, c)}
                                         </span>
                                         <span className="text-xs text-muted-foreground">
-                                            {c.phone}
+                                            {contactAddress(c)}
                                         </span>
                                         <span className="mt-1 inline-flex items-center gap-1 text-xs text-primary">
                                             <Send className="size-3" />

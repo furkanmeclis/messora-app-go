@@ -151,19 +151,33 @@ func record(ctx context.Context, tx outbox.DBTX, typ string, data any) (uuid.UUI
 	return id, err
 }
 
-// ContactRef identifies the customer of a message or conversation.
+// ContactRef identifies the customer of a message or conversation. Phone is
+// empty for someone WhatsApp shows without their number: the user id (your
+// business's own id of them) and the username name them then.
 type ContactRef struct {
-	ID    uuid.UUID `json:"id"`
-	Phone string    `json:"phone"`
-	Name  string    `json:"name"`
+	ID         uuid.UUID `json:"id"`
+	Phone      string    `json:"phone"`
+	WaUserID   string    `json:"wa_user_id"`
+	WaUsername string    `json:"wa_username"`
+	Name       string    `json:"name"`
 }
 
-func contactRef(c db.Contact) ContactRef {
+// waIDs are a contact's WhatsApp user id and username, ” when none.
+func waIDs(ctx context.Context, q *db.Queries, id uuid.UUID) (userID, username string, err error) {
+	rows, err := q.ContactWhatsAppIDs(ctx, []uuid.UUID{id})
+	if err != nil || len(rows) == 0 {
+		return "", "", err
+	}
+	return rows[0].WaUserID, rows[0].WaUsername, nil
+}
+
+func contactRef(ctx context.Context, q *db.Queries, c db.Contact) (ContactRef, error) {
 	name := c.Name
 	if name == "" {
 		name = c.ProfileName
 	}
-	return ContactRef{ID: c.ID, Phone: c.Phone(), Name: name}
+	id, username, err := waIDs(ctx, q, c.ID)
+	return ContactRef{ID: c.ID, Phone: c.Phone(), WaUserID: id, WaUsername: username, Name: name}, err
 }
 
 // MessageData is the payload of message.received and message.status.
@@ -194,8 +208,12 @@ func messageData(ctx context.Context, q *db.Queries, m db.Message, conv *uuid.UU
 	if err != nil {
 		return MessageData{}, err
 	}
+	ref, err := contactRef(ctx, q, c)
+	if err != nil {
+		return MessageData{}, err
+	}
 	d := MessageData{MessageID: m.ID, Wamid: m.Wamid, ConversationID: conv, PhoneNumberID: m.PhoneNumberID, Direction: m.Direction,
-		MessageType: m.Type, Status: m.Status, Contact: contactRef(c), CampaignID: m.CampaignID, OccurredAt: m.UpdatedAt.UTC()}
+		MessageType: m.Type, Status: m.Status, Contact: ref, CampaignID: m.CampaignID, OccurredAt: m.UpdatedAt.UTC()}
 	if m.ErrorCode != nil || m.ErrorTitle != nil {
 		d.Error = &ErrorField{Code: m.ErrorCode, Title: m.ErrorTitle}
 	}
@@ -259,7 +277,11 @@ func ConversationChanged(ctx context.Context, tx outbox.DBTX, kind string, c db.
 		if err != nil {
 			return nil, err
 		}
-		return ConversationData{ConversationID: c.ID, Contact: contactRef(ct), PhoneNumberID: c.PhoneNumberID, Status: c.Status,
+		ref, err := contactRef(ctx, q, ct)
+		if err != nil {
+			return nil, err
+		}
+		return ConversationData{ConversationID: c.ID, Contact: ref, PhoneNumberID: c.PhoneNumberID, Status: c.Status,
 			AssigneeID: c.AssigneeID, Actor: Actor{Type: actorType, ID: actorID}}, nil
 	})
 }
@@ -308,6 +330,8 @@ func CampaignFinished(ctx context.Context, tx outbox.DBTX, c db.Campaign) error 
 type ContactData struct {
 	ContactID  uuid.UUID  `json:"contact_id"`
 	Phone      string     `json:"phone"`
+	WaUserID   string     `json:"wa_user_id"`
+	WaUsername string     `json:"wa_username"`
 	Name       string     `json:"name"`
 	Email      *string    `json:"email"`
 	OptedOut   bool       `json:"opted_out"`
@@ -324,7 +348,11 @@ func ContactChanged(ctx context.Context, tx outbox.DBTX, typ string, id uuid.UUI
 		if err != nil {
 			return nil, err
 		}
-		return ContactData{ContactID: c.ID, Phone: c.Phone(), Name: c.Name, Email: c.Email, OptedOut: c.OptedOutAt != nil,
+		userID, username, err := waIDs(ctx, q, c.ID)
+		if err != nil {
+			return nil, err
+		}
+		return ContactData{ContactID: c.ID, Phone: c.Phone(), WaUserID: userID, WaUsername: username, Name: c.Name, Email: c.Email, OptedOut: c.OptedOutAt != nil,
 			Source: c.Source, UpdatedAt: c.UpdatedAt.UTC(), OptedOutAt: c.OptedOutAt}, nil
 	})
 }

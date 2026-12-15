@@ -61,12 +61,15 @@ INSERT INTO campaign_events (campaign_id, kind, detail, actor_id) VALUES (@campa
 SELECT * FROM campaign_events WHERE campaign_id = @campaign_id ORDER BY id DESC LIMIT 200;
 
 -- name: InsertRecipient :execrows
+-- Each phone once per campaign; a contact without a phone (NULL) once too.
 INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164, state, skip_reason)
-VALUES (@campaign_id, @contact_id, @phone_e164, @state, sqlc.narg(skip_reason))
+SELECT @campaign_id::uuid, @contact_id::uuid, sqlc.narg(phone_e164)::text, @state::text, sqlc.narg(skip_reason)::text
+WHERE sqlc.narg(phone_e164)::text IS NOT NULL OR NOT EXISTS (SELECT 1 FROM campaign_recipients r
+    WHERE r.campaign_id = @campaign_id::uuid AND r.contact_id = @contact_id::uuid AND r.phone_e164 IS NULL)
 ON CONFLICT (campaign_id, phone_e164) DO NOTHING;
 
 -- name: ClaimPendingRecipients :many
-SELECT r.id, r.contact_id, r.phone_e164, r.message_id, r.state FROM campaign_recipients r
+SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r
 WHERE r.campaign_id = @campaign_id AND r.state = 'pending'
 ORDER BY r.id LIMIT @lim
 FOR UPDATE SKIP LOCKED;
@@ -74,7 +77,7 @@ FOR UPDATE SKIP LOCKED;
 -- name: ClaimDueRetries :many
 -- Recipients whose withheld (131049) message may be sent again: a new
 -- message replaces message_id.
-SELECT r.id, r.contact_id, r.phone_e164, r.message_id, r.state FROM campaign_recipients r
+SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r
 WHERE r.campaign_id = @campaign_id AND r.state = 'retry' AND r.next_attempt_at <= now()
 ORDER BY r.next_attempt_at, r.id LIMIT @lim
 FOR UPDATE SKIP LOCKED;
@@ -160,7 +163,8 @@ SELECT status, count(*) AS n FROM messages WHERE campaign_id = @campaign_id GROU
 
 -- name: ListRecipients :many
 SELECT r.*, m.status AS message_status, m.error_code, m.error_title, m.failure_class,
-    coalesce(campaign_recipient_class(r.state, r.skip_reason, m.status, m.failure_class), '')::text AS unreached_class
+    coalesce(campaign_recipient_class(r.state, r.skip_reason, m.status, m.failure_class), '')::text AS unreached_class,
+    coalesce(contact_wa_user_id(r.contact_id), '')::text AS wa_user_id, coalesce(contact_wa_username(r.contact_id), '')::text AS wa_username
 FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
 WHERE r.campaign_id = @campaign_id
   AND (sqlc.narg(state)::text IS NULL OR r.state = sqlc.narg(state)::text)
@@ -312,12 +316,17 @@ ORDER BY c.phone_number_id, c.id;
 -- pre-resume summary.
 SELECT c.marketing_consent, c.service_consent, (c.opted_out_at IS NOT NULL)::boolean AS opted_out,
     (c.meta_marketing_stopped_at IS NOT NULL)::boolean AS stopped, (c.undeliverable_at IS NOT NULL)::boolean AS undeliverable,
+    (c.phone_e164 IS NULL)::boolean AS no_phone,
+    (c.phone_e164 IS NULL AND contact_send_user_id(c.id, a.business_portfolio_id) = '')::boolean AS no_address,
     count(*) AS n
 FROM campaign_recipients r JOIN contacts c ON c.id = r.contact_id
+JOIN campaigns cp ON cp.id = r.campaign_id
+JOIN phone_numbers pn ON pn.id = cp.phone_number_id
+JOIN whatsapp_accounts a ON a.id = pn.account_id
 LEFT JOIN messages m ON m.id = r.message_id
 WHERE r.campaign_id = @campaign_id
   AND (r.state IN ('pending', 'retry') OR (r.state = 'queued' AND m.status = 'held'))
-GROUP BY 1, 2, 3, 4, 5;
+GROUP BY 1, 2, 3, 4, 5, 6, 7;
 
 -- name: CampaignClassCounts :many
 -- Recipients of a campaign by why they were not reached (unique contacts;

@@ -1,4 +1,5 @@
 const contacts = {
+    whatsappUser: 'WhatsApp user',
     title: 'Contacts',
     searchPlaceholder: 'Name, phone or e-mail',
     allTags: 'All',

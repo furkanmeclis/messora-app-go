@@ -6,12 +6,14 @@ import (
 	"net/http"
 	"strconv"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
@@ -29,6 +31,14 @@ func (h *Handler) toAPI(r *http.Request, m db.Message) (api.Message, error) {
 	if err != nil {
 		return api.Message{}, err
 	}
+	ids, err := h.svc.q.ContactWhatsAppIDs(r.Context(), []uuid.UUID{c.ID})
+	if err != nil {
+		return api.Message{}, err
+	}
+	var wa db.ContactWhatsAppIDsRow
+	if len(ids) == 1 {
+		wa = ids[0]
+	}
 	reactions, err := ReactionsOf(r.Context(), h.svc.q, m)
 	if err != nil {
 		return api.Message{}, err
@@ -37,7 +47,7 @@ func (h *Handler) toAPI(r *http.Request, m db.Message) (api.Message, error) {
 	if err != nil {
 		return api.Message{}, err
 	}
-	return api.Message{Reactions: reactions, Reaction: reaction, Id: m.ID, PhoneNumberId: m.PhoneNumberID, ContactId: m.ContactID, To: c.Phone(),
+	return api.Message{Reactions: reactions, Reaction: reaction, Id: m.ID, PhoneNumberId: m.PhoneNumberID, ContactId: m.ContactID, To: c.Phone(), WaUserId: &wa.WaUserID, WaUsername: &wa.WaUsername,
 		Direction: api.MessageDirection(m.Direction), Wamid: m.Wamid, Type: m.Type, Body: m.Body,
 		Status: api.MessageStatus(m.Status), ErrorCode: m.ErrorCode, ErrorTitle: m.ErrorTitle, SentAt: m.SentAt,
 		DeliveredAt: m.DeliveredAt, ReadAt: m.ReadAt, FailedAt: m.FailedAt, CreatedAt: m.CreatedAt,
@@ -65,8 +75,12 @@ func (h *Handler) SendMessage(w http.ResponseWriter, r *http.Request, _ api.Send
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	if (req.To == nil) == (req.ContactId == nil) {
+		httpx.WriteError(w, r, apperr.Validation("to", "Name the recipient with either to (a phone number) or contact_id."), h.log)
+		return
+	}
 	p := principal.From(r.Context())
-	in := SendInput{PhoneNumberID: req.PhoneNumberId, To: req.To, Type: string(req.Type), Source: "api"}
+	in := SendInput{PhoneNumberID: req.PhoneNumberId, To: deref(req.To), ContactID: req.ContactId, Type: string(req.Type), Source: "api"}
 	if p.Kind == principal.KindUser {
 		in.Source, in.CreatedBy = "panel", &p.ID
 	} else {

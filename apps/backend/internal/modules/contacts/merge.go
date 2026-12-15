@@ -73,6 +73,8 @@ var mergeRepoints = []struct{ table, sql string }{
 		SELECT tenant_id, account_id, $1, last_at FROM portfolio_reach WHERE contact_id = $2
 		ON CONFLICT (account_id, contact_id) DO UPDATE SET last_at = greatest(portfolio_reach.last_at, EXCLUDED.last_at)`},
 	{"partner_messages", `UPDATE partner_messages SET contact_id = $1 WHERE contact_id = $2 RETURNING message_id`},
+	{"partner_contact_opt_outs", `INSERT INTO partner_contact_opt_outs (tenant_id, contact_id, reason, created_at)
+		SELECT tenant_id, $1, reason, created_at FROM partner_contact_opt_outs WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
 	{"contact_referrals", `UPDATE contact_referrals SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"messages", `UPDATE messages SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"contact_merge_snapshots", `UPDATE contact_merge_snapshots SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},

@@ -2274,6 +2274,12 @@ components:
               name:
                 type: string
               phone:
+                description: E.164; an empty string for a contact without a phone
+                  number (WhatsApp shows only a user id or username).
+                type: string
+              wa_username:
+                description: WhatsApp username without "@", an empty string when there
+                  is none.
                 type: string
             required:
               - id
@@ -2754,6 +2760,8 @@ components:
           format: uuid
           type: string
         phone:
+          description: E.164; an empty string for a contact without a phone number
+            (WhatsApp shows only a user id or username).
           type: string
         resume_at:
           format: date-time
@@ -2787,6 +2795,10 @@ components:
           items:
             type: string
           type: array
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
+          type: string
       required:
         - id
         - automation_id
@@ -5157,6 +5169,8 @@ components:
             - cancelled
           type: string
         phone:
+          description: E.164; an empty string for a contact without a phone number
+            (WhatsApp shows only a user id or username).
           type: string
         resends:
           description: New messages sent after Meta withheld an accepted one (131049).
@@ -5188,6 +5202,14 @@ components:
           type:
             - string
             - "null"
+        wa_user_id:
+          description: WhatsApp business-scoped user id (BSUID), an empty string when
+            there is none. It names the person to your business only.
+          type: string
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
+          type: string
       required:
         - id
         - phone
@@ -5388,6 +5410,8 @@ components:
         outcome:
           type: string
         phone:
+          description: E.164; an empty string for a contact without a phone number
+            (WhatsApp shows only a user id or username).
           type: string
         reaction:
           enum:
@@ -5436,6 +5460,14 @@ components:
           type: string
         unreached_class:
           description: '"" = reached or in progress.'
+          type: string
+        wa_user_id:
+          description: WhatsApp business-scoped user id (BSUID), an empty string when
+            there is none. It names the person to your business only.
+          type: string
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
           type: string
       required:
         - id
@@ -5955,6 +5987,8 @@ components:
         var3: null
         var4: null
         var5: null
+        wa_user_id: ""
+        wa_username: ""
       properties:
         attributes:
           additionalProperties:
@@ -6012,6 +6046,8 @@ components:
             - string
             - "null"
         phone:
+          description: E.164; an empty string for a contact without a phone number
+            (WhatsApp shows only a user id or username).
           type: string
         profile_name:
           description: Name from the customer's WhatsApp profile.
@@ -6070,6 +6106,14 @@ components:
           type:
             - string
             - "null"
+        wa_user_id:
+          description: WhatsApp business-scoped user id (BSUID), an empty string when
+            there is none. It names the person to your business only.
+          type: string
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
+          type: string
       required:
         - id
         - phone
@@ -6885,8 +6929,18 @@ components:
         opted_out:
           type: boolean
         phone:
+          description: E.164; an empty string for a contact without a phone number
+            (WhatsApp shows only a user id or username).
           type: string
         profile_name:
+          type: string
+        wa_user_id:
+          description: WhatsApp business-scoped user id (BSUID), an empty string when
+            there is none. It names the person to your business only.
+          type: string
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
           type: string
       required:
         - id
@@ -10060,8 +10114,18 @@ components:
             - skipped
           type: string
         to:
+          description: The contact's phone number in E.164; an empty string for a
+            contact without one (sent to wa_user_id then).
           type: string
         type:
+          type: string
+        wa_user_id:
+          description: The contact's WhatsApp business-scoped user id (BSUID), an
+            empty string when there is none.
+          type: string
+        wa_username:
+          description: The contact's WhatsApp username without "@", an empty string
+            when there is none.
           type: string
         wamid:
           type:
@@ -12284,11 +12348,17 @@ components:
           format: uuid
           type: string
         phone_e164:
+          description: E.164; an empty string for a contact without a phone number
+            (WhatsApp shows only a user id or username).
           type: string
         reason:
           description: Why the AI handed over (as ConversationHandoff.reason).
           type: string
         reason_detail:
+          type: string
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
           type: string
       required:
         - conversation_id
@@ -12329,6 +12399,8 @@ components:
           format: uuid
           type: string
         phone_e164:
+          description: E.164; an empty string for a contact without a phone number
+            (WhatsApp shows only a user id or username).
           type: string
         preview:
           description: The first 120 characters of a text message.
@@ -12338,6 +12410,10 @@ components:
         status:
           type: string
         type:
+          type: string
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
           type: string
       required:
         - id
@@ -12431,9 +12507,15 @@ components:
             - none
           type: string
         phone_e164:
+          description: E.164; an empty string for a contact without a phone number
+            (WhatsApp shows only a user id or username).
           type: string
         unread_count:
           type: integer
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
+          type: string
         waiting_since:
           description: The customer's last message.
           format: date-time
@@ -12675,6 +12757,9 @@ components:
           description: A hard block cannot be overridden by any setting.
           type: boolean
         reason:
+          description: 'authentication_needs_phone: one-time code templates need a
+            phone number and the contact has none; no_whatsapp_id: the contact has
+            neither a phone number nor a user id this number can send to.'
           enum:
             - opted_out
             - meta_marketing_stopped
@@ -12682,6 +12767,8 @@ components:
             - opt_out_requested
             - consent_unknown
             - replied_after_opt_out
+            - authentication_needs_phone
+            - no_whatsapp_id
           type: string
       required:
         - reason
@@ -13842,7 +13929,13 @@ components:
       type: object
     SendMessageRequest:
       additionalProperties: false
+      description: Exactly one of to and contact_id names the recipient.
       properties:
+        contact_id:
+          description: 'Recipient contact, instead of to: for people WhatsApp shows
+            without a phone number. Their phone is used when they have one.'
+          format: uuid
+          type: string
         interactive:
           additionalProperties: true
           description: Meta's interactive object (button, list or cta_url).
@@ -13943,7 +14036,6 @@ components:
             - interactive
           type: string
       required:
-        - to
         - type
       type: object
     SessionDevice:
@@ -19176,7 +19268,8 @@ paths:
         with `cursor`, or with `page` for numbered pages (then `meta.total` is set).
       operationId: listContacts
       parameters:
-        - description: Name, phone or e-mail contains
+        - description: Name, phone, e-mail or WhatsApp username (with or without "@")
+            contains
           in: query
           name: q
           schema:
@@ -19759,7 +19852,8 @@ paths:
           schema:
             format: uuid
             type: string
-        - description: Contact name or phone contains
+        - description: Contact name, phone or WhatsApp username (with or without "@")
+            contains
           in: query
           name: q
           schema:
@@ -22213,9 +22307,13 @@ paths:
       x-mobile: true
   /messages:
     post:
-      description: The message is stored and sent asynchronously; poll GET /messages/{messageId}
+      description: 'The message is stored and sent asynchronously; poll GET /messages/{messageId}
         or use webhooks for the outcome. Outside the 24-hour customer service window
         only approved templates are accepted. Use Idempotency-Key to retry safely.
+        Name the recipient by phone number (to) or by contact (contact_id): people
+        who hide their number in WhatsApp have none. Such a contact cannot get authentication
+        templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no
+        user id for cannot be written to (422 CONTACT_NOT_REACHABLE).'
       operationId: sendMessage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -22223,6 +22321,13 @@ paths:
         content:
           application/json:
             examples:
+              contact:
+                summary: To a contact without a phone number
+                value:
+                  contact_id: 019a8c2e-4f1b-7a09-9c3d-5e7a10000009
+                  text:
+                    body: Merhaba, nasıl yardımcı olabiliriz?
+                  type: text
               image:
                 summary: Image by link
                 value:

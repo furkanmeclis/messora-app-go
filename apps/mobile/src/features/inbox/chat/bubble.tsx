@@ -45,6 +45,7 @@ import Svg, { Path } from 'react-native-svg';
 import type { Schemas } from '@/api/client';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
+import { deliveryError } from '@/features/campaigns/failures';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import type { OutboxItem } from '@/outbox/outbox';
@@ -1020,7 +1021,7 @@ function MessageBody({
             {content.node}
             {m.status === 'failed' && (m.error_title || m.error_code) ? (
                 <Text style={[systemType.caption, { color: colors.danger }]}>
-                    {m.error_title ?? m.error_code}
+                    {deliveryError(t, m.error_code, m.error_title)}
                 </Text>
             ) : null}
             <View

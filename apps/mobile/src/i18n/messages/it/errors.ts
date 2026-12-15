@@ -43,6 +43,10 @@ const errors: Messages['errors'] = {
     CONTACT_EXISTS: 'Esiste già un contatto con questo numero di telefono.',
     CONTACT_OPTED_OUT:
         'Questo contatto si è disiscritto dai messaggi. Deve scriverLe per primo.',
+    CONTACT_NOT_REACHABLE:
+        'Questo contatto non ha un numero di telefono e WhatsApp non ha dato a questo numero un modo per scrivergli. Aggiunga il numero o attenda che scriva.',
+    TEMPLATE_NEEDS_PHONE:
+        'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questo contatto nasconde il proprio. Aggiunga il numero o invii un altro modello.',
     INVALID_TRANSITION:
         'Nel frattempo qualcosa è cambiato. Aggiorni e riprovi.',
     NO_PHONE_NUMBER: 'Colleghi prima un numero WhatsApp nel pannello web.',

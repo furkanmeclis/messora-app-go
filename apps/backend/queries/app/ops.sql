@@ -32,7 +32,7 @@ LIMIT @lim;
 -- Conversations whose escalation no person accepted yet, oldest first.
 SELECT c.id, c.contact_id, c.assignee_id, c.owner_type, c.ai_mode, c.last_message_at,
     h.id AS handoff_id, h.reason, h.reason_detail, h.created_at AS escalated_at, h.to_user_id,
-    coalesce(ct.phone_e164, '')::text AS phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
+    coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
 JOIN conversation_handoffs h ON h.id = c.pending_handoff_id
@@ -47,7 +47,7 @@ LIMIT @lim;
 -- Open conversations nobody is assigned to, not answered by the AI, whose
 -- last message is the customer's; longest waiting first.
 SELECT c.id, c.contact_id, c.last_inbound_at, c.unread_count, c.owner_type,
-    coalesce(ct.phone_e164, '')::text AS phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
+    coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
@@ -61,7 +61,7 @@ LIMIT @lim;
 -- Open conversations visible to the viewer whose last message is the
 -- customer's (waiting for an answer), longest waiting first.
 SELECT c.id, c.contact_id, c.assignee_id, c.last_inbound_at, c.unread_count, c.owner_type,
-    coalesce(ct.phone_e164, '')::text AS phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
+    coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name,
     u.name AS assignee_name,
     count(*) OVER ()::bigint AS total
 FROM conversations c
@@ -85,7 +85,7 @@ WHERE c.owner_type = 'ai' AND c.status = 'open'
 -- without a conversation only with see_all, as their realtime events.
 SELECT m.id, m.contact_id, m.direction, m.type, m.status, m.source, m.created_at, m.error_code,
     left(m.body, 120)::text AS preview, c.id AS conversation_id,
-    coalesce(ct.phone_e164, '')::text AS phone_e164, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name
+    coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_username(ct.id)::text AS wa_username, coalesce(nullif(ct.name, ''), ct.profile_name, '')::text AS contact_name
 FROM messages m
 JOIN contacts ct ON ct.id = m.contact_id
 LEFT JOIN conversations c ON c.contact_id = m.contact_id AND c.phone_number_id = m.phone_number_id

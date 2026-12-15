@@ -223,8 +223,8 @@ WHERE id = @id AND resolved_at IS NULL;
 
 -- name: ListOpenContactIdentityConflicts :many
 SELECT x.id, x.reason, x.created_at,
-       a.id AS a_id, a.name AS a_name, a.profile_name AS a_profile_name, coalesce(a.phone_e164, '')::text AS a_phone, a.created_at AS a_created_at,
-       b.id AS b_id, b.name AS b_name, b.profile_name AS b_profile_name, coalesce(b.phone_e164, '')::text AS b_phone, b.created_at AS b_created_at
+       a.id AS a_id, a.name AS a_name, a.profile_name AS a_profile_name, coalesce(a.phone_e164, '')::text AS a_phone, contact_wa_user_id(a.id)::text AS a_wa_user_id, contact_wa_username(a.id)::text AS a_wa_username, a.created_at AS a_created_at,
+       b.id AS b_id, b.name AS b_name, b.profile_name AS b_profile_name, coalesce(b.phone_e164, '')::text AS b_phone, contact_wa_user_id(b.id)::text AS b_wa_user_id, contact_wa_username(b.id)::text AS b_wa_username, b.created_at AS b_created_at
 FROM contact_identity_conflicts x
 JOIN contacts a ON a.id = x.contact_a
 JOIN contacts b ON b.id = x.contact_b

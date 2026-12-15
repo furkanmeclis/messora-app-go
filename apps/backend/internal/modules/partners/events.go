@@ -61,7 +61,11 @@ type CreditExpiredData struct {
 // OptedOutData is the payload of recipient.opted_out.
 type OptedOutData struct {
 	Customer *CustomerRef `json:"customer"`
-	Phone    string       `json:"phone"`
+	// Phone is empty for a stop word from someone WhatsApp shows without
+	// their number; WaUserID and WaUsername name them then.
+	Phone      string `json:"phone"`
+	WaUserID   string `json:"wa_user_id"`
+	WaUsername string `json:"wa_username"`
 	// Scope is global (every sub-customer) or customer (the one named).
 	Scope      string    `json:"scope"`
 	Source     string    `json:"source"`
@@ -91,14 +95,17 @@ type ReplyData struct {
 	MessageID      uuid.UUID     `json:"message_id"`
 	Wamid          *string       `json:"wamid"`
 	PhoneNumberID  uuid.UUID     `json:"phone_number_id"`
-	From           string        `json:"from"`
-	ProfileName    string        `json:"profile_name"`
-	MessageType    string        `json:"message_type"`
-	Text           string        `json:"text"`
-	Media          *ReplyMedia   `json:"media"`
-	ReplyToWamid   *string       `json:"reply_to_wamid"`
-	ReactionTo     *string       `json:"reaction_to,omitempty"`
-	ReceivedAt     time.Time     `json:"received_at"`
+	// From is empty for someone WhatsApp shows without their number.
+	From         string      `json:"from"`
+	FromUserID   string      `json:"from_user_id"`
+	FromUsername string      `json:"from_username"`
+	ProfileName  string      `json:"profile_name"`
+	MessageType  string      `json:"message_type"`
+	Text         string      `json:"text"`
+	Media        *ReplyMedia `json:"media"`
+	ReplyToWamid *string     `json:"reply_to_wamid"`
+	ReactionTo   *string     `json:"reaction_to,omitempty"`
+	ReceivedAt   time.Time   `json:"received_at"`
 }
 
 // StateUnknown is the event state of a send whose outcome stayed unknown

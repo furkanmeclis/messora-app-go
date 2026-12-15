@@ -52,6 +52,7 @@ import { useT } from '@/i18n/client';
 import type { Contact } from '@/lib/types';
 import { bulkContactsAction, type BulkBody } from './actions';
 import { CONSENT_CATEGORIES, isConsentStatus } from '@/lib/consent';
+import { contactAddress } from '@/lib/contact-label';
 import { ConsentBadge, ReachabilityBadges } from './consent-badges';
 import { contactName } from './shared';
 import { TagChip } from './tag-chip';
@@ -127,7 +128,6 @@ export function ContactsTable({
     const t = useT();
     const router = useRouter();
     const formatDateTime = useFormatDateTime();
-    const unnamed = t('contacts.unnamed');
 
     const columns: Column<Contact>[] = [
         {
@@ -142,9 +142,7 @@ export function ContactsTable({
                 >
                     <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
                         {(
-                            /[\p{L}\p{N}]/u.exec(
-                                contactName(c, unnamed),
-                            )?.[0] ?? '#'
+                            /[\p{L}\p{N}]/u.exec(contactName(t, c))?.[0] ?? '#'
                         ).toLocaleUpperCase('tr')}
                     </span>
                     <div className="min-w-0">
@@ -153,7 +151,7 @@ export function ContactsTable({
                                 href={`/contacts/${c.id}`}
                                 className="block truncate font-medium hover:underline"
                             >
-                                {contactName(c, unnamed)}
+                                {contactName(t, c)}
                             </Link>
                             {(c.profile_status === 'collecting' ||
                                 c.profile_status === 'complete') && (
@@ -178,7 +176,9 @@ export function ContactsTable({
         {
             id: 'phone',
             header: t('contacts.table.phone'),
-            cell: (c) => <span className="font-mono text-sm">{c.phone}</span>,
+            cell: (c) => (
+                <span className="font-mono text-sm">{contactAddress(c)}</span>
+            ),
         },
         {
             id: 'tags',
@@ -259,17 +259,23 @@ export function ContactsTable({
                         icon: ExternalLink,
                         run: () => router.push(`/contacts/${c.id}`),
                     },
-                    {
-                        id: 'phone',
-                        label: t('contextMenu.copyPhone'),
-                        icon: Phone,
-                        run: () =>
-                            void navigator.clipboard
-                                .writeText(c.phone)
-                                .then(() =>
-                                    toast.success(t('contextMenu.copied')),
-                                ),
-                    },
+                    ...(c.phone
+                        ? [
+                              {
+                                  id: 'phone',
+                                  label: t('contextMenu.copyPhone'),
+                                  icon: Phone,
+                                  run: () =>
+                                      void navigator.clipboard
+                                          .writeText(c.phone)
+                                          .then(() =>
+                                              toast.success(
+                                                  t('contextMenu.copied'),
+                                              ),
+                                          ),
+                              },
+                          ]
+                        : []),
                     ...(c.email
                         ? [
                               {

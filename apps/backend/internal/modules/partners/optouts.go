@@ -41,19 +41,30 @@ func phoneOf(field, v string) (string, error) {
 	return p, nil
 }
 
-func emitOptedOut(ctx context.Context, tx pgx.Tx, o db.PartnerOptOut, who *CustomerRef, attribution string) error {
+// waOf are a contact's WhatsApp user id and username, ” when none.
+func waOf(ctx context.Context, q *db.Queries, contact uuid.UUID) (db.ContactWhatsAppIDsRow, error) {
+	rows, err := q.ContactWhatsAppIDs(ctx, []uuid.UUID{contact})
+	if err != nil || len(rows) == 0 {
+		return db.ContactWhatsAppIDsRow{}, err
+	}
+	return rows[0], nil
+}
+
+// emitOptedOut tells the provider; wa names the recipient of a keyword
+// opt-out next to their phone, or instead of it.
+func emitOptedOut(ctx context.Context, tx pgx.Tx, o db.PartnerOptOut, wa db.ContactWhatsAppIDsRow, who *CustomerRef, attribution string) error {
 	return webhooks.Emit(ctx, tx, webhooks.TypeRecipientOptedOut, func(*db.Queries) (any, error) {
 		scope := ScopeGlobal
 		if o.CustomerID != nil {
 			scope = ScopeCustomer
 		}
-		return OptedOutData{Customer: who, Phone: o.PhoneE164, Scope: scope, Source: o.Source, Reason: o.Reason,
+		return OptedOutData{Customer: who, Phone: o.PhoneE164, WaUserID: wa.WaUserID, WaUsername: wa.WaUsername, Scope: scope, Source: o.Source, Reason: o.Reason,
 			OptedOutAt: o.CreatedAt.UTC(), Attribution: attribution}, nil
 	})
 }
 
-func optOutToAPI(o db.PartnerOptOut, refs map[uuid.UUID]db.PartnerCustomer) api.PartnerOptOut {
-	out := api.PartnerOptOut{Id: o.ID, Phone: o.PhoneE164, Source: api.PartnerOptOutSource(o.Source), Reason: o.Reason, CreatedAt: o.CreatedAt}
+func optOutToAPI(o db.ListPartnerOptOutsRow, refs map[uuid.UUID]db.PartnerCustomer) api.PartnerOptOut {
+	out := api.PartnerOptOut{Id: o.ID, Phone: o.PhoneE164, WaUserId: &o.WaUserID, WaUsername: &o.WaUsername, Source: api.PartnerOptOutSource(o.Source), Reason: o.Reason, CreatedAt: o.CreatedAt}
 	if o.CustomerID != nil {
 		if c, ok := refs[*o.CustomerID]; ok {
 			r := refToAPI(c)
@@ -63,7 +74,7 @@ func optOutToAPI(o db.PartnerOptOut, refs map[uuid.UUID]db.PartnerCustomer) api.
 	return out
 }
 
-func customersOf(ctx context.Context, q *db.Queries, rows []db.PartnerOptOut) (map[uuid.UUID]db.PartnerCustomer, error) {
+func customersOf(ctx context.Context, q *db.Queries, rows []db.ListPartnerOptOutsRow) (map[uuid.UUID]db.PartnerCustomer, error) {
 	var ids []uuid.UUID
 	for _, o := range rows {
 		if o.CustomerID != nil {
@@ -123,7 +134,7 @@ func (s *Service) CreateOptOut(ctx context.Context, in api.PartnerOptOutCreate) 
 				r := refOf(*cust)
 				ref = &r
 			}
-			if err := emitOptedOut(ctx, tx, o, ref, ""); err != nil {
+			if err := emitOptedOut(ctx, tx, o, db.ContactWhatsAppIDsRow{}, ref, ""); err != nil {
 				return err
 			}
 			if err := audit.Record(ctx, q, audit.Entry{Action: "partner_opt_out.create", EntityType: "partner_opt_out", EntityID: &o.ID,
@@ -135,7 +146,8 @@ func (s *Service) CreateOptOut(ctx context.Context, in api.PartnerOptOutCreate) 
 		if cust != nil {
 			refs[cust.ID] = *cust
 		}
-		out = optOutToAPI(o, refs)
+		out = optOutToAPI(db.ListPartnerOptOutsRow{ID: o.ID, PhoneE164: o.PhoneE164, CustomerID: o.CustomerID, Source: o.Source,
+			Reason: o.Reason, CreatedAt: o.CreatedAt}, refs)
 		return nil
 	})
 	return out, created, err
@@ -153,11 +165,20 @@ func (s *Service) DeleteOptOut(ctx context.Context, phone string, customer *uuid
 	}
 	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		_, err := q.DeletePartnerOptOut(ctx, db.DeletePartnerOptOutParams{PhoneE164: p, CustomerID: customer})
-		if noRows(err) {
-			return apperr.NotFound("No such opt-out")
-		}
-		if err != nil {
+		found := err == nil
+		if err != nil && !noRows(err) {
 			return err
+		}
+		if customer == nil {
+			// The stop word the recipient sent before their phone was known.
+			n, err := q.DeletePartnerContactOptOut(ctx, p)
+			if err != nil {
+				return err
+			}
+			found = found || n > 0
+		}
+		if !found {
+			return apperr.NotFound("No such opt-out")
 		}
 		if customer == nil {
 			if err := liftKeywordConsent(ctx, tx, q, p); err != nil {

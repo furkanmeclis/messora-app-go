@@ -44,7 +44,7 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 func conversationToAPI(c db.ListConversationsRow, now time.Time) api.Conversation {
 	open, expires := windowExpiry(c.LastInboundAt, now)
 	out := api.Conversation{Id: c.ID, Status: api.ConversationStatus(c.Status), UnreadCount: c.UnreadCount,
-		Contact: api.ConversationContact{Id: c.ContactID, Phone: c.PhoneE164, Name: c.ContactName, ProfileName: c.ProfileName,
+		Contact: api.ConversationContact{Id: c.ContactID, Phone: c.PhoneE164, WaUserId: &c.WaUserID, WaUsername: &c.WaUsername, Name: c.ContactName, ProfileName: c.ProfileName,
 			OptedOut: c.OptedOutAt != nil, AiDisabled: c.ContactAiDisabled},
 		PhoneNumber:   api.ConversationPhoneNumber{Id: c.PhoneNumberID, AccountId: c.PhoneAccountID, DisplayPhoneNumber: c.DisplayPhoneNumber, VerifiedName: c.VerifiedName},
 		LastMessageAt: c.LastMessageAt, LastInboundAt: c.LastInboundAt, WindowOpen: open, WindowExpiresAt: expires,

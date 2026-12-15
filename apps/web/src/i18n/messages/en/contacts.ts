@@ -6,6 +6,7 @@ const contacts = {
     export: 'Export',
     actions: 'Actions',
     unnamed: 'Unnamed',
+    whatsappUser: 'WhatsApp user',
     nav: {
         label: 'Contacts sections',
         contacts: 'Contacts',

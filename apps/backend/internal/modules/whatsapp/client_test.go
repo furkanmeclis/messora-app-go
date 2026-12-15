@@ -52,6 +52,7 @@ func TestSendOutcomeClassification(t *testing.T) {
 		{"unknown meta error", whatsapptest.Behavior{ErrorCode: 131000, HTTPStatus: 500}, 5 * time.Second, whatsapp.Retryable, false},
 		{"outside window", whatsapptest.Behavior{ErrorCode: 131047}, 5 * time.Second, whatsapp.Permanent, false},
 		{"invalid recipient", whatsapptest.Behavior{ErrorCode: 131026}, 5 * time.Second, whatsapp.Permanent, false},
+		{"user id not allowed", whatsapptest.Behavior{ErrorCode: 131062}, 5 * time.Second, whatsapp.Permanent, false},
 		{"template mismatch", whatsapptest.Behavior{ErrorCode: 132000}, 5 * time.Second, whatsapp.Permanent, false},
 		{"expired token", whatsapptest.Behavior{ErrorCode: 190, HTTPStatus: 401}, 5 * time.Second, whatsapp.Permanent, true},
 		{"timeout after sending", whatsapptest.Behavior{Delay: 2 * time.Second}, 300 * time.Millisecond, whatsapp.Ambiguous, false},
@@ -75,6 +76,27 @@ func TestSendOutcomeClassification(t *testing.T) {
 				t.Fatal("retryable errors must suggest a delay")
 			}
 		})
+	}
+}
+
+// A user id (BSUID) belongs in recipient. Meta answers one in "to" with a
+// message id and drops the message; the fake refuses it, so a test sees it.
+func TestFakeRefusesUserIDInTo(t *testing.T) {
+	m := whatsapptest.New()
+	defer m.Close()
+	c := newClient(t, m, 5*time.Second)
+	for _, id := range []string{"TR.u1x9", "+TR.u1x9", "US.ENT.11815799212886844830"} {
+		if _, err := c.SendMessage(context.Background(), "PN1", "tok", text(id), 0); err == nil {
+			t.Errorf("%s accepted in to", id)
+		}
+		msg := text("")
+		msg.Recipient = strings.TrimPrefix(id, "+")
+		if res, err := c.SendMessage(context.Background(), "PN1", "tok", msg, 0); err != nil || res.MessageID == "" {
+			t.Errorf("%s refused in recipient: %v", msg.Recipient, err)
+		}
+	}
+	if n := len(m.Sent()); n != 3 {
+		t.Errorf("%d messages recorded, want the 3 with recipient", n)
 	}
 }
 

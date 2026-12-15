@@ -17,8 +17,8 @@ func (h *Handler) ListContactIdentityConflicts(w http.ResponseWriter, r *http.Re
 	out := make([]api.ContactIdentityConflict, len(rows))
 	for i, x := range rows {
 		out[i] = api.ContactIdentityConflict{Id: x.ID, Reason: api.ContactIdentityConflictReason(x.Reason), CreatedAt: x.CreatedAt,
-			ContactA: api.ContactIdentityConflictContact{Id: x.AID, Name: x.AName, ProfileName: x.AProfileName, Phone: x.APhone, CreatedAt: x.ACreatedAt},
-			ContactB: api.ContactIdentityConflictContact{Id: x.BID, Name: x.BName, ProfileName: x.BProfileName, Phone: x.BPhone, CreatedAt: x.BCreatedAt}}
+			ContactA: api.ContactIdentityConflictContact{Id: x.AID, Name: x.AName, ProfileName: x.AProfileName, Phone: x.APhone, WaUserId: &x.AWaUserID, WaUsername: &x.AWaUsername, CreatedAt: x.ACreatedAt},
+			ContactB: api.ContactIdentityConflictContact{Id: x.BID, Name: x.BName, ProfileName: x.BProfileName, Phone: x.BPhone, WaUserId: &x.BWaUserID, WaUsername: &x.BWaUsername, CreatedAt: x.BCreatedAt}}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

@@ -22,7 +22,7 @@ export default function ContactRoute() {
             <Stack.Screen
                 options={{
                     title: contact.data
-                        ? displayName(contact.data)
+                        ? displayName(t, contact.data)
                         : t('contacts.title'),
                 }}
             />

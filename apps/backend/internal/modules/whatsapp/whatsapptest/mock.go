@@ -819,6 +819,12 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, pnid, token string
 		graphError(w, http.StatusBadRequest, 131008, "Required parameter is missing")
 		return
 	}
+	if whatsapp.IsUserID(strings.TrimPrefix(m.To, "+")) {
+		// Meta answers 200 with a message id and drops the message; a test
+		// must see that mistake.
+		graphError(w, http.StatusBadRequest, 100, "a business-scoped user id belongs in recipient, not in to")
+		return
+	}
 	s.mu.Lock()
 	var b Behavior
 	if len(s.script) > 0 {

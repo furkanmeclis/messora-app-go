@@ -39,6 +39,10 @@ const errors = {
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
     CONTACT_OPTED_OUT:
         'This contact has opted out of messages. They must message you first.',
+    CONTACT_NOT_REACHABLE:
+        'This contact has no phone number, and WhatsApp has not given this number a way to write to them. Add their phone number, or wait until they write.',
+    TEMPLATE_NEEDS_PHONE:
+        'One-time code templates can only be sent to a phone number, and this contact hides theirs. Add their phone number, or send another template.',
     INVALID_TRANSITION: 'That changed in the meantime. Refresh and try again.',
     NO_PHONE_NUMBER: 'Connect a WhatsApp number in the web panel first.',
     META_UNREACHABLE: 'WhatsApp is not answering right now. Try again shortly.',

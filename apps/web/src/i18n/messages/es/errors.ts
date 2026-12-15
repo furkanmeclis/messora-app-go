@@ -26,6 +26,8 @@ const errors: Messages['errors'] = {
     CONFLICT:
         'Esto entra en conflicto con el estado actual. Recargue e inténtelo de nuevo.',
     CONTACT_EXISTS: 'Ya existe un contacto con este número de teléfono.',
+    CONTACT_NOT_REACHABLE:
+        'Este contacto no tiene número de teléfono y WhatsApp no ha dado a este número una forma de escribirle. Añada su teléfono o espere a que escriba.',
     CREDIT_EXPIRY_REQUIRED:
         'Los créditos necesitan una fecha de caducidad futura.',
     DATA_REQUEST_OPEN: 'Ya tiene una solicitud de datos abierta de este tipo.',
@@ -130,6 +132,8 @@ const errors: Messages['errors'] = {
     FEATURE_NOT_IN_PLAN: 'Su plan no incluye esta función.',
     PLAN_UNAVAILABLE:
         'Ahora mismo no se puede leer el plan del espacio de trabajo. Vuelva a intentarlo en un momento.',
+    TEMPLATE_NEEDS_PHONE:
+        'Las plantillas con códigos de un solo uso solo se pueden enviar a un número de teléfono, y este contacto oculta el suyo. Añada su teléfono o envíe otra plantilla.',
     TENANT_HOST_NOT_IN_PLAN:
         'Esta dirección es para espacios de trabajo con el plan Enterprise. Use la dirección compartida.',
     PLAN_REQUEST_OPEN: 'Ya hay una solicitud de cambio de plan abierta.',

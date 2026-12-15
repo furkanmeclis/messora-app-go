@@ -1,5 +1,7 @@
+import type { Translate } from '@/i18n/translate';
 import type { Schemas } from '@/api/client';
 
+import { contactLabel } from './label';
 import type { ContactFilter } from './api';
 import { sameTag, type Contact } from './helpers';
 
@@ -164,17 +166,20 @@ function vcardEscape(v: string): string {
         .replace(/;/g, '\\;');
 }
 
-/** Contacts as a vCard 3.0 file (name, WhatsApp number, email). */
-export function toVCard(contacts: readonly Contact[]): string {
+/**
+ * Contacts as a vCard 3.0 file (name, WhatsApp number when there is one,
+ * email).
+ */
+export function toVCard(t: Translate, contacts: readonly Contact[]): string {
     return contacts
         .map((c) => {
-            const name = c.name?.trim() || c.profile_name?.trim() || c.phone;
+            const name = contactLabel(t, c);
             const lines = [
                 'BEGIN:VCARD',
                 'VERSION:3.0',
                 `FN:${vcardEscape(name)}`,
                 `N:${vcardEscape(name)};;;;`,
-                `TEL;TYPE=CELL:${c.phone}`,
+                ...(c.phone ? [`TEL;TYPE=CELL:${c.phone}`] : []),
                 ...(c.email ? [`EMAIL:${vcardEscape(c.email)}`] : []),
                 'END:VCARD',
             ];

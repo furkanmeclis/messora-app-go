@@ -9,6 +9,7 @@ import {
 
 import type { Schemas } from '@/api/client';
 import { useTheme } from '@/design/theme';
+import { contactLabel } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import { ActionMenu, Avatar, systemType, type MenuItem } from '@/ui/kit';
 
@@ -70,7 +71,7 @@ export function ChatTitle({
     // Its own clock: only the title re-renders while the countdown runs.
     const now = useNow(15_000);
     const win = windowState(c, now);
-    const name = c.contact.name || c.contact.profile_name || c.contact.phone;
+    const name = contactLabel(t, c.contact);
     const tone = windowTone(win);
     const subtitle = chatSubtitle(c, win, t, intl);
     return (
