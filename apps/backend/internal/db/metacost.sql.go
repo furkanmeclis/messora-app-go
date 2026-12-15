@@ -540,7 +540,7 @@ func (q *Queries) SetMessagePricing(ctx context.Context, arg SetMessagePricingPa
 
 const setPhoneNumberSignals = `-- name: SetPhoneNumberSignals :exec
 UPDATE phone_numbers SET
-    messaging_limit = coalesce($1, messaging_limit),
+    messaging_limit = coalesce(nullif($1, ''), messaging_limit),
     throughput_mps  = coalesce($2, throughput_mps),
     quality_rating  = coalesce($3, quality_rating),
     updated_at      = now()
@@ -548,13 +548,13 @@ WHERE id = $4
 `
 
 type SetPhoneNumberSignalsParams struct {
-	MessagingLimit *string
+	MessagingLimit interface{}
 	ThroughputMps  *int32
 	QualityRating  *string
 	ID             uuid.UUID
 }
 
-// Values from a webhook; NULL keeps what is stored.
+// Values from a webhook; NULL (or an empty limit) keeps what is stored.
 func (q *Queries) SetPhoneNumberSignals(ctx context.Context, arg SetPhoneNumberSignalsParams) error {
 	_, err := q.db.Exec(ctx, setPhoneNumberSignals,
 		arg.MessagingLimit,
