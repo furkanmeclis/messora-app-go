@@ -791,61 +791,45 @@ func (q *Queries) ListHistoryImports(ctx context.Context) ([]ListHistoryImportsR
 }
 
 const listNumberOnboardings = `-- name: ListNumberOnboardings :many
-SELECT DISTINCT ON (o.phone_number_id) o.id, o.tenant_id, o.waba_id, o.phone_number_id, o.business_id, o.name, o.status, o.step, o.business_token_enc, o.pin_enc, o.pin_generated, o.account_id, o.attempts, o.error_code, o.error_message, o.created_by, o.created_at, o.updated_at, o.completed_at, o.error_meta, o.coexistence, o.reconnect_account_id, o.kvkk_confirmed_at, o.kvkk_confirmed_by, o.contacts_sync_attempted_at, o.contacts_sync_requested_at, o.contacts_sync_request_id, o.history_sync_attempted_at, o.history_sync_requested_at, o.history_sync_request_id, o.contacts_sync_elsewhere, o.history_sync_elsewhere, o.sync_until, o.sync_error, o.sync_failed_at, o.left_app_confirmed_at, o.left_app_confirmed_by FROM meta_onboardings o
+SELECT DISTINCT ON (o.phone_number_id) o.phone_number_id, o.contacts_sync_requested_at, o.contacts_sync_elsewhere,
+       o.history_sync_requested_at, o.history_sync_elsewhere, o.sync_until, o.sync_failed_at, o.created_at
+FROM meta_onboardings o
 WHERE o.coexistence AND o.status = 'completed'
   AND EXISTS (SELECT 1 FROM phone_numbers p WHERE p.phone_number_id = o.phone_number_id AND p.coexistence)
 ORDER BY o.phone_number_id, o.id DESC
 `
 
+type ListNumberOnboardingsRow struct {
+	PhoneNumberID           string
+	ContactsSyncRequestedAt *time.Time
+	ContactsSyncElsewhere   bool
+	HistorySyncRequestedAt  *time.Time
+	HistorySyncElsewhere    bool
+	SyncUntil               *time.Time
+	SyncFailedAt            *time.Time
+	CreatedAt               time.Time
+}
+
 // The onboarding each coexistence number is connected with. It has the
 // state of both syncs, those of earlier onboardings included.
-func (q *Queries) ListNumberOnboardings(ctx context.Context) ([]MetaOnboarding, error) {
+func (q *Queries) ListNumberOnboardings(ctx context.Context) ([]ListNumberOnboardingsRow, error) {
 	rows, err := q.db.Query(ctx, listNumberOnboardings)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []MetaOnboarding{}
+	items := []ListNumberOnboardingsRow{}
 	for rows.Next() {
-		var i MetaOnboarding
+		var i ListNumberOnboardingsRow
 		if err := rows.Scan(
-			&i.ID,
-			&i.TenantID,
-			&i.WabaID,
 			&i.PhoneNumberID,
-			&i.BusinessID,
-			&i.Name,
-			&i.Status,
-			&i.Step,
-			&i.BusinessTokenEnc,
-			&i.PinEnc,
-			&i.PinGenerated,
-			&i.AccountID,
-			&i.Attempts,
-			&i.ErrorCode,
-			&i.ErrorMessage,
-			&i.CreatedBy,
-			&i.CreatedAt,
-			&i.UpdatedAt,
-			&i.CompletedAt,
-			&i.ErrorMeta,
-			&i.Coexistence,
-			&i.ReconnectAccountID,
-			&i.KvkkConfirmedAt,
-			&i.KvkkConfirmedBy,
-			&i.ContactsSyncAttemptedAt,
 			&i.ContactsSyncRequestedAt,
-			&i.ContactsSyncRequestID,
-			&i.HistorySyncAttemptedAt,
-			&i.HistorySyncRequestedAt,
-			&i.HistorySyncRequestID,
 			&i.ContactsSyncElsewhere,
+			&i.HistorySyncRequestedAt,
 			&i.HistorySyncElsewhere,
 			&i.SyncUntil,
-			&i.SyncError,
 			&i.SyncFailedAt,
-			&i.LeftAppConfirmedAt,
-			&i.LeftAppConfirmedBy,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}

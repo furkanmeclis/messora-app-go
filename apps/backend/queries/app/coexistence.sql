@@ -101,7 +101,9 @@ WHERE p.coexistence AND (i.history IS NOT NULL OR r.at IS NOT NULL);
 -- name: ListNumberOnboardings :many
 -- The onboarding each coexistence number is connected with. It has the
 -- state of both syncs, those of earlier onboardings included.
-SELECT DISTINCT ON (o.phone_number_id) o.* FROM meta_onboardings o
+SELECT DISTINCT ON (o.phone_number_id) o.phone_number_id, o.contacts_sync_requested_at, o.contacts_sync_elsewhere,
+       o.history_sync_requested_at, o.history_sync_elsewhere, o.sync_until, o.sync_failed_at, o.created_at
+FROM meta_onboardings o
 WHERE o.coexistence AND o.status = 'completed'
   AND EXISTS (SELECT 1 FROM phone_numbers p WHERE p.phone_number_id = o.phone_number_id AND p.coexistence)
 ORDER BY o.phone_number_id, o.id DESC;

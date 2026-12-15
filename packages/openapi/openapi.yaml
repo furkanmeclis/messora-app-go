@@ -17522,9 +17522,7 @@ components:
         coexistence_sync:
           $ref: "#/components/schemas/CoexistenceSync"
           readOnly: true
-          description: >-
-            Where the two requests to the WhatsApp Business app stand; absent for a number that is not used in the app.
-            It tells why there is no history_import (failed, requested_elsewhere, pending).
+          description: State of the number's contact and history requests; absent when it has none.
         is_default: { type: boolean }
 
     HistoryImport:
@@ -17700,9 +17698,7 @@ components:
 
     CoexistenceSync:
       type: object
-      description: >-
-        The two transfers Messora asks the WhatsApp Business app for, once per number and within a day of
-        connecting it. A request that fails is repeated until then, also while the onboarding itself is not finished.
+      description: State of a number's contact and history requests.
       required: [contacts, history, until]
       properties:
         contacts: { $ref: "#/components/schemas/CoexistenceSyncState" }
@@ -24131,7 +24127,7 @@ components:
         completed_at: { type: [string, "null"], format: date-time }
         timeline:
           type: array
-          description: The five steps in order (detail only).
+          description: The steps in order (detail only).
           items:
             type: object
             required: [step, state]

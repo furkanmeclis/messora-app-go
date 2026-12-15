@@ -1403,7 +1403,7 @@ type Querier interface {
 	ListNotifyRecipients(ctx context.Context, arg ListNotifyRecipientsParams) ([]ListNotifyRecipientsRow, error)
 	// The onboarding each coexistence number is connected with. It has the
 	// state of both syncs, those of earlier onboardings included.
-	ListNumberOnboardings(ctx context.Context) ([]MetaOnboarding, error)
+	ListNumberOnboardings(ctx context.Context) ([]ListNumberOnboardingsRow, error)
 	// Coexistence numbers connected in the last quarter of an hour whose
 	// is_on_biz_app Meta did not know yet. Later the hourly signal sync reads it.
 	ListNumbersWithoutBizAppState(ctx context.Context) ([]ListNumbersWithoutBizAppStateRow, error)

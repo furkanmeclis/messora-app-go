@@ -7186,7 +7186,7 @@ export interface components {
             current_password: string;
             new_password: components["schemas"]["Password"];
         };
-        /** @description The two transfers Messora asks the WhatsApp Business app for, once per number and within a day of connecting it. A request that fails is repeated until then, also while the onboarding itself is not finished. */
+        /** @description State of a number's contact and history requests. */
         CoexistenceSync: {
             contacts: components["schemas"]["CoexistenceSyncState"];
             history: components["schemas"]["CoexistenceSyncState"];
@@ -10401,7 +10401,7 @@ export interface components {
             account_name: string;
             /** @description The number stays in the WhatsApp Business app and is used through the Cloud API at the same time. */
             readonly coexistence?: boolean;
-            /** @description Where the two requests to the WhatsApp Business app stand; absent for a number that is not used in the app. It tells why there is no history_import (failed, requested_elsewhere, pending). */
+            /** @description State of the number's contact and history requests; absent when it has none. */
             readonly coexistence_sync?: components["schemas"]["CoexistenceSync"];
             display_phone_number: string;
             history_import?: components["schemas"]["HistoryImport"];

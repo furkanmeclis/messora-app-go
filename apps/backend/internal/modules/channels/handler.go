@@ -191,7 +191,9 @@ func (h *Handler) ListPhoneNumbers(w http.ResponseWriter, r *http.Request) {
 	}
 	syncs := make(map[string]*api.CoexistenceSync, len(onboardings))
 	for _, o := range onboardings {
-		syncs[o.PhoneNumberID] = syncToAPI(o)
+		syncs[o.PhoneNumberID] = syncToAPI(db.MetaOnboarding{Coexistence: true, CreatedAt: o.CreatedAt, SyncUntil: o.SyncUntil, SyncFailedAt: o.SyncFailedAt,
+			ContactsSyncRequestedAt: o.ContactsSyncRequestedAt, ContactsSyncElsewhere: o.ContactsSyncElsewhere,
+			HistorySyncRequestedAt: o.HistorySyncRequestedAt, HistorySyncElsewhere: o.HistorySyncElsewhere})
 	}
 	out := make([]api.PhoneNumber, len(rows))
 	for i, p := range rows {

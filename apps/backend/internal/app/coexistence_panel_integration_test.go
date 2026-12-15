@@ -3,7 +3,9 @@
 package app
 
 import (
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 )
@@ -81,7 +83,12 @@ func TestPhoneNumberCoexistenceSync(t *testing.T) {
 	t.Run("requested", func(t *testing.T) {
 		h := newHarness(t)
 		token, _ := h.coexConnect()
-		want(t, h.numberSync(token), "requested", "requested")
+		st := h.numberSync(token)
+		want(t, st, "requested", "requested")
+		// The panel stops waiting for the phone once this has passed.
+		if until, err := time.Parse(time.RFC3339, fmt.Sprint(st["until"])); err != nil || until.Before(time.Now()) {
+			t.Fatalf("until: %v", st["until"])
+		}
 		// A later signup that stops changes nothing about the connected number.
 		h.meta.Outage("GET", "phone_numbers", 500, 2)
 		h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA))
