@@ -127,6 +127,33 @@ func (q *Queries) AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyT
 	return i, err
 }
 
+const businessNames = `-- name: BusinessNames :many
+SELECT display_phone_number FROM phone_numbers WHERE display_phone_number <> ''
+UNION
+SELECT phone_number_id FROM phone_numbers
+`
+
+// How WhatsApp names the workspace itself: its numbers and their Meta ids.
+func (q *Queries) BusinessNames(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, businessNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var display_phone_number string
+		if err := rows.Scan(&display_phone_number); err != nil {
+			return nil, err
+		}
+		items = append(items, display_phone_number)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const coexistenceEventIDs = `-- name: CoexistenceEventIDs :many
 SELECT id FROM coexistence_events ORDER BY id
 `
@@ -557,16 +584,17 @@ func (q *Queries) HoldCoexistenceImport(ctx context.Context, phoneNumberID strin
 }
 
 const identitiesOfContacts = `-- name: IdentitiesOfContacts :many
-SELECT kind, value FROM contact_identities WHERE contact_id = ANY($1::uuid[])
+SELECT contact_id, kind, value FROM contact_identities WHERE contact_id = ANY($1::uuid[])
 UNION
-SELECT 'phone', phone_e164 FROM contacts WHERE id = ANY($1::uuid[]) AND phone_e164 IS NOT NULL
+SELECT id, 'phone', phone_e164 FROM contacts WHERE id = ANY($1::uuid[]) AND phone_e164 IS NOT NULL
 UNION
-SELECT 'phone', wa_id FROM contacts WHERE id = ANY($1::uuid[]) AND wa_id IS NOT NULL
+SELECT id, 'phone', wa_id FROM contacts WHERE id = ANY($1::uuid[]) AND wa_id IS NOT NULL
 `
 
 type IdentitiesOfContactsRow struct {
-	Kind  string
-	Value string
+	ContactID uuid.UUID
+	Kind      string
+	Value     string
 }
 
 // Every name WhatsApp may use for these contacts: phones, user ids and
@@ -580,7 +608,7 @@ func (q *Queries) IdentitiesOfContacts(ctx context.Context, ids []uuid.UUID) ([]
 	items := []IdentitiesOfContactsRow{}
 	for rows.Next() {
 		var i IdentitiesOfContactsRow
-		if err := rows.Scan(&i.Kind, &i.Value); err != nil {
+		if err := rows.Scan(&i.ContactID, &i.Kind, &i.Value); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

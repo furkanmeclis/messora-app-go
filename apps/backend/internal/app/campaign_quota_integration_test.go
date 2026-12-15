@@ -146,6 +146,22 @@ func TestNewContactsDoNotBlockTheOthers(t *testing.T) {
 	paused := func() bool {
 		return h.count(`SELECT count(*) FROM campaigns WHERE id = $1 AND status = 'paused' AND paused_reason = 'contact_limit'`, id) == 1
 	}
+	// Without room nobody new is looked at while others are left: those go
+	// out even while somebody else holds the contacts' lock.
+	lock, err := h.pool.Begin(h.ctx())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dbQueries(h).WithTx(lock).LockTenantPlanCounter(h.ctx(), "contacts"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(h.ctx(), 10*time.Second)
+	for i := 0; i < 100 && ctx.Err() == nil && h.count(`SELECT count(*) FROM messages WHERE campaign_id = $1`, id) == 0; i++ {
+		h.pump(ctx, 8)
+	}
+	cancel()
+	h.want(50, `SELECT count(*) FROM messages WHERE campaign_id = $1`, id)
+	_ = lock.Rollback(h.ctx())
 	for i := 0; i < 3000 && !paused(); i++ {
 		h.pump(h.ctx(), 64)
 		time.Sleep(5 * time.Millisecond)
@@ -156,6 +172,14 @@ func TestNewContactsDoNotBlockTheOthers(t *testing.T) {
 	h.want(100, `SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'`, id)
 	h.want(1100, `SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'pending'`, id)
 	limitErr(t, h.do(resume), "contacts", "100", "100")
+	// A message that waits for another try is somebody to go on for: it
+	// resumes, and does not pause again while that is so.
+	h.exec(`UPDATE messages SET status = 'deferred', next_attempt_at = now() + interval '1 day' WHERE id = (SELECT id FROM messages WHERE campaign_id = $1 LIMIT 1)`, id)
+	h.expect(h.do(resume), 200, "")
+	for range 5 {
+		h.pump(h.ctx(), 64)
+	}
+	h.want(1, `SELECT count(*) FROM campaigns WHERE id = $1 AND status = 'running'`, id)
 }
 
 // The start reads the audience with the connection it has, and not at all

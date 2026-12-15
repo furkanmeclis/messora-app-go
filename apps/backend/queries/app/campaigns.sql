@@ -123,8 +123,11 @@ SELECT count(*) FROM campaign_recipients WHERE campaign_id = @campaign_id AND st
 
 -- name: OnlyNewRecipientsLeft :one
 -- Whether everybody a campaign still has to write to would be a new contact
--- of the plan.
-SELECT (EXISTS (SELECT 1 FROM campaign_recipients p WHERE p.campaign_id = @campaign_id AND p.state = 'pending')
+-- of the plan: the rule for pausing at the contact limit and for staying
+-- paused. Who waits for another try, and a message on its way, deferred or
+-- held, is somebody to go on for.
+SELECT (EXISTS (SELECT 1 FROM campaign_recipients p WHERE p.campaign_id = @campaign_id AND p.state IN ('pending', 'retry'))
+    AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.campaign_id = @campaign_id AND m.status IN ('pending', 'sending', 'deferred', 'held'))
     AND NOT EXISTS (SELECT 1 FROM campaign_recipients r WHERE r.campaign_id = @campaign_id AND r.state IN ('pending', 'retry')
         AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = r.contact_id AND NOT c.counted)))::boolean;
 

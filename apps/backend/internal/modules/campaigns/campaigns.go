@@ -1069,51 +1069,76 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			return err
 		}
 		queued, limitHit := 0, false
-		behind := false // others than the new contacts are left
-		var room batchRoom
+		next := s.TickInterval
+		var full *entitlements.ContactReservation // somebody found no room in it
 		if free := pl.Inflight - inflight; free > 0 {
 			lim := int32(min(free, 1000)) //nolint:gosec // bounded
-			// Resends of withheld messages first: they waited a day already.
-			retries, err := q.ClaimDueRetries(ctx, db.ClaimDueRetriesParams{CampaignID: id, Lim: lim})
+			noRoom, err := s.noRoom(ctx, q)
 			if err != nil {
 				return err
 			}
-			rows := make([]db.ClaimPendingRecipientsRow, 0, lim)
-			for _, r := range retries {
-				rows = append(rows, db.ClaimPendingRecipientsRow(r))
+			behind := false // others than the new contacts are left
+			claim := func(retries, countedOnly bool) error {
+				rows := make([]db.ClaimPendingRecipientsRow, 0, lim)
+				if retries {
+					// Resends of withheld messages first: they waited a day already.
+					due, err := q.ClaimDueRetries(ctx, db.ClaimDueRetriesParams{CampaignID: id, Lim: lim})
+					if err != nil {
+						return err
+					}
+					for _, r := range due {
+						rows = append(rows, db.ClaimPendingRecipientsRow(r))
+					}
+				}
+				if left := lim - int32(len(rows)); left > 0 { //nolint:gosec // bounded
+					pending, err := q.ClaimPendingRecipients(ctx, db.ClaimPendingRecipientsParams{CampaignID: id, Lim: left, CountedOnly: countedOnly})
+					if err != nil {
+						return err
+					}
+					behind = behind || (countedOnly && len(pending) > 0)
+					rows = append(rows, pending...)
+				}
+				if len(rows) == 0 {
+					return nil
+				}
+				var room batchRoom
+				queued, limitHit, err = s.queue(ctx, tx, q, c, offer, rows, pl.Budget, &room)
+				if room.full {
+					full = room.res
+				}
+				return err
 			}
-			if left := lim - int32(len(rows)); left > 0 { //nolint:gosec // bounded
-				pending, err := q.ClaimPendingRecipients(ctx, db.ClaimPendingRecipientsParams{CampaignID: id, Lim: left})
-				if err != nil {
-					return err
-				}
-				rows = append(rows, pending...)
+			// Without room those who count already come first, wherever they
+			// stand; the new contacts are looked at once nobody else is left
+			// (some may count in this period already).
+			if err := claim(true, noRoom); err != nil {
+				return err
 			}
-			if len(rows) > 0 {
-				if queued, limitHit, err = s.queue(ctx, tx, q, c, offer, rows, pl.Budget, &room); err != nil {
+			again := full != nil
+			if noRoom {
+				again = !behind && inflight == 0
+			}
+			if again && queued == 0 && !limitHit {
+				if err := claim(false, !noRoom); err != nil {
 					return err
 				}
 			}
-			if room.full && queued == 0 && !limitHit {
-				// Only people without room in front: those behind them who
-				// count already are written to first.
-				rows, err := q.ClaimPendingRecipients(ctx, db.ClaimPendingRecipientsParams{CampaignID: id, Lim: lim, CountedOnly: true})
-				if err != nil {
-					return err
-				}
-				more := batchRoom{}
-				if queued, limitHit, err = s.queue(ctx, tx, q, c, offer, rows, pl.Budget, &more); err != nil {
-					return err
-				}
-				behind = len(rows) > 0
+			if behind {
+				full = nil
 			}
 		}
-		if room.full && !behind && queued == 0 && inflight == 0 {
-			// Everybody left would be a contact beyond the plan's limit.
-			// What was queued before goes out first: a pause holds it.
-			_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused",
-				map[string]any{"reason": PauseReasonContactLimit, "used": room.res.Used, "limit": room.res.Limit}, nil, nil)
-			return err
+		if full != nil && queued == 0 && inflight == 0 {
+			onlyNew, err := q.OnlyNewRecipientsLeft(ctx, id)
+			if err != nil {
+				return err
+			}
+			if onlyNew {
+				_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused",
+					map[string]any{"reason": PauseReasonContactLimit, "used": full.Used, "limit": full.Limit}, nil, nil)
+				return err
+			}
+			// Others wait for another try.
+			next = max(next, deferredTick)
 		}
 		if limitHit && queued == 0 && pl.Limit.InFlight == 0 {
 			// The next customer would exceed the portfolio's messaging
@@ -1124,7 +1149,6 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			_, err := s.transition(ctx, q, tx, id, "paused_limit", []string{"running"}, "paused_limit", pl.limitDetail(), nil, nil)
 			return err
 		}
-		next := s.TickInterval
 		if queued == 0 && inflight == 0 {
 			pending, err := q.CountPendingRecipients(ctx, id)
 			if err != nil {
@@ -1162,6 +1186,16 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeDispatch), dispatchPayload(c), next)
 		return err
 	})
+}
+
+// noRoom reports whether the plan has no room for a new contact and the
+// workspace has people who would be one.
+func (s *Service) noRoom(ctx context.Context, q *db.Queries) (bool, error) {
+	if some, err := q.HasUncountedContacts(ctx); err != nil || !some {
+		return false, err
+	}
+	room, err := s.contacts.CampaignRoom(ctx, q)
+	return err == nil && room.Limited && room.Used >= room.Limit, err
 }
 
 // batchRoom is the plan's room for the new contacts of one batch.

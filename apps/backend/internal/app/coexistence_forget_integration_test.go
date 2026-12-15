@@ -3,6 +3,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -388,6 +389,91 @@ func TestDeletionDoesNotFollowTheBusinessNumber(t *testing.T) {
 	h.drain()
 	h.want(1, `SELECT count(*) FROM messages`)
 	h.want(1, `SELECT count(*) FROM contacts WHERE phone_e164 = '+`+stays+`'`)
+}
+
+// A reply names whom it quotes: the business in a customer's, the customer
+// in the business's. Nobody is taken for the person they quote.
+func TestQuotesSayNothingAboutWhoSomebodyIs(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	gone, stays, third := "905550000041", "905550000042", "905550000043"
+	old := time.Now().AddDate(0, 0, -2)
+	quoting := func(m obj, author string) obj {
+		m["context"] = obj{"from": author, "id": "wamid.quoted"}
+		return m
+	}
+	reply := func(from, wamid, body string) {
+		b := whatsapptest.InboundReply(testPNID, from, wamid, "wamid.quoted", body, time.Now())
+		h.webhookTP(bytes.ReplaceAll(b, []byte("15550000000"), []byte(bizPhone)))
+	}
+	reply(gone, "wamid.q1", "gizli canlı")
+	reply(stays, "wamid.q2", "açık canlı")
+	v := chunk(0, 1, 50, thread(gone, quoting(textMsg(gone, "wamid.q3", "gizli", old), bizPhone)),
+		thread(stays, quoting(textMsg(stays, "wamid.q4", "açık", old), bizPhone), quoting(textMsg(stays, "wamid.q5", "açık", old), gone)),
+		thread(third, quoting(textMsg(third, "wamid.q6", "açık", old), bizPhone)))
+	e := echo(stays, "wamid.q7", "açık", old)["message_echoes"].([]any)[0].(obj)
+	v["message_echoes"] = []any{quoting(e, stays)}
+	h.postApp("history", v)
+	h.deleteContact(token, gone)
+	h.want(1, tombstones)
+	h.want(1, `SELECT count(*) FROM webhook_forget`)
+	h.drain()
+	h.cleanWebhooks()
+	h.want(1, `SELECT count(*) FROM webhook_events WHERE body::text LIKE '%açık canlı%'`)
+	h.want(0, `SELECT count(*) FROM webhook_events WHERE body::text LIKE '%gizli%'`)
+	live := echo(stays, "wamid.q8", "açık", time.Now().Add(time.Second))
+	quoting(live["message_echoes"].([]any)[0].(obj), stays)
+	h.fromApp("smb_message_echoes", live)
+	h.fromApp("history", chunk(1, 1, 100, thread(gone, quoting(textMsg(gone, "wamid.q9", "gizli", old), bizPhone)),
+		thread(stays, quoting(textMsg(stays, "wamid.q10", "açık", old), bizPhone))))
+	h.want(6, `SELECT count(*) FROM messages m JOIN contacts c ON c.id = m.contact_id WHERE m.body = 'açık'`)
+	h.want(5, `SELECT count(*) FROM messages m JOIN contacts c ON c.id = m.contact_id WHERE m.body = 'açık' AND c.phone_e164 = '+`+stays+`'`)
+	h.want(0, `SELECT count(*) FROM messages WHERE body LIKE 'gizli%'`)
+	h.want(2, `SELECT count(*) FROM contacts`)
+	h.want(0, rawRows)
+}
+
+// The business's own number can be in its address book. Deleting that
+// contact does not remember the number: every echo comes from it.
+func TestDeletedContactWithTheBusinessNumber(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	p := person(bizPhone, "Dükkan", "add")
+	p["contact"].(obj)["user_id"] = "US.4401"
+	h.fromApp("smb_app_state_sync", obj{"state_sync": []any{p}})
+	c := "905550000044"
+	old := time.Now().AddDate(0, 0, -2)
+	v := chunk(0, 1, 100)
+	v["message_echoes"] = echo(c, "wamid.w1", "açık", old)["message_echoes"]
+	h.postApp("history", v)
+	h.deleteContact(token, bizPhone)
+	h.want(1, tombstones) // the user id
+	h.drain()
+	h.fromApp("smb_message_echoes", echo(c, "wamid.w2", "açık", time.Now().Add(time.Second)))
+	h.want(2, `SELECT count(*) FROM messages WHERE body = 'açık'`)
+}
+
+// A person has few names. A long chain is a mistake in the data: then only
+// the names the contact has are used.
+func TestLongChainsOfNamesAreNotFollowed(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	gone := "905550000045"
+	h.fromApp("smb_app_state_sync", obj{"state_sync": []any{person(gone, "A", "add")}})
+	entry := func(phone, user string) obj {
+		p := person(phone, "B", "add")
+		p["contact"].(obj)["user_id"] = user
+		return p
+	}
+	items := []any{entry(gone, "US.4500")}
+	for i := range 12 {
+		phone := fmt.Sprintf("9055500046%02d", i)
+		items = append(items, entry(phone, fmt.Sprintf("US.45%02d", i)), entry(phone, fmt.Sprintf("US.45%02d", i+1)))
+	}
+	h.postApp("smb_app_state_sync", obj{"state_sync": items})
+	h.deleteContact(token, gone)
+	h.want(1, tombstones)
+	h.want(1, rawRows+` WHERE jsonb_array_length(value->'state_sync') = 24`)
 }
 
 // A person is remembered for the raw webhooks until a whole pass saw them:

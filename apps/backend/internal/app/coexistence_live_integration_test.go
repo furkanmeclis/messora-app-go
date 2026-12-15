@@ -187,6 +187,24 @@ func TestRevokedHistoryMessageGetsNoFile(t *testing.T) {
 	h.want(0, `SELECT count(*) FROM media_files`)
 }
 
+// In a chat known by the user id, the customer's messages are theirs from
+// whatever phone they wrote.
+func TestHistoryOfACustomerWithTwoPhones(t *testing.T) {
+	h := newHarness(t)
+	h.coexConnect()
+	at := time.Now().AddDate(0, 0, -3)
+	msg := func(from, wamid string) obj {
+		m := textMsg(from, wamid, "Merhaba", at)
+		m["from_user_id"] = "US.7701"
+		return m
+	}
+	h.fromApp("history", chunk(0, 1, 100, obj{"context": obj{"user_id": "US.7701"}, "messages": []any{msg("905550000077", "wamid.t1"), msg("905550000078", "wamid.t2"),
+		textMsg(bizPhone, "wamid.t3", "Buyurun", at)}}))
+	h.want(1, `SELECT count(*) FROM contacts`)
+	h.want(2, `SELECT count(*) FROM messages WHERE direction = 'inbound'`)
+	h.want(1, `SELECT count(*) FROM messages WHERE direction = 'outbound'`)
+}
+
 // ── What holds up an import ────────────────────────────────────────────────
 
 // An error that is not about the data and keeps coming back for one part

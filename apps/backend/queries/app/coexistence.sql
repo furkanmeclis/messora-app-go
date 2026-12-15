@@ -284,11 +284,17 @@ SELECT 1 FROM coexistence_imports WHERE phone_number_id = @phone_number_id FOR U
 -- name: IdentitiesOfContacts :many
 -- Every name WhatsApp may use for these contacts: phones, user ids and
 -- usernames.
-SELECT kind, value FROM contact_identities WHERE contact_id = ANY(@ids::uuid[])
+SELECT contact_id, kind, value FROM contact_identities WHERE contact_id = ANY(@ids::uuid[])
 UNION
-SELECT 'phone', phone_e164 FROM contacts WHERE id = ANY(@ids::uuid[]) AND phone_e164 IS NOT NULL
+SELECT id, 'phone', phone_e164 FROM contacts WHERE id = ANY(@ids::uuid[]) AND phone_e164 IS NOT NULL
 UNION
-SELECT 'phone', wa_id FROM contacts WHERE id = ANY(@ids::uuid[]) AND wa_id IS NOT NULL;
+SELECT id, 'phone', wa_id FROM contacts WHERE id = ANY(@ids::uuid[]) AND wa_id IS NOT NULL;
+
+-- name: BusinessNames :many
+-- How WhatsApp names the workspace itself: its numbers and their Meta ids.
+SELECT display_phone_number FROM phone_numbers WHERE display_phone_number <> ''
+UNION
+SELECT phone_number_id FROM phone_numbers;
 
 -- name: ForgetInImport :exec
 INSERT INTO coexistence_forgotten (phone_number_id, identity_hash) SELECT @phone_number_id, h FROM (SELECT DISTINCT unnest(@hashes::bytea[]) AS h) x

@@ -229,8 +229,8 @@ period starts from the contacts that exist then.
   (`details.new_contacts` says how many they are); the preflight shows the
   same (`new_contacts`, `contacts_used`, `contact_limit`). They are counted
   batch by batch when they are queued. If the limit is reached on the way, those
-  who count already are still written to; with only new contacts left, the
-  campaign pauses with the reason `contact_limit` and cannot be resumed until
+  who count already are still written to; with only new contacts left
+  (and no message deferred, held or waiting for another try), the campaign pauses with the reason `contact_limit` and cannot be resumed until
   there is room. It does not resume by itself.
 - Storage: `contact_quota_periods` (the open period, opened on first use and
   seeded with the existing contacts; older ones are dropped) and

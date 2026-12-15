@@ -90,6 +90,8 @@ type Querier interface {
 	// after a delay step since it was written. No row: it is no such answer.
 	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
+	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
+	BusinessNames(ctx context.Context) ([]string, error)
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
 	// belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
 	// currency. Requests without a price (currency NULL) are counted under
@@ -1754,7 +1756,9 @@ type Querier interface {
 	// be connected, or that an older version stored.
 	NumbersWithCoexistenceWork(ctx context.Context) ([]string, error)
 	// Whether everybody a campaign still has to write to would be a new contact
-	// of the plan.
+	// of the plan: the rule for pausing at the contact limit and for staying
+	// paused. Who waits for another try, and a message on its way, deferred or
+	// held, is somebody to go on for.
 	OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error)
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────

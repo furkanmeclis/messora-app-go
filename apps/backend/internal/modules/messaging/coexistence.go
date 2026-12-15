@@ -136,7 +136,11 @@ func (s *Service) forgotten(ctx context.Context, q *db.Queries, phone string, wh
 			}
 		}
 	}
-	telling, all, err := s.erasureKey.IdentityHashes(ctx, ids, usernames...)
+	own, err := contacts.BusinessOf(ctx, q)
+	if err != nil {
+		return err
+	}
+	telling, all, err := s.erasureKey.IdentityHashes(ctx, own, ids, usernames...)
 	if err != nil || len(telling) == 0 {
 		return err
 	}

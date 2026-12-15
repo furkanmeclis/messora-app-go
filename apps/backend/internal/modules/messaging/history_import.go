@@ -652,6 +652,9 @@ func written(m *whatsapp.EchoMessage, who person, own []string) bool {
 			return true
 		}
 	}
+	if m.FromUserID != "" && m.FromUserID == who.userID {
+		return false // the customer, from another phone of theirs
+	}
 	p := digits(who.phone)
 	return p != "" && from != p
 }

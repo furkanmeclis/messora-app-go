@@ -1484,13 +1484,16 @@ func (q *Queries) MarkRecipientSkipped(ctx context.Context, arg MarkRecipientSki
 }
 
 const onlyNewRecipientsLeft = `-- name: OnlyNewRecipientsLeft :one
-SELECT (EXISTS (SELECT 1 FROM campaign_recipients p WHERE p.campaign_id = $1 AND p.state = 'pending')
+SELECT (EXISTS (SELECT 1 FROM campaign_recipients p WHERE p.campaign_id = $1 AND p.state IN ('pending', 'retry'))
+    AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.campaign_id = $1 AND m.status IN ('pending', 'sending', 'deferred', 'held'))
     AND NOT EXISTS (SELECT 1 FROM campaign_recipients r WHERE r.campaign_id = $1 AND r.state IN ('pending', 'retry')
         AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = r.contact_id AND NOT c.counted)))::boolean
 `
 
 // Whether everybody a campaign still has to write to would be a new contact
-// of the plan.
+// of the plan: the rule for pausing at the contact limit and for staying
+// paused. Who waits for another try, and a message on its way, deferred or
+// held, is somebody to go on for.
 func (q *Queries) OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error) {
 	row := q.db.QueryRow(ctx, onlyNewRecipientsLeft, campaignID)
 	var column_1 bool
