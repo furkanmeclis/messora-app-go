@@ -7,12 +7,14 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/pquerna/otp/totp"
 	"go.foxforensics.eu/go-zip/zip"
 
@@ -164,6 +166,14 @@ func TestDataRequestExport(t *testing.T) {
 	ctx := context.Background()
 	admin := h.platformAdmin("privacy-admin@messora.test")
 	owner, secret := h.privacyOwner()
+	for _, q := range []string{
+		`INSERT INTO contact_referrals (contact_id, source_type, source_id) SELECT id, 'ad', '120200001' FROM contacts`,
+		`INSERT INTO quick_replies (shortcut, title, body) VALUES ('kargo', 'Kargo', 'Kargonuz yolda')`,
+	} {
+		if _, err := h.pool.Exec(h.ctx(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
 	agent, _ := h.invite(owner, "agent@example.com", "agent")
 	manager, _ := h.invite(owner, "admin2@example.com", "admin")
 	// A stored file of the company and one of another company.
@@ -299,6 +309,10 @@ func TestDataRequestExport(t *testing.T) {
 	if !strings.Contains(contacts, "+"+testCustomer) || !strings.Contains(contacts, "Zeynep Kaya") || !strings.Contains(files["data/contacts.csv"], "Zeynep Kaya") ||
 		!strings.Contains(messages, "Moda Cad. 12") || !strings.Contains(members, "owner@example.com") {
 		t.Fatalf("archive data: contacts %q messages %q members %q", contacts, messages, members)
+	}
+	if !strings.Contains(files["data/contact_identities.json"], "+"+testCustomer) || !strings.Contains(files["data/contact_referrals.json"], "120200001") ||
+		!strings.Contains(files["data/quick_replies.json"], "Kargonuz yolda") {
+		t.Fatal("identities, ad referrals or quick replies missing from the archive")
 	}
 	for name, body := range files {
 		for _, secretWord := range []string{"password_hash", "access_token", "app_secret", "argon2id", testToken} {
@@ -457,6 +471,19 @@ func TestDataRequestAnonymize(t *testing.T) {
 	ctx := context.Background()
 	admin := h.platformAdmin("privacy-admin@messora.test")
 	owner, secret := h.privacyOwner()
+	// The ad the customer came from, and signups that kept their sealed
+	// token and PIN: one that failed, one another took the place of.
+	for _, q := range []string{
+		`INSERT INTO contact_referrals (contact_id, source_type, source_id, source_url, headline, body, image_url, ctwa_clid, welcome_text)
+			SELECT id, 'ad', '120200001', 'https://fb.me/gizli', 'gizli', 'gizli', 'https://fb.me/gizli.jpg', 'gizli-clid', 'gizli' FROM contacts`,
+		`INSERT INTO meta_onboardings (waba_id, phone_number_id, status, business_token_enc, pin_enc) VALUES ('71', '72', 'failed', 'sealed', 'sealed')`,
+		`INSERT INTO meta_onboardings (waba_id, phone_number_id, status, business_token_enc, pin_enc, coexistence, kvkk_confirmed_at, sync_until)
+			VALUES ('73', '74', 'cancelled', 'sealed', 'sealed', true, now(), now() + interval '1 day')`,
+	} {
+		if _, err := h.pool.Exec(h.ctx(), q); err != nil {
+			t.Fatal(err)
+		}
+	}
 	pdf := h.seedInvoice()
 	media := storage.MustKey(h.tenantID.String(), "media", "jpg")
 	if err := h.svc.stores.Private.Put(h.ctx(), media, strings.NewReader("JPEG"), 4, "image/jpeg", storage.PutOptions{}); err != nil {
@@ -516,6 +543,14 @@ func TestDataRequestAnonymize(t *testing.T) {
 	if n := h.countRows(`SELECT count(*) FROM messages WHERE tenant_id = $1 AND (body <> '' OR payload <> '{}'::jsonb OR wamid IS NOT NULL)`, h.tenantID); n != 0 {
 		t.Fatalf("%d messages keep their content", n)
 	}
+	// The ad stays counted, without the click and what it showed.
+	if n := h.countRows(`SELECT count(*) FROM contact_referrals r WHERE tenant_id = $1 AND source_id = '120200001' AND r::text NOT LIKE '%gizli%'`, h.tenantID); n != 1 {
+		t.Fatal("the ad referral is gone or keeps personal data")
+	}
+	if n := h.countRows(`SELECT count(*) FROM meta_onboardings WHERE tenant_id = $1 AND status = 'cancelled' AND business_token_enc IS NULL
+		AND length(pin_enc) = 0 AND sync_until IS NULL`, h.tenantID); n != 2 {
+		t.Fatalf("onboardings without token and PIN: %d", n)
+	}
 	if n := h.countRows(`SELECT count(*) FROM media_files WHERE tenant_id = $1`, h.tenantID) +
 		h.countRows(`SELECT count(*) FROM webhook_events WHERE tenant_id = $1`, h.tenantID); n != 0 {
 		t.Fatalf("%d media or raw webhook rows left", n)
@@ -553,6 +588,45 @@ func TestDataRequestAnonymize(t *testing.T) {
 	// The completion still reaches the requester.
 	if h.mailsTo("owner@example.com", "Anonimleştirme talebiniz tamamlandı")+h.mailsTo("owner@example.com", "anonymization request is complete") != 1 {
 		t.Fatalf("completion e-mail: %s", h.mailBodies())
+	}
+}
+
+// Every table that points at a contact is part of the anonymization: its
+// rows are masked or removed, or it is listed here because it says nothing
+// about the person. A new table has to be decided on.
+func TestEveryContactTableIsAnonymized(t *testing.T) {
+	h := newHarness(t)
+	nothingPersonal := map[string]string{
+		"ai_usage":                   "tokens and cost",
+		"contact_group_members":      "a group of the company",
+		"contact_identity_conflicts": "two contacts, a reason and what became of it",
+		"contact_tags":               "a tag of the company",
+		"conversations":              "status, owner, counters and times",
+		"portfolio_reach":            "when a template last reached the contact",
+	}
+	covered := privacy.AnonymizedTables()
+	rows, err := h.owner.Query(context.Background(), `SELECT DISTINCT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relispartition AND c.relname <> 'contacts'
+		  AND (EXISTS (SELECT 1 FROM pg_constraint k WHERE k.conrelid = c.oid AND k.contype = 'f' AND k.confrelid = 'contacts'::regclass)
+			OR EXISTS (SELECT 1 FROM pg_attribute a WHERE a.attrelid = c.oid AND NOT a.attisdropped AND a.attname = 'contact_id'))
+		ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tables, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || !slices.Contains(tables, "contact_referrals") {
+		t.Fatalf("tables: %v %v", tables, err)
+	}
+	for _, table := range tables {
+		_, harmless := nothingPersonal[table]
+		if in := slices.Contains(covered, table); in == harmless {
+			t.Errorf("%s: anonymized %v, listed as harmless %v", table, in, harmless)
+		}
+	}
+	for table := range nothingPersonal {
+		if !slices.Contains(tables, table) {
+			t.Errorf("%s no longer points at a contact", table)
+		}
 	}
 }
 

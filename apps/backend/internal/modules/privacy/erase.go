@@ -39,6 +39,18 @@ var retained = []string{
 // Retained returns the tables a deletion keeps (tests).
 func Retained() []string { return slices.Clone(retained) }
 
+// AnonymizedTables returns the tables an anonymization masks or empties
+// (tests).
+func AnonymizedTables() []string {
+	out := slices.Clone(personalTables)
+	for _, q := range anonymizeStatements {
+		if f := strings.Fields(q); len(f) > 1 && f[0] == "UPDATE" {
+			out = append(out, f[1])
+		}
+	}
+	return out
+}
+
 // keepAudit keeps the audit entries of the data requests.
 const keepAudit = ` AND action NOT LIKE 'data\_request.%'`
 
@@ -85,6 +97,10 @@ var anonymizeStatements = []string{
 	// Messages keep their type, direction, status, times and cost.
 	`UPDATE messages SET body = '', payload = '{}'::jsonb, wamid = NULL, reply_to_wamid = NULL, template_snapshot = NULL,
 		error_title = NULL WHERE tenant_id = $1`,
+	// Ad referrals keep which ad brought somebody; the click and what the ad
+	// showed and said go.
+	`UPDATE contact_referrals SET source_url = '', headline = '', body = '', image_url = '', video_url = '', thumbnail_url = '',
+		ctwa_clid = '', welcome_text = '' WHERE tenant_id = $1`,
 	`UPDATE conversation_notes SET body = '' WHERE tenant_id = $1`,
 	`UPDATE conversation_handoffs SET reason_detail = '', summary = '', detected_need = '', suggested_next_action = '',
 		collected_fields = '{}'::jsonb WHERE tenant_id = $1`,
@@ -96,6 +112,10 @@ var anonymizeStatements = []string{
 		requester_email = NULL, requester_name = NULL WHERE tenant_id = $1`,
 	`UPDATE support_messages SET body = '', body_html = NULL WHERE tenant_id = $1`,
 	`UPDATE feedback_items SET message = '', page_url = '', context = '{}'::jsonb WHERE tenant_id = $1`,
+	// WhatsApp signups: a failed or replaced one keeps its sealed token, and
+	// every one its sealed PIN. None goes on.
+	`UPDATE meta_onboardings SET business_token_enc = NULL, pin_enc = ''::bytea, sync_until = NULL,
+		status = CASE WHEN status IN ('running', 'failed') THEN 'cancelled' ELSE status END, updated_at = now() WHERE tenant_id = $1`,
 	// A provider's sub-customers keep their key, names and credits; their
 	// contact details and the provider's own data go.
 	`UPDATE partner_customers SET contact_name = NULL, contact_email = NULL, contact_phone = NULL, metadata = '{}'::jsonb,
