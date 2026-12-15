@@ -3163,7 +3163,7 @@ export interface paths {
         };
         /**
          * Conversations visible to the caller, most recent activity first
-         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number or a contact search. Paged with `cursor`.
+         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, service window or a contact search. Paged with `cursor`.
          */
         get: operations['listConversations'];
         put?: never;
@@ -3292,6 +3292,26 @@ export interface paths {
          * @description Resets the conversation's unread counter for the team. For the signed-in person it also marks their unread notifications about this conversation read (new messages, assignment, handover and note mentions), even when a colleague already reset the counter, and sends `notification.read` (one per notification, with `unread_count`) on their realtime channel `user:<user_id>`. Other people's notifications stay as they are.
          */
         post: operations['markConversationRead'];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    '/conversations/{conversationId}/typing': {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show "typing..." to the customer
+         * @description Tells WhatsApp an agent is writing in this conversation: the customer sees "typing..." for up to 25 seconds and the latest customer message is marked read. Fire-and-forget: at most one request per conversation is forwarded every 20 seconds (others are accepted and ignored), nothing is sent when the workspace turned read receipts off, the latest customer message is older than 30 days, or the conversation has no customer message. Failures at WhatsApp are logged, never returned. Needs the permission to reply in the conversation.
+         */
+        post: operations['typeInConversation'];
         delete?: never;
         options?: never;
         head?: never;
@@ -11981,6 +12001,28 @@ export interface components {
             code: string;
             message?: string;
         };
+        /** @description What a Meta error means in plain language, in the language of the request's Accept-Language header (Turkish when it is missing, English for every language except Turkish). Meta's own words and its fbtrace_id are kept in `raw` and `trace_id` for a "Details" disclosure and for support. */
+        MetaErrorExplanation: {
+            /** @description Names the explanation (token_expired, already_shared_with_partner, …); "unknown" when there is no ready text. */
+            key: string;
+            /** @description A short headline. */
+            title: string;
+            /** @description What happened. */
+            what: string;
+            /** @description What to do about it. */
+            fix: string;
+            /** @description The field or Meta screen to fix. */
+            field: string;
+            /** @description The form field to highlight (access_token, waba_id); "" when the fix is on a Meta screen. */
+            field_key: string;
+            /** @description Meta's error code (0 when the error did not come from Meta's API). */
+            code: number;
+            subcode: number;
+            /** @description Meta's own text (English). */
+            raw: string;
+            /** @description Meta's fbtrace_id, for support. */
+            trace_id: string;
+        };
         ErrorBody: {
             /**
              * @example VALIDATION_ERROR
@@ -11995,6 +12037,7 @@ export interface components {
             code: string;
             message: string;
             details: components['schemas']['ErrorDetail'][];
+            explanation?: components['schemas']['MetaErrorExplanation'];
         };
         ErrorEnvelope: {
             error: components['schemas']['ErrorBody'];
@@ -12229,6 +12272,8 @@ export interface components {
             mfa_required_roles: components['schemas']['RoleKey'][];
             session_idle_hours: number;
             session_lifetime_days: number;
+            /** @description Tell WhatsApp customers their messages were read (blue ticks) when an agent opens the conversation, and show "typing..." while an agent writes. On by default. */
+            send_read_receipts: boolean;
         };
         UpdateSettingsRequest: {
             organization_name?: string;
@@ -12236,6 +12281,7 @@ export interface components {
             mfa_required_roles?: components['schemas']['RoleKey'][];
             session_idle_hours?: number;
             session_lifetime_days?: number;
+            send_read_receipts?: boolean;
             default_locale?: components['schemas']['Locale'];
             date_format?: components['schemas']['DateFormat'];
             time_format?: components['schemas']['TimeFormat'];
@@ -13457,6 +13503,7 @@ export interface components {
                 [key: string]: string;
             };
             message: string;
+            explanation?: components['schemas']['MetaErrorExplanation'];
         };
         MetaConnectionTest: {
             /** @description No check failed. */
@@ -13505,6 +13552,7 @@ export interface components {
             /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, waba_in_use, waba_connected_own_app, subscribe_failed, register_failed, finish_failed, number_in_use or internal. */
             error_code: string | null;
             error_message: string | null;
+            explanation?: components['schemas']['MetaErrorExplanation'];
             /** @description Messora chose the number's two-step verification PIN. */
             pin_generated: boolean;
             /** @description The generated PIN, only in the response of the request that completed the onboarding. */
@@ -15110,10 +15158,38 @@ export interface components {
             profile_progress?: components['schemas']['ContactProfileProgress'];
             /** @description Where field values came from (single contact reads only). A field without an entry was set by people, an import or the API. */
             field_sources?: components['schemas']['ContactFieldSource'][];
+            /** @description Click-to-WhatsApp ads the contact came from, newest first, at most 50 (single contact reads only). */
+            referrals?: components['schemas']['ContactReferral'][];
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
+        };
+        /** @description The Meta ad (or post) a customer's first message came from; one per ad message. */
+        ContactReferral: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            message_id: string | null;
+            /** @description ad or post. */
+            source_type: string;
+            /** @description Meta's id of the ad or post. */
+            source_id: string;
+            /** @description The ad or post link. */
+            source_url: string;
+            headline: string;
+            body: string;
+            /** @description image or video. */
+            media_type: string;
+            image_url: string;
+            video_url: string;
+            thumbnail_url: string;
+            /** @description Meta's click id of the ad tap. */
+            ctwa_clid: string;
+            /** @description The ad's welcome message text. */
+            welcome_text: string;
+            /** Format: date-time */
+            created_at: string;
         };
         ContactProfileProgress: {
             required: number;
@@ -15529,7 +15605,7 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, tag, group. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. */
         SegmentDefinition: {
             [key: string]: unknown;
         };
@@ -30806,6 +30882,8 @@ export interface operations {
                 q?: string;
                 /** @description `ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet. */
                 ai?: 'ai' | 'waiting_human';
+                /** @description Customer service window. `open` — the 24-hour window is open (closing ones included); `closing` — open and ends within 4 hours; `closed` — expired or the customer never wrote. Omit for every conversation. */
+                window?: 'open' | 'closing' | 'closed';
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components['parameters']['Cursor'];
                 limit?: components['parameters']['Limit'];
@@ -31038,6 +31116,31 @@ export interface operations {
                     'application/json': components['schemas']['ConversationResponse'];
                 };
             };
+            default: components['responses']['Error'];
+        };
+    };
+    typeInConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components['parameters']['ConversationId'];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components['responses']['Unauthorized'];
+            403: components['responses']['Forbidden'];
+            404: components['responses']['NotFound'];
+            429: components['responses']['RateLimited'];
             default: components['responses']['Error'];
         };
     };

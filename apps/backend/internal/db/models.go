@@ -756,6 +756,25 @@ type ContactQuotaPeriod struct {
 	OpenedAt    time.Time
 }
 
+type ContactReferral struct {
+	ID           uuid.UUID
+	TenantID     uuid.UUID
+	ContactID    uuid.UUID
+	MessageID    *uuid.UUID
+	SourceType   string
+	SourceID     string
+	SourceUrl    string
+	Headline     string
+	Body         string
+	MediaType    string
+	ImageUrl     string
+	VideoUrl     string
+	ThumbnailUrl string
+	CtwaClid     string
+	WelcomeText  string
+	CreatedAt    time.Time
+}
+
 type ContactTag struct {
 	ContactID uuid.UUID
 	TagID     uuid.UUID
@@ -1428,6 +1447,7 @@ type MetaOnboarding struct {
 	CreatedAt        time.Time
 	UpdatedAt        time.Time
 	CompletedAt      *time.Time
+	ErrorMeta        []byte
 }
 
 type MetaRate struct {

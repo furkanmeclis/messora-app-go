@@ -150,8 +150,9 @@ test('channels: the connect form validates input and shows why Meta refused', as
         .getByLabel('App secret', { exact: true })
         .fill('made-up-app-secret');
     await submit.click();
+    // The explanation box and the highlighted field both name Meta.
     await expect(
-        dialog.getByRole('alert').filter({ hasText: /Meta/ }),
+        dialog.getByRole('alert').filter({ hasText: /Meta/ }).first(),
     ).toBeVisible({ timeout: 75_000 });
     await expect(name).toHaveValue('E2E Brand');
     expect(

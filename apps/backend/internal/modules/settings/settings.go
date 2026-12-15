@@ -32,8 +32,12 @@ type Settings struct {
 	MFARequiredRoles    []string `json:"mfa_required_roles"`
 	SessionIdleHours    int      `json:"session_idle_hours"`
 	SessionLifetimeDays int      `json:"session_lifetime_days"`
-	Logo                *Logo    `json:"logo,omitempty"`
-	Setup               Setup    `json:"setup"`
+	// SendReadReceipts tells WhatsApp customers their messages were read
+	// (blue ticks) and that an agent is typing; on unless a company turns
+	// it off.
+	SendReadReceipts bool  `json:"send_read_receipts"`
+	Logo             *Logo `json:"logo,omitempty"`
+	Setup            Setup `json:"setup"`
 	// TemplateDefaults prefill new templates in the template builder.
 	TemplateDefaults TemplateDefaults `json:"template_defaults"`
 
@@ -124,6 +128,7 @@ func Defaults() Settings {
 		MFARequiredRoles:    []string{},
 		SessionIdleHours:    12,
 		SessionLifetimeDays: 30,
+		SendReadReceipts:    true,
 		Setup:               Setup{Steps: []string{}, Suggestions: Suggestions{Templates: []string{}, Automations: []string{}}},
 		TemplateDefaults:    TemplateDefaults{Language: "tr", Category: "MARKETING"},
 	}
@@ -139,6 +144,7 @@ type Patch struct {
 	MFARequiredRoles    *[]string
 	SessionIdleHours    *int
 	SessionLifetimeDays *int
+	SendReadReceipts    *bool
 	SetupSteps          *[]string
 	SetupCompleted      *bool
 	SetupSuggestions    *Suggestions
@@ -233,6 +239,9 @@ func (s Settings) Apply(p Patch) (Settings, error) {
 		r := slices.Clone(*p.MFARequiredRoles)
 		slices.Sort(r)
 		s.MFARequiredRoles = slices.Compact(r)
+	}
+	if p.SendReadReceipts != nil {
+		s.SendReadReceipts = *p.SendReadReceipts
 	}
 	if p.SessionIdleHours != nil {
 		s.SessionIdleHours = *p.SessionIdleHours

@@ -46,6 +46,9 @@ const settings: Messages['settings'] = {
         organizationName: 'Nombre de la organización',
         organizationHint:
             'Se muestra en el panel, en los correos electrónicos y en la página de inicio de sesión.',
+        readReceipts: 'Confirmaciones de lectura e indicador de escritura',
+        readReceiptsHint:
+            'Avisa a los clientes de WhatsApp de que sus mensajes se leyeron (doble check azul) y de que un agente está escribiendo, en cuanto alguien abre o responde la conversación.',
         regional: 'Idioma y región',
         regionalHint:
             'Valores predeterminados para los usuarios nuevos; cada uno puede elegir los suyos en su perfil.',

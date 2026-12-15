@@ -423,6 +423,8 @@ const automations: Messages['automations'] = {
         var: 'Kişi var{n}',
         contact_tag: 'Kişi etiketleri',
         contact_opted_out: 'Kişi abonelikten çıktı',
+        contact_came_from_ad: 'Reklamdan geldi',
+        contact_ad_source_id: 'Reklam kimliği',
         conversation_window_open: '24 saatlik pencere açık',
         event_tag: 'Eklenen etiket (tetikleyici)',
         event_status: 'Mesaj durumu (tetikleyici)',

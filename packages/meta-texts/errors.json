@@ -1,0 +1,476 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "key": "token_expired",
+      "code": 190,
+      "subcode": 463,
+      "field_key": "access_token",
+      "tr": {
+        "title": "Erişim anahtarınızın süresi dolmuş",
+        "what": "Meta, bu WhatsApp erişim anahtarının (token) süresinin dolduğunu bildirdi. Bu yüzden mesaj gönderilemiyor ve alınamıyor.",
+        "fix": "Meta Business Suite > Ayarlar > Kullanıcılar > Sistem kullanıcıları bölümünde süresiz bir anahtar oluşturun ve Messora'da Kanallar > Hesabı düzenle ekranındaki Erişim anahtarı alanına yapıştırın.",
+        "where": "Erişim anahtarı alanı"
+      },
+      "en": {
+        "title": "Your access token has expired",
+        "what": "Meta says this WhatsApp access token (token) has expired, so messages cannot be sent or received.",
+        "fix": "In Meta Business Suite go to Settings > Users > System users, create a token that never expires, and paste it into the Access token field under Channels > Edit account in Messora.",
+        "where": "Access token field"
+      }
+    },
+    {
+      "key": "token_invalidated",
+      "code": 190,
+      "subcode": 460,
+      "field_key": "access_token",
+      "tr": {
+        "title": "Erişim anahtarınız geçersiz kılınmış",
+        "what": "Anahtarı oluşturan kişi şifresini değiştirmiş, oturumu kapatmış ya da uygulamanın erişimini kaldırmış olabilir. Meta anahtarı artık kabul etmiyor.",
+        "fix": "Meta Business Suite > Ayarlar > Kullanıcılar > Sistem kullanıcıları bölümünde yeni bir anahtar oluşturup Messora'da Erişim anahtarı alanına yapıştırın.",
+        "where": "Erişim anahtarı alanı"
+      },
+      "en": {
+        "title": "Your access token was invalidated",
+        "what": "The person who created the token may have changed their password, signed out or removed the app's access. Meta no longer accepts the token.",
+        "fix": "In Meta Business Suite go to Settings > Users > System users, create a new token and paste it into the Access token field in Messora.",
+        "where": "Access token field"
+      }
+    },
+    {
+      "key": "token_invalid",
+      "code": 190,
+      "field_key": "access_token",
+      "tr": {
+        "title": "Meta erişim anahtarınızı kabul etmedi",
+        "what": "Girilen erişim anahtarı (token) hatalı, eksik kopyalanmış ya da süresi dolmuş olabilir.",
+        "fix": "Anahtarı baştan sona kopyaladığınızdan emin olun. Emin değilseniz Meta Business Suite > Ayarlar > Sistem kullanıcıları bölümünden yeni bir tane oluşturun.",
+        "where": "Erişim anahtarı alanı"
+      },
+      "en": {
+        "title": "Meta did not accept your access token",
+        "what": "The access token you entered may be wrong, copied only in part, or expired.",
+        "fix": "Make sure you copied the whole token. If unsure, create a new one in Meta Business Suite > Settings > System users.",
+        "where": "Access token field"
+      }
+    },
+    {
+      "key": "auth_failed",
+      "code": 0,
+      "field_key": "access_token",
+      "tr": {
+        "title": "Meta kimliğinizi doğrulayamadı",
+        "what": "Meta, girilen erişim anahtarı ya da uygulama bilgileriyle oturum açılamadığını söyledi.",
+        "fix": "Erişim anahtarını ve Uygulama gizli anahtarını (App secret) kontrol edin; gerekirse Meta for Developers > Uygulamanız > Ayarlar > Temel bölümünden yeniden kopyalayın.",
+        "where": "Erişim anahtarı ve Uygulama gizli anahtarı alanları"
+      },
+      "en": {
+        "title": "Meta could not verify who you are",
+        "what": "Meta says it could not sign in with the access token or app details you entered.",
+        "fix": "Check the access token and the App secret; if needed copy them again from Meta for Developers > Your app > Settings > Basic.",
+        "where": "Access token and App secret fields"
+      }
+    },
+    {
+      "key": "permission_denied",
+      "code": 10,
+      "field_key": "access_token",
+      "tr": {
+        "title": "Bu işlem için Meta izni eksik",
+        "what": "Erişim anahtarının bu WhatsApp Business hesabına ya da bu işleme izni yok.",
+        "fix": "Meta Business Suite > Ayarlar > Sistem kullanıcıları > Varlık ekle bölümünde WhatsApp hesabınızı sistem kullanıcısına tam yetkiyle atayın; anahtar oluştururken whatsapp_business_management ve whatsapp_business_messaging izinlerini seçin.",
+        "where": "Erişim anahtarı izinleri (Meta Business Suite)"
+      },
+      "en": {
+        "title": "Meta permission is missing for this action",
+        "what": "The access token has no permission for this WhatsApp Business account or for this action.",
+        "fix": "In Meta Business Suite > Settings > System users > Add assets, assign your WhatsApp account to the system user with full control, and when creating the token tick the whatsapp_business_management and whatsapp_business_messaging permissions.",
+        "where": "Token permissions (Meta Business Suite)"
+      }
+    },
+    {
+      "key": "permission_missing",
+      "code": 200,
+      "field_key": "access_token",
+      "tr": {
+        "title": "Erişim anahtarında izin eksik",
+        "what": "Meta, bu anahtarın gerekli WhatsApp iznine sahip olmadığını bildirdi.",
+        "fix": "Anahtarı yeniden oluştururken whatsapp_business_management ve whatsapp_business_messaging izinlerini işaretleyin ve WhatsApp hesabınızı sistem kullanıcısına atayın.",
+        "where": "Erişim anahtarı izinleri (Meta Business Suite)"
+      },
+      "en": {
+        "title": "The access token is missing a permission",
+        "what": "Meta says this token lacks a WhatsApp permission it needs.",
+        "fix": "Create the token again with the whatsapp_business_management and whatsapp_business_messaging permissions ticked, and assign your WhatsApp account to the system user.",
+        "where": "Token permissions (Meta Business Suite)"
+      }
+    },
+    {
+      "key": "invalid_parameter",
+      "code": 100,
+      "field_key": "waba_id",
+      "tr": {
+        "title": "Girilen bilgilerden biri Meta'da bulunamadı",
+        "what": "Hesap ya da numara kimliği hatalı yazılmış olabilir; ya da anahtarın bu kimliğe erişimi yok.",
+        "fix": "Hesap kimliğini (WhatsApp Business Account ID) Meta Business Suite > WhatsApp Manager > Hesap araçları bölümünden, numara kimliğini Telefon numaraları listesinden yeniden kopyalayın. Rakamlardan başka karakter olmamalı.",
+        "where": "Hesap kimliği alanı"
+      },
+      "en": {
+        "title": "One of the details you entered was not found at Meta",
+        "what": "The account or phone number ID may be mistyped, or the token has no access to it.",
+        "fix": "Copy the WhatsApp Business Account ID again from Meta Business Suite > WhatsApp Manager > Account tools, and the phone number ID from the Phone numbers list. Digits only.",
+        "where": "WhatsApp Business Account ID field"
+      }
+    },
+    {
+      "key": "account_blocked",
+      "code": 368,
+      "tr": {
+        "title": "Meta hesabınızı geçici olarak kısıtladı",
+        "what": "Meta, WhatsApp Business hesabınızı politika ihlali ya da şüpheli etkinlik nedeniyle geçici olarak engelledi.",
+        "fix": "Meta Business Suite > Hesap kalitesi (Account quality) sayfasında nedeni ve bitiş tarihini görün. Süre dolana kadar bekleyin; itiraz etmek için aynı sayfadaki Meta destek bağlantısını kullanın.",
+        "where": "Hesap kalitesi sayfası (Meta Business Suite)"
+      },
+      "en": {
+        "title": "Meta has temporarily restricted your account",
+        "what": "Meta has blocked your WhatsApp Business account for a policy breach or suspicious activity.",
+        "fix": "Open Account quality in Meta Business Suite to see the reason and when it ends. Wait until it ends, or appeal using the Meta support link on that page.",
+        "where": "Account quality page (Meta Business Suite)"
+      }
+    },
+    {
+      "key": "number_restricted",
+      "code": 131031,
+      "tr": {
+        "title": "Numaranız Meta tarafından kilitlenmiş",
+        "what": "Bu telefon numarası kısıtlanmış ya da kilitli; şu an mesaj gönderemez.",
+        "fix": "WhatsApp Manager > Telefon numaraları bölümünde numaranın durumunu açın ve Meta'nın istediği doğrulama adımını tamamlayın.",
+        "where": "Telefon numaraları (WhatsApp Manager)"
+      },
+      "en": {
+        "title": "Meta has locked your number",
+        "what": "This phone number is restricted or locked and cannot send messages right now.",
+        "fix": "In WhatsApp Manager > Phone numbers open the number's status and finish the verification step Meta asks for.",
+        "where": "Phone numbers (WhatsApp Manager)"
+      }
+    },
+    {
+      "key": "number_not_registered",
+      "code": 131045,
+      "tr": {
+        "title": "Numara WhatsApp Business API'ye kayıtlı değil",
+        "what": "Bu numara henüz Cloud API için kaydedilmemiş (ya da kaydı silinmiş), bu yüzden mesaj gönderemez.",
+        "fix": "Messora'da Kanallar ekranından numarayı kaydedin (6 haneli iki adımlı doğrulama PIN'i gerekir). Numarayı başka bir yerde kullanıyorsanız önce oradan ayırın.",
+        "where": "Telefon numarası (Kanallar)"
+      },
+      "en": {
+        "title": "The number is not registered for the WhatsApp Business API",
+        "what": "This number has not been registered for the Cloud API yet (or its registration was removed), so it cannot send messages.",
+        "fix": "Register the number under Channels in Messora (you need a 6-digit two-step verification PIN). If the number is used elsewhere, disconnect it there first.",
+        "where": "Phone number (Channels)"
+      }
+    },
+    {
+      "key": "number_not_registered_133010",
+      "code": 133010,
+      "tr": {
+        "title": "Numara henüz kaydedilmemiş",
+        "what": "Meta bu telefon numarasını kayıtlı görmüyor; numara kaydı tamamlanmamış olabilir.",
+        "fix": "Kanallar ekranında numarayı yeniden kaydedin. Kayıt sırasında istenen 6 haneli PIN'i kendiniz belirleyin ve not edin.",
+        "where": "Telefon numarası (Kanallar)"
+      },
+      "en": {
+        "title": "The number is not registered yet",
+        "what": "Meta does not see this phone number as registered; its registration may not have finished.",
+        "fix": "Register the number again under Channels. Choose the 6-digit PIN yourself and write it down.",
+        "where": "Phone number (Channels)"
+      }
+    },
+    {
+      "key": "already_shared_with_partner",
+      "code": 2655093,
+      "tr": {
+        "title": "Bu WhatsApp hesabı başka bir iş ortağıyla paylaşılmış",
+        "what": "Hesap daha önce başka bir Meta iş ortağına (Tech Provider) bağlanmış; Meta aynı hesabın ikinci bir ortakla paylaşılmasına izin vermiyor.",
+        "fix": "Önce eski ortağın erişimini kaldırın: Meta Business Suite > Ayarlar > İş ortakları bölümünde ilgili ortağı silin. Sonra Messora ile yeniden bağlanın. Hesap size aitse ve ortağı tanımıyorsanız Meta desteğine başvurun.",
+        "where": "İş ortakları (Meta Business Suite)"
+      },
+      "en": {
+        "title": "This WhatsApp account is already shared with a partner",
+        "what": "The account is already connected to another Meta partner (Tech Provider), and Meta does not let one account be shared with a second partner.",
+        "fix": "First remove the old partner's access: in Meta Business Suite > Settings > Partners, delete that partner. Then connect with Messora again. If you own the account and do not know the partner, contact Meta support.",
+        "where": "Partners (Meta Business Suite)"
+      }
+    },
+    {
+      "key": "history_declined",
+      "code": 2593109,
+      "tr": {
+        "title": "Eski sohbet geçmişi paylaşılmadı",
+        "what": "Bağlantı sırasında geçmiş sohbetlerin aktarılmasını kabul etmediniz, bu yüzden eski mesajlar Messora'ya gelmedi. Bağlantının geri kalanı normal çalışıyor.",
+        "fix": "Geçmişi sonradan almak için numarayı bağlarken geçmiş paylaşma seçeneğini açık bırakmanız gerekir; Meta bunu yalnızca bağlantı sırasında sorar.",
+        "where": "WhatsApp Business uygulaması bağlantı ekranı"
+      },
+      "en": {
+        "title": "Old chat history was not shared",
+        "what": "You did not agree to share chat history during connection, so older messages did not come to Messora. The rest of the connection works normally.",
+        "fix": "To get history later you have to leave the history-sharing option on when connecting the number; Meta asks only at connection time.",
+        "where": "WhatsApp Business app connection screen"
+      }
+    },
+    {
+      "key": "inbound_unsupported",
+      "code": 131060,
+      "tr": {
+        "title": "Mesaj burada gösterilemiyor",
+        "what": "Müşteri bir reklamdan ilk mesajını gönderdi ya da mesaj telefondaki WhatsApp Business uygulamasından eşitlendi; Meta içeriği bize iletmedi.",
+        "fix": "Mesajı telefondaki WhatsApp Business uygulamasında görüntüleyin. Müşteri tekrar yazarsa mesajlar normal gelir.",
+        "where": "Telefondaki WhatsApp Business uygulaması"
+      },
+      "en": {
+        "title": "This message cannot be shown here",
+        "what": "The customer sent a first message from an ad, or the message was synced from the phone's WhatsApp Business app; Meta did not pass the content to us.",
+        "fix": "View the message in the WhatsApp Business app on your phone. If the customer writes again, messages arrive normally.",
+        "where": "WhatsApp Business app on your phone"
+      }
+    },
+    {
+      "key": "recipient_id_not_allowed",
+      "code": 131062,
+      "tr": {
+        "title": "Bu müşteriye kullanıcı adıyla mesaj gönderilemiyor",
+        "what": "Müşteri telefon numarasını gizlemiş ve Meta bu tür bir alıcıya bu mesajı göndermenize izin vermiyor (örneğin doğrulama kodu şablonları kullanıcı adına gönderilemez).",
+        "fix": "Müşterinin telefon numarasını öğrenirseniz numarayla gönderin; ya da müşteri önce size yazsın ve normal sohbet içinde yanıtlayın.",
+        "where": "Alıcı (kişi)"
+      },
+      "en": {
+        "title": "Cannot message this customer by username",
+        "what": "The customer hides their phone number, and Meta does not allow this kind of message to this kind of recipient (for example verification-code templates cannot go to a username).",
+        "fix": "If you learn the customer's phone number, send to the number; or wait for the customer to write first and reply in the normal chat.",
+        "where": "Recipient (contact)"
+      }
+    },
+    {
+      "key": "step_code_required",
+      "step": "code_required",
+      "tr": {
+        "title": "Meta penceresinden onay gelmedi",
+        "what": "Meta'nın bağlantı penceresi kapandı ama bize onay kodu ulaşmadı.",
+        "fix": "Meta ile bağlan düğmesine yeniden basın ve pencerede tüm adımları sonuna kadar tamamlayın.",
+        "where": "Meta ile bağlan düğmesi"
+      },
+      "en": {
+        "title": "The Meta popup did not confirm",
+        "what": "Meta's connection window closed but no confirmation code reached us.",
+        "fix": "Press Connect with Meta again and complete every step in the window.",
+        "where": "Connect with Meta button"
+      }
+    },
+    {
+      "key": "step_code_invalid",
+      "step": "code_invalid",
+      "tr": {
+        "title": "Meta onay kodu geçersiz ya da eski",
+        "what": "Onay kodu yalnızca kısa süre ve bir kez geçerlidir; bu kod kullanılmış ya da süresi dolmuş.",
+        "fix": "Meta ile bağlan düğmesine yeniden basın ve pencereyi bu sefer bekletmeden tamamlayın.",
+        "where": "Meta ile bağlan düğmesi"
+      },
+      "en": {
+        "title": "The Meta confirmation code is invalid or old",
+        "what": "The code is valid only briefly and once; this one was already used or has expired.",
+        "fix": "Press Connect with Meta again and finish the window without waiting.",
+        "where": "Connect with Meta button"
+      }
+    },
+    {
+      "key": "step_token_check_failed",
+      "step": "token_check_failed",
+      "tr": {
+        "title": "Meta erişimi doğrulayamadık",
+        "what": "Bağlantı sonrası aldığımız anahtarı Meta'ya sorduğumuzda cevap alamadık.",
+        "fix": "Birkaç dakika sonra Yeniden dene'ye basın. Sürerse Meta ile bağlan ile baştan başlayın.",
+        "where": "Yeniden dene düğmesi"
+      },
+      "en": {
+        "title": "We could not verify the Meta access",
+        "what": "We could not get an answer from Meta when we checked the new access.",
+        "fix": "Press Retry in a few minutes. If it persists, start again with Connect with Meta.",
+        "where": "Retry button"
+      }
+    },
+    {
+      "key": "step_token_invalid",
+      "step": "token_invalid",
+      "tr": {
+        "title": "Meta erişim anahtarını kabul etmedi",
+        "what": "Bağlantı sırasında alınan anahtar geçerli görünmüyor.",
+        "fix": "Meta ile bağlan ile baştan başlayın ve pencerede WhatsApp izinlerini kapatmadan onaylayın.",
+        "where": "Meta ile bağlan düğmesi"
+      },
+      "en": {
+        "title": "Meta rejected the access token",
+        "what": "The token received during connection does not look valid.",
+        "fix": "Start again with Connect with Meta and approve the WhatsApp permissions in the window without switching them off.",
+        "where": "Connect with Meta button"
+      }
+    },
+    {
+      "key": "step_token_other_app",
+      "step": "token_other_app",
+      "tr": {
+        "title": "Anahtar Messora'nın Meta uygulamasına ait değil",
+        "what": "Bağlantı başka bir Meta uygulaması üzerinden yapılmış.",
+        "fix": "Meta ile bağlan düğmesini Messora içinden kullanın; kendi uygulamanızla bağlıyorsanız Elle bağla seçeneğini kullanın.",
+        "where": "Meta ile bağlan düğmesi"
+      },
+      "en": {
+        "title": "The token belongs to another Meta app",
+        "what": "The connection was made through a different Meta app.",
+        "fix": "Use the Connect with Meta button inside Messora; if you use your own app, choose Connect manually instead.",
+        "where": "Connect with Meta button"
+      }
+    },
+    {
+      "key": "step_waba_not_granted",
+      "step": "waba_not_granted",
+      "tr": {
+        "title": "WhatsApp hesabına izin verilmemiş",
+        "what": "Meta penceresinde WhatsApp Business hesabınızı Messora'ya vermediniz, ya da başka bir hesap seçtiniz.",
+        "fix": "Meta ile bağlan düğmesine yeniden basın; WhatsApp Business hesabını seçip izni açık bırakın.",
+        "where": "Meta penceresi: WhatsApp hesabı seçimi"
+      },
+      "en": {
+        "title": "The WhatsApp account was not granted",
+        "what": "In the Meta window you did not give Messora your WhatsApp Business account, or you picked a different one.",
+        "fix": "Press Connect with Meta again, pick your WhatsApp Business account and leave the permission switched on.",
+        "where": "Meta window: WhatsApp account choice"
+      }
+    },
+    {
+      "key": "step_phone_not_in_waba",
+      "step": "phone_not_in_waba",
+      "tr": {
+        "title": "Numara bu WhatsApp hesabında değil",
+        "what": "Seçtiğiniz telefon numarası, bağladığınız WhatsApp Business hesabına ait görünmüyor.",
+        "fix": "Meta ile bağlan düğmesine yeniden basın ve numarayı aynı hesabın listesinden seçin.",
+        "where": "Meta penceresi: telefon numarası seçimi"
+      },
+      "en": {
+        "title": "The number is not in this WhatsApp account",
+        "what": "The phone number you chose does not seem to belong to the WhatsApp Business account you connected.",
+        "fix": "Press Connect with Meta again and pick the number from the same account's list.",
+        "where": "Meta window: phone number choice"
+      }
+    },
+    {
+      "key": "step_waba_in_use",
+      "step": "waba_in_use",
+      "tr": {
+        "title": "Bu WhatsApp hesabı başka bir çalışma alanında bağlı",
+        "what": "Aynı WhatsApp Business hesabı Messora'da başka bir çalışma alanına bağlanmış.",
+        "fix": "O çalışma alanından önce bağlantıyı kaldırın; kimin bağladığını bilmiyorsanız destek ile iletişime geçin.",
+        "where": "Kanallar"
+      },
+      "en": {
+        "title": "This WhatsApp account is connected in another workspace",
+        "what": "The same WhatsApp Business account is already connected to a different workspace in Messora.",
+        "fix": "Disconnect it there first; if you do not know who connected it, contact support.",
+        "where": "Channels"
+      }
+    },
+    {
+      "key": "step_waba_connected_own_app",
+      "step": "waba_connected_own_app",
+      "tr": {
+        "title": "Bu hesap zaten kendi uygulamanızla bağlı",
+        "what": "Bu WhatsApp hesabı elle (kendi Meta uygulamanızla) eklenmiş.",
+        "fix": "Mevcut hesabı kullanmaya devam edin; Meta ile bağlan'ı kullanmak istiyorsanız önce eski hesabı Kanallar'dan kaldırın.",
+        "where": "Kanallar"
+      },
+      "en": {
+        "title": "This account is already connected with your own app",
+        "what": "This WhatsApp account was added manually with your own Meta app.",
+        "fix": "Keep using the existing account; to use Connect with Meta, remove the old account under Channels first.",
+        "where": "Channels"
+      }
+    },
+    {
+      "key": "step_subscribe_failed",
+      "step": "subscribe_failed",
+      "tr": {
+        "title": "Mesaj bildirimleri açılamadı",
+        "what": "Meta'dan gelen mesajları almak için gereken abonelik oluşturulamadı.",
+        "fix": "Birkaç dakika sonra Yeniden dene'ye basın. Sürerse Meta Business Suite'te WhatsApp hesabına Messora'nın tam yetkisi olup olmadığına bakın.",
+        "where": "Yeniden dene düğmesi"
+      },
+      "en": {
+        "title": "Message notifications could not be turned on",
+        "what": "The subscription needed to receive messages from Meta could not be created.",
+        "fix": "Press Retry in a few minutes. If it persists, check in Meta Business Suite that Messora has full control of the WhatsApp account.",
+        "where": "Retry button"
+      }
+    },
+    {
+      "key": "step_register_failed",
+      "step": "register_failed",
+      "tr": {
+        "title": "Numara kaydedilemedi",
+        "what": "Meta, numarayı WhatsApp Business API için kaydetmeyi reddetti. En sık neden yanlış 6 haneli PIN'dir; numaranın başka yerde kayıtlı olması da olabilir.",
+        "fix": "Doğru PIN'i yazın (numarada daha önce iki adımlı doğrulama kullandıysanız onu) ve Yeniden dene'ye basın.",
+        "where": "6 haneli PIN alanı"
+      },
+      "en": {
+        "title": "The number could not be registered",
+        "what": "Meta refused to register the number for the WhatsApp Business API. The usual cause is a wrong 6-digit PIN; the number may also be registered somewhere else.",
+        "fix": "Enter the right PIN (the one you used for two-step verification, if any) and press Retry.",
+        "where": "6-digit PIN field"
+      }
+    },
+    {
+      "key": "step_finish_failed",
+      "step": "finish_failed",
+      "tr": {
+        "title": "Bağlantı son adımda tamamlanamadı",
+        "what": "Hesap ve numara kaydedilirken Meta'dan beklenen cevap gelmedi.",
+        "fix": "Yeniden dene'ye basın. Birkaç denemeden sonra da olmazsa aşağıdaki Ayrıntılar'ı destek ekibine iletin.",
+        "where": "Yeniden dene düğmesi"
+      },
+      "en": {
+        "title": "The connection did not finish at the last step",
+        "what": "The expected answer from Meta did not come while saving the account and number.",
+        "fix": "Press Retry. If it still fails after a few tries, send the Details below to support.",
+        "where": "Retry button"
+      }
+    },
+    {
+      "key": "step_number_in_use",
+      "step": "number_in_use",
+      "tr": {
+        "title": "Bu numara başka bir yerde kullanılıyor",
+        "what": "Numara başka bir WhatsApp Business hesabına ya da çalışma alanına bağlı.",
+        "fix": "Numarayı önce o hesaptan ayırın, sonra yeniden bağlayın.",
+        "where": "Kanallar"
+      },
+      "en": {
+        "title": "This number is used elsewhere",
+        "what": "The number is connected to another WhatsApp Business account or workspace.",
+        "fix": "Disconnect the number there first, then connect again.",
+        "where": "Channels"
+      }
+    }
+  ],
+  "generic": {
+    "tr": {
+      "title": "Meta bir hata bildirdi",
+      "what": "Meta isteği reddetti ve bu hata için hazır bir açıklamamız yok.",
+      "fix": "Ayrıntılar bölümündeki metni ve iz kimliğini (fbtrace_id) not edin; birkaç dakika sonra yeniden deneyin, sürerse destek ekibine iletin.",
+      "where": ""
+    },
+    "en": {
+      "title": "Meta reported an error",
+      "what": "Meta refused the request and we have no ready explanation for this error.",
+      "fix": "Note the text and the trace ID (fbtrace_id) under Details; try again in a few minutes and send them to support if it persists.",
+      "where": ""
+    }
+  }
+}

@@ -162,6 +162,12 @@ const contacts: Messages['contacts'] = {
             api: 'API ile eklendi',
         },
         lastInbound: 'Kişiden gelen son mesaj',
+        ad: {
+            title: 'Reklamdan geldi: {headline}',
+            titleNoHeadline: 'Reklamdan geldi',
+            open: 'Reklamı aç',
+            image: 'Reklam görseli',
+        },
         consentHint:
             'Abonelikten çıkan kişilere kampanya ya da otomasyon mesajı gönderilmez.',
         since: '{time} tarihinden beri',
@@ -318,6 +324,8 @@ const contacts: Messages['contacts'] = {
             created_at: 'Eklenme tarihi',
             last_inbound_at: 'Kişiden gelen son mesaj',
             opted_out: 'Abonelikten çıktı',
+            came_from_ad: 'Reklamdan geldi',
+            ad_source_id: 'Reklam kimliği',
             tag: 'Etiket',
             group: 'Grup',
         },
@@ -350,6 +358,12 @@ const contacts: Messages['contacts'] = {
                 not_has: 'sahip değildir',
                 has_any: 'şunlardan birine sahiptir',
                 has_none: 'şunların hiçbirine sahip değildir',
+            },
+            ad: {
+                eq: 'eşittir',
+                neq: 'eşit değildir',
+                in: 'şunlardan biridir',
+                not_in: 'şunların hiçbiri değildir',
             },
             group: {
                 in_group: 'grubundadır',

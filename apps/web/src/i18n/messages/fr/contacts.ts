@@ -168,6 +168,12 @@ const contacts: Messages['contacts'] = {
             api: 'Ajouté via l’API',
         },
         lastInbound: 'Son dernier message',
+        ad: {
+            title: "Venu d'une publicité : {headline}",
+            titleNoHeadline: "Venu d'une publicité",
+            open: 'Ouvrir la publicité',
+            image: 'Image de la publicité',
+        },
         consentHint:
             'Les contacts désinscrits ne reçoivent aucun message de campagne ni d’automatisation.',
         since: 'depuis {time}',
@@ -329,6 +335,8 @@ const contacts: Messages['contacts'] = {
             created_at: 'Ajouté le',
             last_inbound_at: 'Son dernier message',
             opted_out: 'Désinscrit',
+            came_from_ad: "Venu d'une publicité",
+            ad_source_id: 'ID de la publicité',
             tag: 'Étiquette',
             group: 'Groupe',
         },
@@ -361,6 +369,12 @@ const contacts: Messages['contacts'] = {
                 not_has: 'n’a pas',
                 has_any: 'a l’une de',
                 has_none: 'n’a aucune de',
+            },
+            ad: {
+                eq: 'est',
+                neq: 'n’est pas',
+                in: 'est l’un de',
+                not_in: 'n’est aucun de',
             },
             group: {
                 in_group: 'fait partie de',

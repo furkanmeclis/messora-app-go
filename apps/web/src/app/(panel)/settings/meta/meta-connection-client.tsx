@@ -72,6 +72,7 @@ import {
     testConnectionAction,
 } from './actions';
 import { TechProviderCard } from './tech-provider';
+import { MetaExplanation } from '@/components/meta-explanation';
 
 /** Settings → WhatsApp / Meta: connect the company's own Meta app. */
 export function MetaConnectionView({
@@ -549,15 +550,22 @@ function AccountTest({ account: a }: { account: WhatsAppAccount }) {
                                     )}
                                     aria-label={c.status}
                                 />
-                                <span>
+                                <div>
                                     <span className="font-medium">
                                         {t(`channels.meta.test.keys.${c.key}`)}
                                     </span>
-                                    <span className="text-muted-foreground">
-                                        {' — '}
-                                        {text(c)}
-                                    </span>
-                                </span>
+                                    {c.explanation ? (
+                                        <MetaExplanation
+                                            explanation={c.explanation}
+                                            className="mt-1 text-muted-foreground"
+                                        />
+                                    ) : (
+                                        <span className="text-muted-foreground">
+                                            {' — '}
+                                            {text(c)}
+                                        </span>
+                                    )}
+                                </div>
                             </li>
                         );
                     })}

@@ -171,6 +171,12 @@ const contacts: Messages['contacts'] = {
             api: 'Añadido a través de la API',
         },
         lastInbound: 'Su último mensaje',
+        ad: {
+            title: 'Llegó desde un anuncio: {headline}',
+            titleNoHeadline: 'Llegó desde un anuncio',
+            open: 'Abrir el anuncio',
+            image: 'Imagen del anuncio',
+        },
         consentHint:
             'Los contactos dados de baja no reciben mensajes de campañas ni de automatizaciones.',
         since: 'desde {time}',
@@ -332,6 +338,8 @@ const contacts: Messages['contacts'] = {
             created_at: 'Añadido',
             last_inbound_at: 'Su último mensaje',
             opted_out: 'Dado de baja',
+            came_from_ad: 'Llegó desde un anuncio',
+            ad_source_id: 'ID del anuncio',
             tag: 'Etiqueta',
             group: 'Grupo',
         },
@@ -364,6 +372,12 @@ const contacts: Messages['contacts'] = {
                 not_has: 'no tiene',
                 has_any: 'tiene alguna de',
                 has_none: 'no tiene ninguna de',
+            },
+            ad: {
+                eq: 'es',
+                neq: 'no es',
+                in: 'es uno de',
+                not_in: 'no es ninguno de',
             },
             group: {
                 in_group: 'está en',

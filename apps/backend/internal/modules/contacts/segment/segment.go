@@ -49,6 +49,7 @@ const (
 	kTime
 	kBool
 	kTag
+	kAd
 	kGroup
 )
 
@@ -69,14 +70,19 @@ var fields = map[string]struct {
 	"created_at":      {"c.created_at", kTime},
 	"last_inbound_at": {"c.last_inbound_at", kTime},
 	"opted_out":       {"(c.opted_out_at IS NOT NULL)", kBool},
-	"tag":             {"", kTag},
-	"group":           {"", kGroup},
+	// Click-to-WhatsApp ads (contact_referrals): ad_source_id matches any
+	// ad the contact ever came from.
+	"came_from_ad": {"EXISTS (SELECT 1 FROM contact_referrals cr WHERE cr.contact_id = c.id)", kBool},
+	"ad_source_id": {"", kAd},
+	"tag":          {"", kTag},
+	"group":        {"", kGroup},
 }
 
 var operators = map[kind][]string{
 	kText:  {"eq", "neq", "contains", "not_contains", "starts_with", "in", "not_in", "is_set", "is_not_set"},
 	kTime:  {"before", "after", "within_days", "older_than_days", "is_set", "is_not_set"},
 	kBool:  {"is_true", "is_false"},
+	kAd:    {"eq", "neq", "in", "not_in"},
 	kTag:   {"has", "not_has", "has_any", "has_none"},
 	kGroup: {"in_group", "not_in_group"},
 }
@@ -276,6 +282,25 @@ func (c *compiler) rule(n *Node, path string) (string, error) {
 		}
 		s := "EXISTS (SELECT 1 FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.contact_id = c.id AND lower(t.name) = ANY(" + c.bind(lowerAll(list)) + "::text[]))"
 		if n.Operator == "has_none" {
+			s = "NOT " + s
+		}
+		return s, nil
+	case kAd:
+		var s string
+		if n.Operator == "eq" || n.Operator == "neq" {
+			v, err := text(n.Value, vp)
+			if err != nil {
+				return "", err
+			}
+			s = "EXISTS (SELECT 1 FROM contact_referrals cr WHERE cr.contact_id = c.id AND cr.source_id = " + c.bind(v) + ")"
+		} else {
+			list, err := stringList(n.Value, vp)
+			if err != nil {
+				return "", err
+			}
+			s = "EXISTS (SELECT 1 FROM contact_referrals cr WHERE cr.contact_id = c.id AND cr.source_id = ANY(" + c.bind(list) + "::text[]))"
+		}
+		if n.Operator == "neq" || n.Operator == "not_in" {
 			s = "NOT " + s
 		}
 		return s, nil

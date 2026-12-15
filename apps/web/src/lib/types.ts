@@ -4,6 +4,7 @@ import type { components } from './api/schema';
 export type Schemas = components['schemas'];
 
 export type ApiErrorBody = Schemas['ErrorBody'];
+export type MetaErrorExplanation = Schemas['MetaErrorExplanation'];
 export type User = Schemas['User'];
 export type Me = Schemas['Me'];
 export type SessionInfo = Schemas['SessionInfo'];
@@ -42,6 +43,8 @@ export type ActionResult<T = undefined> =
           fieldErrors?: Record<string, string>;
           /** A plan limit or a missing feature: where to see plans. */
           upgrade?: { href: string; label: string };
+          /** A Meta refusal in plain language (title, what, fix, details). */
+          explanation?: MetaErrorExplanation;
       };
 
 // ── Contacts, tags, groups, segments and imports ───────────────────────────

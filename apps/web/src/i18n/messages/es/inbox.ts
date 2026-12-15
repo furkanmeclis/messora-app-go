@@ -33,6 +33,10 @@ const inbox: Messages['inbox'] = {
         mine: 'Mías',
         unassigned: 'Sin asignar',
         unread: 'Sin leer',
+        window: 'Ventana de servicio',
+        windowOpen: 'Ventana abierta',
+        windowClosing: 'Ventana por cerrar',
+        windowClosed: 'Ventana cerrada',
     },
     list: {
         empty: 'No hay conversaciones',
