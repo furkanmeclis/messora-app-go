@@ -57,6 +57,8 @@ var personalTables = []string{
 	"partner_opt_outs",
 	// The phones, WhatsApp user ids and usernames of the contacts.
 	"contact_identities",
+	// Contacts as they were before a merge or a number change.
+	"contact_merge_snapshots",
 	// Last: the search queue the statements above filled (the company's
 	// documents are purged instead).
 	"search_outbox",

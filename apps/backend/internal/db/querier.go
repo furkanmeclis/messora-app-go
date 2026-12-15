@@ -95,6 +95,13 @@ type Querier interface {
 	CampaignCostDaily(ctx context.Context, arg CampaignCostDailyParams) ([]CampaignCostDailyRow, error)
 	// Sends, deliveries, reads and replies per hour, from the recipient rows.
 	CampaignHourly(ctx context.Context, campaignID uuid.UUID) ([]CampaignHourlyRow, error)
+	CampaignMessageContact(ctx context.Context, id uuid.UUID) (uuid.UUID, error)
+	// Whether a queued campaign message must give way to another one of the
+	// same campaign to the same contact (they were merged after both were
+	// queued): one already handed to Meta, else the one of the older recipient
+	// row. Called with the contact's lock held (messaging.claim), so two
+	// workers cannot each give way to the other.
+	CampaignMessageRepeated(ctx context.Context, id uuid.UUID) (bool, error)
 	CampaignMessageStats(ctx context.Context, campaignID *uuid.UUID) ([]CampaignMessageStatsRow, error)
 	CampaignNames(ctx context.Context, ids []uuid.UUID) ([]CampaignNamesRow, error)
 	// Campaigns that are sending or waiting for the portfolio limit, with what
@@ -117,6 +124,7 @@ type Querier interface {
 	CancelDataRequest(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	CancelPendingRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
+	CancelRepeatedCampaignMessage(ctx context.Context, id uuid.UUID) error
 	CancelRunsOfAutomation(ctx context.Context, automationID uuid.UUID) (int64, error)
 	CancelUnsentMessages(ctx context.Context, campaignID *uuid.UUID) (int64, error)
 	ClaimAccountDeletion(ctx context.Context, arg ClaimAccountDeletionParams) (AccountDeletion, error)
@@ -221,7 +229,7 @@ type Querier interface {
 	// the given ones ('' = the payload named none of that kind).
 	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
-	// A contact's row as JSON (column names), kept in the merge's audit entry.
+	// A contact's row as JSON (column names), kept in contact_merge_snapshots.
 	ContactSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error)
 	ContactTags(ctx context.Context, contactID uuid.UUID) ([]Tag, error)
 	// Whether two contacts cannot be merged on a payload's word: both have a
@@ -233,7 +241,7 @@ type Querier interface {
 	// Running campaigns on a number that still have recipients to send to: the
 	// contenders for the number's campaign capacity.
 	ContendingCampaigns(ctx context.Context, phoneNumberID uuid.UUID) ([]ContendingCampaignsRow, error)
-	// A conversation's row as JSON (column names), kept in the merge's audit entry.
+	// A conversation's row as JSON (column names), kept in contact_merge_snapshots.
 	ConversationSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error)
 	ConversationThreadOf(ctx context.Context, id uuid.UUID) (ConversationThreadOfRow, error)
 	// A disconnected Tech Provider account switches back to the company's own app.
@@ -1656,10 +1664,18 @@ type Querier interface {
 	// (reaction, campaign_reply): contact, the campaign's number and the
 	// conversation of that thread.
 	RecipientAutomationTarget(ctx context.Context, id uuid.UUID) (RecipientAutomationTargetRow, error)
+	// Whether a recipient about to be queued is in the campaign twice (its
+	// contact was merged) and the other row's message was or will be sent, or
+	// the other row waits for a resend and this one was never tried. Found
+	// through the contact's messages, which are indexed.
+	RecipientRepeated(ctx context.Context, arg RecipientRepeatedParams) (bool, error)
 	RecomputeCampaignCounters(ctx context.Context, campaignID uuid.UUID) (bool, error)
 	// Which rows of a table a merge moved off from_id (the dropped contact or
 	// a folded conversation).
 	RecordContactMergeMove(ctx context.Context, arg RecordContactMergeMoveParams) error
+	// The personal values a merge or number change replaced, kept with the
+	// surviving contact (never in the audit log).
+	RecordContactMergeSnapshot(ctx context.Context, arg RecordContactMergeSnapshotParams) error
 	// Counts messages a dispatcher tick queued and, every two seconds, turns
 	// them into the measured rate; rolled = true when a new rate was computed
 	// (live progress is published then).
@@ -1895,6 +1911,7 @@ type Querier interface {
 	// sent is skipped when another one was or will be sent to them (first the
 	// sent, then the one waiting for a resend, then the older one).
 	SkipRepeatedCampaignRecipients(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
+	SkipRepeatedMessageRecipient(ctx context.Context, messageID *uuid.UUID) error
 	// Deleted tenants keep their slug: an address is never handed to someone else.
 	SlugInUse(ctx context.Context, arg SlugInUseParams) (bool, error)
 	// The campaign's last n attempts (recipients whose message reached Meta)

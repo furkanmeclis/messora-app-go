@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"slices"
 	"sort"
 	"testing"
@@ -142,6 +143,31 @@ func (f *mergeFx) mergedAudit(keep uuid.UUID) map[string]any {
 		f.t.Fatal(err)
 	}
 	return m
+}
+
+// snapshot is what a merge (kind merge) or number change (phone_change)
+// keeps about the people involved, next to the surviving contact.
+func (f *mergeFx) snapshot(contact uuid.UUID, kind string) map[string]any {
+	f.t.Helper()
+	var raw []byte
+	if err := f.pool.QueryRow(f.ctx, `SELECT data FROM contact_merge_snapshots WHERE contact_id = $1 AND kind = $2 ORDER BY id DESC LIMIT 1`, contact, kind).Scan(&raw); err != nil {
+		f.t.Fatalf("snapshot: %v", err)
+	}
+	var m map[string]any
+	if err := json.Unmarshal(raw, &m); err != nil {
+		f.t.Fatal(err)
+	}
+	return m
+}
+
+// notAudited: none of the values is anywhere in the audit log.
+func (f *mergeFx) notAudited(values ...string) {
+	f.t.Helper()
+	for _, v := range values {
+		if n := f.count(`SELECT count(*) FROM audit_logs WHERE strpos(changes::text, $1) > 0`, v); n != 0 {
+			f.t.Errorf("%q is in the audit log", v)
+		}
+	}
 }
 
 // Consent: the most restrictive of the two wins, a WhatsApp Stop on the
@@ -297,12 +323,17 @@ func TestMergeCustomFieldConflictKeepsPhoneContact(t *testing.T) {
 	f.gone(p)
 	f.consistentPhones()
 	a := f.mergedAudit(b)
-	conflicts, _ := a["conflicting_values"].(map[string]any)
-	if conflicts["var1"] != "İzmir" || conflicts["attributes"].(map[string]any)["city"] != "İzmir" {
-		t.Fatalf("audit conflicts: %v", conflicts)
+	if got := fmt.Sprint(a["conflicting_fields"]); got != "[attributes.city var1]" {
+		t.Fatalf("audit fields: %v", got)
 	}
-	if dropped, _ := a["dropped_contact"].(map[string]any); dropped["phone_e164"] != "+905551112233" || dropped["id"] != p.String() {
-		t.Fatalf("audit dropped row: %v", a["dropped_contact"])
+	f.notAudited("İzmir", "Ankara", "ayse@example.com", "+905551112233", "TR.var1")
+	snap := f.snapshot(b, "merge")
+	conflicts, _ := snap["conflicting_values"].(map[string]any)
+	if conflicts["var1"] != "İzmir" || conflicts["attributes"].(map[string]any)["city"] != "İzmir" {
+		t.Fatalf("conflicts: %v", conflicts)
+	}
+	if dropped, _ := snap["dropped_contact"].(map[string]any); dropped["phone_e164"] != "+905551112233" || dropped["id"] != p.String() {
+		t.Fatalf("dropped row: %v", snap["dropped_contact"])
 	}
 	if a["reason"] != contacts.MergeSamePayload {
 		t.Fatalf("audit reason: %v", a["reason"])
@@ -539,7 +570,10 @@ func TestMergeRecordsWhatAFoldMoved(t *testing.T) {
 	f.merge(p, b)
 
 	a := f.mergedAudit(p)
-	folded := a["folded_conversations"].([]any)[0].(map[string]any)
+	if ids := a["folded_conversations"].([]any)[0].(map[string]any); len(ids) != 2 || ids["kept"] != kc.String() || ids["dropped"] != dc.String() {
+		t.Fatalf("audit: %v", ids)
+	}
+	folded := f.snapshot(p, "merge")["folded_conversations"].([]any)[0].(map[string]any)
 	kept, _ := folded["kept_before"].(map[string]any)
 	dropped, _ := folded["dropped_conversation"].(map[string]any)
 	if kept["id"] != kc.String() || kept["status"] != "closed" || kept["unread_count"] != 1.0 {
@@ -673,8 +707,12 @@ func TestChangePhoneAuditWebhooksConsent(t *testing.T) {
 	}
 	var ch map[string]any
 	_ = json.Unmarshal(raw, &ch)
-	if ph, _ := ch["phone"].([]any); len(ph) != 2 || ph[0] != "+905551112233" || ph[1] != "+905559998877" || ch["previous_contact_id"] != x.String() {
+	if fmt.Sprint(ch["changed_fields"]) != "[phone]" || ch["previous_contact_id"] != x.String() {
 		t.Fatalf("audit: %v", ch)
+	}
+	f.notAudited("+905551112233", "+905559998877", "905551112233")
+	if snap := f.snapshot(a, "phone_change"); snap["phone_before"] != "+905551112233" || snap["phone_after"] != "+905559998877" {
+		t.Fatalf("snapshot: %v", snap)
 	}
 	// Onto a contact without a phone: nothing to inherit, still recorded.
 	b := f.bsuidContact("TR.cp1")
@@ -785,5 +823,48 @@ func TestChangePhoneInheritsConcurrentOptOut(t *testing.T) {
 	}
 	if c := f.contact(a); c.MarketingConsent != "opted_out" {
 		t.Fatalf("marketing: %s", c.MarketingConsent)
+	}
+}
+
+// Deleting the surviving contact removes what its merge and number change
+// kept about both people; the audit log never had it.
+func TestDeleteContactRemovesMergeSnapshots(t *testing.T) {
+	f := newMergeFx(t)
+	p, b := f.phoneContact("+905551112233"), f.bsuidContact("TR.del1")
+	f.exec(`UPDATE contacts SET name = 'Ayşe Yılmaz', var1 = 'secret-a' WHERE id = $1`, p)
+	f.exec(`UPDATE contacts SET name = 'Ayşe Y.', profile_name = 'ayse-profile', var1 = 'secret-b', opt_out_reason = 'secret-note' WHERE id = $1`, b)
+	f.exec(`INSERT INTO contact_identities (contact_id, kind, value) VALUES ($1, 'username', 'ayse.user')`, b)
+	f.merge(p, b)
+	f.changePhone(p, "+905550001122")
+	if n := f.count(`SELECT count(*) FROM contact_merge_snapshots WHERE contact_id = $1`, p); n != 2 {
+		t.Fatalf("snapshots: %d, want 2", n)
+	}
+
+	if err := f.svc.Delete(f.ctx, p); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(`SELECT count(*) FROM contact_merge_snapshots`); n != 0 {
+		t.Fatalf("%d snapshots left", n)
+	}
+	f.notAudited("Ayşe", "ayse-profile", "ayse.user", "secret", "5551112233", "5550001122", "TR.del1")
+}
+
+// When the surviving contact is merged into another, what its own merge
+// kept goes along.
+func TestMergeOfMergeKeepsSnapshot(t *testing.T) {
+	f := newMergeFx(t)
+	p, b, c := f.phoneContact("+905551112233"), f.bsuidContact("TR.mm1"), f.phoneContact("+905559998877")
+	f.merge(b, c) // b survives with c's phone
+	f.merge(p, b)
+	var dropped []string
+	rows, err := f.pool.Query(f.ctx, `SELECT data->'dropped_contact'->>'id' FROM contact_merge_snapshots WHERE contact_id = $1 ORDER BY id`, p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dropped, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		t.Fatal(err)
+	}
+	if len(dropped) != 2 || dropped[0] != c.String() || dropped[1] != b.String() {
+		t.Fatalf("snapshots of the survivor: %v", dropped)
 	}
 }

@@ -7,7 +7,7 @@
 SELECT * FROM contacts WHERE id = ANY(@ids::uuid[]) ORDER BY id FOR UPDATE;
 
 -- name: ContactSnapshot :one
--- A contact's row as JSON (column names), kept in the merge's audit entry.
+-- A contact's row as JSON (column names), kept in contact_merge_snapshots.
 SELECT to_jsonb(c)::jsonb FROM contacts c WHERE c.id = @id;
 
 -- name: CurrentTenantIs :one
@@ -59,13 +59,18 @@ SELECT * FROM conversations WHERE contact_id = @contact_id ORDER BY id FOR UPDAT
 UPDATE conversations SET contact_id = @contact_id, updated_at = now() WHERE id = @id;
 
 -- name: ConversationSnapshot :one
--- A conversation's row as JSON (column names), kept in the merge's audit entry.
+-- A conversation's row as JSON (column names), kept in contact_merge_snapshots.
 SELECT to_jsonb(c)::jsonb FROM conversations c WHERE c.id = @id;
 
 -- name: RecordContactMergeMove :exec
 -- Which rows of a table a merge moved off from_id (the dropped contact or
 -- a folded conversation).
 INSERT INTO contact_merge_moves (merge_id, from_id, table_name, row_ids) VALUES (@merge_id, @from_id, @table_name, @row_ids::uuid[]);
+
+-- name: RecordContactMergeSnapshot :exec
+-- The personal values a merge or number change replaced, kept with the
+-- surviving contact (never in the audit log).
+INSERT INTO contact_merge_snapshots (contact_id, kind, merge_id, data) VALUES (@contact_id, @kind, sqlc.narg(merge_id), @data);
 
 -- name: FoldConversation :exec
 -- Two conversations of one person on the same number become keep: open if
@@ -146,6 +151,45 @@ WHERE r.contact_id = @contact_id::uuid AND r.state IN ('pending', 'retry')
           OR (o.state = 'retry' AND r.state = 'pending')
           OR (o.state = r.state AND o.id < r.id)))
 RETURNING r.id;
+
+-- name: RecipientRepeated :one
+-- Whether a recipient about to be queued is in the campaign twice (its
+-- contact was merged) and the other row's message was or will be sent, or
+-- the other row waits for a resend and this one was never tried. Found
+-- through the contact's messages, which are indexed.
+SELECT EXISTS (
+    SELECT 1 FROM messages m
+    JOIN campaign_recipients o ON o.message_id = m.id AND o.campaign_id = m.campaign_id
+    WHERE m.contact_id = @contact_id AND m.campaign_id = @campaign_id AND o.id <> @id
+      AND ((o.state = 'queued' AND coalesce(o.msg_status, 'pending') NOT IN ('failed', 'skipped', 'cancelled'))
+        OR (o.state = 'retry' AND @state::text = 'pending')));
+
+-- name: CampaignMessageContact :one
+SELECT contact_id FROM messages WHERE id = @id AND campaign_id IS NOT NULL;
+
+-- name: CampaignMessageRepeated :one
+-- Whether a queued campaign message must give way to another one of the
+-- same campaign to the same contact (they were merged after both were
+-- queued): one already handed to Meta, else the one of the older recipient
+-- row. Called with the contact's lock held (messaging.claim), so two
+-- workers cannot each give way to the other.
+SELECT EXISTS (
+    SELECT 1 FROM messages m
+    JOIN campaign_recipients r ON r.message_id = m.id AND r.campaign_id = m.campaign_id
+    JOIN messages om ON om.contact_id = m.contact_id AND om.campaign_id = m.campaign_id AND om.id <> m.id
+    JOIN campaign_recipients o ON o.message_id = om.id AND o.campaign_id = om.campaign_id
+    WHERE m.id = @id AND (m.status = 'pending' OR (m.status = 'deferred' AND m.next_attempt_at <= now()))
+      AND r.state = 'queued' AND o.state = 'queued'
+      AND (om.status IN ('sending', 'unknown', 'sent', 'delivered', 'read')
+        OR (om.status IN ('pending', 'held', 'deferred') AND o.id < r.id)));
+
+-- name: CancelRepeatedCampaignMessage :exec
+UPDATE messages SET status = 'cancelled', failure_class = 'cancelled', next_attempt_at = NULL, updated_at = now()
+WHERE id = @id AND status IN ('pending', 'deferred');
+
+-- name: SkipRepeatedMessageRecipient :exec
+UPDATE campaign_recipients SET state = 'skipped', skip_reason = 'contact_merged', next_attempt_at = NULL, updated_at = now()
+WHERE message_id = @message_id AND state = 'queued';
 
 -- name: MoveUsernameIdentity :exec
 -- Usernames can be given up and taken by someone else: it belongs to the

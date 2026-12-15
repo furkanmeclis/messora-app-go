@@ -2233,7 +2233,7 @@ export interface paths {
         put?: never;
         /**
          * Merge the two contacts of a review item
-         * @description Merges the two contacts into one: the contact with a phone number is kept (else the older one); messages, conversations, tags, groups, notes and consent history move to it, and the most restrictive consent wins. The other contact is deleted. Audited with both contacts' values (`contact.merged`).
+         * @description Merges the two contacts into one: the contact with a phone number is kept (else the older one); messages, conversations, tags, groups, notes and consent history move to it, and the most restrictive consent wins. The other contact is deleted. Audited (`contact.merged`) with ids and field names; the replaced values are kept with the surviving contact until it is deleted.
          */
         post: operations['mergeContactIdentityConflict'];
         delete?: never;

@@ -586,6 +586,9 @@ func TestDataRequestAnonymizeMergedRecipients(t *testing.T) {
 	if n := h.countRows(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND contact_id IS NOT NULL`, campaign); n != 2 {
 		t.Fatalf("recipients of the merged contact: %d", n)
 	}
+	if n := h.countRows(`SELECT count(*) FROM contact_merge_snapshots`); n != 1 {
+		t.Fatalf("merge snapshots: %d", n)
+	}
 
 	r := h.requestData(owner, "anonymize", ownerPassword, h.totpCode(secret))
 	h.expect(r, 201, "")
@@ -604,6 +607,9 @@ func TestDataRequestAnonymizeMergedRecipients(t *testing.T) {
 	}
 	if n := h.countRows(`SELECT count(DISTINCT phone_e164) FROM campaign_recipients WHERE campaign_id = $1 AND phone_e164 LIKE '+999%'`, campaign); n != 3 {
 		t.Fatalf("recipients with a placeholder of their own: %d", n)
+	}
+	if n := h.countRows(`SELECT count(*) FROM contact_merge_snapshots`); n != 0 {
+		t.Fatalf("%d merge snapshots survived the anonymization", n)
 	}
 }
 

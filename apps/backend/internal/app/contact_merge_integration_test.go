@@ -4,10 +4,16 @@ package app
 
 import (
 	"encoding/json"
+	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
@@ -527,4 +533,199 @@ func TestNumberChangeInheritsOptOut(t *testing.T) {
 		t.Fatalf("consent events: %d", n)
 	}
 	h.apart(a, x)
+}
+
+// twiceInCampaign starts a campaign for two contacts that are one person
+// and returns it with their ids, the one a merge keeps first.
+func (h *harness) twiceInCampaign(token, tag string) (campaign, keep, drop string) {
+	h.t.Helper()
+	tagID := h.seedTagged(2, "+90564"+tag, "twice-"+tag)
+	campaign = h.newCampaign(token, map[string]any{"audience": map[string]any{"tag_id": tagID}})
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + campaign + "/start", token: token}), 200, "")
+	rows, err := h.pool.Query(h.ctx(), `SELECT contact_id::text FROM contact_tags WHERE tag_id = $1 ORDER BY contact_id`, tagID)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || len(ids) != 2 {
+		h.t.Fatalf("contacts: %v %v", ids, err)
+	}
+	return campaign, ids[0], ids[1]
+}
+
+// mergeContacts merges drop into keep; before, if any, runs while the
+// merge is not committed yet.
+func (h *harness) mergeContacts(keep, drop string, before ...func()) {
+	h.t.Helper()
+	tx, err := h.pool.Begin(h.ctx())
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(h.ctx()) }()
+	if err := h.svc.contacts.Merge(h.ctx(), tx, h.tenantID, uuid.MustParse(keep), uuid.MustParse(drop), contacts.MergeReview); err != nil {
+		h.t.Fatal(err)
+	}
+	for _, f := range before {
+		f()
+	}
+	if err := tx.Commit(h.ctx()); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+// sentOnce: the campaign ended with exactly one message at Meta and the
+// contact's other row skipped as merged.
+func (h *harness) sentOnce(campaign string) {
+	h.t.Helper()
+	if st := h.runCampaign(campaign, 30*time.Second); st != "completed" {
+		h.t.Fatalf("campaign: %s", st)
+	}
+	sent := 0
+	for _, s := range h.meta.Sent() {
+		if s.WAMID != "" {
+			sent += h.count(`SELECT count(*) FROM messages WHERE id::text = $1 AND campaign_id = $2`, s.Message.BizOpaqueCallbackData, campaign)
+		}
+	}
+	if sent != 1 {
+		h.t.Fatalf("%d messages went to the person, want 1", sent)
+	}
+	if n := h.count(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'skipped' AND skip_reason = 'contact_merged'`, campaign); n != 1 {
+		h.t.Fatalf("%d recipients skipped as merged, want 1", n)
+	}
+	if n := h.count(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'queued' AND msg_status = 'sent'`, campaign); n != 1 {
+		h.t.Fatalf("%d recipients sent, want 1", n)
+	}
+	if n := h.count(`SELECT count(*) FROM messages WHERE campaign_id = $1 AND status IN ('pending', 'sending', 'held')`, campaign); n != 0 {
+		h.t.Fatalf("%d messages left unsent", n)
+	}
+	h.countersMatchRecompute(campaign)
+}
+
+// Both contacts' messages were queued when they were merged: one goes out,
+// whichever is tried first, at once, or after a pause.
+func TestMergeAfterQueueSendsCampaignOnce(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.svc.campaigns.TickInterval = 0
+	ctx := h.ctx()
+	queue := func(tag string, during ...func(msgs []uuid.UUID)) (campaign string, msgs []uuid.UUID) {
+		t.Helper()
+		campaign, keep, drop := h.twiceInCampaign(token, tag)
+		id := uuid.MustParse(campaign)
+		if err := h.svc.campaigns.Materialize(ctx, id); err != nil {
+			t.Fatal(err)
+		}
+		var gen int32
+		if err := h.pool.QueryRow(ctx, `SELECT dispatch_gen FROM campaigns WHERE id = $1`, id).Scan(&gen); err != nil {
+			t.Fatal(err)
+		}
+		if err := h.svc.campaigns.Dispatch(ctx, id, gen); err != nil {
+			t.Fatal(err)
+		}
+		rows, err := h.pool.Query(ctx, `SELECT message_id FROM campaign_recipients WHERE campaign_id = $1 AND state = 'queued' ORDER BY id`, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if msgs, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID]); err != nil || len(msgs) != 2 {
+			t.Fatalf("queued: %v %v", msgs, err)
+		}
+		if tag == "04" {
+			h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + campaign + "/pause", token: token}), 200, "")
+			for _, m := range msgs {
+				if err := h.svc.messaging.Send(ctx, m); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if n := h.count(`SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'held'`, id); n != 2 {
+				t.Fatalf("held: %d", n)
+			}
+		}
+		h.mergeContacts(keep, drop, func() {
+			for _, f := range during {
+				f(msgs)
+			}
+		})
+		return campaign, msgs
+	}
+	send := func(ids ...uuid.UUID) {
+		t.Helper()
+		for _, m := range ids {
+			if err := h.svc.messaging.Send(ctx, m); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+
+	c, m := queue("01")
+	send(m[0], m[1])
+	h.sentOnce(c)
+
+	c, m = queue("02")
+	send(m[1], m[0])
+	h.sentOnce(c)
+
+	for i := range 8 {
+		c, m = queue(fmt.Sprintf("1%d", i))
+		start := make(chan struct{})
+		var wg sync.WaitGroup
+		for _, id := range []uuid.UUID{m[0], m[1], m[0], m[1]} {
+			wg.Go(func() {
+				<-start
+				if err := h.svc.messaging.Send(ctx, id); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+		if t.Failed() {
+			t.FailNow()
+		}
+		// Two tasks of one message at once may leave it "unknown" (a claim
+		// that looks interrupted); it was still sent only once.
+		if _, err := h.pool.Exec(ctx, `UPDATE messages SET status = 'sent' WHERE campaign_id = $1 AND status = 'unknown'`, c); err != nil {
+			t.Fatal(err)
+		}
+		h.sentOnce(c)
+	}
+
+	// Both sends start while the merge is running: they wait for it.
+	var wg sync.WaitGroup
+	c, _ = queue("05", func(msgs []uuid.UUID) {
+		for _, id := range msgs {
+			wg.Go(func() {
+				if err := h.svc.messaging.Send(ctx, id); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		time.Sleep(200 * time.Millisecond)
+	})
+	wg.Wait()
+	h.sentOnce(c)
+
+	c, _ = queue("04")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + c + "/resume", token: token}), 200, "")
+	h.sentOnce(c)
+}
+
+// A merge while the audience is being prepared: the dropped contact's row
+// is there already and the kept contact's is added after the merge.
+func TestMergeDuringPreparationSendsCampaignOnce(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.svc.campaigns.TickInterval = 0
+	campaign, keep, drop := h.twiceInCampaign(token, "03")
+	if _, err := h.pool.Exec(h.ctx(), `INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164, state)
+		SELECT $1, id, phone_e164, 'pending' FROM contacts WHERE id = $2`, campaign, drop); err != nil {
+		t.Fatal(err)
+	}
+	h.mergeContacts(keep, drop)
+	if err := h.svc.campaigns.Materialize(h.ctx(), uuid.MustParse(campaign)); err != nil {
+		t.Fatal(err)
+	}
+	if n := h.count(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND contact_id = $2 AND state = 'pending'`, campaign, keep); n != 2 {
+		t.Fatalf("pending rows of the person: %d, want 2", n)
+	}
+	h.sentOnce(campaign)
 }

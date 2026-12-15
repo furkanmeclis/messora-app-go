@@ -731,6 +731,16 @@ type ContactMergeMove struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+type ContactMergeSnapshot struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	ContactID pgtype.UUID
+	Kind      string
+	MergeID   pgtype.UUID
+	Data      []byte
+	CreatedAt pgtype.Timestamptz
+}
+
 type ContactNote struct {
 	ID        pgtype.UUID
 	ContactID pgtype.UUID

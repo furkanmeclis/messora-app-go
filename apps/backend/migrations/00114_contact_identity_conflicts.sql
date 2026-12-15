@@ -34,9 +34,9 @@ ALTER TABLE contact_identity_conflicts FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON contact_identity_conflicts USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
 -- What a merge moved, for undoing it by hand: the ids of the rows of each
--- table that went to the kept contact or conversation. The audit entry
--- contact.merged holds the rest and names the merge_id; the ids are here
--- because a long conversation has too many messages for an audit row.
+-- table that went to the kept contact or conversation (ids only: a long
+-- conversation has too many messages for an audit row). The audit entry
+-- contact.merged names the merge_id.
 CREATE TABLE contact_merge_moves (
     tenant_id  uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
     merge_id   uuid NOT NULL,
@@ -50,6 +50,28 @@ CREATE TABLE contact_merge_moves (
 ALTER TABLE contact_merge_moves ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contact_merge_moves FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON contact_merge_moves USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
+
+-- The personal values a merge or a number change replaced (the rows of
+-- both contacts and their folded conversations as they were, the old and
+-- new phone), for undoing it by hand. The audit log cannot be edited, so
+-- its entries hold ids and field names only and the values are here: they
+-- go with the surviving contact, and with a company's erasure.
+CREATE TABLE contact_merge_snapshots (
+    id         uuid PRIMARY KEY DEFAULT uuidv7(),
+    tenant_id  uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
+    contact_id uuid NOT NULL, -- the surviving contact; a later merge moves the row on
+    kind       text NOT NULL CHECK (kind IN ('merge', 'phone_change')),
+    merge_id   uuid, -- of the audit entry and contact_merge_moves
+    data       jsonb NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    CONSTRAINT contact_merge_snapshots_merge CHECK ((kind = 'merge') = (merge_id IS NOT NULL)),
+    CONSTRAINT contact_merge_snapshots_contact_fkey FOREIGN KEY (tenant_id, contact_id) REFERENCES contacts (tenant_id, id) ON DELETE CASCADE
+);
+CREATE INDEX contact_merge_snapshots_contact_idx ON contact_merge_snapshots (contact_id);
+
+ALTER TABLE contact_merge_snapshots ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contact_merge_snapshots FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON contact_merge_snapshots USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
 -- A recipient skipped because a merge left its contact in the campaign twice
 -- (contact_merged) was reached by the other row: not an unreached one.
@@ -99,6 +121,8 @@ RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
     END
 $$;
 -- +goose StatementEnd
+-- squawk-ignore ban-drop-table
+DROP TABLE IF EXISTS contact_merge_snapshots;
 -- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS contact_merge_moves;
 -- squawk-ignore ban-drop-table

@@ -12,6 +12,51 @@ import (
 	"github.com/google/uuid"
 )
 
+const campaignMessageContact = `-- name: CampaignMessageContact :one
+SELECT contact_id FROM messages WHERE id = $1 AND campaign_id IS NOT NULL
+`
+
+func (q *Queries) CampaignMessageContact(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, campaignMessageContact, id)
+	var contact_id uuid.UUID
+	err := row.Scan(&contact_id)
+	return contact_id, err
+}
+
+const campaignMessageRepeated = `-- name: CampaignMessageRepeated :one
+SELECT EXISTS (
+    SELECT 1 FROM messages m
+    JOIN campaign_recipients r ON r.message_id = m.id AND r.campaign_id = m.campaign_id
+    JOIN messages om ON om.contact_id = m.contact_id AND om.campaign_id = m.campaign_id AND om.id <> m.id
+    JOIN campaign_recipients o ON o.message_id = om.id AND o.campaign_id = om.campaign_id
+    WHERE m.id = $1 AND (m.status = 'pending' OR (m.status = 'deferred' AND m.next_attempt_at <= now()))
+      AND r.state = 'queued' AND o.state = 'queued'
+      AND (om.status IN ('sending', 'unknown', 'sent', 'delivered', 'read')
+        OR (om.status IN ('pending', 'held', 'deferred') AND o.id < r.id)))
+`
+
+// Whether a queued campaign message must give way to another one of the
+// same campaign to the same contact (they were merged after both were
+// queued): one already handed to Meta, else the one of the older recipient
+// row. Called with the contact's lock held (messaging.claim), so two
+// workers cannot each give way to the other.
+func (q *Queries) CampaignMessageRepeated(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, campaignMessageRepeated, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const cancelRepeatedCampaignMessage = `-- name: CancelRepeatedCampaignMessage :exec
+UPDATE messages SET status = 'cancelled', failure_class = 'cancelled', next_attempt_at = NULL, updated_at = now()
+WHERE id = $1 AND status IN ('pending', 'deferred')
+`
+
+func (q *Queries) CancelRepeatedCampaignMessage(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, cancelRepeatedCampaignMessage, id)
+	return err
+}
+
 const claimPhoneIdentity = `-- name: ClaimPhoneIdentity :exec
 INSERT INTO contact_identities (contact_id, kind, value)
 VALUES ($1, 'phone', $2)
@@ -135,7 +180,7 @@ const contactSnapshot = `-- name: ContactSnapshot :one
 SELECT to_jsonb(c)::jsonb FROM contacts c WHERE c.id = $1
 `
 
-// A contact's row as JSON (column names), kept in the merge's audit entry.
+// A contact's row as JSON (column names), kept in contact_merge_snapshots.
 func (q *Queries) ContactSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error) {
 	row := q.db.QueryRow(ctx, contactSnapshot, id)
 	var column_1 []byte
@@ -179,7 +224,7 @@ const conversationSnapshot = `-- name: ConversationSnapshot :one
 SELECT to_jsonb(c)::jsonb FROM conversations c WHERE c.id = $1
 `
 
-// A conversation's row as JSON (column names), kept in the merge's audit entry.
+// A conversation's row as JSON (column names), kept in contact_merge_snapshots.
 func (q *Queries) ConversationSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error) {
 	row := q.db.QueryRow(ctx, conversationSnapshot, id)
 	var column_1 []byte
@@ -475,6 +520,38 @@ func (q *Queries) MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIden
 	return err
 }
 
+const recipientRepeated = `-- name: RecipientRepeated :one
+SELECT EXISTS (
+    SELECT 1 FROM messages m
+    JOIN campaign_recipients o ON o.message_id = m.id AND o.campaign_id = m.campaign_id
+    WHERE m.contact_id = $1 AND m.campaign_id = $2 AND o.id <> $3
+      AND ((o.state = 'queued' AND coalesce(o.msg_status, 'pending') NOT IN ('failed', 'skipped', 'cancelled'))
+        OR (o.state = 'retry' AND $4::text = 'pending')))
+`
+
+type RecipientRepeatedParams struct {
+	ContactID  uuid.UUID
+	CampaignID *uuid.UUID
+	ID         uuid.UUID
+	State      string
+}
+
+// Whether a recipient about to be queued is in the campaign twice (its
+// contact was merged) and the other row's message was or will be sent, or
+// the other row waits for a resend and this one was never tried. Found
+// through the contact's messages, which are indexed.
+func (q *Queries) RecipientRepeated(ctx context.Context, arg RecipientRepeatedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, recipientRepeated,
+		arg.ContactID,
+		arg.CampaignID,
+		arg.ID,
+		arg.State,
+	)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const recordContactMergeMove = `-- name: RecordContactMergeMove :exec
 INSERT INTO contact_merge_moves (merge_id, from_id, table_name, row_ids) VALUES ($1, $2, $3, $4::uuid[])
 `
@@ -494,6 +571,29 @@ func (q *Queries) RecordContactMergeMove(ctx context.Context, arg RecordContactM
 		arg.FromID,
 		arg.TableName,
 		arg.RowIds,
+	)
+	return err
+}
+
+const recordContactMergeSnapshot = `-- name: RecordContactMergeSnapshot :exec
+INSERT INTO contact_merge_snapshots (contact_id, kind, merge_id, data) VALUES ($1, $2, $3, $4)
+`
+
+type RecordContactMergeSnapshotParams struct {
+	ContactID uuid.UUID
+	Kind      string
+	MergeID   *uuid.UUID
+	Data      []byte
+}
+
+// The personal values a merge or number change replaced, kept with the
+// surviving contact (never in the audit log).
+func (q *Queries) RecordContactMergeSnapshot(ctx context.Context, arg RecordContactMergeSnapshotParams) error {
+	_, err := q.db.Exec(ctx, recordContactMergeSnapshot,
+		arg.ContactID,
+		arg.Kind,
+		arg.MergeID,
+		arg.Data,
 	)
 	return err
 }
@@ -588,6 +688,16 @@ func (q *Queries) SkipRepeatedCampaignRecipients(ctx context.Context, contactID 
 		return nil, err
 	}
 	return items, nil
+}
+
+const skipRepeatedMessageRecipient = `-- name: SkipRepeatedMessageRecipient :exec
+UPDATE campaign_recipients SET state = 'skipped', skip_reason = 'contact_merged', next_attempt_at = NULL, updated_at = now()
+WHERE message_id = $1 AND state = 'queued'
+`
+
+func (q *Queries) SkipRepeatedMessageRecipient(ctx context.Context, messageID *uuid.UUID) error {
+	_, err := q.db.Exec(ctx, skipRepeatedMessageRecipient, messageID)
+	return err
 }
 
 const updateMergedContact = `-- name: UpdateMergedContact :exec

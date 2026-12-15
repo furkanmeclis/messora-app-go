@@ -75,6 +75,7 @@ var mergeRepoints = []struct{ table, sql string }{
 	{"partner_messages", `UPDATE partner_messages SET contact_id = $1 WHERE contact_id = $2 RETURNING message_id`},
 	{"contact_referrals", `UPDATE contact_referrals SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"messages", `UPDATE messages SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	{"contact_merge_snapshots", `UPDATE contact_merge_snapshots SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 }
 
 // mergeOwnHandling are the tables that refer to contacts and are merged by
@@ -181,9 +182,10 @@ func PickKeep(a, b db.Contact) (keep, drop uuid.UUID) {
 // over a profile name; on any other conflict the phone contact's value
 // wins; consent is the most restrictive of the two (an opt-out or a
 // WhatsApp Stop survives, nothing is re-subscribed). The audit entry
-// contact.merged keeps both contacts and every folded conversation as they
-// were, and contact_merge_moves the ids of the rows that moved (under the
-// entry's merge_id): enough to undo the merge by hand.
+// contact.merged has ids and field names only. Under its merge_id,
+// contact_merge_snapshots keeps both contacts and every folded conversation
+// as they were (until the kept contact is deleted) and contact_merge_moves
+// the ids of the rows that moved: enough to undo the merge by hand.
 func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uuid.UUID, reason string) error {
 	if keep == drop {
 		return apperr.Validation("contact_id", "A contact cannot be merged with itself.")
@@ -286,6 +288,19 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 	for i, id := range droppedIDs {
 		ids[i] = map[string]any{"kind": id.Kind, "value": id.Value, "business_portfolio_id": id.BusinessPortfolioID}
 	}
+	if err := recordSnapshot(ctx, q, keep, "merge", &mergeID, map[string]any{
+		"dropped_contact":      json.RawMessage(dropped),
+		"kept_contact_before":  json.RawMessage(keptBefore),
+		"dropped_identities":   ids,
+		"conflicting_values":   conflicts,
+		"folded_conversations": folded,
+	}); err != nil {
+		return err
+	}
+	foldedIDs := make([]map[string]uuid.UUID, len(folded))
+	for i, c := range folded {
+		foldedIDs[i] = map[string]uuid.UUID{"kept": c.Kept, "dropped": c.Dropped}
+	}
 	if err := webhooks.ContactChanged(ctx, tx, webhooks.TypeContactUpdated, keep); err != nil {
 		return err
 	}
@@ -293,16 +308,41 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 		"reason":                 reason,
 		"merge_id":               mergeID,
 		"dropped_contact_id":     drop,
-		"dropped_contact":        json.RawMessage(dropped),
-		"kept_contact_before":    json.RawMessage(keptBefore),
-		"dropped_identities":     ids,
 		"dropped_tag_ids":        tagIDs,
 		"dropped_group_ids":      groups,
-		"conflicting_values":     conflicts,
-		"folded_conversations":   folded,
+		"conflicting_fields":     conflictingFields(conflicts),
+		"folded_conversations":   foldedIDs,
 		"moved_conversation_ids": moved,
 		"skipped_recipient_ids":  skipped,
 	}})
+}
+
+// recordSnapshot keeps the personal values a merge or number change
+// replaced with the surviving contact.
+func recordSnapshot(ctx context.Context, q *db.Queries, contact uuid.UUID, kind string, mergeID *uuid.UUID, data map[string]any) error {
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return err
+	}
+	return q.RecordContactMergeSnapshot(ctx, db.RecordContactMergeSnapshotParams{ContactID: contact, Kind: kind, MergeID: mergeID, Data: raw})
+}
+
+// conflictingFields names the fields of mergeFields' conflicts, custom
+// attributes as attributes.<key>.
+func conflictingFields(conflicts map[string]any) []string {
+	out := []string{}
+	for field, v := range conflicts {
+		attrs, ok := v.(map[string]any)
+		if !ok {
+			out = append(out, field)
+			continue
+		}
+		for key := range attrs {
+			out = append(out, field+"."+key)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
 
 // ChangePhone moves a contact to a new number (the person changed number)
@@ -311,7 +351,9 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 // contact has the new number, it is not merged: its stale phone is
 // cleared, both are kept and a "may be the same person" item is created.
 // The moving contact inherits that contact's opt-outs and WhatsApp Stop:
-// whoever has the number now, it was told to stay quiet.
+// whoever has the number now, it was told to stay quiet. The audit entry
+// contact.phone_changed names no number: the old and new one are in
+// contact_merge_snapshots.
 func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactID uuid.UUID, newPhone string) error {
 	e, ok := NormalizePhone(newPhone)
 	if !ok {
@@ -342,7 +384,7 @@ func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactI
 	if c.Phone() == e {
 		return q.ClaimPhoneIdentity(ctx, db.ClaimPhoneIdentityParams{ContactID: contactID, Value: e})
 	}
-	changes := map[string]any{"phone": []any{c.PhoneE164, e}}
+	changes := map[string]any{"changed_fields": []string{"phone"}}
 	var previous *db.Contact
 	other, err := q.GetContactByPhone(ctx, e)
 	switch {
@@ -387,6 +429,9 @@ func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactI
 		}
 	}
 	if err := webhooks.ContactChanged(ctx, tx, webhooks.TypeContactUpdated, contactID); err != nil {
+		return err
+	}
+	if err := recordSnapshot(ctx, q, contactID, "phone_change", nil, map[string]any{"phone_before": c.PhoneE164, "phone_after": e}); err != nil {
 		return err
 	}
 	return audit.Record(ctx, q, audit.Entry{Action: "contact.phone_changed", EntityType: "contact", EntityID: &contactID, Changes: changes})
@@ -472,7 +517,7 @@ func repoint(ctx context.Context, tx pgx.Tx, q *db.Queries, mergeID uuid.UUID, t
 }
 
 // foldedConversation is a conversation that became part of another, with
-// both as they were (audit entry).
+// both as they were (contact_merge_snapshots).
 type foldedConversation struct {
 	Kept         uuid.UUID       `json:"kept"`
 	Dropped      uuid.UUID       `json:"dropped"`
@@ -561,7 +606,7 @@ func consentRank(s string) int {
 }
 
 // mergeFields is the kept contact's row after the merge, and the values of
-// the losing side that conflicted (field → value, for the audit entry).
+// the losing side that conflicted (field → value, for the snapshot).
 func mergeFields(k, d db.Contact) (db.Contact, map[string]any) {
 	m := k
 	conflicts := map[string]any{}
