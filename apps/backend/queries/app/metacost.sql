@@ -102,9 +102,9 @@ WHERE account_id = @account_id
 LIMIT 1;
 
 -- name: SetPhoneNumberSignals :exec
--- Values from a webhook; NULL keeps what is stored.
+-- Values from a webhook; NULL (or an empty limit) keeps what is stored.
 UPDATE phone_numbers SET
-    messaging_limit = coalesce(sqlc.narg(messaging_limit), messaging_limit),
+    messaging_limit = coalesce(nullif(sqlc.narg(messaging_limit), ''), messaging_limit),
     throughput_mps  = coalesce(sqlc.narg(throughput_mps), throughput_mps),
     quality_rating  = coalesce(sqlc.narg(quality_rating), quality_rating),
     updated_at      = now()

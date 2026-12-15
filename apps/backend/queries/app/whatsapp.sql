@@ -148,8 +148,8 @@ SELECT count(*) FROM messages m JOIN phone_numbers p ON p.id = m.phone_number_id
 
 -- name: UpsertPhoneNumber :one
 -- Called with Meta's current values (connect, sync and the hourly signal
--- sync); a throughput Meta did not report keeps the stored one, and so does
--- is_on_biz_app. coexistence and throughput_cap_mps are not Meta's to change.
+-- sync); a throughput Meta did not report keeps the stored one, and so do
+-- is_on_biz_app and the messaging limit (Meta sometimes leaves it empty). coexistence and throughput_cap_mps are not Meta's to change.
 INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name, quality_rating,
                            messaging_limit, throughput_level, throughput_mps, code_verification_status, meta_status,
                            is_on_biz_app, signals_checked_at)
@@ -160,7 +160,7 @@ ON CONFLICT (phone_number_id) DO UPDATE SET
     display_phone_number     = excluded.display_phone_number,
     verified_name            = excluded.verified_name,
     quality_rating           = excluded.quality_rating,
-    messaging_limit          = excluded.messaging_limit,
+    messaging_limit          = coalesce(nullif(excluded.messaging_limit, ''), phone_numbers.messaging_limit),
     throughput_level         = excluded.throughput_level,
     throughput_mps           = coalesce(excluded.throughput_mps, phone_numbers.throughput_mps),
     is_on_biz_app            = coalesce(excluded.is_on_biz_app, phone_numbers.is_on_biz_app),
