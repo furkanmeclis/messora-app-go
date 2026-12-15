@@ -1,3 +1,4 @@
+// Package db holds the sqlc-generated queries and a few helpers on their rows.
 package db
 
 // PhoneOrEmpty is a contact's phone number, "" for a contact WhatsApp only
