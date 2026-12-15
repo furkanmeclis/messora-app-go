@@ -48,7 +48,7 @@ const (
 )
 
 const (
-	// TokenErrorWindow: two refusals of the token within it disconnect,
+	// TokenErrorWindow is how far apart two refusals of the token disconnect,
 	// when Meta confirms that the token does not work.
 	TokenErrorWindow = 24 * time.Hour
 	// TokenErrorGap is how far apart two refusals must be to count as two.

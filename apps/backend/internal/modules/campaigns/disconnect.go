@@ -11,7 +11,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 )
 
-// PauseReasonDisconnected: the sender's WhatsApp account is disconnected.
+// PauseReasonDisconnected means the sender's WhatsApp account is disconnected.
 // Only the engine sets it, so a campaign whose open pause has this reason
 // was sending (or due to send) when the account went, and a pause made by a
 // person never has it. The pause's detail says which account, why and since
