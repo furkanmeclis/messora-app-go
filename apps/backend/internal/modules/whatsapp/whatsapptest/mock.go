@@ -1060,6 +1060,16 @@ func InboundText(phoneNumberID, from, wamid, body, profileName string, at time.T
 	})
 }
 
+// InboundAdText builds a notification with one text message that came from
+// a click-to-WhatsApp ad: Meta's referral object rides on the message.
+func InboundAdText(phoneNumberID, from, wamid, body string, referral map[string]any, at time.Time) []byte {
+	return notification(phoneNumberID, map[string]any{
+		"contacts": []any{map[string]any{"wa_id": from, "profile": map[string]string{"name": ""}}},
+		"messages": []any{map[string]any{"from": from, "id": wamid, "timestamp": fmt.Sprint(at.Unix()), "type": "text",
+			"text": map[string]string{"body": body}, "referral": referral}},
+	})
+}
+
 // InboundMedia builds a notification with one media message.
 func InboundMedia(phoneNumberID, from, wamid, mediaType, mediaID, mime, caption string, at time.Time) []byte {
 	return notification(phoneNumberID, map[string]any{

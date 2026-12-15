@@ -163,6 +163,8 @@ const automations: Messages['automations'] = {
         var: 'var{n} du contact',
         contact_tag: 'Étiquettes du contact',
         contact_opted_out: 'Contact désinscrit',
+        contact_came_from_ad: "Venu d'une publicité",
+        contact_ad_source_id: 'ID de la publicité',
         conversation_window_open: 'Fenêtre de 24 heures ouverte',
         event_tag: 'Étiquette ajoutée (déclencheur)',
         event_status: 'Statut du message (déclencheur)',

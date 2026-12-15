@@ -887,6 +887,22 @@ func (s *Service) evalCondition(ctx context.Context, q *db.Queries, cnd Conditio
 		v = deref(c.Var5)
 	case "contact.opted_out":
 		return boolOp(cnd.Operator, c.OptedOutAt != nil), nil
+	case "contact.came_from_ad":
+		from, err := q.ContactCameFromAd(ctx, c.ID)
+		if err != nil {
+			return false, err
+		}
+		return boolOp(cnd.Operator, from), nil
+	case "contact.ad_source_id":
+		// Any ad the contact ever came from, not only the latest.
+		has, err := q.ContactHasAdSource(ctx, db.ContactHasAdSourceParams{ContactID: c.ID, SourceID: cnd.Value})
+		if err != nil {
+			return false, err
+		}
+		if cnd.Operator == "not_equals" {
+			return !has, nil
+		}
+		return has, nil
 	case "conversation.window_open":
 		open := false
 		if conv, err := s.conversation(ctx, q, ev, c); err != nil {

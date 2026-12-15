@@ -12,3 +12,18 @@ export function allowsRemoteImages(pathname: string): boolean {
         (p) => pathname === p || pathname.startsWith(p + '/'),
     );
 }
+
+/**
+ * Meta's image CDN hosts: the thumbnail of the click-to-WhatsApp ad a
+ * contact came from lives there. The contact page may load images from
+ * these hosts only (not from any https host: it also shows user-written
+ * notes).
+ */
+export const META_AD_IMAGE_HOSTS =
+    'https://*.fbcdn.net https://*.fbsbx.com https://*.cdninstagram.com';
+
+export function allowsAdImages(pathname: string): boolean {
+    return /^\/contacts\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/?$/i.test(
+        pathname,
+    );
+}

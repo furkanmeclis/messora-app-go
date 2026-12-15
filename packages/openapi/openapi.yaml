@@ -18919,8 +18919,32 @@ components:
           type: array
           description: "Where field values came from (single contact reads only). A field without an entry was set by people, an import or the API."
           items: { $ref: "#/components/schemas/ContactFieldSource" }
+        referrals:
+          type: array
+          description: "Click-to-WhatsApp ads the contact came from, newest first, at most 50 (single contact reads only)."
+          items: { $ref: "#/components/schemas/ContactReferral" }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
+
+    ContactReferral:
+      type: object
+      description: The Meta ad (or post) a customer's first message came from; one per ad message.
+      required: [id, message_id, source_type, source_id, source_url, headline, body, media_type, image_url, video_url, thumbnail_url, ctwa_clid, welcome_text, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        message_id: { type: [string, "null"], format: uuid }
+        source_type: { type: string, description: "ad or post." }
+        source_id: { type: string, description: "Meta's id of the ad or post." }
+        source_url: { type: string, description: "The ad or post link." }
+        headline: { type: string }
+        body: { type: string }
+        media_type: { type: string, description: "image or video." }
+        image_url: { type: string }
+        video_url: { type: string }
+        thumbnail_url: { type: string }
+        ctwa_clid: { type: string, description: "Meta's click id of the ad tap." }
+        welcome_text: { type: string, description: "The ad's welcome message text." }
+        created_at: { type: string, format: date-time }
 
     ContactProfileProgress:
       type: [object, "null"]
@@ -19340,7 +19364,8 @@ components:
       description: >-
         A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule
         {"field":..., "operator":..., "value":...}. Fields: name, profile_name,
-        phone, email, var1–var5, created_at, last_inbound_at, opted_out, tag, group.
+        phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad
+        (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group.
       additionalProperties: true
 
     Segment:

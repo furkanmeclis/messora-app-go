@@ -162,6 +162,12 @@ const contacts = {
             api: 'Added through the API',
         },
         lastInbound: 'Last message from them',
+        ad: {
+            title: 'Came from ad: {headline}',
+            titleNoHeadline: 'Came from an ad',
+            open: 'Open the ad',
+            image: 'Ad image',
+        },
         consentHint:
             'Opted-out contacts receive no campaign or automation messages.',
         since: 'since {time}',
@@ -318,6 +324,8 @@ const contacts = {
             created_at: 'Added',
             last_inbound_at: 'Last message from them',
             opted_out: 'Opted out',
+            came_from_ad: 'Came from an ad',
+            ad_source_id: 'Ad ID',
             tag: 'Tag',
             group: 'Group',
         },
@@ -350,6 +358,12 @@ const contacts = {
                 not_has: 'does not have',
                 has_any: 'has any of',
                 has_none: 'has none of',
+            },
+            ad: {
+                eq: 'is',
+                neq: 'is not',
+                in: 'is one of',
+                not_in: 'is none of',
             },
             group: {
                 in_group: 'is in',
