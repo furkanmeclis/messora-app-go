@@ -106,6 +106,10 @@ type Querier interface {
 	// Recipients of a campaign by why they were not reached (unique contacts;
 	// class NULL = reached).
 	CampaignClassCounts(ctx context.Context, campaignID uuid.UUID) ([]CampaignClassCountsRow, error)
+	// Whether the campaign's audience was stored to the end (the event is
+	// written in the transaction that ends it). A campaign paused before that
+	// has only a part of its recipients.
+	CampaignCollected(ctx context.Context, campaignID uuid.UUID) (bool, error)
 	// The campaign's per-message cost by pricing category and type.
 	CampaignCostByCategory(ctx context.Context, campaignID *uuid.UUID) ([]CampaignCostByCategoryRow, error)
 	// Meta's own (approximate) cost for the campaign's number and days: the

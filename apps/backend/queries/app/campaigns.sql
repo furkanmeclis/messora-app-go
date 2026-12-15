@@ -60,6 +60,12 @@ INSERT INTO campaign_events (campaign_id, kind, detail, actor_id) VALUES (@campa
 -- name: ListCampaignEvents :many
 SELECT * FROM campaign_events WHERE campaign_id = @campaign_id ORDER BY id DESC LIMIT 200;
 
+-- name: CampaignCollected :one
+-- Whether the campaign's audience was stored to the end (the event is
+-- written in the transaction that ends it). A campaign paused before that
+-- has only a part of its recipients.
+SELECT EXISTS (SELECT 1 FROM campaign_events WHERE campaign_id = @campaign_id AND kind = 'materialized');
+
 -- name: InsertRecipient :execrows
 -- Each phone once per campaign; a contact without a phone (NULL) once too.
 INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164, state, skip_reason)

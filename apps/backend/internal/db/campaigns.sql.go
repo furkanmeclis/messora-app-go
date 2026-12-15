@@ -48,6 +48,20 @@ func (q *Queries) CampaignClassCounts(ctx context.Context, campaignID uuid.UUID)
 	return items, nil
 }
 
+const campaignCollected = `-- name: CampaignCollected :one
+SELECT EXISTS (SELECT 1 FROM campaign_events WHERE campaign_id = $1 AND kind = 'materialized')
+`
+
+// Whether the campaign's audience was stored to the end (the event is
+// written in the transaction that ends it). A campaign paused before that
+// has only a part of its recipients.
+func (q *Queries) CampaignCollected(ctx context.Context, campaignID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, campaignCollected, campaignID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const campaignMessageStats = `-- name: CampaignMessageStats :many
 SELECT status, count(*) AS n FROM messages WHERE campaign_id = $1 GROUP BY status
 `
