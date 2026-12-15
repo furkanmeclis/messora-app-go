@@ -18,6 +18,8 @@ const (
 	HandoffToMe          Kind = "conversation.handoff"
 	CampaignFinished     Kind = "campaign.finished"
 	CampaignFailed       Kind = "campaign.failed"
+	CampaignResumed      Kind = "campaign.resumed"
+	CampaignNotResumed   Kind = "campaign.not_resumed"
 	ImportFinished       Kind = "import.finished"
 	AutomationFailed     Kind = "automation.failed"
 	ChannelDisconnected  Kind = "channel.disconnected"
@@ -126,6 +128,13 @@ var defs = []Def{
 	{Kind: CampaignFailed, Category: "campaigns", Defaults: Channels{true, true, true, true}, Urgency: "high",
 		TR: Words{Title: "Kampanya durdu: {campaign}", Body: "{reason}"},
 		EN: Words{Title: "Campaign stopped: {campaign}", Body: "{reason}"}},
+	// After a disconnected WhatsApp account was connected again.
+	{Kind: CampaignResumed, Category: "campaigns", Defaults: Channels{true, true, true, false},
+		TR: Words{Title: "Kampanya devam ediyor: {campaign}", Body: "WhatsApp yeniden bağlandı. Kalan {remaining} kişiye gönderiliyor."},
+		EN: Words{Title: "Campaign resumed: {campaign}", Body: "WhatsApp is connected again. Sending to the remaining {remaining} people."}},
+	{Kind: CampaignNotResumed, Category: "campaigns", Defaults: Channels{true, true, true, true}, Urgency: "high",
+		TR: Words{Title: "Kampanya devam etmedi: {campaign}", Body: "WhatsApp yeniden bağlandı, ama kampanya kaldığı yerden sürmüyor. {reason}"},
+		EN: Words{Title: "Campaign did not continue: {campaign}", Body: "WhatsApp is connected again, but the campaign did not go on. {reason}"}},
 	{Kind: ImportFinished, Category: "contacts", Defaults: Channels{true, false, false, false},
 		TR: Words{Title: "Kişi içe aktarma bitti: {file}", Body: "{created} yeni, {updated} güncellendi, {failed} hatalı"},
 		EN: Words{Title: "Contact import finished: {file}", Body: "{created} new, {updated} updated, {failed} failed"}},

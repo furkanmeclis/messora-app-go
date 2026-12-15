@@ -76,6 +76,10 @@ const notifications: Messages['notifications'] = {
         conversation_handoff: 'Eine Unterhaltung wird an mich übergeben',
         campaign_finished: 'Eine Kampagne ist abgeschlossen',
         campaign_failed: 'Eine Kampagne ist fehlgeschlagen',
+        campaign_resumed:
+            'Eine Kampagne geht weiter, nachdem WhatsApp wieder verbunden ist',
+        campaign_not_resumed:
+            'Eine Kampagne geht nicht weiter, obwohl WhatsApp wieder verbunden ist',
         import_finished: 'Ein Kontaktimport ist abgeschlossen',
         automation_failed: 'Eine Automatisierung ist fehlgeschlagen',
         channel_disconnected: 'WhatsApp wird getrennt',

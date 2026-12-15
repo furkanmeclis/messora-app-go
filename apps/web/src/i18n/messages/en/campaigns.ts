@@ -198,6 +198,18 @@ const campaigns = {
             'Your WhatsApp portfolio reached its limit of unique customers messaged outside the 24-hour window. Messages already queued still go out.',
         resumesAt: 'Resumes automatically at {date}.',
         pausedReasonTitle: 'Paused: {reason}',
+        resumesAfterReconnect:
+            'It goes on by itself to the remaining people once the account is connected again.',
+        keepPaused: 'Keep paused',
+        keepPausedTitle: 'Keep this campaign paused?',
+        keepPausedBody:
+            'It does not go on by itself when WhatsApp is connected again. You resume it when you want.',
+        endedOfferTitle: 'The offer ended before the campaign finished',
+        endedDisconnectedTitle:
+            'The campaign’s time ran out while WhatsApp was disconnected',
+        endedDisconnectedBody:
+            'The offer had ended, so the remaining people did not get it.',
+        endedDisconnectedLink: 'Show who did not get it',
         pauseReasons: {
             manual: 'paused by a user',
             system: 'paused by Messora',
@@ -205,6 +217,11 @@ const campaigns = {
             license_restricted: 'licence restricted',
             offer_expired: 'the offer ended',
             channel_disconnected: 'WhatsApp was disconnected',
+            template_unavailable:
+                'WhatsApp is connected again, but the template is missing there or not approved',
+            offer_ended: 'its offer ended',
+            ended_while_disconnected:
+                'its time ran out while WhatsApp was disconnected',
             spam_protection: 'campaign protection (spam and quality signals)',
             quiet_hours: 'quiet hours (resumes when they end)',
             subscription_read_only:

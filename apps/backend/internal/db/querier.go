@@ -113,6 +113,8 @@ type Querier interface {
 	// reaction to a campaign message counts once per recipient and polarity).
 	CampaignRecipientOfWAMID(ctx context.Context, wamid *string) (CampaignRecipientOfWAMIDRow, error)
 	CampaignRecipientStats(ctx context.Context, campaignID uuid.UUID) ([]CampaignRecipientStatsRow, error)
+	// Whether a message of the campaign is on its way to Meta right now.
+	CampaignSending(ctx context.Context, campaignID *uuid.UUID) (bool, error)
 	// The campaign's template on its sender's account (category, status,
 	// quality, buttons).
 	CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (MessageTemplate, error)
@@ -336,6 +338,8 @@ type Querier interface {
 	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error)
 	// Tickets of @user with a support reply the person has not opened yet.
 	CountUnreadSupportTickets(ctx context.Context, userID *uuid.UUID) (int64, error)
+	// The people a paused campaign has not sent to yet, as far as it knows them.
+	CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error)
 	CountWebhookEndpoints(ctx context.Context) (int64, error)
 	// ── API keys ────────────────────────────────────────────────────────────────
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (ApiKey, error)
@@ -464,6 +468,7 @@ type Querier interface {
 	DeleteTemplate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplateDraft(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteTemplatesNotSynced(ctx context.Context, arg DeleteTemplatesNotSyncedParams) (int64, error)
+	DeleteTemplatesOfAccount(ctx context.Context, accountID uuid.UUID) error
 	DeleteTenantDomain(ctx context.Context, id uuid.UUID) (int64, error)
 	// Only a rate that has not taken effect yet.
 	DeleteTryPriceRate(ctx context.Context, id uuid.UUID) (int64, error)
@@ -474,6 +479,10 @@ type Querier interface {
 	// admins are told once).
 	DisableWebhookEndpoint(ctx context.Context, arg DisableWebhookEndpointParams) (int64, error)
 	DisableWhatsAppAccount(ctx context.Context, arg DisableWhatsAppAccountParams) (WhatsappAccount, error)
+	// Campaigns paused by a disconnect whose number belongs to a connected
+	// account now (of account_id, or any). One with a resume time waits for it:
+	// a person chose it, or it is the end of quiet hours.
+	DisconnectPausesToResume(ctx context.Context, accountID *uuid.UUID) ([]uuid.UUID, error)
 	// Only the current period is kept (the trigger adds to the newest one).
 	DropOtherContactQuotaPeriods(ctx context.Context, keep time.Time) error
 	DueAccountDeletions(ctx context.Context, now time.Time) ([]AccountDeletion, error)
@@ -1049,7 +1058,12 @@ type Querier interface {
 	// Which of phones count in the period already (existing, or created
 	// before and deleted since).
 	KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesParams) ([]string, error)
+	// The newest of these account events that arrived since.
+	LastAccountEvent(ctx context.Context, arg LastAccountEventParams) (string, error)
 	LastAssistantMessage(ctx context.Context, threadID uuid.UUID) (AssistantMessage, error)
+	// The last finished onboarding of a number: its PIN is the number's
+	// two-step verification PIN, unless the company changed it at Meta.
+	LastMetaOnboardingOfNumber(ctx context.Context, phoneNumberID string) (MetaOnboarding, error)
 	// The newest send to a recipient from a number (reply attribution).
 	LastPartnerMessageTo(ctx context.Context, arg LastPartnerMessageToParams) (PartnerMessage, error)
 	LastPartnerSend(ctx context.Context) (time.Time, error)
@@ -1290,6 +1304,8 @@ type Querier interface {
 	// Confirmed sign-ups whose sign_up event Google Analytics has not got yet.
 	ListPendingSignupEvents(ctx context.Context, arg ListPendingSignupEventsParams) ([]ListPendingSignupEventsRow, error)
 	ListPermissions(ctx context.Context) ([]Permission, error)
+	// The account's numbers by Meta's id.
+	ListPhoneNumberIDsOfAccount(ctx context.Context, accountID uuid.UUID) ([]string, error)
 	ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, error)
 	// Every tenant's requests (platform role), newest first.
 	ListPlanChangeRequests(ctx context.Context, arg ListPlanChangeRequestsParams) ([]ListPlanChangeRequestsRow, error)
@@ -1494,6 +1510,8 @@ type Querier interface {
 	MarkTenantAttributionVerified(ctx context.Context, tenantID uuid.UUID) error
 	MarkWebhookAttempt(ctx context.Context, arg MarkWebhookAttemptParams) error
 	MarkWebhookProcessed(ctx context.Context, id uuid.UUID) error
+	// about_token: the problem is the token. One given less than grace_seconds
+	// ago is not judged yet.
 	MarkWhatsAppAccountError(ctx context.Context, arg MarkWhatsAppAccountErrorParams) error
 	MarkWhatsAppAccountSynced(ctx context.Context, id uuid.UUID) error
 	MarkWhatsAppTokenNotified(ctx context.Context, id uuid.UUID) error
@@ -1780,6 +1798,10 @@ type Querier interface {
 	ResetWebhookDelivery(ctx context.Context, id uuid.UUID) (WebhookDelivery, error)
 	ResolveContactIdentityConflict(ctx context.Context, arg ResolveContactIdentityConflictParams) error
 	ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanChangeRequestParams) (PlanChangeRequest, error)
+	// A disconnected account whose last number was connected again under
+	// another account: it is switched off and its token forgotten. With a
+	// number left it stays as it is, since that number still needs the token.
+	RetireWhatsAppAccount(ctx context.Context, arg RetireWhatsAppAccountParams) (RetireWhatsAppAccountRow, error)
 	// A failed attempt of the current step: wait, then run the same step again.
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error
 	// Money received, by card and by transfer; an account credit is none. Lira
@@ -1829,6 +1851,7 @@ type Querier interface {
 	SetAccountDeletionWorkspaces(ctx context.Context, arg SetAccountDeletionWorkspacesParams) error
 	// The messaging limit is the business portfolio's: every number shares it.
 	SetAccountMessagingLimit(ctx context.Context, arg SetAccountMessagingLimitParams) error
+	SetCampaignEndReason(ctx context.Context, arg SetCampaignEndReasonParams) error
 	SetCampaignOffer(ctx context.Context, arg SetCampaignOfferParams) error
 	SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPauseInfoParams) (Campaign, error)
 	SetCampaignReactionMap(ctx context.Context, arg SetCampaignReactionMapParams) (Campaign, error)

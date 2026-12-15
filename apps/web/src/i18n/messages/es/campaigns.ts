@@ -202,6 +202,18 @@ const campaigns: Messages['campaigns'] = {
             'Su cartera de WhatsApp alcanzó su límite de clientes únicos contactados fuera de la ventana de 24 horas. Los mensajes ya en cola siguen saliendo.',
         resumesAt: 'Se reanuda automáticamente el {date}.',
         pausedReasonTitle: 'En pausa: {reason}',
+        resumesAfterReconnect:
+            'Continúa sola con las personas restantes cuando la cuenta vuelve a estar conectada.',
+        keepPaused: 'Mantener en pausa',
+        keepPausedTitle: '¿Mantener esta campaña en pausa?',
+        keepPausedBody:
+            'No continúa sola cuando WhatsApp vuelve a conectarse. Usted la reanuda cuando quiera.',
+        endedOfferTitle: 'La oferta terminó antes de que acabara la campaña',
+        endedDisconnectedTitle:
+            'El plazo de la campaña terminó mientras WhatsApp estaba desconectado',
+        endedDisconnectedBody:
+            'La oferta ya había terminado, así que las personas restantes no la recibieron.',
+        endedDisconnectedLink: 'Mostrar quién no la recibió',
         pauseReasons: {
             manual: 'pausada por un usuario',
             system: 'pausada por Messora',
@@ -209,6 +221,11 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'licencia restringida',
             offer_expired: 'la oferta ha terminado',
             channel_disconnected: 'WhatsApp se desconectó',
+            template_unavailable:
+                'WhatsApp está conectado de nuevo, pero allí falta la plantilla o no está aprobada',
+            offer_ended: 'su oferta terminó',
+            ended_while_disconnected:
+                'su plazo terminó mientras WhatsApp estaba desconectado',
             spam_protection:
                 'protección de campañas (señales de spam y calidad)',
             quiet_hours: 'horas de silencio (se reanuda cuando terminen)',

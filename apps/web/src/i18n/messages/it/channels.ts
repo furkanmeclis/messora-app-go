@@ -22,6 +22,11 @@ const channels: Messages['channels'] = {
             disconnected: 'Scollegato',
         },
         disconnected: {
+            reconnect: 'Ricollega',
+            reconnectHint:
+                'Scelga lo stesso account WhatsApp Business e lo stesso numero nella finestra di Meta. Le risposte in attesa vengono inviate e le campagne in pausa riprendono da dove si erano fermate.',
+            reconnectOwnHint:
+                'Inserisca un nuovo token di accesso. Le risposte in attesa vengono inviate e le campagne in pausa riprendono da dove si erano fermate.',
             since: 'Dal {when} non viene inviato nulla. Le risposte della posta in arrivo attendono e le campagne sono in pausa.',
             reasons: {
                 partner_removed:

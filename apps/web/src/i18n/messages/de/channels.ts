@@ -22,6 +22,11 @@ const channels: Messages['channels'] = {
             disconnected: 'Getrennt',
         },
         disconnected: {
+            reconnect: 'Wieder verbinden',
+            reconnectHint:
+                'Wählen Sie im Fenster von Meta dasselbe WhatsApp-Business-Konto und dieselbe Nummer. Wartende Antworten werden gesendet und pausierte Kampagnen gehen dort weiter, wo sie aufgehört haben.',
+            reconnectOwnHint:
+                'Geben Sie ein neues Zugriffstoken ein. Wartende Antworten werden gesendet und pausierte Kampagnen gehen dort weiter, wo sie aufgehört haben.',
             since: 'Seit {when} wird nichts gesendet. Antworten aus dem Posteingang warten, Kampagnen sind pausiert.',
             reasons: {
                 partner_removed:

@@ -110,8 +110,27 @@ UPDATE whatsapp_accounts SET token_notified_at = now() WHERE id = @id;
 SELECT * FROM whatsapp_accounts WHERE status <> 'disabled' ORDER BY created_at;
 
 -- name: MarkWhatsAppAccountError :exec
+-- about_token: the problem is the token. One given less than grace_seconds
+-- ago is not judged yet.
 UPDATE whatsapp_accounts SET status = 'error', last_error = @last_error, last_error_code = sqlc.narg(last_error_code), updated_at = now()
-WHERE id = @id AND status = 'active';
+WHERE id = @id AND status = 'active'
+  AND NOT (@about_token::boolean AND coalesce(reconnected_at > now() - make_interval(secs => @grace_seconds::double precision), false));
+
+-- name: RetireWhatsAppAccount :one
+-- A disconnected account whose last number was connected again under
+-- another account: it is switched off and its token forgotten. With a
+-- number left it stays as it is, since that number still needs the token.
+UPDATE whatsapp_accounts a SET access_token_enc = '', status = 'disabled', last_error = @reason,
+    disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now()
+WHERE a.id = @id AND a.status = 'disconnected' AND NOT EXISTS (SELECT 1 FROM phone_numbers p WHERE p.account_id = a.id)
+RETURNING a.waba_id, a.connection_method;
+
+-- name: DeleteTemplatesOfAccount :exec
+DELETE FROM message_templates WHERE account_id = @account_id;
+
+-- name: ListPhoneNumberIDsOfAccount :many
+-- The account's numbers by Meta's id.
+SELECT phone_number_id FROM phone_numbers WHERE account_id = @account_id ORDER BY created_at;
 
 -- name: MarkWhatsAppAccountSynced :exec
 UPDATE whatsapp_accounts SET last_synced_at = now(), updated_at = now(),

@@ -3051,6 +3051,7 @@ components:
           recipients_skipped: 35
           sent: 2365
         created_at: "2026-11-24T15:20:00Z"
+        end_reason: null
         eta_seconds: 97
         finished_at: null
         id: 019a8c2e-4f1b-7a03-9c3d-5e7a10000003
@@ -3094,6 +3095,15 @@ components:
         created_at:
           format: date-time
           type: string
+        end_reason:
+          description: 'Why it ended, when the status alone does not say it: ended_while_disconnected
+            (status cancelled) = its offer ran out while its WhatsApp account was
+            disconnected; offer_ended (cancelled) = its offer ran out after the reconnect,
+            before it could go on. The people who did not get it are the recipients
+            with class never_sent. New reasons may be added.'
+          type:
+            - string
+            - "null"
         eta_seconds:
           description: Estimated time left at the measured rate.
           format: int64
@@ -3138,8 +3148,10 @@ components:
             - "null"
         paused_reason:
           description: 'Why it is paused: manual, messaging_limit, offer_expired,
-            channel_disconnected (its WhatsApp account is disconnected) … (license_restricted
-            on campaigns paused by the former licence check)'
+            channel_disconnected (its WhatsApp account is disconnected; it goes on
+            by itself after the reconnect), template_unavailable (after a reconnect
+            its template is missing or not approved) … (license_restricted on campaigns
+            paused by the former licence check)'
           type:
             - string
             - "null"
@@ -14385,6 +14397,13 @@ components:
           description: The number's two-step verification PIN; generated when omitted.
           pattern: ^[0-9]{6}$
           type: string
+        reconnect_account_id:
+          description: The account this popup was opened to connect again (one connected
+            through Messora's app). What the popup returned must then be that account
+            and one of its numbers, or the new WhatsApp Business Account of one of
+            its numbers; anything else is refused and nothing changes.
+          format: uuid
+          type: string
         waba_id:
           description: From the WA_EMBEDDED_SIGNUP FINISH message.
           pattern: ^[0-9]{1,32}$
@@ -17952,9 +17971,10 @@ paths:
       x-mobile: true
   /campaigns/{campaignId}/pause:
     post:
-      description: Pauses a running campaign. Messages not handed to WhatsApp yet
+      description: 'Pauses a running campaign. Messages not handed to WhatsApp yet
         are held and go out after POST /campaigns/{campaignId}/resume; nothing is
-        sent twice.
+        sent twice. A campaign paused because its WhatsApp account is disconnected
+        can be paused too: it then stays paused after the reconnect.'
       operationId: pauseCampaign
       parameters:
         - $ref: '#/components/parameters/CampaignId'
@@ -18333,7 +18353,8 @@ paths:
         already sent to are never sent again. Name, priority and rate cap may be changed;
         with resume_at the campaign stays paused until then. Refused when the linked
         offer has ended, and while the sender's WhatsApp account is disconnected (409
-        channel_disconnected).
+        channel_disconnected); those campaigns go on by themselves once it is connected
+        again.
       operationId: resumeCampaign
       parameters:
         - $ref: '#/components/parameters/CampaignId'
@@ -18977,7 +18998,11 @@ paths:
         with the PIN (generated when none is given) and the account becomes active.
         A failing step is stored (status failed, an error code) and can be retried;
         the response is the onboarding either way. Continuing an unfinished onboarding
-        of the same WABA retries it.'
+        of the same WABA retries it. A disconnected account of the same WABA is connected
+        again: its waiting messages go out and the campaigns the disconnect paused
+        go on. With reconnect_account_id a popup that returned another number (409
+        RECONNECT_OTHER_NUMBER) or another WhatsApp account (409 RECONNECT_OTHER_WABA)
+        is refused with an explanation.'
       operationId: startTechProviderOnboarding
       requestBody:
         content:

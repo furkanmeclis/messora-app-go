@@ -104,10 +104,22 @@ func (s *Service) claimedOnDisconnected(ctx context.Context, m db.Message, accou
 	return &ErrRetry{After: time.Second, Reason: "the account is connected again"}
 }
 
+// claimedWithoutToken stops a message this worker claimed for an account
+// that has no token: it waits like on any disconnected account.
+func (s *Service) claimedWithoutToken(ctx context.Context, m db.Message, account uuid.UUID) error {
+	err := s.tx(ctx, func(tx pgx.Tx, _ *db.Queries) error { return s.ch.TokenMissing(ctx, tx, account) })
+	if err != nil {
+		return errors.Join(err, s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: m.ID}))
+	}
+	return s.claimedOnDisconnected(ctx, m, account)
+}
+
 // tokenRefused handles Meta refusing the account's token for a send that
 // began at started. The message is not lost: it is tried again later, waits
 // with the others when the account is disconnected, or fails alone when Meta
-// says the token works.
+// says the token works. While Meta says nothing it waits; an API or partner
+// message only until it is a day old, then its sender is told and the
+// credits go back.
 func (s *Service) tokenRefused(ctx context.Context, m db.Message, account uuid.UUID, e *whatsapp.APIError, started time.Time) error {
 	se := whatsapp.Classify(e, 0)
 	code, title := se.Code(), truncate(e.Error(), 500)
@@ -122,6 +134,8 @@ func (s *Service) tokenRefused(ctx context.Context, m db.Message, account uuid.U
 		}
 		return s.settled(ctx, tx, q, failed)
 	}
+	// What an API or partner sender is not told for a day, fails.
+	overdue := !waits(m.Source) && time.Since(m.CreatedAt) > channels.TokenErrorWindow
 	var v channels.TokenVerdict
 	done := false
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) (err error) {
@@ -135,6 +149,9 @@ func (s *Service) tokenRefused(ctx context.Context, m db.Message, account uuid.U
 			}
 		case v.State == channels.TokenDoubted && m.Attempts >= maxSendAttempts:
 			// Other messages go out meanwhile: the refusal is about this one.
+			done = true
+			return fail(tx, q, "sending")
+		case v.State == channels.TokenUnconfirmed && overdue:
 			done = true
 			return fail(tx, q, "sending")
 		}
@@ -158,6 +175,10 @@ func (s *Service) tokenRefused(ctx context.Context, m db.Message, account uuid.U
 				done, err = s.stopTx(ctx, tx, q, account, m.ID, m.Source, "pending")
 			case channels.TokenWorks:
 				done, err = true, fail(tx, q, "pending")
+			case channels.TokenUnconfirmed:
+				if overdue {
+					done, err = true, fail(tx, q, "pending")
+				}
 			}
 			return err
 		})

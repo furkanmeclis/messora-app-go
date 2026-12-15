@@ -168,6 +168,18 @@ func (q *Queries) CampaignRecipientStats(ctx context.Context, campaignID uuid.UU
 	return items, nil
 }
 
+const campaignSending = `-- name: CampaignSending :one
+SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = $1 AND status = 'sending')::boolean
+`
+
+// Whether a message of the campaign is on its way to Meta right now.
+func (q *Queries) CampaignSending(ctx context.Context, campaignID *uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, campaignSending, campaignID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const cancelPendingRecipients = `-- name: CancelPendingRecipients :execrows
 UPDATE campaign_recipients SET state = 'cancelled', next_attempt_at = NULL, updated_at = now()
 WHERE campaign_id = $1 AND state IN ('pending', 'retry')
@@ -198,12 +210,12 @@ const claimCampaignProgress = `-- name: ClaimCampaignProgress :one
 WITH claim AS (
     UPDATE campaigns c SET progress_published_at = now(), progress_dirty = false
     WHERE c.id = $1 AND (c.progress_published_at IS NULL OR c.progress_published_at < now() - interval '2 seconds')
-    RETURNING c.id, c.name, c.status, c.phone_number_id, c.template_name, c.template_language, c.template_params, c.audience, c.scheduled_at, c.started_at, c.finished_at, c.materialize_cursor, c.dispatch_gen, c.window_size, c.total_recipients, c.last_error, c.created_by, c.created_at, c.updated_at, c.progress_published_at, c.progress_dirty, c.offer_id, c.priority, c.max_mps, c.paused_reason, c.paused_at, c.paused_by, c.resume_at, c.send_rate, c.rate_window_start, c.rate_window_queued, c.reaction_map, c.tenant_id
+    RETURNING c.id, c.name, c.status, c.phone_number_id, c.template_name, c.template_language, c.template_params, c.audience, c.scheduled_at, c.started_at, c.finished_at, c.materialize_cursor, c.dispatch_gen, c.window_size, c.total_recipients, c.last_error, c.created_by, c.created_at, c.updated_at, c.progress_published_at, c.progress_dirty, c.offer_id, c.priority, c.max_mps, c.paused_reason, c.paused_at, c.paused_by, c.resume_at, c.send_rate, c.rate_window_start, c.rate_window_queued, c.reaction_map, c.tenant_id, c.end_reason
 ), dirty AS (
     UPDATE campaigns d SET progress_dirty = true
     WHERE d.id = $1 AND NOT EXISTS (SELECT 1 FROM claim)
 )
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id FROM claim
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason FROM claim
 `
 
 type ClaimCampaignProgressRow struct {
@@ -240,6 +252,7 @@ type ClaimCampaignProgressRow struct {
 	RateWindowQueued    int64
 	ReactionMap         []byte
 	TenantID            uuid.UUID
+	EndReason           *string
 }
 
 // Returns the campaign when its progress may be published now; otherwise
@@ -281,6 +294,7 @@ func (q *Queries) ClaimCampaignProgress(ctx context.Context, id uuid.UUID) (Clai
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -378,7 +392,7 @@ func (q *Queries) ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRe
 const clearCampaignPauseInfo = `-- name: ClearCampaignPauseInfo :one
 UPDATE campaigns SET paused_reason = NULL, paused_at = NULL, paused_by = NULL, resume_at = NULL, updated_at = now()
 WHERE id = $1
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason
 `
 
 func (q *Queries) ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Campaign, error) {
@@ -418,6 +432,7 @@ func (q *Queries) ClearCampaignPauseInfo(ctx context.Context, id uuid.UUID) (Cam
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -536,6 +551,20 @@ func (q *Queries) CountRetries(ctx context.Context, campaignID uuid.UUID) (Count
 	return i, err
 }
 
+const countUnsentRecipients = `-- name: CountUnsentRecipients :one
+SELECT count(*) FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
+WHERE r.campaign_id = $1
+  AND (r.state IN ('pending', 'retry') OR (r.state = 'queued' AND m.status IN ('pending', 'held', 'deferred')))
+`
+
+// The people a paused campaign has not sent to yet, as far as it knows them.
+func (q *Queries) CountUnsentRecipients(ctx context.Context, campaignID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnsentRecipients, campaignID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteCampaign = `-- name: DeleteCampaign :execrows
 DELETE FROM campaigns WHERE id = $1 AND status IN ('draft', 'scheduled', 'completed', 'cancelled', 'failed')
 `
@@ -546,6 +575,38 @@ func (q *Queries) DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, erro
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const disconnectPausesToResume = `-- name: DisconnectPausesToResume :many
+SELECT c.id FROM campaigns c
+JOIN phone_numbers p ON p.id = c.phone_number_id
+JOIN whatsapp_accounts a ON a.id = p.account_id
+WHERE c.status = 'paused' AND c.paused_reason = 'channel_disconnected' AND c.resume_at IS NULL AND a.status = 'active'
+  AND ($1::uuid IS NULL OR p.account_id = $1::uuid)
+ORDER BY c.id LIMIT 500
+`
+
+// Campaigns paused by a disconnect whose number belongs to a connected
+// account now (of account_id, or any). One with a resume time waits for it:
+// a person chose it, or it is the end of quiet hours.
+func (q *Queries) DisconnectPausesToResume(ctx context.Context, accountID *uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, disconnectPausesToResume, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const dueDeferredMessages = `-- name: DueDeferredMessages :many
@@ -635,7 +696,7 @@ func (q *Queries) DueScheduledCampaigns(ctx context.Context) ([]uuid.UUID, error
 }
 
 const getCampaign = `-- name: GetCampaign :one
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id FROM campaigns WHERE id = $1
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason FROM campaigns WHERE id = $1
 `
 
 func (q *Queries) GetCampaign(ctx context.Context, id uuid.UUID) (Campaign, error) {
@@ -675,6 +736,7 @@ func (q *Queries) GetCampaign(ctx context.Context, id uuid.UUID) (Campaign, erro
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -730,7 +792,7 @@ func (q *Queries) IdleRunningCampaigns(ctx context.Context, olderThanSeconds flo
 const insertCampaign = `-- name: InsertCampaign :one
 INSERT INTO campaigns (name, phone_number_id, template_name, template_language, template_params, audience, window_size, created_by, offer_id, priority, max_mps)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason
 `
 
 type InsertCampaignParams struct {
@@ -796,6 +858,7 @@ func (q *Queries) InsertCampaign(ctx context.Context, arg InsertCampaignParams) 
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -974,6 +1037,26 @@ func (q *Queries) InsertRecipient(ctx context.Context, arg InsertRecipientParams
 	return result.RowsAffected(), nil
 }
 
+const lastAccountEvent = `-- name: LastAccountEvent :one
+SELECT kind FROM whatsapp_account_events
+WHERE account_id = $1 AND kind = ANY($2::text[]) AND received_at >= $3
+ORDER BY received_at DESC LIMIT 1
+`
+
+type LastAccountEventParams struct {
+	AccountID uuid.UUID
+	Kinds     []string
+	Since     time.Time
+}
+
+// The newest of these account events that arrived since.
+func (q *Queries) LastAccountEvent(ctx context.Context, arg LastAccountEventParams) (string, error) {
+	row := q.db.QueryRow(ctx, lastAccountEvent, arg.AccountID, arg.Kinds, arg.Since)
+	var kind string
+	err := row.Scan(&kind)
+	return kind, err
+}
+
 const listCampaignEvents = `-- name: ListCampaignEvents :many
 SELECT id, campaign_id, kind, detail, actor_id, created_at, tenant_id FROM campaign_events WHERE campaign_id = $1 ORDER BY id DESC LIMIT 200
 `
@@ -1045,7 +1128,7 @@ func (q *Queries) ListCampaignPauses(ctx context.Context, campaignID uuid.UUID) 
 }
 
 const listCampaigns = `-- name: ListCampaigns :many
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id FROM campaigns
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason FROM campaigns
 WHERE ($1::text IS NULL OR status = $1::text)
   AND ($2::uuid IS NULL OR id < $2::uuid)
 ORDER BY id DESC LIMIT $3
@@ -1100,6 +1183,7 @@ func (q *Queries) ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([
 			&i.RateWindowQueued,
 			&i.ReactionMap,
 			&i.TenantID,
+			&i.EndReason,
 		); err != nil {
 			return nil, err
 		}
@@ -1112,7 +1196,7 @@ func (q *Queries) ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([
 }
 
 const listCampaignsChangedSince = `-- name: ListCampaignsChangedSince :many
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id FROM campaigns
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason FROM campaigns
 WHERE (updated_at >= $1 OR status IN ('preparing', 'running', 'paused_limit'))
   AND ($2::uuid IS NULL OR id = $2::uuid)
 ORDER BY updated_at, id
@@ -1170,6 +1254,7 @@ func (q *Queries) ListCampaignsChangedSince(ctx context.Context, arg ListCampaig
 			&i.RateWindowQueued,
 			&i.ReactionMap,
 			&i.TenantID,
+			&i.EndReason,
 		); err != nil {
 			return nil, err
 		}
@@ -1304,7 +1389,7 @@ func (q *Queries) ListRecipients(ctx context.Context, arg ListRecipientsParams) 
 }
 
 const lockCampaign = `-- name: LockCampaign :one
-SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id FROM campaigns WHERE id = $1 FOR UPDATE
+SELECT id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason FROM campaigns WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error) {
@@ -1344,6 +1429,7 @@ func (q *Queries) LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, err
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -1615,10 +1701,24 @@ func (q *Queries) ScheduleRecipientResend(ctx context.Context, arg ScheduleRecip
 	return i, err
 }
 
+const setCampaignEndReason = `-- name: SetCampaignEndReason :exec
+UPDATE campaigns SET end_reason = $1 WHERE id = $2
+`
+
+type SetCampaignEndReasonParams struct {
+	EndReason *string
+	ID        uuid.UUID
+}
+
+func (q *Queries) SetCampaignEndReason(ctx context.Context, arg SetCampaignEndReasonParams) error {
+	_, err := q.db.Exec(ctx, setCampaignEndReason, arg.EndReason, arg.ID)
+	return err
+}
+
 const setCampaignPauseInfo = `-- name: SetCampaignPauseInfo :one
 UPDATE campaigns SET paused_reason = $1, paused_at = now(), paused_by = $2, resume_at = $3, updated_at = now()
 WHERE id = $4
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason
 `
 
 type SetCampaignPauseInfoParams struct {
@@ -1670,6 +1770,7 @@ func (q *Queries) SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPause
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -1677,7 +1778,7 @@ func (q *Queries) SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPause
 const setCampaignResumeAt = `-- name: SetCampaignResumeAt :one
 UPDATE campaigns SET resume_at = $1, updated_at = now()
 WHERE id = $2 AND status LIKE 'paused%'
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason
 `
 
 type SetCampaignResumeAtParams struct {
@@ -1722,6 +1823,7 @@ func (q *Queries) SetCampaignResumeAt(ctx context.Context, arg SetCampaignResume
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -1735,7 +1837,7 @@ UPDATE campaigns SET status = $1,
     last_error   = CASE WHEN $1::text = 'failed' THEN $3 ELSE last_error END,
     updated_at   = now()
 WHERE id = $4 AND status = ANY($5::text[])
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason
 `
 
 type SetCampaignStatusParams struct {
@@ -1790,6 +1892,7 @@ func (q *Queries) SetCampaignStatus(ctx context.Context, arg SetCampaignStatusPa
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -1894,7 +1997,7 @@ func (q *Queries) StuckSendingMessages(ctx context.Context, olderThanSeconds flo
 const takeDirtyCampaigns = `-- name: TakeDirtyCampaigns :many
 UPDATE campaigns SET progress_dirty = false, progress_published_at = now()
 WHERE progress_dirty
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason
 `
 
 func (q *Queries) TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error) {
@@ -1940,6 +2043,7 @@ func (q *Queries) TakeDirtyCampaigns(ctx context.Context) ([]Campaign, error) {
 			&i.RateWindowQueued,
 			&i.ReactionMap,
 			&i.TenantID,
+			&i.EndReason,
 		); err != nil {
 			return nil, err
 		}
@@ -1982,7 +2086,7 @@ UPDATE campaigns SET
     max_mps           = CASE WHEN $9::boolean THEN NULL ELSE coalesce($10, max_mps) END,
     updated_at        = now()
 WHERE id = $11 AND status IN ('draft', 'scheduled')
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason
 `
 
 type UpdateCampaignDraftParams struct {
@@ -2048,6 +2152,7 @@ func (q *Queries) UpdateCampaignDraft(ctx context.Context, arg UpdateCampaignDra
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }
@@ -2059,7 +2164,7 @@ UPDATE campaigns SET
     max_mps  = CASE WHEN $3::boolean THEN NULL ELSE coalesce($4, max_mps) END,
     updated_at = now()
 WHERE id = $5 AND (status IN ('draft', 'scheduled', 'preparing', 'running') OR status LIKE 'paused%')
-RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id
+RETURNING id, name, status, phone_number_id, template_name, template_language, template_params, audience, scheduled_at, started_at, finished_at, materialize_cursor, dispatch_gen, window_size, total_recipients, last_error, created_by, created_at, updated_at, progress_published_at, progress_dirty, offer_id, priority, max_mps, paused_reason, paused_at, paused_by, resume_at, send_rate, rate_window_start, rate_window_queued, reaction_map, tenant_id, end_reason
 `
 
 type UpdateCampaignSettingsParams struct {
@@ -2114,6 +2219,7 @@ func (q *Queries) UpdateCampaignSettings(ctx context.Context, arg UpdateCampaign
 		&i.RateWindowQueued,
 		&i.ReactionMap,
 		&i.TenantID,
+		&i.EndReason,
 	)
 	return i, err
 }

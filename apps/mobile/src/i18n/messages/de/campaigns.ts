@@ -59,12 +59,19 @@ const campaigns: Messages['campaigns'] = {
     createdAt: 'Erstellt',
     startedAt: 'Gestartet',
     finishedAt: 'Beendet',
+    endedOffer:
+        'Das Angebot endete, bevor die Kampagne fertig war, deshalb haben die übrigen Personen es nicht erhalten.',
+    endedDisconnected:
+        'Die Zeit der Kampagne lief ab, während WhatsApp getrennt war. Das Angebot war beendet, deshalb haben die übrigen Personen es nicht erhalten.',
     pausedReason: {
         manual: 'Von einem Teammitglied pausiert.',
         messaging_limit:
             'Wartet auf das Nachrichtenlimit; wird automatisch fortgesetzt.',
         offer_expired: 'Das verknüpfte Angebot ist beendet.',
-        channel_disconnected: 'WhatsApp wurde getrennt.',
+        channel_disconnected:
+            'WhatsApp wurde getrennt. Sie geht von selbst an die übrigen Personen weiter, sobald das Konto wieder verbunden ist.',
+        template_unavailable:
+            'WhatsApp ist wieder verbunden, aber die Vorlage fehlt dort oder ist nicht genehmigt.',
         system: 'Von Messora pausiert.',
         spam_protection:
             'Vom Kampagnenschutz pausiert (Spam- und Qualitätssignale).',

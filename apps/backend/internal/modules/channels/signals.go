@@ -54,9 +54,11 @@ func (s *Service) accountIDs(ctx context.Context, id *uuid.UUID) ([]uuid.UUID, e
 	if err != nil {
 		return nil, err
 	}
-	out := make([]uuid.UUID, len(accs))
-	for i, a := range accs {
-		out[i] = a.ID
+	out := make([]uuid.UUID, 0, len(accs))
+	for _, a := range accs {
+		if !justReconnected(a) {
+			out = append(out, a.ID)
+		}
 	}
 	return out, nil
 }

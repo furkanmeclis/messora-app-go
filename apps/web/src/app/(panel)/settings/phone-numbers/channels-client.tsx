@@ -11,6 +11,7 @@ import {
     Phone,
     Plus,
     RefreshCw,
+    RotateCcw,
     Star,
 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -412,7 +413,9 @@ function AccountRow({
             <AccountProblem
                 account={a}
                 action={
-                    manage ? (
+                    !manage ? undefined : a.status === 'disconnected' ? (
+                        <Reconnect account={a} />
+                    ) : (
                         <CredentialsDialog
                             account={a}
                             trigger={
@@ -421,7 +424,7 @@ function AccountRow({
                                 </Button>
                             }
                         />
-                    ) : undefined
+                    )
                 }
             />
             {a.last_error &&
@@ -444,6 +447,41 @@ function AccountRow({
                 </p>
             )}
         </li>
+    );
+}
+
+/**
+ * Connects a disconnected account again: in Meta's popup when it is
+ * connected through Messora's app, with a new token for the company's own.
+ */
+function Reconnect({ account: a }: { account: WhatsAppAccount }) {
+    const t = useT();
+    const label = t('channels.accounts.disconnected.reconnect');
+    if (a.connection_method === 'tech_provider') {
+        return (
+            <>
+                <p>{t('channels.accounts.disconnected.reconnectHint')}</p>
+                <Button size="sm" asChild data-testid="reconnect">
+                    {/* A full page load: that page has its own CSP. */}
+                    <a href={`/settings/meta#account-${a.id}`}>
+                        <RotateCcw /> {label}
+                    </a>
+                </Button>
+            </>
+        );
+    }
+    return (
+        <>
+            <p>{t('channels.accounts.disconnected.reconnectOwnHint')}</p>
+            <CredentialsDialog
+                account={a}
+                trigger={
+                    <Button size="sm" data-testid="reconnect">
+                        <RotateCcw /> {label}
+                    </Button>
+                }
+            />
+        </>
     );
 }
 

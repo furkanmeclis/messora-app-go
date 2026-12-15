@@ -27,6 +27,8 @@ const channels: Messages['channels'] = {
     throughputValue: '{mps} msg/s',
     checked: 'Verificato {when}',
     account: {
+        reconnectOnWeb:
+            'Per ricollegarlo, apra il pannello web di Messora su un computer: Impostazioni › Canali.',
         disconnected: {
             partner_removed:
                 'Il collegamento è stato rimosso nell’app WhatsApp Business o in Business Manager.',

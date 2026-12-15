@@ -20,6 +20,11 @@ const channels = {
             disconnected: 'Disconnected',
         },
         disconnected: {
+            reconnect: 'Reconnect',
+            reconnectHint:
+                'Choose the same WhatsApp Business account and number in Meta’s window. Waiting replies are sent and paused campaigns go on where they stopped.',
+            reconnectOwnHint:
+                'Enter a new access token. Waiting replies are sent and paused campaigns go on where they stopped.',
             since: 'Nothing has been sent since {when}. Inbox replies are waiting and campaigns are paused.',
             reasons: {
                 partner_removed:

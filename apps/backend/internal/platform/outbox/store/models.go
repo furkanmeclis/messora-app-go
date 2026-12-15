@@ -400,6 +400,7 @@ type Campaign struct {
 	RateWindowQueued    int64
 	ReactionMap         []byte
 	TenantID            pgtype.UUID
+	EndReason           *string
 }
 
 type CampaignCounter struct {

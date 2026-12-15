@@ -280,6 +280,10 @@ const errors: Messages['errors'] = {
         'Kod değişimi başarısız: firma kendi panelinden Meta ile yeniden bağlanmalı.',
     channel_disconnected:
         'WhatsApp hesabının bağlantısı kesik. Önce hesabı yeniden bağlayın.',
+    RECONNECT_OTHER_NUMBER:
+        'Meta penceresinde bu hesaba ait olmayan bir numara seçildi. Hiçbir şey değiştirilmedi; yeniden deneyip bağlantısı kesilen numarayı seçin.',
+    RECONNECT_OTHER_WABA:
+        'Meta penceresinde başka bir WhatsApp Business hesabı seçildi. Hiçbir şey değiştirilmedi; yeniden deneyip aynı hesabı seçin. Diğer hesabı eklemek için Meta ile bağlan’ı kullanın.',
     OUTSIDE_SERVICE_WINDOW:
         'Müşteri son 24 saatte bu numaraya yazmadı; yalnızca onaylı şablonlar gönderilebilir.',
     PARTNERS_UNAVAILABLE: 'Onaylama kullanılamıyor.',

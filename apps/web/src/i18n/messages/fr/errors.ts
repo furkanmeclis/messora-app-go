@@ -327,6 +327,10 @@ const errors: Messages['errors'] = {
         'L’échange de code a échoué : l’entreprise doit se reconnecter avec Meta depuis son panneau.',
     channel_disconnected:
         'Le compte WhatsApp est déconnecté. Reconnectez-le d’abord.',
+    RECONNECT_OTHER_NUMBER:
+        'Un numéro qui n’appartient pas à ce compte a été choisi dans la fenêtre de Meta. Rien n’a été modifié ; réessayez et choisissez le numéro déconnecté.',
+    RECONNECT_OTHER_WABA:
+        'Un autre compte WhatsApp Business a été choisi dans la fenêtre de Meta. Rien n’a été modifié ; réessayez et choisissez le même compte. Pour ajouter l’autre, utilisez Se connecter avec Meta.',
     OUTSIDE_SERVICE_WINDOW:
         'Le client n’a pas écrit à ce numéro au cours des dernières 24 heures ; seuls des modèles approuvés peuvent être envoyés.',
     PARTNERS_UNAVAILABLE: 'Les approbations ne sont pas disponibles.',

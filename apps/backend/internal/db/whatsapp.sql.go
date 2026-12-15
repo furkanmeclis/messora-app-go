@@ -283,6 +283,15 @@ func (q *Queries) DeleteTemplatesNotSynced(ctx context.Context, arg DeleteTempla
 	return result.RowsAffected(), nil
 }
 
+const deleteTemplatesOfAccount = `-- name: DeleteTemplatesOfAccount :exec
+DELETE FROM message_templates WHERE account_id = $1
+`
+
+func (q *Queries) DeleteTemplatesOfAccount(ctx context.Context, accountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, deleteTemplatesOfAccount, accountID)
+	return err
+}
+
 const deleteWhatsAppAccount = `-- name: DeleteWhatsAppAccount :execrows
 DELETE FROM whatsapp_accounts WHERE id = $1
 `
@@ -1478,6 +1487,31 @@ func (q *Queries) ListMessagesByContact(ctx context.Context, arg ListMessagesByC
 	return items, nil
 }
 
+const listPhoneNumberIDsOfAccount = `-- name: ListPhoneNumberIDsOfAccount :many
+SELECT phone_number_id FROM phone_numbers WHERE account_id = $1 ORDER BY created_at
+`
+
+// The account's numbers by Meta's id.
+func (q *Queries) ListPhoneNumberIDsOfAccount(ctx context.Context, accountID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listPhoneNumberIDsOfAccount, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var phone_number_id string
+		if err := rows.Scan(&phone_number_id); err != nil {
+			return nil, err
+		}
+		items = append(items, phone_number_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listPhoneNumbers = `-- name: ListPhoneNumbers :many
 SELECT p.id, p.account_id, p.phone_number_id, p.display_phone_number, p.verified_name, p.quality_rating, p.messaging_limit, p.throughput_level, p.code_verification_status, p.meta_status, p.is_default, p.created_at, p.updated_at, p.throughput_mps, p.signals_checked_at, p.tenant_id, p.notification_only, a.name AS account_name, a.waba_id
 FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id
@@ -1966,16 +2000,27 @@ func (q *Queries) MarkWebhookProcessed(ctx context.Context, id uuid.UUID) error 
 const markWhatsAppAccountError = `-- name: MarkWhatsAppAccountError :exec
 UPDATE whatsapp_accounts SET status = 'error', last_error = $1, last_error_code = $2, updated_at = now()
 WHERE id = $3 AND status = 'active'
+  AND NOT ($4::boolean AND coalesce(reconnected_at > now() - make_interval(secs => $5::double precision), false))
 `
 
 type MarkWhatsAppAccountErrorParams struct {
 	LastError     *string
 	LastErrorCode *int64
 	ID            uuid.UUID
+	AboutToken    bool
+	GraceSeconds  float64
 }
 
+// about_token: the problem is the token. One given less than grace_seconds
+// ago is not judged yet.
 func (q *Queries) MarkWhatsAppAccountError(ctx context.Context, arg MarkWhatsAppAccountErrorParams) error {
-	_, err := q.db.Exec(ctx, markWhatsAppAccountError, arg.LastError, arg.LastErrorCode, arg.ID)
+	_, err := q.db.Exec(ctx, markWhatsAppAccountError,
+		arg.LastError,
+		arg.LastErrorCode,
+		arg.ID,
+		arg.AboutToken,
+		arg.GraceSeconds,
+	)
 	return err
 }
 
@@ -2188,6 +2233,33 @@ func (q *Queries) ReleaseStrandedMessages(ctx context.Context, maxRows int32) ([
 		return nil, err
 	}
 	return items, nil
+}
+
+const retireWhatsAppAccount = `-- name: RetireWhatsAppAccount :one
+UPDATE whatsapp_accounts a SET access_token_enc = '', status = 'disabled', last_error = $1,
+    disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now()
+WHERE a.id = $2 AND a.status = 'disconnected' AND NOT EXISTS (SELECT 1 FROM phone_numbers p WHERE p.account_id = a.id)
+RETURNING a.waba_id, a.connection_method
+`
+
+type RetireWhatsAppAccountParams struct {
+	Reason *string
+	ID     uuid.UUID
+}
+
+type RetireWhatsAppAccountRow struct {
+	WabaID           string
+	ConnectionMethod string
+}
+
+// A disconnected account whose last number was connected again under
+// another account: it is switched off and its token forgotten. With a
+// number left it stays as it is, since that number still needs the token.
+func (q *Queries) RetireWhatsAppAccount(ctx context.Context, arg RetireWhatsAppAccountParams) (RetireWhatsAppAccountRow, error) {
+	row := q.db.QueryRow(ctx, retireWhatsAppAccount, arg.Reason, arg.ID)
+	var i RetireWhatsAppAccountRow
+	err := row.Scan(&i.WabaID, &i.ConnectionMethod)
+	return i, err
 }
 
 const setDefaultPhoneNumber = `-- name: SetDefaultPhoneNumber :execrows

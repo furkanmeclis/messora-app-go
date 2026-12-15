@@ -77,6 +77,8 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			}
 		case "task:" + campaigns.TypeMaterialize:
 			err = h.svc.campaigns.Materialize(ctx, id("campaign_id"))
+		case "task:" + campaigns.TypeResumeReconnected:
+			err = h.svc.campaigns.ResumeAfterReconnect(ctx, id("account_id"))
 		case "task:" + campaigns.TypeDispatch:
 			err = h.svc.campaigns.Dispatch(ctx, id("campaign_id"), int32(e.payload["gen"].(float64)))
 		case "task:" + trigger.TypeEvaluate:

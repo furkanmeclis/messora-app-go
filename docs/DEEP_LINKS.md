@@ -111,7 +111,7 @@ with `WorkspaceLink`. Their "settings" link is `/account/notifications`.
 | --- | --- | --- |
 | `conversation.assigned`, `conversation.handoff`, `note.mention` | `/inbox?status=all&c=<id>` | `/inbox/<id>` |
 | `conversation.message` | `/inbox?status=all&c=<id>` | `/inbox/<id>` |
-| `campaign.finished`, `campaign.failed` | `/campaigns/<id>` | `/campaigns/<id>` (report) |
+| `campaign.finished`, `campaign.failed`, `campaign.resumed`, `campaign.not_resumed` | `/campaigns/<id>` | `/campaigns/<id>` (report) |
 | `import.finished` | `/contacts/import/<id>` | `/contacts` |
 | `automation.failed` | `/automations/<id>` | `/automations/<id>` |
 | `channel.disconnected` | `/settings/phone-numbers` | `/channels` |

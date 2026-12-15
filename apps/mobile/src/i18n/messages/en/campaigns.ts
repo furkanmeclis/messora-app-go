@@ -56,12 +56,19 @@ const campaigns = {
     createdAt: 'Created',
     startedAt: 'Started',
     finishedAt: 'Finished',
+    endedOffer:
+        'The offer ended before the campaign finished, so the remaining people did not get it.',
+    endedDisconnected:
+        'The campaign’s time ran out while WhatsApp was disconnected. The offer had ended, so the remaining people did not get it.',
     pausedReason: {
         manual: 'Paused by a teammate.',
         messaging_limit:
             'Waiting for the messaging limit; it resumes by itself.',
         offer_expired: 'The linked offer has ended.',
-        channel_disconnected: 'WhatsApp was disconnected.',
+        channel_disconnected:
+            'WhatsApp was disconnected. It goes on by itself to the remaining people once the account is connected again.',
+        template_unavailable:
+            'WhatsApp is connected again, but the template is missing there or not approved.',
         system: 'Paused by Messora.',
         spam_protection:
             'Paused by campaign protection (spam and quality signals).',

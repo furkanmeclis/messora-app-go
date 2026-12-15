@@ -55,7 +55,6 @@ import {
     type Priority,
 } from '../campaign-ui';
 
-/** Why the campaign is paused and when it resumes by itself. */
 /** Why campaign protection stopped a campaign, from its pause detail. */
 export function spamRuleText(
     t: ReturnType<typeof useT>,
@@ -90,6 +89,7 @@ export function spamRuleText(
     return null;
 }
 
+/** Why the campaign is paused and when it resumes by itself. */
 export function PauseNotice({
     campaign: c,
     pauses,
@@ -121,6 +121,9 @@ export function PauseNotice({
                         {why ?? t('analytics.spam.title')}
                     </p>
                 )}
+                {c.paused_reason === 'channel_disconnected' && !c.resume_at && (
+                    <p>{t('campaigns.engine.resumesAfterReconnect')}</p>
+                )}
                 {c.resume_at && (
                     <p data-testid="resume-at">
                         {t('campaigns.engine.resumesAt', {
@@ -128,6 +131,38 @@ export function PauseNotice({
                         })}
                     </p>
                 )}
+            </AlertDescription>
+        </Alert>
+    );
+}
+
+/** The campaign ended because its time ran out while disconnected. */
+export function EndNotice({
+    campaign: c,
+    onShow,
+}: {
+    campaign: Campaign;
+    /** Shows the people who did not get it. */
+    onShow: () => void;
+}) {
+    const t = useT();
+    const disconnected = c.end_reason === 'ended_while_disconnected';
+    if (!disconnected && c.end_reason !== 'offer_ended') return null;
+    return (
+        <Alert data-testid="end-notice">
+            <Hourglass />
+            <AlertTitle>
+                {t(
+                    disconnected
+                        ? 'campaigns.engine.endedDisconnectedTitle'
+                        : 'campaigns.engine.endedOfferTitle',
+                )}
+            </AlertTitle>
+            <AlertDescription className="space-y-2">
+                <p>{t('campaigns.engine.endedDisconnectedBody')}</p>
+                <Button size="sm" variant="outline" onClick={onShow}>
+                    {t('campaigns.engine.endedDisconnectedLink')}
+                </Button>
             </AlertDescription>
         </Alert>
     );

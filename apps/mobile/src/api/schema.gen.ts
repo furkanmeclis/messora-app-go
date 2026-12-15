@@ -755,7 +755,7 @@ export interface paths {
         put?: never;
         /**
          * Pause sending; unsent messages are held
-         * @description Pauses a running campaign. Messages not handed to WhatsApp yet are held and go out after POST /campaigns/{campaignId}/resume; nothing is sent twice.
+         * @description Pauses a running campaign. Messages not handed to WhatsApp yet are held and go out after POST /campaigns/{campaignId}/resume; nothing is sent twice. A campaign paused because its WhatsApp account is disconnected can be paused too: it then stays paused after the reconnect.
          */
         post: operations["pauseCampaign"];
         delete?: never;
@@ -915,7 +915,7 @@ export interface paths {
         put?: never;
         /**
          * Resume a paused campaign, optionally with changes or later
-         * @description Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended, and while the sender's WhatsApp account is disconnected (409 channel_disconnected).
+         * @description Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended, and while the sender's WhatsApp account is disconnected (409 channel_disconnected); those campaigns go on by themselves once it is connected again.
          */
         post: operations["resumeCampaign"];
         delete?: never;
@@ -1288,7 +1288,7 @@ export interface paths {
         put?: never;
         /**
          * Connect the WABA and number chosen in Meta's popup
-         * @description Runs the onboarding after Meta's popup finished: the code is traded for a business token that must grant the WABA, the WABA is routed to this workspace, Messora's app subscribes to its webhooks, the number is registered with the PIN (generated when none is given) and the account becomes active. A failing step is stored (status failed, an error code) and can be retried; the response is the onboarding either way. Continuing an unfinished onboarding of the same WABA retries it.
+         * @description Runs the onboarding after Meta's popup finished: the code is traded for a business token that must grant the WABA, the WABA is routed to this workspace, Messora's app subscribes to its webhooks, the number is registered with the PIN (generated when none is given) and the account becomes active. A failing step is stored (status failed, an error code) and can be retried; the response is the onboarding either way. Continuing an unfinished onboarding of the same WABA retries it. A disconnected account of the same WABA is connected again: its waiting messages go out and the campaigns the disconnect paused go on. With reconnect_account_id a popup that returned another number (409 RECONNECT_OTHER_NUMBER) or another WhatsApp account (409 RECONNECT_OTHER_WABA) is refused with an explanation.
          */
         post: operations["startTechProviderOnboarding"];
         delete?: never;
@@ -5485,6 +5485,7 @@ export interface components {
          *         "sent": 2365
          *       },
          *       "created_at": "2026-11-24T15:20:00Z",
+         *       "end_reason": null,
          *       "eta_seconds": 97,
          *       "finished_at": null,
          *       "id": "019a8c2e-4f1b-7a03-9c3d-5e7a10000003",
@@ -5523,6 +5524,8 @@ export interface components {
             };
             /** Format: date-time */
             created_at: string;
+            /** @description Why it ended, when the status alone does not say it: ended_while_disconnected (status cancelled) = its offer ran out while its WhatsApp account was disconnected; offer_ended (cancelled) = its offer ran out after the reconnect, before it could go on. The people who did not get it are the recipients with class never_sent. New reasons may be added. */
+            end_reason?: string | null;
             /**
              * Format: int64
              * @description Estimated time left at the measured rate.
@@ -5548,7 +5551,7 @@ export interface components {
             paused_at?: string | null;
             /** Format: uuid */
             paused_by?: string | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected) … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
             /** Format: uuid */
             phone_number_id: string;
@@ -11195,6 +11198,11 @@ export interface components {
             phone_number_id: string;
             /** @description The number's two-step verification PIN; generated when omitted. */
             pin?: string;
+            /**
+             * Format: uuid
+             * @description The account this popup was opened to connect again (one connected through Messora's app). What the popup returned must then be that account and one of its numbers, or the new WhatsApp Business Account of one of its numbers; anything else is refused and nothing changes.
+             */
+            reconnect_account_id?: string;
             /** @description From the WA_EMBEDDED_SIGNUP FINISH message. */
             waba_id: string;
         };

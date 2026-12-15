@@ -231,6 +231,11 @@ const ACTIONS: [string, string, string][] = [
         'WhatsApp yeniden bağlandı',
     ],
     [
+        'channel.retired',
+        'Former WhatsApp account retired (its number moved)',
+        'Eski WhatsApp hesabı kapatıldı (numarası taşındı)',
+    ],
+    [
         'channel.number_move',
         'Number moved to another account',
         'Numara başka bir hesaba taşındı',

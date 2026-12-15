@@ -60,7 +60,8 @@ func (h *Handler) StartTechProviderOnboarding(w http.ResponseWriter, r *http.Req
 	}
 	actor := principal.From(r.Context())
 	o, err := h.svc.StartOnboarding(r.Context(), OnboardingInput{Code: req.Code, WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId,
-		BusinessID: deref(req.BusinessId), Name: deref(req.Name), PIN: deref(req.Pin)}, &actor.ID)
+		BusinessID: deref(req.BusinessId), Name: deref(req.Name), PIN: deref(req.Pin),
+		ReconnectAccountID: req.ReconnectAccountId}, &actor.ID)
 	h.writeOnboarding(w, r, o, err)
 }
 

@@ -58,11 +58,18 @@ const campaigns: Messages['campaigns'] = {
     createdAt: 'Creada',
     startedAt: 'Iniciada',
     finishedAt: 'Finalizada',
+    endedOffer:
+        'La oferta terminó antes de que acabara la campaña, así que las personas restantes no la recibieron.',
+    endedDisconnected:
+        'El plazo de la campaña terminó mientras WhatsApp estaba desconectado. La oferta ya había terminado, así que las personas restantes no la recibieron.',
     pausedReason: {
         manual: 'Pausada por un miembro del equipo.',
         messaging_limit: 'Esperando al límite de mensajes; se reanuda sola.',
         offer_expired: 'La oferta vinculada ha finalizado.',
-        channel_disconnected: 'WhatsApp se desconectó.',
+        channel_disconnected:
+            'WhatsApp se desconectó. Continúa sola con las personas restantes cuando la cuenta vuelve a estar conectada.',
+        template_unavailable:
+            'WhatsApp está conectado de nuevo, pero allí falta la plantilla o no está aprobada.',
         system: 'Pausada por Messora.',
         spam_protection:
             'Pausada por la protección de campañas (señales de spam y calidad).',

@@ -203,7 +203,8 @@ func (s *Service) appCredentials(ctx context.Context, acc db.WhatsappAccount) (a
 
 // CheckToken re-validates one account's token now (the "Check connection"
 // button and the periodic job). The account is flagged when Meta refuses
-// the token and reactivated when it works again.
+// the token and reactivated when it works again. Right after a reconnect
+// (ReconnectGrace) a refusal is only answered to the person who asked.
 func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAccount, error) {
 	acc, token, err := s.accountToken(ctx, id)
 	if err != nil {
@@ -213,6 +214,9 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 	rep, err := s.inspectToken(ctx, acc.WabaID, appID, appSecret, token)
 	var problem *tokenProblem
 	if errors.As(err, &problem) {
+		if justReconnected(acc) {
+			return acc, metaFailure(&whatsapp.APIError{Code: problem.code, Message: problem.msg})
+		}
 		s.flagCode(ctx, id, problem.msg, &problem.code)
 		s.attention(ctx, acc, problem.msg, &whatsapp.APIError{Code: problem.code, Message: problem.msg})
 		return s.q.GetWhatsAppAccount(ctx, id)
@@ -223,9 +227,12 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 	// The token must still reach the account's numbers.
 	numbers, err := s.wa.ListPhoneNumbers(ctx, acc.WabaID, rep.token)
 	if err != nil {
-		s.flag(ctx, id, err)
 		var api *whatsapp.APIError
-		if errors.As(err, &api) {
+		if errors.As(err, &api) && api.TokenGone() && justReconnected(acc) {
+			return acc, metaFailure(err)
+		}
+		s.flag(ctx, id, err)
+		if api != nil {
 			s.attention(ctx, acc, whatsapp.AccountProblemReason(api), api)
 		}
 		return s.q.GetWhatsAppAccount(ctx, id)
@@ -258,7 +265,8 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 }
 
 // CheckTokens re-validates every active or flagged account. A disconnected
-// one is left alone: only connecting it again ends that.
+// one is left alone: only connecting it again ends that. So is one that was
+// connected again a moment ago (ReconnectGrace).
 func (s *Service) CheckTokens(ctx context.Context) error {
 	accs, err := s.q.ListWhatsAppAccountsToCheck(ctx)
 	if err != nil {
@@ -266,7 +274,7 @@ func (s *Service) CheckTokens(ctx context.Context) error {
 	}
 	var errs []error
 	for _, a := range accs {
-		if a.Status == StatusDisconnected {
+		if a.Status == StatusDisconnected || justReconnected(a) {
 			continue
 		}
 		if _, err := s.CheckToken(ctx, a.ID); err != nil {
@@ -281,6 +289,9 @@ func (s *Service) CheckTokens(ctx context.Context) error {
 func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason string, api *whatsapp.APIError) {
 	if acc.Status == StatusDisconnected {
 		return // its owners were told when it happened
+	}
+	if api != nil && api.TokenGone() && justReconnected(acc) {
+		return // too early to judge the new token
 	}
 	if acc.TokenNotifiedAt != nil && time.Since(*acc.TokenNotifiedAt) < 24*time.Hour {
 		return

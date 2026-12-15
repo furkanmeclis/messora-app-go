@@ -715,7 +715,8 @@ func templateShape(ctx context.Context, q *db.Queries, c db.Campaign) (Shape, *d
 }
 
 // Pause stops dispatching; queued messages that are not yet sending are
-// held until resume.
+// held until resume. On a campaign a disconnect paused it keeps the pause
+// after the reconnect.
 func (s *Service) Pause(ctx context.Context, id uuid.UUID, actor *uuid.UUID, reason string) (db.Campaign, error) {
 	var c db.Campaign
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
@@ -723,8 +724,14 @@ func (s *Service) Pause(ctx context.Context, id uuid.UUID, actor *uuid.UUID, rea
 		if reason != "" {
 			detail = map[string]any{"reason": reason}
 		}
-		var err error
-		c, err = s.transition(ctx, q, tx, id, "paused", []string{"running", "preparing", "paused_limit"}, "paused", detail, actor, nil)
+		from := []string{"running", "preparing", "paused_limit"}
+		cur, err := q.LockCampaign(ctx, id)
+		if err == nil && cur.PausedReason != nil && *cur.PausedReason == PauseReasonDisconnected {
+			from = append(from, "paused") // now a person's pause: the reconnect leaves it
+		} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		c, err = s.transition(ctx, q, tx, id, "paused", from, "paused", detail, actor, nil)
 		return err
 	})
 	return c, err
@@ -792,19 +799,8 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 			}
 		}
 		if o.At != nil && o.At.After(time.Now().Add(5*time.Second)) {
-			c, err = q.SetCampaignResumeAt(ctx, db.SetCampaignResumeAtParams{ID: id, ResumeAt: o.At})
-			if err != nil {
-				return err
-			}
-			detail := map[string]any{"at": o.At.UTC(), "changes": changes}
-			dj, _ := json.Marshal(detail)
-			if err := q.InsertCampaignEvent(ctx, db.InsertCampaignEventParams{CampaignID: id, Kind: "resume_scheduled", Detail: dj, ActorID: actor}); err != nil {
-				return err
-			}
-			if err := audit.Record(ctx, q, audit.Entry{Action: "campaign.resume_scheduled", EntityType: "campaign", EntityID: &id, Changes: detail}); err != nil {
-				return err
-			}
-			return s.publish(ctx, tx, q, c)
+			c, err = s.resumeLater(ctx, tx, q, id, *o.At, changes, actor)
+			return err
 		}
 		cur, err = q.GetCampaign(ctx, id)
 		if err != nil {
@@ -818,31 +814,38 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 				}
 			}
 		}
-		next, topic := "running", TypeDispatch
-		if cur.Status == "paused" && cur.MaterializeCursor == nil && cur.TotalRecipients == 0 {
-			// Paused while preparing: finish materialising first.
-			next, topic = "preparing", TypeMaterialize
-		}
 		var detail map[string]any
 		if len(changes) > 0 {
 			detail = map[string]any{"changes": changes}
 		}
-		c, err = s.transition(ctx, q, tx, id, next, PausedStatuses, "resumed", detail, actor, nil)
-		if err != nil {
-			return err
-		}
-		held, err := q.ReleaseHeldMessages(ctx, &id)
-		if err != nil {
-			return err
-		}
-		for _, m := range held {
-			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(messaging.TypeSend), messaging.SendPayload(m, &id), 0); err != nil {
-				return err
-			}
-		}
-		_, err = outbox.Write(ctx, tx, outbox.TaskTopic(topic), dispatchPayload(c), 0)
+		c, err = s.goOn(ctx, tx, q, cur, detail, actor)
 		return err
 	})
+	return c, err
+}
+
+// goOn ends the pause of cur, locked by the caller: held messages are
+// queued again and a new dispatcher chain starts.
+func (s *Service) goOn(ctx context.Context, tx pgx.Tx, q *db.Queries, cur db.Campaign, detail map[string]any, actor *uuid.UUID) (db.Campaign, error) {
+	next, topic := "running", TypeDispatch
+	if cur.Status == "paused" && cur.MaterializeCursor == nil && cur.TotalRecipients == 0 {
+		// Paused while preparing: finish materialising first.
+		next, topic = "preparing", TypeMaterialize
+	}
+	c, err := s.transition(ctx, q, tx, cur.ID, next, PausedStatuses, "resumed", detail, actor, nil)
+	if err != nil {
+		return c, err
+	}
+	held, err := q.ReleaseHeldMessages(ctx, &cur.ID)
+	if err != nil {
+		return c, err
+	}
+	for _, m := range held {
+		if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(messaging.TypeSend), messaging.SendPayload(m, &cur.ID), 0); err != nil {
+			return c, err
+		}
+	}
+	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(topic), dispatchPayload(c), 0)
 	return c, err
 }
 
@@ -1263,7 +1266,8 @@ func (s *Service) PublishProgress(ctx context.Context, tx pgx.Tx, q *db.Queries,
 	return s.publishAs(ctx, tx, q, full, realtime.TypeCampaignProgress)
 }
 
-// StartDue starts scheduled campaigns whose time has come.
+// StartDue starts scheduled campaigns and resumes whose time has come, and
+// continues campaigns whose account is connected again.
 func (s *Service) StartDue(ctx context.Context) (int, error) {
 	n := 0
 	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
@@ -1293,6 +1297,14 @@ func (s *Service) StartDue(ctx context.Context) (int, error) {
 		return n, err
 	}
 	for _, id := range due {
+		if c, err := s.q.GetCampaign(ctx, id); err == nil && c.PausedReason != nil && *c.PausedReason == PauseReasonDisconnected {
+			if _, err := s.continueReconnected(ctx, id, true); err != nil {
+				s.log.ErrorContext(ctx, "resume after the reconnect", "campaign_id", id, "error", err)
+			} else {
+				n++
+			}
+			continue
+		}
 		_, err := s.ResumeWith(ctx, id, nil, ResumeOptions{due: true})
 		if e, ok := apperr.As(err); ok {
 			s.log.WarnContext(ctx, "scheduled resume refused", "campaign_id", id, "code", e.Code)
@@ -1304,7 +1316,8 @@ func (s *Service) StartDue(ctx context.Context) (int, error) {
 		}
 		n++
 	}
-	return n, nil
+	back, err := s.resumeReconnected(ctx, nil)
+	return n + back, err
 }
 
 // Reap repairs work a crashed worker left behind:

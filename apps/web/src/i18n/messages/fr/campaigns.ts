@@ -204,6 +204,18 @@ const campaigns: Messages['campaigns'] = {
             'Votre portefeuille WhatsApp a atteint sa limite de clients uniques contactés hors de la fenêtre de 24 heures. Les messages déjà en file d’attente partent quand même.',
         resumesAt: 'Reprise automatique le {date}.',
         pausedReasonTitle: 'Suspendue : {reason}',
+        resumesAfterReconnect:
+            'Elle reprend d’elle-même pour les personnes restantes dès que le compte est reconnecté.',
+        keepPaused: 'Laisser en pause',
+        keepPausedTitle: 'Laisser cette campagne en pause ?',
+        keepPausedBody:
+            'Elle ne reprend pas d’elle-même quand WhatsApp est reconnecté. Vous la reprenez quand vous voulez.',
+        endedOfferTitle: 'L’offre a pris fin avant la fin de la campagne',
+        endedDisconnectedTitle:
+            'Le délai de la campagne a pris fin pendant que WhatsApp était déconnecté',
+        endedDisconnectedBody:
+            'L’offre était terminée : les personnes restantes ne l’ont pas reçue.',
+        endedDisconnectedLink: 'Voir qui ne l’a pas reçue',
         pauseReasons: {
             manual: 'suspendue par un utilisateur',
             system: 'suspendue par Messora',
@@ -211,6 +223,11 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'licence restreinte',
             offer_expired: 'l’offre a pris fin',
             channel_disconnected: 'WhatsApp a été déconnecté',
+            template_unavailable:
+                'WhatsApp est reconnecté, mais le modèle y manque ou n’est pas approuvé',
+            offer_ended: 'son offre a pris fin',
+            ended_while_disconnected:
+                'son délai a pris fin pendant que WhatsApp était déconnecté',
             spam_protection:
                 'protection des campagnes (signaux de spam et de qualité)',
             quiet_hours: 'heures de silence (reprise à leur fin)',

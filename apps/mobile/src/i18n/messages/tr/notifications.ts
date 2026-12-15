@@ -75,6 +75,10 @@ const notifications: Messages['notifications'] = {
         conversation_handoff: 'Bir konuşma bana devredildiğinde',
         campaign_finished: 'Bir kampanya bittiğinde',
         campaign_failed: 'Bir kampanya başarısız olduğunda',
+        campaign_resumed:
+            'WhatsApp yeniden bağlanınca bir kampanya devam ettiğinde',
+        campaign_not_resumed:
+            'WhatsApp yeniden bağlansa da bir kampanya devam etmediğinde',
         import_finished: 'Bir kişi içe aktarımı bittiğinde',
         automation_failed: 'Bir otomasyon başarısız olduğunda',
         channel_disconnected: 'WhatsApp bağlantısı kesildiğinde',

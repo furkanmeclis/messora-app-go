@@ -308,6 +308,10 @@ const errors: Messages['errors'] = {
         'Lo scambio del codice non è riuscito: l’azienda deve ricollegarsi a Meta dal proprio pannello.',
     channel_disconnected:
         'L’account WhatsApp è scollegato. Prima ricollegatelo.',
+    RECONNECT_OTHER_NUMBER:
+        'Nella finestra di Meta è stato scelto un numero che non appartiene a questo account. Non è stato modificato nulla; riprovi e scelga il numero scollegato.',
+    RECONNECT_OTHER_WABA:
+        'Nella finestra di Meta è stato scelto un altro account WhatsApp Business. Non è stato modificato nulla; riprovi e scelga lo stesso account. Per aggiungere l’altro, usi Collega con Meta.',
     OUTSIDE_SERVICE_WINDOW:
         'Il cliente non ha scritto a questo numero nelle ultime 24 ore; si possono inviare solo modelli approvati.',
     PARTNERS_UNAVAILABLE: 'Le approvazioni non sono disponibili.',

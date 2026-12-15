@@ -943,6 +943,8 @@ const apiTexts: ApiTexts = {
         'channel.disconnect': 'Kanal getrennt',
         'channel.disconnected': 'WhatsApp-Verbindung verloren',
         'channel.reconnected': 'WhatsApp wieder verbunden',
+        'channel.retired':
+            'Früheres WhatsApp-Konto stillgelegt (Nummer umgezogen)',
         'channel.number_move': 'Nummer in ein anderes Konto verschoben',
         'channel.tech_provider.cancel': 'WhatsApp-Verbindung abgebrochen',
         'channel.tech_provider.disconnect': 'WhatsApp-Konto getrennt',

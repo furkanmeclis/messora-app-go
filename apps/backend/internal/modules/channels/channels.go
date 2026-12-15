@@ -11,6 +11,7 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -246,7 +247,7 @@ func throughputMPS(n whatsapp.PhoneNumber) *int32 {
 // workspace had under another account moves here (takeOverNumber), and the
 // messages that waited for that account to be connected again go on.
 func (s *Service) upsertNumbers(ctx context.Context, tx pgx.Tx, q *db.Queries, account uuid.UUID, numbers []whatsapp.PhoneNumber) error {
-	moved := false
+	var former []uuid.UUID // the accounts the moved numbers had
 	for _, n := range numbers {
 		if !digits.MatchString(n.ID) {
 			continue
@@ -255,11 +256,13 @@ func (s *Service) upsertNumbers(ctx context.Context, tx pgx.Tx, q *db.Queries, a
 		if quality == "" {
 			quality = "UNKNOWN"
 		}
-		took, err := takeOverNumber(ctx, q, account, n)
+		from, err := takeOverNumber(ctx, q, account, n)
 		if err != nil {
 			return err
 		}
-		moved = moved || took
+		if from != nil && !slices.Contains(former, *from) {
+			former = append(former, *from)
+		}
 		_, err = q.UpsertPhoneNumber(ctx, db.UpsertPhoneNumberParams{AccountID: account, PhoneNumberID: n.ID,
 			DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: n.VerifiedName, QualityRating: quality,
 			MessagingLimit: n.MessagingLimit, ThroughputLevel: n.Throughput.Level, ThroughputMps: throughputMPS(n),
@@ -273,7 +276,12 @@ func (s *Service) upsertNumbers(ctx context.Context, tx pgx.Tx, q *db.Queries, a
 			return err
 		}
 	}
-	if moved {
+	for _, id := range former {
+		if err := retireAccount(ctx, tx, q, id); err != nil {
+			return err
+		}
+	}
+	if len(former) > 0 {
 		acc, err := q.GetWhatsAppAccount(ctx, account)
 		if err != nil {
 			return err
@@ -311,26 +319,27 @@ func (s *Service) upsertNumbers(ctx context.Context, tx pgx.Tx, q *db.Queries, a
 // kept, even with no number left. Row-level security hides other
 // workspaces' numbers here; MovePhoneNumber checks the workspace again, so
 // a number of another workspace is never moved and the upsert refuses it
-// (NUMBER_OWNED_ELSEWHERE). It reports whether the number moved.
-func takeOverNumber(ctx context.Context, q *db.Queries, account uuid.UUID, n whatsapp.PhoneNumber) (moved bool, err error) {
+// (NUMBER_OWNED_ELSEWHERE). It returns the account the number moved from,
+// nil when it did not move.
+func takeOverNumber(ctx context.Context, q *db.Queries, account uuid.UUID, n whatsapp.PhoneNumber) (from *uuid.UUID, err error) {
 	cur, err := q.GetPhoneNumberByMetaID(ctx, n.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	if cur.AccountID == account {
-		return false, nil
+		return nil, nil
 	}
 	rows, err := q.MovePhoneNumber(ctx, db.MovePhoneNumberParams{ID: cur.ID, AccountID: account})
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	if rows == 0 {
-		return false, apperr.Conflict("NUMBER_OWNED_ELSEWHERE", fmt.Sprintf("Phone number %s belongs to another connected account.", n.DisplayPhoneNumber))
+		return nil, apperr.Conflict("NUMBER_OWNED_ELSEWHERE", fmt.Sprintf("Phone number %s belongs to another connected account.", n.DisplayPhoneNumber))
 	}
-	return true, audit.Record(ctx, q, audit.Entry{Action: "channel.number_move", EntityType: "phone_number", EntityID: &cur.ID,
+	return &cur.AccountID, audit.Record(ctx, q, audit.Entry{Action: "channel.number_move", EntityType: "phone_number", EntityID: &cur.ID,
 		Changes: map[string]any{"phone_number": n.DisplayPhoneNumber, "phone_number_id": n.ID,
 			"account_id": []string{cur.AccountID.String(), account.String()}}})
 }
@@ -365,8 +374,14 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (db.
 			}
 		}
 	}
-	if acc.Status == StatusDisconnected && in.Status != nil && *in.Status == "active" && in.AccessToken == nil {
-		return acc, apperr.Conflict(CodeDisconnected, "This account is disconnected; connect it again with a new access token or with Meta.")
+	switchOn := in.Status != nil && *in.Status == "active" && in.AccessToken == nil
+	if switchOn && acc.Status == StatusDisconnected {
+		return acc, errNeedsReconnect()
+	}
+	if switchOn {
+		if err := s.checkSwitchOn(ctx, acc); err != nil {
+			return acc, err
+		}
 	}
 	p := db.UpdateWhatsAppAccountParams{ID: id, Status: in.Status}
 	changes := map[string]any{}
@@ -421,8 +436,14 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (db.
 		if err != nil {
 			return err
 		}
+		if switchOn && (before.Status == StatusDisconnected || len(before.AccessTokenEnc) == 0) {
+			return errNeedsReconnect() // disconnected meanwhile
+		}
 		if before.Status == StatusDisconnected && rep != nil && (in.Status == nil || *in.Status == "active") {
-			// The new token works: connected again.
+			// The new token works: connected again, with it.
+			if _, err := q.UpdateWhatsAppAccount(ctx, db.UpdateWhatsAppAccountParams{ID: id, AccessTokenEnc: p.AccessTokenEnc}); err != nil {
+				return err
+			}
 			if err := s.MarkReconnected(ctx, tx, id); err != nil {
 				return err
 			}
@@ -818,12 +839,12 @@ func (s *Service) FlagAccountProblem(ctx context.Context, id uuid.UUID, reason s
 
 // flagCode is FlagAccountProblem with Meta's error code of the problem.
 func (s *Service) flagCode(ctx context.Context, id uuid.UUID, reason string, code *int) {
-	var c *int64
+	p := db.MarkWhatsAppAccountErrorParams{ID: id, LastError: &reason, GraceSeconds: ReconnectGrace.Seconds()}
 	if code != nil {
 		v := int64(*code)
-		c = &v
+		p.LastErrorCode, p.AboutToken = &v, whatsapp.TokenGone(*code)
 	}
-	if err := s.q.MarkWhatsAppAccountError(ctx, db.MarkWhatsAppAccountErrorParams{ID: id, LastError: &reason, LastErrorCode: c}); err != nil {
+	if err := s.q.MarkWhatsAppAccountError(ctx, p); err != nil {
 		s.log.Error("flag account", "account_id", id, "error", err)
 	}
 }
@@ -847,6 +868,9 @@ func (s *Service) accountToken(ctx context.Context, id uuid.UUID) (db.WhatsappAc
 	}
 	if acc.Status == "disabled" {
 		return acc, "", apperr.Conflict("ACCOUNT_DISABLED", "This WhatsApp account is disabled.")
+	}
+	if len(acc.AccessTokenEnc) == 0 {
+		return acc, "", ErrDisconnected() // RetireWhatsAppAccount
 	}
 	tok, err := s.sealer.Open(acc.AccessTokenEnc, tokenAD(acc.ID))
 	if err != nil {

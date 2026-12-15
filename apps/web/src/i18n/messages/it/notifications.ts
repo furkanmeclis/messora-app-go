@@ -45,6 +45,10 @@ const notifications: Messages['notifications'] = {
         'conversation.handoff': 'Mi viene passata una conversazione',
         'campaign.finished': 'Una campagna termina',
         'campaign.failed': 'Una campagna si interrompe con un errore',
+        'campaign.resumed':
+            'Una campagna riprende dopo il ricollegamento di WhatsApp',
+        'campaign.not_resumed':
+            'Una campagna non riprende anche se WhatsApp è di nuovo collegato',
         'import.finished': 'Un’importazione di contatti termina',
         'automation.failed': 'Un’automazione non riesce',
         'channel.disconnected': 'WhatsApp viene scollegato',

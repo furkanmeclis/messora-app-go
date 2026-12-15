@@ -69,6 +69,8 @@ const KINDS: Record<string, Look> = {
     'note.mention': { icon: AtSign, tone: 'primary' },
     'campaign.finished': { icon: CircleCheck, tone: 'success' },
     'campaign.failed': { icon: CircleX, tone: 'danger' },
+    'campaign.resumed': { icon: CircleCheck, tone: 'success' },
+    'campaign.not_resumed': { icon: CircleX, tone: 'danger' },
     'import.finished': { icon: FileDown, tone: 'success' },
     'automation.failed': { icon: Workflow, tone: 'danger' },
     'channel.disconnected': { icon: Unplug, tone: 'danger' },

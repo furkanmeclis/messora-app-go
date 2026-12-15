@@ -233,6 +233,36 @@ LIMIT @lim;
 -- operator.
 SELECT id FROM campaigns WHERE resume_at <= now() AND status LIKE 'paused%' ORDER BY resume_at LIMIT 100;
 
+-- name: DisconnectPausesToResume :many
+-- Campaigns paused by a disconnect whose number belongs to a connected
+-- account now (of account_id, or any). One with a resume time waits for it:
+-- a person chose it, or it is the end of quiet hours.
+SELECT c.id FROM campaigns c
+JOIN phone_numbers p ON p.id = c.phone_number_id
+JOIN whatsapp_accounts a ON a.id = p.account_id
+WHERE c.status = 'paused' AND c.paused_reason = 'channel_disconnected' AND c.resume_at IS NULL AND a.status = 'active'
+  AND (sqlc.narg(account_id)::uuid IS NULL OR p.account_id = sqlc.narg(account_id)::uuid)
+ORDER BY c.id LIMIT 500;
+
+-- name: CountUnsentRecipients :one
+-- The people a paused campaign has not sent to yet, as far as it knows them.
+SELECT count(*) FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.message_id
+WHERE r.campaign_id = @campaign_id
+  AND (r.state IN ('pending', 'retry') OR (r.state = 'queued' AND m.status IN ('pending', 'held', 'deferred')));
+
+-- name: CampaignSending :one
+-- Whether a message of the campaign is on its way to Meta right now.
+SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = @campaign_id AND status = 'sending')::boolean;
+
+-- name: LastAccountEvent :one
+-- The newest of these account events that arrived since.
+SELECT kind FROM whatsapp_account_events
+WHERE account_id = @account_id AND kind = ANY(@kinds::text[]) AND received_at >= @since
+ORDER BY received_at DESC LIMIT 1;
+
+-- name: SetCampaignEndReason :exec
+UPDATE campaigns SET end_reason = @end_reason WHERE id = @id;
+
 -- name: SetCampaignPauseInfo :one
 UPDATE campaigns SET paused_reason = @reason, paused_at = now(), paused_by = sqlc.narg(paused_by), resume_at = sqlc.narg(resume_at), updated_at = now()
 WHERE id = @id
