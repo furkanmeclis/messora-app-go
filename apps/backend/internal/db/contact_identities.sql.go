@@ -136,3 +136,52 @@ func (q *Queries) ListContactIdentities(ctx context.Context, contactID uuid.UUID
 	}
 	return items, nil
 }
+
+const lockContactIdentity = `-- name: LockContactIdentity :exec
+SELECT contact_identity_lock($1::text)
+`
+
+// Serialises the webhooks of one person (key: their parent BSUID, BSUID,
+// phone or username) until the transaction ends, so two messages processed
+// at once do not create two contacts.
+// Fails (42501) when no tenant is set rather than locking nothing.
+func (q *Queries) LockContactIdentity(ctx context.Context, key string) error {
+	_, err := q.db.Exec(ctx, lockContactIdentity, key)
+	return err
+}
+
+const refreshInboundContactProfile = `-- name: RefreshInboundContactProfile :exec
+UPDATE contacts SET profile_name = $1, updated_at = now()
+WHERE id = $2 AND $1::text <> '' AND profile_name IS DISTINCT FROM $1::text
+`
+
+type RefreshInboundContactProfileParams struct {
+	ProfileName string
+	ID          uuid.UUID
+}
+
+// The WhatsApp profile name of a contact found by its BSUID (the phone
+// path does this in UpsertInboundContact).
+func (q *Queries) RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error {
+	_, err := q.db.Exec(ctx, refreshInboundContactProfile, arg.ProfileName, arg.ID)
+	return err
+}
+
+const setContactPhoneFromWhatsApp = `-- name: SetContactPhoneFromWhatsApp :exec
+UPDATE contacts SET phone_e164 = $1::text, wa_id = coalesce($2, wa_id), updated_at = now()
+WHERE id = $3
+`
+
+type SetContactPhoneFromWhatsAppParams struct {
+	PhoneE164 string
+	WaID      *string
+	ID        uuid.UUID
+}
+
+// The phone WhatsApp reported for a contact known by its BSUID: filled in,
+// or changed when the person moved to another number (the caller keeps
+// the old one as an identity).
+func (q *Queries) SetContactPhoneFromWhatsApp(ctx context.Context, arg SetContactPhoneFromWhatsAppParams) error {
+	_, err := q.db.Exec(ctx, setContactPhoneFromWhatsApp, arg.PhoneE164, arg.WaID, arg.ID)
+	return err
+}

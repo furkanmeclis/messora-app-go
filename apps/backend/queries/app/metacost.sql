@@ -81,6 +81,12 @@ SELECT pricing_type, pricing_category, cost_amount::text AS cost_amount, cost_cu
 -- name: SetWhatsAppAccountCurrency :exec
 UPDATE whatsapp_accounts SET currency = @currency, updated_at = now() WHERE id = @id;
 
+-- name: SetWhatsAppAccountPortfolio :exec
+-- Records the business portfolio once; BSUIDs already stored under it
+-- would stop matching if it changed.
+UPDATE whatsapp_accounts SET business_portfolio_id = @business_portfolio_id, updated_at = now()
+WHERE id = @id AND business_portfolio_id IS NULL;
+
 -- name: ListActiveWhatsAppAccounts :many
 SELECT * FROM whatsapp_accounts WHERE status = 'active' ORDER BY created_at;
 
@@ -128,6 +134,12 @@ RETURNING *;
 -- arrive out of order, only the latest choice counts.
 SELECT * FROM meta_user_preferences
 WHERE phone_e164 = @phone_e164 AND category = @category
+ORDER BY occurred_at DESC, id DESC LIMIT 1;
+
+-- name: LatestMetaUserPreferenceByUserID :one
+-- Like LatestMetaUserPreference, for a user Meta names only by BSUID.
+SELECT * FROM meta_user_preferences
+WHERE user_id = @user_id AND phone_e164 IS NULL AND category = @category
 ORDER BY occurred_at DESC, id DESC LIMIT 1;
 
 -- ── Daily cost (pricing_analytics) ──────────────────────────────────────────

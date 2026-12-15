@@ -252,8 +252,39 @@ func (q *Queries) LatestMetaUserPreference(ctx context.Context, arg LatestMetaUs
 	return i, err
 }
 
+const latestMetaUserPreferenceByUserID = `-- name: LatestMetaUserPreferenceByUserID :one
+SELECT id, phone_number_id, wa_id, user_id, phone_e164, category, value, detail, occurred_at, received_at, tenant_id FROM meta_user_preferences
+WHERE user_id = $1 AND phone_e164 IS NULL AND category = $2
+ORDER BY occurred_at DESC, id DESC LIMIT 1
+`
+
+type LatestMetaUserPreferenceByUserIDParams struct {
+	UserID   *string
+	Category string
+}
+
+// Like LatestMetaUserPreference, for a user Meta names only by BSUID.
+func (q *Queries) LatestMetaUserPreferenceByUserID(ctx context.Context, arg LatestMetaUserPreferenceByUserIDParams) (MetaUserPreference, error) {
+	row := q.db.QueryRow(ctx, latestMetaUserPreferenceByUserID, arg.UserID, arg.Category)
+	var i MetaUserPreference
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.WaID,
+		&i.UserID,
+		&i.PhoneE164,
+		&i.Category,
+		&i.Value,
+		&i.Detail,
+		&i.OccurredAt,
+		&i.ReceivedAt,
+		&i.TenantID,
+	)
+	return i, err
+}
+
 const listActiveWhatsAppAccounts = `-- name: ListActiveWhatsAppAccounts :many
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method FROM whatsapp_accounts WHERE status = 'active' ORDER BY created_at
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id FROM whatsapp_accounts WHERE status = 'active' ORDER BY created_at
 `
 
 func (q *Queries) ListActiveWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error) {
@@ -288,6 +319,7 @@ func (q *Queries) ListActiveWhatsAppAccounts(ctx context.Context) ([]WhatsappAcc
 			&i.Currency,
 			&i.TenantID,
 			&i.ConnectionMethod,
+			&i.BusinessPortfolioID,
 		); err != nil {
 			return nil, err
 		}
@@ -549,6 +581,23 @@ type SetWhatsAppAccountCurrencyParams struct {
 // ── Account signals ─────────────────────────────────────────────────────────
 func (q *Queries) SetWhatsAppAccountCurrency(ctx context.Context, arg SetWhatsAppAccountCurrencyParams) error {
 	_, err := q.db.Exec(ctx, setWhatsAppAccountCurrency, arg.Currency, arg.ID)
+	return err
+}
+
+const setWhatsAppAccountPortfolio = `-- name: SetWhatsAppAccountPortfolio :exec
+UPDATE whatsapp_accounts SET business_portfolio_id = $1, updated_at = now()
+WHERE id = $2 AND business_portfolio_id IS NULL
+`
+
+type SetWhatsAppAccountPortfolioParams struct {
+	BusinessPortfolioID *string
+	ID                  uuid.UUID
+}
+
+// Records the business portfolio once; BSUIDs already stored under it
+// would stop matching if it changed.
+func (q *Queries) SetWhatsAppAccountPortfolio(ctx context.Context, arg SetWhatsAppAccountPortfolioParams) error {
+	_, err := q.db.Exec(ctx, setWhatsAppAccountPortfolio, arg.BusinessPortfolioID, arg.ID)
 	return err
 }
 

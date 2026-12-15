@@ -40,3 +40,23 @@ SELECT id FROM c;
 
 -- name: ListContactIdentities :many
 SELECT * FROM contact_identities WHERE contact_id = @contact_id ORDER BY kind, created_at;
+
+-- name: SetContactPhoneFromWhatsApp :exec
+-- The phone WhatsApp reported for a contact known by its BSUID: filled in,
+-- or changed when the person moved to another number (the caller keeps
+-- the old one as an identity).
+UPDATE contacts SET phone_e164 = @phone_e164::text, wa_id = coalesce(sqlc.narg(wa_id), wa_id), updated_at = now()
+WHERE id = @id;
+
+-- name: RefreshInboundContactProfile :exec
+-- The WhatsApp profile name of a contact found by its BSUID (the phone
+-- path does this in UpsertInboundContact).
+UPDATE contacts SET profile_name = @profile_name, updated_at = now()
+WHERE id = @id AND @profile_name::text <> '' AND profile_name IS DISTINCT FROM @profile_name::text;
+
+-- name: LockContactIdentity :exec
+-- Serialises the webhooks of one person (key: their parent BSUID, BSUID,
+-- phone or username) until the transaction ends, so two messages processed
+-- at once do not create two contacts.
+-- Fails (42501) when no tenant is set rather than locking nothing.
+SELECT contact_identity_lock(@key::text);

@@ -289,6 +289,18 @@ func (c *Client) GetAccountCurrency(ctx context.Context, wabaID, token string) (
 	return out.Currency, err
 }
 
+// GetOwnerBusinessID returns the id of the business portfolio that owns
+// the WABA ("" when the token may not read it). BSUIDs are scoped to it.
+func (c *Client) GetOwnerBusinessID(ctx context.Context, wabaID, token string) (string, error) {
+	var out struct {
+		Owner struct {
+			ID string `json:"id"`
+		} `json:"owner_business_info"`
+	}
+	_, err := c.do(ctx, http.MethodGet, c.endpoint(url.PathEscape(wabaID), url.Values{"fields": {"owner_business_info"}}), token, nil, "", &out)
+	return out.Owner.ID, err
+}
+
 // PricingAnalyticsField renders the pricing_analytics field expansion.
 func PricingAnalyticsField(p PricingQuery) string {
 	f := fmt.Sprintf("pricing_analytics.start(%d).end(%d).granularity(%s)", p.Start.Unix(), p.End.Unix(), p.Granularity)

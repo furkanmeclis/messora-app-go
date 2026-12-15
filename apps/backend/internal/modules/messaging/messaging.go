@@ -21,6 +21,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -182,6 +183,9 @@ type Service struct {
 	assets Assets
 	// links reads the previews of links in messages.
 	links LinkFetcher
+	// noPortfolio holds the accounts whose missing business portfolio was
+	// already logged.
+	noPortfolio sync.Map
 	// typingRDB paces typing indicators; receiptsOn is the workspace's
 	// "send read receipts" setting (receipts.go).
 	typingRDB  goredis.UniversalClient

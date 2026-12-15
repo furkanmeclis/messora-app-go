@@ -2825,6 +2825,7 @@ type WhatsappAccount struct {
 	Currency                 *string
 	TenantID                 pgtype.UUID
 	ConnectionMethod         string
+	BusinessPortfolioID      *string
 }
 
 type WhatsappAccountEvent struct {
