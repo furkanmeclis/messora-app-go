@@ -185,6 +185,7 @@ const channels: Messages['channels'] = {
             media: 'Foto e file arrivano solo per gli ultimi 14 giorni prima del collegamento. Apra quelli più vecchi in WhatsApp sul telefono.',
             disconnect:
                 'Per rimuovere la connessione, apra Impostazioni → Account → Business Platform nell’app del telefono e la scolleghi.',
+            gap: 'La cronologia delle chat viene trasferita una sola volta. Se scollega il numero e lo ricollega, i messaggi inviati e ricevuti sul telefono nel frattempo non vengono importati in Messora; li trova in WhatsApp sul telefono.',
         },
     },
     numbers: {

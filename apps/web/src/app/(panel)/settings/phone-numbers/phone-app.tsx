@@ -225,6 +225,7 @@ const HELP = [
     'turnedOff',
     'media',
     'disconnect',
+    'gap',
 ] as const;
 
 /** What Meta changes about a number that is used on both sides. */

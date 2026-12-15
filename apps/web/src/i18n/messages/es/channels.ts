@@ -186,6 +186,7 @@ const channels: Messages['channels'] = {
             media: 'Las fotos y los archivos llegan solo para los últimos 14 días antes de conectar. Abra los anteriores en WhatsApp en el teléfono.',
             disconnect:
                 'Para quitar la conexión, abra Ajustes → Cuenta → Business Platform en la aplicación del teléfono y desconéctela.',
+            gap: 'El historial de chats se transfiere una sola vez. Si desconecta el número y lo vuelve a conectar, los mensajes enviados y recibidos en el teléfono mientras tanto no se importan a Messora; los encontrará en WhatsApp en el teléfono.',
         },
     },
     numbers: {

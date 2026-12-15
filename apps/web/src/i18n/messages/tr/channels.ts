@@ -182,6 +182,7 @@ const channels: Messages['channels'] = {
             media: 'Fotoğraf ve dosyalar yalnızca bağlanmadan önceki son 14 gün için gelir. Daha eskilerini telefondaki WhatsApp’ta açın.',
             disconnect:
                 'Bağlantıyı kaldırmak için telefondaki uygulamada Ayarlar → Hesap → Business Platform bölümünü açıp bağlantıyı kesin.',
+            gap: 'Sohbet geçmişi bir kez aktarılır. Bağlantıyı kesip numarayı yeniden bağlarsanız, aradaki sürede telefonda yazılan ve gelen mesajlar Messora’ya aktarılmaz; onları telefondaki WhatsApp’ta görürsünüz.',
         },
     },
     numbers: {
