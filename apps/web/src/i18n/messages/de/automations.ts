@@ -432,7 +432,8 @@ const automations: Messages['automations'] = {
         contact_came_from_ad: 'Kam über eine Anzeige',
         contact_ad_source_id: 'Anzeigen-ID',
         conversation_window_open: '24-Stunden-Fenster offen',
-        conversation_replied_from_phone: 'Letzte Kundennachricht am Handy beantwortet',
+        conversation_replied_from_phone:
+            'Letzte Kundennachricht am Handy beantwortet',
         event_tag: 'Hinzugefügter Tag (Auslöser)',
         event_status: 'Nachrichtenstatus (Auslöser)',
         event_subscription: 'Abo-Anfrage (Auslöser)',

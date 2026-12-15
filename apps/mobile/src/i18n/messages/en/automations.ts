@@ -161,7 +161,8 @@ const automations = {
         contact_came_from_ad: 'Came from an ad',
         contact_ad_source_id: 'Ad ID',
         conversation_window_open: '24-hour window open',
-        conversation_replied_from_phone: 'Last customer message answered from the phone',
+        conversation_replied_from_phone:
+            'Last customer message answered from the phone',
         event_tag: 'Added tag (trigger)',
         event_status: 'Message status (trigger)',
         event_subscription: 'Subscription request (trigger)',
