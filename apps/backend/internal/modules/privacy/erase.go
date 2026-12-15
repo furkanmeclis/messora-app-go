@@ -71,8 +71,13 @@ var anonymizeStatements = []string{
 		opt_out_reason = NULL, marketing_consent_reason = NULL, service_consent_reason = NULL, profile_progress = NULL, updated_at = now()
 	 FROM (SELECT id, row_number() OVER (ORDER BY id) AS n FROM contacts WHERE tenant_id = $1) x
 	 WHERE c.id = x.id AND c.tenant_id = $1`,
-	`UPDATE campaign_recipients r SET phone_e164 = c.phone_e164, reply_payload = NULL
-	 FROM contacts c WHERE c.id = r.contact_id AND r.tenant_id = $1`,
+	// Recipients: a placeholder each (unique per campaign; a merged contact
+	// can be in one twice, a deleted one is in it without a contact), after
+	// the contacts' so none is mistaken for another contact.
+	`UPDATE campaign_recipients r SET phone_e164 = '+999' || lpad(x.n::text, 11, '0'), reply_payload = NULL
+	 FROM (SELECT id, row_number() OVER (ORDER BY id) + (SELECT count(*) FROM contacts WHERE tenant_id = $1) AS n
+		FROM campaign_recipients WHERE tenant_id = $1) x
+	 WHERE r.id = x.id AND r.tenant_id = $1`,
 	`UPDATE campaign_reply_classifications SET reason = CASE WHEN reason IS NULL THEN NULL ELSE '' END WHERE tenant_id = $1`,
 	`UPDATE consent_events SET note = CASE WHEN note IS NULL THEN NULL ELSE '' END WHERE tenant_id = $1`,
 	// Messages keep their type, direction, status, times and cost.

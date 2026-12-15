@@ -128,7 +128,7 @@ func (s *Service) preferenceContact(ctx context.Context, tx pgx.Tx, e UserPrefer
 		}
 		id = c.ID
 	}
-	return s.recordUserIDs(ctx, tx, e.BusinessPortfolioID, id, bsuid, parent, named{})
+	return s.recordUserIDs(ctx, tx, e.BusinessPortfolioID, id, bsuid, parent)
 }
 
 // ThroughputCeiling returns the throughput Meta reported for a number

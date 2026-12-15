@@ -268,6 +268,7 @@ export function formatRate({ number }: Numbers, r: number): string {
 export function skipReasonLabel(t: Translate, reason: string): string {
     if (reason === 'contact_deleted')
         return t('campaigns.engine.contactDeleted');
+    if (reason === 'contact_merged') return t('campaigns.engine.contactMerged');
     return isConsentReason(reason)
         ? t(`consent.reasons.${reason}`)
         : reason.replaceAll('_', ' ');

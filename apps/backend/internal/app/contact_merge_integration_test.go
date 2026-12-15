@@ -286,43 +286,37 @@ func TestStatusDoesNotMergeContactsUnderReview(t *testing.T) {
 
 // After a number change, a late status of a message sent to the previous
 // owner of the phone names a BSUID nobody has yet: it is the new owner's,
-// not the previous one's.
+// not the previous one's, whether or not it names the phone.
 func TestLateStatusDoesNotTeachPreviousOwnerABSUID(t *testing.T) {
-	h := newHarness(t)
-	token, _ := h.connect()
-	h.inbound(testCustomer, "wamid.ls1", "Merhaba", time.Now())
-	b := h.contactID("+" + testCustomer)
-	id, wamid := h.sentText(token)
-	h.inbound(otherNumber, "wamid.ls2", "Ben A", time.Now())
-	a := h.contactID("+" + otherNumber)
-	h.numberChange(otherNumber, testCustomer, "wamid.ls3")
-	h.webhook(whatsapptest.StatusForUser(testPNID, wamid, "read", testCustomer, "TR.ls1", "", id, time.Now()))
-	if o := h.identityOwner("bsuid", "TR.ls1"); o == b {
-		t.Fatal("the BSUID went to the contact that lost the phone")
+	for _, recipient := range []string{testCustomer, ""} {
+		t.Run("recipient="+recipient, func(t *testing.T) {
+			h := newHarness(t)
+			token, _ := h.connect()
+			h.inbound(testCustomer, "wamid.ls1", "Merhaba", time.Now())
+			b := h.contactID("+" + testCustomer)
+			id, wamid := h.sentText(token)
+			h.inbound(otherNumber, "wamid.ls2", "Ben A", time.Now())
+			a := h.contactID("+" + otherNumber)
+			h.numberChange(otherNumber, testCustomer, "wamid.ls3")
+			h.webhook(whatsapptest.StatusForUser(testPNID, wamid, "read", recipient, "TR.ls1", "", id, time.Now()))
+			if o := h.identityOwner("bsuid", "TR.ls1"); o == b {
+				t.Fatal("the BSUID went to the contact that lost the phone")
+			}
+			h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.ls1"}, "wamid.ls4", "Benim")
+			if h.messageContact("wamid.ls4") != a || h.contactID("+"+testCustomer) != a {
+				t.Fatal("the phone's owner lost it")
+			}
+			h.apart(a, b)
+		})
 	}
-	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.ls1"}, "wamid.ls4", "Benim")
-	if h.messageContact("wamid.ls4") != a || h.contactID("+"+testCustomer) != a {
-		t.Fatal("the phone's owner lost it")
-	}
-	h.apart(a, b)
 }
 
-// A status names the BSUID of a contact with another phone: without the
-// recipient's phone only a review item; with it, a number change (the
-// message stays where it was sent); a status older than the contact's last
-// message only asks for a review.
+// A status names the BSUID of a contact with another phone: only a review
+// item. A message sent before the person's last message can be read after
+// it, so a status never moves anyone to the phone it names.
 func TestStatusWithBSUIDOfAnotherPhone(t *testing.T) {
-	for _, tc := range []struct {
-		name, recipient string
-		at              time.Duration
-		reason          string
-		moved           bool
-	}{
-		{"no phone", "", 0, "identity_conflict", false},
-		{"phone", testCustomer, time.Minute, "number_change", true},
-		{"late", testCustomer, -time.Hour, "identity_conflict", false},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
+	for _, recipient := range []string{"", testCustomer} {
+		t.Run("recipient="+recipient, func(t *testing.T) {
 			h := newHarness(t)
 			token, _ := h.connect()
 			h.inbound(testCustomer, "wamid.sb1", "Merhaba", time.Now())
@@ -330,16 +324,16 @@ func TestStatusWithBSUIDOfAnotherPhone(t *testing.T) {
 			id, wamid := h.sentText(token)
 			h.inboundFrom(whatsapptest.Sender{WaID: otherNumber, UserID: "TR.sb1"}, "wamid.sb2", "Ben A")
 			a := h.messageContact("wamid.sb2")
-			h.webhook(withPricing(t, whatsapptest.StatusForUser(testPNID, wamid, "delivered", tc.recipient, "TR.sb1", "", id, time.Now().Add(tc.at))))
+			h.webhook(withPricing(t, whatsapptest.StatusForUser(testPNID, wamid, "read", recipient, "TR.sb1", "", id, time.Now().Add(time.Minute))))
 			h.apart(a, b)
+			if h.contactID("+"+otherNumber) != a || h.contactID("+"+testCustomer) != b {
+				t.Fatal("a status moved a phone")
+			}
 			if h.messageContact(wamid) != b {
 				t.Fatal("the message moved")
 			}
-			if n := h.reviewItems(a, b, tc.reason); n != 1 {
-				t.Fatalf("review items (%s): %d", tc.reason, n)
-			}
-			if got := h.contactID("+"+testCustomer) == a; got != tc.moved {
-				t.Fatalf("A on the recipient's phone: %v, want %v", got, tc.moved)
+			if n := h.reviewItems(a, b, "identity_conflict"); n != 1 {
+				t.Fatalf("review items: %d", n)
 			}
 		})
 	}

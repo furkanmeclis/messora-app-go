@@ -683,3 +683,107 @@ func TestChangePhoneAuditWebhooksConsent(t *testing.T) {
 		t.Fatal("first phone not in the audit log")
 	}
 }
+
+// Ad referrals follow the contact, and the move is recorded.
+func TestMergeMovesReferrals(t *testing.T) {
+	f := newMergeFx(t)
+	p, b := f.phoneContact("+905551112233"), f.bsuidContact("TR.ref1")
+	ref := f.id(`INSERT INTO contact_referrals (contact_id, source_id) VALUES ($1, 'ad-1') RETURNING id`, b)
+	f.merge(p, b)
+	if n := f.count(`SELECT count(*) FROM contact_referrals WHERE id = $1 AND contact_id = $2`, ref, p); n != 1 {
+		t.Fatal("the referral was lost")
+	}
+	if n := f.count(`SELECT count(*) FROM contact_merge_moves WHERE table_name = 'contact_referrals' AND row_ids = ARRAY[$1::uuid] AND from_id = $2`, ref, b); n != 1 {
+		t.Fatal("the move is not recorded")
+	}
+}
+
+// One person gets a campaign once: of a merged contact's rows that are
+// still to be sent, one is left, and none when the campaign already went
+// out to them. A failed send does not count.
+func TestMergeSkipsRepeatedCampaignRecipients(t *testing.T) {
+	for _, tc := range []struct {
+		name, keptState, keptMsg, dropState string
+		wantPending                         int
+		wantSkipped                         int
+	}{
+		{"both pending", "pending", "", "pending", 1, 1},
+		{"already sent", "queued", "delivered", "pending", 0, 1},
+		{"waiting for a resend", "retry", "failed", "pending", 0, 1},
+		{"send failed", "queued", "failed", "pending", 1, 0},
+		{"skipped", "skipped", "", "pending", 1, 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newMergeFx(t)
+			p, b := f.phoneContact("+905551112233"), f.phoneContact("+905559998877")
+			c := f.id(`INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, audience)
+				VALUES ('c', 'running', $1, 't', 'tr', '{"all": true}') RETURNING id`, f.phone)
+			other := f.id(`INSERT INTO campaigns (name, status, phone_number_id, template_name, template_language, audience)
+				VALUES ('other', 'running', $1, 't', 'tr', '{"all": true}') RETURNING id`, f.phone)
+			add := func(campaign, contact uuid.UUID, phone, state, msg string) {
+				f.exec(`INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164, state, msg_status) VALUES ($1, $2, $3, $4, nullif($5, ''))`,
+					campaign, contact, phone, state, msg)
+			}
+			add(c, p, "+905551112233", tc.keptState, tc.keptMsg)
+			add(c, b, "+905559998877", tc.dropState, "")
+			add(other, b, "+905559998877", "pending", "")
+			f.merge(p, b)
+			if n := f.count(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'pending'`, c); n != tc.wantPending {
+				t.Fatalf("pending: %d, want %d", n, tc.wantPending)
+			}
+			if n := f.count(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'skipped' AND skip_reason = 'contact_merged'
+				AND campaign_recipient_class(state, skip_reason, msg_status, failure_class) IS NULL`, c); n != tc.wantSkipped {
+				t.Fatalf("skipped: %d, want %d", n, tc.wantSkipped)
+			}
+			if n := f.count(`SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND contact_id = $2 AND state = 'pending'`, other, p); n != 1 {
+				t.Fatal("the contact lost its place in another campaign")
+			}
+			if ids, _ := f.mergedAudit(p)["skipped_recipient_ids"].([]any); len(ids) != tc.wantSkipped {
+				t.Fatalf("audit: %v", ids)
+			}
+		})
+	}
+}
+
+// An opt-out being saved on the phone's previous contact while the number
+// change runs is inherited too.
+func TestChangePhoneInheritsConcurrentOptOut(t *testing.T) {
+	f := newMergeFx(t)
+	a, x := f.phoneContact("+905551112233"), f.phoneContact("+905559998877")
+	tx, err := f.pool.Begin(f.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(f.ctx) }()
+	if _, err := tx.Exec(f.ctx, `UPDATE contacts SET marketing_consent = 'opted_out' WHERE id = $1`, x); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		done <- f.inTx(func(tx pgx.Tx) error { return f.svc.ChangePhone(f.ctx, tx, tenant.DefaultID, a, "+905559998877") })
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var n int
+		if err := f.tdb.Owner.QueryRow(context.Background(), `SELECT count(*) FROM pg_stat_activity
+			WHERE datname = current_database() AND wait_event_type = 'Lock'`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the number change never waited for the contact")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if err := tx.Commit(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if c := f.contact(a); c.MarketingConsent != "opted_out" {
+		t.Fatalf("marketing: %s", c.MarketingConsent)
+	}
+}

@@ -90,6 +90,18 @@ func (q *Queries) ContactConversationsForUpdate(ctx context.Context, contactID u
 	return items, nil
 }
 
+const contactHasOpenNumberChange = `-- name: ContactHasOpenNumberChange :one
+SELECT EXISTS (SELECT 1 FROM contact_identity_conflicts x
+    WHERE x.resolved_at IS NULL AND x.reason = 'number_change' AND (x.contact_a = $1::uuid OR x.contact_b = $1::uuid))
+`
+
+func (q *Queries) ContactHasOpenNumberChange(ctx context.Context, contactID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, contactHasOpenNumberChange, contactID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const contactHasOtherUserID = `-- name: ContactHasOtherUserID :one
 SELECT EXISTS (
     SELECT 1 FROM contact_identities i
@@ -541,6 +553,41 @@ type SetContactPhoneParams struct {
 func (q *Queries) SetContactPhone(ctx context.Context, arg SetContactPhoneParams) error {
 	_, err := q.db.Exec(ctx, setContactPhone, arg.PhoneE164, arg.WaID, arg.ID)
 	return err
+}
+
+const skipRepeatedCampaignRecipients = `-- name: SkipRepeatedCampaignRecipients :many
+UPDATE campaign_recipients r SET state = 'skipped', skip_reason = 'contact_merged', next_attempt_at = NULL, updated_at = now()
+WHERE r.contact_id = $1::uuid AND r.state IN ('pending', 'retry')
+  AND EXISTS (
+      SELECT 1 FROM campaign_recipients o
+      WHERE o.campaign_id = r.campaign_id AND o.contact_id = r.contact_id AND o.id <> r.id
+        AND ((o.state = 'queued' AND coalesce(o.msg_status, 'pending') NOT IN ('failed', 'skipped', 'cancelled'))
+          OR (o.state = 'retry' AND r.state = 'pending')
+          OR (o.state = r.state AND o.id < r.id)))
+RETURNING r.id
+`
+
+// After a merge a contact can be in one campaign twice: a row still to be
+// sent is skipped when another one was or will be sent to them (first the
+// sent, then the one waiting for a resend, then the older one).
+func (q *Queries) SkipRepeatedCampaignRecipients(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, skipRepeatedCampaignRecipients, contactID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateMergedContact = `-- name: UpdateMergedContact :exec

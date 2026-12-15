@@ -73,6 +73,7 @@ var mergeRepoints = []struct{ table, sql string }{
 		SELECT tenant_id, account_id, $1, last_at FROM portfolio_reach WHERE contact_id = $2
 		ON CONFLICT (account_id, contact_id) DO UPDATE SET last_at = greatest(portfolio_reach.last_at, EXCLUDED.last_at)`},
 	{"partner_messages", `UPDATE partner_messages SET contact_id = $1 WHERE contact_id = $2 RETURNING message_id`},
+	{"contact_referrals", `UPDATE contact_referrals SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"messages", `UPDATE messages SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 }
 
@@ -243,6 +244,11 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 			return err
 		}
 	}
+	// One person gets a campaign once.
+	skipped, err := q.SkipRepeatedCampaignRecipients(ctx, keep)
+	if err != nil {
+		return err
+	}
 	folded, moved, err := mergeConversations(ctx, tx, q, mergeID, keep, drop)
 	if err != nil {
 		return err
@@ -295,6 +301,7 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 		"conflicting_values":     conflicts,
 		"folded_conversations":   folded,
 		"moved_conversation_ids": moved,
+		"skipped_recipient_ids":  skipped,
 	}})
 }
 
@@ -340,11 +347,16 @@ func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactI
 	other, err := q.GetContactByPhone(ctx, e)
 	switch {
 	case err == nil:
-		previous = &other
 		changes["previous_contact_id"] = other.ID
 		if err := q.ClearContactPhone(ctx, other.ID); err != nil {
 			return err
 		}
+		// Read again now that the row is locked: an opt-out may have been
+		// saved since.
+		if other, err = q.LockContact(ctx, other.ID); err != nil {
+			return err
+		}
+		previous = &other
 		if err := q.CreateContactIdentityConflict(ctx, db.CreateContactIdentityConflictParams{
 			ContactA: contactID, ContactB: other.ID, Reason: ConflictNumberChange}); err != nil {
 			return err

@@ -6,7 +6,6 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -262,10 +261,8 @@ func (s *Service) findByUserID(ctx context.Context, q *db.Queries, portfolio, bs
 // recorded, for when one belongs to a contact that cannot be merged.
 type named struct {
 	// phone (E.164) the payload names for that person: its owner moved
-	// there. at, when set, is when that was true: older than the owner's
-	// last message, it no longer moves them.
+	// there.
 	phone string
-	at    time.Time
 	// explained are new user ids of a person whose old ones are known
 	// (user_changed_user_id): no sign of two people.
 	explained []string
@@ -311,7 +308,7 @@ func (s *Service) addIdentity(ctx context.Context, tx pgx.Tx, contact uuid.UUID,
 	switch {
 	case id.Kind == identityUsername:
 		return contact, q.MoveUsernameIdentity(ctx, db.MoveUsernameIdentityParams{ContactID: contact, Value: id.Value})
-	case n.phone != "" && o.Phone() != n.phone && (n.at.IsZero() || o.LastInboundAt == nil || !n.at.Before(*o.LastInboundAt)):
+	case n.phone != "" && o.Phone() != n.phone:
 		return owner, s.changePhone(ctx, tx, owner, n.phone, strings.TrimPrefix(n.phone, "+"))
 	}
 	s.log.InfoContext(ctx, "WhatsApp named two contacts that cannot be one person; left for review",
@@ -458,50 +455,43 @@ func (s *Service) systemIdentityChange(ctx context.Context, tx pgx.Tx, portfolio
 }
 
 // recordRecipientIDs keeps the BSUIDs a status names for its recipient as
-// identities of the message's contact, and returns the message's contact
-// afterwards (a merge may have dropped the one it had). A status can come
-// long after the message: when the recipient's phone is no longer the
-// contact's and went to someone else, or the contact has other user ids,
-// the ids are somebody else's and are left alone.
-func (s *Service) recordRecipientIDs(ctx context.Context, tx pgx.Tx, portfolio string, msg db.Message, st *whatsapp.Status) (uuid.UUID, error) {
-	contact := msg.ContactID
+// identities of the message's contact, and returns the contact afterwards (a
+// merge may have dropped the one it had). A status can come long after the
+// message, so it says nothing about who has the phone now: it never changes
+// a phone (a contradiction is left for review), and its ids are ignored
+// when they may be somebody else's. With the recipient's phone that is when
+// another contact has it now, or the contact left it and has other user
+// ids; without it, when a number change of the contact is under review.
+func (s *Service) recordRecipientIDs(ctx context.Context, tx pgx.Tx, portfolio string, contact uuid.UUID, st *whatsapp.Status) (uuid.UUID, error) {
 	if portfolio == "" || (st.RecipientUserID == "" && st.RecipientParentUserID == "") {
 		return contact, nil
 	}
 	q := db.New(tx)
-	n := named{at: st.Time()}
 	if p, ok := NormalizePhone(st.RecipientID); ok && st.RecipientID != "" {
 		c, err := q.GetContactByPhone(ctx, p)
 		switch {
 		case err == nil && c.ID != contact:
 			return contact, nil
-		case err == nil:
-			n.phone = p
-		case !errors.Is(err, pgx.ErrNoRows):
-			return uuid.Nil, err
-		default:
+		case errors.Is(err, pgx.ErrNoRows):
 			other, err := q.ContactHasOtherUserID(ctx, db.ContactHasOtherUserIDParams{ContactID: contact, BusinessPortfolioID: portfolio,
 				Bsuid: st.RecipientUserID, ParentBsuid: st.RecipientParentUserID})
 			if err != nil || other {
 				return contact, err
 			}
+		case err != nil:
+			return uuid.Nil, err
 		}
-	}
-	after, err := s.recordUserIDs(ctx, tx, portfolio, contact, st.RecipientUserID, st.RecipientParentUserID, n)
-	if err != nil || after == contact {
+	} else if open, err := q.ContactHasOpenNumberChange(ctx, contact); err != nil || open {
 		return contact, err
 	}
-	// Merged (the message moved with its contact), or the ids' owner took
-	// over the phone (the message stays where it was sent).
-	m, err := q.GetMessage(ctx, msg.ID)
-	return m.ContactID, err
+	return s.recordUserIDs(ctx, tx, portfolio, contact, st.RecipientUserID, st.RecipientParentUserID)
 }
 
 // recordUserIDs keeps a BSUID and its parent, which Meta reported next to
 // an already matched contact, as identities of that contact (under the
 // person's lock; malformed ids and an unknown portfolio are skipped). One
 // of another contact is handled by addIdentity, whose contact is returned.
-func (s *Service) recordUserIDs(ctx context.Context, tx pgx.Tx, portfolio string, contact uuid.UUID, userID, parentUserID string, n named) (uuid.UUID, error) {
+func (s *Service) recordUserIDs(ctx context.Context, tx pgx.Tx, portfolio string, contact uuid.UUID, userID, parentUserID string) (uuid.UUID, error) {
 	bsuid := s.validBSUID(ctx, identityBSUID, userID)
 	parent := s.validBSUID(ctx, identityParentBSUID, parentUserID)
 	key := lockKey(portfolio, "", bsuid, parent, "")
@@ -517,7 +507,7 @@ func (s *Service) recordUserIDs(ctx context.Context, tx pgx.Tx, portfolio string
 		{Kind: identityParentBSUID, Value: parent, BusinessPortfolioID: pf},
 	} {
 		var err error
-		if contact, err = s.addIdentity(ctx, tx, contact, id, n); err != nil {
+		if contact, err = s.addIdentity(ctx, tx, contact, id, named{}); err != nil {
 			return uuid.Nil, err
 		}
 	}

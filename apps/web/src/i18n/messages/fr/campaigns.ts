@@ -219,6 +219,7 @@ const campaigns: Messages['campaigns'] = {
                 'l’ancien contrôle du solde de messages (vous pouvez la reprendre)',
         },
         contactDeleted: 'Contact supprimé',
+        contactMerged: 'Fusionné avec un contact déjà dans la campagne',
         pauses: 'Historique des pauses',
         noPauses: 'La campagne n’a pas été suspendue.',
         pausedAt: 'Suspendue',

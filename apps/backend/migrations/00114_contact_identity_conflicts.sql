@@ -51,7 +51,54 @@ ALTER TABLE contact_merge_moves ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contact_merge_moves FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON contact_merge_moves USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
+-- A recipient skipped because a merge left its contact in the campaign twice
+-- (contact_merged) was reached by the other row: not an unreached one.
+-- +goose StatementBegin
+CREATE OR REPLACE FUNCTION campaign_recipient_class(state text, skip_reason text, msg_status text, failure_class text)
+RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT CASE
+        WHEN state = 'skipped' THEN CASE
+            WHEN skip_reason IN ('contact_deleted', 'contact_merged') THEN NULL
+            WHEN skip_reason = 'meta_marketing_stopped' THEN 'user_stopped_marketing'
+            WHEN skip_reason = 'undeliverable' THEN 'undeliverable'
+            WHEN skip_reason IN ('opted_out', 'opt_out_requested', 'consent_unknown', 'replied_after_opt_out') THEN 'blocked_by_consent'
+            ELSE 'permanent' END
+        WHEN state IN ('pending', 'cancelled') THEN 'never_sent'
+        WHEN state = 'retry' THEN 'ecosystem_limit'
+        WHEN msg_status IS NULL THEN 'never_sent'
+        WHEN msg_status IN ('failed', 'skipped') THEN CASE
+            WHEN failure_class = 'cancelled' THEN 'never_sent'
+            ELSE coalesce(failure_class, 'rejected_by_meta') END
+        WHEN msg_status IN ('cancelled', 'held', 'pending') THEN 'never_sent'
+        WHEN msg_status = 'deferred' THEN 'ecosystem_limit'
+        ELSE NULL
+    END
+$$;
+-- +goose StatementEnd
+
 -- +goose Down
+-- +goose StatementBegin
+CREATE OR REPLACE FUNCTION campaign_recipient_class(state text, skip_reason text, msg_status text, failure_class text)
+RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+    SELECT CASE
+        WHEN state = 'skipped' THEN CASE
+            WHEN skip_reason = 'contact_deleted' THEN NULL
+            WHEN skip_reason = 'meta_marketing_stopped' THEN 'user_stopped_marketing'
+            WHEN skip_reason = 'undeliverable' THEN 'undeliverable'
+            WHEN skip_reason IN ('opted_out', 'opt_out_requested', 'consent_unknown', 'replied_after_opt_out') THEN 'blocked_by_consent'
+            ELSE 'permanent' END
+        WHEN state IN ('pending', 'cancelled') THEN 'never_sent'
+        WHEN state = 'retry' THEN 'ecosystem_limit'
+        WHEN msg_status IS NULL THEN 'never_sent'
+        WHEN msg_status IN ('failed', 'skipped') THEN CASE
+            WHEN failure_class = 'cancelled' THEN 'never_sent'
+            ELSE coalesce(failure_class, 'rejected_by_meta') END
+        WHEN msg_status IN ('cancelled', 'held', 'pending') THEN 'never_sent'
+        WHEN msg_status = 'deferred' THEN 'ecosystem_limit'
+        ELSE NULL
+    END
+$$;
+-- +goose StatementEnd
 -- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS contact_merge_moves;
 -- squawk-ignore ban-drop-table

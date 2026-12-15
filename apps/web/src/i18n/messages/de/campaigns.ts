@@ -217,6 +217,8 @@ const campaigns: Messages['campaigns'] = {
                 'die frühere Prüfung des Nachrichtenguthabens (Sie können sie fortsetzen)',
         },
         contactDeleted: 'Kontakt gelöscht',
+        contactMerged:
+            'Mit einem Kontakt zusammengeführt, der schon in der Kampagne ist',
         pauses: 'Pausenverlauf',
         noPauses: 'Die Kampagne wurde nicht pausiert.',
         pausedAt: 'Pausiert',

@@ -212,6 +212,7 @@ const campaigns = {
                 'the former message balance check (you can resume it)',
         },
         contactDeleted: 'Contact deleted',
+        contactMerged: 'Merged with a contact already in the campaign',
         pauses: 'Pause history',
         noPauses: 'The campaign has not been paused.',
         pausedAt: 'Paused',

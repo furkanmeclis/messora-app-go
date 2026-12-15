@@ -216,6 +216,7 @@ type Querier interface {
 	// Whether the contact ever came from the ad (any of its ad messages).
 	ContactHasAdSource(ctx context.Context, arg ContactHasAdSourceParams) (bool, error)
 	ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error)
+	ContactHasOpenNumberChange(ctx context.Context, contactID uuid.UUID) (bool, error)
 	// Whether the contact is known in the portfolio by a user id other than
 	// the given ones ('' = the payload named none of that kind).
 	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
@@ -1890,6 +1891,10 @@ type Querier interface {
 	// (a retried webhook) finds it settled and changes nothing.
 	SettlePartnerMessage(ctx context.Context, arg SettlePartnerMessageParams) (PartnerMessage, error)
 	SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error)
+	// After a merge a contact can be in one campaign twice: a row still to be
+	// sent is skipped when another one was or will be sent to them (first the
+	// sent, then the one waiting for a resend, then the older one).
+	SkipRepeatedCampaignRecipients(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
 	// Deleted tenants keep their slug: an address is never handed to someone else.
 	SlugInUse(ctx context.Context, arg SlugInUseParams) (bool, error)
 	// The campaign's last n attempts (recipients whose message reached Meta)

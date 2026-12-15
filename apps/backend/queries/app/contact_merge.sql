@@ -129,6 +129,24 @@ SELECT EXISTS (
       AND ((i.kind = 'bsuid' AND @bsuid::text <> '' AND i.value <> @bsuid::text)
         OR (i.kind = 'parent_bsuid' AND @parent_bsuid::text <> '' AND i.value <> @parent_bsuid::text)));
 
+-- name: ContactHasOpenNumberChange :one
+SELECT EXISTS (SELECT 1 FROM contact_identity_conflicts x
+    WHERE x.resolved_at IS NULL AND x.reason = 'number_change' AND (x.contact_a = @contact_id::uuid OR x.contact_b = @contact_id::uuid));
+
+-- name: SkipRepeatedCampaignRecipients :many
+-- After a merge a contact can be in one campaign twice: a row still to be
+-- sent is skipped when another one was or will be sent to them (first the
+-- sent, then the one waiting for a resend, then the older one).
+UPDATE campaign_recipients r SET state = 'skipped', skip_reason = 'contact_merged', next_attempt_at = NULL, updated_at = now()
+WHERE r.contact_id = @contact_id::uuid AND r.state IN ('pending', 'retry')
+  AND EXISTS (
+      SELECT 1 FROM campaign_recipients o
+      WHERE o.campaign_id = r.campaign_id AND o.contact_id = r.contact_id AND o.id <> r.id
+        AND ((o.state = 'queued' AND coalesce(o.msg_status, 'pending') NOT IN ('failed', 'skipped', 'cancelled'))
+          OR (o.state = 'retry' AND r.state = 'pending')
+          OR (o.state = r.state AND o.id < r.id)))
+RETURNING r.id;
+
 -- name: MoveUsernameIdentity :exec
 -- Usernames can be given up and taken by someone else: it belongs to the
 -- person who writes with it now.

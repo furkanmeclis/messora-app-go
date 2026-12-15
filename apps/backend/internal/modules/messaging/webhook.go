@@ -695,7 +695,7 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 	}
 	// Meta names the recipient by BSUID too: kept as the contact's ids. That
 	// may merge the contact away; everything below uses the one left.
-	contact, err := s.recordRecipientIDs(ctx, tx, portfolio, updated, st)
+	contact, err := s.recordRecipientIDs(ctx, tx, portfolio, updated.ContactID, st)
 	if err != nil {
 		return false, err
 	}
