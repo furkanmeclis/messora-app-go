@@ -1304,7 +1304,7 @@ SELECT DISTINCT ON (m.payload -> 'reaction' ->> 'message_id', m.direction)
     (m.payload -> 'reaction' ->> 'message_id')::text AS target_wamid,
     m.id, m.direction, coalesce(m.payload -> 'reaction' ->> 'emoji', '')::text AS emoji,
     m.occurred_at, m.created_by, u.name AS member_name,
-    coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164)::text AS contact_name
+    coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164, '')::text AS contact_name
 FROM messages m
 JOIN contacts c ON c.id = m.contact_id
 LEFT JOIN users u ON u.id = m.created_by
@@ -1973,8 +1973,8 @@ func (q *Queries) UpdateWhatsAppAccount(ctx context.Context, arg UpdateWhatsAppA
 const upsertContactByPhone = `-- name: UpsertContactByPhone :one
 
 INSERT INTO contacts (phone_e164, wa_id, profile_name)
-VALUES ($1, $2, $3)
-ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET
+VALUES ($1::text, $2, $3)
+ON CONFLICT (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL DO UPDATE SET
     wa_id        = coalesce(excluded.wa_id, contacts.wa_id),
     profile_name = CASE WHEN excluded.profile_name <> '' THEN excluded.profile_name ELSE contacts.profile_name END,
     updated_at   = now()

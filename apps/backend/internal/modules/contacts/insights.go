@@ -256,7 +256,7 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 	}
 
 	rows, err = tx.Query(ctx, `
-		SELECT c.id, coalesce(nullif(c.name, ''), c.profile_name), c.phone_e164, count(m.id), c.last_inbound_at
+		SELECT c.id, coalesce(nullif(c.name, ''), c.profile_name), coalesce(c.phone_e164, ''), count(m.id), c.last_inbound_at
 		FROM aud a JOIN contacts c ON c.id = a.id
 		JOIN messages m ON m.contact_id = c.id AND m.direction = 'inbound' AND m.occurred_at > now() - interval '30 days'
 		GROUP BY c.id

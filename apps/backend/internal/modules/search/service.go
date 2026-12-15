@@ -345,7 +345,7 @@ func (s *Service) fallbackContacts(ctx context.Context, q string, limit int) (Gr
 	if len(d) < 3 {
 		d = ""
 	}
-	rows, err := s.pool.Query(ctx, `SELECT id, name, profile_name, phone_e164, coalesce(email, '') FROM contacts
+	rows, err := s.pool.Query(ctx, `SELECT id, name, profile_name, coalesce(phone_e164, ''), coalesce(email, '') FROM contacts
 		WHERE translate(lower(name || ' ' || profile_name || ' ' || coalesce(email, '')), 'çğıöşüâîû' || U&'\0307', 'cgiosuaiu') LIKE '%' || $1 || '%'
 		   OR ($2 <> '' AND phone_e164 LIKE '%' || $2 || '%')
 		ORDER BY updated_at DESC LIMIT $3`, folded, d, limit)

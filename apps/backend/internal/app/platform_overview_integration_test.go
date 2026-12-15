@@ -21,7 +21,7 @@ import (
 func (h *harness) storedMessages(phoneID, customer string, n int, direction, status string, age time.Duration) {
 	h.t.Helper()
 	if _, err := h.pool.Exec(h.ctx(), `WITH c AS (
-			INSERT INTO contacts (phone_e164, name) VALUES ($2, 'Gizli Müşteri') ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET name = excluded.name RETURNING id)
+			INSERT INTO contacts (phone_e164, name) VALUES ($2, 'Gizli Müşteri') ON CONFLICT (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL DO UPDATE SET name = excluded.name RETURNING id)
 		INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, status, source, error_code, error_title, created_at)
 		SELECT uuidv7(-$6::interval), $1, c.id, $4, 'text', 'gizli içerik', $5, CASE WHEN $4 = 'inbound' THEN 'webhook' ELSE 'api' END,
 			CASE WHEN $5 = 'failed' THEN '131026' END, CASE WHEN $5 = 'failed' THEN 'Message undeliverable' END, now() - $6::interval

@@ -577,8 +577,8 @@ const upsertInboundContact = `-- name: UpsertInboundContact :one
 
 
 INSERT INTO contacts (phone_e164, wa_id, profile_name, created_by_inbound_at, profile_status)
-VALUES ($1, $2, $3, now(), 'new')
-ON CONFLICT (tenant_id, phone_e164) DO UPDATE SET
+VALUES ($1::text, $2, $3, now(), 'new')
+ON CONFLICT (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL DO UPDATE SET
     wa_id        = coalesce(excluded.wa_id, contacts.wa_id),
     profile_name = CASE WHEN excluded.profile_name <> '' THEN excluded.profile_name ELSE contacts.profile_name END,
     updated_at   = now()

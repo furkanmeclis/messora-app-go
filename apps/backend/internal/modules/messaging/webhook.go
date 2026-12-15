@@ -649,7 +649,7 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, st *what
 			return false, err
 		}
 		pricing := metacost.Pricing{Type: p.Type, Category: p.Category, Model: p.PricingModel, Billable: p.Billable}
-		if err := metacost.PriceMessage(ctx, q, updated, pricing, c.PhoneE164); err != nil {
+		if err := metacost.PriceMessage(ctx, q, updated, pricing, c.Phone()); err != nil {
 			return false, fmt.Errorf("price message: %w", err)
 		}
 	}

@@ -488,7 +488,7 @@ func (s *Service) AcceptDraft(ctx context.Context, p *principal.Principal, id, d
 		if err != nil {
 			return err
 		}
-		in := messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, To: contact.PhoneE164, Type: "text", Text: &whatsapp.Text{Body: text},
+		in := messaging.SendInput{PhoneNumberID: &c.PhoneNumberID, To: contact.Phone(), Type: "text", Text: &whatsapp.Text{Body: text},
 			CreatedBy: &p.ID, Source: "panel", SentBy: string(p.Kind)}
 		if d.Kind == "approval" {
 			in.Source = "ai"

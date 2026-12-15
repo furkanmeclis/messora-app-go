@@ -3,7 +3,7 @@
 
 -- name: InsertContact :one
 INSERT INTO contacts (phone_e164, name, email, var1, var2, var3, var4, var5, attributes, source)
-VALUES (@phone_e164, @name, sqlc.narg(email), sqlc.narg(var1), sqlc.narg(var2), sqlc.narg(var3), sqlc.narg(var4),
+VALUES (@phone_e164::text, @name, sqlc.narg(email), sqlc.narg(var1), sqlc.narg(var2), sqlc.narg(var3), sqlc.narg(var4),
         sqlc.narg(var5), @attributes, @source)
 RETURNING *;
 
@@ -25,7 +25,7 @@ RETURNING *;
 DELETE FROM contacts WHERE id = @id;
 
 -- name: GetContactByPhone :one
-SELECT * FROM contacts WHERE phone_e164 = @phone_e164;
+SELECT * FROM contacts WHERE phone_e164 = @phone_e164::text;
 
 -- name: LockContact :one
 SELECT * FROM contacts WHERE id = @id FOR UPDATE;

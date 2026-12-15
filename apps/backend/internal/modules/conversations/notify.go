@@ -27,7 +27,7 @@ func ContactLabel(ctx context.Context, q *db.Queries, id uuid.UUID) string {
 	case c.ProfileName != "":
 		return c.ProfileName
 	}
-	return c.PhoneE164
+	return c.Phone()
 }
 
 func conversationLink(id uuid.UUID) string { return "/inbox?status=all&c=" + id.String() }

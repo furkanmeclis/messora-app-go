@@ -920,7 +920,7 @@ func (s *Service) Materialize(ctx context.Context, id uuid.UUID) error {
 				if d := rules.decide(ct); !d.Allowed() {
 					state, reason = "skipped", ptr(d.Reason)
 				}
-				n, err := q.InsertRecipient(ctx, db.InsertRecipientParams{CampaignID: id, ContactID: &ct.ID, PhoneE164: ct.PhoneE164, State: state, SkipReason: reason})
+				n, err := q.InsertRecipient(ctx, db.InsertRecipientParams{CampaignID: id, ContactID: &ct.ID, PhoneE164: ct.Phone(), State: state, SkipReason: reason})
 				if err != nil {
 					return err
 				}
@@ -1169,7 +1169,7 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 		if r.State == "retry" {
 			retryOf = r.MessageID
 		}
-		wm := whatsapp.Message{Type: "template", To: strings.TrimPrefix(ct.PhoneE164, "+"), Template: &tpl}
+		wm := whatsapp.Message{Type: "template", To: strings.TrimPrefix(ct.Phone(), "+"), Template: &tpl}
 		payload, _ := json.Marshal(wm)
 		// What the customer sees, kept with the message (the inbox shows
 		// it); without the definition only the name is known.

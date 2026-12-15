@@ -165,7 +165,7 @@ func (s *Service) OnInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, in me
 		}
 		m := in.Message
 		d := ReplyData{Attribution: a.Kind, InReplyTo: a.Message, OtherCustomers: []CustomerRef{}, MessageID: m.ID, Wamid: m.Wamid,
-			PhoneNumberID: m.PhoneNumberID, From: in.Contact.PhoneE164, ProfileName: in.Contact.ProfileName, MessageType: m.Type,
+			PhoneNumberID: m.PhoneNumberID, From: in.Contact.Phone(), ProfileName: in.Contact.ProfileName, MessageType: m.Type,
 			Text: m.Body, ReplyToWamid: m.ReplyToWamid, ReceivedAt: m.OccurredAt.UTC()}
 		if a.Kind != AttrQuoted {
 			d.InReplyTo = nil
@@ -198,7 +198,7 @@ func (s *Service) keywordOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, i
 	if r := []rune(reason); len(r) > 200 {
 		reason = string(r[:200])
 	}
-	o, err := q.InsertPartnerOptOut(ctx, db.InsertPartnerOptOutParams{PhoneE164: in.Contact.PhoneE164, Source: OptOutKeyword, Reason: reason,
+	o, err := q.InsertPartnerOptOut(ctx, db.InsertPartnerOptOutParams{PhoneE164: in.Contact.Phone(), Source: OptOutKeyword, Reason: reason,
 		ActorType: systemActor.kind})
 	if noRows(err) {
 		return nil // already out

@@ -163,7 +163,7 @@ func contactRef(c db.Contact) ContactRef {
 	if name == "" {
 		name = c.ProfileName
 	}
-	return ContactRef{ID: c.ID, Phone: c.PhoneE164, Name: name}
+	return ContactRef{ID: c.ID, Phone: c.Phone(), Name: name}
 }
 
 // MessageData is the payload of message.received and message.status.
@@ -324,7 +324,7 @@ func ContactChanged(ctx context.Context, tx outbox.DBTX, typ string, id uuid.UUI
 		if err != nil {
 			return nil, err
 		}
-		return ContactData{ContactID: c.ID, Phone: c.PhoneE164, Name: c.Name, Email: c.Email, OptedOut: c.OptedOutAt != nil,
+		return ContactData{ContactID: c.ID, Phone: c.Phone(), Name: c.Name, Email: c.Email, OptedOut: c.OptedOutAt != nil,
 			Source: c.Source, UpdatedAt: c.UpdatedAt.UTC(), OptedOutAt: c.OptedOutAt}, nil
 	})
 }

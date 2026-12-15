@@ -10,7 +10,7 @@ import (
 func sp(s string) *string { return &s }
 
 func TestRender(t *testing.T) {
-	c := db.Contact{PhoneE164: "+905551112233", Name: "Ayşe Yılmaz", Var1: sp("Gold"), Attributes: []byte(`{"city":"Izmir"}`)}
+	c := db.Contact{PhoneE164: sp("+905551112233"), Name: "Ayşe Yılmaz", Var1: sp("Gold"), Attributes: []byte(`{"city":"Izmir"}`)}
 
 	tpl, miss := Render(Shape{}, Params{Body: json.RawMessage(`["{{first_name}}", "Seviye: {{var1}}", "{{attr:city}}"]`), Buttons: []string{"orders/{{phone}}"}}, c, "promo", "tr")
 	if miss != "" {
@@ -70,7 +70,7 @@ func TestAudienceValidation(t *testing.T) {
 }
 
 func TestRenderHeaderMedia(t *testing.T) {
-	c := db.Contact{PhoneE164: "+905551112233", Name: "Ayşe"}
+	c := db.Contact{PhoneE164: sp("+905551112233"), Name: "Ayşe"}
 	tpl, miss := Render(Shape{}, Params{HeaderMedia: &HeaderMedia{Type: "document", Link: "https://example.com/menu.pdf", Filename: "menu.pdf"},
 		Body: json.RawMessage(`["{{first_name}}"]`)}, c, "menu", "tr")
 	if miss != "" || len(tpl.Components) != 2 {

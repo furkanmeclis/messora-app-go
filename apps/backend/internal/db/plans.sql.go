@@ -263,7 +263,7 @@ func (q *Queries) EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditL
 }
 
 const existingContactPhones = `-- name: ExistingContactPhones :many
-SELECT phone_e164 FROM contacts WHERE phone_e164 = ANY ($1::text[])
+SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY ($1::text[])
 `
 
 func (q *Queries) ExistingContactPhones(ctx context.Context, phones []string) ([]string, error) {

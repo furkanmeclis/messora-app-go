@@ -55,6 +55,8 @@ var personalTables = []string{
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers only.
 	"partner_opt_outs",
+	// The phones, WhatsApp user ids and usernames of the contacts.
+	"contact_identities",
 	// Last: the search queue the statements above filled (the company's
 	// documents are purged instead).
 	"search_outbox",
