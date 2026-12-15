@@ -185,7 +185,7 @@ SELECT EXISTS (
 
 -- name: CancelRepeatedCampaignMessage :exec
 UPDATE messages SET status = 'cancelled', failure_class = 'cancelled', next_attempt_at = NULL, updated_at = now()
-WHERE id = @id AND status IN ('pending', 'deferred');
+WHERE id = @id AND status IN ('pending', 'deferred', 'held');
 
 -- name: SkipRepeatedMessageRecipient :exec
 UPDATE campaign_recipients SET state = 'skipped', skip_reason = 'contact_merged', next_attempt_at = NULL, updated_at = now()

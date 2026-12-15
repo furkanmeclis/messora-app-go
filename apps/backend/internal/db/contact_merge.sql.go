@@ -49,7 +49,7 @@ func (q *Queries) CampaignMessageRepeated(ctx context.Context, id uuid.UUID) (bo
 
 const cancelRepeatedCampaignMessage = `-- name: CancelRepeatedCampaignMessage :exec
 UPDATE messages SET status = 'cancelled', failure_class = 'cancelled', next_attempt_at = NULL, updated_at = now()
-WHERE id = $1 AND status IN ('pending', 'deferred')
+WHERE id = $1 AND status IN ('pending', 'deferred', 'held')
 `
 
 func (q *Queries) CancelRepeatedCampaignMessage(ctx context.Context, id uuid.UUID) error {
