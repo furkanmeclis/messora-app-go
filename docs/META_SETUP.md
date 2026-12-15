@@ -69,7 +69,7 @@ Aynı sayfadaki **Geri çağırma adresi (Callback URL)** ve **Doğrulama token�
    - `business_capability_update`
    - `user_preferences`
 
-   Abone olunmayan alan hiç gönderilmez; Messora bunu fark edemez.
+   Abone olunmayan alan hiç gönderilmez; Messora bunu fark edemez. Listedeki `history`, `smb_app_state_sync` ve `smb_message_echoes` alanlarına kendi uygulamanızda abone olmayın: bunlar yalnızca Messora'nın kendi Meta uygulamasında kullanılır ([TECH_PROVIDER.md](TECH_PROVIDER.md) 4. bölüm).
 
 ## 5. Bağlantıyı test edin
 
