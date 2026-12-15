@@ -173,6 +173,7 @@ const plans = {
         hint: '{feature} is not part of your plan.',
         link: 'See plans',
         limit: 'Your plan allows {limit} {resource}; you have {current}.',
+        limitAdded: 'New contacts in this campaign: {added}.',
         limitShort: 'Your plan’s limit for {resource} is reached.',
     },
     banner: {

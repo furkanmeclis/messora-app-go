@@ -610,6 +610,13 @@ type CoexistenceEvent struct {
 	LastError     *string
 }
 
+type CoexistenceForgotten struct {
+	TenantID      uuid.UUID
+	PhoneNumberID string
+	IdentityHash  []byte
+	ForgottenAt   time.Time
+}
+
 type CoexistenceImport struct {
 	TenantID      uuid.UUID
 	PhoneNumberID string
@@ -617,6 +624,7 @@ type CoexistenceImport struct {
 	Progress      int32
 	Contacts      int64
 	Messages      int64
+	Skipped       int64
 	FinishedAt    *time.Time
 	CreatedAt     time.Time
 	UpdatedAt     time.Time
@@ -2898,6 +2906,12 @@ type WebhookEvent struct {
 	ReceivedAt    time.Time
 	ProcessedAt   *time.Time
 	TenantID      uuid.UUID
+}
+
+type WebhookForget struct {
+	TenantID     uuid.UUID
+	IdentityHash []byte
+	RequestedAt  time.Time
 }
 
 type WhatsappAccount struct {

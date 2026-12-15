@@ -608,6 +608,13 @@ type CoexistenceEvent struct {
 	LastError     *string
 }
 
+type CoexistenceForgotten struct {
+	TenantID      pgtype.UUID
+	PhoneNumberID string
+	IdentityHash  []byte
+	ForgottenAt   pgtype.Timestamptz
+}
+
 type CoexistenceImport struct {
 	TenantID      pgtype.UUID
 	PhoneNumberID string
@@ -615,6 +622,7 @@ type CoexistenceImport struct {
 	Progress      int32
 	Contacts      int64
 	Messages      int64
+	Skipped       int64
 	FinishedAt    pgtype.Timestamptz
 	CreatedAt     pgtype.Timestamptz
 	UpdatedAt     pgtype.Timestamptz
@@ -2896,6 +2904,12 @@ type WebhookEvent struct {
 	ReceivedAt    pgtype.Timestamptz
 	ProcessedAt   pgtype.Timestamptz
 	TenantID      pgtype.UUID
+}
+
+type WebhookForget struct {
+	TenantID     pgtype.UUID
+	IdentityHash []byte
+	RequestedAt  pgtype.Timestamptz
 }
 
 type WhatsappAccount struct {

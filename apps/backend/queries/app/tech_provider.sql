@@ -217,11 +217,15 @@ WHERE id = @id
 RETURNING *;
 
 -- name: SMBSyncAttempted :one
--- Whether Messora asked for this sync of the number before and the answer
--- may have been lost. Asked before the next attempt is stored.
-SELECT EXISTS (SELECT 1 FROM meta_onboardings WHERE phone_number_id = @phone_number_id AND CASE WHEN @history::boolean
-    THEN history_sync_attempted_at IS NOT NULL AND NOT history_sync_elsewhere
-    ELSE contacts_sync_attempted_at IS NOT NULL AND NOT contacts_sync_elsewhere END);
+-- Whether Messora asked for this sync of the onboarding's number before and
+-- the answer may have been lost; a history that was declined since is none
+-- (CopySMBSyncs). Asked before the next attempt is stored.
+SELECT EXISTS (SELECT 1 FROM meta_onboardings me JOIN meta_onboardings x ON x.phone_number_id = me.phone_number_id
+    WHERE me.id = @id AND CASE WHEN @history::boolean
+    THEN x.history_sync_attempted_at IS NOT NULL AND NOT x.history_sync_elsewhere
+        AND NOT (me.coexistence AND EXISTS (SELECT 1 FROM coexistence_imports i WHERE i.phone_number_id = x.phone_number_id
+            AND i.history = 'declined' AND i.finished_at < me.created_at AND x.history_sync_attempted_at <= i.finished_at))
+    ELSE x.contacts_sync_attempted_at IS NOT NULL AND NOT x.contacts_sync_elsewhere END);
 
 -- name: FailSMBSync :one
 -- The request failed; closed: Meta takes no more of them.
@@ -233,7 +237,10 @@ RETURNING *;
 -- name: CopySMBSyncs :one
 -- What an earlier onboarding of the same number requested already: Meta
 -- takes each request once per number. What another app requested is asked
--- again: the number may have been taken out of the app and added since.
+-- again: the number may have been taken out of the app and added since. So
+-- is a history the business had declined to share, by a coexistence
+-- onboarding that began after that: signing up again is what Meta tells
+-- them to do.
 UPDATE meta_onboardings o SET
     contacts_sync_attempted_at = coalesce(o.contacts_sync_attempted_at, c.contacts_sync_attempted_at),
     contacts_sync_requested_at = coalesce(o.contacts_sync_requested_at, c.contacts_sync_requested_at),
@@ -246,7 +253,10 @@ FROM meta_onboardings me
     LEFT JOIN LATERAL (SELECT * FROM meta_onboardings x WHERE x.phone_number_id = me.phone_number_id AND x.id <> me.id
         AND x.contacts_sync_requested_at IS NOT NULL AND NOT x.contacts_sync_elsewhere ORDER BY x.contacts_sync_requested_at LIMIT 1) c ON true
     LEFT JOIN LATERAL (SELECT * FROM meta_onboardings x WHERE x.phone_number_id = me.phone_number_id AND x.id <> me.id
-        AND x.history_sync_requested_at IS NOT NULL AND NOT x.history_sync_elsewhere ORDER BY x.history_sync_requested_at LIMIT 1) h ON true
+        AND x.history_sync_requested_at IS NOT NULL AND NOT x.history_sync_elsewhere
+        AND NOT (me.coexistence AND EXISTS (SELECT 1 FROM coexistence_imports i WHERE i.phone_number_id = x.phone_number_id
+            AND i.history = 'declined' AND i.finished_at < me.created_at AND x.history_sync_requested_at <= i.finished_at))
+        ORDER BY x.history_sync_requested_at LIMIT 1) h ON true
 WHERE o.id = @id AND me.id = o.id
 RETURNING o.*;
 

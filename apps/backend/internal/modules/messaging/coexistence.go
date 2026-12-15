@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -89,6 +90,30 @@ func badData(format string, args ...any) error { return badDataError(fmt.Sprintf
 
 // errInFlight keeps an echo back for half a minute.
 var errInFlight = badDataError("a message with this text is being sent through Messora right now")
+
+// errForgotten is data of a person who was deleted during the import: it is
+// left out, and not tried again.
+var errForgotten = badDataError("the person was deleted")
+
+// SetErasureKey installs the key deleted people are recognised with (the
+// contacts service's).
+func (s *Service) SetErasureKey(k contacts.ErasureKey) { s.erasureKey = k }
+
+// forgotten is errForgotten when who was deleted during the import of the
+// number (Meta's id), after the given moment (nil: whenever). Read it after
+// looking for their contact: a deletion that committed in between is then
+// seen by one of the two.
+func (s *Service) forgotten(ctx context.Context, q *db.Queries, phone string, who person, after *time.Time) error {
+	hashes, err := s.erasureKey.IdentityHashes(ctx, []string{who.phone, who.userID, who.parentID}, who.username)
+	if err != nil || len(hashes) == 0 {
+		return err
+	}
+	yes, err := q.ForgottenInImport(ctx, db.ForgottenInImportParams{PhoneNumberID: phone, Hashes: hashes, After: after})
+	if err == nil && yes {
+		return errForgotten
+	}
+	return err
+}
 
 // tried runs fn in a savepoint. refused is an error of the data, which
 // leaves the transaction usable; err is any other one (the connection, a
@@ -237,7 +262,7 @@ func (s *Service) applyEchoes(ctx context.Context, tx pgx.Tx, q *db.Queries, pn 
 		if err != nil {
 			return err
 		}
-		if refused != nil {
+		if refused != nil && !errors.Is(refused, errForgotten) {
 			s.log.WarnContext(ctx, "message written on the phone not applied, kept for another try", "phone_number_id", pn.ID, "error", refused)
 			left, why = append(left, raw), refused
 		}
@@ -277,18 +302,29 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	if at.IsZero() || at.After(received) {
 		at = received
 	}
-	switch {
-	case m.Type == "edit" && m.Edit != nil:
-		return s.editPhoneMessage(ctx, tx, q, m.Edit.OriginalMessageID, m.Edit.Message, at)
-	case m.Type == "revoke" && m.Revoke != nil:
-		return s.revokePhoneMessage(ctx, tx, q, m.Revoke.OriginalMessageID, at)
-	}
-	if _, err := q.GetMessageByWAMID(ctx, &m.ID); err == nil {
-		return nil // delivered again, or sent through Messora
-	} else if !errors.Is(err, pgx.ErrNoRows) {
+	who := person{phone: m.To, userID: m.ToUserID, parentID: m.ToParentUserID}
+	// changed: an edit or a deletion of a message that went with its
+	// contact has nothing to wait for.
+	changed := func(err error) error {
+		if errors.Is(err, errNoMessage) {
+			return cmp.Or(s.forgotten(ctx, q, pn.PhoneNumberID, who, nil), err)
+		}
 		return err
 	}
-	who := person{phone: m.To, userID: m.ToUserID, parentID: m.ToParentUserID}
+	switch {
+	case m.Type == "edit" && m.Edit != nil:
+		return changed(s.editPhoneMessage(ctx, tx, q, m.Edit.OriginalMessageID, m.Edit.Message, at))
+	case m.Type == "revoke" && m.Revoke != nil:
+		return changed(s.revokePhoneMessage(ctx, tx, q, m.Revoke.OriginalMessageID, at))
+	}
+	known, err := q.GetMessageByWAMID(ctx, &m.ID)
+	fromHistory := err == nil && known.Source == SourceHistory && known.Direction == "outbound"
+	if err == nil && !fromHistory {
+		return nil // delivered again, or sent through Messora
+	}
+	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
 	for _, c := range contacts {
 		if (m.To != "" && c.WaID == m.To) || (m.ToUserID != "" && c.UserID == m.ToUserID) || len(contacts) == 1 {
 			who.phone, who.userID = cmp.Or(who.phone, c.WaID), cmp.Or(who.userID, c.UserID)
@@ -300,7 +336,7 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	if err != nil {
 		return err
 	}
-	contact, _, err := s.oldContact(ctx, tx, portfolio, who, at, since.onboarded)
+	contact, _, err := s.oldContact(ctx, tx, pn.PhoneNumberID, portfolio, who, at, since.onboarded, &at)
 	if err != nil {
 		return err
 	}
@@ -308,6 +344,18 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 		return badData("the message does not say who it was sent to")
 	}
 	body := m.Body()
+	if fromHistory {
+		// The chat history had it first: now it is the message it is.
+		row, err := q.TakeHistoryMessage(ctx, db.TakeHistoryMessageParams{Wamid: &m.ID, Direction: "outbound", Source: SourcePhone, ContactID: contact,
+			OccurredAt: at, Type: messageType(m.Type), Body: body, Payload: raw, ReplyToWamid: repliedTo(&m.InboundMessage)})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return s.phoneReply(ctx, tx, q, pn, row, &m.InboundMessage, true)
+	}
 	if flying, err := q.ThreadSendInFlight(ctx, db.ThreadSendInFlightParams{ContactID: contact, PhoneNumberID: pn.ID, Body: body}); err != nil {
 		return err
 	} else if flying {
@@ -326,9 +374,16 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	if err != nil {
 		return err
 	}
-	if err := s.attachMedia(ctx, tx, q, row.ID, &m.InboundMessage); err != nil {
+	return s.phoneReply(ctx, tx, q, pn, row, &m.InboundMessage, false)
+}
+
+// phoneReply makes a message written on the phone the business's answer:
+// the thread, the inbox, and what was about to answer instead.
+func (s *Service) phoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, row db.Message, m *whatsapp.InboundMessage, fromHistory bool) error {
+	if err := s.attachMedia(ctx, tx, q, row.ID, m, TypeMediaDownload, fromHistory); err != nil {
 		return err
 	}
+	at := row.OccurredAt
 	conv, err := recordNew(ctx, tx, q, row, pn.NotificationOnly)
 	if err != nil || pn.NotificationOnly || row.Type == "reaction" {
 		return err
@@ -337,7 +392,7 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	if conv.LastInboundAt != nil && at.Before(conv.LastInboundAt.Truncate(time.Second)) && time.Since(at) > 10*time.Minute {
 		return nil
 	}
-	skipped, err := q.SkipAutoReplies(ctx, db.SkipAutoRepliesParams{ContactID: contact, PhoneNumberID: pn.ID})
+	skipped, err := q.SkipAutoReplies(ctx, db.SkipAutoRepliesParams{ContactID: row.ContactID, PhoneNumberID: pn.ID})
 	if err != nil {
 		return err
 	}
@@ -352,6 +407,8 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	return nil
 }
 
+var errNoMessage = badDataError("a change of a message that is not known (yet)")
+
 // ownMessage is the stored message an edit or a deletion names.
 func ownMessage(ctx context.Context, q *db.Queries, wamid string) (db.Message, error) {
 	if wamid == "" {
@@ -359,7 +416,7 @@ func ownMessage(ctx context.Context, q *db.Queries, wamid string) (db.Message, e
 	}
 	m, err := q.GetMessageByWAMID(ctx, &wamid)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return m, badData("a change of a message that is not known (yet)")
+		return m, errNoMessage
 	}
 	return m, err
 }
@@ -406,28 +463,29 @@ func (s *Service) revokePhoneMessage(ctx context.Context, tx pgx.Tx, q *db.Queri
 		}
 		for _, k := range keys {
 			if k == nil {
-				continue
+				continue // not stored yet: its download finds no row and drops it
 			}
-			if err := s.media.st.Delete(ctx, *k); err != nil {
-				return fmt.Errorf("delete the file of a deleted message: %w", err)
+			if err := deleteFileLater(ctx, tx, *k); err != nil {
+				return err
 			}
 		}
 	}
 	return announceUpdated(ctx, tx, q, updated, realtime.ChangedContent)
 }
 
-// attachMedia records the file of a stored message and queues its download.
-func (s *Service) attachMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, message uuid.UUID, m *whatsapp.InboundMessage) error {
+// attachMedia records the file of a stored message and queues its download
+// as task. known: the message may have its file already.
+func (s *Service) attachMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, message uuid.UUID, m *whatsapp.InboundMessage, task string, known bool) error {
 	md := m.Media()
 	if md == nil || md.ID == "" {
 		return nil
 	}
-	f, err := q.InsertMediaFile(ctx, db.InsertMediaFileParams{MessageID: &message, MetaMediaID: &md.ID,
+	f, err := messageFile(ctx, q, message, known, db.InsertMediaFileParams{MessageID: &message, MetaMediaID: &md.ID,
 		MimeType: md.MimeType, Filename: md.Filename, Sha256: md.SHA256})
 	if err != nil {
 		return err
 	}
-	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(TypeMediaDownload), map[string]string{"media_id": f.ID.String()}, 0)
+	_, err = outbox.Write(ctx, tx, outbox.TaskTopic(task), map[string]string{"media_id": f.ID.String()}, 0)
 	return err
 }
 
@@ -468,4 +526,58 @@ func digits(s string) string {
 		}
 		return r
 	}, s)
+}
+
+// idFrom is the lowest id of a message that is not older than t, to the
+// second WhatsApp's times have.
+func idFrom(t time.Time) uuid.UUID {
+	id := idAt(t.Truncate(time.Second), 0)
+	id[6], id[7] = 0x70, 0
+	for i := 8; i < len(id); i++ {
+		id[i] = 0
+	}
+	return id
+}
+
+// RepliedFromPhone reports whether somebody answered in a thread from the
+// phone at or after since.
+func RepliedFromPhone(ctx context.Context, q *db.Queries, contact, number uuid.UUID, since time.Time) (bool, error) {
+	from := idFrom(since)
+	return q.RepliedFromPhone(ctx, db.RepliedFromPhoneParams{ContactID: contact, PhoneNumberID: number, Since: &since, FromID: &from})
+}
+
+// AutoReplyAnswered reports whether somebody answered the customer message of
+// since from the phone, for an automatic answer of run to it.
+func AutoReplyAnswered(ctx context.Context, q *db.Queries, contact, number, run uuid.UUID, since time.Time) (bool, error) {
+	return q.AutoReplyAnswered(ctx, db.AutoReplyAnsweredParams{ContactID: contact, PhoneNumberID: number, Since: since, RunID: run, FromID: idFrom(since)})
+}
+
+// skipAnswered drops an automatic answer that waited (for a retry, for its
+// account to be connected again) while a person answered from the phone.
+// What a person wrote is never dropped.
+func (s *Service) skipAnswered(ctx context.Context, id uuid.UUID) (skipped bool, err error) {
+	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		skipped = false
+		m, err := q.AutoReplyToSend(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		answered, err := RepliedFromPhone(ctx, q, m.ContactID, m.PhoneNumberID, m.Since)
+		if err != nil || !answered {
+			return err
+		}
+		row, err := q.SkipAutoReply(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		skipped = true
+		return announceStatus(ctx, tx, q, row)
+	})
+	return skipped, err
 }

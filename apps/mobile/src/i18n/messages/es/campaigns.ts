@@ -75,6 +75,8 @@ const campaigns: Messages['campaigns'] = {
             'Pausada por la protección de campañas (señales de spam y calidad).',
         quiet_hours:
             'Esperando a que terminen las horas de silencio; se reanuda sola.',
+        contact_limit:
+            'Se alcanzó el límite de contactos del espacio de trabajo y la siguiente persona es nueva. Podrá reanudarla cuando haya espacio.',
         subscription_read_only: 'El espacio de trabajo es de solo lectura.',
         message_balance:
             'Pausada por la antigua comprobación del saldo de mensajes; puede reanudarla.',
@@ -207,6 +209,10 @@ const campaigns: Messages['campaigns'] = {
             'No hay ningún contacto de esta audiencia que mostrar; los campos quedan vacíos.',
         forecast: 'Antes de enviar',
         ofTotal: 'de {total} contactos de la audiencia',
+        newContacts:
+            'Contactos nuevos en esta audiencia: {count}. Aún no cuentan en su espacio de trabajo; contarán cuando les escriba (ahora {used} de {limit}).',
+        overContactLimit:
+            'Esta campaña supera el límite de contactos de su espacio de trabajo: el límite es {limit}, hay {used} en uso y {count} serían nuevos. Reduzca la audiencia o pida a un propietario que libere espacio.',
         nobody: 'Nadie de esta audiencia puede recibirlo.',
         blockedTitle: '{count} contactos quedan fuera',
         warnedTitle: '{count} de ellos no tienen consentimiento registrado',

@@ -128,7 +128,7 @@ func RunWorker(ctx context.Context) error {
 
 	// Each number's ceiling is the throughput Meta reports for it (80 when unknown).
 	svc.messaging.SetThrottle(svc.throttle)
-	registerMessaging(mux, svc.messaging)
+	registerMessaging(mux, svc.messaging, svc.contacts)
 	registerSignals(mux, svc.channels, svc.messaging, svc.campaigns, log)
 	registerCampaigns(mux, svc.campaigns, svc.messaging, log)
 	mux.HandleFunc(offers.TypeTick, func(ctx context.Context, _ *asynq.Task) error {
@@ -328,7 +328,7 @@ func RunWorker(ctx context.Context) error {
 }
 
 // registerMessaging wires the WhatsApp task handlers.
-func registerMessaging(mux *asynq.ServeMux, m *messaging.Service) {
+func registerMessaging(mux *asynq.ServeMux, m *messaging.Service, cts *contacts.Service) {
 	idFrom := func(t *asynq.Task, key string) (uuid.UUID, error) {
 		var p map[string]string
 		if err := json.Unmarshal(t.Payload(), &p); err != nil {
@@ -375,12 +375,27 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service) {
 	mux.HandleFunc(messaging.TypeCoexistenceSweep, func(ctx context.Context, _ *asynq.Task) error {
 		return m.SweepCoexistence(ctx)
 	})
-	mux.HandleFunc(messaging.TypeMediaDownload, func(ctx context.Context, t *asynq.Task) error {
-		id, err := idFrom(t, "media_id")
-		if err != nil {
-			return err
+	mux.HandleFunc(messaging.TypeWebhookCleanup, func(ctx context.Context, _ *asynq.Task) error {
+		_, err := cts.CleanWebhooks(ctx)
+		return errors.Join(m.CleanWebhookEvents(ctx), err)
+	})
+	for _, typ := range []string{messaging.TypeMediaDownload, messaging.TypeHistoryMedia} {
+		mux.HandleFunc(typ, func(ctx context.Context, t *asynq.Task) error {
+			id, err := idFrom(t, "media_id")
+			if err != nil {
+				return err
+			}
+			return retry(m.DownloadMedia(ctx, id))
+		})
+	}
+	mux.HandleFunc(messaging.TypeMediaDelete, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			StorageKey string `json:"storage_key"`
 		}
-		return retry(m.DownloadMedia(ctx, id))
+		if err := json.Unmarshal(t.Payload(), &p); err != nil || p.StorageKey == "" {
+			return fmt.Errorf("media delete without a storage key: %w", asynq.SkipRetry)
+		}
+		return m.DeleteMedia(ctx, p.StorageKey)
 	})
 	mux.HandleFunc(messaging.TypeStopDisconnected, func(ctx context.Context, t *asynq.Task) error {
 		id, err := idFrom(t, "message_id")

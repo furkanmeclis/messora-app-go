@@ -76,6 +76,8 @@ const campaigns: Messages['campaigns'] = {
             'Kampanya koruması duraklattı (spam ve kalite sinyalleri).',
         quiet_hours:
             'Sessiz saatlerin bitmesi bekleniyor; kendiliğinden devam eder.',
+        contact_limit:
+            'Çalışma alanının kişi sınırı doldu ve sıradaki kişi yeni. Yer açılınca devam ettirebilirsiniz.',
         subscription_read_only: 'Çalışma alanı salt okunur.',
         message_balance:
             'Eski mesaj bakiyesi kontrolü nedeniyle duraklatıldı; devam ettirebilirsiniz.',
@@ -208,6 +210,10 @@ const campaigns: Messages['campaigns'] = {
             'Bu hedef kitleden gösterilecek kişi yok; alanlar boş kalır.',
         forecast: 'Göndermeden önce',
         ofTotal: 'hedef kitledeki {total} kişiden',
+        newContacts:
+            'Bu kitledeki {count} kişi çalışma alanınızın kişi sayısına henüz dahil değil. Onlara yazdığınızda dahil olurlar (şu an {used} / {limit}).',
+        overContactLimit:
+            'Bu kampanya çalışma alanınızın kişi sınırını aşıyor: sınır {limit}, kullanılan {used}, kampanyadaki yeni kişi {count}. Başlatmak için kitleyi daraltın ya da bir çalışma alanı sahibinden yer açmasını isteyin.',
         nobody: 'Bu hedef kitlede mesajı alabilecek kimse yok.',
         blockedTitle: '{count} kişi gönderim dışında kalacak',
         warnedTitle: 'Bunların {count} kişisinin kayıtlı izni yok',

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -30,6 +31,12 @@ const (
 	// TypeHistoryImport imports what is kept for one number
 	// (phone_number_id, Meta's id).
 	TypeHistoryImport = "whatsapp:history_import"
+	// TypeHistoryMedia is TypeMediaDownload for an imported message, behind
+	// the files people wait for.
+	TypeHistoryMedia = "whatsapp:history_media"
+	// TypeMediaDelete deletes the stored file (storage_key) of a message
+	// that was deleted on the phone.
+	TypeMediaDelete = "whatsapp:media_delete"
 	// TypeCoexistenceSweep is the periodic task that runs SweepCoexistence.
 	TypeCoexistenceSweep = "whatsapp:coexistence_sweep"
 )
@@ -59,7 +66,10 @@ func scheduleImport(ctx context.Context, tx outbox.DBTX, phone string) error {
 func (s *Service) ImportCoexistence(ctx context.Context, phone string) error {
 	until := time.Now().Add(importRunTime)
 	for n := 1; ; n++ {
-		more, err := s.importBatch(ctx, phone)
+		more, ev, err := s.importBatch(ctx, phone)
+		if err != nil && ev != uuid.Nil && ctx.Err() == nil {
+			more, err = s.importFailed(ctx, ev, err)
+		}
 		if err != nil || !more {
 			return err
 		}
@@ -67,6 +77,36 @@ func (s *Service) ImportCoexistence(ctx context.Context, phone string) error {
 			return scheduleImport(ctx, s.pool, phone)
 		}
 	}
+}
+
+// importTries is how often an error that is not about the data may undo a
+// batch of an event before the event is put off.
+const importTries = 5
+
+// importFailed counts an error that undid a batch of event id, whose own
+// transaction is gone. The queue tries it again, but one that keeps coming
+// back must not hold up the number: the event then waits, longer each time,
+// and the others go on.
+func (s *Service) importFailed(ctx context.Context, id uuid.UUID, cause error) (more bool, err error) {
+	err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+		more = false
+		ev, err := q.CountCoexistenceError(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && ev.Attempts < importTries) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		more = true
+		s.log.WarnContext(ctx, "data of the WhatsApp Business app put off after repeated errors", "event_id", id, "field", ev.Field,
+			"attempts", ev.Attempts, "error", cause)
+		wait := min(math.Pow(4, float64(ev.Attempts-importTries))*60, 24*3600)
+		return q.PutOffCoexistenceEvent(ctx, db.PutOffCoexistenceEventParams{ID: id, LastError: ptr(shortReason(cause.Error())), RetrySeconds: wait})
+	})
+	if err != nil || more {
+		return more, err
+	}
+	return false, cause
 }
 
 // SweepCoexistence starts the imports nothing else starts: lost ones, what
@@ -77,6 +117,14 @@ func (s *Service) SweepCoexistence(ctx context.Context) error {
 		return err
 	} else if n > 0 {
 		s.log.WarnContext(ctx, "data of the WhatsApp Business app that could not be imported for 30 days deleted", "events", n)
+	}
+	// Whom the imports must not bring back: until they are over.
+	importing, err := s.q.NumbersBeingImported(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := s.q.EndForgotten(ctx, append([]string{}, importing...)); err != nil {
+		return err
 	}
 	phones, err := s.q.NumbersWithCoexistenceWork(ctx)
 	if err != nil {
@@ -124,7 +172,8 @@ type importRun struct {
 	retry    *float64
 	// What it did.
 	contacts, messages int64
-	progress           *int // Meta's, of a part of the history
+	skipped            int64 // messages of people deleted meanwhile
+	progress           *int  // Meta's, of a part of the history
 	declined           bool
 }
 
@@ -136,8 +185,9 @@ func (r *importRun) problem(err error) {
 }
 
 // importBatch imports the next batch of the number; more is false when
-// nothing is left for now or another worker is at it.
-func (s *Service) importBatch(ctx context.Context, phone string) (more bool, err error) {
+// nothing is left for now or another worker is at it. event is the one it
+// worked on.
+func (s *Service) importBatch(ctx context.Context, phone string) (more bool, event uuid.UUID, err error) {
 	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		pn, err := q.GetPhoneNumberByMetaID(ctx, phone)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -163,7 +213,7 @@ func (s *Service) importBatch(ctx context.Context, phone string) (more bool, err
 		if err != nil {
 			return err
 		}
-		more = true
+		more, event = true, ev.ID
 		r := importRun{s: s, pn: pn, ev: ev}
 		if r.since, err = importSince(ctx, q, pn); err != nil {
 			return err
@@ -179,7 +229,7 @@ func (s *Service) importBatch(ctx context.Context, phone string) (more bool, err
 		}
 		return r.save(ctx, q, state)
 	})
-	return more && err == nil, err
+	return more && err == nil, event, err
 }
 
 // run imports the batch that starts at the event's next item.
@@ -204,7 +254,9 @@ func (r *importRun) run(ctx context.Context, tx pgx.Tx) error {
 		if err != nil {
 			return err
 		}
-		if refused != nil {
+		if errors.Is(refused, errForgotten) {
+			r.skipped++
+		} else if refused != nil {
 			r.problem(refused)
 		}
 	}
@@ -242,10 +294,11 @@ func (r *importRun) settle(ctx context.Context, q *db.Queries) error {
 // over.
 func (r *importRun) save(ctx context.Context, q *db.Queries, st db.CoexistenceImport) error {
 	if (r.progress != nil || r.declined) && st.FinishedAt != nil && st.FinishedAt.Before(r.since.requested) {
-		st.History, st.Progress, st.Messages, st.FinishedAt = nil, 0, 0, nil
+		st.History, st.Progress, st.Messages, st.Skipped, st.FinishedAt = nil, 0, 0, 0, nil
 	}
 	st.Contacts += r.contacts
 	st.Messages += r.messages
+	st.Skipped += r.skipped
 	switch {
 	case r.declined:
 		st.History, st.FinishedAt = ptr("declined"), ptr(time.Now())
@@ -269,7 +322,7 @@ func (r *importRun) save(ctx context.Context, q *db.Queries, st db.CoexistenceIm
 		}
 	}
 	return q.SaveCoexistenceImport(ctx, db.SaveCoexistenceImportParams{PhoneNumberID: st.PhoneNumberID, History: st.History, Progress: st.Progress,
-		Contacts: st.Contacts, Messages: st.Messages, FinishedAt: st.FinishedAt})
+		Contacts: st.Contacts, Messages: st.Messages, Skipped: st.Skipped, FinishedAt: st.FinishedAt})
 }
 
 // ── The address book ───────────────────────────────────────────────────────
@@ -287,7 +340,7 @@ func (r *importRun) people(ctx context.Context, tx pgx.Tx, items []json.RawMessa
 		if err != nil {
 			return err
 		}
-		if refused != nil {
+		if refused != nil && !errors.Is(refused, errForgotten) {
 			r.problem(refused)
 		} else if created {
 			r.contacts++
@@ -322,7 +375,7 @@ func (r *importRun) addressBook(ctx context.Context, tx pgx.Tx, q *db.Queries, r
 		}
 		contact, name = id, ""
 	case "add", "edit", "update", "":
-		if contact, created, err = r.s.oldContact(ctx, tx, r.portfolio, who, at, r.since.onboarded); err != nil {
+		if contact, created, err = r.s.oldContact(ctx, tx, r.pn.PhoneNumberID, r.portfolio, who, at, r.since.onboarded, nil); err != nil {
 			return false, err
 		}
 	default:
@@ -467,6 +520,10 @@ func (r *importRun) chat(ctx context.Context, tx pgx.Tx, c chat, from, to, start
 	if err != nil || refused == nil {
 		return err
 	}
+	if errors.Is(refused, errForgotten) {
+		r.skipped += int64(to - from)
+		return nil
+	}
 	if to-from == 1 {
 		r.problem(refused)
 		return nil
@@ -475,7 +532,9 @@ func (r *importRun) chat(ctx context.Context, tx pgx.Tx, c chat, from, to, start
 		if refused, err = try(i, i+1); err != nil {
 			return err
 		}
-		if refused != nil {
+		if errors.Is(refused, errForgotten) {
+			r.skipped++
+		} else if refused != nil {
 			r.problem(refused)
 		}
 	}
@@ -502,7 +561,7 @@ func (r *importRun) chatPart(ctx context.Context, tx pgx.Tx, q *db.Queries, c ch
 			oldest = t
 		}
 	}
-	contact, created, err := r.s.oldContact(ctx, tx, r.portfolio, who, oldest, r.since.onboarded)
+	contact, created, err := r.s.oldContact(ctx, tx, r.pn.PhoneNumberID, r.portfolio, who, oldest, r.since.onboarded, nil)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -537,7 +596,7 @@ func (r *importRun) chatPart(ctx context.Context, tx pgx.Tx, q *db.Queries, c ch
 			continue
 		}
 		messages++
-		if err := r.s.attachMedia(ctx, tx, q, p.ID, &m.InboundMessage); err != nil {
+		if err := r.s.attachMedia(ctx, tx, q, p.ID, &m.InboundMessage, TypeHistoryMedia, false); err != nil {
 			return 0, 0, err
 		}
 		if !at.Before(newest) {
@@ -578,7 +637,7 @@ func (r *importRun) fillMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, m *
 		}
 		return err
 	}
-	return r.s.attachMedia(ctx, tx, q, old.ID, &m.InboundMessage)
+	return r.s.attachMedia(ctx, tx, q, old.ID, &m.InboundMessage, TypeHistoryMedia, false)
 }
 
 // written reports whether the business wrote m, in a chat with who.

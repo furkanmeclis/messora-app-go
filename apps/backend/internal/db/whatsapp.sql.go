@@ -188,11 +188,17 @@ func (q *Queries) ClearWhatsAppTokenError(ctx context.Context, arg ClearWhatsApp
 }
 
 const contactHasMessages = `-- name: ContactHasMessages :one
-SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1)
+SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1 AND wamid IS DISTINCT FROM $2::text)
 `
 
-func (q *Queries) ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, contactHasMessages, contactID)
+type ContactHasMessagesParams struct {
+	ContactID uuid.UUID
+	Wamid     string
+}
+
+// Whether there are messages with the contact besides @wamid.
+func (q *Queries) ContactHasMessages(ctx context.Context, arg ContactHasMessagesParams) (bool, error) {
+	row := q.db.QueryRow(ctx, contactHasMessages, arg.ContactID, arg.Wamid)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -247,11 +253,24 @@ func (q *Queries) DeferMessage(ctx context.Context, arg DeferMessageParams) erro
 }
 
 const deleteOldWebhookEvents = `-- name: DeleteOldWebhookEvents :execrows
-DELETE FROM webhook_events WHERE status = 'processed' AND received_at < $1
+DELETE FROM webhook_events d WHERE d.id IN (
+    SELECT e.id FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.received_at < $1
+      AND (e.status = 'processed' OR e.received_at < $2)
+    ORDER BY e.received_at LIMIT $3
+    FOR UPDATE SKIP LOCKED)
 `
 
-func (q *Queries) DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteOldWebhookEvents, before)
+type DeleteOldWebhookEventsParams struct {
+	ProcessedBefore time.Time
+	OthersBefore    time.Time
+	BatchSize       int32
+}
+
+// One batch of the raw webhooks that are old enough to go, those that were
+// never processed later. One that a worker has at this moment stays.
+func (q *Queries) DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldWebhookEvents, arg.ProcessedBefore, arg.OthersBefore, arg.BatchSize)
 	if err != nil {
 		return 0, err
 	}
@@ -293,6 +312,18 @@ DELETE FROM message_templates WHERE account_id = $1
 
 func (q *Queries) DeleteTemplatesOfAccount(ctx context.Context, accountID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, deleteTemplatesOfAccount, accountID)
+	return err
+}
+
+const deleteWebhookForget = `-- name: DeleteWebhookForget :exec
+DELETE FROM webhook_forget f WHERE f.requested_at <= $1 AND NOT EXISTS (SELECT 1 FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending' AND e.received_at <= f.requested_at)
+`
+
+// Done up to @until, unless a webhook from before a deletion is not
+// processed yet.
+func (q *Queries) DeleteWebhookForget(ctx context.Context, until time.Time) error {
+	_, err := q.db.Exec(ctx, deleteWebhookForget, until)
 	return err
 }
 
@@ -488,6 +519,16 @@ func (q *Queries) FindApprovedTemplate(ctx context.Context, arg FindApprovedTemp
 		&i.TenantID,
 	)
 	return i, err
+}
+
+const forgetInWebhooks = `-- name: ForgetInWebhooks :exec
+INSERT INTO webhook_forget (identity_hash) SELECT DISTINCT unnest($1::bytea[])
+ON CONFLICT (tenant_id, identity_hash) DO UPDATE SET requested_at = now()
+`
+
+func (q *Queries) ForgetInWebhooks(ctx context.Context, hashes [][]byte) error {
+	_, err := q.db.Exec(ctx, forgetInWebhooks, hashes)
+	return err
 }
 
 const getContact = `-- name: GetContact :one
@@ -948,6 +989,17 @@ func (q *Queries) GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (
 		&i.LastErrorCode,
 	)
 	return i, err
+}
+
+const hasWebhookEvents = `-- name: HasWebhookEvents :one
+SELECT EXISTS (SELECT 1 FROM webhook_events WHERE tenant_id = app_tenant_id())
+`
+
+func (q *Queries) HasWebhookEvents(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasWebhookEvents)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const holdDisconnectedMessage = `-- name: HoldDisconnectedMessage :one
@@ -1745,6 +1797,52 @@ func (q *Queries) ListTemplates(ctx context.Context, arg ListTemplatesParams) ([
 	return items, nil
 }
 
+const listWebhookBodies = `-- name: ListWebhookBodies :many
+SELECT id, body, received_at FROM webhook_events
+WHERE tenant_id = app_tenant_id() AND status <> 'pending' AND received_at <= $1
+  AND (received_at, id) > ($2::timestamptz, $3::uuid)
+ORDER BY received_at, id LIMIT $4
+`
+
+type ListWebhookBodiesParams struct {
+	Until     time.Time
+	AfterAt   time.Time
+	AfterID   uuid.UUID
+	BatchSize int32
+}
+
+type ListWebhookBodiesRow struct {
+	ID         uuid.UUID
+	Body       []byte
+	ReceivedAt time.Time
+}
+
+// The next settled webhooks received until @until, oldest first.
+func (q *Queries) ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error) {
+	rows, err := q.db.Query(ctx, listWebhookBodies,
+		arg.Until,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.BatchSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWebhookBodiesRow{}
+	for rows.Next() {
+		var i ListWebhookBodiesRow
+		if err := rows.Scan(&i.ID, &i.Body, &i.ReceivedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWhatsAppAccounts = `-- name: ListWhatsAppAccounts :many
 SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts ORDER BY created_at
 `
@@ -1909,7 +2007,7 @@ func (q *Queries) MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams
 	return err
 }
 
-const markMediaStored = `-- name: MarkMediaStored :exec
+const markMediaStored = `-- name: MarkMediaStored :execrows
 UPDATE media_files SET status = 'stored', storage_key = $1, size_bytes = $2,
     mime_type = coalesce(nullif(mime_type, ''), $3::text), last_error = NULL, updated_at = now()
 WHERE id = $4
@@ -1922,15 +2020,19 @@ type MarkMediaStoredParams struct {
 	ID         uuid.UUID
 }
 
-// Files we sent are recorded without a type: it is Meta's answer.
-func (q *Queries) MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error {
-	_, err := q.db.Exec(ctx, markMediaStored,
+// Files we sent are recorded without a type: it is Meta's answer. No row:
+// the message or its contact was deleted during the download.
+func (q *Queries) MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markMediaStored,
 		arg.StorageKey,
 		arg.SizeBytes,
 		arg.MimeType,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const markMessageAccepted = `-- name: MarkMessageAccepted :exec
@@ -2327,6 +2429,20 @@ func (q *Queries) SetMessageMetaStatus(ctx context.Context, arg SetMessageMetaSt
 	return err
 }
 
+const setWebhookEventBody = `-- name: SetWebhookEventBody :exec
+UPDATE webhook_events SET body = $1 WHERE id = $2
+`
+
+type SetWebhookEventBodyParams struct {
+	Body []byte
+	ID   uuid.UUID
+}
+
+func (q *Queries) SetWebhookEventBody(ctx context.Context, arg SetWebhookEventBodyParams) error {
+	_, err := q.db.Exec(ctx, setWebhookEventBody, arg.Body, arg.ID)
+	return err
+}
+
 const setWhatsAppAccountDisconnected = `-- name: SetWhatsAppAccountDisconnected :one
 UPDATE whatsapp_accounts SET status = 'disconnected', disconnect_reason = $1, disconnected_at = $2, last_error = $3,
     last_error_code = NULL, token_error_at = NULL, updated_at = now()
@@ -2561,6 +2677,93 @@ func (q *Queries) StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsApp
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const takeHistoryMessage = `-- name: TakeHistoryMessage :one
+UPDATE messages SET source = $1, contact_id = $2, occurred_at = $3,
+    type    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $4 ELSE type END,
+    body    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $5 ELSE body END,
+    payload = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $6 ELSE payload END,
+    reply_to_wamid = coalesce($7, reply_to_wamid), updated_at = now()
+WHERE wamid = $8 AND source = 'history' AND direction = $9
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
+`
+
+type TakeHistoryMessageParams struct {
+	Source       string
+	ContactID    uuid.UUID
+	OccurredAt   time.Time
+	Type         string
+	Body         string
+	Payload      []byte
+	ReplyToWamid *string
+	Wamid        *string
+	Direction    string
+}
+
+// The message of @wamid came with the chat history before it came live: the
+// row is the live one from now on (source webhook, or phone for an echo).
+// No row: it is live already, or the other side wrote it. What was edited
+// or deleted since stays so.
+func (q *Queries) TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, takeHistoryMessage,
+		arg.Source,
+		arg.ContactID,
+		arg.OccurredAt,
+		arg.Type,
+		arg.Body,
+		arg.Payload,
+		arg.ReplyToWamid,
+		arg.Wamid,
+		arg.Direction,
+	)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.Direction,
+		&i.Wamid,
+		&i.Type,
+		&i.Body,
+		&i.Payload,
+		&i.Status,
+		&i.StatusRank,
+		&i.ReplyToWamid,
+		&i.ErrorCode,
+		&i.ErrorTitle,
+		&i.Attempts,
+		&i.Source,
+		&i.CreatedBy,
+		&i.SentAt,
+		&i.DeliveredAt,
+		&i.ReadAt,
+		&i.FailedAt,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CampaignID,
+		&i.MetaStatus,
+		&i.PricingType,
+		&i.PricingCategory,
+		&i.PricingModel,
+		&i.Billable,
+		&i.RecipientCountry,
+		&i.CostAmount,
+		&i.CostCurrency,
+		&i.CostSource,
+		&i.FailureClass,
+		&i.ConsentCategory,
+		&i.NextAttemptAt,
+		&i.RetryOf,
+		&i.SentBy,
+		&i.AiUsageID,
+		&i.TenantID,
+		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
+	)
+	return i, err
 }
 
 const touchContactInbound = `-- name: TouchContactInbound :exec
@@ -2949,6 +3152,48 @@ func (q *Queries) UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) 
 		&i.TenantID,
 	)
 	return i, err
+}
+
+const webhookForgetBefore = `-- name: WebhookForgetBefore :one
+SELECT coalesce(max(requested_at), 'epoch'::timestamptz)::timestamptz AS until FROM webhook_forget
+`
+
+// Until when there are people to take out of the raw webhooks ('epoch': none).
+func (q *Queries) WebhookForgetBefore(ctx context.Context) (time.Time, error) {
+	row := q.db.QueryRow(ctx, webhookForgetBefore)
+	var until time.Time
+	err := row.Scan(&until)
+	return until, err
+}
+
+const webhookForgotten = `-- name: WebhookForgotten :many
+SELECT identity_hash, requested_at FROM webhook_forget WHERE identity_hash = ANY($1::bytea[])
+`
+
+type WebhookForgottenRow struct {
+	IdentityHash []byte
+	RequestedAt  time.Time
+}
+
+// Which of the hashes are of people to take out, and as of when.
+func (q *Queries) WebhookForgotten(ctx context.Context, hashes [][]byte) ([]WebhookForgottenRow, error) {
+	rows, err := q.db.Query(ctx, webhookForgotten, hashes)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WebhookForgottenRow{}
+	for rows.Next() {
+		var i WebhookForgottenRow
+		if err := rows.Scan(&i.IdentityHash, &i.RequestedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const whatsAppAccountStatus = `-- name: WhatsAppAccountStatus :one

@@ -70,14 +70,15 @@ func (q *Queries) AdvanceCoexistenceEvent(ctx context.Context, arg AdvanceCoexis
 
 const autoReplyAnswered = `-- name: AutoReplyAnswered :one
 SELECT (EXISTS (SELECT 1 FROM messages WHERE contact_id = $1 AND phone_number_id = $2 AND source = 'phone'
-    AND type <> 'reaction' AND occurred_at >= date_trunc('second', $3::timestamptz))
-   AND NOT EXISTS (SELECT 1 FROM automation_run_steps WHERE run_id = $4 AND action = 'delay'))::boolean
+    AND type <> 'reaction' AND occurred_at >= date_trunc('second', $3::timestamptz) AND id >= $4::uuid)
+   AND NOT EXISTS (SELECT 1 FROM automation_run_steps WHERE run_id = $5 AND action = 'delay'))::boolean
 `
 
 type AutoReplyAnsweredParams struct {
 	ContactID     uuid.UUID
 	PhoneNumberID uuid.UUID
 	Since         time.Time
+	FromID        uuid.UUID
 	RunID         uuid.UUID
 }
 
@@ -88,6 +89,7 @@ func (q *Queries) AutoReplyAnswered(ctx context.Context, arg AutoReplyAnsweredPa
 		arg.ContactID,
 		arg.PhoneNumberID,
 		arg.Since,
+		arg.FromID,
 		arg.RunID,
 	)
 	var column_1 bool
@@ -95,14 +97,42 @@ func (q *Queries) AutoReplyAnswered(ctx context.Context, arg AutoReplyAnsweredPa
 	return column_1, err
 }
 
-const coexistenceEventsNaming = `-- name: CoexistenceEventsNaming :many
-SELECT id FROM coexistence_events e WHERE EXISTS (SELECT 1 FROM unnest($1::text[]) n WHERE strpos(e.value::text, n) > 0) ORDER BY id
+const autoReplyToSend = `-- name: AutoReplyToSend :one
+SELECT m.contact_id, m.phone_number_id, coalesce(i.occurred_at, m.created_at)::timestamptz AS since
+FROM messages m
+LEFT JOIN automation_sends s ON s.message_id = m.id
+LEFT JOIN automation_runs r ON r.id = s.run_id
+LEFT JOIN LATERAL (SELECT occurred_at FROM messages x WHERE x.contact_id = m.contact_id AND x.phone_number_id = m.phone_number_id
+    AND x.direction = 'inbound' AND x.type <> 'reaction' AND x.id < m.id
+    AND NOT EXISTS (SELECT 1 FROM automation_run_steps t WHERE t.run_id = s.run_id AND t.action = 'delay')
+    ORDER BY x.id DESC LIMIT 1) i ON true
+WHERE m.id = $1 AND m.direction = 'outbound' AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
+  AND (m.source = 'ai' OR (m.source = 'automation' AND r.event->>'type' = 'message_received'))
 `
 
-// Events that may name a person by one of these values (their phones
-// without "+", user ids, usernames).
-func (q *Queries) CoexistenceEventsNaming(ctx context.Context, names []string) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, coexistenceEventsNaming, names)
+type AutoReplyToSendRow struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+	Since         time.Time
+}
+
+// An answer of the AI, or of an automation a customer message started, that
+// still has to be sent, and since when an answer from the phone takes its
+// place: since the customer's last message before it, or for a follow-up
+// after a delay step since it was written. No row: it is no such answer.
+func (q *Queries) AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error) {
+	row := q.db.QueryRow(ctx, autoReplyToSend, id)
+	var i AutoReplyToSendRow
+	err := row.Scan(&i.ContactID, &i.PhoneNumberID, &i.Since)
+	return i, err
+}
+
+const coexistenceEventIDs = `-- name: CoexistenceEventIDs :many
+SELECT id FROM coexistence_events ORDER BY id
+`
+
+func (q *Queries) CoexistenceEventIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, coexistenceEventIDs)
 	if err != nil {
 		return nil, err
 	}
@@ -155,6 +185,34 @@ func (q *Queries) ContactRepliedFromPhone(ctx context.Context, contactID uuid.UU
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const countCoexistenceError = `-- name: CountCoexistenceError :one
+UPDATE coexistence_events SET attempts = attempts + 1 WHERE id = $1 AND processed_at IS NULL RETURNING id, tenant_id, waba_id, phone_number_id, field, value, value_sha256, received_at, processed_at, phase, chunk_order, next_item, attempts, retry_at, last_error
+`
+
+// An error that is not about the event's data undid its batch.
+func (q *Queries) CountCoexistenceError(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error) {
+	row := q.db.QueryRow(ctx, countCoexistenceError, id)
+	var i CoexistenceEvent
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.WabaID,
+		&i.PhoneNumberID,
+		&i.Field,
+		&i.Value,
+		&i.ValueSha256,
+		&i.ReceivedAt,
+		&i.ProcessedAt,
+		&i.Phase,
+		&i.ChunkOrder,
+		&i.NextItem,
+		&i.Attempts,
+		&i.RetryAt,
+		&i.LastError,
+	)
+	return i, err
 }
 
 const createImportedContact = `-- name: CreateImportedContact :one
@@ -287,6 +345,20 @@ func (q *Queries) EditPhoneMessage(ctx context.Context, arg EditPhoneMessagePara
 	return i, err
 }
 
+const endForgotten = `-- name: EndForgotten :execrows
+DELETE FROM coexistence_forgotten WHERE forgotten_at < now() - interval '38 days' OR NOT (phone_number_id = ANY($1::text[]))
+`
+
+// 38 days: 8 in which a part of the import can still come, 30 in which one
+// that failed is tried again.
+func (q *Queries) EndForgotten(ctx context.Context, importing []string) (int64, error) {
+	result, err := q.db.Exec(ctx, endForgotten, importing)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const ensureCoexistenceImport = `-- name: EnsureCoexistenceImport :exec
 INSERT INTO coexistence_imports (phone_number_id) VALUES ($1) ON CONFLICT DO NOTHING
 `
@@ -399,17 +471,99 @@ func (q *Queries) FillHistoryMedia(ctx context.Context, arg FillHistoryMediaPara
 	return i, err
 }
 
-const historyLeft = `-- name: HistoryLeft :one
-SELECT EXISTS (SELECT 1 FROM coexistence_events WHERE phone_number_id = $1 AND field = 'history'
-    AND processed_at IS NULL AND attempts = 0)
+const forgetInImport = `-- name: ForgetInImport :exec
+INSERT INTO coexistence_forgotten (phone_number_id, identity_hash) SELECT $1, h FROM (SELECT DISTINCT unnest($2::bytea[]) AS h) x
+ON CONFLICT (tenant_id, phone_number_id, identity_hash) DO UPDATE SET forgotten_at = now()
 `
 
-// Whether a part of the number's history was not tried yet.
+type ForgetInImportParams struct {
+	PhoneNumberID string
+	Hashes        [][]byte
+}
+
+func (q *Queries) ForgetInImport(ctx context.Context, arg ForgetInImportParams) error {
+	_, err := q.db.Exec(ctx, forgetInImport, arg.PhoneNumberID, arg.Hashes)
+	return err
+}
+
+const forgottenInImport = `-- name: ForgottenInImport :one
+SELECT EXISTS (SELECT 1 FROM coexistence_forgotten WHERE phone_number_id = $1 AND identity_hash = ANY($2::bytea[])
+    AND ($3::timestamptz IS NULL OR forgotten_at > $3::timestamptz))
+`
+
+type ForgottenInImportParams struct {
+	PhoneNumberID string
+	Hashes        [][]byte
+	After         *time.Time
+}
+
+// Whether a person with one of these identities was deleted during the
+// number's import, after the given moment (NULL: whenever).
+func (q *Queries) ForgottenInImport(ctx context.Context, arg ForgottenInImportParams) (bool, error) {
+	row := q.db.QueryRow(ctx, forgottenInImport, arg.PhoneNumberID, arg.Hashes, arg.After)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const historyLeft = `-- name: HistoryLeft :one
+SELECT EXISTS (SELECT 1 FROM coexistence_events WHERE phone_number_id = $1 AND field = 'history'
+    AND processed_at IS NULL AND retry_at IS NULL)
+`
+
+// Whether a part of the number's history was not tried yet: one that was
+// and failed waits for its next try.
 func (q *Queries) HistoryLeft(ctx context.Context, phoneNumberID string) (bool, error) {
 	row := q.db.QueryRow(ctx, historyLeft, phoneNumberID)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const holdCoexistenceImport = `-- name: HoldCoexistenceImport :exec
+SELECT 1 FROM coexistence_imports WHERE phone_number_id = $1 FOR UPDATE
+`
+
+// Waits for the batch that is being imported and keeps the next one back
+// until the caller's transaction ends.
+func (q *Queries) HoldCoexistenceImport(ctx context.Context, phoneNumberID string) error {
+	_, err := q.db.Exec(ctx, holdCoexistenceImport, phoneNumberID)
+	return err
+}
+
+const identitiesOfContacts = `-- name: IdentitiesOfContacts :many
+SELECT kind, value FROM contact_identities WHERE contact_id = ANY($1::uuid[])
+UNION
+SELECT 'phone', phone_e164 FROM contacts WHERE id = ANY($1::uuid[]) AND phone_e164 IS NOT NULL
+UNION
+SELECT 'phone', wa_id FROM contacts WHERE id = ANY($1::uuid[]) AND wa_id IS NOT NULL
+`
+
+type IdentitiesOfContactsRow struct {
+	Kind  string
+	Value string
+}
+
+// Every name WhatsApp may use for these contacts: phones, user ids and
+// usernames.
+func (q *Queries) IdentitiesOfContacts(ctx context.Context, ids []uuid.UUID) ([]IdentitiesOfContactsRow, error) {
+	rows, err := q.db.Query(ctx, identitiesOfContacts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []IdentitiesOfContactsRow{}
+	for rows.Next() {
+		var i IdentitiesOfContactsRow
+		if err := rows.Scan(&i.Kind, &i.Value); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const insertCoexistenceEvent = `-- name: InsertCoexistenceEvent :exec
@@ -731,7 +885,7 @@ func (q *Queries) LockCoexistenceEvent(ctx context.Context, id uuid.UUID) (Coexi
 }
 
 const lockCoexistenceImport = `-- name: LockCoexistenceImport :one
-SELECT tenant_id, phone_number_id, history, progress, contacts, messages, finished_at, created_at, updated_at FROM coexistence_imports WHERE phone_number_id = $1 FOR UPDATE SKIP LOCKED
+SELECT tenant_id, phone_number_id, history, progress, contacts, messages, skipped, finished_at, created_at, updated_at FROM coexistence_imports WHERE phone_number_id = $1 FOR UPDATE SKIP LOCKED
 `
 
 // No row: somebody else is importing this number now.
@@ -745,6 +899,7 @@ func (q *Queries) LockCoexistenceImport(ctx context.Context, phoneNumberID strin
 		&i.Progress,
 		&i.Contacts,
 		&i.Messages,
+		&i.Skipped,
 		&i.FinishedAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
@@ -755,14 +910,15 @@ func (q *Queries) LockCoexistenceImport(ctx context.Context, phoneNumberID strin
 const nextCoexistenceEvent = `-- name: NextCoexistenceEvent :one
 SELECT id, tenant_id, waba_id, phone_number_id, field, value, value_sha256, received_at, processed_at, phase, chunk_order, next_item, attempts, retry_at, last_error FROM coexistence_events
 WHERE phone_number_id = $1 AND processed_at IS NULL AND (retry_at IS NULL OR retry_at <= now())
-ORDER BY CASE field WHEN 'smb_app_state_sync' THEN 0 WHEN 'history' THEN 1 ELSE 2 END, phase NULLS LAST, chunk_order NULLS LAST, id
+ORDER BY CASE field WHEN 'smb_message_echoes' THEN 0 WHEN 'smb_app_state_sync' THEN 1 ELSE 2 END, phase NULLS LAST, chunk_order NULLS LAST, id
 LIMIT 1
 FOR UPDATE
 `
 
-// The number's next event to import: the address book (so that people have
-// their names), then the history in Meta's order (phase, chunk_order),
-// then echoes that could not be applied when they came.
+// The number's next event to import: echoes that could not be applied when
+// they came (a person's answer does not wait for a long history), the
+// address book (so that people have their names), then the history in
+// Meta's order (phase, chunk_order).
 func (q *Queries) NextCoexistenceEvent(ctx context.Context, phoneNumberID string) (CoexistenceEvent, error) {
 	row := q.db.QueryRow(ctx, nextCoexistenceEvent, phoneNumberID)
 	var i CoexistenceEvent
@@ -784,6 +940,40 @@ func (q *Queries) NextCoexistenceEvent(ctx context.Context, phoneNumberID string
 		&i.LastError,
 	)
 	return i, err
+}
+
+const numbersBeingImported = `-- name: NumbersBeingImported :many
+SELECT o.phone_number_id FROM meta_onboardings o
+WHERE o.coexistence AND o.phone_number_id <> '' AND (o.status <> 'cancelled' OR o.sync_until IS NOT NULL)
+  AND greatest(o.created_at, o.contacts_sync_requested_at, o.history_sync_requested_at) > now() - interval '8 days'
+UNION
+SELECT e.phone_number_id FROM coexistence_events e WHERE e.phone_number_id <> ''
+UNION
+SELECT i.phone_number_id FROM coexistence_imports i WHERE i.history = 'running' AND i.updated_at > now() - interval '8 days'
+ORDER BY 1
+`
+
+// Numbers whose import is not over: what Meta sends for one can still come
+// (it takes the requests for a day after the signup and delivers a webhook
+// again for up to 7 days), or something of it is kept for another try.
+func (q *Queries) NumbersBeingImported(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, numbersBeingImported)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var phone_number_id string
+		if err := rows.Scan(&phone_number_id); err != nil {
+			return nil, err
+		}
+		items = append(items, phone_number_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const numbersWithCoexistenceWork = `-- name: NumbersWithCoexistenceWork :many
@@ -817,21 +1007,46 @@ func (q *Queries) NumbersWithCoexistenceWork(ctx context.Context) ([]string, err
 	return items, nil
 }
 
+const putOffCoexistenceEvent = `-- name: PutOffCoexistenceEvent :exec
+UPDATE coexistence_events SET next_item = 0, last_error = $1, retry_at = now() + make_interval(secs => $2::float8)
+WHERE id = $3
+`
+
+type PutOffCoexistenceEventParams struct {
+	LastError    *string
+	RetrySeconds float64
+	ID           uuid.UUID
+}
+
+// Tried again from its start after retry_seconds.
+func (q *Queries) PutOffCoexistenceEvent(ctx context.Context, arg PutOffCoexistenceEventParams) error {
+	_, err := q.db.Exec(ctx, putOffCoexistenceEvent, arg.LastError, arg.RetrySeconds, arg.ID)
+	return err
+}
+
 const repliedFromPhone = `-- name: RepliedFromPhone :one
 SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1 AND phone_number_id = $2 AND source = 'phone'
-    AND type <> 'reaction' AND ($3::timestamptz IS NULL OR occurred_at >= date_trunc('second', $3::timestamptz)))
+    AND type <> 'reaction' AND ($3::timestamptz IS NULL OR occurred_at >= date_trunc('second', $3::timestamptz))
+    AND ($4::uuid IS NULL OR id >= $4::uuid))
 `
 
 type RepliedFromPhoneParams struct {
 	ContactID     uuid.UUID
 	PhoneNumberID uuid.UUID
 	Since         *time.Time
+	FromID        *uuid.UUID
 }
 
 // Whether somebody answered in the thread from the phone at or after since
-// (NULL: ever). WhatsApp's times have whole seconds.
+// (NULL: ever). WhatsApp's times have whole seconds. from_id bounds the rows
+// that are read: an id is never from before its message (NULL: all).
 func (q *Queries) RepliedFromPhone(ctx context.Context, arg RepliedFromPhoneParams) (bool, error) {
-	row := q.db.QueryRow(ctx, repliedFromPhone, arg.ContactID, arg.PhoneNumberID, arg.Since)
+	row := q.db.QueryRow(ctx, repliedFromPhone,
+		arg.ContactID,
+		arg.PhoneNumberID,
+		arg.Since,
+		arg.FromID,
+	)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -901,9 +1116,9 @@ func (q *Queries) RevokePhoneMessage(ctx context.Context, arg RevokePhoneMessage
 }
 
 const saveCoexistenceImport = `-- name: SaveCoexistenceImport :exec
-UPDATE coexistence_imports SET history = $1, progress = $2, contacts = $3, messages = $4,
-    finished_at = $5, updated_at = now()
-WHERE phone_number_id = $6
+UPDATE coexistence_imports SET history = $1, progress = $2, contacts = $3, messages = $4, skipped = $5,
+    finished_at = $6, updated_at = now()
+WHERE phone_number_id = $7
 `
 
 type SaveCoexistenceImportParams struct {
@@ -911,6 +1126,7 @@ type SaveCoexistenceImportParams struct {
 	Progress      int32
 	Contacts      int64
 	Messages      int64
+	Skipped       int64
 	FinishedAt    *time.Time
 	PhoneNumberID string
 }
@@ -922,6 +1138,7 @@ func (q *Queries) SaveCoexistenceImport(ctx context.Context, arg SaveCoexistence
 		arg.Progress,
 		arg.Contacts,
 		arg.Messages,
+		arg.Skipped,
 		arg.FinishedAt,
 		arg.PhoneNumberID,
 	)
@@ -965,7 +1182,7 @@ const skipAutoReplies = `-- name: SkipAutoReplies :many
 UPDATE messages m SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
     error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
 WHERE m.contact_id = $1 AND m.phone_number_id = $2 AND m.direction = 'outbound'
-  AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
+  AND m.status IN ('pending', 'deferred', 'held') AND m.type <> 'template'
   AND (m.source = 'ai' OR (m.source = 'automation' AND EXISTS (SELECT 1 FROM automation_sends s JOIN automation_runs r ON r.id = s.run_id
        WHERE s.message_id = m.id AND r.event->>'type' = 'message_received')))
 RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
@@ -977,7 +1194,8 @@ type SkipAutoRepliesParams struct {
 }
 
 // Answers of the AI, and of automations a customer message started, that
-// are still waiting to be sent in a thread a person just answered.
+// are still waiting to be sent (or for the account to be connected again)
+// in a thread a person just answered.
 func (q *Queries) SkipAutoReplies(ctx context.Context, arg SkipAutoRepliesParams) ([]Message, error) {
 	rows, err := q.db.Query(ctx, skipAutoReplies, arg.ContactID, arg.PhoneNumberID)
 	if err != nil {
@@ -1040,6 +1258,64 @@ func (q *Queries) SkipAutoReplies(ctx context.Context, arg SkipAutoRepliesParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const skipAutoReply = `-- name: SkipAutoReply :one
+UPDATE messages SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
+    error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
+WHERE id = $1 AND status IN ('pending', 'deferred')
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
+`
+
+func (q *Queries) SkipAutoReply(ctx context.Context, id uuid.UUID) (Message, error) {
+	row := q.db.QueryRow(ctx, skipAutoReply, id)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.Direction,
+		&i.Wamid,
+		&i.Type,
+		&i.Body,
+		&i.Payload,
+		&i.Status,
+		&i.StatusRank,
+		&i.ReplyToWamid,
+		&i.ErrorCode,
+		&i.ErrorTitle,
+		&i.Attempts,
+		&i.Source,
+		&i.CreatedBy,
+		&i.SentAt,
+		&i.DeliveredAt,
+		&i.ReadAt,
+		&i.FailedAt,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CampaignID,
+		&i.MetaStatus,
+		&i.PricingType,
+		&i.PricingCategory,
+		&i.PricingModel,
+		&i.Billable,
+		&i.RecipientCountry,
+		&i.CostAmount,
+		&i.CostCurrency,
+		&i.CostSource,
+		&i.FailureClass,
+		&i.ConsentCategory,
+		&i.NextAttemptAt,
+		&i.RetryOf,
+		&i.SentBy,
+		&i.AiUsageID,
+		&i.TenantID,
+		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
+	)
+	return i, err
 }
 
 const threadSendInFlight = `-- name: ThreadSendInFlight :one

@@ -44,11 +44,14 @@ export function planErrorText(
         label(t, `plans.resources.${p.resource}`, p.resource),
     );
     if (p.limit !== null && p.current !== null) {
-        return t('plans.upgrade.limit', {
+        const text = t('plans.upgrade.limit', {
             limit: p.limit,
             current: p.current,
             resource,
         });
+        return p.added
+            ? `${text} ${t('plans.upgrade.limitAdded', { added: p.added })}`
+            : text;
     }
     return t('plans.upgrade.limitShort', { resource });
 }

@@ -532,13 +532,18 @@ const importedTag = "imported_from_phone"
 // information was true. uuid.Nil: the payload names nobody usable.
 //
 // A new contact is one nobody asked: both consents are off as of since, it
-// has a tag, and it does not count towards the plan's contacts.
-func (s *Service) oldContact(ctx context.Context, tx pgx.Tx, portfolio string, who person, at, since time.Time) (contact uuid.UUID, created bool, err error) {
+// has a tag, and it does not count towards the plan's contacts. A person
+// deleted during the import of number (Meta's id) after forgottenAfter (nil:
+// whenever) is left out: errForgotten, even if they are a contact again.
+func (s *Service) oldContact(ctx context.Context, tx pgx.Tx, number, portfolio string, who person, at, since time.Time, forgottenAfter *time.Time) (contact uuid.UUID, created bool, err error) {
 	contact, ids, err := s.findOld(ctx, tx, portfolio, who)
 	if err != nil || ids == nil {
 		return uuid.Nil, false, err
 	}
 	q := db.New(tx)
+	if err := s.forgotten(ctx, q, number, *ids, forgottenAfter); err != nil {
+		return uuid.Nil, false, err
+	}
 	if contact == uuid.Nil {
 		if contact, created, err = createImported(ctx, q, ids.phone, who.phone, since); err != nil {
 			return uuid.Nil, false, err

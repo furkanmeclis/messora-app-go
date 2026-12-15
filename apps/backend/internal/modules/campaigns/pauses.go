@@ -35,6 +35,9 @@ const (
 	PauseReasonManual = "manual"
 	PauseReasonSystem = "system"
 	PauseReasonLimit  = "messaging_limit"
+	// PauseReasonContactLimit: the next recipient would be a contact beyond
+	// the plan's contact limit. Resuming is refused until there is room.
+	PauseReasonContactLimit = "contact_limit"
 )
 
 // audited are the campaign events written to the audit log (R10).

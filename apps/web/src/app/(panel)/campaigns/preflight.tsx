@@ -61,6 +61,10 @@ export function PreflightPanel({
     const hasUnknown = [...p.blocked_reasons, ...p.warned_reasons].some(
         (r) => r.reason === 'consent_unknown',
     );
+    const limit = p.contact_limit ?? null;
+    const used = p.contacts_used ?? 0;
+    const added = p.new_contacts ?? 0;
+    const overLimit = limit !== null && used + added > limit;
     const tail =
         refused > 0
             ? t('consent.preflight.refused', { n: fmt(refused) })
@@ -113,6 +117,28 @@ export function PreflightPanel({
                         {t('channels.numbers.capWarning', {
                             mps: p.throughput_cap_mps,
                         })}
+                    </AlertDescription>
+                </Alert>
+            )}
+
+            {limit !== null && (added > 0 || overLimit) && (
+                <Alert
+                    variant={overLimit ? 'destructive' : 'default'}
+                    data-testid="preflight-contacts"
+                    data-over={overLimit}
+                >
+                    {overLimit ? <AlertCircle /> : <TriangleAlert />}
+                    <AlertDescription>
+                        {t(
+                            overLimit
+                                ? 'consent.preflight.overContactLimit'
+                                : 'consent.preflight.newContacts',
+                            {
+                                n: fmt(added),
+                                used: fmt(used),
+                                limit: fmt(limit),
+                            },
+                        )}
                     </AlertDescription>
                 </Alert>
             )}

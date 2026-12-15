@@ -77,6 +77,8 @@ const campaigns: Messages['campaigns'] = {
             'Vom Kampagnenschutz pausiert (Spam- und Qualitätssignale).',
         quiet_hours:
             'Wartet auf das Ende der Ruhezeit; wird automatisch fortgesetzt.',
+        contact_limit:
+            'Das Kontaktlimit des Workspace ist erreicht und die nächste Person ist neu. Sie können fortsetzen, sobald Platz ist.',
         subscription_read_only: 'Der Workspace ist schreibgeschützt.',
         message_balance:
             'Durch die frühere Prüfung des Nachrichtenguthabens pausiert; Sie können sie fortsetzen.',
@@ -210,6 +212,10 @@ const campaigns: Messages['campaigns'] = {
             'Für diese Zielgruppe kann kein Kontakt gezeigt werden; Felder bleiben leer.',
         forecast: 'Vor dem Senden',
         ofTotal: 'von {total} Kontakten der Zielgruppe',
+        newContacts:
+            'Neue Kontakte in dieser Zielgruppe: {count}. Sie zählen noch nicht zu den Kontakten Ihres Workspace, sondern erst, wenn Sie ihnen schreiben (derzeit {used} von {limit}).',
+        overContactLimit:
+            'Diese Kampagne überschreitet das Kontaktlimit Ihres Workspace: Das Limit ist {limit}, belegt sind {used}, neu wären {count}. Verkleinern Sie die Zielgruppe oder bitten Sie einen Workspace-Inhaber, Platz zu schaffen.',
         nobody: 'Niemand in dieser Zielgruppe kann sie erhalten.',
         blockedTitle: '{count} Kontakte werden ausgelassen',
         warnedTitle: 'Bei {count} davon ist keine Einwilligung erfasst',

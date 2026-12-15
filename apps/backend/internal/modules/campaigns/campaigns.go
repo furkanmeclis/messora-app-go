@@ -34,6 +34,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -80,8 +81,6 @@ type Service struct {
 	sendGate SendGate
 	// lib is the media library (nil: asset_id refused).
 	lib Library
-	// quotaGate refuses a start over the contact quota (nil: allowed).
-	quotaGate func(ctx context.Context, q *db.Queries) error
 	// quiet reports the workspace's quiet hours (nil: none).
 	quiet QuietHours
 }
@@ -110,11 +109,6 @@ type SendGate func(ctx context.Context, q *db.Queries, c db.Campaign) (reason st
 
 // SetSendGate installs billing's check (a read-only subscription).
 func (s *Service) SetSendGate(g SendGate) { s.sendGate = g }
-
-// SetQuotaGate installs the contact quota check of a campaign start:
-// over the plan's contact quota a campaign cannot start,
-// since its audience would reach contacts beyond the quota.
-func (s *Service) SetQuotaGate(g func(ctx context.Context, q *db.Queries) error) { s.quotaGate = g }
 
 func (s *Service) gate(ctx context.Context, q *db.Queries, c db.Campaign) (string, error) {
 	if s.sendGate == nil {
@@ -630,10 +624,8 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, at *time.Time, actor 
 		if _, err := s.gate(ctx, q, cur); err != nil {
 			return err
 		}
-		if s.quotaGate != nil {
-			if err := s.quotaGate(ctx, q); err != nil {
-				return err
-			}
+		if err := s.checkRoom(ctx, q, cur); err != nil {
+			return err
 		}
 		if at != nil && at.After(time.Now().Add(30*time.Second)) {
 			c, err = s.transition(ctx, q, tx, id, "scheduled", []string{"draft", "scheduled"}, "scheduled",
@@ -774,6 +766,16 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 		}
 		if _, err := s.gate(ctx, q, cur); err != nil {
 			return err
+		}
+		if cur.PausedReason != nil && *cur.PausedReason == PauseReasonContactLimit {
+			// The next recipient is a new contact: there must be room now.
+			room, err := s.contacts.CampaignRoom(ctx, q)
+			if err != nil {
+				return err
+			}
+			if err := room.Err(1); err != nil {
+				return err
+			}
 		}
 		if o.At == nil || !o.At.After(time.Now().Add(5*time.Second)) {
 			detail, err := disconnected(ctx, q, cur)
@@ -1061,6 +1063,7 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			return err
 		}
 		queued, limitHit := 0, false
+		var room batchRoom
 		if free := pl.Inflight - inflight; free > 0 {
 			lim := int32(min(free, 1000)) //nolint:gosec // bounded
 			// Resends of withheld messages first: they waited a day already.
@@ -1080,10 +1083,17 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 				rows = append(rows, pending...)
 			}
 			if len(rows) > 0 {
-				if queued, limitHit, err = s.queue(ctx, tx, q, c, offer, rows, pl.Budget); err != nil {
+				if queued, limitHit, err = s.queue(ctx, tx, q, c, offer, rows, pl.Budget, &room); err != nil {
 					return err
 				}
 			}
+		}
+		if room.full && queued == 0 && inflight == 0 {
+			// The next recipient would be a contact beyond the plan's limit.
+			// What was queued before goes out first: a pause holds it.
+			_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused",
+				map[string]any{"reason": PauseReasonContactLimit, "used": room.res.Used, "limit": room.res.Limit}, nil, nil)
+			return err
 		}
 		if limitHit && queued == 0 && pl.Limit.InFlight == 0 {
 			// The next customer would exceed the portfolio's messaging
@@ -1134,6 +1144,13 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 	})
 }
 
+// batchRoom is the plan's room for the new contacts of one batch.
+type batchRoom struct {
+	res *entitlements.ContactReservation
+	// full: the next recipient found no room.
+	full bool
+}
+
 // deferredTick is the dispatcher period while only deferred messages are
 // left: nothing to top up, only completion to notice.
 const deferredTick = time.Minute
@@ -1141,9 +1158,10 @@ const deferredTick = time.Minute
 // queue renders and stores messages for claimed recipients. budget (nil =
 // no limit) is how many more customers the portfolio may reach outside
 // their service window; when the next recipient would exceed it, queue
-// stops (the rest stay pending) and reports limitHit.
+// stops (the rest stay pending) and reports limitHit. The same holds for
+// the plan's contact limit, with room.full.
 func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Campaign, offer *db.Offer, rows []db.ClaimPendingRecipientsRow,
-	budget *limitBudget) (n int, limitHit bool, err error) {
+	budget *limitBudget, room *batchRoom) (n int, limitHit bool, err error) {
 	var params Params
 	_ = json.Unmarshal(c.TemplateParams, &params)
 	rules, err := rulesFor(ctx, q, c.PhoneNumberID, c.TemplateName, c.TemplateLanguage)
@@ -1157,6 +1175,22 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 	if offer != nil {
 		params = ApplyOffer(params, sh, *offer)
 	}
+	// Taken before anything of the batch is written, like everywhere the
+	// plan's contacts are counted.
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, r := range rows {
+		if r.ContactID != nil {
+			ids = append(ids, *r.ContactID)
+		}
+	}
+	if room.res, err = s.contacts.ReserveRecipients(ctx, q, ids); err != nil {
+		return 0, false, err
+	}
+	defer func() {
+		if err == nil {
+			err = s.contacts.ReportRecipients(ctx, tx, room.res, room.full)
+		}
+	}()
 	// The header's library file, read once for the batch.
 	assets := messaging.AssetLookup(ctx, q)
 	for _, r := range rows {
@@ -1212,6 +1246,10 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 			if counts {
 				budget.left--
 			}
+		}
+		if !ct.Counted && room.res != nil && !room.res.Take(entitlements.QuotaKey(ct.PhoneE164, ct.ID)) {
+			room.full = true
+			return n, false, nil
 		}
 		var retryOf *uuid.UUID
 		if r.State == "retry" {

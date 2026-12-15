@@ -17,12 +17,13 @@ INSERT INTO coexistence_imports (phone_number_id) VALUES (@phone_number_id) ON C
 SELECT * FROM coexistence_imports WHERE phone_number_id = @phone_number_id FOR UPDATE SKIP LOCKED;
 
 -- name: NextCoexistenceEvent :one
--- The number's next event to import: the address book (so that people have
--- their names), then the history in Meta's order (phase, chunk_order),
--- then echoes that could not be applied when they came.
+-- The number's next event to import: echoes that could not be applied when
+-- they came (a person's answer does not wait for a long history), the
+-- address book (so that people have their names), then the history in
+-- Meta's order (phase, chunk_order).
 SELECT * FROM coexistence_events
 WHERE phone_number_id = @phone_number_id AND processed_at IS NULL AND (retry_at IS NULL OR retry_at <= now())
-ORDER BY CASE field WHEN 'smb_app_state_sync' THEN 0 WHEN 'history' THEN 1 ELSE 2 END, phase NULLS LAST, chunk_order NULLS LAST, id
+ORDER BY CASE field WHEN 'smb_message_echoes' THEN 0 WHEN 'smb_app_state_sync' THEN 1 ELSE 2 END, phase NULLS LAST, chunk_order NULLS LAST, id
 LIMIT 1
 FOR UPDATE;
 
@@ -40,14 +41,24 @@ UPDATE coexistence_events SET attempts = attempts + 1, next_item = 0, last_error
     retry_at = now() + coalesce(make_interval(secs => sqlc.narg(retry_seconds)::float8), least(interval '1 minute' * power(4, least(attempts, 8)), interval '24 hours'))
 WHERE id = @id;
 
+-- name: CountCoexistenceError :one
+-- An error that is not about the event's data undid its batch.
+UPDATE coexistence_events SET attempts = attempts + 1 WHERE id = @id AND processed_at IS NULL RETURNING *;
+
+-- name: PutOffCoexistenceEvent :exec
+-- Tried again from its start after retry_seconds.
+UPDATE coexistence_events SET next_item = 0, last_error = @last_error, retry_at = now() + make_interval(secs => @retry_seconds::float8)
+WHERE id = @id;
+
 -- name: HistoryLeft :one
--- Whether a part of the number's history was not tried yet.
+-- Whether a part of the number's history was not tried yet: one that was
+-- and failed waits for its next try.
 SELECT EXISTS (SELECT 1 FROM coexistence_events WHERE phone_number_id = @phone_number_id AND field = 'history'
-    AND processed_at IS NULL AND attempts = 0);
+    AND processed_at IS NULL AND retry_at IS NULL);
 
 -- name: SaveCoexistenceImport :exec
 -- The caller holds the row's lock.
-UPDATE coexistence_imports SET history = sqlc.narg(history), progress = @progress, contacts = @contacts, messages = @messages,
+UPDATE coexistence_imports SET history = sqlc.narg(history), progress = @progress, contacts = @contacts, messages = @messages, skipped = @skipped,
     finished_at = sqlc.narg(finished_at), updated_at = now()
 WHERE phone_number_id = @phone_number_id;
 
@@ -191,9 +202,33 @@ SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND phone_n
 
 -- name: RepliedFromPhone :one
 -- Whether somebody answered in the thread from the phone at or after since
--- (NULL: ever). WhatsApp's times have whole seconds.
+-- (NULL: ever). WhatsApp's times have whole seconds. from_id bounds the rows
+-- that are read: an id is never from before its message (NULL: all).
 SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND source = 'phone'
-    AND type <> 'reaction' AND (sqlc.narg(since)::timestamptz IS NULL OR occurred_at >= date_trunc('second', sqlc.narg(since)::timestamptz)));
+    AND type <> 'reaction' AND (sqlc.narg(since)::timestamptz IS NULL OR occurred_at >= date_trunc('second', sqlc.narg(since)::timestamptz))
+    AND (sqlc.narg(from_id)::uuid IS NULL OR id >= sqlc.narg(from_id)::uuid));
+
+-- name: AutoReplyToSend :one
+-- An answer of the AI, or of an automation a customer message started, that
+-- still has to be sent, and since when an answer from the phone takes its
+-- place: since the customer's last message before it, or for a follow-up
+-- after a delay step since it was written. No row: it is no such answer.
+SELECT m.contact_id, m.phone_number_id, coalesce(i.occurred_at, m.created_at)::timestamptz AS since
+FROM messages m
+LEFT JOIN automation_sends s ON s.message_id = m.id
+LEFT JOIN automation_runs r ON r.id = s.run_id
+LEFT JOIN LATERAL (SELECT occurred_at FROM messages x WHERE x.contact_id = m.contact_id AND x.phone_number_id = m.phone_number_id
+    AND x.direction = 'inbound' AND x.type <> 'reaction' AND x.id < m.id
+    AND NOT EXISTS (SELECT 1 FROM automation_run_steps t WHERE t.run_id = s.run_id AND t.action = 'delay')
+    ORDER BY x.id DESC LIMIT 1) i ON true
+WHERE m.id = @id AND m.direction = 'outbound' AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
+  AND (m.source = 'ai' OR (m.source = 'automation' AND r.event->>'type' = 'message_received'));
+
+-- name: SkipAutoReply :one
+UPDATE messages SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
+    error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
+WHERE id = @id AND status IN ('pending', 'deferred')
+RETURNING *;
 
 -- name: ContactRepliedFromPhone :one
 -- Whether the person's latest message in one of their conversations was
@@ -206,7 +241,7 @@ SELECT EXISTS (SELECT 1 FROM conversations v JOIN messages m ON m.contact_id = v
 -- RepliedFromPhone for an automatic answer to the message since: not for a
 -- run that got past a delay step, whose later messages are follow-ups.
 SELECT (EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND source = 'phone'
-    AND type <> 'reaction' AND occurred_at >= date_trunc('second', @since::timestamptz))
+    AND type <> 'reaction' AND occurred_at >= date_trunc('second', @since::timestamptz) AND id >= @from_id::uuid)
    AND NOT EXISTS (SELECT 1 FROM automation_run_steps WHERE run_id = @run_id AND action = 'delay'))::boolean;
 
 -- name: DeleteMediaOfMessage :many
@@ -214,19 +249,18 @@ DELETE FROM media_files WHERE message_id = @message_id RETURNING storage_key;
 
 -- name: SkipAutoReplies :many
 -- Answers of the AI, and of automations a customer message started, that
--- are still waiting to be sent in a thread a person just answered.
+-- are still waiting to be sent (or for the account to be connected again)
+-- in a thread a person just answered.
 UPDATE messages m SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
     error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
 WHERE m.contact_id = @contact_id AND m.phone_number_id = @phone_number_id AND m.direction = 'outbound'
-  AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
+  AND m.status IN ('pending', 'deferred', 'held') AND m.type <> 'template'
   AND (m.source = 'ai' OR (m.source = 'automation' AND EXISTS (SELECT 1 FROM automation_sends s JOIN automation_runs r ON r.id = s.run_id
        WHERE s.message_id = m.id AND r.event->>'type' = 'message_received')))
 RETURNING *;
 
--- name: CoexistenceEventsNaming :many
--- Events that may name a person by one of these values (their phones
--- without "+", user ids, usernames).
-SELECT id FROM coexistence_events e WHERE EXISTS (SELECT 1 FROM unnest(@names::text[]) n WHERE strpos(e.value::text, n) > 0) ORDER BY id;
+-- name: CoexistenceEventIDs :many
+SELECT id FROM coexistence_events ORDER BY id;
 
 -- name: LockCoexistenceEvent :one
 SELECT * FROM coexistence_events WHERE id = @id FOR UPDATE;
@@ -235,3 +269,45 @@ SELECT * FROM coexistence_events WHERE id = @id FOR UPDATE;
 -- A person was taken out of the event; what is left is imported from its
 -- start.
 UPDATE coexistence_events SET value = @value, next_item = 0 WHERE id = @id;
+
+-- name: NumbersBeingImported :many
+-- Numbers whose import is not over: what Meta sends for one can still come
+-- (it takes the requests for a day after the signup and delivers a webhook
+-- again for up to 7 days), or something of it is kept for another try.
+SELECT o.phone_number_id FROM meta_onboardings o
+WHERE o.coexistence AND o.phone_number_id <> '' AND (o.status <> 'cancelled' OR o.sync_until IS NOT NULL)
+  AND greatest(o.created_at, o.contacts_sync_requested_at, o.history_sync_requested_at) > now() - interval '8 days'
+UNION
+SELECT e.phone_number_id FROM coexistence_events e WHERE e.phone_number_id <> ''
+UNION
+SELECT i.phone_number_id FROM coexistence_imports i WHERE i.history = 'running' AND i.updated_at > now() - interval '8 days'
+ORDER BY 1;
+
+-- name: HoldCoexistenceImport :exec
+-- Waits for the batch that is being imported and keeps the next one back
+-- until the caller's transaction ends.
+SELECT 1 FROM coexistence_imports WHERE phone_number_id = @phone_number_id FOR UPDATE;
+
+-- name: IdentitiesOfContacts :many
+-- Every name WhatsApp may use for these contacts: phones, user ids and
+-- usernames.
+SELECT kind, value FROM contact_identities WHERE contact_id = ANY(@ids::uuid[])
+UNION
+SELECT 'phone', phone_e164 FROM contacts WHERE id = ANY(@ids::uuid[]) AND phone_e164 IS NOT NULL
+UNION
+SELECT 'phone', wa_id FROM contacts WHERE id = ANY(@ids::uuid[]) AND wa_id IS NOT NULL;
+
+-- name: ForgetInImport :exec
+INSERT INTO coexistence_forgotten (phone_number_id, identity_hash) SELECT @phone_number_id, h FROM (SELECT DISTINCT unnest(@hashes::bytea[]) AS h) x
+ON CONFLICT (tenant_id, phone_number_id, identity_hash) DO UPDATE SET forgotten_at = now();
+
+-- name: ForgottenInImport :one
+-- Whether a person with one of these identities was deleted during the
+-- number's import, after the given moment (NULL: whenever).
+SELECT EXISTS (SELECT 1 FROM coexistence_forgotten WHERE phone_number_id = @phone_number_id AND identity_hash = ANY(@hashes::bytea[])
+    AND (sqlc.narg(after)::timestamptz IS NULL OR forgotten_at > sqlc.narg(after)::timestamptz));
+
+-- name: EndForgotten :execrows
+-- 38 days: 8 in which a part of the import can still come, 30 in which one
+-- that failed is tried again.
+DELETE FROM coexistence_forgotten WHERE forgotten_at < now() - interval '38 days' OR NOT (phone_number_id = ANY(@importing::text[]));

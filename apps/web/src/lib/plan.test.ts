@@ -59,6 +59,14 @@ test('planError reads limit and feature details', () => {
     );
     assert.deepEqual(
         planError('PLAN_LIMIT_REACHED', [
+            { field: 'limit', code: 'contacts', message: '4' },
+            { field: 'current', code: 'contacts', message: '2' },
+            { field: 'new_contacts', code: 'contacts', message: '3' },
+        ]),
+        { kind: 'limit', resource: 'contacts', limit: 4, current: 2, added: 3 },
+    );
+    assert.deepEqual(
+        planError('PLAN_LIMIT_REACHED', [
             { field: 'limit', code: 'webhook_endpoints', message: '3' },
         ]),
         {

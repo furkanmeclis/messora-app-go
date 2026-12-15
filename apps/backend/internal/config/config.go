@@ -69,6 +69,10 @@ type Config struct {
 	// account deletion: signing in before it ends cancels it
 	// (ACCOUNT_DELETION_GRACE_DAYS, 1-90, default 30).
 	AccountDeletionGraceDays int
+	// WebhookRetentionDays is how long a processed raw webhook of Meta's is
+	// kept (RETENTION_WEBHOOK_EVENTS_DAYS, 8-365, default 30). Meta delivers
+	// a webhook again for up to 7 days, which is recognised by the kept one.
+	WebhookRetentionDays int
 
 	HTTPAddr        string // public API listener (api role)
 	InternalAddr    string // metrics + health listener (all long-running roles)
@@ -414,6 +418,7 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 			MasterKey:   Secret(l.str("MEILI_MASTER_KEY", "")),
 			IndexPrefix: l.str("MEILI_INDEX_PREFIX", "messora_"),
 		},
+		WebhookRetentionDays:     int(l.int32Range("RETENTION_WEBHOOK_EVENTS_DAYS", 30, 8, 365)),
 		AccountDeletionGraceDays: int(l.int32Range("ACCOUNT_DELETION_GRACE_DAYS", 30, 1, 90)),
 		Worker: WorkerConfig{
 			Concurrency:             l.int("WORKER_CONCURRENCY", 20),
@@ -519,6 +524,16 @@ func loadFrom(getenv func(string) string, file map[string]string) (*Config, erro
 		return nil, errors.Join(l.errs...)
 	}
 	return cfg, nil
+}
+
+// ErasureKey hashes the phones and user ids of deleted people who must not
+// come back with old data. It is derived from EncryptionKey: with another
+// one, the people deleted in the last weeks are no longer recognised.
+func (c *Config) ErasureKey() []byte {
+	if c.EncryptionKey == nil {
+		return nil
+	}
+	return deriveKey(c.EncryptionKey, "messora erased identities v1")
 }
 
 // deriveKey derives a purpose-bound 32-byte key from the master key

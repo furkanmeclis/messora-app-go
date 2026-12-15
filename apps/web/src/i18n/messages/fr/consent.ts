@@ -147,6 +147,10 @@ const consent: Messages['consent'] = {
             block: 'Votre entreprise n’envoie pas de marketing aux contacts sans consentement enregistré.',
         },
         changePolicy: 'Modifier dans les paramètres de consentement',
+        newContacts:
+            'Nouveaux contacts dans cette audience : {n}. Ils ne comptent pas encore dans votre forfait ; ils compteront dès que vous leur écrirez (actuellement {used} sur {limit}).',
+        overContactLimit:
+            'Cette campagne dépasse la limite de contacts de votre forfait : la limite est de {limit}, {used} sont utilisés et {n} seraient nouveaux. Réduisez l’audience ou passez à un forfait supérieur pour la lancer.',
         noneEligible:
             'Personne dans cette audience ne peut recevoir ce modèle.',
         confirmEligible:

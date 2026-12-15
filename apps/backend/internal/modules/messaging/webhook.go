@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -378,12 +379,25 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 		return s.q.MarkWebhookAttempt(ctx, db.MarkWebhookAttemptParams{ID: id, LastError: ptr("invalid json: " + err.Error()), Final: true})
 	}
 	var unmatched, unwanted int
+	// What the phone app sent is kept for its import or was applied or
+	// dropped: none of it stays here.
+	body := []byte(nil)
+	if slices.ContainsFunc(n.Entry, func(e whatsapp.Entry) bool {
+		return slices.ContainsFunc(e.Changes, func(c whatsapp.Change) bool { return fromBusinessApp(c.Field) && len(c.Value) > 0 })
+	}) {
+		if body, err = contacts.WebhookBodyWithout(ev.Body, fromBusinessApp); err != nil {
+			return err
+		}
+	}
 	var media []uuid.UUID
 	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		unmatched, unwanted, media = 0, 0, nil
 		for _, e := range n.Entry {
 			for _, c := range e.Changes {
 				if fromBusinessApp(c.Field) {
+					if len(c.Value) == 0 {
+						continue // done by an earlier try
+					}
 					wanted, err := s.applyBusinessApp(ctx, tx, q, e, c)
 					if err != nil {
 						return fmt.Errorf("%s: %w", c.Field, err)
@@ -403,6 +417,11 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 		}
 		for _, m := range media {
 			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeMediaDownload), map[string]string{"media_id": m.String()}, 0); err != nil {
+				return err
+			}
+		}
+		if body != nil {
+			if err := q.SetWebhookEventBody(ctx, db.SetWebhookEventBodyParams{ID: id, Body: body}); err != nil {
 				return err
 			}
 		}
@@ -576,12 +595,19 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	if m.Context != nil && m.Context.ID != "" {
 		reply = &m.Context.ID
 	}
-	known, err := q.ContactHasMessages(ctx, c.ID)
+	known, err := q.ContactHasMessages(ctx, db.ContactHasMessagesParams{ContactID: c.ID, Wamid: m.ID})
 	if err != nil {
 		return uuid.Nil, err
 	}
 	row, err := q.InsertInboundMessage(ctx, db.InsertInboundMessageParams{PhoneNumberID: pn.ID, ContactID: c.ID, Wamid: &m.ID,
 		Type: m.Type, Body: m.Body(), Payload: raw, ReplyToWamid: reply, OccurredAt: at})
+	fromHistory := errors.Is(err, pgx.ErrNoRows)
+	if fromHistory {
+		// Known already. When only the chat history had it, it goes on as
+		// the new message it is.
+		row, err = q.TakeHistoryMessage(ctx, db.TakeHistoryMessageParams{Wamid: &m.ID, Direction: "inbound", Source: "webhook", ContactID: c.ID,
+			OccurredAt: at, Type: m.Type, Body: m.Body(), Payload: raw, ReplyToWamid: reply})
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, nil // duplicate delivery
 	}
@@ -645,7 +671,7 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	var media uuid.UUID
 	md := m.Media()
 	if md != nil && md.ID != "" {
-		f, err := q.InsertMediaFile(ctx, db.InsertMediaFileParams{MessageID: &row.ID, MetaMediaID: &md.ID,
+		f, err := messageFile(ctx, q, row.ID, fromHistory, db.InsertMediaFileParams{MessageID: &row.ID, MetaMediaID: &md.ID,
 			MimeType: md.MimeType, Filename: md.Filename, Sha256: md.SHA256})
 		if err != nil {
 			return uuid.Nil, err
@@ -665,6 +691,18 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 		}
 	}
 	return media, nil
+}
+
+// messageFile records the file of a message; one that came with the chat
+// history first may have it already.
+func messageFile(ctx context.Context, q *db.Queries, message uuid.UUID, fromHistory bool, p db.InsertMediaFileParams) (db.MediaFile, error) {
+	if fromHistory {
+		files, err := q.ListMediaForMessage(ctx, &message)
+		if err != nil || len(files) > 0 {
+			return append(files, db.MediaFile{})[0], err
+		}
+	}
+	return q.InsertMediaFile(ctx, p)
 }
 
 // status applies a delivery update and announces an actual change; false
@@ -797,4 +835,42 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 		}
 	}
 	return true, nil
+}
+
+// TypeWebhookCleanup is the periodic task that runs CleanWebhookEvents.
+const TypeWebhookCleanup = "whatsapp:webhook_cleanup"
+
+// Retention of raw webhooks. Processed ones go after webhookRetention
+// (RETENTION_WEBHOOK_EVENTS_DAYS, 30 days by default), the others, which
+// somebody may have to look at, after 90 days or that, whichever is longer.
+const (
+	defaultWebhookRetention = 30 * 24 * time.Hour
+	failedWebhookRetention  = 90 * 24 * time.Hour
+	webhookCleanBatch       = 1000
+)
+
+// SetWebhookRetention sets how long processed raw webhooks are kept.
+func (s *Service) SetWebhookRetention(d time.Duration) { s.webhookRetention = d }
+
+// CleanWebhookEvents deletes the context tenant's raw webhooks that are old
+// enough, in small transactions.
+func (s *Service) CleanWebhookEvents(ctx context.Context) error {
+	keep := cmp.Or(s.webhookRetention, defaultWebhookRetention)
+	now := time.Now()
+	p := db.DeleteOldWebhookEventsParams{ProcessedBefore: now.Add(-keep), OthersBefore: now.Add(-max(keep, failedWebhookRetention)), BatchSize: webhookCleanBatch}
+	var total int64
+	for {
+		n, err := s.q.DeleteOldWebhookEvents(ctx, p)
+		if err != nil {
+			return err
+		}
+		total += n
+		if n < webhookCleanBatch {
+			break
+		}
+	}
+	if total > 0 {
+		s.log.InfoContext(ctx, "old raw webhooks deleted", "events", total)
+	}
+	return nil
 }

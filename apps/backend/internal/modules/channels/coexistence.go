@@ -31,7 +31,9 @@ import (
 // request and Meta's request id after it. A repeat is safe: when the answer
 // to an accepted request was lost, Meta refuses the next one with 2593107,
 // which settles it. (Without an attempt before, 2593107 means that another
-// app took the data.) What the onboarding could not request is repeated by
+// app took the data.) A history the business declined to share is asked for
+// once more by the next onboarding; 2593107 then means that the one request
+// is used up. What the onboarding could not request is repeated by
 // WatchCoexistence, without holding up the connection, and also when the
 // onboarding itself stopped.
 
@@ -213,7 +215,7 @@ func (s *Service) requestSync(ctx context.Context, wa *whatsapp.Client, row db.M
 		return row, err
 	}
 	history := kind == whatsapp.SMBSyncHistory
-	asked, err := s.q.SMBSyncAttempted(ctx, db.SMBSyncAttemptedParams{PhoneNumberID: row.PhoneNumberID, History: history})
+	asked, err := s.q.SMBSyncAttempted(ctx, db.SMBSyncAttemptedParams{ID: row.ID, History: history})
 	if err != nil {
 		return row, err
 	}

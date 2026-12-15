@@ -46,7 +46,7 @@ const keepAudit = ` AND action NOT LIKE 'data\_request.%'`
 // anonymization removes their rows.
 var personalTables = []string{
 	"contact_notes", "contact_field_sources", "meta_user_preferences", "contact_quota_members",
-	"webhook_events", "coexistence_events", "coexistence_imports", "outgoing_webhook_events", "webhook_deliveries", "idempotency_keys", "outbox_events",
+	"webhook_events", "coexistence_events", "coexistence_imports", "coexistence_forgotten", "webhook_forget", "outgoing_webhook_events", "webhook_deliveries", "idempotency_keys", "outbox_events",
 	"user_invitations", "user_sessions", "mobile_devices", "mobile_refresh_tokens", "push_subscriptions",
 	"oauth_codes", "oauth_tokens", "oauth_grants", "api_keys", "notification_receipts", "notification_preferences",
 	"notifications", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports",

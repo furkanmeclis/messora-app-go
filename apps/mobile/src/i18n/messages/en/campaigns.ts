@@ -73,6 +73,8 @@ const campaigns = {
         spam_protection:
             'Paused by campaign protection (spam and quality signals).',
         quiet_hours: 'Waiting for the quiet hours to end; resumes by itself.',
+        contact_limit:
+            'The workspace’s contact limit is full and the next person is new. You can resume it once there is room.',
         subscription_read_only: 'The workspace is read-only.',
         message_balance:
             'Paused by the former message balance check; you can resume it.',
@@ -204,6 +206,10 @@ const campaigns = {
             'There is no contact of this audience to show, so fields stay empty.',
         forecast: 'Before you send',
         ofTotal: 'of {total} contacts in the audience',
+        newContacts:
+            'New contacts in this audience: {count}. They do not count towards your workspace’s contacts yet and will once you write to them (now {used} of {limit}).',
+        overContactLimit:
+            'This campaign goes over your workspace’s contact limit: the limit is {limit}, {used} are used, and {count} people in it are new. Narrow the audience or ask a workspace owner to make room.',
         nobody: 'Nobody in this audience can receive it.',
         blockedTitle: '{count} contacts are left out',
         warnedTitle: '{count} of them have no recorded consent',

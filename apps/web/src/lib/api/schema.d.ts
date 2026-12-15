@@ -2769,7 +2769,7 @@ export interface paths {
         put?: never;
         /**
          * Start now, or schedule with `scheduled_at`
-         * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected).
+         * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected). People who do not count towards the plan's contacts yet (imported from a phone) count once they are written to: a campaign that does not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people are new.
          */
         post: operations['startCampaign'];
         delete?: never;
@@ -13647,7 +13647,7 @@ export interface components {
             until: string | null;
         };
         /**
-         * @description pending: not accepted yet. requested: Meta accepted the request of this onboarding. transferred_earlier: requested for this number before and not requested again, because Meta sends it once; it may still be arriving. requested_elsewhere: Meta says it was requested before, and not by Messora; nothing arrives. failed: the day is over, it was not transferred.
+         * @description pending: not accepted yet. requested: Meta accepted the request of this onboarding. transferred_earlier: requested for this number before and not requested again, because Meta sends it once; it may still be arriving. requested_elsewhere: Meta says it was requested before, and not by Messora, or by Messora before the business declined to share the history; nothing arrives. failed: the day is over, it was not transferred.
          * @enum {string}
          */
         CoexistenceSyncState:
@@ -17007,7 +17007,7 @@ export interface components {
              * @description Rate cap in messages per second; null = its fair share.
              */
             max_mps?: number | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved) … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
             /** Format: date-time */
             paused_at?: string | null;
@@ -17293,6 +17293,21 @@ export interface components {
             warned_reasons: components['schemas']['PreflightReason'][];
             /** @description The sending number's fixed limit in messages per second (20 for a number that stays in the WhatsApp Business app); null without one. */
             throughput_cap_mps?: number | null;
+            /**
+             * Format: int64
+             * @description Of eligible: people who do not count towards the plan's contacts yet (imported from a phone, nothing exchanged through Messora). Sending to them counts them.
+             */
+            new_contacts?: number;
+            /**
+             * Format: int64
+             * @description Contacts counted in the current period; null without a contact limit.
+             */
+            contacts_used?: number | null;
+            /**
+             * Format: int64
+             * @description The plan's contact limit (null without one). The campaign cannot start when contacts_used + new_contacts is above it.
+             */
+            contact_limit?: number | null;
             /** @description For a previous_campaign audience: the source campaign's customers by why they were not reached (all classes, including those that cannot be selected, and "reached"). */
             by_failure_class?: {
                 [key: string]: number;
@@ -17389,7 +17404,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             status: components['schemas']['CampaignStatus'];
-            /** @description manual, system, messaging_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check). */
+            /** @description manual, system, messaging_limit, contact_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check). */
             reason: string;
             detail: {
                 [key: string]: unknown;

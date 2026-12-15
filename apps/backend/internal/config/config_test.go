@@ -261,6 +261,20 @@ func TestRoleDSNs(t *testing.T) {
 	}
 }
 
+func TestWebhookRetentionDays(t *testing.T) {
+	for raw, want := range map[string]int{"": 30, "8": 8, "365": 365} {
+		cfg, err := loadFrom(envFrom(map[string]string{"APP_ENCRYPTION_KEY": validKey, "RETENTION_WEBHOOK_EVENTS_DAYS": raw}), nil)
+		if err != nil || cfg.WebhookRetentionDays != want || len(cfg.ErasureKey()) != 32 {
+			t.Errorf("%q: %v %v, want %d", raw, cfg, err, want)
+		}
+	}
+	for _, raw := range []string{"0", "7", "366", "x"} {
+		if _, err := loadFrom(envFrom(map[string]string{"APP_ENCRYPTION_KEY": validKey, "RETENTION_WEBHOOK_EVENTS_DAYS": raw}), nil); err == nil {
+			t.Errorf("%q accepted", raw)
+		}
+	}
+}
+
 func TestAccountDeletionGraceDays(t *testing.T) {
 	for raw, want := range map[string]int{"": 30, "14": 14, "90": 90} {
 		cfg, err := loadFrom(envFrom(map[string]string{"APP_ENCRYPTION_KEY": validKey, "ACCOUNT_DELETION_GRACE_DAYS": raw}), nil)

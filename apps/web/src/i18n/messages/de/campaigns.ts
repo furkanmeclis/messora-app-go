@@ -229,6 +229,8 @@ const campaigns: Messages['campaigns'] = {
                 'die Zeit lief ab, während WhatsApp getrennt war',
             spam_protection: 'Kampagnenschutz (Spam- und Qualitätssignale)',
             quiet_hours: 'Ruhezeiten (wird nach deren Ende fortgesetzt)',
+            contact_limit:
+                'Kontaktlimit des Tarifs erreicht (die nächste Person ist ein neuer Kontakt)',
             subscription_read_only:
                 'unbezahlte Rechnung (der Workspace ist schreibgeschützt)',
             message_balance:

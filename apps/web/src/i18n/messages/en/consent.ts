@@ -143,6 +143,10 @@ const consent = {
             block: 'Your company does not send marketing to contacts without recorded consent.',
         },
         changePolicy: 'Change in consent settings',
+        newContacts:
+            'New contacts in this audience: {n}. They do not count towards your plan yet and will once you write to them (now {used} of {limit}).',
+        overContactLimit:
+            'This campaign goes over your plan’s contact limit: the limit is {limit}, {used} are used, and {n} people in it are new. Narrow the audience or upgrade your plan to start it.',
         noneEligible: 'Nobody in this audience can receive this template.',
         confirmEligible:
             '{n} contact receives “{template}” right away. |{n} contacts receive “{template}” right away. ',

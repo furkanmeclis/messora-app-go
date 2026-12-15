@@ -253,6 +253,19 @@ VALUES (@phone_number_id, @contact_id, 'inbound', @wamid, @type, @body, @payload
 ON CONFLICT (tenant_id, wamid) DO NOTHING
 RETURNING *;
 
+-- name: TakeHistoryMessage :one
+-- The message of @wamid came with the chat history before it came live: the
+-- row is the live one from now on (source webhook, or phone for an echo).
+-- No row: it is live already, or the other side wrote it. What was edited
+-- or deleted since stays so.
+UPDATE messages SET source = @source, contact_id = @contact_id, occurred_at = @occurred_at,
+    type    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN @type ELSE type END,
+    body    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN @body ELSE body END,
+    payload = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN @payload ELSE payload END,
+    reply_to_wamid = coalesce(sqlc.narg(reply_to_wamid), reply_to_wamid), updated_at = now()
+WHERE wamid = @wamid AND source = 'history' AND direction = @direction
+RETURNING *;
+
 -- name: GetMessage :one
 SELECT * FROM messages WHERE id = @id;
 
@@ -426,8 +439,9 @@ RETURNING *;
 -- name: GetMediaFile :one
 SELECT * FROM media_files WHERE id = @id;
 
--- name: MarkMediaStored :exec
--- Files we sent are recorded without a type: it is Meta's answer.
+-- name: MarkMediaStored :execrows
+-- Files we sent are recorded without a type: it is Meta's answer. No row:
+-- the message or its contact was deleted during the download.
 UPDATE media_files SET status = 'stored', storage_key = @storage_key, size_bytes = @size_bytes,
     mime_type = coalesce(nullif(mime_type, ''), @mime_type::text), last_error = NULL, updated_at = now()
 WHERE id = @id;
@@ -458,8 +472,46 @@ UPDATE webhook_events SET attempts = attempts + 1, last_error = @last_error,
     status = CASE WHEN @final::boolean THEN 'failed' ELSE status END
 WHERE id = @id;
 
+-- name: SetWebhookEventBody :exec
+UPDATE webhook_events SET body = @body WHERE id = @id;
+
 -- name: DeleteOldWebhookEvents :execrows
-DELETE FROM webhook_events WHERE status = 'processed' AND received_at < @before;
+-- One batch of the raw webhooks that are old enough to go, those that were
+-- never processed later. One that a worker has at this moment stays.
+DELETE FROM webhook_events d WHERE d.id IN (
+    SELECT e.id FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.received_at < @processed_before
+      AND (e.status = 'processed' OR e.received_at < @others_before)
+    ORDER BY e.received_at LIMIT @batch_size
+    FOR UPDATE SKIP LOCKED);
+
+-- name: HasWebhookEvents :one
+SELECT EXISTS (SELECT 1 FROM webhook_events WHERE tenant_id = app_tenant_id());
+
+-- name: ForgetInWebhooks :exec
+INSERT INTO webhook_forget (identity_hash) SELECT DISTINCT unnest(@hashes::bytea[])
+ON CONFLICT (tenant_id, identity_hash) DO UPDATE SET requested_at = now();
+
+-- name: WebhookForgetBefore :one
+-- Until when there are people to take out of the raw webhooks ('epoch': none).
+SELECT coalesce(max(requested_at), 'epoch'::timestamptz)::timestamptz AS until FROM webhook_forget;
+
+-- name: ListWebhookBodies :many
+-- The next settled webhooks received until @until, oldest first.
+SELECT id, body, received_at FROM webhook_events
+WHERE tenant_id = app_tenant_id() AND status <> 'pending' AND received_at <= @until
+  AND (received_at, id) > (@after_at::timestamptz, @after_id::uuid)
+ORDER BY received_at, id LIMIT @batch_size;
+
+-- name: WebhookForgotten :many
+-- Which of the hashes are of people to take out, and as of when.
+SELECT identity_hash, requested_at FROM webhook_forget WHERE identity_hash = ANY(@hashes::bytea[]);
+
+-- name: DeleteWebhookForget :exec
+-- Done up to @until, unless a webhook from before a deletion is not
+-- processed yet.
+DELETE FROM webhook_forget f WHERE f.requested_at <= @until AND NOT EXISTS (SELECT 1 FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending' AND e.received_at <= f.requested_at);
 
 -- ── Templates ───────────────────────────────────────────────────────────────
 
@@ -521,7 +573,8 @@ DELETE FROM message_templates WHERE id = @id;
 UPDATE messages SET meta_status = @meta_status, updated_at = now() WHERE id = @id;
 
 -- name: ContactHasMessages :one
-SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id);
+-- Whether there are messages with the contact besides @wamid.
+SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND wamid IS DISTINCT FROM @wamid::text);
 
 -- name: CountCampaignsForAccount :one
 SELECT count(*) FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id WHERE p.account_id = @account_id;

@@ -444,7 +444,7 @@ func (s *Service) lockTurn(ctx context.Context, tx pgx.Tx, q *db.Queries, t *tur
 	if err != nil {
 		return c, false, err
 	}
-	answered, err := q.RepliedFromPhone(ctx, db.RepliedFromPhoneParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID, Since: &asked.OccurredAt})
+	answered, err := messaging.RepliedFromPhone(ctx, q, c.ContactID, c.PhoneNumberID, asked.OccurredAt)
 	if err != nil {
 		return c, false, err
 	}
