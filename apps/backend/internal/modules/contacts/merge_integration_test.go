@@ -605,6 +605,50 @@ func TestMergeDerivesFullOptOut(t *testing.T) {
 	}
 }
 
+// The opt-out time follows the merged consent: a person who was only
+// imported does not keep one who agreed out of campaigns.
+func TestMergeOptedOutAtFollowsConsent(t *testing.T) {
+	imported := `UPDATE contacts SET marketing_consent = 'opted_out', marketing_consent_source = 'imported_from_phone', marketing_consent_at = now(),
+		service_consent = 'opted_out', service_consent_source = 'imported_from_phone', service_consent_at = now(), opted_out_at = now() WHERE id = $1`
+	agreed := `UPDATE contacts SET marketing_consent = 'opted_in', marketing_consent_source = 'manual', service_consent = 'opted_in', service_consent_source = 'manual' WHERE id = $1`
+	// Written before consent per category: only the flag says it.
+	legacy := `UPDATE contacts SET marketing_consent = 'unknown', service_consent = 'unknown', opted_out_at = now() - interval '300 days', opt_out_reason = 'STOP' WHERE id = $1`
+	for _, tc := range []struct {
+		name, kept, dropped string
+		out                 bool
+	}{
+		{"imported into agreed", agreed, imported, false},
+		{"agreed into imported", imported, agreed, false},
+		{"old opt-out into agreed", agreed, legacy, true},
+		{"agreed into old opt-out", legacy, agreed, true},
+		{"imported into old opt-out", legacy, imported, true},
+		{"old opt-out into imported", imported, legacy, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newMergeFx(t)
+			p, b := f.phoneContact("+905551112233"), f.bsuidContact("TR.oo1")
+			f.exec(tc.kept, p)
+			f.exec(tc.dropped, b)
+			f.merge(p, b)
+			c := f.contact(p)
+			want := "opted_in"
+			if tc.out {
+				want = "opted_out"
+			}
+			if c.MarketingConsent != want || c.ServiceConsent != want || (c.OptedOutAt != nil) != tc.out {
+				t.Fatalf("marketing %s service %s opted_out_at %v", c.MarketingConsent, c.ServiceConsent, c.OptedOutAt)
+			}
+			if !tc.out {
+				return
+			}
+			if time.Since(*c.OptedOutAt) < 200*24*time.Hour || c.OptOutReason == nil || *c.OptOutReason != "STOP" ||
+				(c.MarketingConsentSource != nil && *c.MarketingConsentSource == "imported_from_phone") {
+				t.Fatalf("the person's own opt-out was replaced: at %v reason %v source %v", c.OptedOutAt, c.OptOutReason, c.MarketingConsentSource)
+			}
+		})
+	}
+}
+
 // The pending handoff belongs to the conversation whose owner is kept, and
 // the panel hears about the folded conversation.
 func TestFoldFollowsActiveSideAndAnnounces(t *testing.T) {
