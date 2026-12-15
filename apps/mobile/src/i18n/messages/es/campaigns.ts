@@ -76,7 +76,7 @@ const campaigns: Messages['campaigns'] = {
         quiet_hours:
             'Esperando a que terminen las horas de silencio; se reanuda sola.',
         contact_limit:
-            'Se alcanzó el límite de contactos del espacio de trabajo y la siguiente persona es nueva. No continúa sola: reanúdela cuando haya espacio, o cancélela y cree una campaña nueva con una audiencia sin personas nuevas.',
+            'Se alcanzó el límite de contactos del espacio de trabajo y todas las personas que faltan son nuevas. No continúa sola: reanúdela cuando haya espacio, o cancélela y cree una campaña nueva con una audiencia sin personas nuevas.',
         subscription_read_only: 'El espacio de trabajo es de solo lectura.',
         message_balance:
             'Pausada por la antigua comprobación del saldo de mensajes; puede reanudarla.',

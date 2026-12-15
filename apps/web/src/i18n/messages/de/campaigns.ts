@@ -232,7 +232,7 @@ const campaigns: Messages['campaigns'] = {
             spam_protection: 'Kampagnenschutz (Spam- und Qualitätssignale)',
             quiet_hours: 'Ruhezeiten (wird nach deren Ende fortgesetzt)',
             contact_limit:
-                'Kontaktlimit des Tarifs erreicht (die nächste Person ist ein neuer Kontakt)',
+                'Kontaktlimit des Tarifs erreicht (alle übrigen Personen sind neue Kontakte)',
             subscription_read_only:
                 'unbezahlte Rechnung (der Workspace ist schreibgeschützt)',
             message_balance:

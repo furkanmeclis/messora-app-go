@@ -74,7 +74,7 @@ const campaigns = {
             'Paused by campaign protection (spam and quality signals).',
         quiet_hours: 'Waiting for the quiet hours to end; resumes by itself.',
         contact_limit:
-            'The workspace’s contact limit is full and the next person is new. It does not continue by itself: resume it once there is room, or cancel it and create a new campaign with an audience without new people.',
+            'The workspace’s contact limit is full and everyone left is new. It does not continue by itself: resume it once there is room, or cancel it and create a new campaign with an audience without new people.',
         subscription_read_only: 'The workspace is read-only.',
         message_balance:
             'Paused by the former message balance check; you can resume it.',
