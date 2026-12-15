@@ -19,6 +19,7 @@ import {
     ConnectAccountDialog,
     PhoneNumberTable,
 } from './channels-client';
+import { PhoneAppNumbers } from './phone-app';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -45,6 +46,7 @@ export default async function ChannelsPage() {
               partnerNumbers.map((n) => [n.id, n.notification_only]),
           )
         : null;
+    const onPhone = numbers.filter((n) => n.coexistence);
 
     return (
         <>
@@ -85,6 +87,21 @@ export default async function ChannelsPage() {
                         />
                     </CardContent>
                 </Card>
+                {onPhone.length > 0 && (
+                    <Card data-testid="phone-app">
+                        <CardHeader>
+                            <CardTitle>
+                                {t('channels.phoneApp.title')}
+                            </CardTitle>
+                            <CardDescription>
+                                {t('channels.phoneApp.description')}
+                            </CardDescription>
+                        </CardHeader>
+                        <CardContent>
+                            <PhoneAppNumbers numbers={onPhone} />
+                        </CardContent>
+                    </Card>
+                )}
                 {manage && (
                     <Card>
                         <CardHeader>

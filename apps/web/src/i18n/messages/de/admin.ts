@@ -170,6 +170,8 @@ const admin: Messages['admin'] = {
         abandonTitle: 'Dieses Onboarding als abgebrochen markieren?',
         abandonBody:
             'Es wird so abgebrochen, wie es das Unternehmen tun würde: Die App von Messora verlässt die WABA, die Zuordnung wird entfernt und ein Konto ohne Verlauf wird gelöscht.',
+        losesData:
+            'Kontakte und Chats vom Telefon kommen noch an. Wenn Sie dies als abgebrochen markieren, geht das, was noch unterwegs ist, verloren und kann für diese Nummer nicht erneut angefordert werden.',
         reason: 'Grund (Audit-Log, optional)',
         codeRequired:
             'Der Code-Austausch ist fehlgeschlagen: Der Code von Meta funktioniert nur einmal, daher muss sich das Unternehmen in seinem Panel erneut mit Meta verbinden.',

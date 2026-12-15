@@ -133,6 +133,59 @@ const channels: Messages['channels'] = {
         confirm: 'Scollega',
         done: 'Account scollegato.',
     },
+    phoneApp: {
+        title: 'Numeri usati anche sul telefono',
+        description:
+            'Questi numeri sono aperti anche nell’app WhatsApp Business del telefono. I messaggi scritti da entrambe le parti compaiono sul telefono e nella posta in arrivo.',
+        limit: 'Vengono inviati al massimo {mps} messaggi al secondo. Questo limite è fissato da Meta.',
+        contacts: 'Rubrica del telefono',
+        history: 'Cronologia delle chat',
+        counts: '{messages} messaggi e {contacts} nuovi contatti trasferiti.',
+        contactStates: {
+            pending: 'non ancora accettata da Meta, si riprova automaticamente',
+            requested:
+                'richiesta, i contatti vengono aggiunti man mano che arrivano',
+            transferred_earlier:
+                'già richiesta in precedenza, non viene richiesta di nuovo',
+            requested_elsewhere:
+                'richiesta tramite un’altra connessione, non arriva in Messora',
+            failed: 'non trasferita, il tempo è scaduto',
+        },
+        historyStates: {
+            pending: 'non ancora accettata da Meta, si riprova automaticamente',
+            waiting: 'in attesa del telefono',
+            running: 'trasferimento in corso, {progress}%',
+            done: 'trasferita',
+            declined: 'non condivisa sul telefono',
+            transferred_earlier:
+                'già richiesta in precedenza, non viene richiesta di nuovo',
+            requested_elsewhere:
+                'richiesta tramite un’altra connessione, non arriva in Messora',
+            failed: 'non trasferita, il tempo è scaduto',
+        },
+        historyHints: {
+            waiting:
+                'Tenga aperta l’app WhatsApp Business sul telefono. Se non ha chat precedenti, qui non cambia nulla.',
+            running:
+                'Tenga aperta l’app sul telefono fino alla fine del trasferimento. Nel frattempo può continuare a scrivere.',
+            declined:
+                'Durante il collegamento ha scelto sul telefono di non condividere la cronologia, quindi le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono arrivano per intero. Meta chiede questo permesso una volta per connessione: con questa connessione la cronologia non può essere richiesta di nuovo.',
+            failed: 'Le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono arrivano per intero.',
+        },
+        help: {
+            title: 'Cosa sapere se usa anche il telefono',
+            devices:
+                'Dopo il collegamento, colleghi di nuovo dal telefono i computer e i tablet su cui WhatsApp era aperto; Meta li disconnette tutti. Ciò che scrive in WhatsApp per Windows o su un orologio Wear OS non arriva in Messora.',
+            open: 'Apra l’app sul telefono di tanto in tanto. Se non viene usata per circa 14 giorni, Meta può chiudere la connessione.',
+            notSynced:
+                'Le chat di gruppo e le chiamate vocali e video restano solo sul telefono.',
+            turnedOff:
+                'Nelle chat individuali vengono disattivati i messaggi effimeri, la visualizzazione singola e la posizione in tempo reale. Le liste broadcast non si possono usare; quelle esistenti si possono solo leggere.',
+            media: 'Foto e file arrivano solo per gli ultimi 14 giorni prima del collegamento. Apra quelli più vecchi in WhatsApp sul telefono.',
+            disconnect:
+                'Per rimuovere la connessione, apra Impostazioni → Account → Business Platform nell’app del telefono e la scolleghi.',
+        },
+    },
     numbers: {
         title: 'Numeri di telefono',
         description:

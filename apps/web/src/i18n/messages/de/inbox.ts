@@ -71,8 +71,11 @@ const inbox: Messages['inbox'] = {
         deferred: 'Von Meta zurückgestellt',
         skipped: 'Nicht gesendet (Einwilligung)',
         repliedFromPhone: 'Nicht gesendet: am Handy beantwortet',
-        viewInApp: 'In der WhatsApp-App ansehen',
+        viewInApp: 'Öffnen Sie diese Nachricht in WhatsApp auf dem Telefon',
         revoked: 'Diese Nachricht wurde gelöscht',
+        fromPhone: 'Vom Telefon gesendet',
+        edited: 'bearbeitet',
+        importEnd: 'Hier endet der vom Telefon übertragene Chat',
     },
     media: {
         failed: 'Die Datei konnte nicht von WhatsApp heruntergeladen werden.',

@@ -133,6 +133,58 @@ const channels: Messages['channels'] = {
         confirm: 'Déconnecter',
         done: 'Compte déconnecté.',
     },
+    phoneApp: {
+        title: 'Numéros aussi utilisés sur le téléphone',
+        description:
+            'Ces numéros sont aussi ouverts dans l’application WhatsApp Business du téléphone. Les messages écrits d’un côté ou de l’autre s’affichent sur le téléphone et dans la boîte de réception.',
+        limit: 'Au plus {mps} messages par seconde sont envoyés. Cette limite est fixée par Meta.',
+        contacts: 'Carnet d’adresses du téléphone',
+        history: 'Historique des discussions',
+        counts: '{messages} messages et {contacts} nouveaux contacts transférés.',
+        contactStates: {
+            pending:
+                'pas encore accepté par Meta, nouvelle tentative automatique',
+            requested: 'demandé, les contacts s’ajoutent au fur et à mesure',
+            transferred_earlier: 'déjà demandé, ne sera pas redemandé',
+            requested_elsewhere:
+                'demandé par une autre connexion, n’arrive pas dans Messora',
+            failed: 'non transféré, le délai est dépassé',
+        },
+        historyStates: {
+            pending:
+                'pas encore accepté par Meta, nouvelle tentative automatique',
+            waiting: 'en attente du téléphone',
+            running: 'transfert en cours, {progress} %',
+            done: 'transféré',
+            declined: 'non partagé sur le téléphone',
+            transferred_earlier: 'déjà demandé, ne sera pas redemandé',
+            requested_elsewhere:
+                'demandé par une autre connexion, n’arrive pas dans Messora',
+            failed: 'non transféré, le délai est dépassé',
+        },
+        historyHints: {
+            waiting:
+                'Gardez l’application WhatsApp Business ouverte sur le téléphone. Si vous n’avez pas de discussions antérieures, rien ne change ici.',
+            running:
+                'Gardez l’application ouverte sur le téléphone jusqu’à la fin du transfert. Vous pouvez continuer à échanger pendant ce temps.',
+            declined:
+                'Lors de la connexion, vous avez choisi sur le téléphone de ne pas partager l’historique ; les anciennes discussions ne sont donc pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone arrivent en entier. Meta demande cette autorisation une fois par connexion : l’historique ne peut pas être redemandé avec cette connexion.',
+            failed: 'Les anciennes discussions ne sont pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone arrivent en entier.',
+        },
+        help: {
+            title: 'Bon à savoir si vous utilisez aussi le téléphone',
+            devices:
+                'Après la connexion, associez de nouveau depuis le téléphone les ordinateurs et tablettes où WhatsApp était ouvert ; Meta les déconnecte tous. Ce que vous écrivez dans WhatsApp pour Windows ou sur une montre Wear OS n’arrive pas dans Messora.',
+            open: 'Ouvrez l’application sur le téléphone de temps en temps. Si elle n’est pas utilisée pendant environ 14 jours, Meta peut mettre fin à la connexion.',
+            notSynced:
+                'Les discussions de groupe et les appels vocaux et vidéo restent uniquement sur le téléphone.',
+            turnedOff:
+                'Dans les discussions individuelles, les messages éphémères, la vue unique et la position en direct sont désactivés. Les listes de diffusion ne sont plus utilisables ; les anciennes peuvent seulement être lues.',
+            media: 'Les photos et fichiers n’arrivent que pour les 14 derniers jours avant la connexion. Ouvrez les plus anciens dans WhatsApp sur le téléphone.',
+            disconnect:
+                'Pour supprimer la connexion, ouvrez Paramètres → Compte → Business Platform dans l’application du téléphone et déconnectez-la.',
+        },
+    },
     numbers: {
         title: 'Numéros',
         description:

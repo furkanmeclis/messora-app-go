@@ -11,18 +11,21 @@ import {
     Eye,
     Loader2,
     RotateCcw,
+    TriangleAlert,
     Workflow,
     X,
 } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { abandonText } from '@/lib/coexistence';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { onboardingAction } from '../../admin-actions';
@@ -172,6 +175,14 @@ export function OnboardingActions({
                     {t('admin.onboardings.codeRequired')}
                 </p>
             )}
+            {o.cancel_loses_data && (
+                <Alert data-testid="onboarding-loses-data">
+                    <TriangleAlert />
+                    <AlertDescription>
+                        {t('admin.onboardings.losesData')}
+                    </AlertDescription>
+                </Alert>
+            )}
             <div className="grid gap-1.5">
                 <Label htmlFor="abandon-reason" className="text-xs">
                     {t('admin.onboardings.reason')}
@@ -193,7 +204,7 @@ export function OnboardingActions({
                         if (
                             await askConfirm({
                                 title: t('admin.onboardings.abandonTitle'),
-                                description: t('admin.onboardings.abandonBody'),
+                                description: abandonText(t, o),
                                 confirmLabel: t('admin.onboardings.abandon'),
                                 destructive: true,
                             })

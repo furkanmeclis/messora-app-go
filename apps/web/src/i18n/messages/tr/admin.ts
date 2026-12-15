@@ -167,6 +167,8 @@ const admin: Messages['admin'] = {
         abandonTitle: 'Bu bağlantı vazgeçildi olarak işaretlensin mi?',
         abandonBody:
             'Firmanın kendisi iptal etmiş gibi kapatılır: Messora’nın uygulaması WABA’dan çıkar, yönlendirme ve geçmişi olmayan hesap silinir.',
+        losesData:
+            'Telefondan aktarılan kişi ve sohbetlerin bir kısmı hâlâ yolda. Vazgeçildi olarak işaretlerseniz gelmekte olanlar kaybolur ve bu numara için yeniden istenemez.',
         reason: 'Gerekçe (denetim kaydı, isteğe bağlı)',
         codeRequired:
             'Kod takası başarısız: Meta’nın kodu tek kullanımlık, firmanın kendi panelinden Meta ile yeniden bağlanması gerekiyor.',

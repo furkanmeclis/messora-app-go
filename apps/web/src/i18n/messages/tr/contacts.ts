@@ -139,6 +139,7 @@ const contacts: Messages['contacts'] = {
         detailsHint:
             'Değişken 1–5, kampanyalarda şablondaki yer tutucuları doldurur.',
         profile: 'WhatsApp profili: {name}',
+        addressBook: 'Telefon rehberinde: {name}',
         variable: 'Değişken {n}',
         newTags: 'Yeni adlar yeni etiket oluşturur.',
         groups: 'Gruplar',

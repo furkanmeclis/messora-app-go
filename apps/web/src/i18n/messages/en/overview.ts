@@ -35,6 +35,9 @@ const overview = {
             interactive: 'interactive',
             template: 'template',
             reaction: 'reaction',
+            revoked: 'deleted message',
+            media_placeholder: 'media',
+            unsupported: 'unsupported message',
         },
         messageStatus: {
             pending: 'pending',

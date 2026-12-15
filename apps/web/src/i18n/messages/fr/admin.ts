@@ -169,6 +169,8 @@ const admin: Messages['admin'] = {
         abandonTitle: 'Marquer cette intégration comme abandonnée ?',
         abandonBody:
             'Elle est annulée comme si l’entreprise le faisait : l’application de Messora quitte le WABA, le routage est supprimé et un compte sans historique est supprimé.',
+        losesData:
+            'Des contacts et des discussions du téléphone sont encore en cours d’arrivée. Si vous marquez cette connexion comme abandonnée, ce qui est en route est perdu et ne peut pas être redemandé pour ce numéro.',
         reason: 'Motif (journal d’audit, facultatif)',
         codeRequired:
             'L’échange du code a échoué : le code de Meta ne fonctionne qu’une fois, l’entreprise doit donc se reconnecter avec Meta depuis son panneau.',

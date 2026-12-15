@@ -134,6 +134,60 @@ const channels: Messages['channels'] = {
         confirm: 'Trennen',
         done: 'Konto getrennt.',
     },
+    phoneApp: {
+        title: 'Nummern, die auch auf dem Telefon genutzt werden',
+        description:
+            'Diese Nummern sind auch in der WhatsApp-Business-App auf dem Telefon aktiv. Nachrichten von beiden Seiten erscheinen auf dem Telefon und im Posteingang.',
+        limit: 'Es werden höchstens {mps} Nachrichten pro Sekunde gesendet. Dieses Limit legt Meta fest.',
+        contacts: 'Adressbuch des Telefons',
+        history: 'Chatverlauf',
+        counts: '{messages} Nachrichten und {contacts} neue Kontakte übertragen.',
+        contactStates: {
+            pending:
+                'von Meta noch nicht angenommen, wird automatisch erneut versucht',
+            requested: 'angefordert, Kontakte werden nach und nach hinzugefügt',
+            transferred_earlier:
+                'früher angefordert, wird nicht erneut angefordert',
+            requested_elsewhere:
+                'über eine andere Verbindung angefordert, kommt nicht in Messora an',
+            failed: 'nicht übertragen, die Frist ist abgelaufen',
+        },
+        historyStates: {
+            pending:
+                'von Meta noch nicht angenommen, wird automatisch erneut versucht',
+            waiting: 'warten auf das Telefon',
+            running: 'wird übertragen, {progress} %',
+            done: 'übertragen',
+            declined: 'auf dem Telefon nicht freigegeben',
+            transferred_earlier:
+                'früher angefordert, wird nicht erneut angefordert',
+            requested_elsewhere:
+                'über eine andere Verbindung angefordert, kommt nicht in Messora an',
+            failed: 'nicht übertragen, die Frist ist abgelaufen',
+        },
+        historyHints: {
+            waiting:
+                'Lassen Sie die WhatsApp-Business-App auf dem Telefon geöffnet. Wenn Sie keine früheren Chats haben, ändert sich hier nichts.',
+            running:
+                'Lassen Sie die App auf dem Telefon geöffnet, bis die Übertragung fertig ist. Sie können währenddessen weiter schreiben.',
+            declined:
+                'Beim Verbinden haben Sie auf dem Telefon den Verlauf nicht freigegeben, daher sind frühere Chats nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen vollständig an. Meta fragt diese Freigabe pro Verbindung einmal ab: Mit dieser Verbindung kann der Verlauf nicht erneut angefordert werden.',
+            failed: 'Frühere Chats sind nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen vollständig an.',
+        },
+        help: {
+            title: 'Gut zu wissen, wenn Sie auch das Telefon nutzen',
+            devices:
+                'Verknüpfen Sie nach dem Verbinden Computer und Tablets mit WhatsApp erneut über das Telefon; Meta meldet alle ab. Was Sie in WhatsApp für Windows oder auf einer Wear-OS-Uhr schreiben, kommt nicht in Messora an.',
+            open: 'Öffnen Sie die App auf dem Telefon ab und zu. Wird sie etwa 14 Tage nicht genutzt, kann Meta die Verbindung beenden.',
+            notSynced:
+                'Gruppenchats sowie Sprach- und Videoanrufe bleiben nur auf dem Telefon.',
+            turnedOff:
+                'In Einzelchats werden selbstlöschende Nachrichten, Einmalansicht und Live-Standort ausgeschaltet. Broadcast-Listen können nicht mehr genutzt, bestehende nur noch gelesen werden.',
+            media: 'Fotos und Dateien kommen nur für die letzten 14 Tage vor dem Verbinden an. Ältere öffnen Sie in WhatsApp auf dem Telefon.',
+            disconnect:
+                'Um die Verbindung zu entfernen, öffnen Sie in der App auf dem Telefon Einstellungen → Konto → Business Platform und trennen Sie sie dort.',
+        },
+    },
     numbers: {
         title: 'Telefonnummern',
         description:

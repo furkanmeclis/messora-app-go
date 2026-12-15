@@ -36,6 +36,9 @@ const overview: Messages['overview'] = {
             interactive: 'etkileşimli',
             template: 'şablon',
             reaction: 'tepki',
+            revoked: 'silinmiş mesaj',
+            media_placeholder: 'medya',
+            unsupported: 'desteklenmeyen mesaj',
         },
         messageStatus: {
             pending: 'beklemede',

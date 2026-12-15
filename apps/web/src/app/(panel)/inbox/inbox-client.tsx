@@ -35,6 +35,7 @@ import {
     Send,
     Smile,
     SmilePlus,
+    Smartphone,
     Sparkles,
     StickyNote,
     Video,
@@ -108,6 +109,7 @@ import {
 } from '@/lib/templates';
 import { cn } from '@/lib/utils';
 import { isConsentReason } from '@/lib/consent';
+import { fromPhone, importEnd, isEdited } from '@/lib/coexistence';
 import { contactAddress, contactLabel } from '@/lib/contact-label';
 import {
     canReact,
@@ -168,6 +170,7 @@ function kindLabel(t: Translate, type: string): string {
 
 /** A message's one-line preview; old template rows carried only a name. */
 function previewText(t: Translate, type: string, body: string): string {
+    if (type === 'revoked') return t('inbox.status.revoked');
     const name = type === 'template' ? legacyTemplateName(body) : undefined;
     if (name) return t('inbox.template.listLabel', { name });
     return body || `[${kindLabel(t, type)}]`;
@@ -1149,6 +1152,8 @@ function Bubble({
             {t('inbox.ai.aiLabel')}
         </p>
     );
+    // Deleted on WhatsApp: only that is said, whatever is still stored.
+    const deleted = !!m.revoked_at;
     const failure = deliveryError(t, m.error_code, m.error_title);
     const footer = (
         <>
@@ -1172,6 +1177,11 @@ function Bubble({
                 </p>
             )}
             <p className="flex items-center justify-end gap-1 text-[11px] opacity-60">
+                {isEdited(m) && (
+                    <span data-testid="message-edited">
+                        {t('inbox.status.edited')} ·
+                    </span>
+                )}
                 <time dateTime={at} title={formatDateTime(at)}>
                     {formatTime(at, prefs)}
                 </time>
@@ -1231,7 +1241,16 @@ function Bubble({
                         ) : (
                             <>
                                 {aiLabel}
-                                {quoted && (
+                                {fromPhone(m) && (
+                                    <p
+                                        className="flex items-center gap-1 text-[11px] font-medium opacity-70"
+                                        data-testid="from-phone"
+                                    >
+                                        <Smartphone className="size-3" />
+                                        {t('inbox.status.fromPhone')}
+                                    </p>
+                                )}
+                                {!deleted && quoted && (
                                     <QuotedBlock
                                         quote={quoted.quote}
                                         state={quoted.state}
@@ -1239,24 +1258,26 @@ function Bubble({
                                         onJump={() => onJump?.()}
                                     />
                                 )}
-                                <MediaView
-                                    conversationId={conversationId}
-                                    m={m}
-                                />
-                                {m.link_preview && (
+                                {!deleted && (
+                                    <MediaView
+                                        conversationId={conversationId}
+                                        m={m}
+                                    />
+                                )}
+                                {!deleted && m.link_preview && (
                                     <LinkPreviewCard
                                         conversationId={conversationId}
                                         preview={m.link_preview}
                                     />
                                 )}
-                                {m.body && (
+                                {!deleted && m.body && (
                                     <p className="break-words whitespace-pre-wrap">
                                         {m.body}
                                     </p>
                                 )}
-                                {!m.body && !m.media && (
+                                {(deleted || (!m.body && !m.media)) && (
                                     <p className="italic opacity-80">
-                                        {m.revoked_at
+                                        {deleted
                                             ? t('inbox.status.revoked')
                                             : m.placeholder
                                               ? t('inbox.status.viewInApp')
@@ -1413,6 +1434,9 @@ function ThreadMain({
             .filter((n) => !next || n.created_at >= oldestAt)
             .map((n) => ({ kind: 'n' as const, n, at: n.created_at })),
     ].sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0));
+    const imported = importEnd(
+        entries.map((e) => (e.kind === 'm' ? e.m : undefined)),
+    );
     const draft = data.drafts.find((d) => d.status === 'pending');
 
     // A refreshed history (the action's revalidation or a realtime event)
@@ -1749,6 +1773,7 @@ function ThreadMain({
                                 <MessageWithDay
                                     key={e.kind === 'm' ? e.m.id : e.n.id}
                                     day={newDay ? dayLabel(e.at) : null}
+                                    importEnd={i === imported}
                                 >
                                     {e.kind === 'm' ? (
                                         <Bubble
@@ -1820,11 +1845,15 @@ function ThreadMain({
 
 function MessageWithDay({
     day,
+    importEnd: ends,
     children,
 }: {
     day: string | null;
+    /** The chat transferred from the phone ends with this entry. */
+    importEnd: boolean;
     children: React.ReactNode;
 }) {
+    const t = useT();
     return (
         <>
             {day && (
@@ -1835,6 +1864,19 @@ function MessageWithDay({
                 </li>
             )}
             {children}
+            {ends && (
+                <li
+                    className="flex items-center gap-3 py-2 text-[11px] text-[#54656f] dark:text-[#8696a0]"
+                    data-testid="import-end"
+                >
+                    <span className="h-px flex-1 bg-current opacity-25" />
+                    <span className="flex items-center gap-1 text-center">
+                        <Smartphone className="size-3 shrink-0" />
+                        {t('inbox.status.importEnd')}
+                    </span>
+                    <span className="h-px flex-1 bg-current opacity-25" />
+                </li>
+            )}
         </>
     );
 }

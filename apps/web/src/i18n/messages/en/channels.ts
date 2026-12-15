@@ -130,6 +130,56 @@ const channels = {
         confirm: 'Disconnect',
         done: 'Account disconnected.',
     },
+    phoneApp: {
+        title: 'Numbers also used on the phone',
+        description:
+            'These numbers are also open in the WhatsApp Business app on the phone. Messages written on either side show both on the phone and in the inbox.',
+        limit: 'At most {mps} messages per second are sent. Meta sets this limit.',
+        contacts: 'Phone address book',
+        history: 'Chat history',
+        counts: '{messages} messages and {contacts} new contacts transferred.',
+        contactStates: {
+            pending: 'not accepted by Meta yet, tried again automatically',
+            requested: 'requested, contacts are added as they arrive',
+            transferred_earlier: 'requested earlier, not requested again',
+            requested_elsewhere:
+                'requested through another connection, does not arrive in Messora',
+            failed: 'not transferred, the time is over',
+        },
+        historyStates: {
+            pending: 'not accepted by Meta yet, tried again automatically',
+            waiting: 'waiting for the phone',
+            running: 'coming in, {progress}%',
+            done: 'transferred',
+            declined: 'not shared on the phone',
+            transferred_earlier: 'requested earlier, not requested again',
+            requested_elsewhere:
+                'requested through another connection, does not arrive in Messora',
+            failed: 'not transferred, the time is over',
+        },
+        historyHints: {
+            waiting:
+                'Keep the WhatsApp Business app open on the phone. If you have no earlier chats, nothing changes here.',
+            running:
+                'Keep the app open on the phone until the transfer is done. You can go on messaging meanwhile.',
+            declined:
+                'When connecting, you chose on the phone not to share the history, so earlier chats did not arrive. New messages and what you write on the phone arrive in full. Meta asks for this permission once per connection: the history cannot be requested again with this connection.',
+            failed: 'Earlier chats did not arrive. New messages and what you write on the phone arrive in full.',
+        },
+        help: {
+            title: 'Good to know when you also use the phone',
+            devices:
+                'After connecting, link the computers and tablets that had WhatsApp open again from the phone; Meta signs all of them out. What you write in WhatsApp for Windows or on a Wear OS watch does not arrive in Messora.',
+            open: 'Open the app on the phone now and then. If it is not used for about 14 days, Meta may end the connection.',
+            notSynced:
+                'Group chats and voice and video calls stay on the phone only.',
+            turnedOff:
+                'In one-to-one chats, disappearing messages, view once and live location are turned off. Broadcast lists cannot be used; the existing ones can only be read.',
+            media: 'Photos and files arrive only for the last 14 days before connecting. Open older ones in WhatsApp on the phone.',
+            disconnect:
+                'To remove the connection, open Settings → Account → Business Platform in the app on the phone and disconnect.',
+        },
+    },
     numbers: {
         title: 'Phone numbers',
         description:

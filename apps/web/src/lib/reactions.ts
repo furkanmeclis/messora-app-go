@@ -17,8 +17,8 @@ const UNSENT = new Set([
 ]);
 
 /**
- * Whether we can react to m: it reached WhatsApp (has a wamid), is not a
- * reaction itself, and the customer service window is open (a reaction is
+ * Whether we can react to m: it reached WhatsApp (has a wamid) and was not
+ * deleted there, is not a reaction itself, and the customer service window is open (a reaction is
  * a free-form message).
  */
 export function canReact(m: InboxMessage, windowOpen: boolean): boolean {
@@ -26,6 +26,7 @@ export function canReact(m: InboxMessage, windowOpen: boolean): boolean {
         windowOpen &&
         !!m.wamid &&
         m.type !== 'reaction' &&
+        !m.revoked_at &&
         !(m.direction === 'outbound' && UNSENT.has(m.status))
     );
 }

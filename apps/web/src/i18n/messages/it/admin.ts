@@ -169,6 +169,8 @@ const admin: Messages['admin'] = {
         abandonTitle: 'Segnare questo onboarding come abbandonato?',
         abandonBody:
             'Viene annullato come farebbe l’azienda: l’app di Messora lascia la WABA, l’instradamento viene rimosso e un account senza cronologia viene eliminato.',
+        losesData:
+            'Contatti e chat dal telefono stanno ancora arrivando. Se contrassegna questa connessione come abbandonata, ciò che è in arrivo va perso e non può essere richiesto di nuovo per questo numero.',
         reason: 'Motivo (registro di controllo, facoltativo)',
         codeRequired:
             'Lo scambio del codice non è riuscito: il codice di Meta funziona una sola volta, quindi l’azienda deve connettersi di nuovo con Meta dal proprio pannello.',

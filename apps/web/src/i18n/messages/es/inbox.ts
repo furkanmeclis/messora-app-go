@@ -71,8 +71,11 @@ const inbox: Messages['inbox'] = {
         deferred: 'Aplazado por Meta',
         skipped: 'No enviado (consentimiento)',
         repliedFromPhone: 'No enviado: respondido desde el teléfono',
-        viewInApp: 'Míralo en la aplicación de WhatsApp',
+        viewInApp: 'Abra este mensaje en WhatsApp en el teléfono',
         revoked: 'Este mensaje se eliminó',
+        fromPhone: 'Enviado desde el teléfono',
+        edited: 'editado',
+        importEnd: 'El chat transferido desde el teléfono termina aquí',
     },
     media: {
         failed: 'No se ha podido descargar el archivo de WhatsApp.',

@@ -71,8 +71,11 @@ const inbox: Messages['inbox'] = {
         deferred: 'Ertelendi (Meta)',
         skipped: 'Gönderilmedi (izin)',
         repliedFromPhone: 'Gönderilmedi: telefondan yanıtlandı',
-        viewInApp: 'WhatsApp uygulamasında görüntüleyin',
+        viewInApp: 'Bu mesajı telefondaki WhatsApp’ta açın',
         revoked: 'Bu mesaj silindi',
+        fromPhone: 'Telefondan gönderildi',
+        edited: 'düzenlendi',
+        importEnd: 'Telefondan aktarılan sohbet burada bitiyor',
     },
     media: {
         failed: 'Dosya WhatsApp’tan indirilemedi.',
