@@ -1,5 +1,10 @@
 import type { MessageKey, Translate } from '../i18n/translate.ts';
-import type { InboxMessage, PhoneNumber, Schemas } from './types.ts';
+import type {
+    ActionResult,
+    InboxMessage,
+    PhoneNumber,
+    Schemas,
+} from './types.ts';
 
 /**
  * Coexistence: a number that stays in the WhatsApp Business app on the
@@ -154,4 +159,24 @@ export function abandonText(
     return o.cancel_loses_data
         ? `${t('admin.onboardings.losesData')} ${body}`
         : body;
+}
+
+/**
+ * Asks before an onboarding is abandoned, with what is lost as of now: the
+ * phone's data may have been requested since the page was opened. False when
+ * the person said no, and also when that could not be read (failed is told
+ * why): nobody is asked then, as the warning might be missing.
+ */
+export async function confirmAbandon(
+    t: Translate,
+    read: () => Promise<ActionResult<Schemas['PlatformOnboarding']>>,
+    ask: (description: string) => Promise<boolean>,
+    failed: (r: ActionResult<Schemas['PlatformOnboarding']>) => void,
+): Promise<boolean> {
+    const now = await read();
+    if (!now.ok) {
+        failed(now);
+        return false;
+    }
+    return ask(abandonText(t, now.data));
 }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { summarize } from './campaign-counts.ts';
+import { pauseHint, summarize } from './campaign-counts.ts';
 
 test('summarize counts consent-skipped messages as skipped and done', () => {
     const s = summarize(
@@ -35,4 +35,29 @@ test('summarize never reports more than everyone done', () => {
     assert.equal(s.done, 2);
     assert.equal(s.percent, 100);
     assert.equal(summarize({}, 0).percent, 0);
+});
+
+test('the contact limit hint shows for that pause only', () => {
+    const others = [
+        'manual',
+        'messaging_limit',
+        'quiet_hours',
+        'spam_protection',
+        'insufficient_credits',
+        'something_new',
+        null,
+        undefined,
+    ];
+    for (const paused_reason of others)
+        assert.equal(pauseHint({ paused_reason }), null, String(paused_reason));
+    assert.equal(
+        pauseHint({ paused_reason: 'contact_limit' }),
+        'contactLimitHint',
+    );
+    const gone = 'channel_disconnected';
+    assert.equal(pauseHint({ paused_reason: gone }), 'resumesAfterReconnect');
+    assert.equal(
+        pauseHint({ paused_reason: gone, resume_at: '2026-12-16T08:00:00Z' }),
+        null,
+    );
 });

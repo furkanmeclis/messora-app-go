@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 import {
     abandonText,
     addressBookName,
+    confirmAbandon,
     contactsText,
     fromPhone,
     historyState,
@@ -14,7 +15,12 @@ import {
 } from './coexistence.ts';
 import { canReact } from './reactions.ts';
 import { createTranslator } from '../i18n/translate.ts';
-import type { InboxMessage, PhoneNumber, Schemas } from './types.ts';
+import type {
+    ActionResult,
+    InboxMessage,
+    PhoneNumber,
+    Schemas,
+} from './types.ts';
 
 // The dictionaries import each other without file extensions.
 registerHooks({
@@ -240,4 +246,34 @@ test('abandoning warns when contacts and chats on their way are lost', () => {
         tTr('admin.onboardings.losesData'),
         /kaybolur.*yeniden istenemez/,
     );
+});
+
+test('a failed re-read neither asks nor abandons', async () => {
+    type Read = ActionResult<Schemas['PlatformOnboarding']>;
+    const run = async (read: Read, answer: boolean) => {
+        const asked: string[] = [];
+        const told: Read[] = [];
+        const go = await confirmAbandon(
+            tTr,
+            async () => read,
+            async (text) => {
+                asked.push(text);
+                return answer;
+            },
+            (r) => told.push(r),
+        );
+        return { go, asked, told };
+    };
+    const failed: Read = { ok: false, code: 'internal', message: 'x' };
+    assert.deepEqual(await run(failed, true), {
+        go: false,
+        asked: [],
+        told: [failed],
+    });
+    const o = { cancel_loses_data: true } as Schemas['PlatformOnboarding'];
+    const yes = await run({ ok: true, data: o }, true);
+    assert.equal(yes.go, true);
+    assert.deepEqual(yes.asked, [abandonText(tTr, o)]);
+    assert.deepEqual(yes.told, []);
+    assert.equal((await run({ ok: true, data: o }, false)).go, false);
 });
