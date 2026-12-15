@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/automation/trigger"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/conversations"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
@@ -63,6 +64,17 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 		switch e.topic {
 		case "task:" + messaging.TypeSend:
 			err = h.svc.messaging.Send(ctx, id("message_id"))
+		case "task:" + messaging.TypeStopDisconnected:
+			err = h.svc.messaging.StopDisconnected(ctx, id("message_id"))
+		case "task:" + channels.TypeConfirmDisconnect:
+			var p channels.DisconnectReport
+			raw, _ := json.Marshal(e.payload)
+			_ = json.Unmarshal(raw, &p)
+			var after time.Duration
+			if after, err = h.svc.channels.ConfirmDisconnect(ctx, p); err == nil && after > 0 {
+				retry(e, after)
+				return
+			}
 		case "task:" + campaigns.TypeMaterialize:
 			err = h.svc.campaigns.Materialize(ctx, id("campaign_id"))
 		case "task:" + campaigns.TypeDispatch:

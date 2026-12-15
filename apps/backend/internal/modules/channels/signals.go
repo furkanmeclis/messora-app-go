@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -70,7 +71,7 @@ func (s *Service) syncAccountSignals(ctx context.Context, id uuid.UUID) error {
 		s.flag(ctx, acc.ID, err)
 		return err
 	}
-	if err := s.tx(ctx, func(q *db.Queries) error { return upsertNumbers(ctx, q, acc.ID, list) }); err != nil {
+	if err := s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error { return s.upsertNumbers(ctx, tx, q, acc.ID, list) }); err != nil {
 		return err
 	}
 	s.syncPortfolio(ctx, acc, token)

@@ -74,6 +74,12 @@ const inbox: Messages['inbox'] = {
         aiReplying: 'Bu konuşmayı AI yanıtlıyor.',
         profile: 'Kişi',
     },
+    disconnected: {
+        title: 'WhatsApp bağlantısı kesildi',
+        body: '{number}: Yanıtlarınız bekletilir ve yeniden bağlanınca gönderilir. O zamana kadar 24 saatlik pencere kapanırsa yanıt gönderilemez.',
+        action: 'Bağlantıyı düzelt',
+        ask: 'Hesabı yeniden bağlaması için bir yöneticiye haber verin.',
+    },
     status: {
         pending: 'Sırada',
         sending: 'Gönderiliyor',

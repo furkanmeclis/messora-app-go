@@ -51,6 +51,12 @@ const inbox: Messages['inbox'] = {
         assignedTo: 'Zugewiesen an {name}',
         loadMore: 'Mehr laden',
     },
+    disconnected: {
+        title: 'WhatsApp ist getrennt',
+        body: '{number}: Ihre Antworten warten und werden nach dem erneuten Verbinden gesendet. Schließt sich das 24-Stunden-Fenster vorher, kann eine Antwort nicht gesendet werden.',
+        action: 'Verbindung beheben',
+        ask: 'Bitten Sie einen Admin, es wieder zu verbinden.',
+    },
     status: {
         pending: 'In der Warteschlange',
         sending: 'Wird gesendet',
@@ -60,7 +66,7 @@ const inbox: Messages['inbox'] = {
         read: 'Gelesen',
         failed: 'Fehlgeschlagen',
         received: 'Empfangen',
-        held: 'Zurückgehalten (Kampagne pausiert)',
+        held: 'Wartet (Versand ist pausiert)',
         cancelled: 'Abgebrochen',
         deferred: 'Von Meta zurückgestellt',
         skipped: 'Nicht gesendet (Einwilligung)',

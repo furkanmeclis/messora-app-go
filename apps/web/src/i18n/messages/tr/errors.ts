@@ -278,6 +278,8 @@ const errors: Messages['errors'] = {
         'Başka bir hazır yanıt bu kısayolu zaten kullanıyor.',
     ONBOARDING_CODE_REQUIRED:
         'Kod değişimi başarısız: firma kendi panelinden Meta ile yeniden bağlanmalı.',
+    channel_disconnected:
+        'WhatsApp hesabının bağlantısı kesik. Önce hesabı yeniden bağlayın.',
     OUTSIDE_SERVICE_WINDOW:
         'Müşteri son 24 saatte bu numaraya yazmadı; yalnızca onaylı şablonlar gönderilebilir.',
     PARTNERS_UNAVAILABLE: 'Onaylama kullanılamıyor.',

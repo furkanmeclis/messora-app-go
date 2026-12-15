@@ -258,8 +258,10 @@ func (e ProtectEvent) stateEvent() bool {
 }
 
 // accountRestrictions are the account_update events that stop campaigns.
+// The ones that end the connection pause them by disconnecting the account
+// (AccountDisconnected).
 var accountRestrictions = map[string]bool{"ACCOUNT_RESTRICTION": true, "ACCOUNT_VIOLATION": true, "DISABLED_UPDATE": true,
-	"ACCOUNT_DELETED": true, "ACCOUNT_OFFBOARDED": true}
+	"ACCOUNT_DELETED": true}
 
 // Protect evaluates campaign id (when it is sending) after ev and pauses it
 // with reason spam_protection if a threshold tripped. It runs in the

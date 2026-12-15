@@ -317,7 +317,8 @@ In one transaction, in this order:
 2. the customer is active, else `409 PARTNER_CUSTOMER_SUSPENDED`;
 3. the recipient is not on the opt-out list, globally or for this
    customer, else `422 RECIPIENT_OPTED_OUT`;
-4. the template is approved on the sending number's account (`422`), and
+4. the sending number's account is connected (`409
+   channel_disconnected`), the template is approved on it (`422`), and
    every variable gets a value (`422` names the missing one);
 5. the cost is `TemplateCost`;
 6. the daily limit (below): `429 PARTNER_DAILY_LIMIT`;
@@ -387,7 +388,7 @@ A send's reservation is settled by Meta's reports, exactly once:
   Meta accepting the request (Messora's own "sent" state) is not a report:
   nothing is charged until Meta's status webhook says so.
 - Meta reports it `failed`, or the send attempt fails (a permanent Graph
-  API error, a consent block at send time, the account in error):
+  API error, a consent block at send time, the account in error or disconnected):
   **released**. A failure reported after delivery changes nothing
   (statuses only move forward).
 - `SettlePartnerMessage` moves `partner_messages.settlement` from
@@ -618,6 +619,7 @@ company's rows.
 | `INSUFFICIENT_CREDITS` | 402 | A reservation or negative adjustment exceeds the available credits. |
 | `CREDIT_EXPIRY_REQUIRED` | 422 | A grant or positive adjustment without a future `expires_at`. |
 | `PARTNER_CUSTOMER_SUSPENDED` | 409 | A send or reservation for a suspended customer. |
+| `channel_disconnected` | 409 | A send while the sending number's WhatsApp account is disconnected ([WHATSAPP.md](WHATSAPP.md#disconnected-accounts)); no credit is taken. Also the error code of sends that were queued when it happened. |
 | `RECIPIENT_OPTED_OUT` | 422 | A send to a recipient that opted out of every customer or of this one. |
 | `PARTNER_DAILY_LIMIT` | 429 | A send over the customer's daily limit (details: `daily_limit`, `resets_at`; `Retry-After`). |
 | `IDEMPOTENCY_KEY_REUSED` | 409 | A send (or grant) with an Idempotency-Key used for a different request. |

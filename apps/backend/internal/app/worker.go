@@ -368,7 +368,14 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service) {
 		if err != nil {
 			return err
 		}
-		return m.DownloadMedia(ctx, id)
+		return retry(m.DownloadMedia(ctx, id))
+	})
+	mux.HandleFunc(messaging.TypeStopDisconnected, func(ctx context.Context, t *asynq.Task) error {
+		id, err := idFrom(t, "message_id")
+		if err != nil {
+			return err
+		}
+		return m.StopDisconnected(ctx, id)
 	})
 	mux.HandleFunc(messaging.TypeMarkRead, func(ctx context.Context, t *asynq.Task) error {
 		id, err := idFrom(t, "conversation_id")
@@ -403,6 +410,17 @@ func registerSignals(mux *asynq.ServeMux, ch *channels.Service, m *messaging.Ser
 			log.WarnContext(ctx, "campaign protection after signal sync", "err", err)
 		}
 		return nil
+	})
+	mux.HandleFunc(channels.TypeConfirmDisconnect, func(ctx context.Context, t *asynq.Task) error {
+		var r channels.DisconnectReport
+		if err := json.Unmarshal(t.Payload(), &r); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		after, err := ch.ConfirmDisconnect(ctx, r)
+		if err == nil && after > 0 {
+			return &queue.RetryAfterError{After: after, Reason: "Meta has not confirmed that the account is disconnected"}
+		}
+		return err
 	})
 	mux.HandleFunc(channels.TypeCostReconcile, func(ctx context.Context, _ *asynq.Task) error {
 		// Every run re-reads the last days, so a failed one is repaired by the next.

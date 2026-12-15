@@ -41,6 +41,7 @@ import { useI18n } from '@/i18n/i18n';
 import { discard, outbox, retry, useOutboxItems } from '@/outbox/outbox';
 import { queueMessage } from '@/outbox/runner';
 import { OfflineBanner } from '@/ui/error-boundary';
+import { DisconnectedBanner } from './disconnected-banner';
 import {
     CountBadge,
     NativeButton,
@@ -776,6 +777,7 @@ export function ConversationView({
             <View style={{ flex: 1 }}>
                 <Wallpaper color={palette.wallpaper} ink={palette.pattern} />
                 <OfflineBanner />
+                <DisconnectedBanner conversations={[c]} />
                 {c.contact.opted_out ? (
                     <Banner
                         icon={<UserX color={colors.danger} size={16} />}

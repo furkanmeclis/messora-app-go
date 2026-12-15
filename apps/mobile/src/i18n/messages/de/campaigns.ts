@@ -64,6 +64,7 @@ const campaigns: Messages['campaigns'] = {
         messaging_limit:
             'Wartet auf das Nachrichtenlimit; wird automatisch fortgesetzt.',
         offer_expired: 'Das verknüpfte Angebot ist beendet.',
+        channel_disconnected: 'WhatsApp wurde getrennt.',
         system: 'Von Messora pausiert.',
         spam_protection:
             'Vom Kampagnenschutz pausiert (Spam- und Qualitätssignale).',

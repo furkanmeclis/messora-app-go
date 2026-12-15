@@ -19,6 +19,19 @@ const channels: Messages['channels'] = {
             active: 'Etkin',
             error: 'Hata',
             disabled: 'Devre dışı',
+            disconnected: 'Bağlantı kesik',
+        },
+        disconnected: {
+            since: '{when} tarihinden beri mesaj gönderilmiyor. Gelen kutusundan yazılanlar bekliyor, kampanyalar duraklatıldı.',
+            reasons: {
+                partner_removed:
+                    'Bağlantı, WhatsApp Business uygulamasından ya da Business Manager’dan kaldırılmış.',
+                app_uninstalled:
+                    'Messora uygulaması WhatsApp Business hesabından kaldırılmış.',
+                offboarded:
+                    'WhatsApp bu numaranın bağlantısını sonlandırmış. WhatsApp Business uygulaması uzun süre açılmadığında ya da başka bir telefona taşındığında olabilir.',
+                token_lost: 'Meta, hesabın erişim iznini artık kabul etmiyor.',
+            },
         },
         viaMessora: "Messora'nın Meta uygulamasıyla",
         noAppSecret: 'Uygulama gizli anahtarı yok',

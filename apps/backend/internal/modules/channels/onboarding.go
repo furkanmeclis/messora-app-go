@@ -563,8 +563,12 @@ func (s *Service) stepFinish(ctx context.Context, cfg TechProviderConfig, row db
 	}
 	id := *row.AccountID
 	var done db.MetaOnboarding
-	err = s.tx(ctx, func(q *db.Queries) error {
-		if err := upsertNumbers(ctx, q, id, numbers); err != nil {
+	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		// A disconnected account is connected again: what waited goes out.
+		if err := s.MarkReconnected(ctx, tx, id); err != nil {
+			return err
+		}
+		if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
 			return err
 		}
 		if _, err := s.saveTokenInfo(ctx, q, id, rep); err != nil {
@@ -617,9 +621,18 @@ func (s *Service) DisconnectTechProvider(ctx context.Context, id uuid.UUID) (db.
 		if _, err := tx.Exec(ctx, `SELECT meta_route_release($1)`, acc.WabaID); err != nil {
 			return err
 		}
+		before, err := q.LockWhatsAppAccount(ctx, id)
+		if err != nil {
+			return err
+		}
 		if acc, err = q.DisableWhatsAppAccount(ctx, db.DisableWhatsAppAccountParams{ID: id,
 			Reason: ptrS("Disconnected from Messora's Meta app. Connect it again with Meta, or with your own app.")}); err != nil {
 			return err
+		}
+		if before.Status == StatusDisconnected {
+			if err := s.released(ctx, tx, q, acc); err != nil {
+				return err
+			}
 		}
 		if err := s.afterTechProviderRemoved(ctx, q); err != nil {
 			return err

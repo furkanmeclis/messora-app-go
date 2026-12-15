@@ -395,18 +395,19 @@ func TestSendFailureModesNeverDuplicate(t *testing.T) {
 		t.Fatalf("interrupted send: %v", m)
 	}
 
-	// Permanent errors fail without retry; an expired token also flags the account.
+	// Permanent errors fail without retry; a locked account is also flagged.
+	// (A refused token waits instead: TestTwo190sDisconnect.)
 	id = queue("+905550000004")
-	h.meta.Script(whatsapptest.Behavior{ErrorCode: 190, HTTPStatus: 401})
+	h.meta.Script(whatsapptest.Behavior{ErrorCode: 131031, HTTPStatus: 403})
 	if err := h.deliver(id); err != nil {
 		t.Fatal(err)
 	}
-	if m := h.message(token, id); m["status"] != "failed" || m["error_code"] != "190" {
-		t.Fatalf("expired token: %v", m)
+	if m := h.message(token, id); m["status"] != "failed" || m["error_code"] != "131031" {
+		t.Fatalf("locked account: %v", m)
 	}
 	accs := h.do(call{method: "GET", path: "/api/v1/channels/accounts", token: token}).list()
 	if accs[0].(map[string]any)["status"] != "error" {
-		t.Fatal("account not flagged after an authentication error")
+		t.Fatal("account not flagged after it was locked")
 	}
 	// Further messages fail fast instead of hammering Meta.
 	before := len(h.meta.Sent())

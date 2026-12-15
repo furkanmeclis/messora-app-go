@@ -326,6 +326,8 @@ const errors: Messages['errors'] = {
     QUICK_REPLY_SHORTCUT_TAKEN: 'Otra respuesta rápida ya usa este atajo.',
     ONBOARDING_CODE_REQUIRED:
         'El intercambio del código ha fallado: la empresa debe volver a conectar con Meta desde su panel.',
+    channel_disconnected:
+        'La cuenta de WhatsApp está desconectada. Vuelva a conectarla primero.',
     OUTSIDE_SERVICE_WINDOW:
         'El cliente no ha escrito a este número en las últimas 24 horas; solo se pueden enviar plantillas aprobadas.',
     PARTNERS_UNAVAILABLE: 'Las aprobaciones no están disponibles.',

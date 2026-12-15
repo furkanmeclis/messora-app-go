@@ -193,6 +193,8 @@ type Querier interface {
 	// of this workspace that still holds it (a handed-over phone) lets go.
 	ClearPushTokenElsewhere(ctx context.Context, arg ClearPushTokenElsewhereParams) error
 	ClearSignupEvent(ctx context.Context, tenantID uuid.UUID) error
+	// A send that began after the counted refusal worked: the token is good.
+	ClearWhatsAppTokenError(ctx context.Context, arg ClearWhatsAppTokenErrorParams) error
 	// The open pause of a campaign ends with its resume.
 	CloseCampaignPause(ctx context.Context, arg CloseCampaignPauseParams) error
 	// A rate is valid until the next effective date of the same currency,
@@ -514,8 +516,12 @@ type Querier interface {
 	FailAccountDeletion(ctx context.Context, arg FailAccountDeletionParams) (AccountDeletion, error)
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
 	FailDataRequest(ctx context.Context, arg FailDataRequestParams) (DataRequest, error)
+	// API and partner messages do not wait: their sender is told now.
+	FailDisconnectedMessage(ctx context.Context, arg FailDisconnectedMessageParams) (Message, error)
 	FailExtensionDeliveryAttempt(ctx context.Context, arg FailExtensionDeliveryAttemptParams) error
 	FailMetaOnboarding(ctx context.Context, arg FailMetaOnboardingParams) (MetaOnboarding, error)
+	// The token works, so the refusal was about this message.
+	FailRefusedMessage(ctx context.Context, arg FailRefusedMessageParams) (Message, error)
 	// One delivery per subscribed active endpoint; running it again for the
 	// same event inserts nothing.
 	FanOutWebhookEvent(ctx context.Context, arg FanOutWebhookEventParams) ([]uuid.UUID, error)
@@ -789,6 +795,11 @@ type Querier interface {
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
+	// The message waits for the account to be connected again. Its earlier
+	// error (a retry, the refused token) is over.
+	// The number may have moved to another account since account_id was read
+	// and locked: then it goes out through that one.
+	HoldDisconnectedMessage(ctx context.Context, arg HoldDisconnectedMessageParams) (Message, error)
 	// Called before a campaign message is claimed: a paused campaign holds it,
 	// a cancelled or failed one cancels it.
 	// Every pause holds (paused, and later pause kinds such as an expired
@@ -1437,6 +1448,8 @@ type Querier interface {
 	// Serialises the creating transactions of one counted resource of the
 	// tenant (count-then-insert under the same lock).
 	LockTenantPlanCounter(ctx context.Context, resource string) error
+	// Taken first by every change between connected and disconnected.
+	LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error)
 	MakeWorkspaceOwner(ctx context.Context, arg MakeWorkspaceOwnerParams) (int64, error)
 	MarkAIModelsSynced(ctx context.Context, id uuid.UUID) error
 	MarkAllNotificationsRead(ctx context.Context, userID uuid.UUID) (int64, error)
@@ -1503,6 +1516,8 @@ type Querier interface {
 	MediaOwnerNames(ctx context.Context, ids []uuid.UUID) ([]MediaOwnerNamesRow, error)
 	MergeAutomationRunVars(ctx context.Context, arg MergeAutomationRunVarsParams) error
 	MergeSupportTicket(ctx context.Context, arg MergeSupportTicketParams) (SupportTicket, error)
+	// Whether the message would go out through a disconnected account.
+	MessageOnDisconnectedAccount(ctx context.Context, id uuid.UUID) (MessageOnDisconnectedAccountRow, error)
 	MessagesByDay(ctx context.Context, since pgtype.Date) ([]MessagesByDayRow, error)
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.
@@ -1529,6 +1544,9 @@ type Querier interface {
 	// the customer. Campaign messages count as ours only with
 	// @include_campaigns; for outbound the customer must have written before.
 	NoReplyCandidates(ctx context.Context, arg NoReplyCandidatesParams) ([]NoReplyCandidatesRow, error)
+	// A reconnect of an account that is not disconnected: a disconnect from
+	// before it may still arrive.
+	NoteWhatsAppReconnect(ctx context.Context, arg NoteWhatsAppReconnectParams) error
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
@@ -1723,9 +1741,19 @@ type Querier interface {
 	// path does this in UpsertInboundContact).
 	RefreshInboundContactProfile(ctx context.Context, arg RefreshInboundContactProfileParams) error
 	ReleaseHeldMessages(ctx context.Context, campaignID *uuid.UUID) ([]uuid.UUID, error)
+	// The messages that waited for the account. A paused campaign's stay: its
+	// resume releases them.
+	ReleaseHeldOfAccount(ctx context.Context, accountID uuid.UUID) ([]ReleaseHeldOfAccountRow, error)
 	ReleaseIdempotencyKey(ctx context.Context, arg ReleaseIdempotencyKeyParams) error
 	ReleaseMessageForRetry(ctx context.Context, arg ReleaseMessageForRetryParams) error
+	// Meta refused the account's token for this send, so the message was not
+	// sent and waits. Waiting for an answer about the token is not an attempt.
+	ReleaseRefusedMessage(ctx context.Context, arg ReleaseRefusedMessageParams) error
 	ReleaseSignupEvent(ctx context.Context, tenantID uuid.UUID) error
+	// Messages still held although nothing holds them: their number's account
+	// is connected and their campaign, if any, is not paused. A number that
+	// moved to another account just as they were held leaves them behind.
+	ReleaseStrandedMessages(ctx context.Context, maxRows int32) ([]ReleaseStrandedMessagesRow, error)
 	// The recipients a resume would still send to (pending, waiting for a
 	// resend, and held messages) grouped by their contacts' consent, for the
 	// pre-resume summary.
@@ -1914,15 +1942,23 @@ type Querier interface {
 	SetWebhookEndpointSecret(ctx context.Context, arg SetWebhookEndpointSecretParams) (WebhookEndpoint, error)
 	// ── Account signals ─────────────────────────────────────────────────────────
 	SetWhatsAppAccountCurrency(ctx context.Context, arg SetWhatsAppAccountCurrencyParams) error
+	SetWhatsAppAccountDisconnected(ctx context.Context, arg SetWhatsAppAccountDisconnectedParams) (WhatsappAccount, error)
 	// Records the business portfolio once; BSUIDs already stored under it
 	// would stop matching if it changed.
 	SetWhatsAppAccountPortfolio(ctx context.Context, arg SetWhatsAppAccountPortfolioParams) error
+	SetWhatsAppAccountReconnected(ctx context.Context, arg SetWhatsAppAccountReconnectedParams) (WhatsappAccount, error)
+	// What ended the connection, learned after the token had already failed.
+	SetWhatsAppDisconnectReason(ctx context.Context, arg SetWhatsAppDisconnectReasonParams) error
+	SetWhatsAppTokenError(ctx context.Context, arg SetWhatsAppTokenErrorParams) error
 	// Records what Meta's debug_token said about the stored token.
 	SetWhatsAppTokenInfo(ctx context.Context, arg SetWhatsAppTokenInfoParams) (WhatsappAccount, error)
 	SettlePartnerCreditReservation(ctx context.Context, arg SettlePartnerCreditReservationParams) (PartnerCreditReservation, error)
 	// Settles a send once: the update locks the row, and a second settlement
 	// (a retried webhook) finds it settled and changes nothing.
 	SettlePartnerMessage(ctx context.Context, arg SettlePartnerMessageParams) (PartnerMessage, error)
+	// The account's status, kept as it is until the transaction ends: a message
+	// held under it is seen by the reconnect that releases held messages.
+	ShareWhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)
 	SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error)
 	// After a merge a contact can be in one campaign twice: a row still to be
 	// sent is skipped when another one was or will be sent to them (first the
@@ -1945,6 +1981,9 @@ type Querier interface {
 	StalePreparingCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	StaleRunningRuns(ctx context.Context) ([]uuid.UUID, error)
 	StartContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error)
+	// Only one worker at a time asks Meta about the account's token, and not
+	// again before gap_seconds have passed.
+	StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsAppTokenProbeParams) (int64, error)
 	// Bytes of the files the tenant keeps: received media, contact import
 	// files (kept 30 days), finished campaign exports and the media library
 	// (each stored object once, with its preview). Logos and template samples
@@ -2020,6 +2059,7 @@ type Querier interface {
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	TouchSupportTicket(ctx context.Context, id uuid.UUID) error
+	UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error)
 	UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
 	UpdateAIProfile(ctx context.Context, arg UpdateAIProfileParams) (AiProfile, error)
@@ -2147,6 +2187,7 @@ type Querier interface {
 	WaitAutomationRun(ctx context.Context, arg WaitAutomationRunParams) error
 	// Asked by emitters on every domain event; served by a partial GIN index.
 	WebhookTypeSubscribed(ctx context.Context, eventType string) (bool, error)
+	WhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)
 	// Conversations whose customer service window (24 hours after the
 	// customer's last window-opening message) closes soon: the window opened
 	// between @opened_after (now - 24 h) and @opened_before (now - 24 h + the

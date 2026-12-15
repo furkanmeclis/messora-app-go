@@ -83,6 +83,7 @@ const overview = {
             accountStatus: {
                 error: 'in error',
                 disabled: 'disabled',
+                disconnected: 'disconnected',
                 active: 'active',
             },
             tokenExpires: 'the access token expires on {date}',

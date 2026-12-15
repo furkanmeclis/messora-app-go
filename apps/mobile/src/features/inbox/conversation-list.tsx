@@ -32,6 +32,7 @@ import type { MessageKey } from '@/i18n/translate';
 import { queueMessage } from '@/outbox/runner';
 import { useRealtimeState } from '@/realtime/realtime';
 import { OfflineBanner } from '@/ui/error-boundary';
+import { DisconnectedBanner } from './disconnected-banner';
 import {
     ActionMenu,
     Avatar,
@@ -553,6 +554,7 @@ export function ConversationList({
                 <LiveDot />
             </ScrollView>
             <OfflineBanner />
+            <DisconnectedBanner conversations={items} />
         </View>
     );
 

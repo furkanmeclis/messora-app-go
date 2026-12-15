@@ -20,6 +20,7 @@ import type {
     User,
 } from '@/lib/types';
 import { ConversationList, InboxFilters, Thread } from './inbox-client';
+import { DisconnectedBanner } from './disconnected-banner';
 import { InboxRealtime } from './inbox-realtime';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -199,54 +200,65 @@ export default async function InboxPage({
             <InboxRealtime selected={thread ? selected : undefined} />
             {/* Full-bleed: fills the content area below the top bar, edge to
                 edge (the panel's padding is cancelled). */}
-            <div className="-m-4 grid h-[calc(100svh-var(--topbar-h))] min-h-[28rem] overflow-hidden bg-card md:-m-6 lg:grid-cols-[22rem_1fr] xl:-mx-8">
-                <section
-                    aria-label={t('inbox.conversations')}
-                    className={cn(
-                        'flex min-h-0 min-w-0 flex-col border-r',
-                        selected && 'hidden lg:flex',
-                    )}
-                >
-                    <InboxFilters
-                        title={t('inbox.title')}
-                        unreadTotal={list.data.reduce(
-                            (n, c) => n + c.unread_count,
-                            0,
+            <div className="-m-4 flex h-[calc(100svh-var(--topbar-h))] min-h-[28rem] flex-col overflow-hidden bg-card md:-m-6 xl:-mx-8">
+                <DisconnectedBanner
+                    conversations={
+                        thread ? [...list.data, thread.conversation] : list.data
+                    }
+                    canManage={can(me, 'channels.manage')}
+                />
+                <div className="grid min-h-0 flex-1 lg:grid-cols-[22rem_1fr]">
+                    <section
+                        aria-label={t('inbox.conversations')}
+                        className={cn(
+                            'flex min-h-0 min-w-0 flex-col border-r',
+                            selected && 'hidden lg:flex',
                         )}
-                        status={status}
-                        assignee={assignee}
-                        unread={unread}
-                        ai={ai}
-                        window={win}
-                        q={q}
-                    />
-                    <ConversationList
-                        key={query.toString()}
-                        initial={list.data}
-                        initialCursor={list.nextCursor}
-                        query={ui.toString()}
-                        selected={selected}
-                    />
-                </section>
-                <section
-                    aria-label={t('inbox.conversation')}
-                    className={cn(
-                        'min-h-0 min-w-0',
-                        !selected && 'hidden lg:block',
-                    )}
-                >
-                    <Thread
-                        key={selected ?? 'none'}
-                        selected={selected}
-                        data={thread}
-                        me={me.user.id}
-                        users={users.map((u) => ({ id: u.id, name: u.name }))}
-                        canReply={can(me, 'conversations.reply')}
-                        canAssign={can(me, 'conversations.assign')}
-                        canNote={can(me, 'contacts.update')}
-                        backHref={backHref}
-                    />
-                </section>
+                    >
+                        <InboxFilters
+                            title={t('inbox.title')}
+                            unreadTotal={list.data.reduce(
+                                (n, c) => n + c.unread_count,
+                                0,
+                            )}
+                            status={status}
+                            assignee={assignee}
+                            unread={unread}
+                            ai={ai}
+                            window={win}
+                            q={q}
+                        />
+                        <ConversationList
+                            key={query.toString()}
+                            initial={list.data}
+                            initialCursor={list.nextCursor}
+                            query={ui.toString()}
+                            selected={selected}
+                        />
+                    </section>
+                    <section
+                        aria-label={t('inbox.conversation')}
+                        className={cn(
+                            'min-h-0 min-w-0',
+                            !selected && 'hidden lg:block',
+                        )}
+                    >
+                        <Thread
+                            key={selected ?? 'none'}
+                            selected={selected}
+                            data={thread}
+                            me={me.user.id}
+                            users={users.map((u) => ({
+                                id: u.id,
+                                name: u.name,
+                            }))}
+                            canReply={can(me, 'conversations.reply')}
+                            canAssign={can(me, 'conversations.assign')}
+                            canNote={can(me, 'contacts.update')}
+                            backHref={backHref}
+                        />
+                    </section>
+                </div>
             </div>
         </>
     );

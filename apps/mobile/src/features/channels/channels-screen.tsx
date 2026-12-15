@@ -7,6 +7,7 @@ import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
 import { useI18n } from '@/i18n/i18n';
 import { metaProblem } from '@/i18n/meta-texts.gen';
+import type { Translate } from '@/i18n/translate';
 import { OfflineBanner } from '@/ui/error-boundary';
 import {
     BoxRow,
@@ -167,7 +168,23 @@ const STATUS_TONE = {
     active: 'success',
     error: 'danger',
     disabled: 'neutral',
+    disconnected: 'danger',
 } as const;
+
+const DISCONNECT_REASONS = [
+    'partner_removed',
+    'app_uninstalled',
+    'offboarded',
+    'token_lost',
+] as const;
+
+/** Why the account is disconnected, in the app's language. */
+function disconnectReason(t: Translate, a: WhatsAppAccount): string {
+    const known = DISCONNECT_REASONS.find((r) => r === a.disconnect_reason);
+    return known
+        ? t(`channels.account.disconnected.${known}`)
+        : (a.last_error ?? '');
+}
 
 function AccountCard({ account: a }: { account: WhatsAppAccount }) {
     const { t, intl } = useI18n();
@@ -185,7 +202,9 @@ function AccountCard({ account: a }: { account: WhatsAppAccount }) {
     const problems = [
         ...new Set(
             [
-                a.status !== 'active' ? a.last_error : null,
+                a.status !== 'active' && a.status !== 'disconnected'
+                    ? a.last_error
+                    : null,
                 a.token.warning,
             ].filter((x): x is string => Boolean(x)),
         ),
@@ -223,6 +242,14 @@ function AccountCard({ account: a }: { account: WhatsAppAccount }) {
                     }
                 />
             </GroupBox>
+            {a.status === 'disconnected' ? (
+                <Notice
+                    testID={`account-disconnected-${a.id}`}
+                    tone="danger"
+                    title={t('inbox.disconnected.title')}
+                    body={disconnectReason(t, a)}
+                />
+            ) : null}
             {problems.map((raw, i) => (
                 <MetaNotice
                     key={raw}

@@ -68,6 +68,80 @@ replaced, and again every six hours:
 - replacing the token of a flagged account brings it back into service at
   once; **Check connection** re-validates on demand.
 
+### Disconnected accounts
+
+An account becomes `disconnected` (migration 00116) when its connection ends:
+
+| `disconnect_reason` | What happened |
+| --- | --- |
+| `partner_removed` | `account_update` `PARTNER_REMOVED`: the company removed Messora in the WhatsApp Business app or in Business Manager |
+| `app_uninstalled` | `PARTNER_APP_UNINSTALLED` |
+| `offboarded` | `ACCOUNT_OFFBOARDED`: Meta ended the number's use with the API |
+| `token_lost` | Meta refused the token of two message sends (error 190, 0, 10 or 200–299) within 24 hours, and the token itself when asked about it |
+
+One refused token may be a blip, so it is only counted
+(`whatsapp_accounts.token_error_at`) and the message is tried again 90
+seconds later. Refusals less than a minute after the first are the same
+observation (sends run in parallel and take up to 20 seconds). A send that
+works clears the count. Errors about one message, errors without a code, and
+Meta's restrictions of an account (368, 131031, 131045), do not disconnect.
+
+The second refusal is confirmed before anything else happens, because the
+codes are also used for a single message: Meta is asked about the token
+itself (`debug_token` and the account's number list, as **Check connection**
+does), outside the row lock.
+
+| Meta's answer | What follows |
+| --- | --- |
+| the token or its permission is refused | the account is disconnected |
+| the token works | the count is cleared and only that message fails, with Meta's reason |
+| no clear answer (network, timeout, 5xx, rate limit) | nothing is decided: the message waits 90 seconds to 5 minutes, without using up an attempt, and Meta is asked again |
+
+One worker asks at a time, and at most once a minute per account
+(`whatsapp_accounts.token_probe_at`); the others' messages wait. The answer
+is dropped when the account got a new token or was connected again
+meanwhile.
+
+`PARTNER_REMOVED` and `PARTNER_APP_UNINSTALLED` may be about another partner
+when the account is connected through the company's own app, so there the
+same question is asked first (task `channels:confirm_disconnect`, repeated
+for a day while Meta gives no clear answer). If the token works the event is
+only stored.
+
+The state covers the whole WhatsApp Business Account, for accounts through
+Messora's app and for own apps. `channels.MarkDisconnected` and
+`MarkReconnected` are its only ways in and out; both run in the caller's
+transaction under the account's row lock, and repeated events change
+nothing. Events from before the last change (webhooks arrive out of order)
+are ignored. While it lasts:
+
+- messages from customers are stored and shown as always;
+- inbox, AI and automation messages are `held` without a task. After the
+  reconnect they are sent, each one checked again: a free-form message whose
+  24-hour window closed meanwhile fails with `OUTSIDE_SERVICE_WINDOW`;
+- sends with an API key and partner sends are refused (`409
+  channel_disconnected`, before credits are taken); the ones already queued
+  fail with that code at once, and partner credits are released;
+- running campaigns (and those waiting for the messaging limit) are paused
+  with reason `channel_disconnected`. The open row in `campaign_pauses`
+  keeps the account, the reason and the previous status in `detail`. A pause
+  by a person stays theirs. Starting or resuming is refused; scheduling is
+  allowed, and a campaign whose time comes pauses with the same reason;
+- the inbox shows a banner, and the people with `channels.manage` get one
+  notification (`channel.disconnected`);
+- the token check and the syncs leave the state alone.
+
+`ACCOUNT_RECONNECTED`, finishing the connection with Meta again, or saving a
+new access token that works ends it. **Check connection** ends it only for
+`token_lost`. Switching the account off ends it too: what waited then fails
+with `ACCOUNT_DISABLED`. A number that moves to another account (connected
+there, or found there by a sync) takes its waiting messages with it, and the
+campaign reaper releases within a minute any message that is still `held`
+although its account is connected and its campaign is not paused.
+
+A file a customer sends while the token is dead is fetched later, for as
+long as Meta keeps it (7 days).
+
 ## Webhooks
 
 `GET /api/v1/channels/meta-connection` (panel: Settings → WhatsApp / Meta)

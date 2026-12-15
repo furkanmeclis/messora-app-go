@@ -85,6 +85,7 @@ const overview: Messages['overview'] = {
             accountStatus: {
                 error: 'en erreur',
                 disabled: 'désactivé',
+                disconnected: 'déconnecté',
                 active: 'actif',
             },
             tokenExpires: 'le jeton d’accès expire le {date}',

@@ -22,6 +22,8 @@ type Error struct {
 	// the language of the request's Accept-Language header (a Meta error
 	// explained in plain language).
 	Explanation func(acceptLanguage string) any
+	// Cause is the error behind it, for errors.As; never shown.
+	Cause error
 }
 
 // Detail is one entry of error.details.
@@ -30,6 +32,9 @@ type Detail struct {
 }
 
 func (e *Error) Error() string { return e.Code + ": " + e.Message }
+
+// Unwrap returns the cause (nil for most).
+func (e *Error) Unwrap() error { return e.Cause }
 
 // As extracts an *Error from err.
 func As(err error) (*Error, bool) {

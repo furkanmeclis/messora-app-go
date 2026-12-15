@@ -27,10 +27,20 @@ const channels: Messages['channels'] = {
     throughputValue: '{mps} msg/s',
     checked: 'Verificato {when}',
     account: {
+        disconnected: {
+            partner_removed:
+                'Il collegamento è stato rimosso nell’app WhatsApp Business o in Business Manager.',
+            app_uninstalled:
+                'L’app di Messora è stata rimossa dall’account WhatsApp Business.',
+            offboarded:
+                'WhatsApp ha interrotto il collegamento di questo numero. Può succedere se l’app WhatsApp Business non viene aperta per molto tempo o passa a un altro telefono.',
+            token_lost: 'Meta non accetta più l’accesso dell’account.',
+        },
         status: {
             active: 'Attivo',
             error: 'Errore',
             disabled: 'Disattivato',
+            disconnected: 'Scollegato',
         },
         method: {
             own_app: 'App Meta propria',

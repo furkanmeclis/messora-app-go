@@ -20,6 +20,7 @@ const (
 	CampaignFailed       Kind = "campaign.failed"
 	ImportFinished       Kind = "import.finished"
 	AutomationFailed     Kind = "automation.failed"
+	ChannelDisconnected  Kind = "channel.disconnected"
 	PlanLimitApproaching Kind = "plan.limit_approaching"
 	PlanLimitReached     Kind = "plan.limit_reached"
 	PaymentDue           Kind = "billing.payment_due"
@@ -104,7 +105,7 @@ type Def struct {
 }
 
 // Categories in display order.
-var Categories = []string{"inbox", "campaigns", "contacts", "automations", "billing", "support", "security"}
+var Categories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "billing", "support", "security"}
 
 var defs = []Def{
 	{Kind: ConversationAssigned, Category: "inbox", Defaults: Channels{true, true, true, true}, Coalesce: 10 * time.Minute, Urgency: "high",
@@ -131,6 +132,10 @@ var defs = []Def{
 	{Kind: AutomationFailed, Category: "automations", Defaults: Channels{true, false, false, true}, Coalesce: time.Hour,
 		TR: Words{Title: "Otomasyon hata verdi: {automation}", TitleMany: "Otomasyon {count} kez hata verdi: {automation}", Body: "{reason}"},
 		EN: Words{Title: "Automation failed: {automation}", TitleMany: "Automation failed {count} times: {automation}", Body: "{reason}"}},
+	// Nothing can be sent until someone connects the account again.
+	{Kind: ChannelDisconnected, Category: "channels", Defaults: Channels{true, true, true, true}, Locked: []Channel{InApp}, Urgency: "high",
+		TR: Words{Title: "WhatsApp bağlantısı kesildi: {account}", Body: "{reason} Yeniden bağlanana kadar mesaj gönderilmez; gelen kutusundan yazılanlar bekler, kampanyalar duraklatılır."},
+		EN: Words{Title: "WhatsApp is disconnected: {account}", Body: "{reason} Nothing is sent until it is connected again; inbox replies wait and campaigns are paused."}},
 	{Kind: PlanLimitApproaching, Category: "billing", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Plan limitine yaklaştınız: {resource}", Body: "{used} / {limit}"},
 		EN: Words{Title: "You are close to your plan's limit: {resource}", Body: "{used} / {limit}"}},

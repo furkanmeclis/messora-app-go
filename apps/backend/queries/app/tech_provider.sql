@@ -10,14 +10,16 @@ RETURNING *;
 -- A disabled own-app account (its history is kept) switches to Messora's
 -- app: Messora's app id, no app secret, the business token.
 UPDATE whatsapp_accounts SET connection_method = 'tech_provider', app_id = @app_id, app_secret_enc = NULL,
-    access_token_enc = @access_token_enc, status = 'disabled', last_error = @last_error, updated_at = now()
+    access_token_enc = @access_token_enc, status = 'disabled', last_error = @last_error,
+    disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now()
 WHERE id = @id
 RETURNING *;
 
 -- name: ConvertAccountToOwnApp :one
 -- A disconnected Tech Provider account switches back to the company's own app.
 UPDATE whatsapp_accounts SET connection_method = 'own_app', name = @name, app_id = @app_id, app_secret_enc = @app_secret_enc,
-    access_token_enc = @access_token_enc, status = 'active', last_error = NULL, token_notified_at = NULL, updated_at = now()
+    access_token_enc = @access_token_enc, status = 'active', last_error = NULL, token_notified_at = NULL,
+    disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, last_error_code = NULL, updated_at = now()
 WHERE id = @id AND connection_method = 'tech_provider'
 RETURNING *;
 
@@ -27,11 +29,13 @@ WHERE id = @id AND connection_method = 'tech_provider'
 RETURNING *;
 
 -- name: ActivateWhatsAppAccount :exec
-UPDATE whatsapp_accounts SET status = 'active', last_error = NULL, token_notified_at = NULL, updated_at = now()
+UPDATE whatsapp_accounts SET status = 'active', last_error = NULL, token_notified_at = NULL,
+    disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, last_error_code = NULL, updated_at = now()
 WHERE id = @id;
 
 -- name: DisableWhatsAppAccount :one
-UPDATE whatsapp_accounts SET status = 'disabled', last_error = @reason, updated_at = now()
+UPDATE whatsapp_accounts SET status = 'disabled', last_error = @reason,
+    disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now()
 WHERE id = @id
 RETURNING *;
 

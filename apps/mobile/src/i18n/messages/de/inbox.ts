@@ -75,6 +75,12 @@ const inbox: Messages['inbox'] = {
         aiReplying: 'Die KI antwortet in dieser Unterhaltung.',
         profile: 'Kontakt',
     },
+    disconnected: {
+        title: 'WhatsApp ist getrennt',
+        body: '{number}: Ihre Antworten warten und werden nach dem erneuten Verbinden gesendet. Schließt sich das 24-Stunden-Fenster vorher, kann eine Antwort nicht gesendet werden.',
+        action: 'Verbindung beheben',
+        ask: 'Bitten Sie einen Admin, es wieder zu verbinden.',
+    },
     status: {
         pending: 'In Warteschlange',
         sending: 'Wird gesendet',

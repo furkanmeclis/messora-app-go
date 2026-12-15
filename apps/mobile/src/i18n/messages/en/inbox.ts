@@ -72,6 +72,12 @@ const inbox = {
         aiReplying: 'The AI is replying in this conversation.',
         profile: 'Contact',
     },
+    disconnected: {
+        title: 'WhatsApp is disconnected',
+        body: '{number}: Your replies wait and are sent once it is connected again. If the 24-hour window closes before then, a reply cannot be sent.',
+        action: 'Fix the connection',
+        ask: 'Ask an admin to connect it again.',
+    },
     status: {
         pending: 'Queued',
         sending: 'Sending',

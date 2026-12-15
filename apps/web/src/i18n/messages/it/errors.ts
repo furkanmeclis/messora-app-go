@@ -306,6 +306,8 @@ const errors: Messages['errors'] = {
         'Un’altra risposta rapida usa già questa scorciatoia.',
     ONBOARDING_CODE_REQUIRED:
         'Lo scambio del codice non è riuscito: l’azienda deve ricollegarsi a Meta dal proprio pannello.',
+    channel_disconnected:
+        'L’account WhatsApp è scollegato. Prima ricollegatelo.',
     OUTSIDE_SERVICE_WINDOW:
         'Il cliente non ha scritto a questo numero nelle ultime 24 ore; si possono inviare solo modelli approvati.',
     PARTNERS_UNAVAILABLE: 'Le approvazioni non sono disponibili.',

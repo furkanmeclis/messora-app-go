@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
@@ -82,12 +83,39 @@ func (p *tokenProblem) Error() string { return p.msg }
 // which permissions on which WhatsApp Business Accounts. A token that will
 // not work returns *tokenProblem.
 func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, token string) (tokenReport, error) {
-	rep := tokenReport{token: token}
-	inspector := ""
-	if appID != "" && appSecret != "" {
-		inspector = appID + "|" + appSecret
+	rep, err := s.describeToken(ctx, wabaID, appID, appSecret, token)
+	if err != nil || !rep.checked {
+		return rep, err
 	}
-	info, err := s.wa.DebugToken(ctx, token, inspector)
+	// A short-lived user token: trade it for a long-lived one.
+	if info := rep.info; info.ExpiresAt != nil && info.Type == "USER" && appID != "" && appSecret != "" && time.Until(*info.ExpiresAt) < shortLived {
+		long, _, err := s.wa.ExchangeToken(ctx, appID, appSecret, token)
+		if err == nil && long != "" {
+			if again, err := s.wa.DebugToken(ctx, long, inspector(appID, appSecret)); err == nil && again.Valid {
+				rep.token, rep.info = long, again
+			}
+		} else if err != nil {
+			s.log.Warn("token exchange failed", "waba_id", logger.Safe(wabaID), "error", logger.SafeErr(err))
+		}
+	}
+	if exp := rep.info.ExpiresAt; exp != nil {
+		rep.warning = fmt.Sprintf("This token expires on %s. A System User token (Business Settings → System users → Generate token) never expires; replace it before then.", exp.Format("2006-01-02"))
+	}
+	return rep, nil
+}
+
+// inspector is the app token debug_token is asked with, if there is one.
+func inspector(appID, appSecret string) string {
+	if appID == "" || appSecret == "" {
+		return ""
+	}
+	return appID + "|" + appSecret
+}
+
+// describeToken is inspectToken without changing the token.
+func (s *Service) describeToken(ctx context.Context, wabaID, appID, appSecret, token string) (tokenReport, error) {
+	rep := tokenReport{token: token}
+	info, err := s.wa.DebugToken(ctx, token, inspector(appID, appSecret))
 	if err != nil {
 		if errors.Is(err, whatsapp.ErrDryRun) {
 			return rep, err
@@ -118,20 +146,6 @@ func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, to
 	}
 	if ids := info.Targets["whatsapp_business_management"]; len(ids) > 0 && !slices.Contains(ids, wabaID) {
 		return rep, &tokenProblem{msg: fmt.Sprintf("The access token has no access to WhatsApp Business Account %s; assign the account to the System User in Business Settings.", wabaID), code: 10}
-	}
-	// A short-lived user token: trade it for a long-lived one.
-	if info.ExpiresAt != nil && info.Type == "USER" && appID != "" && appSecret != "" && time.Until(*info.ExpiresAt) < shortLived {
-		long, _, err := s.wa.ExchangeToken(ctx, appID, appSecret, token)
-		if err == nil && long != "" {
-			if again, err := s.wa.DebugToken(ctx, long, inspector); err == nil && again.Valid {
-				rep.token, rep.info = long, again
-			}
-		} else if err != nil {
-			s.log.Warn("token exchange failed", "waba_id", logger.Safe(wabaID), "error", logger.SafeErr(err))
-		}
-	}
-	if exp := rep.info.ExpiresAt; exp != nil {
-		rep.warning = fmt.Sprintf("This token expires on %s. A System User token (Business Settings → System users → Generate token) never expires; replace it before then.", exp.Format("2006-01-02"))
 	}
 	return rep, nil
 }
@@ -199,7 +213,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 	rep, err := s.inspectToken(ctx, acc.WabaID, appID, appSecret, token)
 	var problem *tokenProblem
 	if errors.As(err, &problem) {
-		s.FlagAccountProblem(ctx, id, problem.msg)
+		s.flagCode(ctx, id, problem.msg, &problem.code)
 		s.attention(ctx, acc, problem.msg, &whatsapp.APIError{Code: problem.code, Message: problem.msg})
 		return s.q.GetWhatsAppAccount(ctx, id)
 	}
@@ -216,7 +230,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 		}
 		return s.q.GetWhatsAppAccount(ctx, id)
 	}
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if rep.token != token {
 			sealed, err := s.sealer.Seal([]byte(rep.token), tokenAD(id))
 			if err != nil {
@@ -226,13 +240,13 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 				return err
 			}
 		}
-		if err := upsertNumbers(ctx, q, id, numbers); err != nil {
+		if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
 			return err
 		}
 		if acc, err = s.saveTokenInfo(ctx, q, id, rep); err != nil {
 			return err
 		}
-		return q.ReactivateWhatsAppAccount(ctx, id)
+		return s.recovered(ctx, tx, q, id)
 	})
 	if err != nil {
 		return acc, err
@@ -243,7 +257,8 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 	return s.q.GetWhatsAppAccount(ctx, id)
 }
 
-// CheckTokens re-validates every active or flagged account.
+// CheckTokens re-validates every active or flagged account. A disconnected
+// one is left alone: only connecting it again ends that.
 func (s *Service) CheckTokens(ctx context.Context) error {
 	accs, err := s.q.ListWhatsAppAccountsToCheck(ctx)
 	if err != nil {
@@ -251,6 +266,9 @@ func (s *Service) CheckTokens(ctx context.Context) error {
 	}
 	var errs []error
 	for _, a := range accs {
+		if a.Status == StatusDisconnected {
+			continue
+		}
 		if _, err := s.CheckToken(ctx, a.ID); err != nil {
 			errs = append(errs, fmt.Errorf("account %s: %w", a.ID, err))
 		}
@@ -261,6 +279,9 @@ func (s *Service) CheckTokens(ctx context.Context) error {
 // attention records and announces a problem, at most once a day per
 // account.
 func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason string, api *whatsapp.APIError) {
+	if acc.Status == StatusDisconnected {
+		return // its owners were told when it happened
+	}
 	if acc.TokenNotifiedAt != nil && time.Since(*acc.TokenNotifiedAt) < 24*time.Hour {
 		return
 	}
@@ -285,7 +306,7 @@ func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason 
 // told.
 func (s *Service) AccountRefused(ctx context.Context, id uuid.UUID, e *whatsapp.APIError) {
 	reason := whatsapp.AccountProblemReason(e)
-	s.FlagAccountProblem(ctx, id, reason)
+	s.flagCode(ctx, id, reason, &e.Code)
 	if acc, err := s.q.GetWhatsAppAccount(ctx, id); err == nil {
 		s.attention(ctx, acc, reason, e)
 	}

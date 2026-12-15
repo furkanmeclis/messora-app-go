@@ -99,6 +99,7 @@ const company: Messages['company'] = {
             active: 'Funktioniert',
             error: 'Fehler',
             disabled: 'Aus',
+            disconnected: 'Getrennt',
         },
         method: {
             own_app: 'Eigene Meta-App',

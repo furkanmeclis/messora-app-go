@@ -1,6 +1,7 @@
 package whatsapp
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -10,20 +11,49 @@ import (
 // APIError is an error response from the Graph API.
 type APIError struct {
 	HTTPStatus int
-	Code       int    `json:"code"`
-	Subcode    int    `json:"error_subcode"`
-	Type       string `json:"type"`
-	Message    string `json:"message"`
-	FBTraceID  string `json:"fbtrace_id"`
-	Data       struct {
+	// NoCode: Meta's error named no code, so Code 0 is not its code 0.
+	NoCode    bool   `json:"-"`
+	Code      int    `json:"code"`
+	Subcode   int    `json:"error_subcode"`
+	Type      string `json:"type"`
+	Message   string `json:"message"`
+	FBTraceID string `json:"fbtrace_id"`
+	Data      struct {
 		Details string `json:"details"`
 	} `json:"error_data"`
 }
+
+// UnmarshalJSON tells a missing code from code 0 (authentication).
+func (e *APIError) UnmarshalJSON(b []byte) error {
+	type plain APIError
+	v := struct {
+		*plain
+		Code *int `json:"code"`
+	}{plain: (*plain)(e)}
+	if err := json.Unmarshal(b, &v); err != nil {
+		return err
+	}
+	e.Code, e.NoCode = 0, v.Code == nil
+	if v.Code != nil {
+		e.Code = *v.Code
+	}
+	return nil
+}
+
+// TokenGone reports whether Meta refused the token or its permissions.
+func (e *APIError) TokenGone() bool { return !e.NoCode && TokenGone(e.Code) }
+
+// NoAccess reports Meta's answer about an object the token cannot see
+// (100 with subcode 33): it does not exist for it, or access was removed.
+func (e *APIError) NoAccess() bool { return e.Code == 100 && e.Subcode == 33 }
 
 func (e *APIError) Error() string {
 	d := e.Data.Details
 	if d == "" {
 		d = e.Message
+	}
+	if e.NoCode {
+		return fmt.Sprintf("meta api error without a code (http %d): %s", e.HTTPStatus, d)
 	}
 	return fmt.Sprintf("meta api error %d (http %d): %s", e.Code, e.HTTPStatus, d)
 }
@@ -77,9 +107,10 @@ func (e *SendError) Error() string {
 
 func (e *SendError) Unwrap() error { return e.Err }
 
-// Code returns the Meta error code ("" for transport errors).
+// Code returns the Meta error code ("" for transport errors and for an
+// error without a code).
 func (e *SendError) Code() string {
-	if e.API == nil {
+	if e.API == nil || e.API.NoCode {
 		return ""
 	}
 	return fmt.Sprint(e.API.Code)
@@ -121,6 +152,20 @@ const (
 	codeRestrictedNumber = 131031
 )
 
+// TokenGone reports whether code means Meta no longer takes the account's
+// token or the permissions it needs: 190, 0, 10 and 200–299.
+func TokenGone(code int) bool {
+	return code == codeTokenExpired || code == codeAuth || code == codePermission || code >= 200 && code <= 299
+}
+
+// TokenExpired reports whether code means the token itself is dead (190).
+func TokenExpired(code int) bool { return code == codeTokenExpired }
+
+// TokenGone reports whether the send was refused because of the token.
+func (e *SendError) TokenGone() bool {
+	return e.API != nil && e.AccountProblem && e.API.TokenGone()
+}
+
 // Classify maps a Graph API error to an outcome. Meta returned a
 // definite error, so the message was not sent: nothing here is ambiguous.
 func Classify(e *APIError, attempt int) *SendError {
@@ -139,7 +184,7 @@ func Classify(e *APIError, attempt int) *SendError {
 		se.Outcome, se.RetryAfter, se.Deferred = Retryable, EcosystemRetryAfter, true
 	case e.Code == codeUserIDNotAllowed:
 		// Permanent: only a phone number would help.
-	case e.Code == codeAuth, e.Code == codeTokenExpired, e.Code == codePermission,
+	case e.Code == codeAuth && !e.NoCode, e.Code == codeTokenExpired, e.Code == codePermission,
 		e.Code >= 200 && e.Code <= 299, e.Code == codeAccountRestrict, e.Code == codeRestrictedNumber,
 		e.Code == codeRegistration:
 		se.AccountProblem = true

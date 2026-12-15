@@ -96,6 +96,7 @@ const company = {
             active: 'Works',
             error: 'Error',
             disabled: 'Off',
+            disconnected: 'Disconnected',
         },
         method: {
             own_app: 'Own Meta app',

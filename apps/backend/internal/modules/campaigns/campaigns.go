@@ -26,6 +26,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts/segment"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
@@ -639,6 +640,10 @@ func (s *Service) Start(ctx context.Context, id uuid.UUID, at *time.Time, actor 
 				map[string]any{"at": at.UTC()}, actor, at)
 			return err
 		}
+		// Scheduling is fine: the account may be connected again by then.
+		if err := checkConnected(ctx, q, cur.PhoneNumberID); err != nil {
+			return err
+		}
 		c, err = s.transition(ctx, q, tx, id, "preparing", []string{"draft", "scheduled"}, "started", nil, actor, nil)
 		if err != nil {
 			return err
@@ -731,6 +736,8 @@ type ResumeOptions struct {
 	// At schedules the resume for later (the campaign stays paused until
 	// then); nil or a past time resumes now.
 	At *time.Time
+	// due marks a resume nobody asked for just now: its time has come.
+	due bool
 }
 
 // Resume continues a paused campaign (any pause kind): held messages are
@@ -760,6 +767,19 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 		}
 		if _, err := s.gate(ctx, q, cur); err != nil {
 			return err
+		}
+		if o.At == nil || !o.At.After(time.Now().Add(5*time.Second)) {
+			detail, err := disconnected(ctx, q, cur)
+			switch {
+			case err != nil:
+				return err
+			case detail != nil && o.due:
+				// From now on it waits for the reconnect.
+				c, err = s.pauseDisconnected(ctx, tx, q, cur, detail)
+				return err
+			case detail != nil:
+				return channels.ErrDisconnected()
+			}
 		}
 		changes, err := s.applySettings(ctx, q, cur, o.Settings)
 		if err != nil {
@@ -1005,6 +1025,13 @@ func (s *Service) Dispatch(ctx context.Context, id uuid.UUID, gen int32) error {
 			_, err := s.transition(ctx, q, tx, id, "paused", []string{"running"}, "paused", map[string]any{"reason": reason}, nil, nil)
 			return err
 		} else if err != nil {
+			return err
+		}
+		// The account was disconnected while the campaign was preparing.
+		if detail, err := disconnected(ctx, q, c); err != nil {
+			return err
+		} else if detail != nil {
+			_, err := s.pauseDisconnected(ctx, tx, q, c, detail)
 			return err
 		}
 		// Quiet hours: wait for the window's end, then resume by itself
@@ -1266,7 +1293,7 @@ func (s *Service) StartDue(ctx context.Context) (int, error) {
 		return n, err
 	}
 	for _, id := range due {
-		_, err := s.ResumeWith(ctx, id, nil, ResumeOptions{})
+		_, err := s.ResumeWith(ctx, id, nil, ResumeOptions{due: true})
 		if e, ok := apperr.As(err); ok {
 			s.log.WarnContext(ctx, "scheduled resume refused", "campaign_id", id, "code", e.Code)
 			_, _ = s.q.SetCampaignResumeAt(ctx, db.SetCampaignResumeAtParams{ID: id})
@@ -1307,6 +1334,18 @@ func (s *Service) Reap(ctx context.Context, send func(context.Context, uuid.UUID
 			if err := q.TouchMessage(ctx, m.ID); err != nil {
 				return err
 			}
+			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(messaging.TypeSend), messaging.SendPayload(m.ID, m.CampaignID), 0); err != nil {
+				return err
+			}
+			fixed++
+		}
+		// Messages that waited for a disconnected account, and whose number
+		// belongs to a connected one now.
+		stranded, err := q.ReleaseStrandedMessages(ctx, 500)
+		if err != nil {
+			return err
+		}
+		for _, m := range stranded {
 			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(messaging.TypeSend), messaging.SendPayload(m.ID, m.CampaignID), 0); err != nil {
 				return err
 			}

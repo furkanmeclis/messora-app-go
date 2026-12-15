@@ -44,6 +44,8 @@ const errors: Messages['errors'] = {
     MOBILE_NOT_AVAILABLE: 'Das ist in der App noch nicht verfügbar.',
     NOT_FOUND: 'Das existiert nicht mehr.',
     CONTACT_EXISTS: 'Ein Kontakt mit dieser Telefonnummer existiert bereits.',
+    channel_disconnected:
+        'Das WhatsApp-Konto ist getrennt. Verbinden Sie es zuerst wieder.',
     CONTACT_OPTED_OUT:
         'Dieser Kontakt hat sich von Nachrichten abgemeldet. Er muss Ihnen zuerst schreiben.',
     CONTACT_NOT_REACHABLE:

@@ -3137,8 +3137,9 @@ components:
             - string
             - "null"
         paused_reason:
-          description: 'Why it is paused: manual, messaging_limit, offer_expired …
-            (license_restricted on campaigns paused by the former licence check)'
+          description: 'Why it is paused: manual, messaging_limit, offer_expired,
+            channel_disconnected (its WhatsApp account is disconnected) … (license_restricted
+            on campaigns paused by the former licence check)'
           type:
             - string
             - "null"
@@ -7225,6 +7226,11 @@ components:
             be sent).
           format: uuid
           type: string
+        disconnected:
+          description: The number's WhatsApp account is disconnected. Replies wait
+            and are sent after it is connected again.
+          readOnly: true
+          type: boolean
         display_phone_number:
           type: string
         id:
@@ -11928,6 +11934,7 @@ components:
             - active
             - error
             - disabled
+            - disconnected
           type: string
         token_expires_at:
           format: date-time
@@ -16301,6 +16308,20 @@ components:
           type:
             - string
             - "null"
+        disconnect_reason:
+          description: 'Why, while disconnected: partner_removed, app_uninstalled,
+            offboarded or token_lost (more may follow).'
+          readOnly: true
+          type:
+            - string
+            - "null"
+        disconnected_at:
+          description: Since when, while disconnected.
+          format: date-time
+          readOnly: true
+          type:
+            - string
+            - "null"
         id:
           format: uuid
           type: string
@@ -16316,10 +16337,15 @@ components:
         name:
           type: string
         status:
+          description: 'disconnected: the company removed Messora in WhatsApp, or
+            Meta no longer takes the token. Messages from customers still arrive;
+            replies wait, campaigns are paused and API sends are refused (409 channel_disconnected)
+            until the account is connected again.'
           enum:
             - active
             - error
             - disabled
+            - disconnected
           type: string
         token:
           $ref: '#/components/schemas/WhatsAppTokenHealth'
@@ -18306,7 +18332,8 @@ paths:
       description: Resumes any pause (manual, messaging limit, expired offer …). Recipients
         already sent to are never sent again. Name, priority and rate cap may be changed;
         with resume_at the campaign stays paused until then. Refused when the linked
-        offer has ended.
+        offer has ended, and while the sender's WhatsApp account is disconnected (409
+        channel_disconnected).
       operationId: resumeCampaign
       parameters:
         - $ref: '#/components/parameters/CampaignId'
@@ -18440,7 +18467,8 @@ paths:
     post:
       description: Starts a draft campaign now, or schedules it when `scheduled_at`
         (a future time) is given. Consent rules are checked again for every message
-        right before it is sent.
+        right before it is sent. While the sender's WhatsApp account is disconnected
+        it can be scheduled but not started (409 channel_disconnected).
       operationId: startCampaign
       parameters:
         - $ref: '#/components/parameters/CampaignId'
@@ -20551,7 +20579,10 @@ paths:
       description: Queued like POST /messages, from the conversation's number. Free-form
         messages need an open 24-hour window (422 OUTSIDE_SERVICE_WINDOW otherwise;
         send an approved template instead); templates are refused to opted-out contacts
-        (422 CONTACT_OPTED_OUT).
+        (422 CONTACT_OPTED_OUT). While the number's WhatsApp account is disconnected
+        a reply from the panel or the app waits and is sent after the reconnect, if
+        the customer's window is still open then; one with an API key is refused (409
+        channel_disconnected).
       operationId: replyToConversation
       parameters:
         - $ref: '#/components/parameters/ConversationId'
@@ -22319,7 +22350,9 @@ paths:
         Name the recipient by phone number (to) or by contact (contact_id): people
         who hide their number in WhatsApp have none. Such a contact cannot get authentication
         templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no
-        user id for cannot be written to (422 CONTACT_NOT_REACHABLE).'
+        user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending
+        number''s WhatsApp account is disconnected nothing is queued (409 channel_disconnected),
+        and messages that were still queued when it happened fail with the same code.'
       operationId: sendMessage
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'

@@ -99,6 +99,7 @@ const company: Messages['company'] = {
             active: 'Fonctionne',
             error: 'Erreur',
             disabled: 'Désactivé',
+            disconnected: 'Déconnecté',
         },
         method: {
             own_app: 'Application Meta propre',

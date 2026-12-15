@@ -240,11 +240,7 @@ func (s *Service) ingestTechProvider(w http.ResponseWriter, r *http.Request, app
 	}
 	ids := make([]string, len(env.Entry))
 	for i, raw := range env.Entry {
-		var e struct {
-			ID string `json:"id"`
-		}
-		_ = json.Unmarshal(raw, &e)
-		ids[i] = e.ID
+		ids[i] = entryWABA(raw)
 	}
 	routes, err := s.ch.TechProviderRoutes(ctx, ids)
 	if err != nil {
@@ -314,9 +310,25 @@ func (s *Service) techProviderPart(ctx context.Context, env envelope, ids []stri
 	return json.Marshal(envelope{Object: env.Object, Entry: kept})
 }
 
+// entryWABA is the WhatsApp Business Account a raw entry is about, empty
+// when the entry cannot be read.
+func entryWABA(raw json.RawMessage) string {
+	var e whatsapp.Entry
+	if json.Unmarshal(raw, &e) != nil {
+		// Only the id: what is wrong with the rest is found when the event
+		// is processed.
+		var only struct {
+			ID string `json:"id"`
+		}
+		_ = json.Unmarshal(raw, &only)
+		return only.ID
+	}
+	return e.WABA()
+}
+
 // ownEntries keeps the entries of body whose WhatsApp Business Account
-// (entry[].id) is connected in the tenant; the others are dropped, logged
-// and counted, so a tenant's app cannot inject events for an account it
+// (entry[].id, or the one an account_update names) is connected in the
+// tenant; the others are dropped, logged and counted, so a tenant's app cannot inject events for an account it
 // has not connected (or that belongs to another tenant). It returns body
 // unchanged when every entry is the tenant's, nil when none is.
 func (s *Service) ownEntries(ctx context.Context, body []byte, env envelope) ([]byte, error) {
@@ -327,14 +339,12 @@ func (s *Service) ownEntries(ctx context.Context, body []byte, env envelope) ([]
 	kept := make([]json.RawMessage, 0, len(env.Entry))
 	var foreign []string
 	for _, raw := range env.Entry {
-		var e struct {
-			ID string `json:"id"`
-		}
-		if json.Unmarshal(raw, &e) == nil && slices.Contains(ids, e.ID) {
+		id := entryWABA(raw)
+		if id != "" && slices.Contains(ids, id) {
 			kept = append(kept, raw)
 			continue
 		}
-		foreign = append(foreign, e.ID)
+		foreign = append(foreign, id)
 	}
 	if len(foreign) == 0 {
 		return body, nil

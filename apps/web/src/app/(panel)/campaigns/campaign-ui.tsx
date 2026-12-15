@@ -205,6 +205,7 @@ const PAUSE_REASONS = [
     // Stored on campaigns paused by the former licence check.
     'license_restricted',
     'offer_expired',
+    'channel_disconnected',
     'spam_protection',
     'quiet_hours',
     'subscription_read_only',

@@ -9,6 +9,7 @@ import {
     ShieldAlert,
     ShieldCheck,
     Stethoscope,
+    Unplug,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import {
@@ -233,6 +234,44 @@ export function MetaProblem({
     );
 }
 
+const DISCONNECT_REASONS = [
+    'partner_removed',
+    'app_uninstalled',
+    'offboarded',
+    'token_lost',
+] as const;
+
+/** Why the account is disconnected, and what that stops. */
+export function Disconnected({
+    account: a,
+    action,
+}: {
+    account: WhatsAppAccount;
+    action?: React.ReactNode;
+}) {
+    const t = useT();
+    const formatDateTime = useFormatDateTime();
+    const reason = DISCONNECT_REASONS.find((r) => r === a.disconnect_reason);
+    return (
+        <Alert variant="destructive" data-testid="account-disconnected">
+            <Unplug />
+            <AlertTitle>{t('inbox.disconnected.title')}</AlertTitle>
+            <AlertDescription className="space-y-2">
+                <p>
+                    {reason &&
+                        t(
+                            `channels.accounts.disconnected.reasons.${reason}`,
+                        )}{' '}
+                    {t('channels.accounts.disconnected.since', {
+                        when: formatDateTime(a.disconnected_at),
+                    })}
+                </p>
+                {action}
+            </AlertDescription>
+        </Alert>
+    );
+}
+
 /** Shown when Meta refused the account's credentials. */
 export function AccountProblem({
     account: a,
@@ -242,6 +281,9 @@ export function AccountProblem({
     action?: React.ReactNode;
 }) {
     const t = useT();
+    if (a.status === 'disconnected') {
+        return <Disconnected account={a} action={action} />;
+    }
     if (a.status !== 'error' || !a.last_error) return null;
     return (
         <MetaProblem

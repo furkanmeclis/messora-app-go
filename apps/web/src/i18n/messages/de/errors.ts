@@ -334,6 +334,8 @@ const errors: Messages['errors'] = {
         'Eine andere Schnellantwort nutzt dieses Kürzel bereits.',
     ONBOARDING_CODE_REQUIRED:
         'Der Code-Austausch ist fehlgeschlagen: Das Unternehmen muss sich in seinem Panel erneut mit Meta verbinden.',
+    channel_disconnected:
+        'Das WhatsApp-Konto ist getrennt. Verbinden Sie es zuerst wieder.',
     OUTSIDE_SERVICE_WINDOW:
         'Der Kunde hat dieser Nummer in den letzten 24 Stunden nicht geschrieben; nur genehmigte Vorlagen können gesendet werden.',
     PARTNERS_UNAVAILABLE: 'Genehmigungen sind nicht verfügbar.',

@@ -83,11 +83,15 @@ var policies = map[string]Policy{
 	// WhatsApp (constants live in the messaging module). A send's attempts
 	// against Meta are capped by the messaging module (8) and retried as
 	// deferrals; this budget only covers infrastructure errors around them.
-	"whatsapp:send":                {Critical, 10},
-	"whatsapp:webhook":             {Critical, 20},
-	"whatsapp:media_download":      {Default, 8},
-	"whatsapp:link_preview":        {Default, 2},
-	"whatsapp:mark_read":           {Default, 2},
+	"whatsapp:send":           {Critical, 10},
+	"whatsapp:webhook":        {Critical, 20},
+	"whatsapp:media_download": {Default, 8},
+	"whatsapp:link_preview":   {Default, 2},
+	"whatsapp:mark_read":      {Default, 2},
+	// After a disconnect: fails a queued API or partner message.
+	"whatsapp:stop_disconnected": {Critical, 10},
+	// Asks Meta whether an account really lost its connection.
+	"channels:confirm_disconnect":  {Default, 10},
 	"contacts:import":              {Bulk, 3},
 	"contacts:import_retention":    {Bulk, periodicMaxRetry},
 	"campaign:materialize":         {Campaigns, 10},
