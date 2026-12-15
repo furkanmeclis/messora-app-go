@@ -203,6 +203,8 @@ const campaigns: Messages['campaigns'] = {
         pausedReasonTitle: 'Duraklatıldı: {reason}',
         resumesAfterReconnect:
             'Hesap yeniden bağlanınca kalan kişilere kendiliğinden devam eder.',
+        contactLimitHint:
+            'Kendiliğinden devam etmez. Planınızı yükseltince ya da yeni dönemde yer açılınca buradan elle devam ettirin. Hedef kitlesi artık değiştirilemez: daha az kişiye göndermek için bunu iptal edip yeni kişi içermeyen bir hedef kitleyle yeni kampanya oluşturun.',
         keepPaused: 'Duraklatılmış kalsın',
         keepPausedTitle: 'Kampanya duraklatılmış kalsın mı?',
         keepPausedBody:
@@ -227,7 +229,7 @@ const campaigns: Messages['campaigns'] = {
             spam_protection: 'kampanya koruması (spam ve kalite sinyalleri)',
             quiet_hours: 'sessiz saatler (bitince devam eder)',
             contact_limit:
-                'planın kişi sınırı doldu (sıradaki kişi yeni bir kişi)',
+                'planın kişi sınırı doldu (kalanların hepsi yeni kişi)',
             subscription_read_only:
                 'ödenmemiş fatura (çalışma alanı salt okunur)',
             message_balance:

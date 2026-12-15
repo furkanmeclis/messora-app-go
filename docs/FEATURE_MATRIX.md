@@ -60,7 +60,12 @@
 | Template oluşturma / silme / senkronizasyon | 3 | Implemented (+ durum webhook'u) |
 | Meta mock sunucusu + dry-run koruması | 3 | Implemented |
 | `biz_opaque_callback_data` ile uzlaştırma | 3–5 | Implemented; gerçek Meta ile doğrulanmalı (gönderim tarafı dokümante değil) |
-| Embedded Signup | v1.x | Missing |
+| Embedded Signup (Messora'nın Meta uygulamasıyla bağlanma) | 17 | Implemented (platform anahtarıyla açılır, [TECH_PROVIDER.md](TECH_PROVIDER.md)) |
+| Telefondaki WhatsApp Business uygulamasıyla birlikte kullanım (coexistence): bağlanma, rehber ve geçmiş aktarımı, telefondan yazılanlar | v1.x | Needs verification (yazıldı, **kapalı**; gerçek numarayla deneme yapılmadı, TECH_PROVIDER.md §8) |
+| Telefon numarasını gizleyen kişiler (BSUID, kullanıcı adı) | v1.x | Implemented |
+| Bağlantı kopunca durdurma, yeniden bağlama ve kaldığı yerden devam | v1.x | Implemented |
+| Hazır yanıtlar | v1.x | Implemented |
+| WhatsApp'a tıklama reklamlarının verisi (hangi reklamdan geldi) | v1.x | Implemented |
 
 ## Contacts ve segmentasyon (Phase 4)
 

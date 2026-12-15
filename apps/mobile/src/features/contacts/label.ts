@@ -20,6 +20,15 @@ export function contactAddress(
     return c.phone || (c.wa_username ? `@${c.wa_username}` : '');
 }
 
+/** The name in the phone's address book, when it differs from the name. */
+export function addressBookName(c: {
+    name?: string | null;
+    address_book_name?: string;
+}): string {
+    const book = c.address_book_name?.trim() ?? '';
+    return book === (c.name ?? '').trim() ? '' : book;
+}
+
 /** Saved name, WhatsApp profile name, phone, @username or "WhatsApp user". */
 export function contactLabel(t: Translate, c: Person): string {
     return (

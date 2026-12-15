@@ -11,7 +11,9 @@ platform-wide Meta credentials: `META_APP_ID`, `META_APP_SECRET`,
 `META_VERIFY_TOKEN`, `META_ACCESS_TOKEN` and `META_WABA_ID` are ignored (the
 API warns at start-up when one is set). Messora as a Meta Tech Provider with
 Embedded Signup is the second method, off until Meta approves it (WP6,
-platform setting `tech_provider.enabled`).
+platform setting `tech_provider.enabled`). With it a number can also stay in
+the WhatsApp Business app (coexistence, see [Phone app data](#phone-app-data));
+that has a switch of its own, which is off.
 
 1. In Meta for Developers create a Business app with the WhatsApp product;
    note its **App ID** and **App secret** (App settings → Basic).
@@ -603,8 +605,25 @@ on where a crash stopped it, and messages are unique by their WhatsApp id.
   towards the workspace's storage.
 - `history_import` of `GET /channels/phone-numbers` has the state: `waiting`,
   `running`, `done`, or `declined` (Meta's 2593109: the business did not
-  share its history; everything else works). After `declined`, connecting the
-  number again asks for the history once more (docs/TECH_PROVIDER.md §8).
+  share its history; everything else works). `coexistence_sync` next to it has
+  the state of the two requests, which tells why there is no import. After
+  `declined`, connecting the number again asks for the history once more
+  (docs/TECH_PROVIDER.md §8).
+
+**In the panel and the app.** Coexistence is built but switched off for
+customers until the test with a real number passes (docs/TECH_PROVIDER.md
+§8).
+
+- A message with `source: phone` carries "Sent from the phone". Imported ones
+  carry nothing; one line after the last of them says that the imported chat
+  ends there.
+- An edited message says so next to its time. A deleted one shows only that
+  it was deleted, and cannot be quoted or reacted to. A placeholder says to
+  open the message in WhatsApp on the phone.
+- Channels shows a card for these numbers: the limit of 20 messages per
+  second, the address book, the history with its progress, and what Meta
+  changes about such a number. It refreshes itself while something is coming.
+- A contact shows its `address_book_name` when it differs from the name.
 
 ## Read receipts and typing indicator
 

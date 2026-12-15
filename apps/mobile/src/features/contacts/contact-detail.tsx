@@ -51,6 +51,7 @@ import {
     VAR_KEYS,
     type Contact,
 } from './helpers';
+import { addressBookName } from './label';
 import { AddNoteSheet, NoteSheet } from './note-sheets';
 import { useFormatDate } from './parts';
 import { TagChip, TagSheet } from './tag-picker';
@@ -113,6 +114,7 @@ function Loaded({
         note: Schemas['Note'] | null;
     }>({ open: false, note: null });
     const name = displayName(t, c);
+    const bookName = addressBookName(c);
     const icon = (I: typeof Pencil, color = colors.primary) => (
         <I color={color} size={20} />
     );
@@ -211,6 +213,23 @@ function Loaded({
                             >
                                 {formatAddress(c)}
                             </Text>
+                            {bookName ? (
+                                <Text
+                                    testID="contact-address-book"
+                                    maxFontSizeMultiplier={MAX_FONT_SCALE}
+                                    style={[
+                                        systemType.footnote,
+                                        {
+                                            color: colors.textMuted,
+                                            textAlign: 'center',
+                                        },
+                                    ]}
+                                >
+                                    {t('contacts.addressBook', {
+                                        name: bookName,
+                                    })}
+                                </Text>
+                            ) : null}
                             {c.email ? (
                                 <Text
                                     selectable

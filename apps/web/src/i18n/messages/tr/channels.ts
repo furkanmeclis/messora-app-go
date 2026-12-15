@@ -133,6 +133,57 @@ const channels: Messages['channels'] = {
         confirm: 'Bağlantıyı kes',
         done: 'Hesabın bağlantısı kesildi.',
     },
+    phoneApp: {
+        title: 'Telefonda da kullanılan numaralar',
+        description:
+            'Bu numaralar telefondaki WhatsApp Business uygulamasında da açık. İki taraftan yazılan mesajlar hem telefonda hem gelen kutusunda görünür.',
+        limit: 'Saniyede en fazla {mps} mesaj gönderilir. Bu sınırı Meta koyar.',
+        contacts: 'Telefon rehberi',
+        history: 'Sohbet geçmişi',
+        counts: '{messages} mesaj ve {contacts} yeni kişi aktarıldı.',
+        contactStates: {
+            pending: 'Meta henüz kabul etmedi, kendiliğinden yeniden denenir',
+            requested: 'istendi; gelenler Kişiler’de görünür',
+            transferred_earlier: 'daha önce istendi, yeniden istenmez',
+            requested_elsewhere:
+                'başka bir bağlantı üzerinden istenmiş, Messora’ya gelmez',
+            failed: 'aktarılamadı, süresi doldu',
+        },
+        historyStates: {
+            pending: 'Meta henüz kabul etmedi, kendiliğinden yeniden denenir',
+            waiting: 'Meta’nın telefondan göndermesi bekleniyor',
+            nothing: 'telefondan bir şey gelmedi',
+            running: 'aktarılıyor, %{progress}',
+            done: 'aktarıldı',
+            declined: 'telefonda paylaşılmadı',
+            transferred_earlier: 'daha önce istendi, yeniden istenmez',
+            requested_elsewhere:
+                'başka bir bağlantı üzerinden istenmiş, Messora’ya gelmez',
+            failed: 'aktarılamadı, süresi doldu',
+        },
+        historyHints: {
+            running:
+                'Meta, aktarım sürerken telefondaki uygulamayı açık tutmanızı öneriyor.',
+            nothing:
+                'Şu ana kadar telefondan eski sohbet gelmedi. Telefonda eski sohbet yoksa Meta bir şey göndermez. Sonradan gelirse burada görünür.',
+            declined:
+                'Paylaşmak isterseniz telefondaki uygulamada bağlantıyı kesin ve numarayı yeniden bağlayın; geçmiş bir kez daha istenir.',
+            failed: 'Eski sohbetler gelmedi. Yeni mesajlar ve telefondan yazdıklarınız gelmeye devam eder.',
+        },
+        help: {
+            title: 'Telefonla birlikte kullanırken bilmeniz gerekenler',
+            devices:
+                'Bağlanırken Meta, telefona bağlı bilgisayar ve tabletleri çıkarır; sonra telefondan yeniden bağlayın. Windows için WhatsApp ve Wear OS desteklenmez.',
+            open: 'Telefondaki uygulama yaklaşık 14 gün kullanılmazsa Meta bağlantıyı kesebilir.',
+            notSynced:
+                'Grup sohbetleri ile sesli ve görüntülü aramalar yalnızca telefonda kalır.',
+            turnedOff:
+                'Birebir sohbetlerde süreli mesajlar, tek seferlik görüntüleme ve canlı konum kapanır. Toplu mesaj listeleri kullanılamaz, eskileri yalnızca okunur.',
+            media: 'Fotoğraf ve dosyalar yalnızca bağlanmadan önceki son 14 gün için gelir. Daha eskilerini telefondaki WhatsApp’ta açın.',
+            disconnect:
+                'Bağlantıyı kaldırmak için telefondaki uygulamada Ayarlar → Hesap → Business Platform bölümünü açıp bağlantıyı kesin.',
+        },
+    },
     numbers: {
         title: 'Telefon numaraları',
         description:

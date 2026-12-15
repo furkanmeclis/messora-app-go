@@ -147,6 +147,7 @@ const contacts: Messages['contacts'] = {
         detailsHint:
             'Las variables 1–5 rellenan los marcadores de las plantillas en las campañas.',
         profile: 'Perfil de WhatsApp: {name}',
+        addressBook: 'En la agenda del teléfono: {name}',
         variable: 'Variable {n}',
         newTags: 'Los nombres nuevos crean etiquetas nuevas.',
         groups: 'Grupos',

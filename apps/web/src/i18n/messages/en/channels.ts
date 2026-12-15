@@ -130,6 +130,57 @@ const channels = {
         confirm: 'Disconnect',
         done: 'Account disconnected.',
     },
+    phoneApp: {
+        title: 'Numbers also used on the phone',
+        description:
+            'These numbers are also open in the WhatsApp Business app on the phone. Messages written on either side show both on the phone and in the inbox.',
+        limit: 'At most {mps} messages per second are sent. Meta sets this limit.',
+        contacts: 'Phone address book',
+        history: 'Chat history',
+        counts: '{messages} messages and {contacts} new contacts transferred.',
+        contactStates: {
+            pending: 'not accepted by Meta yet, tried again automatically',
+            requested: 'requested; contacts that arrive show under Contacts',
+            transferred_earlier: 'requested earlier, not requested again',
+            requested_elsewhere:
+                'requested through another connection, does not arrive in Messora',
+            failed: 'not transferred, the time is over',
+        },
+        historyStates: {
+            pending: 'not accepted by Meta yet, tried again automatically',
+            waiting: 'waiting for Meta to send it from the phone',
+            nothing: 'nothing arrived from the phone',
+            running: 'coming in, {progress}%',
+            done: 'transferred',
+            declined: 'not shared on the phone',
+            transferred_earlier: 'requested earlier, not requested again',
+            requested_elsewhere:
+                'requested through another connection, does not arrive in Messora',
+            failed: 'not transferred, the time is over',
+        },
+        historyHints: {
+            running:
+                'Meta recommends keeping the app open on the phone during the transfer.',
+            nothing:
+                'No earlier chats have arrived so far. Meta sends nothing when the phone has none. If they arrive later, they show up here.',
+            declined:
+                'To share it after all, disconnect in the app on the phone and connect the number again; the history is then requested once more.',
+            failed: 'Earlier chats did not arrive. New messages and what you write on the phone keep arriving.',
+        },
+        help: {
+            title: 'Good to know when you also use the phone',
+            devices:
+                'When you connect, Meta unlinks the computers and tablets linked to the phone; link them again from the phone afterwards. WhatsApp for Windows and Wear OS are not supported.',
+            open: 'If the app on the phone is not used for about 14 days, Meta may end the connection.',
+            notSynced:
+                'Group chats and voice and video calls stay on the phone only.',
+            turnedOff:
+                'In one-to-one chats, disappearing messages, view once and live location are turned off. Broadcast lists cannot be used; the existing ones can only be read.',
+            media: 'Photos and files arrive only for the last 14 days before connecting. Open older ones in WhatsApp on the phone.',
+            disconnect:
+                'To remove the connection, open Settings → Account → Business Platform in the app on the phone and disconnect.',
+        },
+    },
     numbers: {
         title: 'Phone numbers',
         description:

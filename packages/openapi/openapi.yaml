@@ -17519,6 +17519,10 @@ components:
           readOnly: true
           description: The number's fixed limit in messages per second (20 with coexistence), whatever throughput_mps says; null without one.
         history_import: { $ref: "#/components/schemas/HistoryImport" }
+        coexistence_sync:
+          $ref: "#/components/schemas/CoexistenceSync"
+          readOnly: true
+          description: State of the number's contact and history requests; absent when it has none.
         is_default: { type: boolean }
 
     HistoryImport:
@@ -17694,9 +17698,7 @@ components:
 
     CoexistenceSync:
       type: object
-      description: >-
-        The two transfers Messora asks the WhatsApp Business app for, once per number and within a day of
-        connecting it. A request that fails is repeated until then, also while the onboarding itself is not finished.
+      description: State of a number's contact and history requests.
       required: [contacts, history, until]
       properties:
         contacts: { $ref: "#/components/schemas/CoexistenceSyncState" }
@@ -24115,12 +24117,17 @@ components:
         account_id: { type: [string, "null"], format: uuid }
         pin_generated: { type: boolean }
         can_retry: { type: boolean, description: "Failed past the code exchange: the platform can run it again." }
+        cancel_loses_data:
+          type: boolean
+          description: >-
+            Detail only. Marking this onboarding abandoned loses contacts or chats for good: Meta accepted to send them,
+            for this onboarding or for one it replaced, and sends them once.
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         completed_at: { type: [string, "null"], format: date-time }
         timeline:
           type: array
-          description: The five steps in order (detail only).
+          description: The steps in order (detail only).
           items:
             type: object
             required: [step, state]

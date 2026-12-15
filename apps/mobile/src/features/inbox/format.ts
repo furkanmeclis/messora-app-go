@@ -23,6 +23,8 @@ const KINDS = new Set([
     'interactive',
     'reaction',
     'button',
+    'revoked',
+    'media_placeholder',
 ]);
 
 export function kindLabel(t: Translate, type: string): string {

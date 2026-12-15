@@ -285,5 +285,9 @@ test('says why a campaign is paused around a disconnect', () => {
     );
     expect(pausedReason(t, 'template_unavailable')).toMatch(/not approved/);
     // A reason a later server adds is shown as it is.
+    // It waits for a person, and says what that person can do.
+    expect(pausedReason(t, 'contact_limit')).toMatch(
+        /does not continue by itself.*cancel it/,
+    );
     expect(pausedReason(t, 'something_new')).toContain('something_new');
 });

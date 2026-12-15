@@ -711,6 +711,54 @@ test('the message menu replies with a quote and shows message info', async () =>
     ).toBeTruthy();
 });
 
+test('messages from the phone are marked, edited and deleted ones say so', async () => {
+    mockWidth = 390;
+    const at = new Date().toISOString();
+    const sent = { direction: 'outbound', status: 'sent', sent_by: 'phone' };
+    extraMessages = [
+        message('p4', '', {
+            type: 'media_placeholder',
+            placeholder: 'view_in_app',
+        }),
+        message('p3', '', {
+            ...sent,
+            source: 'phone',
+            type: 'revoked',
+            wamid: 'wamid.p3',
+            revoked_at: at,
+        }),
+        message('p2', 'Kargoda', { ...sent, source: 'phone', edited_at: at }),
+        message('p1', 'Eski sohbet', { source: 'history' }),
+    ];
+    await render(wrap(<ConversationView id={CID} native />));
+    expect(await screen.findByText(/^Kargoda/)).toBeTruthy();
+    // Not the deleted one, nor the imported one, which has the line.
+    expect(screen.getAllByTestId('from-phone')).toHaveLength(1);
+    expect(screen.getAllByText('Sent from the phone')).toHaveLength(1);
+    expect(screen.getAllByTestId('import-end')).toHaveLength(1);
+    expect(screen.getByText(/^edited · /)).toBeTruthy();
+    expect(screen.getByText(/^This message was deleted/)).toBeTruthy();
+    expect(
+        screen.getByText(/^Open this message in WhatsApp on the phone/),
+    ).toBeTruthy();
+    const bubble = (text: RegExp) =>
+        screen
+            .getAllByTestId('message-bubble')
+            .find((b) => text.test(String(b.props.accessibilityLabel)))!;
+    expect(bubble(/Kargoda/).props.accessibilityLabel).toMatch(
+        /Sent from the phone, Kargoda, edited/,
+    );
+    expect(
+        bubble(/This message was deleted/).props.accessibilityLabel,
+    ).not.toMatch(/phone/);
+    // Nothing to reply to, copy or react to in a deleted message.
+    expect(
+        bubble(/This message was deleted/).props.accessibilityActions.map(
+            (a: { name: string }) => a.name,
+        ),
+    ).toEqual(['menu', 'info']);
+});
+
 test('a photo is saved from its menu and from the full-screen view', async () => {
     mockWidth = 390;
     extraMessages = [

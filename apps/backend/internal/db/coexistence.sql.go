@@ -843,6 +843,57 @@ func (q *Queries) ListHistoryImports(ctx context.Context) ([]ListHistoryImportsR
 	return items, nil
 }
 
+const listNumberOnboardings = `-- name: ListNumberOnboardings :many
+SELECT DISTINCT ON (o.phone_number_id) o.phone_number_id, o.contacts_sync_requested_at, o.contacts_sync_elsewhere,
+       o.history_sync_requested_at, o.history_sync_elsewhere, o.sync_until, o.sync_failed_at, o.created_at
+FROM meta_onboardings o
+WHERE o.coexistence AND o.status = 'completed'
+  AND EXISTS (SELECT 1 FROM phone_numbers p WHERE p.phone_number_id = o.phone_number_id AND p.coexistence)
+ORDER BY o.phone_number_id, o.id DESC
+`
+
+type ListNumberOnboardingsRow struct {
+	PhoneNumberID           string
+	ContactsSyncRequestedAt *time.Time
+	ContactsSyncElsewhere   bool
+	HistorySyncRequestedAt  *time.Time
+	HistorySyncElsewhere    bool
+	SyncUntil               *time.Time
+	SyncFailedAt            *time.Time
+	CreatedAt               time.Time
+}
+
+// The onboarding each coexistence number is connected with. It has the
+// state of both syncs, those of earlier onboardings included.
+func (q *Queries) ListNumberOnboardings(ctx context.Context) ([]ListNumberOnboardingsRow, error) {
+	rows, err := q.db.Query(ctx, listNumberOnboardings)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNumberOnboardingsRow{}
+	for rows.Next() {
+		var i ListNumberOnboardingsRow
+		if err := rows.Scan(
+			&i.PhoneNumberID,
+			&i.ContactsSyncRequestedAt,
+			&i.ContactsSyncElsewhere,
+			&i.HistorySyncRequestedAt,
+			&i.HistorySyncElsewhere,
+			&i.SyncUntil,
+			&i.SyncFailedAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockCoexistenceEvent = `-- name: LockCoexistenceEvent :one
 SELECT id, tenant_id, waba_id, phone_number_id, field, value, value_sha256, received_at, processed_at, phase, chunk_order, next_item, attempts, retry_at, last_error FROM coexistence_events WHERE id = $1 FOR UPDATE
 `

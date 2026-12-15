@@ -63,6 +63,7 @@ import {
     type ConsentCategory,
     type ConsentStatus,
 } from '@/lib/consent';
+import { addressBookName } from '@/lib/coexistence';
 import type { Contact, Note, Schemas } from '@/lib/types';
 import {
     addContactNoteAction,
@@ -124,6 +125,7 @@ export function ContactForm({
     const [errors, setErrors] = useState<Record<string, string>>({});
     const [pending, startTransition] = useTransition();
     const ro = !canUpdate;
+    const bookName = addressBookName(contact);
 
     const save = (e: React.FormEvent) => {
         e.preventDefault();
@@ -189,11 +191,18 @@ export function ContactForm({
                             onChange={(e) => setName(e.target.value)}
                             error={errors.name}
                             hint={
-                                contact.profile_name
-                                    ? t('contacts.detail.profile', {
-                                          name: contact.profile_name,
-                                      })
-                                    : undefined
+                                [
+                                    contact.profile_name &&
+                                        t('contacts.detail.profile', {
+                                            name: contact.profile_name,
+                                        }),
+                                    bookName &&
+                                        t('contacts.detail.addressBook', {
+                                            name: bookName,
+                                        }),
+                                ]
+                                    .filter(Boolean)
+                                    .join(' · ') || undefined
                             }
                         />
                         <TextField

@@ -139,6 +139,7 @@ const contacts = {
         details: 'Details',
         detailsHint: 'Variables 1–5 fill template placeholders in campaigns.',
         profile: 'WhatsApp profile: {name}',
+        addressBook: 'In the phone’s address book: {name}',
         variable: 'Variable {n}',
         newTags: 'New names create new tags.',
         groups: 'Groups',

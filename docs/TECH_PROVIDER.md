@@ -103,7 +103,30 @@ Sahte Meta ile yazılmış testler (`apps/backend/internal/app/tech_provider_int
 
 ## 8. Telefonda kalan numaralar (coexistence)
 
-Firma, WhatsApp Business uygulamasındaki numarasını telefondan ayırmadan bağlar. Özellik **kapalı gelir**; gerçek bir Türkiye numarasıyla yapılan deneme başarılı olmadan müşterilere açmayın.
+Firma, WhatsApp Business uygulamasındaki numarasını telefondan ayırmadan bağlar. Özellik **kapalı gelir**.
+
+### Canlı deneme: GEÇİLMEDİ, henüz yapılmadı
+
+Her şey Meta'nın belgelerindeki örneklerle ve sahte Meta'yla test edildi; gerçek bir numara hiç bağlanmadı. Aşağıdaki deneme gerçek bir Türkiye numarasıyla başarılı olana kadar **anahtar müşteriler için kapalı kalır**: kapsam "Tüm çalışma alanları" yapılmaz, seçili alanlara yalnızca deneme alanı yazılır. Yardım ve tanıtım sayfaları da özelliği o zamana kadar duyurmaz.
+
+Gerekenler: WhatsApp Business uygulaması 2.24.17 veya yenisi, Türkiye numarası, numaranın WABA'sında başka numara olmaması, yazışmak için ikinci bir telefon.
+
+1. Aşağıdaki **Açma** adımlarını deneme çalışma alanı için yapın.
+2. O çalışma alanında Ayarlar → WhatsApp / Meta → **Hem telefonda hem Messora'da**; onay kutusunu işaretleyip bağlanın.
+3. Meta'nın penceresinde giriş yapıp WhatsApp Business uygulamasını bağlamayı seçin, telefonda onaylayın ve geçmişi paylaşmayı kabul edin. Uygulamayı açık tutun.
+4. 15 dakika sonra: ikinci telefondan numaraya yazın, telefondaki uygulamadan yanıtlayın, sonra Messora'dan yanıtlayın.
+
+Beklenen: bağlantı tamamlanır; telefondan verilen yanıt gelen kutusunda **bir kez** ve "Telefondan gönderildi" işaretiyle görünür; Messora'nın yanıtı telefonda da görünür; Kanallar sayfasındaki kart rehberi ve geçmişi gösterir. Meta penceresi `3441042` dönerse Türkiye numaralarına izin yoktur: durun ve not edin. Sonucu tarihiyle bu başlığın altına yazın.
+
+**Yalnızca gerçek numarayla doğrulanabilenler:**
+
+- Bağlanma: Meta'nın Türkiye numaralarını kabul etmesi; pencerenin v4 yapılandırmasıyla bu yolu açması ve yalnızca `waba_id` bildirmesi; `/register` olmadan mesaj gönderilebilmesi; saniyede 20 mesaj sınırı.
+- Aktarım istekleri: abonelikten hemen sonra, `is_on_biz_app` henüz bilinmezken de kabul edilmeleri; ikinci isteğin `2593107` döndürüp yeni bir şey başlatmaması.
+- Webhook'ların gerçek biçimi; mesajların ve geçmiş parçalarının sırası; geçmişi olmayan numarada Meta'nın bir şey gönderip göndermediği (Meta'nın belgesi göndermeyeceğini söyler; kart o zaman istek süresi dolunca "telefondan bir şey gelmedi" der); sonradan gelen dosyaların yer tutucunun mesaj kimliğini kullanması; 180 günlük gerçek bir aktarımın süresi ve yükü.
+- Telefondan yazılan mesajlar: teslim durumlarının gelip gelmediği; API'den gönderilen mesajın ayrıca `smb_message_echoes` ile gelmemesi; bağlanmadan önceki bir mesajın gerçekten 24 saatlik pencere açmaması.
+- Panelde söylenenler: ilerleme yüzdesinin ve "paylaşılmadı" durumunun gerçek aktarımda doğru görünmesi; düzenlenen ve silinen mesajlar; "WhatsApp'ta açın" yer tutucularının telefonda karşılığının olması; bağlı cihazların çıkarılıp yeniden bağlanabilmesi; telefondaki menü yolu (Ayarlar → Hesap → Business Platform); uygulama 14 gün açılmayınca bağlantının kesilmesi.
+
+### Nasıl çalışır
 
 **Açma** (yalnızca platform yöneticisi; platform denetim kaydına yazılır):
 
@@ -124,6 +147,12 @@ Firma, WhatsApp Business uygulamasındaki numarasını telefondan ayırmadan ba�
 **Hız:** bu numaralarda sınır saniyede 20 mesajdır (`phone_numbers.throughput_cap_mps`); Meta'dan okunan hız bunu değiştirmez. Aynı WABA'nın telefondaki uygulamada olan öteki numaralarında da (`is_on_biz_app`) aynı sınır uygulanır; bu yolla bağlanmadıkça `coexistence` işaretini almazlar.
 
 **Kapatma:** yeni bağlantılar durur; daha önce bu yolla bağlanmış bir numara kendi hesabından yeniden bağlanabilir (veri koruma onayı yine gerekir); bağlı numaralar çalışmaya, bekleyen aktarım istekleri yinelenmeye devam eder. Numara panelden Meta'dan tamamen ayrılamaz: telefondaki uygulamada Ayarlar → Hesap → Business Platform'dan kesilir.
+
+**Panelde:** Kanallar sayfasındaki "Telefonda da kullanılan numaralar" kartı rehberin ve geçmişin durumunu gösterir (`coexistence_sync` ve `history_import`, `GET /channels/phone-numbers`); geçmiş gelirken sayfa 5 saniyede bir, ilk parça beklenirken 30 saniyede bir yenilenir; her şey bitince, on dakika değişiklik olmayınca ya da istek süresi (`coexistence_sync.until`) geçince durur. Süre geçtiği halde hiçbir parça gelmediyse kart "telefondan bir şey gelmedi" der; sonradan gelen parça yine işlenir ve gösterilir. Gelen kutusundaki işaretler: [WHATSAPP.md](WHATSAPP.md) "Phone app data".
+
+**Yarım kalan bağlantıyı kapatmak:** platform yöneticisinin **Vazgeçildi olarak işaretle**'si firmanın iptaliyle aynıdır. Telefondan gelmekte olan kişi ve sohbetler kaybolacaksa ayrıntı sayfası (`cancel_loses_data`) ve onay penceresi (açılırken durumu yeniden okur) bunu söyler; numara için yeniden istenemezler. Bağlantının tamamlanması isteniyorsa kapatmak yerine **Hatalı adımdan yeniden dene**'yi kullanın.
+
+**Meta'nın numarada değiştirdikleri** (karttaki yardımın kaynağı: [Meta, onboarding business app users](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users), 2026-12-15'te okundu): bağlı cihazların hepsi çıkarılır, sonra yeniden bağlanır; Windows için WhatsApp ve Wear OS desteklenmez; grup sohbetleri eşitlenmez, aramalar desteklenmez; birebir sohbetlerde süreli mesaj, tek seferlik görüntüleme ve canlı konum kapanır; toplu mesaj listeleri yalnızca okunur; dosyalar son 14 gün için gelir. Aktarım sürerken uygulamanın açık tutulmasını Meta önerir (aynı sayfa, "Step 3: Surface Embedded Signup to customers"). Meta "uygulamayı şu sıklıkta açın" demez, ama telefon yaklaşık 14 gün kullanılmazsa bağlantıyı `PRIMARY_INACTIVITY` ile keser. Geçmişi paylaşmayan firmanın (`2593109`) yeniden istemesi için Meta bağlantıyı telefondan kesip kaydı baştan yapmayı ister; Messora yeni bağlantıda geçmişi bir kez daha ister (yukarıda "Aktarım istekleri") ve karttaki "telefonda paylaşılmadı" açıklaması bu yolu söyler. Geçmişin gerçekten geldiği gerçek bir numarayla doğrulanmadı.
 
 ## Riskler ve bilinen sınırlar
 

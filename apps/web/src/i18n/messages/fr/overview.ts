@@ -37,6 +37,9 @@ const overview: Messages['overview'] = {
             interactive: 'interactif',
             template: 'modèle',
             reaction: 'réaction',
+            revoked: 'message supprimé',
+            media_placeholder: 'média',
+            unsupported: 'message non pris en charge',
         },
         messageStatus: {
             pending: 'en attente',

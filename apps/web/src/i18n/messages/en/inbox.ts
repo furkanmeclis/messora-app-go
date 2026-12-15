@@ -69,8 +69,11 @@ const inbox = {
         deferred: 'Deferred by Meta',
         skipped: 'Not sent (consent)',
         repliedFromPhone: 'Not sent: answered from the phone',
-        viewInApp: 'View it in the WhatsApp app',
+        viewInApp: 'Open this message in WhatsApp on the phone',
         revoked: 'This message was deleted',
+        fromPhone: 'Sent from the phone',
+        edited: 'edited',
+        importEnd: 'Chat transferred from the phone ends here',
     },
     media: {
         failed: 'The file could not be downloaded from WhatsApp.',

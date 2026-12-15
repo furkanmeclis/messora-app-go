@@ -67,6 +67,7 @@ import {
     NoteBubble,
     OutboxBubble,
     ReactionLine,
+    SystemLine,
     UnreadLine,
     type BubbleContext,
 } from './chat/bubble';
@@ -629,6 +630,14 @@ export function ConversationView({
                 return <DayPill label={item.label} palette={palette} />;
             case 'unread':
                 return <UnreadLine count={item.count} palette={palette} />;
+            case 'imported':
+                return (
+                    <SystemLine
+                        text={t('inbox.chat.importEnd')}
+                        palette={palette}
+                        testID="import-end"
+                    />
+                );
             case 'message':
                 return (
                     <MessageBubble

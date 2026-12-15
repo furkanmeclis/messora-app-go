@@ -97,7 +97,7 @@ const admin: Messages['admin'] = {
         title: 'Tech Provider bağlantıları',
         description:
             'Firmaların Messora’nın Meta uygulamasıyla yaptığı Embedded Signup bağlantıları: hangi adımda, ne hata verdi, kaç kez denendi.',
-        detailHint: 'Embedded Signup’ın beş adımı ve her adımda ne olduğu.',
+        detailHint: 'Embedded Signup’ın {count} adımı ve her adımda ne olduğu.',
         search: 'Firma, WABA, numara ya da ad ara',
         empty: 'Henüz bağlantı yok.',
         emptyHint:
@@ -167,6 +167,8 @@ const admin: Messages['admin'] = {
         abandonTitle: 'Bu bağlantı vazgeçildi olarak işaretlensin mi?',
         abandonBody:
             'Firmanın kendisi iptal etmiş gibi kapatılır: Messora’nın uygulaması WABA’dan çıkar, yönlendirme ve geçmişi olmayan hesap silinir.',
+        losesData:
+            'Telefondan aktarılan kişi ve sohbetlerin bir kısmı hâlâ yolda olabilir. Vazgeçildi olarak işaretlerseniz gelmekte olanlar kaybolur ve bu numara için yeniden istenemez.',
         reason: 'Gerekçe (denetim kaydı, isteğe bağlı)',
         codeRequired:
             'Kod takası başarısız: Meta’nın kodu tek kullanımlık, firmanın kendi panelinden Meta ile yeniden bağlanması gerekiyor.',

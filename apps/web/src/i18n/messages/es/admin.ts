@@ -99,7 +99,7 @@ const admin: Messages['admin'] = {
         description:
             'El registro integrado (Embedded Signup) de cada empresa con la app de Meta de Messora: en qué punto está, qué ha fallado y cuántas veces se ha intentado.',
         detailHint:
-            'Los cinco pasos del registro integrado y lo que ocurrió en cada uno.',
+            'Los {count} pasos del registro integrado y lo que ocurrió en cada uno.',
         search: 'Buscar empresa, WABA, número o nombre',
         empty: 'Aún no hay altas.',
         emptyHint:
@@ -169,6 +169,8 @@ const admin: Messages['admin'] = {
         abandonTitle: '¿Marcar esta alta como abandonada?',
         abandonBody:
             'Se cancela como lo haría la empresa: la app de Messora sale de la WABA, se elimina la ruta y se borra una cuenta sin historial.',
+        losesData:
+            'Es posible que aún estén llegando contactos y chats del teléfono. Si marca esta conexión como abandonada, lo que está en camino se pierde y no se puede volver a solicitar para este número.',
         reason: 'Motivo (registro de auditoría, opcional)',
         codeRequired:
             'El intercambio del código ha fallado: el código de Meta solo funciona una vez, así que la empresa debe volver a conectarse con Meta desde su panel.',

@@ -204,6 +204,8 @@ const campaigns: Messages['campaigns'] = {
         pausedReasonTitle: 'In pausa: {reason}',
         resumesAfterReconnect:
             'Riprende da sola con le persone rimanenti quando l’account è di nuovo collegato.',
+        contactLimitHint:
+            'Non riprende da sola. La riprenda qui dopo aver ampliato il piano o quando un nuovo periodo ha liberato spazio. Il suo pubblico non si può più cambiare: per inviare a meno persone, la annulli e crei una nuova campagna con un pubblico senza persone nuove.',
         keepPaused: 'Lascia in pausa',
         keepPausedTitle: 'Lasciare in pausa questa campagna?',
         keepPausedBody:
@@ -230,7 +232,7 @@ const campaigns: Messages['campaigns'] = {
             spam_protection: 'protezione campagne (segnali di spam e qualità)',
             quiet_hours: 'ore di silenzio (riprende al loro termine)',
             contact_limit:
-                'raggiunto il limite di contatti del piano (la prossima persona è un nuovo contatto)',
+                'raggiunto il limite di contatti del piano (tutte le persone rimaste sono nuovi contatti)',
             subscription_read_only:
                 'fattura non pagata (lo spazio di lavoro è in sola lettura)',
             message_balance:

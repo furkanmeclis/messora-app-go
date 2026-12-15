@@ -11,21 +11,24 @@ import {
     Eye,
     Loader2,
     RotateCcw,
+    TriangleAlert,
     Workflow,
     X,
 } from 'lucide-react';
 import { useConfirm } from '@/components/confirm';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { notify } from '@/components/notify';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { abandonText } from '@/lib/coexistence';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { onboardingAction } from '../../admin-actions';
+import { onboardingAction, readOnboardingAction } from '../../admin-actions';
 import {
     ClearFilters,
     DateRange,
@@ -66,7 +69,7 @@ export function OnboardingStatusBadge({
     );
 }
 
-/** The five steps of an onboarding with where it stands. */
+/** The steps of an onboarding with where it stands. */
 export function Timeline({ o }: { o: Onboarding }) {
     const t = useT();
     const items =
@@ -147,6 +150,7 @@ export function OnboardingActions({
     const router = useRouter();
     const askConfirm = useConfirm();
     const [pending, start] = useTransition();
+    const [checking, setChecking] = useState(false);
     const [reason, setReason] = useState('');
     const open = o.status === 'failed' || o.status === 'running';
     if (!open) return null;
@@ -162,6 +166,25 @@ export function OnboardingActions({
                 router.refresh();
             }
         });
+    // The phone's data may have been requested since the page was opened.
+    const abandon = async () => {
+        setChecking(true);
+        const now = await readOnboardingAction(o.id);
+        setChecking(false);
+        if (!now.ok) {
+            notify(now);
+            return;
+        }
+        if (
+            await askConfirm({
+                title: t('admin.onboardings.abandonTitle'),
+                description: abandonText(t, now.data),
+                confirmLabel: t('admin.onboardings.abandon'),
+                destructive: true,
+            })
+        )
+            run('abandon');
+    };
     return (
         <div className="grid w-full gap-3">
             {o.status === 'failed' && !o.can_retry && (
@@ -171,6 +194,14 @@ export function OnboardingActions({
                 >
                     {t('admin.onboardings.codeRequired')}
                 </p>
+            )}
+            {o.cancel_loses_data && (
+                <Alert data-testid="onboarding-loses-data">
+                    <TriangleAlert />
+                    <AlertDescription>
+                        {t('admin.onboardings.losesData')}
+                    </AlertDescription>
+                </Alert>
             )}
             <div className="grid gap-1.5">
                 <Label htmlFor="abandon-reason" className="text-xs">
@@ -187,19 +218,9 @@ export function OnboardingActions({
             <div className="flex flex-wrap justify-end gap-2">
                 <Button
                     variant="outline"
-                    disabled={pending}
+                    disabled={pending || checking}
                     data-testid="onboarding-abandon"
-                    onClick={async () => {
-                        if (
-                            await askConfirm({
-                                title: t('admin.onboardings.abandonTitle'),
-                                description: t('admin.onboardings.abandonBody'),
-                                confirmLabel: t('admin.onboardings.abandon'),
-                                destructive: true,
-                            })
-                        )
-                            run('abandon');
-                    }}
+                    onClick={abandon}
                 >
                     <Ban /> {t('admin.onboardings.abandon')}
                 </Button>

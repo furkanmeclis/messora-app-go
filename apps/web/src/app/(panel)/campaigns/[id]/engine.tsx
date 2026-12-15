@@ -124,6 +124,9 @@ export function PauseNotice({
                 {c.paused_reason === 'channel_disconnected' && !c.resume_at && (
                     <p>{t('campaigns.engine.resumesAfterReconnect')}</p>
                 )}
+                {c.paused_reason === 'contact_limit' && (
+                    <p>{t('campaigns.engine.contactLimitHint')}</p>
+                )}
                 {c.resume_at && (
                     <p data-testid="resume-at">
                         {t('campaigns.engine.resumesAt', {

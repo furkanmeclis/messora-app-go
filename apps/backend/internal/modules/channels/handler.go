@@ -184,13 +184,24 @@ func (h *Handler) ListPhoneNumbers(w http.ResponseWriter, r *http.Request) {
 			byNumber[i.ID].FinishedAt = i.FinishedAt
 		}
 	}
+	onboardings, err := h.svc.q.ListNumberOnboardings(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	syncs := make(map[string]*api.CoexistenceSync, len(onboardings))
+	for _, o := range onboardings {
+		syncs[o.PhoneNumberID] = syncToAPI(db.MetaOnboarding{Coexistence: true, CreatedAt: o.CreatedAt, SyncUntil: o.SyncUntil, SyncFailedAt: o.SyncFailedAt,
+			ContactsSyncRequestedAt: o.ContactsSyncRequestedAt, ContactsSyncElsewhere: o.ContactsSyncElsewhere,
+			HistorySyncRequestedAt: o.HistorySyncRequestedAt, HistorySyncElsewhere: o.HistorySyncElsewhere})
+	}
 	out := make([]api.PhoneNumber, len(rows))
 	for i, p := range rows {
 		out[i] = api.PhoneNumber{Id: p.ID, AccountId: p.AccountID, AccountName: p.AccountName, PhoneNumberId: p.PhoneNumberID,
 			DisplayPhoneNumber: p.DisplayPhoneNumber, VerifiedName: p.VerifiedName, QualityRating: p.QualityRating,
 			MessagingLimit: p.MessagingLimit, ThroughputLevel: &p.ThroughputLevel, IsDefault: p.IsDefault,
 			SignalsCheckedAt: p.SignalsCheckedAt, Coexistence: &p.Coexistence, IsOnBizApp: p.IsOnBizApp,
-			ThroughputCapMps: ThroughputCap(p.ThroughputCapMps, p.IsOnBizApp), HistoryImport: byNumber[p.ID]}
+			ThroughputCapMps: ThroughputCap(p.ThroughputCapMps, p.IsOnBizApp), HistoryImport: byNumber[p.ID], CoexistenceSync: syncs[p.PhoneNumberID]}
 		if p.ThroughputMps != nil {
 			mps := int(*p.ThroughputMps)
 			out[i].ThroughputMps = &mps

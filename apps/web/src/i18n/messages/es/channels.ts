@@ -134,6 +134,60 @@ const channels: Messages['channels'] = {
         confirm: 'Desconectar',
         done: 'Cuenta desconectada.',
     },
+    phoneApp: {
+        title: 'Números que también se usan en el teléfono',
+        description:
+            'Estos números también están abiertos en la aplicación WhatsApp Business del teléfono. Los mensajes escritos en cualquiera de los dos lados se ven en el teléfono y en la bandeja de entrada.',
+        limit: 'Se envían como máximo {mps} mensajes por segundo. Meta fija este límite.',
+        contacts: 'Agenda del teléfono',
+        history: 'Historial de chats',
+        counts: '{messages} mensajes y {contacts} contactos nuevos transferidos.',
+        contactStates: {
+            pending: 'Meta aún no lo ha aceptado, se reintenta automáticamente',
+            requested:
+                'solicitada; los contactos que llegan aparecen en Contactos',
+            transferred_earlier:
+                'ya se solicitó antes, no se vuelve a solicitar',
+            requested_elsewhere:
+                'solicitada desde otra conexión, no llega a Messora',
+            failed: 'no transferida, el plazo ha terminado',
+        },
+        historyStates: {
+            pending: 'Meta aún no lo ha aceptado, se reintenta automáticamente',
+            waiting: 'esperando a que Meta lo envíe desde el teléfono',
+            nothing: 'no llegó nada desde el teléfono',
+            running: 'transfiriéndose, {progress} %',
+            done: 'transferido',
+            declined: 'no compartido en el teléfono',
+            transferred_earlier:
+                'ya se solicitó antes, no se vuelve a solicitar',
+            requested_elsewhere:
+                'solicitado desde otra conexión, no llega a Messora',
+            failed: 'no transferido, el plazo ha terminado',
+        },
+        historyHints: {
+            running:
+                'Meta recomienda mantener abierta la aplicación en el teléfono durante la transferencia.',
+            nothing:
+                'Hasta ahora no han llegado chats anteriores. Si en el teléfono no hay ninguno, Meta no envía nada. Si llegan más tarde, aparecerán aquí.',
+            declined:
+                'Si quiere compartirlo, desconecte en la aplicación del teléfono y vuelva a conectar el número; el historial se solicita entonces una vez más.',
+            failed: 'Los chats anteriores no llegaron. Los mensajes nuevos y lo que escribe en el teléfono siguen llegando.',
+        },
+        help: {
+            title: 'Lo que conviene saber si también usa el teléfono',
+            devices:
+                'Al conectar, Meta desvincula los ordenadores y tabletas vinculados al teléfono; después vuelva a vincularlos desde el teléfono. WhatsApp para Windows y Wear OS no son compatibles.',
+            open: 'Si la aplicación del teléfono no se usa durante unos 14 días, Meta puede cerrar la conexión.',
+            notSynced:
+                'Los chats de grupo y las llamadas de voz y vídeo se quedan solo en el teléfono.',
+            turnedOff:
+                'En los chats individuales se desactivan los mensajes temporales, la visualización única y la ubicación en tiempo real. Las listas de difusión no se pueden usar; las existentes solo se pueden leer.',
+            media: 'Las fotos y los archivos llegan solo para los últimos 14 días antes de conectar. Abra los anteriores en WhatsApp en el teléfono.',
+            disconnect:
+                'Para quitar la conexión, abra Ajustes → Cuenta → Business Platform en la aplicación del teléfono y desconéctela.',
+        },
+    },
     numbers: {
         title: 'Números de teléfono',
         description:

@@ -48,6 +48,20 @@ export async function updateRuntimeSettingsAction(
     return r;
 }
 
+/** The onboarding as it is now, e.g. for what closing it would lose. */
+export async function readOnboardingAction(
+    id: string,
+): Promise<ActionResult<Schemas['PlatformOnboarding']>> {
+    return runAction(
+        async () =>
+            (
+                await papi<Schemas['PlatformOnboarding']>(
+                    `/platform/tech-provider/onboardings/${encodeURIComponent(id)}`,
+                )
+            ).data,
+    );
+}
+
 export async function onboardingAction(
     id: string,
     action: 'retry' | 'abandon',

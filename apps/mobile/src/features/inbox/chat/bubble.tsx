@@ -10,6 +10,7 @@ import {
     Mic,
     Reply,
     RotateCw,
+    Smartphone,
     StickyNote,
     Trash2,
     UserRound,
@@ -81,7 +82,13 @@ import {
 } from './reactions';
 import { saveableOf, type Saveable } from './save-logic';
 import { REPLY_SWIPE, replyDrag, replyTriggered } from './swipe-logic';
-import { outboxSnippet, type Bubble, type Quote } from './thread';
+import {
+    fromPhone,
+    isEdited,
+    outboxSnippet,
+    type Bubble,
+    type Quote,
+} from './thread';
 import { TickIcon } from './ticks';
 
 type InboxMessage = Schemas['InboxMessage'];
@@ -159,6 +166,7 @@ function Meta({
     overlay,
     pending,
     offline,
+    edited,
 }: {
     at: string;
     status?: InboxMessage['status'];
@@ -169,6 +177,7 @@ function Meta({
     /** An outbox item: the clock, or the failed mark. */
     pending?: 'sending' | 'failed';
     offline?: boolean;
+    edited?: boolean;
 }) {
     const { intl, t } = useI18n();
     const { colors } = useTheme();
@@ -205,6 +214,7 @@ function Meta({
                     { color, fontVariant: ['tabular-nums'] },
                 ]}
             >
+                {edited ? `${t('inbox.chat.edited')} · ` : ''}
                 {clockTime(at, intl)}
             </Text>
             {offline ? <CloudOff color={color} size={12} /> : null}
@@ -678,7 +688,8 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
     const media = m.media;
     const caption = m.type !== 'text' ? m.body?.trim() : '';
     const inner = Math.min(ctx.maxWidth - 6, 300);
-    const time = clockTime(m.occurred_at || m.created_at, intl);
+    const clock = clockTime(m.occurred_at || m.created_at, intl);
+    const time = isEdited(m) ? `${t('inbox.chat.edited')} · ${clock}` : clock;
     const spacer = (fontSize?: number) => (
         <MetaSpacer time={time} ticks={outbound} fontSize={fontSize} />
     );
@@ -694,6 +705,21 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
     );
     const saveable = saveableOf(m, ctx.ws, ctx.conversationId);
     const onSave = saveable ? () => ctx.saveQuietly(saveable) : undefined;
+    // Deleted on WhatsApp: only that is said, whatever is still stored.
+    if (m.revoked_at)
+        return {
+            node: (
+                <Text
+                    style={[
+                        systemType.subhead,
+                        { color: palette.meta, fontStyle: 'italic' },
+                    ]}
+                >
+                    {t('inbox.chat.revoked')}
+                    {spacer(systemType.subhead.fontSize)}
+                </Text>
+            ),
+        };
     if (m.template)
         return {
             node: (
@@ -952,11 +978,9 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                     { color: palette.meta, fontStyle: 'italic' },
                 ]}
             >
-                {m.revoked_at
-                    ? t('inbox.chat.revoked')
-                    : m.placeholder
-                      ? t('inbox.chat.viewInApp')
-                      : `${kindLabel(t, m.type)} · ${t('inbox.chat.unsupported')}`}
+                {m.placeholder
+                    ? t('inbox.chat.viewInApp')
+                    : `${kindLabel(t, m.type)} · ${t('inbox.chat.unsupported')}`}
                 {spacer(systemType.subhead.fontSize)}
             </Text>
         ),
@@ -985,6 +1009,11 @@ function MessageBody({
     const content = useContent(m, ctx);
     const { palette } = ctx;
     const ai = m.sent_by === 'ai' || m.source === 'ai';
+    const who = ai
+        ? t('inbox.list.ai')
+        : fromPhone(m)
+          ? t('inbox.chat.fromPhone')
+          : '';
     return (
         <Frame
             outbound={outbound}
@@ -994,8 +1023,9 @@ function MessageBody({
             bare={content.bare}
             tight={content.tight}
         >
-            {ai ? (
+            {who ? (
                 <View
+                    testID={ai ? undefined : 'from-phone'}
                     style={{
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -1003,18 +1033,22 @@ function MessageBody({
                         paddingHorizontal: content.tight ? 5 : 0,
                     }}
                 >
-                    <Bot color={colors.ai} size={13} />
+                    {ai ? (
+                        <Bot color={colors.ai} size={13} />
+                    ) : (
+                        <Smartphone color={palette.meta} size={13} />
+                    )}
                     <Text
                         style={[
                             systemType.caption,
                             { color: palette.meta, fontWeight: '600' },
                         ]}
                     >
-                        {t('inbox.list.ai')}
+                        {who}
                     </Text>
                 </View>
             ) : null}
-            {bubble.quote ? (
+            {bubble.quote && !m.revoked_at ? (
                 <QuoteBlock
                     quote={bubble.quote}
                     palette={palette}
@@ -1045,6 +1079,7 @@ function MessageBody({
                     outbound={outbound}
                     palette={palette}
                     overlay={content.overlay}
+                    edited={isEdited(m)}
                 />
             </View>
         </Frame>
@@ -1071,11 +1106,14 @@ export const MessageBubble = memo(function MessageBubble({
     const { ref, measure } = useWhere();
     const outbound = m.direction === 'outbound';
     const { palette } = ctx;
-    const copy = copyText(m);
-    const replyable = ctx.canReply && Boolean(m.wamid);
+    const deleted = Boolean(m.revoked_at);
+    const copy = deleted ? '' : copyText(m);
+    const replyable = ctx.canReply && Boolean(m.wamid) && !deleted;
     const badge = reactionBadge(m.reactions);
-    const reactable = ctx.canReact && Boolean(m.wamid);
-    const saveable = saveableOf(m, ctx.ws, ctx.conversationId);
+    const reactable = ctx.canReact && Boolean(m.wamid) && !deleted;
+    const saveable = deleted
+        ? undefined
+        : saveableOf(m, ctx.ws, ctx.conversationId);
     // Only what WhatsApp lets a business do: there is no delete, edit or
     // forward in its Cloud API.
     const actions: HoldAction[] = [];
@@ -1128,11 +1166,17 @@ export const MessageBubble = memo(function MessageBubble({
     const a11y = [
         outbound ? t('inbox.chat.you') : ctx.contactName,
         bubble.quote ? `${t('inbox.chat.reply')}: ${bubble.quote.text}` : '',
-        m.template
-            ? (m.template.body?.text ?? m.template.name)
-            : m.type === 'text'
-              ? m.body
-              : `${kindLabel(t, m.type)} ${m.body ?? ''}`,
+        fromPhone(m) ? t('inbox.chat.fromPhone') : '',
+        deleted
+            ? t('inbox.chat.revoked')
+            : m.template
+              ? (m.template.body?.text ?? m.template.name)
+              : m.type === 'text'
+                ? m.body
+                : m.placeholder && !m.body
+                  ? t('inbox.chat.viewInApp')
+                  : `${kindLabel(t, m.type)} ${m.body ?? ''}`,
+        isEdited(m) ? t('inbox.chat.edited') : '',
         clockTime(m.occurred_at || m.created_at, intl),
         outbound ? t(`inbox.status.${m.status}` as MessageKey) : '',
     ]
@@ -1563,12 +1607,15 @@ export function UnreadLine({
 export function SystemLine({
     text,
     palette,
+    testID,
 }: {
     text: string;
     palette: ChatPalette;
+    testID?: string;
 }) {
     return (
         <View
+            testID={testID}
             style={{
                 alignItems: 'center',
                 marginVertical: 6,

@@ -13449,6 +13449,8 @@ export interface components {
             /** @description The number's fixed limit in messages per second (20 with coexistence), whatever throughput_mps says; null without one. */
             readonly throughput_cap_mps?: number | null;
             history_import?: components['schemas']['HistoryImport'];
+            /** @description State of the number's contact and history requests; absent when it has none. */
+            readonly coexistence_sync?: components['schemas']['CoexistenceSync'];
             is_default: boolean;
         };
         /** @description The import of the number's address book and chat history from the WhatsApp Business app; absent when none was asked for. */
@@ -13634,7 +13636,7 @@ export interface components {
             /** Format: date-time */
             completed_at: string | null;
         };
-        /** @description The two transfers Messora asks the WhatsApp Business app for, once per number and within a day of connecting it. A request that fails is repeated until then, also while the onboarding itself is not finished. */
+        /** @description State of a number's contact and history requests. */
         CoexistenceSync: {
             contacts: components['schemas']['CoexistenceSyncState'];
             history: components['schemas']['CoexistenceSyncState'];
@@ -21161,13 +21163,15 @@ export interface components {
             pin_generated: boolean;
             /** @description Failed past the code exchange: the platform can run it again. */
             can_retry: boolean;
+            /** @description Detail only. Marking this onboarding abandoned loses contacts or chats for good: Meta accepted to send them, for this onboarding or for one it replaced, and sends them once. */
+            cancel_loses_data?: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             updated_at: string;
             /** Format: date-time */
             completed_at: string | null;
-            /** @description The five steps in order (detail only). */
+            /** @description The steps in order (detail only). */
             timeline?: {
                 step: components['schemas']['OnboardingStep'];
                 /** @enum {string} */

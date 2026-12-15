@@ -52,6 +52,8 @@ const inbox: Messages['inbox'] = {
         interactive: 'Messaggio interattivo',
         reaction: 'Reazione',
         button: 'Risposta da pulsante',
+        revoked: 'Messaggio eliminato',
+        media_placeholder: 'Contenuto multimediale',
         unknown: 'Messaggio',
     },
     banner: {
@@ -343,8 +345,11 @@ const inbox: Messages['inbox'] = {
         openMap: 'Apri in Mappe',
         contactCard: 'Scheda contatto',
         unsupported: 'Questo tipo di messaggio è visibile solo su WhatsApp.',
-        viewInApp: 'Visualizzalo nell’app WhatsApp',
+        viewInApp: 'Apra questo messaggio in WhatsApp sul telefono',
         revoked: 'Questo messaggio è stato eliminato',
+        fromPhone: 'Inviato dal telefono',
+        edited: 'modificato',
+        importEnd: 'La chat trasferita dal telefono finisce qui',
         bubbleHint:
             'Tenga premuto per le azioni, scorra a destra per rispondere',
         readMore: 'Leggi tutto',
@@ -367,6 +372,8 @@ const inbox: Messages['inbox'] = {
         automation: 'Un’automazione',
         campaign: 'Una campagna',
         api: 'L’API',
+        phone: 'WhatsApp sul telefono',
+        history: 'Trasferito dal telefono',
         person: 'Un membro del team',
     },
     attach: {

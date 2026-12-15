@@ -25,6 +25,7 @@ type Onboardings interface {
 	TechProviderEnabled(ctx context.Context) bool
 	RetryOnboarding(ctx context.Context, id uuid.UUID, in channels.RetryInput, actor *uuid.UUID) (channels.Onboarding, error)
 	CancelOnboarding(ctx context.Context, id uuid.UUID) (channels.Onboarding, error)
+	CancelLosesData(ctx context.Context, id uuid.UUID) (bool, error)
 }
 
 var onboardingSteps = []string{channels.StepExchange, channels.StepClaim, channels.StepSubscribe, channels.StepRegister, channels.StepFinish}
@@ -131,7 +132,22 @@ func (s *Service) Onboarding(ctx context.Context, id uuid.UUID) (api.PlatformOnb
 	if err != nil {
 		return api.PlatformOnboarding{}, err
 	}
-	return onboardingView(o, t, true), nil
+	return s.onboardingDetail(ctx, o, t)
+}
+
+// onboardingDetail is one onboarding with its timeline and whether
+// abandoning it loses data, asked as its company like the abandonment.
+func (s *Service) onboardingDetail(ctx context.Context, o db.MetaOnboarding, t api.TenantRef) (api.PlatformOnboarding, error) {
+	v := onboardingView(o, t, true)
+	loses := false
+	if s.o.Onboardings != nil {
+		var err error
+		if loses, err = s.o.Onboardings.CancelLosesData(asTenant(ctx, o.TenantID), o.ID); err != nil {
+			return v, err
+		}
+	}
+	v.CancelLosesData = &loses
+	return v, nil
 }
 
 // OnboardingStats counts onboardings by status.
@@ -187,7 +203,7 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID) (api.Platfo
 	if err := s.auditOnboarding(ctx, "tech_provider.onboarding_retry", o, map[string]any{"result": res.Row.Status}); err != nil {
 		return api.PlatformOnboarding{}, err
 	}
-	return onboardingView(res.Row, t, true), nil
+	return s.onboardingDetail(ctx, res.Row, t)
 }
 
 // AbandonOnboarding cancels an unfinished onboarding as its company.
@@ -209,5 +225,5 @@ func (s *Service) AbandonOnboarding(ctx context.Context, id uuid.UUID, reason st
 	if err := s.auditOnboarding(ctx, "tech_provider.onboarding_abandon", o, map[string]any{"reason": strings.TrimSpace(reason)}); err != nil {
 		return api.PlatformOnboarding{}, err
 	}
-	return onboardingView(res.Row, t, true), nil
+	return s.onboardingDetail(ctx, res.Row, t)
 }

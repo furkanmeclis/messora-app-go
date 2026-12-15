@@ -97,7 +97,7 @@ const admin = {
         description:
             'Every company’s Embedded Signup with Messora’s Meta app: where it stands, what failed and how often it was tried.',
         detailHint:
-            'The five steps of the Embedded Signup and what happened at each.',
+            'The {count} steps of the Embedded Signup and what happened at each.',
         search: 'Search company, WABA, number or name',
         empty: 'No onboardings yet.',
         emptyHint:
@@ -167,6 +167,8 @@ const admin = {
         abandonTitle: 'Mark this onboarding abandoned?',
         abandonBody:
             'It is cancelled as the company would: Messora’s app leaves the WABA, the route is removed and an account without history is deleted.',
+        losesData:
+            'Contacts and chats from the phone may still be arriving. If you mark this as abandoned, what is on its way is lost and cannot be requested again for this number.',
         reason: 'Reason (audit log, optional)',
         codeRequired:
             'The code exchange failed: Meta’s code works once, so the company has to connect with Meta again from its panel.',

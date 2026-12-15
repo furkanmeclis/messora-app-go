@@ -200,6 +200,8 @@ const campaigns = {
         pausedReasonTitle: 'Paused: {reason}',
         resumesAfterReconnect:
             'It goes on by itself to the remaining people once the account is connected again.',
+        contactLimitHint:
+            'It does not continue by itself. Resume it here once you have upgraded the plan or a new period has made room. Its audience can no longer be changed: to send to fewer people, cancel it and create a new campaign with an audience without new people.',
         keepPaused: 'Keep paused',
         keepPausedTitle: 'Keep this campaign paused?',
         keepPausedBody:
@@ -225,7 +227,7 @@ const campaigns = {
             spam_protection: 'campaign protection (spam and quality signals)',
             quiet_hours: 'quiet hours (resumes when they end)',
             contact_limit:
-                'the plan’s contact limit is full (the next person is a new contact)',
+                'the plan’s contact limit is full (everyone left is a new contact)',
             subscription_read_only:
                 'unpaid invoice (the workspace is read-only)',
             message_balance:

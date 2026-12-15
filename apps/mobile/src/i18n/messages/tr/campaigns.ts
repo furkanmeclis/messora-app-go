@@ -77,7 +77,7 @@ const campaigns: Messages['campaigns'] = {
         quiet_hours:
             'Sessiz saatlerin bitmesi bekleniyor; kendiliğinden devam eder.',
         contact_limit:
-            'Çalışma alanının kişi sınırı doldu ve sıradaki kişi yeni. Yer açılınca devam ettirebilirsiniz.',
+            'Çalışma alanının kişi sınırı doldu ve kalanların hepsi yeni. Kendiliğinden devam etmez: yer açılınca elle devam ettirin ya da iptal edip yeni kişi içermeyen bir hedef kitleyle yeni kampanya oluşturun.',
         subscription_read_only: 'Çalışma alanı salt okunur.',
         message_balance:
             'Eski mesaj bakiyesi kontrolü nedeniyle duraklatıldı; devam ettirebilirsiniz.',

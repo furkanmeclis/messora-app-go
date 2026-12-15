@@ -5749,9 +5749,7 @@ components:
         - new_password
       type: object
     CoexistenceSync:
-      description: The two transfers Messora asks the WhatsApp Business app for, once
-        per number and within a day of connecting it. A request that fails is repeated
-        until then, also while the onboarding itself is not finished.
+      description: State of a number's contact and history requests.
       properties:
         contacts:
           $ref: '#/components/schemas/CoexistenceSyncState'
@@ -12799,6 +12797,11 @@ components:
             the Cloud API at the same time.
           readOnly: true
           type: boolean
+        coexistence_sync:
+          $ref: '#/components/schemas/CoexistenceSync'
+          description: State of the number's contact and history requests; absent
+            when it has none.
+          readOnly: true
         display_phone_number:
           type: string
         history_import:
