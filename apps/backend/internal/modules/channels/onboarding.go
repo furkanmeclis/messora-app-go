@@ -343,6 +343,13 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, in RetryInp
 	return s.runOnboarding(ctx, cfg, row, code)
 }
 
+// CancelLosesData reports whether cancelling the onboarding loses contacts
+// or chats that Meta accepted to send and sends once.
+func (s *Service) CancelLosesData(ctx context.Context, id uuid.UUID) (bool, error) {
+	holding, err := s.q.ListOnboardingsHoldingData(ctx)
+	return slices.Contains(holding, id), err
+}
+
 // CancelOnboarding ends an unfinished onboarding: Messora's app leaves the
 // WABA, its route is removed and an account it created without history is
 // deleted (an account with history stays, disabled).

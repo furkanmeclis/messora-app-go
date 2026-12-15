@@ -10386,6 +10386,8 @@ export interface components {
             account_name: string;
             /** @description The number stays in the WhatsApp Business app and is used through the Cloud API at the same time. */
             readonly coexistence?: boolean;
+            /** @description Where the two requests to the WhatsApp Business app stand; absent for a number that is not used in the app. It tells why there is no history_import (failed, requested_elsewhere, pending). */
+            readonly coexistence_sync?: components["schemas"]["CoexistenceSync"];
             display_phone_number: string;
             history_import?: components["schemas"]["HistoryImport"];
             /** Format: uuid */

@@ -12777,6 +12777,12 @@ components:
             the Cloud API at the same time.
           readOnly: true
           type: boolean
+        coexistence_sync:
+          $ref: '#/components/schemas/CoexistenceSync'
+          description: Where the two requests to the WhatsApp Business app stand;
+            absent for a number that is not used in the app. It tells why there is
+            no history_import (failed, requested_elsewhere, pending).
+          readOnly: true
         display_phone_number:
           type: string
         history_import:

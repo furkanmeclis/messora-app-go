@@ -17515,6 +17515,12 @@ components:
           readOnly: true
           description: The number's fixed limit in messages per second (20 with coexistence), whatever throughput_mps says; null without one.
         history_import: { $ref: "#/components/schemas/HistoryImport" }
+        coexistence_sync:
+          $ref: "#/components/schemas/CoexistenceSync"
+          readOnly: true
+          description: >-
+            Where the two requests to the WhatsApp Business app stand; absent for a number that is not used in the app.
+            It tells why there is no history_import (failed, requested_elsewhere, pending).
         is_default: { type: boolean }
 
     HistoryImport:
@@ -24093,6 +24099,11 @@ components:
         account_id: { type: [string, "null"], format: uuid }
         pin_generated: { type: boolean }
         can_retry: { type: boolean, description: "Failed past the code exchange: the platform can run it again." }
+        cancel_loses_data:
+          type: boolean
+          description: >-
+            Detail only. Marking this onboarding abandoned loses contacts or chats for good: Meta accepted to send them,
+            for this onboarding or for one it replaced, and sends them once.
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         completed_at: { type: [string, "null"], format: date-time }
