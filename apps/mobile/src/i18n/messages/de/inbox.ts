@@ -345,6 +345,8 @@ const inbox: Messages['inbox'] = {
         openMap: 'In Karten öffnen',
         contactCard: 'Kontaktkarte',
         unsupported: 'Dieser Nachrichtentyp wird nur in WhatsApp angezeigt.',
+        viewInApp: 'In der WhatsApp-App ansehen',
+        revoked: 'Diese Nachricht wurde gelöscht',
         bubbleHint:
             'Für Aktionen gedrückt halten, zum Antworten nach rechts wischen',
         readMore: 'Mehr lesen',

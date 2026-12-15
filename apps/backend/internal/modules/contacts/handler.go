@@ -45,7 +45,7 @@ func contactToAPI(c db.Contact, wa db.ContactWhatsAppIDsRow, tags []db.Tag, grou
 	if groups == nil {
 		groups = []uuid.UUID{}
 	}
-	return api.Contact{Id: c.ID, Phone: c.Phone(), WaUserId: &wa.WaUserID, WaUsername: &wa.WaUsername, Name: c.Name, ProfileName: c.ProfileName, Email: c.Email,
+	return api.Contact{Id: c.ID, Phone: c.Phone(), WaUserId: &wa.WaUserID, WaUsername: &wa.WaUsername, Name: c.Name, ProfileName: c.ProfileName, AddressBookName: &c.AddressBookName, Email: c.Email,
 		Var1: c.Var1, Var2: c.Var2, Var3: c.Var3, Var4: c.Var4, Var5: c.Var5, Attributes: attrs, Tags: refs,
 		GroupIds: groups, OptedOut: c.OptedOutAt != nil, OptedOutAt: c.OptedOutAt, LastInboundAt: c.LastInboundAt,
 		Consent: ConsentToAPI(c), Source: api.ContactSource(c.Source), CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,

@@ -5868,6 +5868,7 @@ components:
             - meta_error
             - automation
             - inbound
+            - imported_from_phone
           type: string
         status:
           type:
@@ -6049,6 +6050,11 @@ components:
         wa_user_id: ""
         wa_username: ""
       properties:
+        address_book_name:
+          description: The name in the address book of the WhatsApp Business app,
+            an empty string when there is none.
+          readOnly: true
+          type: string
         attributes:
           additionalProperties:
             type: string
@@ -8770,6 +8776,46 @@ components:
       required:
         - to
       type: object
+    HistoryImport:
+      description: The import of the number's address book and chat history from the
+        WhatsApp Business app; absent when none was asked for.
+      properties:
+        contacts:
+          description: Contacts created from the address book and the chats.
+          format: int64
+          type: integer
+        finished_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        messages:
+          description: Messages imported.
+          format: int64
+          type: integer
+        progress:
+          description: Percent of the history received and imported.
+          maximum: 100
+          minimum: 0
+          type: integer
+        status:
+          description: 'waiting: WhatsApp has sent nothing yet (it stays so when there
+            is no history); declined: the business did not share its history in the
+            app, everything else works.'
+          enum:
+            - waiting
+            - running
+            - done
+            - declined
+          type: string
+      readOnly: true
+      required:
+        - status
+        - progress
+        - messages
+        - contacts
+        - finished_at
+      type: object
     InboxMedia:
       properties:
         filename:
@@ -8850,6 +8896,12 @@ components:
             - inbound
             - outbound
           type: string
+        edited_at:
+          description: When the message was edited in the WhatsApp Business app.
+          format: date-time
+          type:
+            - string
+            - "null"
         error_code:
           type:
             - string
@@ -8882,6 +8934,12 @@ components:
         occurred_at:
           format: date-time
           type: string
+        placeholder:
+          description: The content can only be seen in the WhatsApp Business app (Meta
+            does not pass it on); absent otherwise.
+          enum:
+            - view_in_app
+          type: string
         reaction:
           description: Reaction messages (type reaction) only, null for other types.
             The message history lists a reaction message only when its target is not
@@ -8905,23 +8963,35 @@ components:
           type:
             - string
             - "null"
+        revoked_at:
+          description: When the message was deleted for everyone in the WhatsApp Business
+            app; it has type revoked and no content then.
+          format: date-time
+          type:
+            - string
+            - "null"
         sent_at:
           format: date-time
           type:
             - string
             - "null"
         sent_by:
-          description: Who wrote an outbound message; ai for AI replies.
+          description: Who wrote an outbound message; ai for AI replies, phone for
+            somebody in the WhatsApp Business app.
           enum:
             - user
             - api_key
             - system
             - ai
+            - phone
             - null
           type:
             - string
             - "null"
         source:
+          description: 'phone: written in the WhatsApp Business app of a number that
+            is used there too; history: imported from the time before the number was
+            connected. More values can follow.'
           enum:
             - api
             - panel
@@ -8929,6 +8999,8 @@ components:
             - campaign
             - automation
             - ai
+            - phone
+            - history
           type: string
         status:
           enum:
@@ -12069,6 +12141,11 @@ components:
       type: object
     OpsActivityHour:
       properties:
+        from_phone:
+          description: Messages written in the WhatsApp Business app; not part of
+            outbound.
+          format: int64
+          type: integer
         hour:
           format: date-time
           type: string
@@ -12702,6 +12779,8 @@ components:
           type: boolean
         display_phone_number:
           type: string
+        history_import:
+          $ref: '#/components/schemas/HistoryImport'
         id:
           format: uuid
           type: string

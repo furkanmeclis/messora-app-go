@@ -167,6 +167,7 @@ type Service struct {
 	campaignProgress CampaignProgress
 	campaignWithheld CampaignWithheld
 	inboundHook      InboundHook
+	phoneReplyHook   PhoneReplyHook
 	pool             *pgxpool.Pool
 	q                *db.Queries
 	ch               *channels.Service
@@ -192,6 +193,9 @@ type Service struct {
 	// "send read receipts" setting (receipts.go).
 	typingRDB  goredis.UniversalClient
 	receiptsOn func(ctx context.Context) (bool, error)
+	// importBudget limits a run of the history import to so many batches
+	// (0: to its time).
+	importBudget int
 }
 
 // ContactGate checks the plan's contact quota before a send creates a

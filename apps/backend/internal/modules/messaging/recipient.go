@@ -101,6 +101,10 @@ func (s *Service) recipient(ctx context.Context, tx pgx.Tx, q *db.Queries, in Se
 		if errors.Is(err, pgx.ErrNoRows) {
 			return c, apperr.Validation("contact_id", "Unknown contact.")
 		}
+		if err == nil && !c.Counted && c.Phone() != "" && s.contactGate != nil {
+			// Imported from a phone: writing to them is what counts them.
+			err = s.contactGate(ctx, tx, c.Phone())
+		}
 		return c, err
 	}
 	if s.contactGate != nil {

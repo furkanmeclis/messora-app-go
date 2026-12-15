@@ -88,6 +88,10 @@ var policies = map[string]Policy{
 	"whatsapp:media_download": {Default, 8},
 	"whatsapp:link_preview":   {Default, 2},
 	"whatsapp:mark_read":      {Default, 2},
+	// The address book and chat history of a phone-app number, in batches;
+	// the minute sweep starts a lost one again.
+	"whatsapp:history_import":    {Bulk, 3},
+	"whatsapp:coexistence_sweep": {Default, periodicMaxRetry},
 	// After a disconnect: fails a queued API or partner message.
 	"whatsapp:stop_disconnected": {Critical, 10},
 	// Asks Meta whether an account really lost its connection.

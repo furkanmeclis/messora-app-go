@@ -193,7 +193,7 @@ ORDER BY p.is_default DESC, p.created_at;
 -- counted up to 5, and the last customer message ('epoch' when none).
 SELECT p.id, p.display_phone_number,
        (SELECT count(*) FROM (SELECT 1 FROM messages m
-                              WHERE m.id >= @since_id::uuid AND m.phone_number_id = p.id AND m.direction = 'outbound'
+                              WHERE m.id >= @since_id::uuid AND m.phone_number_id = p.id AND m.direction = 'outbound' AND m.source NOT IN ('phone', 'history')
                                 AND (m.delivered_at IS NOT NULL OR m.read_at IS NOT NULL)
                               LIMIT 5) d)::int AS delivered,
        coalesce((SELECT max(c.last_inbound_at) FROM conversations c WHERE c.phone_number_id = p.id), 'epoch'::timestamptz)::timestamptz AS last_inbound_at

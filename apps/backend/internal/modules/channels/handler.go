@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -170,13 +171,26 @@ func (h *Handler) ListPhoneNumbers(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	imports, err := h.svc.q.ListHistoryImports(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	byNumber := make(map[uuid.UUID]*api.HistoryImport, len(imports))
+	for _, i := range imports {
+		byNumber[i.ID] = &api.HistoryImport{Status: api.HistoryImportStatus(i.Status), Progress: int(i.Progress), Messages: i.Messages,
+			Contacts: i.Contacts}
+		if i.Status != "waiting" {
+			byNumber[i.ID].FinishedAt = i.FinishedAt
+		}
+	}
 	out := make([]api.PhoneNumber, len(rows))
 	for i, p := range rows {
 		out[i] = api.PhoneNumber{Id: p.ID, AccountId: p.AccountID, AccountName: p.AccountName, PhoneNumberId: p.PhoneNumberID,
 			DisplayPhoneNumber: p.DisplayPhoneNumber, VerifiedName: p.VerifiedName, QualityRating: p.QualityRating,
 			MessagingLimit: p.MessagingLimit, ThroughputLevel: &p.ThroughputLevel, IsDefault: p.IsDefault,
 			SignalsCheckedAt: p.SignalsCheckedAt, Coexistence: &p.Coexistence, IsOnBizApp: p.IsOnBizApp,
-			ThroughputCapMps: ThroughputCap(p.ThroughputCapMps, p.IsOnBizApp)}
+			ThroughputCapMps: ThroughputCap(p.ThroughputCapMps, p.IsOnBizApp), HistoryImport: byNumber[p.ID]}
 		if p.ThroughputMps != nil {
 			mps := int(*p.ThroughputMps)
 			out[i].ThroughputMps = &mps

@@ -12,16 +12,16 @@ import (
 )
 
 // AllowNewContact is the contact quota check of paths that create a
-// contact as a side effect (an API or automation send to a new number): an
-// existing contact passes; a new one needs room in the period's quota
+// contact as a side effect (an API or automation send to a new number): a
+// contact that counts already passes; any other needs room in the period's quota
 // (409 PLAN_LIMIT_REACHED otherwise, an entitlements.Refusal). tx is the
 // caller's transaction: plan.limit_approaching is queued in it; a refusal
 // is reported by the transaction's owner once it ended
 // (notify.Limits.ReportRefusal), since this transaction usually rolls back.
 func (s *Service) AllowNewContact(ctx context.Context, tx pgx.Tx, phone string) error {
 	q := db.New(tx)
-	existing, err := q.ExistingContactPhones(ctx, []string{phone})
-	if err != nil || len(existing) > 0 {
+	counts, err := q.ContactCounts(ctx, phone)
+	if err != nil || counts {
 		return err
 	}
 	res, err := entitlements.ReserveContacts(ctx, q, s.plans, []string{phone}, time.Now())

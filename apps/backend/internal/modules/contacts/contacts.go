@@ -347,9 +347,13 @@ func setTagsAndGroups(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUI
 	return nil
 }
 
-// Delete removes a contact and its history.
+// Delete removes a contact and its history, also what is still to be
+// imported from a phone.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	return s.tx(ctx, func(q *db.Queries) error {
+		if err := forgetPhoneData(ctx, q, id); err != nil {
+			return err
+		}
 		n, err := q.DeleteContact(ctx, id)
 		if err != nil {
 			return err

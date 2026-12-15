@@ -72,6 +72,7 @@ const consent: Messages['consent'] = {
         import: 'içe aktarma',
         keyword: 'mesajdaki anahtar kelime',
         meta_user_preferences: 'WhatsApp ayarı',
+        imported_from_phone: 'telefondan içe aktarma',
         meta_error: 'Meta hatası',
         automation: 'otomasyon',
         inbound: 'müşteri mesajı',

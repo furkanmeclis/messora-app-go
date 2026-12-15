@@ -293,6 +293,64 @@ func (s *Service) TakeOver(ctx context.Context, p *principal.Principal, id uuid.
 	})
 }
 
+// OnPhoneReply is messaging's phone reply hook: a person answered in the
+// WhatsApp Business app, so a conversation of the AI goes to the team (who
+// it was is not known), an escalation counts as taken, and the AI's
+// unused drafts go.
+func (s *Service) OnPhoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, _ db.Message) error {
+	c, err := q.LockConversation(ctx, c.ID)
+	if err != nil {
+		return err
+	}
+	if err := q.SupersedeAIDrafts(ctx, c.ID); err != nil {
+		return err
+	}
+	cur := stateOf(c)
+	if cur.Owner != OwnerAI && !cur.PendingHandoff {
+		return nil
+	}
+	var prof *ai.Profile
+	available := false
+	if s.ai != nil {
+		contact, err := q.GetContact(ctx, c.ContactID)
+		if err != nil {
+			return err
+		}
+		prof, available, _ = s.availability(ctx, c, contact)
+	}
+	next, err := Next(cur, Event{Action: Takeover, TakeoverMode: takeoverMode(prof), AIAvailable: available})
+	if err != nil {
+		return err
+	}
+	if c.PendingHandoffID != nil {
+		h, err := q.AcceptConversationHandoff(ctx, db.AcceptConversationHandoffParams{ID: *c.PendingHandoffID})
+		if err == nil {
+			_, err = activity.Record(ctx, tx, q, c.ID, activity.HandoffAccepted, activity.System,
+				activity.Data{"handoff_id": h.ID, "reason": h.Reason, "by": "phone"})
+		}
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+	}
+	if cur.Owner == OwnerAI {
+		now := time.Now()
+		h, err := q.InsertConversationHandoff(ctx, db.InsertConversationHandoffParams{ConversationID: c.ID, FromType: string(OwnerAI), ToType: "pool",
+			Reason: string(ReasonManual), SummarySource: "none", CollectedFields: []byte("{}"), ActorType: activity.System.Type, AcceptedAt: &now})
+		if err != nil {
+			return err
+		}
+		if _, err := activity.Record(ctx, tx, q, c.ID, activity.HandedToHuman, activity.System, activity.Data{"to": "pool", "by": "phone",
+			"handoff_id": h.ID, "from": cur.Mode, "mode": next.Mode}); err != nil {
+			return err
+		}
+	}
+	if _, err := s.persist(ctx, tx, q, c, next, nil, nil, "manual"); err != nil {
+		return err
+	}
+	_, err = s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
+	return err
+}
+
 // SetContactAI allows or disables the AI for a contact. Disabling it takes
 // the contact's conversations from the AI (to the team's pool) and stops
 // suggestions.

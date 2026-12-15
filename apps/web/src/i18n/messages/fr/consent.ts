@@ -73,6 +73,7 @@ const consent: Messages['consent'] = {
         import: 'import',
         keyword: 'mot-clé dans un message',
         meta_user_preferences: 'paramètre WhatsApp',
+        imported_from_phone: 'import depuis le téléphone',
         meta_error: 'erreur Meta',
         automation: 'automatisation',
         inbound: 'message du client',

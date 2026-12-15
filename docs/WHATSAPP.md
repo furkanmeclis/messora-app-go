@@ -207,7 +207,7 @@ is used for:
 | `phone_number_quality_update` | portfolio messaging limit and throughput upgrades; triggers a re-read of the number's quality rating |
 | `business_capability_update` | portfolio messaging limit changes |
 | `account_update` | restrictions, violations, bans, offboarding … — stored as account events |
-| `history`, `smb_app_state_sync`, `smb_message_echoes` | numbers that stay in the WhatsApp Business app (through Messora's app only): chat history, contacts and messages sent from the phone — stored as received in `coexistence_events` |
+| `history`, `smb_app_state_sync`, `smb_message_echoes` | numbers that stay in the WhatsApp Business app (through Messora's app only): chat history, contacts and messages sent from the phone, see [Phone app data](#phone-app-data) |
 | `user_preferences` | a customer stopped or resumed marketing messages in WhatsApp |
 
 Every POST must carry a valid `X-Hub-Signature-256` made with the app secret
@@ -499,6 +499,62 @@ The thread shows what was sent, too. `InboxMessage.media` is filled for
 `GET /conversations/{id}/media/{mediaId}` serves both, and the pictures of link
 previews. When a file was stored, `message.updated` (`changed: media`) tells
 open threads.
+
+## Phone app data
+
+A number that stays in the WhatsApp Business app (docs/TECH_PROVIDER.md §8)
+sends three more webhooks. Meta sends their content **once**, so nothing is
+dropped because it could not be applied: it stays in `coexistence_events`
+with the reason (`last_error`), is tried again (after a minute, then ever
+longer, at most daily) and is deleted after **30 days**. What was imported is
+deleted from there at once. Deleting a contact also takes the person out of
+what is still waiting.
+
+**Messages written on the phone** (`smb_message_echoes`) are applied with the
+webhook and appear live in the inbox: outbound, `source` and `sent_by`
+`phone`, once per WhatsApp message id. They count as the business's answer,
+but:
+
+- they open or extend no service window, start no automation and have no
+  cost; they are in no usage, campaign, partner or response figure
+  (`from_phone` of `GET /ops/overview` counts them apart), and their
+  delivery statuses go to no outgoing webhook;
+- the AI and automatic replies step back: unsent ones to that person are
+  `skipped` with `replied_from_phone`, a conversation of the AI goes to the
+  team, and an automation started by a message does not answer it any more
+  (templates and what follows a delay step are still sent);
+- an echo with the text of a message that is being sent right now waits half
+  a minute: it may be that one;
+- edits and deletions change the stored message (`edited_at`, `revoked_at`).
+
+A message the Cloud API does not get (error 131060) is stored as
+`unsupported` with `placeholder: view_in_app`.
+
+**The address book and the history** (`smb_app_state_sync`, `history`) are
+imported by `whatsapp:history_import`, one number at a time, in batches of
+at most 200 messages or 100 people: first the address book, then the history
+by `phase` and `chunk_order`. `next_item` holds the place, so an import goes
+on where a crash stopped it, and messages are unique by their WhatsApp id.
+
+- The address book's name is kept in `contacts.address_book_name` and never
+  replaces the name the team gave. `remove` clears it, the contact stays.
+- A person Messora did not know becomes a contact with the tag
+  `imported_from_phone` and **both consents off** (docs/CONSENT.md). They do
+  not count towards the plan's contacts until a message goes through Messora
+  (docs/ENTITLEMENTS.md).
+- All of it is old information: it never changes or moves a phone number,
+  user id or username. Contradictions become a review item.
+- Imported messages have `source: history` and their real times. Their
+  conversations are created closed and read, and nobody is notified; no
+  automation, keyword or webhook runs.
+- An imported message opens a service window only when the customer wrote it
+  **after** the number came to the Cloud API and less than 24 hours ago. Meta
+  opens none for a message from before that.
+- Files come later, for the last 14 days only: until then the message is a
+  `media_placeholder` (`placeholder: view_in_app`).
+- `history_import` of `GET /channels/phone-numbers` has the state: `waiting`,
+  `running`, `done`, or `declined` (Meta's 2593109: the business did not
+  share its history; everything else works).
 
 ## Read receipts and typing indicator
 

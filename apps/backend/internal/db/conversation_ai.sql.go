@@ -348,7 +348,7 @@ func (q *Queries) InsertConversationNote(ctx context.Context, arg InsertConversa
 }
 
 const latestInboundMessage = `-- name: LatestInboundMessage :one
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages
 WHERE contact_id = $1 AND phone_number_id = $2 AND direction = 'inbound'
 ORDER BY id DESC
 LIMIT 1
@@ -406,6 +406,8 @@ func (q *Queries) LatestInboundMessage(ctx context.Context, arg LatestInboundMes
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -929,7 +931,7 @@ func (q *Queries) MarkConversationAIDisclosed(ctx context.Context, id uuid.UUID)
 }
 
 const setContactAIDisabled = `-- name: SetContactAIDisabled :one
-UPDATE contacts SET ai_disabled = $1, updated_at = now() WHERE id = $2 RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id
+UPDATE contacts SET ai_disabled = $1, updated_at = now() WHERE id = $2 RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted
 `
 
 type SetContactAIDisabledParams struct {
@@ -977,6 +979,9 @@ func (q *Queries) SetContactAIDisabled(ctx context.Context, arg SetContactAIDisa
 		&i.ProfileStatus,
 		&i.ProfileProgress,
 		&i.TenantID,
+		&i.AddressBookName,
+		&i.AddressBookAt,
+		&i.Counted,
 	)
 	return i, err
 }

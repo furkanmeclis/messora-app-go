@@ -160,6 +160,24 @@ UPDATE meta_onboardings SET business_token_enc = NULL, sync_until = NULL
 WHERE waba_id = @waba_id AND (@phone_number_id::text IN ('', phone_number_id) OR phone_number_id = '')
   AND status = 'cancelled' AND sync_until IS NOT NULL;
 
+-- name: EndReplacedOnboardings :execrows
+-- A replaced onboarding ends by itself 8 days after its signup: Meta takes
+-- its syncs for a day and delivers a webhook again for up to 7 days, so
+-- nothing it asked for comes later.
+UPDATE meta_onboardings SET business_token_enc = NULL, sync_until = NULL, updated_at = now()
+WHERE status = 'cancelled' AND sync_until IS NOT NULL AND created_at < now() - interval '8 days';
+
+-- name: DropReplacedTokens :execrows
+-- The token of a replaced onboarding goes once it has nothing left to ask
+-- for (both syncs accepted or given up, or it never got that far and Meta's
+-- day is over) and no unfinished onboarding of the WABA is left whose
+-- cancelling may need it to unsubscribe Messora's app.
+UPDATE meta_onboardings o SET business_token_enc = NULL, updated_at = now()
+WHERE o.status = 'cancelled' AND o.business_token_enc IS NOT NULL
+  AND ((o.contacts_sync_requested_at IS NOT NULL AND o.history_sync_requested_at IS NOT NULL) OR o.sync_failed_at IS NOT NULL
+       OR (o.sync_until < now() AND o.step NOT IN ('sync_contacts', 'sync_history', 'finish')))
+  AND NOT EXISTS (SELECT 1 FROM meta_onboardings n WHERE n.waba_id = o.waba_id AND n.status IN ('running', 'failed'));
+
 -- ── Coexistence (numbers that stay in the WhatsApp Business app) ──────────
 
 -- name: SetMetaOnboardingNumber :one
@@ -194,8 +212,6 @@ UPDATE meta_onboardings SET
     history_sync_request_id    = CASE WHEN @history::boolean THEN sqlc.narg(request_id) ELSE history_sync_request_id END,
     contacts_sync_elsewhere    = CASE WHEN @history::boolean THEN contacts_sync_elsewhere ELSE @elsewhere::boolean END,
     history_sync_elsewhere     = CASE WHEN @history::boolean THEN @elsewhere::boolean ELSE history_sync_elsewhere END,
-    business_token_enc = CASE WHEN status = 'cancelled' AND (CASE WHEN @history::boolean THEN contacts_sync_requested_at ELSE history_sync_requested_at END) IS NOT NULL
-        THEN NULL ELSE business_token_enc END, -- a replaced onboarding has nothing left to ask
     sync_error = NULL, updated_at = now()
 WHERE id = @id
 RETURNING *;
@@ -251,8 +267,7 @@ WHERE o.coexistence
 ORDER BY o.id;
 
 -- name: GiveUpSMBSync :execrows
-UPDATE meta_onboardings SET sync_failed_at = now(), updated_at = now(),
-    business_token_enc = CASE WHEN status = 'cancelled' THEN NULL ELSE business_token_enc END
+UPDATE meta_onboardings SET sync_failed_at = now(), updated_at = now()
 WHERE id = @id AND sync_failed_at IS NULL AND (contacts_sync_requested_at IS NULL OR history_sync_requested_at IS NULL);
 
 -- name: MarkCoexistenceNumber :one
@@ -293,12 +308,6 @@ UPDATE phone_numbers SET is_on_biz_app = @is_on_biz_app::boolean, updated_at = n
 SELECT EXISTS (SELECT 1 FROM phone_numbers p WHERE p.phone_number_id = @phone_number_id AND p.coexistence
     UNION ALL SELECT 1 FROM meta_onboardings o WHERE o.waba_id = @waba_id AND o.coexistence
         AND o.phone_number_id IN ('', @phone_number_id) AND (o.status <> 'cancelled' OR o.sync_until IS NOT NULL));
-
--- name: InsertCoexistenceEvent :exec
--- The same value delivered again is one row.
-INSERT INTO coexistence_events (waba_id, phone_number_id, field, value, value_sha256)
-VALUES (@waba_id, @phone_number_id, @field, @value, @value_sha256)
-ON CONFLICT ON CONSTRAINT coexistence_events_value_key DO NOTHING;
 
 -- name: ListCoexistenceAccounts :many
 SELECT DISTINCT account_id FROM phone_numbers WHERE coexistence;

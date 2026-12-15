@@ -363,6 +363,18 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service) {
 		maxN, _ := asynq.GetMaxRetry(ctx)
 		return retry(m.ProcessWebhook(ctx, id, n, maxN+1))
 	})
+	mux.HandleFunc(messaging.TypeHistoryImport, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			PhoneNumberID string `json:"phone_number_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &p); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return m.ImportCoexistence(ctx, p.PhoneNumberID)
+	})
+	mux.HandleFunc(messaging.TypeCoexistenceSweep, func(ctx context.Context, _ *asynq.Task) error {
+		return m.SweepCoexistence(ctx)
+	})
 	mux.HandleFunc(messaging.TypeMediaDownload, func(ctx context.Context, t *asynq.Task) error {
 		id, err := idFrom(t, "media_id")
 		if err != nil {

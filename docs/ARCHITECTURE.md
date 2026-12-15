@@ -296,7 +296,7 @@ worker webhook:process (idempotent):
 | `campaigns` | 3 | `campaign:materialize`, `campaign:dispatch`, `whatsapp:send` (kampanya mesajı) |
 | `default` | 3 | `automation:run`, `automation:resume`, `webhook:fanout`, `webhook:deliver`, `whatsapp:media_download`, zamanlanmış işler (§11) |
 | `ai` | 2 | Henüz task yok; Phase 16C'deki AI işleri için ayrıldı |
-| `bulk` | 1 | `contacts:import`, `campaign:export` |
+| `bulk` | 1 | `contacts:import`, `campaign:export`, `whatsapp:history_import` |
 | `extensions` | — | `extensions:*`; yalnızca `messora-extensions` tüketir (ana worker dinlemez), docs/EXTENSIONS.md §13 |
 
 - **Yönlendirme** `apps/backend/internal/platform/queue` içindeki tablodadır (`PolicyFor`). `whatsapp:send` payload'ı `campaign_id` taşıyorsa (`messaging.SendPayload`) `campaigns` kuyruğuna, taşımıyorsa `critical`'a gider (`RouteTask`). Böylece inbox yanıtları kampanya yükünün arkasında beklemez. İki kuyruk da aynı numara başı hız sınırlayıcısını paylaşır.
@@ -309,6 +309,8 @@ worker webhook:process (idempotent):
 | `whatsapp:send` | `critical` / `campaigns` | 10 | Meta'ya yapılan denemeler mesajda sayılır ve 8'de `failed` olur (`maxSendAttempts`); geçici Meta hataları erteleme olarak tekrar edilir. Bu bütçe yalnızca altyapı hatalarını (DB/Redis) kapsar. |
 | `whatsapp:webhook` | `critical` | 20 | Son denemede olay `failed` işaretlenir (handler bütçeyi `GetMaxRetry` ile okur). Eşleşmeyen durumlar erteleme olarak 15 dk beklenir. |
 | `whatsapp:media_download` | `default` | 8 | |
+| `whatsapp:history_import` (telefonda kalan numaranın rehberi ve geçmişi, docs/WHATSAPP.md "Phone app data") | `bulk` | 3 | Numara başına tek çalışma (`coexistence_imports` satırı kilitlenir); küçük parçalarla ilerler, 20 saniyede bir sıraya yeniden girer; kaybolanı `whatsapp:coexistence_sweep` başlatır. |
+| `whatsapp:coexistence_sweep` (kaybolan ya da yeniden denenecek aktarımlar, 30 günü geçen ham veriler) | `default` | 2 | Her dakika çalışır. |
 | `whatsapp:link_preview` (mesajdaki bağlantının önizlemesi, docs/WHATSAPP.md "Link previews") | `default` | 2 | Sayfa bir kez okunur, sonucu saklanır; okunamayan sayfa hata sayılmaz. |
 | `whatsapp:mark_read` (okundu bilgisi, docs/WHATSAPP.md "Read receipts") | `default` | 2 | Müşterinin son mesajı işaretlenir; Meta hatası günlüğe yazılır, tekrar denenmez. |
 | `automation:evaluate`, `automation:run`, `automation:resume` | `critical` / `default` | 10 | Ayrıca `automation_reaper` takılan koşuları yeniden başlatır. |

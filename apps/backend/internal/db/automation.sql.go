@@ -749,13 +749,13 @@ const noReplyCandidates = `-- name: NoReplyCandidates :many
 SELECT c.id, c.contact_id, c.phone_number_id, lm.id AS message_id
 FROM conversations c
 CROSS JOIN LATERAL (
-    SELECT m.id, m.direction, m.campaign_id, m.created_at FROM messages m
+    SELECT m.id, m.direction, m.campaign_id, m.created_at, m.source FROM messages m
     WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id
       AND m.type NOT IN ('reaction', 'unsupported', 'system')
       AND NOT (m.direction = 'outbound' AND m.status IN ('failed', 'cancelled'))
     ORDER BY m.id DESC LIMIT 1) lm
 WHERE c.last_message_at > $1::timestamptz AND c.last_message_at <= $2::timestamptz
-  AND lm.direction = $3::text
+  AND lm.direction = $3::text AND lm.source NOT IN ('phone', 'history')
   AND lm.created_at <= $2::timestamptz
   AND ($3::text = 'inbound' OR (c.last_inbound_at IS NOT NULL AND ($4::boolean OR lm.campaign_id IS NULL)))
   AND ($5::uuid IS NULL OR c.phone_number_id = $5::uuid)
@@ -783,6 +783,7 @@ type NoReplyCandidatesRow struct {
 // the customer has not answered us, inbound = the team has not answered
 // the customer. Campaign messages count as ours only with
 // @include_campaigns; for outbound the customer must have written before.
+// A message written on the phone, or imported, starts nothing.
 func (q *Queries) NoReplyCandidates(ctx context.Context, arg NoReplyCandidatesParams) ([]NoReplyCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, noReplyCandidates,
 		arg.After,
@@ -1013,7 +1014,7 @@ CROSS JOIN LATERAL (
 CROSS JOIN LATERAL (
     SELECT m.id FROM messages m
     WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND m.direction = 'inbound'
-      AND m.type NOT IN ('reaction', 'unsupported', 'system')
+      AND m.source <> 'history' AND m.type NOT IN ('reaction', 'unsupported', 'system')
     ORDER BY m.id DESC LIMIT 1) li
 WHERE c.last_inbound_at IS NOT NULL
   AND c.last_inbound_at > $1::timestamptz
@@ -1046,7 +1047,7 @@ type WindowClosingCandidatesRow struct {
 // last_message_* is the latest message of the thread, reactions, system
 // notices and failed sends aside: inbound means the customer is waiting
 // for an answer. inbound_message_id (the message that opened the window)
-// identifies the window.
+// identifies the window; an imported one starts nothing.
 func (q *Queries) WindowClosingCandidates(ctx context.Context, arg WindowClosingCandidatesParams) ([]WindowClosingCandidatesRow, error) {
 	rows, err := q.db.Query(ctx, windowClosingCandidates, arg.OpenedAfter, arg.OpenedBefore, arg.PhoneNumberID)
 	if err != nil {

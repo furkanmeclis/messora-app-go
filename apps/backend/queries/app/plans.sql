@@ -72,7 +72,12 @@ SELECT
     (SELECT count(*) FROM webhook_endpoints) AS webhook_endpoints;
 
 -- name: CountContactsForPlan :one
-SELECT count(*) FROM contacts;
+SELECT count(*) FROM contacts WHERE counted;
+
+-- name: ContactCounts :one
+-- Whether the phone's contact counts towards the plan's contacts (one that
+-- was only imported from a phone does not yet).
+SELECT EXISTS (SELECT 1 FROM contacts WHERE phone_e164 = @phone::text AND counted);
 
 -- name: ExistingContactPhones :many
 SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY (@phones::text[]);

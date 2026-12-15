@@ -418,6 +418,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
 	msg.SetInboundHook(inbox.OnInbound)
+	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
 	wireCampaignAI(aiSvc, camp, inbox, q)
 	// Automations: AI steps use the AI module, handoff and note steps the
 	// conversations module.

@@ -47,6 +47,19 @@ func (q *Queries) AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsagePa
 	return err
 }
 
+const contactCounts = `-- name: ContactCounts :one
+SELECT EXISTS (SELECT 1 FROM contacts WHERE phone_e164 = $1::text AND counted)
+`
+
+// Whether the phone's contact counts towards the plan's contacts (one that
+// was only imported from a phone does not yet).
+func (q *Queries) ContactCounts(ctx context.Context, phone string) (bool, error) {
+	row := q.db.QueryRow(ctx, contactCounts, phone)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const countAIProfilesForPlan = `-- name: CountAIProfilesForPlan :one
 SELECT count(*) FROM ai_profiles
 `
@@ -81,7 +94,7 @@ func (q *Queries) CountActiveMembersForPlan(ctx context.Context) (int64, error) 
 }
 
 const countContactsForPlan = `-- name: CountContactsForPlan :one
-SELECT count(*) FROM contacts
+SELECT count(*) FROM contacts WHERE counted
 `
 
 func (q *Queries) CountContactsForPlan(ctx context.Context) (int64, error) {

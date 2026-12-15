@@ -597,6 +597,7 @@ const SOURCES = [
     'meta_error',
     'automation',
     'inbound',
+    'imported_from_phone',
 ] as const;
 
 function isSource(s: string): s is (typeof SOURCES)[number] {

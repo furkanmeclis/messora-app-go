@@ -70,6 +70,7 @@ const consent = {
         import: 'import',
         keyword: 'keyword in a message',
         meta_user_preferences: 'WhatsApp setting',
+        imported_from_phone: 'import from the phone',
         meta_error: 'Meta error',
         automation: 'automation',
         inbound: 'customer message',

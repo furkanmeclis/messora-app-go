@@ -540,21 +540,24 @@ func (q *Queries) OpsLowQualityNumbers(ctx context.Context) ([]OpsLowQualityNumb
 
 const opsMessageHours = `-- name: OpsMessageHours :many
 SELECT date_trunc('hour', created_at)::timestamptz AS hour,
-    count(*) FILTER (WHERE direction = 'outbound')::bigint AS outbound,
-    count(*) FILTER (WHERE direction = 'inbound')::bigint AS inbound
+    count(*) FILTER (WHERE direction = 'outbound' AND source <> 'phone')::bigint AS outbound,
+    count(*) FILTER (WHERE direction = 'inbound')::bigint AS inbound,
+    count(*) FILTER (WHERE source = 'phone')::bigint AS from_phone
 FROM messages
-WHERE id >= $1::uuid
+WHERE id >= $1::uuid AND source <> 'history'
 GROUP BY 1
 ORDER BY 1
 `
 
 type OpsMessageHoursRow struct {
-	Hour     time.Time
-	Outbound int64
-	Inbound  int64
+	Hour      time.Time
+	Outbound  int64
+	Inbound   int64
+	FromPhone int64
 }
 
 // Messages per hour since since_id (sparkline of the last 24 hours).
+// Those written on a phone are counted apart, imported ones not at all.
 func (q *Queries) OpsMessageHours(ctx context.Context, sinceID uuid.UUID) ([]OpsMessageHoursRow, error) {
 	rows, err := q.db.Query(ctx, opsMessageHours, sinceID)
 	if err != nil {
@@ -564,7 +567,12 @@ func (q *Queries) OpsMessageHours(ctx context.Context, sinceID uuid.UUID) ([]Ops
 	items := []OpsMessageHoursRow{}
 	for rows.Next() {
 		var i OpsMessageHoursRow
-		if err := rows.Scan(&i.Hour, &i.Outbound, &i.Inbound); err != nil {
+		if err := rows.Scan(
+			&i.Hour,
+			&i.Outbound,
+			&i.Inbound,
+			&i.FromPhone,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -582,7 +590,7 @@ SELECT m.id, m.contact_id, m.direction, m.type, m.status, m.source, m.created_at
 FROM messages m
 JOIN contacts ct ON ct.id = m.contact_id
 LEFT JOIN conversations c ON c.contact_id = m.contact_id AND c.phone_number_id = m.phone_number_id
-WHERE m.direction = $1 AND m.id >= $2::uuid
+WHERE m.direction = $1 AND m.id >= $2::uuid AND m.source NOT IN ('phone', 'history')
   AND ($3::bool OR (c.id IS NOT NULL AND (c.assignee_id IS NULL OR c.assignee_id = $4::uuid)))
 ORDER BY m.id DESC
 LIMIT $5

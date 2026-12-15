@@ -7226,7 +7226,7 @@ export interface components {
             kind: "opt_in" | "opt_out" | "opt_out_requested" | "resubscribed" | "unknown" | "meta_marketing_stopped" | "meta_marketing_resumed" | "undeliverable" | "deliverable";
             note: string;
             /** @enum {string} */
-            source: "manual" | "bulk" | "api" | "import" | "keyword" | "meta_user_preferences" | "meta_error" | "automation" | "inbound";
+            source: "manual" | "bulk" | "api" | "import" | "keyword" | "meta_user_preferences" | "meta_error" | "automation" | "inbound" | "imported_from_phone";
             status: string | null;
         };
         ConsentEventListResponse: {
@@ -7338,6 +7338,8 @@ export interface components {
          *     }
          */
         Contact: {
+            /** @description The name in the address book of the WhatsApp Business app, an empty string when there is none. */
+            readonly address_book_name?: string;
             attributes: {
                 [key: string]: string;
             };
@@ -8575,6 +8577,28 @@ export interface components {
             /** @enum {string} */
             to: "ai" | "human";
         };
+        /** @description The import of the number's address book and chat history from the WhatsApp Business app; absent when none was asked for. */
+        HistoryImport: {
+            /**
+             * Format: int64
+             * @description Contacts created from the address book and the chats.
+             */
+            contacts: number;
+            /** Format: date-time */
+            finished_at: string | null;
+            /**
+             * Format: int64
+             * @description Messages imported.
+             */
+            messages: number;
+            /** @description Percent of the history received and imported. */
+            progress: number;
+            /**
+             * @description waiting: WhatsApp has sent nothing yet (it stays so when there is no history); declined: the business did not share its history in the app, everything else works.
+             * @enum {string}
+             */
+            status: "waiting" | "running" | "done" | "declined";
+        };
         InboxMedia: {
             filename: string;
             /** Format: uuid */
@@ -8635,6 +8659,11 @@ export interface components {
             delivered_at: string | null;
             /** @enum {string} */
             direction: "inbound" | "outbound";
+            /**
+             * Format: date-time
+             * @description When the message was edited in the WhatsApp Business app.
+             */
+            edited_at?: string | null;
             error_code: string | null;
             error_title: string | null;
             /** Format: date-time */
@@ -8648,6 +8677,11 @@ export interface components {
             media: components["schemas"]["InboxMedia"] | null;
             /** Format: date-time */
             occurred_at: string;
+            /**
+             * @description The content can only be seen in the WhatsApp Business app (Meta does not pass it on); absent otherwise.
+             * @enum {string}
+             */
+            placeholder?: "view_in_app";
             /** @description Reaction messages (type reaction) only, null for other types. The message history lists a reaction message only when its target is not stored (target_message_id null); the others are in their target's reactions. */
             reaction: components["schemas"]["ReactionDetails"] | null;
             /** @description The reactions on this message, at most one per side, shown under the bubble. Empty when none. */
@@ -8655,15 +8689,23 @@ export interface components {
             /** Format: date-time */
             read_at: string | null;
             reply_to_wamid: string | null;
+            /**
+             * Format: date-time
+             * @description When the message was deleted for everyone in the WhatsApp Business app; it has type revoked and no content then.
+             */
+            revoked_at?: string | null;
             /** Format: date-time */
             sent_at: string | null;
             /**
-             * @description Who wrote an outbound message; ai for AI replies.
+             * @description Who wrote an outbound message; ai for AI replies, phone for somebody in the WhatsApp Business app.
              * @enum {string|null}
              */
-            sent_by: "user" | "api_key" | "system" | "ai" | null;
-            /** @enum {string} */
-            source: "api" | "panel" | "webhook" | "campaign" | "automation" | "ai";
+            sent_by: "user" | "api_key" | "system" | "ai" | "phone" | null;
+            /**
+             * @description phone: written in the WhatsApp Business app of a number that is used there too; history: imported from the time before the number was connected. More values can follow.
+             * @enum {string}
+             */
+            source: "api" | "panel" | "webhook" | "campaign" | "automation" | "ai" | "phone" | "history";
             /** @enum {string} */
             status: "pending" | "sending" | "unknown" | "sent" | "delivered" | "read" | "failed" | "received" | "held" | "cancelled" | "deferred" | "skipped";
             /** @description Template messages: what the customer saw (header, body with its parameters, footer, buttons, carousel cards …); null for other types. */
@@ -10041,6 +10083,11 @@ export interface components {
             hours: components["schemas"]["OpsActivityHour"][];
         };
         OpsActivityHour: {
+            /**
+             * Format: int64
+             * @description Messages written in the WhatsApp Business app; not part of outbound.
+             */
+            from_phone?: number;
             /** Format: date-time */
             hour: string;
             /** Format: int64 */
@@ -10340,6 +10387,7 @@ export interface components {
             /** @description The number stays in the WhatsApp Business app and is used through the Cloud API at the same time. */
             readonly coexistence?: boolean;
             display_phone_number: string;
+            history_import?: components["schemas"]["HistoryImport"];
             /** Format: uuid */
             id: string;
             is_default: boolean;

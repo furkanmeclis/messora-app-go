@@ -71,6 +71,9 @@ const inbox: Messages['inbox'] = {
         cancelled: 'Annulé',
         deferred: 'Différé par Meta',
         skipped: 'Non envoyé (consentement)',
+        repliedFromPhone: 'Non envoyé : réponse faite depuis le téléphone',
+        viewInApp: 'À voir dans l’application WhatsApp',
+        revoked: 'Ce message a été supprimé',
     },
     media: {
         failed: 'Le fichier n’a pas pu être téléchargé depuis WhatsApp.',

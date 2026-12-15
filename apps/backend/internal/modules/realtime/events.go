@@ -210,10 +210,12 @@ type MessageEvent struct {
 const ChangedReactions = "reactions"
 
 // Other values of message.updated's changed: the message's file was stored
-// (it can be shown now), or the preview of its link is ready.
+// (it can be shown now), the preview of its link is ready, or somebody
+// edited or deleted it in the WhatsApp Business app.
 const (
 	ChangedMedia       = "media"
 	ChangedLinkPreview = "link_preview"
+	ChangedContent     = "content"
 )
 
 // NewMessageEvent describes m for an event of type typ.

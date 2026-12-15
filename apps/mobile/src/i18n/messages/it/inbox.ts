@@ -343,6 +343,8 @@ const inbox: Messages['inbox'] = {
         openMap: 'Apri in Mappe',
         contactCard: 'Scheda contatto',
         unsupported: 'Questo tipo di messaggio è visibile solo su WhatsApp.',
+        viewInApp: 'Visualizzalo nell’app WhatsApp',
+        revoked: 'Questo messaggio è stato eliminato',
         bubbleHint:
             'Tenga premuto per le azioni, scorra a destra per rispondere',
         readMore: 'Leggi tutto',

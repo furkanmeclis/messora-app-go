@@ -1170,11 +1170,13 @@ func (q *Queries) PromoteNewestCard(ctx context.Context) error {
 const seedContactQuota = `-- name: SeedContactQuota :exec
 INSERT INTO contact_quota_members (period_start, phone_hash)
 SELECT $1::timestamptz, sha256(convert_to(coalesce(c.phone_e164, 'contact:' || c.id::text), 'UTF8')) FROM contacts c
+WHERE c.counted
 ON CONFLICT DO NOTHING
 `
 
 // A new period starts with the contacts that exist now (one without a
-// phone by its id, as contact_quota_track counts it).
+// phone by its id, as contact_quota_track counts it), but not with those
+// only imported from a phone.
 func (q *Queries) SeedContactQuota(ctx context.Context, periodStart time.Time) error {
 	_, err := q.db.Exec(ctx, seedContactQuota, periodStart)
 	return err

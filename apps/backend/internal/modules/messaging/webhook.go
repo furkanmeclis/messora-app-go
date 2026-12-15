@@ -384,11 +384,11 @@ func (s *Service) ProcessWebhook(ctx context.Context, id uuid.UUID, attempt, max
 		for _, e := range n.Entry {
 			for _, c := range e.Changes {
 				if fromBusinessApp(c.Field) {
-					kept, err := keepCoexistence(ctx, q, e, c)
+					wanted, err := s.applyBusinessApp(ctx, tx, q, e, c)
 					if err != nil {
 						return fmt.Errorf("%s: %w", c.Field, err)
 					}
-					if !kept {
+					if !wanted {
 						unwanted++
 					}
 					continue
@@ -503,34 +503,6 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 		return 0, nil, s.accountChange(ctx, tx, q, e, c)
 	}
 	return unmatched, media, nil
-}
-
-// fromBusinessApp reports whether a webhook field carries data of the
-// WhatsApp Business app.
-func fromBusinessApp(field string) bool {
-	return field == "history" || field == "smb_app_state_sync" || field == "smb_message_echoes"
-}
-
-// keepCoexistence stores what the WhatsApp Business app of a coexistence
-// number sent, as it came. Meta sends it once, so it must outlive the
-// webhook's own row; rows without processed_at wait for the import. false:
-// the number is not a coexistence number, so nobody agreed to have its
-// contacts and chats here.
-func keepCoexistence(ctx context.Context, q *db.Queries, e whatsapp.Entry, c whatsapp.Change) (kept bool, err error) {
-	var v struct {
-		Metadata struct {
-			PhoneNumberID string `json:"phone_number_id"`
-		} `json:"metadata"`
-	}
-	// A value of another shape is kept too, without its number.
-	_ = json.Unmarshal(c.Value, &v)
-	wanted, err := q.KeepsCoexistenceEvents(ctx, db.KeepsCoexistenceEventsParams{PhoneNumberID: v.Metadata.PhoneNumberID, WabaID: e.ID})
-	if err != nil || !wanted {
-		return false, err
-	}
-	sum := sha256.Sum256(c.Value)
-	return true, q.InsertCoexistenceEvent(ctx, db.InsertCoexistenceEventParams{WabaID: e.ID, PhoneNumberID: v.Metadata.PhoneNumberID,
-		Field: c.Field, Value: c.Value, ValueSha256: sum[:]})
 }
 
 // portfolioOf is the business portfolio of the number's account, "" while
@@ -752,6 +724,14 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 		return false, err
 	}
 	updated.ContactID, m.ContactID = contact, contact
+	if !ThroughMessora(m.Source) {
+		// Written on the phone: only its ticks change. It has no cost here
+		// and starts nothing.
+		if updated.Status == m.Status {
+			return true, nil
+		}
+		return true, announceStatus(ctx, tx, q, updated)
+	}
 	if p := st.Pricing; p != nil {
 		c, err := q.GetContact(ctx, updated.ContactID)
 		if err != nil {

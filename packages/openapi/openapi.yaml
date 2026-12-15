@@ -17305,6 +17305,7 @@ components:
         hour: { type: string, format: date-time }
         outbound: { type: integer, format: int64 }
         inbound: { type: integer, format: int64 }
+        from_phone: { type: integer, format: int64, description: "Messages written in the WhatsApp Business app; not part of outbound." }
 
     OpsAutomations:
       type: object
@@ -17513,7 +17514,27 @@ components:
           type: [integer, "null"]
           readOnly: true
           description: The number's fixed limit in messages per second (20 with coexistence), whatever throughput_mps says; null without one.
+        history_import: { $ref: "#/components/schemas/HistoryImport" }
         is_default: { type: boolean }
+
+    HistoryImport:
+      type: object
+      readOnly: true
+      description: >-
+        The import of the number's address book and chat history from the WhatsApp Business
+        app; absent when none was asked for.
+      required: [status, progress, messages, contacts, finished_at]
+      properties:
+        status:
+          type: string
+          enum: [waiting, running, done, declined]
+          description: >-
+            waiting: WhatsApp has sent nothing yet (it stays so when there is no history);
+            declined: the business did not share its history in the app, everything else works.
+        progress: { type: integer, minimum: 0, maximum: 100, description: Percent of the history received and imported. }
+        messages: { type: integer, format: int64, description: Messages imported. }
+        contacts: { type: integer, format: int64, description: Contacts created from the address book and the chats. }
+        finished_at: { type: [string, "null"], format: date-time }
 
     MetaConnection:
       type: object
@@ -19106,6 +19127,7 @@ components:
         wa_username: { type: string, description: "WhatsApp username without \"@\", an empty string when there is none." }
         name: { type: string }
         profile_name: { type: string, description: Name from the customer's WhatsApp profile. }
+        address_book_name: { type: string, readOnly: true, description: "The name in the address book of the WhatsApp Business app, an empty string when there is none." }
         email: { type: [string, "null"] }
         var1: { type: [string, "null"] }
         var2: { type: [string, "null"] }
@@ -19369,7 +19391,7 @@ components:
           enum: [opt_in, opt_out, opt_out_requested, resubscribed, unknown, meta_marketing_stopped, meta_marketing_resumed, undeliverable, deliverable]
         category: { type: [string, "null"], description: "marketing or service; null = both (older records)." }
         status: { type: [string, "null"] }
-        source: { type: string, enum: [manual, bulk, api, import, keyword, meta_user_preferences, meta_error, automation, inbound] }
+        source: { type: string, enum: [manual, bulk, api, import, keyword, meta_user_preferences, meta_error, automation, inbound, imported_from_phone] }
         note: { type: string }
         actor_name: { type: [string, "null"] }
         created_at: { type: string, format: date-time }
@@ -20072,8 +20094,20 @@ components:
         failure_class: { $ref: "#/components/schemas/FailureClass" }
         wamid: { type: [string, "null"] }
         reply_to_wamid: { type: [string, "null"] }
-        source: { type: string, enum: [api, panel, webhook, campaign, automation, ai] }
-        sent_by: { type: [string, "null"], enum: [user, api_key, system, ai, null], description: Who wrote an outbound message; ai for AI replies. }
+        source:
+          type: string
+          enum: [api, panel, webhook, campaign, automation, ai, phone, history]
+          description: >-
+            phone: written in the WhatsApp Business app of a number that is used there too;
+            history: imported from the time before the number was connected. More values can
+            follow.
+        sent_by: { type: [string, "null"], enum: [user, api_key, system, ai, phone, null], description: "Who wrote an outbound message; ai for AI replies, phone for somebody in the WhatsApp Business app." }
+        placeholder:
+          type: string
+          enum: [view_in_app]
+          description: The content can only be seen in the WhatsApp Business app (Meta does not pass it on); absent otherwise.
+        edited_at: { type: [string, "null"], format: date-time, description: "When the message was edited in the WhatsApp Business app." }
+        revoked_at: { type: [string, "null"], format: date-time, description: "When the message was deleted for everyone in the WhatsApp Business app; it has type revoked and no content then." }
         ai_usage_id: { type: [string, "null"], format: uuid, description: The AI request that wrote the message. }
         error_code: { type: [string, "null"] }
         error_title: { type: [string, "null"] }

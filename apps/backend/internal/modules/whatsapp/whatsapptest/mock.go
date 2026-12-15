@@ -1355,6 +1355,18 @@ func EchoMessage(phoneNumberID, to, wamid, body string, at time.Time) []byte {
 	})
 }
 
+// EchoToUser is EchoMessage to a customer Meta names like to: without a
+// WaID there is no "to", only the user ids.
+func EchoToUser(phoneNumberID string, to Sender, wamid, body string, at time.Time) []byte {
+	m := map[string]any{"from": "15550000000", "id": wamid, "timestamp": fmt.Sprint(at.Unix()), "type": "text", "text": map[string]string{"body": body}}
+	for k, v := range map[string]string{"to": to.WaID, "to_user_id": to.UserID, "to_parent_user_id": to.ParentUserID} {
+		if v != "" {
+			m[k] = v
+		}
+	}
+	return fieldNotification("smb_message_echoes", phoneNumberID, map[string]any{"contacts": []any{to.contact()}, "message_echoes": []any{m}})
+}
+
 // HistoryChunk builds a "history" notification with one chunk of threads.
 func HistoryChunk(phoneNumberID string, phase, chunkOrder, progress int, threads ...whatsapp.HistoryThread) []byte {
 	return fieldNotification("history", phoneNumberID, map[string]any{

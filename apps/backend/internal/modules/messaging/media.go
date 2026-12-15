@@ -199,6 +199,9 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 		if err := q.MarkMediaStored(ctx, db.MarkMediaStoredParams{ID: id, StorageKey: &key, SizeBytes: &n, MimeType: declared}); err != nil {
 			return err
 		}
+		if msg.Source == SourceHistory {
+			return nil // imports are not announced message by message
+		}
 		// Open threads show the file now.
 		return announceUpdated(ctx, tx, q, msg, realtime.ChangedMedia)
 	})

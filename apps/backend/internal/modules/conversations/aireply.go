@@ -439,6 +439,21 @@ func (s *Service) lockTurn(ctx context.Context, tx pgx.Tx, q *db.Queries, t *tur
 		}
 		return c, false, err
 	}
+	// Somebody answered the message from the phone meanwhile.
+	asked, err := q.GetMessage(ctx, t.msgID)
+	if err != nil {
+		return c, false, err
+	}
+	answered, err := q.RepliedFromPhone(ctx, db.RepliedFromPhoneParams{ContactID: c.ContactID, PhoneNumberID: c.PhoneNumberID, Since: &asked.OccurredAt})
+	if err != nil {
+		return c, false, err
+	}
+	if answered {
+		if c.AiStatus == "thinking" {
+			_, err = s.setAIStatus(ctx, tx, q, c.ID, "idle", "")
+		}
+		return c, false, err
+	}
 	return c, true, q.SetConversationAIHandled(ctx, db.SetConversationAIHandledParams{ID: c.ID, MessageID: &t.msgID})
 }
 

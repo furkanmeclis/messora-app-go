@@ -607,6 +607,22 @@ func consentRank(s string) int {
 	return 1 // opted in, resubscribed
 }
 
+// stricterConsent reports whether status a replaces b in a merge. "Off"
+// because the person was only imported from a phone is nobody's decision:
+// it gives way to anything the other contact was asked, and only an
+// unknown consent gives way to it.
+func stricterConsent(a string, aSource *string, b string, bSource *string) bool {
+	imported := func(s *string) bool { return s != nil && *s == consent.SourceImportedFromPhone }
+	ia, ib := imported(aSource), imported(bSource)
+	switch {
+	case ia && !ib:
+		return consent.Status(b) == consent.Unknown
+	case ib && !ia:
+		return consent.Status(a) != consent.Unknown
+	}
+	return consentRank(a) > consentRank(b)
+}
+
 // mergeFields is the kept contact's row after the merge, and the values of
 // the losing side that conflicted (field → value, for the snapshot).
 func mergeFields(k, d db.Contact) (db.Contact, map[string]any) {
@@ -643,6 +659,11 @@ func mergeFields(k, d db.Contact) (db.Contact, map[string]any) {
 	if m.ProfileName == "" {
 		m.ProfileName = lose.ProfileName
 	}
+	m.AddressBookName, m.AddressBookAt = win.AddressBookName, win.AddressBookAt
+	if m.AddressBookName == "" {
+		m.AddressBookName, m.AddressBookAt = lose.AddressBookName, lose.AddressBookAt
+	}
+	m.Counted = k.Counted || d.Counted
 	m.Email = pick("email", win.Email, lose.Email)
 	m.Var1 = pick("var1", win.Var1, lose.Var1)
 	m.Var2 = pick("var2", win.Var2, lose.Var2)
@@ -671,11 +692,11 @@ func mergeFields(k, d db.Contact) (db.Contact, map[string]any) {
 	m.AiDisabled = k.AiDisabled || d.AiDisabled
 
 	// Consent: the most restrictive of the two, with its time and source.
-	if consentRank(d.MarketingConsent) > consentRank(k.MarketingConsent) {
+	if stricterConsent(d.MarketingConsent, d.MarketingConsentSource, k.MarketingConsent, k.MarketingConsentSource) {
 		m.MarketingConsent, m.MarketingConsentAt, m.MarketingConsentSource, m.MarketingConsentReason =
 			d.MarketingConsent, d.MarketingConsentAt, d.MarketingConsentSource, d.MarketingConsentReason
 	}
-	if consentRank(d.ServiceConsent) > consentRank(k.ServiceConsent) {
+	if stricterConsent(d.ServiceConsent, d.ServiceConsentSource, k.ServiceConsent, k.ServiceConsentSource) {
 		m.ServiceConsent, m.ServiceConsentAt, m.ServiceConsentSource, m.ServiceConsentReason =
 			d.ServiceConsent, d.ServiceConsentAt, d.ServiceConsentSource, d.ServiceConsentReason
 	}
@@ -738,6 +759,7 @@ func earlier(a, b *time.Time) *time.Time {
 
 func updateParams(m db.Contact) db.UpdateMergedContactParams {
 	return db.UpdateMergedContactParams{ID: m.ID, Name: m.Name, ProfileName: m.ProfileName, Email: m.Email,
+		AddressBookName: m.AddressBookName, AddressBookAt: m.AddressBookAt, Counted: m.Counted,
 		Var1: m.Var1, Var2: m.Var2, Var3: m.Var3, Var4: m.Var4, Var5: m.Var5, Attributes: m.Attributes, ContactType: m.ContactType,
 		LastInboundAt: m.LastInboundAt, AutomationsMutedUntil: m.AutomationsMutedUntil,
 		OptedOutAt: m.OptedOutAt, OptOutReason: m.OptOutReason,

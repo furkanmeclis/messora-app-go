@@ -89,18 +89,20 @@ SELECT m.id, m.contact_id, m.direction, m.type, m.status, m.source, m.created_at
 FROM messages m
 JOIN contacts ct ON ct.id = m.contact_id
 LEFT JOIN conversations c ON c.contact_id = m.contact_id AND c.phone_number_id = m.phone_number_id
-WHERE m.direction = @direction AND m.id >= @since_id::uuid
+WHERE m.direction = @direction AND m.id >= @since_id::uuid AND m.source NOT IN ('phone', 'history')
   AND (@see_all::bool OR (c.id IS NOT NULL AND (c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)))
 ORDER BY m.id DESC
 LIMIT @lim;
 
 -- name: OpsMessageHours :many
 -- Messages per hour since since_id (sparkline of the last 24 hours).
+-- Those written on a phone are counted apart, imported ones not at all.
 SELECT date_trunc('hour', created_at)::timestamptz AS hour,
-    count(*) FILTER (WHERE direction = 'outbound')::bigint AS outbound,
-    count(*) FILTER (WHERE direction = 'inbound')::bigint AS inbound
+    count(*) FILTER (WHERE direction = 'outbound' AND source <> 'phone')::bigint AS outbound,
+    count(*) FILTER (WHERE direction = 'inbound')::bigint AS inbound,
+    count(*) FILTER (WHERE source = 'phone')::bigint AS from_phone
 FROM messages
-WHERE id >= @since_id::uuid
+WHERE id >= @since_id::uuid AND source <> 'history'
 GROUP BY 1
 ORDER BY 1;
 

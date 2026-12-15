@@ -523,8 +523,9 @@ func TestCoexistencePollsOnBizApp(t *testing.T) {
 
 // ── What Meta sends ────────────────────────────────────────────────────────
 
-// Contacts, history and echoes arrive once. Until they are imported they
-// are kept as they came, also when the processed webhooks are cleaned up.
+// Contacts and history arrive once. Until they are imported they are kept
+// as they came, also when the processed webhooks are cleaned up. An echo is
+// a message at once.
 func TestCoexistenceEventsAreKept(t *testing.T) {
 	h := newHarness(t)
 	h.coexConnect()
@@ -562,13 +563,11 @@ func TestCoexistenceEventsAreKept(t *testing.T) {
 			t.Fatal(err)
 		}
 		fields = append(fields, f)
-		if f == "smb_message_echoes" && !strings.Contains(string(v), "Telefondan yazdım") {
-			t.Fatalf("echo: %s", v)
-		}
 	}
-	if !slices.Equal(fields, []string{"smb_app_state_sync", "history", "smb_message_echoes"}) {
+	if !slices.Equal(fields, []string{"smb_app_state_sync", "history"}) {
 		t.Fatalf("kept: %v", fields)
 	}
+	h.want(1, `SELECT count(*) FROM messages WHERE wamid = 'wamid.echo1' AND body = 'Telefondan yazdım'`)
 }
 
 // The setup test says which webhook fields coexistence still needs.

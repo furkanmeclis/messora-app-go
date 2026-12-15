@@ -337,6 +337,8 @@ const inbox = {
         openMap: 'Open in Maps',
         contactCard: 'Contact card',
         unsupported: 'This message type is shown on WhatsApp only.',
+        viewInApp: 'View it in the WhatsApp app',
+        revoked: 'This message was deleted',
         bubbleHint: 'Hold for actions, swipe right to reply',
         readMore: 'Read more',
         openLink: 'Opens the link',

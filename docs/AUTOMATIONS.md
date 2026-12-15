@@ -121,7 +121,8 @@ number). `send_template` variables accept `{{var:<name>}}` and
 
 Condition fields: `message.body`, `message.type`, `contact.name`,
 `contact.email`, `contact.phone`, `contact.var1`…`var5`, `contact.tag`,
-`contact.opted_out`, `conversation.window_open`, `event.tag`, `event.status`,
+`contact.opted_out`, `conversation.window_open`, `conversation.replied_from_phone`
+(the customer's latest message was answered in the WhatsApp Business app), `event.tag`, `event.status`,
 `event.subscription`, `event.reaction`, `event.reason`, `event.data.<key>`
 (an extension's event variable) and `var.<name>`.
 Operators: `contains`, `not_contains`, `equals`, `not_equals`, `starts_with`,
@@ -129,7 +130,9 @@ Operators: `contains`, `not_contains`, `equals`, `not_equals`, `starts_with`,
 
 A step that cannot apply (window closed, contact opted out, missing template
 variable, no conversation, AI disabled for the contact) is logged as
-`skipped` and the run continues. A step that errors (HTTP 4xx/5xx, e-mail
+`skipped` and the run continues. So is a free-form message that would answer
+a customer message somebody answered from the phone meanwhile
+(`replied_from_phone`; not after a `delay` step). A step that errors (HTTP 4xx/5xx, e-mail
 failure, AI configuration) stops the run as `failed`; the run's `error_code`
 says why (`ai_disabled`, `ai_not_configured`, `ai_not_allowed`,
 `ai_no_profile`, `ai_error`, `retries_exhausted`, `step_failed`).

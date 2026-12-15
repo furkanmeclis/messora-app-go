@@ -247,9 +247,9 @@ func (q *Queries) InsertConversationEvent(ctx context.Context, arg InsertConvers
 }
 
 const latestInboundForReceipt = `-- name: LatestInboundForReceipt :one
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages
 WHERE contact_id = $1 AND phone_number_id = $2
-  AND direction = 'inbound' AND wamid IS NOT NULL
+  AND direction = 'inbound' AND wamid IS NOT NULL AND source <> 'history'
 ORDER BY occurred_at DESC, id DESC
 LIMIT 1
 `
@@ -260,7 +260,8 @@ type LatestInboundForReceiptParams struct {
 }
 
 // The newest customer message of a conversation Meta knows by wamid: one
-// read receipt on it covers every earlier message.
+// read receipt on it covers every earlier message. Imported ones are from
+// before the number was here.
 func (q *Queries) LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error) {
 	row := q.db.QueryRow(ctx, latestInboundForReceipt, arg.ContactID, arg.PhoneNumberID)
 	var i Message
@@ -306,6 +307,8 @@ func (q *Queries) LatestInboundForReceipt(ctx context.Context, arg LatestInbound
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -632,7 +635,7 @@ func (q *Queries) ListConversationsChangedSince(ctx context.Context, arg ListCon
 }
 
 const listInboxThreadMessages = `-- name: ListInboxThreadMessages :many
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages m
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages m
 WHERE m.contact_id = $1 AND m.phone_number_id = $2
   AND ($3::uuid IS NULL OR m.id < $3::uuid)
   AND NOT (m.type = 'reaction' AND EXISTS (
@@ -707,6 +710,8 @@ func (q *Queries) ListInboxThreadMessages(ctx context.Context, arg ListInboxThre
 			&i.AiUsageID,
 			&i.TenantID,
 			&i.TemplateSnapshot,
+			&i.EditedAt,
+			&i.RevokedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -757,7 +762,7 @@ func (q *Queries) ListMediaForMessages(ctx context.Context, messageIds []uuid.UU
 }
 
 const listThreadMessages = `-- name: ListThreadMessages :many
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages
 WHERE contact_id = $1 AND phone_number_id = $2
   AND ($3::uuid IS NULL OR id < $3::uuid)
 ORDER BY id DESC
@@ -828,6 +833,8 @@ func (q *Queries) ListThreadMessages(ctx context.Context, arg ListThreadMessages
 			&i.AiUsageID,
 			&i.TenantID,
 			&i.TemplateSnapshot,
+			&i.EditedAt,
+			&i.RevokedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1054,6 +1061,9 @@ func (q *Queries) ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTempl
 }
 
 const touchConversation = `-- name: TouchConversation :one
+WITH c AS (
+    UPDATE contacts SET counted = true WHERE id = $1 AND NOT counted AND NOT $7::bool
+)
 INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count)
 VALUES ($1, $2, $3, $4,
         CASE WHEN $5::bool THEN $4::timestamptz END,
@@ -1078,12 +1088,14 @@ type TouchConversationParams struct {
 	At            time.Time
 	OpensWindow   bool
 	Inbound       bool
+	Uncounted     bool
 }
 
 // Records a new message in its thread. A customer message (inbound) counts
 // as unread and reopens a closed conversation; opens_window extends the
 // 24-hour customer service window. Late (out of order) messages never move
-// the recency backwards.
+// the recency backwards. The contact counts towards the plan's contacts from
+// now on, unless uncounted (a message that did not go through Messora).
 func (q *Queries) TouchConversation(ctx context.Context, arg TouchConversationParams) (Conversation, error) {
 	row := q.db.QueryRow(ctx, touchConversation,
 		arg.ContactID,
@@ -1092,6 +1104,7 @@ func (q *Queries) TouchConversation(ctx context.Context, arg TouchConversationPa
 		arg.At,
 		arg.OpensWindow,
 		arg.Inbound,
+		arg.Uncounted,
 	)
 	var i Conversation
 	err := row.Scan(
