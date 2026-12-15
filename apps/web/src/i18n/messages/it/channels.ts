@@ -169,8 +169,8 @@ const channels: Messages['channels'] = {
             running:
                 'Tenga aperta l’app sul telefono fino alla fine del trasferimento. Nel frattempo può continuare a scrivere.',
             declined:
-                'Durante il collegamento ha scelto sul telefono di non condividere la cronologia, quindi le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono arrivano per intero. Meta chiede questo permesso una volta per connessione: con questa connessione la cronologia non può essere richiesta di nuovo.',
-            failed: 'Le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono arrivano per intero.',
+                'Durante il collegamento ha scelto sul telefono di non condividere la cronologia, quindi le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono continuano ad arrivare. Meta chiede questo permesso una volta per connessione: con questa connessione la cronologia non può essere richiesta di nuovo.',
+            failed: 'Le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono continuano ad arrivare.',
         },
         help: {
             title: 'Cosa sapere se usa anche il telefono',

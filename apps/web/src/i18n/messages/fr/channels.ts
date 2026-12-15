@@ -168,8 +168,8 @@ const channels: Messages['channels'] = {
             running:
                 'Gardez l’application ouverte sur le téléphone jusqu’à la fin du transfert. Vous pouvez continuer à échanger pendant ce temps.',
             declined:
-                'Lors de la connexion, vous avez choisi sur le téléphone de ne pas partager l’historique ; les anciennes discussions ne sont donc pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone arrivent en entier. Meta demande cette autorisation une fois par connexion : l’historique ne peut pas être redemandé avec cette connexion.',
-            failed: 'Les anciennes discussions ne sont pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone arrivent en entier.',
+                'Lors de la connexion, vous avez choisi sur le téléphone de ne pas partager l’historique ; les anciennes discussions ne sont donc pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone continuent d’arriver. Meta demande cette autorisation une fois par connexion : l’historique ne peut pas être redemandé avec cette connexion.',
+            failed: 'Les anciennes discussions ne sont pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone continuent d’arriver.',
         },
         help: {
             title: 'Bon à savoir si vous utilisez aussi le téléphone',

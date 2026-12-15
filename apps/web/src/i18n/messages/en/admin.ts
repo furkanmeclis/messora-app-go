@@ -168,7 +168,7 @@ const admin = {
         abandonBody:
             'It is cancelled as the company would: Messora’s app leaves the WABA, the route is removed and an account without history is deleted.',
         losesData:
-            'Contacts and chats from the phone are still arriving. If you mark this as abandoned, what is on its way is lost and cannot be requested again for this number.',
+            'Contacts and chats from the phone may still be arriving. If you mark this as abandoned, what is on its way is lost and cannot be requested again for this number.',
         reason: 'Reason (audit log, optional)',
         codeRequired:
             'The code exchange failed: Meta’s code works once, so the company has to connect with Meta again from its panel.',

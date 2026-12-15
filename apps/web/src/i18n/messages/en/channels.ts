@@ -163,8 +163,8 @@ const channels = {
             running:
                 'Keep the app open on the phone until the transfer is done. You can go on messaging meanwhile.',
             declined:
-                'When connecting, you chose on the phone not to share the history, so earlier chats did not arrive. New messages and what you write on the phone arrive in full. Meta asks for this permission once per connection: the history cannot be requested again with this connection.',
-            failed: 'Earlier chats did not arrive. New messages and what you write on the phone arrive in full.',
+                'When connecting, you chose on the phone not to share the history, so earlier chats did not arrive. New messages and what you write on the phone keep arriving. Meta asks for this permission once per connection: the history cannot be requested again with this connection.',
+            failed: 'Earlier chats did not arrive. New messages and what you write on the phone keep arriving.',
         },
         help: {
             title: 'Good to know when you also use the phone',

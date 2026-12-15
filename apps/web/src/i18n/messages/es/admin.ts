@@ -170,7 +170,7 @@ const admin: Messages['admin'] = {
         abandonBody:
             'Se cancela como lo haría la empresa: la app de Messora sale de la WABA, se elimina la ruta y se borra una cuenta sin historial.',
         losesData:
-            'Aún están llegando contactos y chats del teléfono. Si marca esta conexión como abandonada, lo que está en camino se pierde y no se puede volver a solicitar para este número.',
+            'Es posible que aún estén llegando contactos y chats del teléfono. Si marca esta conexión como abandonada, lo que está en camino se pierde y no se puede volver a solicitar para este número.',
         reason: 'Motivo (registro de auditoría, opcional)',
         codeRequired:
             'El intercambio del código ha fallado: el código de Meta solo funciona una vez, así que la empresa debe volver a conectarse con Meta desde su panel.',

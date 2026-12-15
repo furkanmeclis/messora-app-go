@@ -170,8 +170,8 @@ const channels: Messages['channels'] = {
             running:
                 'Mantenga la aplicación abierta en el teléfono hasta que termine la transferencia. Mientras tanto puede seguir escribiendo.',
             declined:
-                'Al conectar, eligió en el teléfono no compartir el historial, por lo que los chats anteriores no llegaron. Los mensajes nuevos y lo que escribe en el teléfono llegan completos. Meta pide este permiso una vez por conexión: con esta conexión no se puede volver a solicitar el historial.',
-            failed: 'Los chats anteriores no llegaron. Los mensajes nuevos y lo que escribe en el teléfono llegan completos.',
+                'Al conectar, eligió en el teléfono no compartir el historial, por lo que los chats anteriores no llegaron. Los mensajes nuevos y lo que escribe en el teléfono siguen llegando. Meta pide este permiso una vez por conexión: con esta conexión no se puede volver a solicitar el historial.',
+            failed: 'Los chats anteriores no llegaron. Los mensajes nuevos y lo que escribe en el teléfono siguen llegando.',
         },
         help: {
             title: 'Lo que conviene saber si también usa el teléfono',

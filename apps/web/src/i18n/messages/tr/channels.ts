@@ -166,8 +166,8 @@ const channels: Messages['channels'] = {
             running:
                 'Aktarım bitene kadar telefondaki uygulamayı açık tutun. Bu sırada mesajlaşabilirsiniz.',
             declined:
-                'Bağlarken telefonda geçmişi paylaşmamayı seçtiniz; eski sohbetler gelmedi. Yeni mesajlar ve telefondan yazdıklarınız eksiksiz gelir. Meta bu izni her bağlantıda bir kez sorar, bu bağlantıyla geçmiş yeniden istenemez.',
-            failed: 'Eski sohbetler gelmedi. Yeni mesajlar ve telefondan yazdıklarınız eksiksiz gelir.',
+                'Bağlarken telefonda geçmişi paylaşmamayı seçtiniz; eski sohbetler gelmedi. Yeni mesajlar ve telefondan yazdıklarınız gelmeye devam eder. Meta bu izni her bağlantıda bir kez sorar, bu bağlantıyla geçmiş yeniden istenemez.',
+            failed: 'Eski sohbetler gelmedi. Yeni mesajlar ve telefondan yazdıklarınız gelmeye devam eder.',
         },
         help: {
             title: 'Telefonla birlikte kullanırken bilmeniz gerekenler',

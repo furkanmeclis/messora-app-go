@@ -171,8 +171,8 @@ const channels: Messages['channels'] = {
             running:
                 'Lassen Sie die App auf dem Telefon geöffnet, bis die Übertragung fertig ist. Sie können währenddessen weiter schreiben.',
             declined:
-                'Beim Verbinden haben Sie auf dem Telefon den Verlauf nicht freigegeben, daher sind frühere Chats nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen vollständig an. Meta fragt diese Freigabe pro Verbindung einmal ab: Mit dieser Verbindung kann der Verlauf nicht erneut angefordert werden.',
-            failed: 'Frühere Chats sind nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen vollständig an.',
+                'Beim Verbinden haben Sie auf dem Telefon den Verlauf nicht freigegeben, daher sind frühere Chats nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen weiterhin an. Meta fragt diese Freigabe pro Verbindung einmal ab: Mit dieser Verbindung kann der Verlauf nicht erneut angefordert werden.',
+            failed: 'Frühere Chats sind nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen weiterhin an.',
         },
         help: {
             title: 'Gut zu wissen, wenn Sie auch das Telefon nutzen',

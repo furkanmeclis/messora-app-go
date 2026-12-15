@@ -201,7 +201,7 @@ test('the channel page follows the transfer from the phone', async () => {
 });
 
 test('the inbox marks messages from the phone and where the past ends', async () => {
-    await page.goto(`/inbox/${conversation}`);
+    await page.goto(`/inbox?c=${conversation}`);
     await expect(page.getByTestId('thread-title')).toHaveText('Deniz Yılmaz');
     await expect(
         page.getByTestId('conversation-item').filter({ hasText: 'Deniz' }),
