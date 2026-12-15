@@ -2086,7 +2086,8 @@ type Querier interface {
 	SetContactAIDisabled(ctx context.Context, arg SetContactAIDisabledParams) (Contact, error)
 	SetContactAttribute(ctx context.Context, arg SetContactAttributeParams) error
 	// Sets the consent status of the chosen categories and keeps the legacy
-	// opted_out_at flag equal to "both categories opted out".
+	// opted_out_at flag equal to "both categories opted out". at is when the
+	// choice was made, for one that is carried over (null: now).
 	SetContactConsent(ctx context.Context, arg SetContactConsentParams) (Contact, error)
 	SetContactPhone(ctx context.Context, arg SetContactPhoneParams) error
 	// The phone WhatsApp reported for a contact known by its BSUID: filled in,

@@ -535,6 +535,83 @@ func TestNumberChangeInheritsOptOut(t *testing.T) {
 	h.apart(a, x)
 }
 
+// onlyImported makes a contact one nobody asked: its consent is off because
+// it was only in the phone, since days ago.
+func (h *harness) onlyImported(id string, days int) {
+	h.t.Helper()
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE contacts SET marketing_consent = 'opted_out', marketing_consent_source = 'imported_from_phone',
+		marketing_consent_at = x.at, service_consent = 'opted_out', service_consent_source = 'imported_from_phone', service_consent_at = x.at,
+		opted_out_at = x.at FROM (SELECT now() - make_interval(days => $2) AS at) x WHERE id = $1`, id, days); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+// A number change onto a phone whose contact was only imported: that is
+// nobody's refusal, so a customer who agreed stays opted in. One nobody
+// asked either takes it over, as old as it was: the message that came with
+// the change is newer and can be answered.
+func TestNumberChangeOntoImportedContact(t *testing.T) {
+	for _, via := range []string{"system", "bsuid"} {
+		for _, status := range []string{"opted_in", "unknown"} {
+			t.Run(via+"/"+status, func(t *testing.T) {
+				h := newHarness(t)
+				token, _ := h.connect()
+				h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.im1"}, "wamid.im1", "Merhaba")
+				a := h.messageContact("wamid.im1")
+				if _, err := h.pool.Exec(h.ctx(), `UPDATE contacts SET marketing_consent = $2, service_consent = $2 WHERE id = $1`, a, status); err != nil {
+					t.Fatal(err)
+				}
+				h.inbound(otherNumber, "wamid.im2", "Rehberden", time.Now())
+				x := h.contactID("+" + otherNumber)
+				h.onlyImported(x, 3)
+				if via == "system" {
+					h.numberChange(testCustomer, otherNumber, "wamid.im3")
+				} else {
+					h.inboundFrom(whatsapptest.Sender{WaID: otherNumber, UserID: "TR.im1"}, "wamid.im3", "Yeni numaram")
+				}
+				if h.contactID("+"+otherNumber) != a {
+					t.Fatal("not a number change")
+				}
+				if status == "opted_in" {
+					h.want(1, `SELECT count(*) FROM contacts WHERE marketing_consent = 'opted_in' AND service_consent = 'opted_in' AND opted_out_at IS NULL`)
+				} else {
+					h.want(2, `SELECT count(*) FROM contacts WHERE marketing_consent = 'opted_out' AND service_consent = 'opted_out'
+						AND marketing_consent_source = 'imported_from_phone' AND marketing_consent_at < now() - interval '2 days'
+						AND service_consent_at < now() - interval '2 days' AND opted_out_at < now() - interval '2 days'`)
+				}
+				if via == "bsuid" {
+					h.expect(h.send(token, map[string]any{"to": "+" + otherNumber, "type": "text", "text": map[string]any{"body": "Buyurun"}}), 202, "")
+				}
+				h.apart(a, x)
+			})
+		}
+	}
+}
+
+// An imported person who then says STOP decided it: it is recorded, and it
+// moves with the number.
+func TestStopOfImportedContactIsARefusal(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.inbound(testCustomer, "wamid.is1", "Merhaba", time.Now())
+	x := h.contactID("+" + testCustomer)
+	h.onlyImported(x, 3)
+	h.inbound(testCustomer, "wamid.is2", "STOP", time.Now())
+	if n := h.count(`SELECT count(*) FROM consent_events WHERE contact_id = $1 AND source = 'keyword' AND kind = 'opt_out' AND category = 'marketing'`, x); n != 1 {
+		t.Fatalf("the STOP was not recorded: %d", n)
+	}
+	h.inbound(otherNumber, "wamid.is3", "Ben A", time.Now())
+	a := h.contactID("+" + otherNumber)
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE contacts SET marketing_consent = 'opted_in', service_consent = 'opted_in' WHERE id = $1`, a); err != nil {
+		t.Fatal(err)
+	}
+	h.numberChange(otherNumber, testCustomer, "wamid.is4")
+	cs := h.contactConsent(token, a)
+	if cs["marketing"].(map[string]any)["status"] != "opted_out" || cs["service"].(map[string]any)["status"] != "opted_in" {
+		t.Fatalf("consent: %v", cs)
+	}
+}
+
 // twiceInCampaign starts a campaign for two contacts that are one person
 // and returns it with their ids, the one a merge keeps first.
 func (h *harness) twiceInCampaign(token, tag string) (campaign, keep, drop string) {

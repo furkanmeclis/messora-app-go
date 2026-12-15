@@ -32,19 +32,20 @@ SELECT * FROM contacts WHERE id = @id FOR UPDATE;
 
 -- name: SetContactConsent :one
 -- Sets the consent status of the chosen categories and keeps the legacy
--- opted_out_at flag equal to "both categories opted out".
+-- opted_out_at flag equal to "both categories opted out". at is when the
+-- choice was made, for one that is carried over (null: now).
 UPDATE contacts SET
     marketing_consent        = CASE WHEN @marketing::boolean THEN @status::text ELSE marketing_consent END,
-    marketing_consent_at     = CASE WHEN @marketing::boolean THEN now() ELSE marketing_consent_at END,
+    marketing_consent_at     = CASE WHEN @marketing::boolean THEN coalesce(sqlc.narg(at)::timestamptz, now()) ELSE marketing_consent_at END,
     marketing_consent_source = CASE WHEN @marketing::boolean THEN @source::text ELSE marketing_consent_source END,
     marketing_consent_reason = CASE WHEN @marketing::boolean THEN sqlc.narg(reason)::text ELSE marketing_consent_reason END,
     service_consent          = CASE WHEN @service::boolean THEN @status::text ELSE service_consent END,
-    service_consent_at       = CASE WHEN @service::boolean THEN now() ELSE service_consent_at END,
+    service_consent_at       = CASE WHEN @service::boolean THEN coalesce(sqlc.narg(at)::timestamptz, now()) ELSE service_consent_at END,
     service_consent_source   = CASE WHEN @service::boolean THEN @source::text ELSE service_consent_source END,
     service_consent_reason   = CASE WHEN @service::boolean THEN sqlc.narg(reason)::text ELSE service_consent_reason END,
     opted_out_at             = CASE WHEN (CASE WHEN @marketing::boolean THEN @status::text ELSE marketing_consent END) = 'opted_out'
                                      AND (CASE WHEN @service::boolean THEN @status::text ELSE service_consent END) = 'opted_out'
-                                    THEN coalesce(opted_out_at, now()) ELSE NULL END,
+                                    THEN coalesce(opted_out_at, sqlc.narg(at)::timestamptz, now()) ELSE NULL END,
     opt_out_reason           = CASE WHEN (CASE WHEN @marketing::boolean THEN @status::text ELSE marketing_consent END) = 'opted_out'
                                      AND (CASE WHEN @service::boolean THEN @status::text ELSE service_consent END) = 'opted_out'
                                     THEN coalesce(sqlc.narg(reason)::text, opt_out_reason) ELSE NULL END,
