@@ -194,7 +194,7 @@ WHERE message_id = @message_id AND state = 'queued';
 -- name: MoveUsernameIdentity :exec
 -- Usernames can be given up and taken by someone else: it belongs to the
 -- person who writes with it now.
-UPDATE contact_identities SET contact_id = @contact_id WHERE kind = 'username' AND value = @value;
+UPDATE contact_identities SET contact_id = @contact_id, last_seen_at = clock_timestamp() WHERE kind = 'username' AND value = @value;
 
 -- name: RepointContactIdentityConflicts :exec
 -- The dropped contact's other items move to the kept one, answered ones

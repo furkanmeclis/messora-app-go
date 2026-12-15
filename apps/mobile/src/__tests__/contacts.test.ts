@@ -16,7 +16,6 @@ import {
     updateBody,
     validateForm,
 } from '@/features/contacts/helpers';
-import { contactQuery } from '@/features/contacts/label';
 import {
     BULK_MAX_IDS,
     NO_SELECTION,
@@ -208,7 +207,6 @@ describe('history and the message action', () => {
         });
         expect(displayName(tr, hidden)).toBe('@ayse.d');
         expect(formatAddress(hidden)).toBe('@ayse.d');
-        expect(contactQuery(hidden)).toBe('@ayse.d');
         expect(displayName(tr, { ...hidden, wa_username: '' })).toBe(
             'WhatsApp kullanıcısı',
         );

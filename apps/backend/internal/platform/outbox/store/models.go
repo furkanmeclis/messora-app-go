@@ -679,6 +679,7 @@ type ContactIdentity struct {
 	Value               string
 	BusinessPortfolioID *string
 	CreatedAt           pgtype.Timestamptz
+	LastSeenAt          pgtype.Timestamptz
 }
 
 type ContactIdentityConflict struct {

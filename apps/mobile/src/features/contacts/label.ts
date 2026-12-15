@@ -29,8 +29,3 @@ export function contactLabel(t: Translate, c: Person): string {
         t('contacts.whatsappUser')
     );
 }
-
-/** What finds the contact's conversations in a search. */
-export function contactQuery(c: Person): string {
-    return (contactAddress(c) || c.name || c.profile_name || '').slice(0, 100);
-}

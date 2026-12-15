@@ -54,8 +54,8 @@ async function findConversation(
     contact: Contact,
 ): Promise<Conversation | undefined> {
     const q = new URLSearchParams({
-        q: contactAddress(contact) || contact.name || contact.profile_name,
-        limit: '20',
+        contact_id: contact.id,
+        limit: '10',
     });
     return api<Conversation[]>(`/conversations?${q}`)
         .then((r) => r.data.find((c) => c.contact.id === contact.id))

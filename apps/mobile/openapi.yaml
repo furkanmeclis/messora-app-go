@@ -19826,7 +19826,7 @@ paths:
     get:
       description: Conversations the caller may see, most recent activity first. Filter
         by status, assignee (`me`, `unassigned` or a user ID), unread, phone number,
-        service window or a contact search. Paged with `cursor`.
+        contact, service window or a contact search. Paged with `cursor`.
       operationId: listConversations
       parameters:
         - in: query
@@ -19849,6 +19849,12 @@ paths:
             type: boolean
         - in: query
           name: phone_number_id
+          schema:
+            format: uuid
+            type: string
+        - description: Only the conversations with this contact.
+          in: query
+          name: contact_id
           schema:
             format: uuid
             type: string

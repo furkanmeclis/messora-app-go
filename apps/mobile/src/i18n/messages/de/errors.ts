@@ -47,9 +47,9 @@ const errors: Messages['errors'] = {
     CONTACT_OPTED_OUT:
         'Dieser Kontakt hat sich von Nachrichten abgemeldet. Er muss Ihnen zuerst schreiben.',
     CONTACT_NOT_REACHABLE:
-        'Dieser Kontakt hat keine Telefonnummer, und WhatsApp hat dieser Nummer keinen Weg gegeben, ihm zu schreiben. Fügen Sie die Telefonnummer hinzu oder warten Sie, bis der Kontakt schreibt.',
+        'Diese Person verbirgt ihre Telefonnummer und ist von dieser WhatsApp-Nummer aus noch nicht erreichbar. Warten Sie, bis sie an diese Nummer schreibt, oder senden Sie von der Nummer, an die sie geschrieben hat.',
     TEMPLATE_NEEDS_PHONE:
-        'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und dieser Kontakt verbirgt seine. Fügen Sie die Telefonnummer hinzu oder senden Sie eine andere Vorlage.',
+        'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und diese Person verbirgt ihre. Verwenden Sie eine andere Art von Vorlage.',
     INVALID_TRANSITION:
         'Das hat sich inzwischen geändert. Aktualisieren Sie und versuchen Sie es erneut.',
     NO_PHONE_NUMBER: 'Verbinden Sie zuerst im Web-Panel eine WhatsApp-Nummer.',

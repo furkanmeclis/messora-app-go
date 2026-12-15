@@ -449,10 +449,12 @@ global) or from one. Sends check both.
   Notification mode.
 - **Recipients without a phone:** a stop word from someone who hides their
   number is kept by contact (`partner_contact_opt_outs`). It is listed with
-  `phone: ""`, `wa_user_id` and `wa_username`, and stops sends to their
-  phone once Messora knows that the number is theirs; `DELETE` with the
-  phone removes it from then on. Partner sends themselves always name a
-  phone.
+  `phone: ""`, `wa_user_id` and `wa_username`. As soon as the contact has a
+  phone, however it got it, database triggers also keep the stop by phone in
+  `partner_opt_outs`: it outlives the contact and stays on the number when
+  another contact takes it. The two are one opt-out in the list, and
+  `DELETE` with the phone removes both. Partner sends themselves always name
+  a phone.
 
 ## Low credit
 

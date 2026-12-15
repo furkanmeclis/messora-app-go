@@ -345,7 +345,7 @@ const campaigns: Messages['campaigns'] = {
         '131056':
             'Zu viele Nachrichten an diese Person in kurzer Zeit. Versuchen Sie es in Kürze erneut.',
         '131062':
-            'WhatsApp nimmt diese Nachricht nicht für Personen an, die ihre Telefonnummer verbergen. Fügen Sie die Telefonnummer des Kontakts hinzu oder senden Sie eine andere Nachricht.',
+            'WhatsApp nimmt diese Art von Nachricht nicht für Personen an, die ihre Telefonnummer verbergen. Senden Sie eine andere Art von Nachricht.',
         '132000':
             'Die Anzahl der Vorlagenvariablen stimmt nicht mit den gesendeten Werten überein.',
         '132001':
@@ -354,9 +354,9 @@ const campaigns: Messages['campaigns'] = {
         '132016':
             'Meta hat die Vorlage wegen geringer Qualität dauerhaft deaktiviert.',
         CONTACT_NOT_REACHABLE:
-            'Dieser Kontakt hat keine Telefonnummer, und WhatsApp hat dieser Nummer keinen Weg gegeben, ihm zu schreiben. Fügen Sie die Telefonnummer hinzu oder warten Sie, bis der Kontakt schreibt.',
+            'Diese Person verbirgt ihre Telefonnummer und ist von dieser WhatsApp-Nummer aus noch nicht erreichbar. Warten Sie, bis sie an diese Nummer schreibt, oder senden Sie von der Nummer, an die sie geschrieben hat.',
         TEMPLATE_NEEDS_PHONE:
-            'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und dieser Kontakt verbirgt seine. Fügen Sie die Telefonnummer hinzu oder senden Sie eine andere Vorlage.',
+            'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und diese Person verbirgt ihre. Verwenden Sie eine andere Art von Vorlage.',
     },
     filters: {
         all: 'Alle',

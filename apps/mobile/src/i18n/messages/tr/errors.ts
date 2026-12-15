@@ -41,9 +41,9 @@ const errors: Messages['errors'] = {
     CONTACT_OPTED_OUT:
         'Bu kişi mesajları almayı bıraktı. Önce sizin size yazması gerekiyor.',
     CONTACT_NOT_REACHABLE:
-        'Bu kişinin telefon numarası yok ve WhatsApp, bu numaranın ona yazması için bir yol vermedi. Telefon numarasını ekleyin ya da yazmasını bekleyin.',
+        'Bu kişi telefon numarasını gizliyor ve bu WhatsApp numarasından ona henüz ulaşılamıyor. Bu numaraya yazmasını bekleyin ya da yazdığı numaradan gönderin.',
     TEMPLATE_NEEDS_PHONE:
-        'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişi numarasını gizliyor. Telefon numarasını ekleyin ya da başka bir şablon gönderin.',
+        'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişi numarasını gizliyor. Başka türde bir şablon kullanın.',
     INVALID_TRANSITION: 'Bu arada değişti. Yenileyip tekrar deneyin.',
     NO_PHONE_NUMBER: 'Önce web panelinden bir WhatsApp numarası bağlayın.',
     META_UNREACHABLE:

@@ -120,6 +120,7 @@ type Filter struct {
 	Assignee      string // "", "me", "unassigned" or a user ID
 	UnreadOnly    bool
 	PhoneNumberID *uuid.UUID
+	ContactID     *uuid.UUID
 	Query         string
 	AI            string    // "", "ai" (the AI owns it) or "waiting_human" (escalated, not taken)
 	Window        string    // "", "open", "closing" (open, ends within messaging.WindowClosingThreshold) or "closed"
@@ -128,7 +129,7 @@ type Filter struct {
 
 // params turns f into query parameters for p.
 func (f Filter) params(p *principal.Principal) (db.ListConversationsParams, error) {
-	out := db.ListConversationsParams{SeeAll: SeesAll(p), ViewerID: p.ID, Status: f.Status, PhoneNumberID: f.PhoneNumberID, OnlyUnread: f.UnreadOnly}
+	out := db.ListConversationsParams{SeeAll: SeesAll(p), ViewerID: p.ID, Status: f.Status, PhoneNumberID: f.PhoneNumberID, ContactID: f.ContactID, OnlyUnread: f.UnreadOnly}
 	switch f.AI {
 	case "":
 	case "ai":

@@ -56,10 +56,10 @@ func Unaddressable(hasPhone, hasUserID, needsPhone bool) string {
 func unaddressableErr(reason string) *apperr.Error {
 	if reason == ReasonAuthenticationNeedsPhone {
 		return &apperr.Error{Status: http.StatusUnprocessableEntity, Code: CodeTemplateNeedsPhone,
-			Message: "One-time code templates can only be sent to a phone number, and this contact hides theirs in WhatsApp. Add the contact's phone number, or send another template."}
+			Message: "One-time code templates can only be sent to a phone number, and this person hides theirs in WhatsApp. Use another type of template."}
 	}
 	return &apperr.Error{Status: http.StatusUnprocessableEntity, Code: CodeContactNotReachable,
-		Message: "This contact has no phone number, and WhatsApp has not given this number a way to write to them. Add the contact's phone number, or wait until they write to this number."}
+		Message: "This person hides their phone number and cannot be reached from this WhatsApp number yet. Wait until they write to it, or send from the number they wrote to."}
 }
 
 // Address is where a message to a contact goes: To (a phone number, digits

@@ -61,6 +61,7 @@ WHERE (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uu
   AND (NOT @only_unassigned::bool OR c.assignee_id IS NULL)
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR c.assignee_id = sqlc.narg(assignee_id)::uuid)
   AND (sqlc.narg(phone_number_id)::uuid IS NULL OR c.phone_number_id = sqlc.narg(phone_number_id)::uuid)
+  AND (sqlc.narg(contact_id)::uuid IS NULL OR c.contact_id = sqlc.narg(contact_id)::uuid)
   AND (NOT @only_unread::bool OR c.unread_count > 0)
   AND (sqlc.narg(owner_type)::text IS NULL OR c.owner_type = sqlc.narg(owner_type)::text)
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)

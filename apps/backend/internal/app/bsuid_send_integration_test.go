@@ -631,3 +631,191 @@ func TestAnonymizeWithPhonelessContacts(t *testing.T) {
 		t.Fatalf("%d recipients", n)
 	}
 }
+
+// stoppedRecipient is a provider whose recipient wrote a stop word without
+// a phone number; every number is in notification mode. send tries to
+// message testCustomer.
+func (h *harness) stoppedRecipient() (owner, key, contact string, send func(idem string) resp) {
+	h.t.Helper()
+	owner, key = h.partnerSetup()
+	h.partnerCustomer("acc-a", partnerGrant{10, time.Now().Add(time.Hour)})
+	number := h.do(call{method: "GET", path: "/api/v1/partner/numbers", token: key}).list()[0].(map[string]any)["id"].(string)
+	h.expect(h.do(call{method: "PUT", path: "/api/v1/partner/numbers/" + number + "/notification-mode", token: key,
+		body: map[string]any{"enabled": true}}), 200, "")
+	h.inboundFrom(whatsapptest.Sender{UserID: "TR.stop1", Username: "ayse"}, "wamid.sr1", "DUR")
+	return owner, key, h.messageContact("wamid.sr1"), func(idem string) resp {
+		return h.partnerSend(key, idem, invoice(map[string]any{"external_id": "acc-a"}, "+"+testCustomer))
+	}
+}
+
+// clearConsent leaves the partner opt-out as the only thing that can stop a
+// send.
+func (h *harness) clearConsent() {
+	h.t.Helper()
+	if _, err := h.pool.Exec(h.ctx(), "UPDATE contacts SET opted_out_at = NULL, service_consent = 'unknown', marketing_consent = 'unknown'"); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func (h *harness) partnerOptOuts(key string) []any {
+	h.t.Helper()
+	r := h.do(call{method: "GET", path: "/api/v1/partner/opt-outs", token: key})
+	h.expect(r, 200, "")
+	return r.list()
+}
+
+// The stop word outlives the contact it came from once its phone is known.
+func TestPartnerStopOutlivesDeletedContact(t *testing.T) {
+	h := newHarness(t)
+	owner, key, c, send := h.stoppedRecipient()
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.stop1"}, "wamid.sr2", "Merhaba")
+	h.clearConsent()
+	h.expect(send("outlive-01"), 422, "RECIPIENT_OPTED_OUT")
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + c, token: owner}), 204, "")
+	h.expect(send("outlive-02"), 422, "RECIPIENT_OPTED_OUT")
+	if l := h.partnerOptOuts(key); len(l) != 1 || l[0].(map[string]any)["phone"] != "+"+testCustomer {
+		t.Fatalf("opt-outs: %v", l)
+	}
+}
+
+// The stop word stays on the number when another contact takes it.
+func TestPartnerStopStaysWhenNumberMoves(t *testing.T) {
+	h := newHarness(t)
+	_, _, c, send := h.stoppedRecipient()
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.stop1"}, "wamid.sr2", "Merhaba")
+	other := h.userIDContact("TR.other1", "", "wamid.sr3")
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.other1"}, "wamid.sr4", "Merhaba")
+	if h.contactID("+"+testCustomer) != other || other == c {
+		t.Fatal("the number did not move to the other contact")
+	}
+	h.clearConsent()
+	h.expect(send("moved-001"), 422, "RECIPIENT_OPTED_OUT")
+}
+
+// The contact's and the phone's opt-out are one to the provider: one row in
+// the list, and lifted together for good.
+func TestPartnerStopIsLiftedOnce(t *testing.T) {
+	h := newHarness(t)
+	_, key, c, send := h.stoppedRecipient()
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.stop1"}, "wamid.sr2", "Merhaba")
+	h.clearConsent()
+	l := h.partnerOptOuts(key)
+	if len(l) != 1 {
+		t.Fatalf("opt-outs: %v", l)
+	}
+	if o := l[0].(map[string]any); o["phone"] != "+"+testCustomer || o["wa_user_id"] != "TR.stop1" || o["wa_username"] != "ayse" || o["source"] != "keyword" {
+		t.Fatalf("opt-out: %v", o)
+	}
+	lift := call{method: "DELETE", path: "/api/v1/partner/opt-outs?phone=" + url.QueryEscape("+"+testCustomer), token: key}
+	h.expect(h.do(lift), 204, "")
+	h.expect(send("lifted-01"), 202, "")
+	if l := h.partnerOptOuts(key); len(l) != 0 {
+		t.Fatalf("left: %v", l)
+	}
+	// The phone leaves the contact and comes back: the stop does not.
+	for _, p := range []any{nil, "+" + testCustomer} {
+		if _, err := h.pool.Exec(h.ctx(), "UPDATE contacts SET phone_e164 = $2 WHERE id = $1", c, p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.expect(send("lifted-02"), 202, "")
+	h.expect(h.do(lift), 404, "")
+}
+
+// A contact opt-out saved when the phone is known already (a merge, or a
+// stop word handled while the phone was being filled in) is the phone's too.
+func TestPartnerStopOfKnownPhone(t *testing.T) {
+	h := newHarness(t)
+	h.connect()
+	h.inbound(testCustomer, "wamid.kp1", "Merhaba", time.Now())
+	c := h.contactID("+" + testCustomer)
+	if _, err := h.pool.Exec(h.ctx(), "INSERT INTO partner_contact_opt_outs (contact_id, reason) VALUES ($1, 'Keyword: DUR')", c); err != nil {
+		t.Fatal(err)
+	}
+	if n := h.count("SELECT count(*) FROM partner_opt_outs WHERE phone_e164 = $1 AND customer_id IS NULL AND source = 'keyword' AND reason = 'Keyword: DUR'", "+"+testCustomer); n != 1 {
+		t.Fatalf("%d phone opt-outs", n)
+	}
+}
+
+// The ids shown and sent to are the ones WhatsApp named last, and a message
+// that names the shown ones writes nothing.
+func TestShownIDsAreLastSeen(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	c := h.userIDContact("TR.seenA", "ayse", "wamid.ls1")
+	want := func(user, name string) {
+		t.Helper()
+		var u, n string
+		if err := h.pool.QueryRow(h.ctx(), `SELECT contact_send_user_id($1, (SELECT business_portfolio_id FROM whatsapp_accounts LIMIT 1)), contact_wa_username($1)`, c).Scan(&u, &n); err != nil {
+			t.Fatal(err)
+		}
+		if u != user || n != name {
+			t.Fatalf("shown %s @%s, want %s @%s", u, n, user, name)
+		}
+	}
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.seenA", Username: "ayse2"}, "wamid.ls2", "Merhaba")
+	want("TR.seenA", "ayse2")
+	h.inboundFrom(whatsapptest.Sender{UserID: "TR.seenA", Username: "ayse"}, "wamid.ls3", "Merhaba")
+	want("TR.seenA", "ayse")
+
+	// Another user id of the same person, then the first one again.
+	if _, err := h.pool.Exec(h.ctx(), `INSERT INTO contact_identities (contact_id, kind, value, business_portfolio_id)
+		SELECT $1, 'bsuid', 'TR.seenB', business_portfolio_id FROM whatsapp_accounts LIMIT 1`, c); err != nil {
+		t.Fatal(err)
+	}
+	want("TR.seenB", "ayse")
+	h.inboundFrom(whatsapptest.Sender{UserID: "TR.seenA", Username: "ayse"}, "wamid.ls4", "Merhaba")
+	want("TR.seenA", "ayse")
+
+	versions := func() (v string) {
+		t.Helper()
+		if err := h.pool.QueryRow(h.ctx(), "SELECT string_agg(value || ':' || xmin::text, ',' ORDER BY value) FROM contact_identities WHERE contact_id = $1", c).Scan(&v); err != nil {
+			t.Fatal(err)
+		}
+		return v
+	}
+	before := versions()
+	h.inboundFrom(whatsapptest.Sender{UserID: "TR.seenA", Username: "ayse"}, "wamid.ls5", "Merhaba")
+	if after := versions(); after != before {
+		t.Fatalf("an ordinary message wrote identities: %s, then %s", before, after)
+	}
+
+	// A status can come long after its message: the id it names is not the
+	// newest one.
+	_, wamid := h.sentText(owner)
+	h.webhook(whatsapptest.StatusForUser(testPNID, wamid, "read", testCustomer, "TR.seenB", "", "", time.Now()))
+	want("TR.seenA", "ayse")
+}
+
+// A username taken by someone else reindexes the person who had it too.
+func TestMovedUsernameReindexesBothContacts(t *testing.T) {
+	h := newHarness(t)
+	h.connect()
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.had1", Username: "ayse"}, "wamid.mu1", "Merhaba")
+	old := h.messageContact("wamid.mu1")
+	now := h.userIDContact("TR.has1", "", "wamid.mu2")
+	if _, err := h.pool.Exec(h.ctx(), "DELETE FROM search_outbox"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := h.pool.Exec(h.ctx(), "UPDATE contact_identities SET contact_id = $1 WHERE kind = 'username' AND value = 'ayse'", now); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []string{old, now} {
+		if n := h.count("SELECT count(*) FROM search_outbox WHERE entity = 'contact' AND entity_id = $1", c); n != 1 {
+			t.Errorf("contact %s queued %d times", c, n)
+		}
+	}
+}
+
+// The conversations of one contact, whatever they are called.
+func TestConversationsOfOneContact(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	c := h.userIDContact("TR.one1", "", "wamid.oc1")
+	h.userIDContact("TR.one2", "", "wamid.oc2")
+	r := h.do(call{method: "GET", path: "/api/v1/conversations?contact_id=" + c, token: owner})
+	h.expect(r, 200, "")
+	if l := r.list(); len(l) != 1 || l[0].(map[string]any)["id"] != h.threadOf(c) {
+		t.Fatalf("conversations: %s", r.raw)
+	}
+}

@@ -1438,12 +1438,16 @@ func (q *Queries) ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID)
 const listPartnerOptOuts = `-- name: ListPartnerOptOuts :many
 SELECT x.id, x.phone_e164, x.customer_id, x.source, x.reason, x.created_at, x.contact_id, x.wa_user_id, x.wa_username FROM (
     SELECT o.id, o.phone_e164::text AS phone_e164, o.customer_id, o.source::text AS source, o.reason::text AS reason,
-        o.created_at, NULL::uuid AS contact_id, ''::text AS wa_user_id, ''::text AS wa_username
+        o.created_at, p.contact_id, coalesce(contact_wa_user_id(p.contact_id), '')::text AS wa_user_id,
+        coalesce(contact_wa_username(p.contact_id), '')::text AS wa_username
     FROM partner_opt_outs o
+    LEFT JOIN contacts c ON c.phone_e164 = o.phone_e164 AND o.customer_id IS NULL
+    LEFT JOIN partner_contact_opt_outs p ON p.contact_id = c.id
     UNION ALL
     SELECT p.id, coalesce(c.phone_e164, '')::text, NULL::uuid, 'keyword'::text, p.reason::text,
         p.created_at, p.contact_id, contact_wa_user_id(p.contact_id)::text, contact_wa_username(p.contact_id)::text
     FROM partner_contact_opt_outs p JOIN contacts c ON c.id = p.contact_id
+    WHERE NOT EXISTS (SELECT 1 FROM partner_opt_outs o WHERE o.phone_e164 = c.phone_e164 AND o.customer_id IS NULL)
 ) x
 WHERE ($1::text IS NULL OR x.phone_e164 = $1::text)
   AND ($2::uuid IS NULL OR x.customer_id = $2::uuid)
@@ -1473,8 +1477,9 @@ type ListPartnerOptOutsRow struct {
 	WaUsername string
 }
 
-// By phone, and by contact for a stop word from someone without one
-// (contact_id; global, its phone once WhatsApp told it).
+// By phone, and by contact for a stop word from someone without one. Once
+// the contact has a phone the two are one opt-out: the phone's, with the
+// contact's WhatsApp ids.
 func (q *Queries) ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]ListPartnerOptOutsRow, error) {
 	rows, err := q.db.Query(ctx, listPartnerOptOuts,
 		arg.PhoneE164,

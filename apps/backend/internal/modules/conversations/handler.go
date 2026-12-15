@@ -177,7 +177,7 @@ func limitOf(l *int) int {
 
 // ListConversations implements api.ServerInterface.
 func (h *Handler) ListConversations(w http.ResponseWriter, r *http.Request, p api.ListConversationsParams) {
-	f := Filter{PhoneNumberID: p.PhoneNumberId, UnreadOnly: p.Unread != nil && *p.Unread}
+	f := Filter{PhoneNumberID: p.PhoneNumberId, ContactID: p.ContactId, UnreadOnly: p.Unread != nil && *p.Unread}
 	if p.Status != nil {
 		st := string(*p.Status)
 		f.Status = &st

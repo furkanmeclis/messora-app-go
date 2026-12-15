@@ -342,7 +342,7 @@ const campaigns: Messages['campaigns'] = {
         '131056':
             'Troppi messaggi a questa persona in poco tempo. Riprovi tra poco.',
         '131062':
-            'WhatsApp non accetta questo messaggio per chi nasconde il numero di telefono. Aggiunga il numero del contatto o invii un altro messaggio.',
+            'WhatsApp non accetta questo tipo di messaggio per chi nasconde il numero di telefono. Invii un altro tipo di messaggio.',
         '132000':
             'Il numero di variabili del modello non corrisponde ai valori inviati.',
         '132001':
@@ -351,9 +351,9 @@ const campaigns: Messages['campaigns'] = {
         '132016':
             'Meta ha disattivato definitivamente il modello per bassa qualità.',
         CONTACT_NOT_REACHABLE:
-            'Questo contatto non ha un numero di telefono e WhatsApp non ha dato a questo numero un modo per scrivergli. Aggiunga il numero o attenda che scriva.',
+            'Questa persona nasconde il numero di telefono e non è ancora raggiungibile da questo numero WhatsApp. Attenda che scriva a questo numero, oppure invii dal numero a cui ha scritto.',
         TEMPLATE_NEEDS_PHONE:
-            'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questo contatto nasconde il proprio. Aggiunga il numero o invii un altro modello.',
+            'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questa persona nasconde il proprio. Usi un altro tipo di modello.',
     },
     filters: {
         all: 'Tutte',

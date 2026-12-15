@@ -54,7 +54,9 @@ type Querier interface {
 	AddCardRefund(ctx context.Context, arg AddCardRefundParams) (CardPayment, error)
 	// Records an identity of a contact. It returns the contact that owns the
 	// identity: the given one, or another contact that already has it (the
-	// caller decides whether that is a merge).
+	// caller decides whether that is a merge). seen: the person uses it now, so
+	// it becomes the one shown and sent to; nothing is written when it is that
+	// one already.
 	AddContactIdentity(ctx context.Context, arg AddContactIdentityParams) (uuid.UUID, error)
 	AddContactTag(ctx context.Context, arg AddContactTagParams) error
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
@@ -1255,8 +1257,9 @@ type Querier interface {
 	ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID) ([]PartnerCustomer, error)
 	// Sends, newest first (message ids are time-ordered).
 	ListPartnerMessages(ctx context.Context, arg ListPartnerMessagesParams) ([]ListPartnerMessagesRow, error)
-	// By phone, and by contact for a stop word from someone without one
-	// (contact_id; global, its phone once WhatsApp told it).
+	// By phone, and by contact for a stop word from someone without one. Once
+	// the contact has a phone the two are one opt-out: the phone's, with the
+	// contact's WhatsApp ids.
 	ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]ListPartnerOptOutsRow, error)
 	// ── Platform panel ─────────────────────────────────────────────────────────
 	// Platform role: the companies whose plan includes the partner feature or

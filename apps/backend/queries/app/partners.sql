@@ -291,16 +291,21 @@ DELETE FROM partner_opt_outs WHERE phone_e164 = @phone_e164 AND customer_id IS N
 RETURNING *;
 
 -- name: ListPartnerOptOuts :many
--- By phone, and by contact for a stop word from someone without one
--- (contact_id; global, its phone once WhatsApp told it).
+-- By phone, and by contact for a stop word from someone without one. Once
+-- the contact has a phone the two are one opt-out: the phone's, with the
+-- contact's WhatsApp ids.
 SELECT x.* FROM (
     SELECT o.id, o.phone_e164::text AS phone_e164, o.customer_id, o.source::text AS source, o.reason::text AS reason,
-        o.created_at, NULL::uuid AS contact_id, ''::text AS wa_user_id, ''::text AS wa_username
+        o.created_at, p.contact_id, coalesce(contact_wa_user_id(p.contact_id), '')::text AS wa_user_id,
+        coalesce(contact_wa_username(p.contact_id), '')::text AS wa_username
     FROM partner_opt_outs o
+    LEFT JOIN contacts c ON c.phone_e164 = o.phone_e164 AND o.customer_id IS NULL
+    LEFT JOIN partner_contact_opt_outs p ON p.contact_id = c.id
     UNION ALL
     SELECT p.id, coalesce(c.phone_e164, '')::text, NULL::uuid, 'keyword'::text, p.reason::text,
         p.created_at, p.contact_id, contact_wa_user_id(p.contact_id)::text, contact_wa_username(p.contact_id)::text
     FROM partner_contact_opt_outs p JOIN contacts c ON c.id = p.contact_id
+    WHERE NOT EXISTS (SELECT 1 FROM partner_opt_outs o WHERE o.phone_e164 = c.phone_e164 AND o.customer_id IS NULL)
 ) x
 WHERE (sqlc.narg(phone_e164)::text IS NULL OR x.phone_e164 = sqlc.narg(phone_e164)::text)
   AND (sqlc.narg(customer_id)::uuid IS NULL OR x.customer_id = sqlc.narg(customer_id)::uuid)

@@ -4825,7 +4825,7 @@ paths:
       summary: Conversations visible to the caller, most recent activity first
       description: >-
         Conversations the caller may see, most recent activity first. Filter by status, assignee
-        (`me`, `unassigned` or a user ID), unread, phone number, service window or a contact search.
+        (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search.
         Paged with `cursor`.
       security:
         - { session: [conversations.read] }
@@ -4840,6 +4840,7 @@ paths:
           schema: { type: string, maxLength: 36 }
         - { name: unread, in: query, schema: { type: boolean }, description: Only conversations with unread customer messages. }
         - { name: phone_number_id, in: query, schema: { type: string, format: uuid } }
+        - { name: contact_id, in: query, schema: { type: string, format: uuid }, description: Only the conversations with this contact. }
         - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Contact name, phone or WhatsApp username (with or without \"@\") contains" }
         - name: ai
           in: query

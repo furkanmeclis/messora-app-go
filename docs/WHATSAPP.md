@@ -169,6 +169,10 @@ goes:
 - Authentication templates (one-tap, zero-tap, copy-code) need a phone
   (`422 TEMPLATE_NEEDS_PHONE`). Meta's own refusal is `131062`: the message
   fails for good, the account is not flagged.
+- A contact can have several user ids and usernames. The one WhatsApp named
+  last in a message is shown and sent to (`contact_identities.last_seen_at`,
+  written only when it was not the shown one already); ids in a status do not
+  count, as a status can be late.
 - The address is looked up again when the message is sent, so a phone that
   became known while it waited is used.
 

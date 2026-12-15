@@ -334,7 +334,7 @@ const campaigns = {
         '131056':
             'Too many messages to this person in a short time. Try again shortly.',
         '131062':
-            'WhatsApp does not accept this message for people who hide their phone number. Add the contact’s phone number, or send another message.',
+            'WhatsApp does not accept this type of message for people who hide their phone number. Send another type of message.',
         '132000':
             'The number of template variables does not match the values sent.',
         '132001':
@@ -343,9 +343,9 @@ const campaigns = {
         '132016':
             'Meta turned the template off for good because of low quality.',
         CONTACT_NOT_REACHABLE:
-            'This contact has no phone number, and WhatsApp has not given this number a way to write to them. Add their phone number, or wait until they write.',
+            'This person hides their phone number and cannot be reached from this WhatsApp number yet. Wait until they write to it, or send from the number they wrote to.',
         TEMPLATE_NEEDS_PHONE:
-            'One-time code templates can only be sent to a phone number, and this contact hides theirs. Add their phone number, or send another template.',
+            'One-time code templates can only be sent to a phone number, and this person hides theirs. Use another type of template.',
     },
     filters: {
         all: 'All',

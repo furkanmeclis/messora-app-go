@@ -383,26 +383,27 @@ WHERE ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
   AND (NOT $4::bool OR c.assignee_id IS NULL)
   AND ($5::uuid IS NULL OR c.assignee_id = $5::uuid)
   AND ($6::uuid IS NULL OR c.phone_number_id = $6::uuid)
-  AND (NOT $7::bool OR c.unread_count > 0)
-  AND ($8::text IS NULL OR c.owner_type = $8::text)
-  AND (NOT $9::bool OR c.pending_handoff_id IS NOT NULL)
-  AND ($10::text IS NULL OR ct.name ILIKE $10::text OR ct.profile_name ILIKE $10::text
-       OR ct.phone_e164 LIKE $10::text
+  AND ($7::uuid IS NULL OR c.contact_id = $7::uuid)
+  AND (NOT $8::bool OR c.unread_count > 0)
+  AND ($9::text IS NULL OR c.owner_type = $9::text)
+  AND (NOT $10::bool OR c.pending_handoff_id IS NOT NULL)
+  AND ($11::text IS NULL OR ct.name ILIKE $11::text OR ct.profile_name ILIKE $11::text
+       OR ct.phone_e164 LIKE $11::text
        -- username_q is the search without "@" ('' matches nobody).
-       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $11::text))
+       OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = ct.id AND i.kind = 'username' AND i.value ILIKE $12::text))
   -- Customer service window (all bounds computed in Go from one "now"):
   -- open = window_floor < last_inbound_at; closing = open and it ends within
   -- the closing threshold (last_inbound_at <= window_closing_ceil);
   -- closed = never wrote or window_floor >= last_inbound_at.
-  AND ($12::text IS NULL
-       OR ($12::text = 'open' AND c.last_inbound_at > $13::timestamptz)
-       OR ($12::text = 'closing' AND c.last_inbound_at > $13::timestamptz
-           AND c.last_inbound_at <= $14::timestamptz)
-       OR ($12::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $13::timestamptz)))
-  AND ($15::timestamptz IS NULL
-       OR (c.last_message_at, c.id) < ($15::timestamptz, $16::uuid))
+  AND ($13::text IS NULL
+       OR ($13::text = 'open' AND c.last_inbound_at > $14::timestamptz)
+       OR ($13::text = 'closing' AND c.last_inbound_at > $14::timestamptz
+           AND c.last_inbound_at <= $15::timestamptz)
+       OR ($13::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $14::timestamptz)))
+  AND ($16::timestamptz IS NULL
+       OR (c.last_message_at, c.id) < ($16::timestamptz, $17::uuid))
 ORDER BY c.last_message_at DESC, c.id DESC
-LIMIT $17
+LIMIT $18
 `
 
 type ListConversationsParams struct {
@@ -412,6 +413,7 @@ type ListConversationsParams struct {
 	OnlyUnassigned     bool
 	AssigneeID         *uuid.UUID
 	PhoneNumberID      *uuid.UUID
+	ContactID          *uuid.UUID
 	OnlyUnread         bool
 	OwnerType          *string
 	OnlyPendingHandoff bool
@@ -476,6 +478,7 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 		arg.OnlyUnassigned,
 		arg.AssigneeID,
 		arg.PhoneNumberID,
+		arg.ContactID,
 		arg.OnlyUnread,
 		arg.OwnerType,
 		arg.OnlyPendingHandoff,

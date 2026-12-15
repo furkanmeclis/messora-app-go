@@ -16,11 +16,7 @@ import { errorMessage } from '@/api/error-message';
 import { wsKey } from '@/api/query';
 import { useApi } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
-import {
-    contactAddress,
-    contactLabel,
-    contactQuery,
-} from '@/features/contacts/label';
+import { contactAddress, contactLabel } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import {
     Avatar,
@@ -64,7 +60,7 @@ export function NewConversation({ contactId }: { contactId?: string }) {
             const res = await unwrap(
                 api.GET('/conversations', {
                     params: {
-                        query: { q: contactQuery(contact.data!), limit: 10 },
+                        query: { contact_id: contact.data!.id, limit: 10 },
                     },
                 }),
             );

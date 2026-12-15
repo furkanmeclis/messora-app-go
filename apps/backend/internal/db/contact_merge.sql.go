@@ -513,7 +513,7 @@ func (q *Queries) MoveConversationToContact(ctx context.Context, arg MoveConvers
 }
 
 const moveUsernameIdentity = `-- name: MoveUsernameIdentity :exec
-UPDATE contact_identities SET contact_id = $1 WHERE kind = 'username' AND value = $2
+UPDATE contact_identities SET contact_id = $1, last_seen_at = clock_timestamp() WHERE kind = 'username' AND value = $2
 `
 
 type MoveUsernameIdentityParams struct {

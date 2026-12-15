@@ -240,13 +240,13 @@
       "tr": {
         "title": "Bu müşteriye kullanıcı adıyla mesaj gönderilemiyor",
         "what": "Müşteri telefon numarasını gizlemiş ve Meta bu tür bir alıcıya bu mesajı göndermenize izin vermiyor (örneğin doğrulama kodu şablonları kullanıcı adına gönderilemez).",
-        "fix": "Müşterinin telefon numarasını öğrenirseniz numarayla gönderin; ya da müşteri önce size yazsın ve normal sohbet içinde yanıtlayın.",
+        "fix": "Doğrulama kodu dışında başka türde bir şablon gönderin; müşteri size yazdıysa normal sohbet içinde yanıtlayın.",
         "where": "Alıcı (kişi)"
       },
       "en": {
         "title": "Cannot message this customer by username",
         "what": "The customer hides their phone number, and Meta does not allow this kind of message to this kind of recipient (for example verification-code templates cannot go to a username).",
-        "fix": "If you learn the customer's phone number, send to the number; or wait for the customer to write first and reply in the normal chat.",
+        "fix": "Send another type of template, not a verification code; if the customer has written to you, reply in the normal chat.",
         "where": "Recipient (contact)"
       }
     },

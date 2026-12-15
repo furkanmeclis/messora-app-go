@@ -9,12 +9,21 @@ WHERE kind = @kind AND value = @value AND coalesce(business_portfolio_id, '') = 
 -- name: AddContactIdentity :one
 -- Records an identity of a contact. It returns the contact that owns the
 -- identity: the given one, or another contact that already has it (the
--- caller decides whether that is a merge).
+-- caller decides whether that is a merge). seen: the person uses it now, so
+-- it becomes the one shown and sent to; nothing is written when it is that
+-- one already.
 WITH ins AS (
     INSERT INTO contact_identities (contact_id, kind, value, business_portfolio_id)
     VALUES (@contact_id, @kind, @value, sqlc.narg(business_portfolio_id))
     ON CONFLICT (tenant_id, kind, value, coalesce(business_portfolio_id, '')) DO NOTHING
     RETURNING contact_id
+), seen AS (
+    UPDATE contact_identities ci SET last_seen_at = clock_timestamp()
+    WHERE @seen::bool AND ci.contact_id = @contact_id AND ci.kind = @kind AND ci.value = @value
+      AND coalesce(ci.business_portfolio_id, '') = coalesce(sqlc.narg(business_portfolio_id)::text, '')
+      AND ci.id <> (SELECT n.id FROM contact_identities n
+          WHERE n.contact_id = ci.contact_id AND n.kind = ci.kind AND coalesce(n.business_portfolio_id, '') = coalesce(ci.business_portfolio_id, '')
+          ORDER BY coalesce(n.last_seen_at, n.created_at) DESC, n.id DESC LIMIT 1)
 )
 SELECT contact_id FROM ins
 UNION ALL

@@ -1662,7 +1662,7 @@ export interface paths {
         };
         /**
          * Conversations visible to the caller, most recent activity first
-         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, service window or a contact search. Paged with `cursor`.
+         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. Paged with `cursor`.
          */
         get: operations["listConversations"];
         put?: never;
@@ -15093,6 +15093,8 @@ export interface operations {
                 /** @description Only conversations with unread customer messages. */
                 unread?: boolean;
                 phone_number_id?: string;
+                /** @description Only the conversations with this contact. */
+                contact_id?: string;
                 /** @description Contact name, phone or WhatsApp username (with or without "@") contains */
                 q?: string;
                 /** @description `ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet. */

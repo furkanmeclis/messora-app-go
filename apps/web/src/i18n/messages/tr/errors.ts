@@ -22,7 +22,7 @@ const errors: Messages['errors'] = {
         'Bu işlem mevcut durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.',
     CONTACT_EXISTS: 'Bu telefon numarasına sahip bir kişi zaten var.',
     CONTACT_NOT_REACHABLE:
-        'Bu kişinin telefon numarası yok ve WhatsApp, bu numaranın ona yazması için bir yol vermedi. Telefon numarasını ekleyin ya da yazmasını bekleyin.',
+        'Bu kişi telefon numarasını gizliyor ve bu WhatsApp numarasından ona henüz ulaşılamıyor. Bu numaraya yazmasını bekleyin ya da yazdığı numaradan gönderin.',
     CREDIT_EXPIRY_REQUIRED:
         'Krediler için ileri bir son kullanma tarihi gerekli.',
     DATA_REQUEST_OPEN: 'Bu türden açık bir veri talebiniz zaten var.',
@@ -106,7 +106,7 @@ const errors: Messages['errors'] = {
     PLAN_UNAVAILABLE:
         'Çalışma alanının planı şu anda okunamıyor. Biraz sonra tekrar deneyin.',
     TEMPLATE_NEEDS_PHONE:
-        'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişi numarasını gizliyor. Telefon numarasını ekleyin ya da başka bir şablon gönderin.',
+        'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişi numarasını gizliyor. Başka türde bir şablon kullanın.',
     TENANT_HOST_NOT_IN_PLAN:
         'Bu adres Kurumsal plandaki çalışma alanları içindir. Ortak adresi kullanın.',
     QUOTA_EXCEEDED: 'Çalışma alanının aylık API kotası doldu.',

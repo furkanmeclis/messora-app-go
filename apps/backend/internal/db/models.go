@@ -681,6 +681,7 @@ type ContactIdentity struct {
 	Value               string
 	BusinessPortfolioID *string
 	CreatedAt           time.Time
+	LastSeenAt          *time.Time
 }
 
 type ContactIdentityConflict struct {

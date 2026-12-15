@@ -25,7 +25,7 @@ const errors: Messages['errors'] = {
         'Questa operazione è in conflitto con lo stato attuale. Ricarichi e riprovi.',
     CONTACT_EXISTS: 'Esiste già un contatto con questo numero di telefono.',
     CONTACT_NOT_REACHABLE:
-        'Questo contatto non ha un numero di telefono e WhatsApp non ha dato a questo numero un modo per scrivergli. Aggiunga il numero o attenda che scriva.',
+        'Questa persona nasconde il numero di telefono e non è ancora raggiungibile da questo numero WhatsApp. Attenda che scriva a questo numero, oppure invii dal numero a cui ha scritto.',
     CREDIT_EXPIRY_REQUIRED: 'I crediti richiedono una data di scadenza futura.',
     DATA_REQUEST_OPEN: 'Ha già una richiesta di dati aperta di questo tipo.',
     DELIVERY_IN_PROGRESS: 'È in corso una consegna. Riprovi tra poco.',
@@ -121,7 +121,7 @@ const errors: Messages['errors'] = {
     PLAN_UNAVAILABLE:
         'Al momento non è possibile leggere il piano dell’area di lavoro. Riprovi tra poco.',
     TEMPLATE_NEEDS_PHONE:
-        'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questo contatto nasconde il proprio. Aggiunga il numero o invii un altro modello.',
+        'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questa persona nasconde il proprio. Usi un altro tipo di modello.',
     TENANT_HOST_NOT_IN_PLAN:
         'Questo indirizzo è riservato agli spazi di lavoro con piano Enterprise. Usi invece l’indirizzo condiviso.',
     PLAN_REQUEST_OPEN: 'È già aperta una richiesta di cambio piano.',

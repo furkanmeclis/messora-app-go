@@ -27,7 +27,7 @@ const errors: Messages['errors'] = {
         'Dies steht im Konflikt mit dem aktuellen Stand. Laden Sie neu und versuchen Sie es erneut.',
     CONTACT_EXISTS: 'Ein Kontakt mit dieser Telefonnummer existiert bereits.',
     CONTACT_NOT_REACHABLE:
-        'Dieser Kontakt hat keine Telefonnummer, und WhatsApp hat dieser Nummer keinen Weg gegeben, ihm zu schreiben. Fügen Sie die Telefonnummer hinzu oder warten Sie, bis der Kontakt schreibt.',
+        'Diese Person verbirgt ihre Telefonnummer und ist von dieser WhatsApp-Nummer aus noch nicht erreichbar. Warten Sie, bis sie an diese Nummer schreibt, oder senden Sie von der Nummer, an die sie geschrieben hat.',
     CREDIT_EXPIRY_REQUIRED: 'Credits benötigen ein Ablaufdatum in der Zukunft.',
     DATA_REQUEST_OPEN:
         'Sie haben bereits einen offenen Datenantrag dieser Art.',
@@ -132,7 +132,7 @@ const errors: Messages['errors'] = {
     PLAN_UNAVAILABLE:
         'Der Tarif des Arbeitsbereichs kann gerade nicht gelesen werden. Versuchen Sie es gleich noch einmal.',
     TEMPLATE_NEEDS_PHONE:
-        'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und dieser Kontakt verbirgt seine. Fügen Sie die Telefonnummer hinzu oder senden Sie eine andere Vorlage.',
+        'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und diese Person verbirgt ihre. Verwenden Sie eine andere Art von Vorlage.',
     TENANT_HOST_NOT_IN_PLAN:
         'Diese Adresse ist für Workspaces im Enterprise-Tarif. Verwenden Sie stattdessen die gemeinsame Adresse.',
     PLAN_REQUEST_OPEN: 'Es ist bereits eine Anfrage zum Tarifwechsel offen.',
