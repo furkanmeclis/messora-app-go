@@ -286,6 +286,7 @@ const inbox = {
         unread: 'Unread',
         mine: 'Mine',
         unassigned: 'Unassigned',
+        closing: 'Window closing',
         labels: 'Labels',
         filters: 'Filter conversations',
         status: 'Status',

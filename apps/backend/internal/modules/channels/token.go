@@ -38,6 +38,20 @@ const shortLived = 3 * 24 * time.Hour
 // Attention is a WhatsApp account that needs attention, and why.
 type Attention struct {
 	AccountName, WabaID, Reason string
+	// API is Meta's refusal that caused it (nil for a warning such as an
+	// expiring token); it is explained in the reader's language.
+	API *whatsapp.APIError
+}
+
+// AttentionReason is the reason of a, in the reader's locale: Meta's
+// refusal in plain language (what happened and what to do) when there is
+// one, else the stored reason.
+func AttentionReason(locale string, a Attention) string {
+	if a.API == nil {
+		return ReasonIn(locale, a.Reason)
+	}
+	l := whatsapp.Explain(a.API, "").In(whatsapp.LangOf(locale))
+	return l.Title + ". " + l.What + " " + l.Fix
 }
 
 // Notifier tells the owners and admins that an account needs attention.
@@ -55,7 +69,12 @@ type tokenReport struct {
 }
 
 // tokenProblem is a token Meta does not accept for this account.
-type tokenProblem struct{ msg string }
+// code is the Graph code the problem corresponds to (190 invalid, 200 a
+// permission is missing, 10 no access to the account), for its explanation.
+type tokenProblem struct {
+	msg  string
+	code int
+}
 
 func (p *tokenProblem) Error() string { return p.msg }
 
@@ -86,7 +105,7 @@ func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, to
 		if info.Error != "" {
 			msg += ": " + info.Error
 		}
-		return rep, &tokenProblem{msg + ". Create a System User token in Business Settings (it never expires)."}
+		return rep, &tokenProblem{msg: msg + ". Create a System User token in Business Settings (it never expires).", code: 190}
 	}
 	var missing []string
 	for _, sc := range requiredScopes {
@@ -95,10 +114,10 @@ func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, to
 		}
 	}
 	if len(missing) > 0 {
-		return rep, &tokenProblem{"The access token lacks the permission " + strings.Join(missing, " and ") + "."}
+		return rep, &tokenProblem{msg: "The access token lacks the permission " + strings.Join(missing, " and ") + ".", code: 200}
 	}
 	if ids := info.Targets["whatsapp_business_management"]; len(ids) > 0 && !slices.Contains(ids, wabaID) {
-		return rep, &tokenProblem{fmt.Sprintf("The access token has no access to WhatsApp Business Account %s; assign the account to the System User in Business Settings.", wabaID)}
+		return rep, &tokenProblem{msg: fmt.Sprintf("The access token has no access to WhatsApp Business Account %s; assign the account to the System User in Business Settings.", wabaID), code: 10}
 	}
 	// A short-lived user token: trade it for a long-lived one.
 	if info.ExpiresAt != nil && info.Type == "USER" && appID != "" && appSecret != "" && time.Until(*info.ExpiresAt) < shortLived {
@@ -121,7 +140,11 @@ func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, to
 func asValidation(err error) error {
 	var p *tokenProblem
 	if errors.As(err, &p) {
-		return apperr.Validation("access_token", p.msg)
+		e := apperr.Validation("access_token", p.msg)
+		e.Explanation = func(lang string) any {
+			return explanationAPI(whatsapp.ExplainParts(p.code, 0, "", p.msg, ""), lang)
+		}
+		return e
 	}
 	if errors.Is(err, whatsapp.ErrDryRun) {
 		return metaFailure(err)
@@ -177,7 +200,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 	var problem *tokenProblem
 	if errors.As(err, &problem) {
 		s.FlagAccountProblem(ctx, id, problem.msg)
-		s.attention(ctx, acc, problem.msg)
+		s.attention(ctx, acc, problem.msg, &whatsapp.APIError{Code: problem.code, Message: problem.msg})
 		return s.q.GetWhatsAppAccount(ctx, id)
 	}
 	if err != nil {
@@ -189,7 +212,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 		s.flag(ctx, id, err)
 		var api *whatsapp.APIError
 		if errors.As(err, &api) {
-			s.attention(ctx, acc, whatsapp.AccountProblemReason(api))
+			s.attention(ctx, acc, whatsapp.AccountProblemReason(api), api)
 		}
 		return s.q.GetWhatsAppAccount(ctx, id)
 	}
@@ -215,7 +238,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 		return acc, err
 	}
 	if exp := rep.info.ExpiresAt; exp != nil && time.Until(*exp) < ExpiryNotice {
-		s.attention(ctx, acc, fmt.Sprintf("The access token of %q expires on %s; afterwards nothing can be sent. Replace it with a System User token under Channels.", acc.Name, exp.Format("2006-01-02 15:04 MST")))
+		s.attention(ctx, acc, fmt.Sprintf("The access token of %q expires on %s; afterwards nothing can be sent. Replace it with a System User token under Channels.", acc.Name, exp.Format("2006-01-02 15:04 MST")), nil)
 	}
 	return s.q.GetWhatsAppAccount(ctx, id)
 }
@@ -237,7 +260,7 @@ func (s *Service) CheckTokens(ctx context.Context) error {
 
 // attention records and announces a problem, at most once a day per
 // account.
-func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason string) {
+func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason string, api *whatsapp.APIError) {
 	if acc.TokenNotifiedAt != nil && time.Since(*acc.TokenNotifiedAt) < 24*time.Hour {
 		return
 	}
@@ -253,7 +276,7 @@ func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason 
 		return
 	}
 	if s.notify != nil {
-		s.notify(ctx, Attention{AccountName: acc.Name, WabaID: acc.WabaID, Reason: reason})
+		s.notify(ctx, Attention{AccountName: acc.Name, WabaID: acc.WabaID, Reason: reason, API: api})
 	}
 }
 
@@ -264,7 +287,7 @@ func (s *Service) AccountRefused(ctx context.Context, id uuid.UUID, e *whatsapp.
 	reason := whatsapp.AccountProblemReason(e)
 	s.FlagAccountProblem(ctx, id, reason)
 	if acc, err := s.q.GetWhatsAppAccount(ctx, id); err == nil {
-		s.attention(ctx, acc, reason)
+		s.attention(ctx, acc, reason, e)
 	}
 }
 

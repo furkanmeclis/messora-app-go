@@ -4759,8 +4759,8 @@ paths:
       summary: Conversations visible to the caller, most recent activity first
       description: >-
         Conversations the caller may see, most recent activity first. Filter by status, assignee
-        (`me`, `unassigned` or a user ID), unread, phone number or a contact search. Paged with
-        `cursor`.
+        (`me`, `unassigned` or a user ID), unread, phone number, service window or a contact search.
+        Paged with `cursor`.
       security:
         - { session: [conversations.read] }
         - { session: [conversations.read_all] }
@@ -4779,6 +4779,13 @@ paths:
           in: query
           description: "`ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet."
           schema: { type: string, enum: [ai, waiting_human] }
+        - name: window
+          in: query
+          description: >-
+            Customer service window. `open` — the 24-hour window is open (closing ones included);
+            `closing` — open and ends within 4 hours; `closed` — expired or the customer never wrote.
+            Omit for every conversation.
+          schema: { type: string, enum: [open, closing, closed] }
         - { $ref: "#/components/parameters/Cursor" }
         - { $ref: "#/components/parameters/Limit" }
       responses:
@@ -5003,6 +5010,31 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ConversationResponse" }
+        default: { $ref: "#/components/responses/Error" }
+
+  /conversations/{conversationId}/typing:
+    post:
+      operationId: typeInConversation
+      x-mobile: true
+      tags: [conversations]
+      summary: Show "typing..." to the customer
+      description: >-
+        Tells WhatsApp an agent is writing in this conversation: the customer sees "typing..." for
+        up to 25 seconds and the latest customer message is marked read. Fire-and-forget: at most
+        one request per conversation is forwarded every 20 seconds (others are accepted and
+        ignored), nothing is sent when the workspace turned read receipts off, the latest customer
+        message is older than 30 days, or the conversation has no customer message. Failures at
+        WhatsApp are logged, never returned. Needs the permission to reply in the conversation.
+      security:
+        - { session: [conversations.reply] }
+      parameters:
+        - { $ref: "#/components/parameters/ConversationId" }
+      responses:
+        "204": { description: Accepted }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
         default: { $ref: "#/components/responses/Error" }
 
   /conversations/{conversationId}/events:
@@ -15835,6 +15867,25 @@ components:
         code: { type: string }
         message: { type: string }
 
+    MetaErrorExplanation:
+      type: object
+      description: >-
+        What a Meta error means in plain language, in the language of the request's Accept-Language
+        header (Turkish when it is missing, English for every language except Turkish). Meta's own
+        words and its fbtrace_id are kept in `raw` and `trace_id` for a "Details" disclosure and for support.
+      required: [key, title, what, fix, field, field_key, code, subcode, raw, trace_id]
+      properties:
+        key: { type: string, description: 'Names the explanation (token_expired, already_shared_with_partner, …); "unknown" when there is no ready text.' }
+        title: { type: string, description: A short headline. }
+        what: { type: string, description: What happened. }
+        fix: { type: string, description: What to do about it. }
+        field: { type: string, description: The field or Meta screen to fix. }
+        field_key: { type: string, description: 'The form field to highlight (access_token, waba_id); "" when the fix is on a Meta screen.' }
+        code: { type: integer, description: Meta's error code (0 when the error did not come from Meta's API). }
+        subcode: { type: integer }
+        raw: { type: string, description: Meta's own text (English). }
+        trace_id: { type: string, description: "Meta's fbtrace_id, for support." }
+
     ErrorBody:
       type: object
       required: [code, message, details]
@@ -15846,6 +15897,8 @@ components:
         details:
           type: array
           items: { $ref: "#/components/schemas/ErrorDetail" }
+        explanation:
+          $ref: "#/components/schemas/MetaErrorExplanation"
 
     ErrorEnvelope:
       type: object
@@ -16208,7 +16261,7 @@ components:
 
     Settings:
       type: object
-      required: [organization_name, default_timezone, default_locale, date_format, time_format, mfa_required_roles, session_idle_hours, session_lifetime_days, logo, setup, locked, industry]
+      required: [organization_name, default_timezone, default_locale, date_format, time_format, mfa_required_roles, session_idle_hours, session_lifetime_days, send_read_receipts, logo, setup, locked, industry]
       properties:
         organization_name: { type: string, minLength: 1, maxLength: 120 }
         industry:
@@ -16236,6 +16289,11 @@ components:
           items: { $ref: "#/components/schemas/RoleKey" }
         session_idle_hours: { type: integer, minimum: 1, maximum: 720 }
         session_lifetime_days: { type: integer, minimum: 1, maximum: 90 }
+        send_read_receipts:
+          type: boolean
+          description: >-
+            Tell WhatsApp customers their messages were read (blue ticks) when an agent opens the
+            conversation, and show "typing..." while an agent writes. On by default.
 
     UpdateSettingsRequest:
       type: object
@@ -16251,6 +16309,7 @@ components:
           items: { $ref: "#/components/schemas/RoleKey" }
         session_idle_hours: { type: integer, minimum: 1, maximum: 720 }
         session_lifetime_days: { type: integer, minimum: 1, maximum: 90 }
+        send_read_receipts: { type: boolean }
         default_locale: { $ref: "#/components/schemas/Locale" }
         date_format: { $ref: "#/components/schemas/DateFormat" }
         time_format: { $ref: "#/components/schemas/TimeFormat" }
@@ -17405,6 +17464,9 @@ components:
         code: { type: string, description: Names the outcome (for translations). }
         params: { type: object, additionalProperties: { type: string } }
         message: { type: string }
+        # Present when the check failed because Meta refused a request.
+        explanation:
+          $ref: "#/components/schemas/MetaErrorExplanation"
 
     MetaConnectionTest:
       type: object
@@ -17451,6 +17513,9 @@ components:
             phone_not_in_waba, waba_in_use, waba_connected_own_app, subscribe_failed, register_failed,
             finish_failed, number_in_use or internal.
         error_message: { type: [string, "null"] }
+        # Present when the onboarding failed; explains the failure in plain language.
+        explanation:
+          $ref: "#/components/schemas/MetaErrorExplanation"
         pin_generated: { type: boolean, description: Messora chose the number's two-step verification PIN. }
         pin:
           type: [string, "null"]

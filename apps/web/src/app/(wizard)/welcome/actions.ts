@@ -10,17 +10,20 @@ import type {
     WhatsAppAccount,
 } from '@/lib/types';
 import type { Locale } from '@/i18n/config';
+import { getLocale } from '@/i18n/server';
 
 /** Connects a WhatsApp Business Account from the wizard. */
 export async function connectAccountAction(
     input: Schemas['ConnectWhatsAppAccountRequest'],
 ): Promise<ActionResult<WhatsAppAccount>> {
+    const locale = await getLocale();
     const res = await runAction(
         async () =>
             (
                 await api<WhatsAppAccount>('/channels/accounts', {
                     method: 'POST',
                     body: input,
+                    locale,
                 })
             ).data,
     );

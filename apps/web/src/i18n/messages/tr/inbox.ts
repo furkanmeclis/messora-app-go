@@ -33,6 +33,10 @@ const inbox: Messages['inbox'] = {
         mine: 'Bana atananlar',
         unassigned: 'Atanmamış',
         unread: 'Okunmamış',
+        window: 'Hizmet penceresi',
+        windowOpen: 'Pencere açık',
+        windowClosing: 'Pencere kapanıyor',
+        windowClosed: 'Pencere kapalı',
     },
     list: {
         empty: 'Konuşma yok',

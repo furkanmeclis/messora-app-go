@@ -121,7 +121,9 @@ type Filter struct {
 	UnreadOnly    bool
 	PhoneNumberID *uuid.UUID
 	Query         string
-	AI            string // "", "ai" (the AI owns it) or "waiting_human" (escalated, not taken)
+	AI            string    // "", "ai" (the AI owns it) or "waiting_human" (escalated, not taken)
+	Window        string    // "", "open", "closing" (open, ends within messaging.WindowClosingThreshold) or "closed"
+	Now           time.Time // clock for Window; zero means time.Now()
 }
 
 // params turns f into query parameters for p.
@@ -136,6 +138,20 @@ func (f Filter) params(p *principal.Principal) (db.ListConversationsParams, erro
 		out.OnlyPendingHandoff = true
 	default:
 		return out, apperr.Validation("ai", "Use ai or waiting_human.")
+	}
+	switch f.Window {
+	case "":
+	case "open", "closing", "closed":
+		now := f.Now
+		if now.IsZero() {
+			now = time.Now()
+		}
+		w := f.Window
+		out.ServiceWindow = &w
+		out.WindowFloor = now.Add(-messaging.ServiceWindow)
+		out.WindowClosingCeil = out.WindowFloor.Add(messaging.WindowClosingThreshold)
+	default:
+		return out, apperr.Validation("window", "Use open, closing or closed.")
 	}
 	switch a := strings.TrimSpace(f.Assignee); a {
 	case "":
@@ -582,6 +598,13 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id uuid.
 			return err
 		}
 		changed = true
+		// A person opening it also reads the customer's messages at
+		// WhatsApp (blue ticks); only when something new came in.
+		if p != nil && p.Kind == principal.KindUser {
+			if err := messaging.ScheduleMarkRead(ctx, tx, id); err != nil {
+				return err
+			}
+		}
 	}
 	if p != nil && p.Kind == principal.KindUser {
 		n, err := notify.ReadConversation(ctx, tx, p.ID, id)
@@ -594,6 +617,15 @@ func (s *Service) MarkRead(ctx context.Context, p *principal.Principal, id uuid.
 		return nil
 	}
 	return tx.Commit(ctx)
+}
+
+// Typing tells the customer an agent is writing: only people who may reply
+// to the conversation (the route checks the permission) and can see it.
+func (s *Service) Typing(ctx context.Context, p *principal.Principal, id uuid.UUID) error {
+	if _, err := s.load(ctx, s.q, p, id); err != nil {
+		return err
+	}
+	return s.msg.Typing(ctx, id)
 }
 
 // Events returns the conversation's recent history.

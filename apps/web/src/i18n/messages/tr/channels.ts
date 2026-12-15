@@ -327,6 +327,13 @@ const channels: Messages['channels'] = {
                     'Numaraların son mesajları okunamadı; bu kontrol atlandı.',
             },
         },
+        explain: {
+            where: 'Nerede düzeltilir',
+            details: 'Ayrıntılar',
+            code: 'Meta kodu',
+            raw: "Meta'nın kendi metni",
+            trace: 'İz kimliği (destek için)',
+        },
         tp: {
             title: 'Meta ile bağlan',
             description:

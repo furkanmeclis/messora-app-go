@@ -295,6 +295,7 @@ const inbox: Messages['inbox'] = {
         unread: 'Non lues',
         mine: 'Les miennes',
         unassigned: 'Non attribuées',
+        closing: 'Fenêtre bientôt fermée',
         labels: 'Étiquettes',
         filters: 'Filtrer les conversations',
         status: 'Statut',

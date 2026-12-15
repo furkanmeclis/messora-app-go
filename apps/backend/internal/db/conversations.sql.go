@@ -239,6 +239,70 @@ func (q *Queries) InsertConversationEvent(ctx context.Context, arg InsertConvers
 	return i, err
 }
 
+const latestInboundForReceipt = `-- name: LatestInboundForReceipt :one
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages
+WHERE contact_id = $1 AND phone_number_id = $2
+  AND direction = 'inbound' AND wamid IS NOT NULL
+ORDER BY occurred_at DESC, id DESC
+LIMIT 1
+`
+
+type LatestInboundForReceiptParams struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+}
+
+// The newest customer message of a conversation Meta knows by wamid: one
+// read receipt on it covers every earlier message.
+func (q *Queries) LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error) {
+	row := q.db.QueryRow(ctx, latestInboundForReceipt, arg.ContactID, arg.PhoneNumberID)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.Direction,
+		&i.Wamid,
+		&i.Type,
+		&i.Body,
+		&i.Payload,
+		&i.Status,
+		&i.StatusRank,
+		&i.ReplyToWamid,
+		&i.ErrorCode,
+		&i.ErrorTitle,
+		&i.Attempts,
+		&i.Source,
+		&i.CreatedBy,
+		&i.SentAt,
+		&i.DeliveredAt,
+		&i.ReadAt,
+		&i.FailedAt,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CampaignID,
+		&i.MetaStatus,
+		&i.PricingType,
+		&i.PricingCategory,
+		&i.PricingModel,
+		&i.Billable,
+		&i.RecipientCountry,
+		&i.CostAmount,
+		&i.CostCurrency,
+		&i.CostSource,
+		&i.FailureClass,
+		&i.ConsentCategory,
+		&i.NextAttemptAt,
+		&i.RetryOf,
+		&i.SentBy,
+		&i.AiUsageID,
+		&i.TenantID,
+		&i.TemplateSnapshot,
+	)
+	return i, err
+}
+
 const listConversationEvents = `-- name: ListConversationEvents :many
 SELECT e.id, e.conversation_id, e.kind, e.actor_type, e.actor_id, e.assignee_id, e.created_at, e.tenant_id, actor.name AS actor_name, assignee.name AS assignee_name
 FROM conversation_events e
@@ -320,10 +384,19 @@ WHERE ($1::bool OR c.assignee_id IS NULL OR c.assignee_id = $2::uuid)
   AND (NOT $9::bool OR c.pending_handoff_id IS NOT NULL)
   AND ($10::text IS NULL OR ct.name ILIKE $10::text OR ct.profile_name ILIKE $10::text
        OR ct.phone_e164 LIKE $10::text)
-  AND ($11::timestamptz IS NULL
-       OR (c.last_message_at, c.id) < ($11::timestamptz, $12::uuid))
+  -- Customer service window (all bounds computed in Go from one "now"):
+  -- open = window_floor < last_inbound_at; closing = open and it ends within
+  -- the closing threshold (last_inbound_at <= window_closing_ceil);
+  -- closed = never wrote or window_floor >= last_inbound_at.
+  AND ($11::text IS NULL
+       OR ($11::text = 'open' AND c.last_inbound_at > $12::timestamptz)
+       OR ($11::text = 'closing' AND c.last_inbound_at > $12::timestamptz
+           AND c.last_inbound_at <= $13::timestamptz)
+       OR ($11::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= $12::timestamptz)))
+  AND ($14::timestamptz IS NULL
+       OR (c.last_message_at, c.id) < ($14::timestamptz, $15::uuid))
 ORDER BY c.last_message_at DESC, c.id DESC
-LIMIT $13
+LIMIT $16
 `
 
 type ListConversationsParams struct {
@@ -337,6 +410,9 @@ type ListConversationsParams struct {
 	OwnerType          *string
 	OnlyPendingHandoff bool
 	Q                  *string
+	ServiceWindow      *string
+	WindowFloor        time.Time
+	WindowClosingCeil  time.Time
 	BeforeAt           *time.Time
 	BeforeID           *uuid.UUID
 	Lim                int32
@@ -395,6 +471,9 @@ func (q *Queries) ListConversations(ctx context.Context, arg ListConversationsPa
 		arg.OwnerType,
 		arg.OnlyPendingHandoff,
 		arg.Q,
+		arg.ServiceWindow,
+		arg.WindowFloor,
+		arg.WindowClosingCeil,
 		arg.BeforeAt,
 		arg.BeforeID,
 		arg.Lim,

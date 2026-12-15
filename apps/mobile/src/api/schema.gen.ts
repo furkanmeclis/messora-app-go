@@ -1662,7 +1662,7 @@ export interface paths {
         };
         /**
          * Conversations visible to the caller, most recent activity first
-         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number or a contact search. Paged with `cursor`.
+         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, service window or a contact search. Paged with `cursor`.
          */
         get: operations["listConversations"];
         put?: never;
@@ -2035,6 +2035,26 @@ export interface paths {
          * @description The caller becomes the owner and assignee; a pending escalation is accepted. The AI keeps the mode the profile sets for a takeover (`off`, or `suggest`). Replying in a conversation the AI owns has the same effect.
          */
         post: operations["takeOverConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{conversationId}/typing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Show "typing..." to the customer
+         * @description Tells WhatsApp an agent is writing in this conversation: the customer sees "typing..." for up to 25 seconds and the latest customer message is marked read. Fire-and-forget: at most one request per conversation is forwarded every 20 seconds (others are accepted and ignored), nothing is sent when the workspace turned read receipts off, the latest customer message is older than 30 days, or the conversation has no customer message. Failures at WhatsApp are logged, never returned. Needs the permission to reply in the conversation.
+         */
+        post: operations["typeInConversation"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8105,6 +8125,7 @@ export interface components {
              */
             code: string;
             details: components["schemas"]["ErrorDetail"][];
+            explanation?: components["schemas"]["MetaErrorExplanation"];
             message: string;
         };
         ErrorDetail: {
@@ -9211,6 +9232,7 @@ export interface components {
         MetaConnectionCheck: {
             /** @description Names the outcome (for translations). */
             code: string;
+            explanation?: components["schemas"]["MetaErrorExplanation"];
             /** @enum {string} */
             key: "app_secret" | "token" | "phone_numbers" | "subscription" | "webhook_target" | "webhook" | "inbound";
             message: string;
@@ -9240,6 +9262,28 @@ export interface components {
         MetaConnectionTestResponse: {
             data: components["schemas"]["MetaConnectionTest"];
             meta: components["schemas"]["Meta"];
+        };
+        /** @description What a Meta error means in plain language, in the language of the request's Accept-Language header (Turkish when it is missing, English for every language except Turkish). Meta's own words and its fbtrace_id are kept in `raw` and `trace_id` for a "Details" disclosure and for support. */
+        MetaErrorExplanation: {
+            /** @description Meta's error code (0 when the error did not come from Meta's API). */
+            code: number;
+            /** @description The field or Meta screen to fix. */
+            field: string;
+            /** @description The form field to highlight (access_token, waba_id); "" when the fix is on a Meta screen. */
+            field_key: string;
+            /** @description What to do about it. */
+            fix: string;
+            /** @description Names the explanation (token_expired, already_shared_with_partner, …); "unknown" when there is no ready text. */
+            key: string;
+            /** @description Meta's own text (English). */
+            raw: string;
+            subcode: number;
+            /** @description A short headline. */
+            title: string;
+            /** @description Meta's fbtrace_id, for support. */
+            trace_id: string;
+            /** @description What happened. */
+            what: string;
         };
         MetaRate: {
             /** @enum {string} */
@@ -10913,7 +10957,7 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (the latest ad's id), tag, group. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. */
         SegmentDefinition: {
             [key: string]: unknown;
         };
@@ -11020,6 +11064,8 @@ export interface components {
             logo: components["schemas"]["LogoInfo"] | null;
             mfa_required_roles: components["schemas"]["RoleKey"][];
             organization_name: string;
+            /** @description Tell WhatsApp customers their messages were read (blue ticks) when an agent opens the conversation, and show "typing..." while an agent writes. On by default. */
+            send_read_receipts: boolean;
             session_idle_hours: number;
             session_lifetime_days: number;
             setup: components["schemas"]["SetupProgress"];
@@ -11426,6 +11472,7 @@ export interface components {
             /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, waba_in_use, waba_connected_own_app, subscribe_failed, register_failed, finish_failed, number_in_use or internal. */
             error_code: string | null;
             error_message: string | null;
+            explanation?: components["schemas"]["MetaErrorExplanation"];
             /** Format: uuid */
             id: string;
             name: string;
@@ -11836,6 +11883,7 @@ export interface components {
             industry?: components["schemas"]["Industry"];
             mfa_required_roles?: components["schemas"]["RoleKey"][];
             organization_name?: string;
+            send_read_receipts?: boolean;
             session_idle_hours?: number;
             session_lifetime_days?: number;
             setup_completed?: boolean;
@@ -14998,6 +15046,8 @@ export interface operations {
                 q?: string;
                 /** @description `ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet. */
                 ai?: "ai" | "waiting_human";
+                /** @description Customer service window. `open` — the 24-hour window is open (closing ones included); `closing` — open and ends within 4 hours; `closed` — expired or the customer never wrote. Omit for every conversation. */
+                window?: "open" | "closing" | "closed";
                 /** @description Opaque cursor from `meta.next_cursor`. */
                 cursor?: components["parameters"]["Cursor"];
                 limit?: components["parameters"]["Limit"];
@@ -15668,6 +15718,31 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationFailed"];
+            429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    typeInConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversationId: components["parameters"]["ConversationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             429: components["responses"]["RateLimited"];
             default: components["responses"]["Error"];
         };

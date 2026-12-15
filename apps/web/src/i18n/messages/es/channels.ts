@@ -328,6 +328,13 @@ const channels: Messages['channels'] = {
                     'No se pudieron leer los mensajes recientes de los números; se omitió.',
             },
         },
+        explain: {
+            where: 'Dónde corregirlo',
+            details: 'Detalles',
+            code: 'Código de Meta',
+            raw: 'Texto original de Meta',
+            trace: 'ID de traza (para soporte)',
+        },
         tp: {
             title: 'Conectar con Meta',
             description:
