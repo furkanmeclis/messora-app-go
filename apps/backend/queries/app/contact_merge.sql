@@ -58,9 +58,19 @@ SELECT * FROM conversations WHERE contact_id = @contact_id ORDER BY id FOR UPDAT
 -- name: MoveConversationToContact :exec
 UPDATE conversations SET contact_id = @contact_id, updated_at = now() WHERE id = @id;
 
+-- name: ConversationSnapshot :one
+-- A conversation's row as JSON (column names), kept in the merge's audit entry.
+SELECT to_jsonb(c)::jsonb FROM conversations c WHERE c.id = @id;
+
+-- name: RecordContactMergeMove :exec
+-- Which rows of a table a merge moved off from_id (the dropped contact or
+-- a folded conversation).
+INSERT INTO contact_merge_moves (merge_id, from_id, table_name, row_ids) VALUES (@merge_id, @from_id, @table_name, @row_ids::uuid[]);
+
 -- name: FoldConversation :exec
 -- Two conversations of one person on the same number become keep: open if
--- either is, the assignee of the one active last, the later last message.
+-- either is, the assignee, owner and pending handoff of the one active
+-- last, the later last message.
 UPDATE conversations k SET
     status = CASE WHEN k.status = 'open' OR d.status = 'open' THEN 'open' ELSE 'closed' END,
     closed_at = CASE WHEN k.status = 'open' OR d.status = 'open' THEN NULL ELSE greatest(k.closed_at, d.closed_at) END,
@@ -70,7 +80,7 @@ UPDATE conversations k SET
     last_message_at = greatest(k.last_message_at, d.last_message_at),
     last_inbound_at = greatest(k.last_inbound_at, d.last_inbound_at),
     unread_count = k.unread_count + d.unread_count,
-    pending_handoff_id = coalesce(k.pending_handoff_id, d.pending_handoff_id),
+    pending_handoff_id = CASE WHEN d.last_message_at > k.last_message_at THEN d.pending_handoff_id ELSE k.pending_handoff_id END,
     created_at = least(k.created_at, d.created_at),
     updated_at = now()
 FROM conversations d
@@ -82,26 +92,62 @@ DELETE FROM conversations WHERE id = @id;
 -- ── Review items ────────────────────────────────────────────────────────────
 
 -- name: CreateContactIdentityConflict :exec
--- An open item for the pair, unless one is open already.
+-- An open item for the pair, unless one is open already or a member said
+-- they are different people.
 INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason)
-VALUES (@contact_a, @contact_b, @reason)
+SELECT @contact_a::uuid, @contact_b::uuid, @reason::text
+WHERE NOT EXISTS (
+    SELECT 1 FROM contact_identity_conflicts x
+    WHERE x.resolved_at IS NOT NULL
+      AND (x.contact_a, x.contact_b) IN ((@contact_a::uuid, @contact_b::uuid), (@contact_b::uuid, @contact_a::uuid)))
 ON CONFLICT (tenant_id, least(contact_a, contact_b), greatest(contact_a, contact_b)) WHERE resolved_at IS NULL DO NOTHING;
 
+-- name: ContactsContradict :one
+-- Whether two contacts cannot be merged on a payload's word: both have a
+-- phone, the pair has a review item (open, or dismissed as different
+-- people), or they have different user ids of one kind in one business
+-- portfolio. explained_ids are ids of b whose difference the payload
+-- itself explains (user_changed_user_id).
+SELECT (
+    (SELECT count(*) FROM contacts c WHERE c.id IN (@contact_a::uuid, @contact_b::uuid) AND c.phone_e164 IS NOT NULL) = 2
+    OR EXISTS (
+        SELECT 1 FROM contact_identity_conflicts x
+        WHERE (x.contact_a, x.contact_b) IN ((@contact_a::uuid, @contact_b::uuid), (@contact_b::uuid, @contact_a::uuid)))
+    OR EXISTS (
+        SELECT 1 FROM contact_identities i
+        JOIN contact_identities j ON j.kind = i.kind AND j.business_portfolio_id = i.business_portfolio_id AND j.value <> i.value
+        WHERE i.contact_id = @contact_a::uuid AND j.contact_id = @contact_b::uuid
+          AND i.kind IN ('bsuid', 'parent_bsuid') AND j.value <> ALL (@explained_ids::text[]))
+)::boolean;
+
+-- name: ContactHasOtherUserID :one
+-- Whether the contact is known in the portfolio by a user id other than
+-- the given ones ('' = the payload named none of that kind).
+SELECT EXISTS (
+    SELECT 1 FROM contact_identities i
+    WHERE i.contact_id = @contact_id AND i.business_portfolio_id = @business_portfolio_id::text
+      AND ((i.kind = 'bsuid' AND @bsuid::text <> '' AND i.value <> @bsuid::text)
+        OR (i.kind = 'parent_bsuid' AND @parent_bsuid::text <> '' AND i.value <> @parent_bsuid::text)));
+
+-- name: MoveUsernameIdentity :exec
+-- Usernames can be given up and taken by someone else: it belongs to the
+-- person who writes with it now.
+UPDATE contact_identities SET contact_id = @contact_id WHERE kind = 'username' AND value = @value;
+
 -- name: RepointContactIdentityConflicts :exec
--- The dropped contact's other open items move to the kept one (an item
--- that would pair keep with itself, or repeat an open pair, goes with the
--- dropped contact).
+-- The dropped contact's other items move to the kept one, answered ones
+-- too. One that would pair keep with itself goes with the dropped contact,
+-- as does an open one whose exact pair (keep, other) is open already.
 UPDATE contact_identity_conflicts x SET
     contact_a = CASE WHEN x.contact_a = @drop_id::uuid THEN @keep_id::uuid ELSE x.contact_a END,
     contact_b = CASE WHEN x.contact_b = @drop_id::uuid THEN @keep_id::uuid ELSE x.contact_b END
-WHERE x.resolved_at IS NULL
-  AND (x.contact_a = @drop_id::uuid OR x.contact_b = @drop_id::uuid)
+WHERE (x.contact_a = @drop_id::uuid OR x.contact_b = @drop_id::uuid)
   AND x.contact_a <> @keep_id::uuid AND x.contact_b <> @keep_id::uuid
-  AND NOT EXISTS (
+  AND (x.resolved_at IS NOT NULL OR NOT EXISTS (
       SELECT 1 FROM contact_identity_conflicts y
-      WHERE y.resolved_at IS NULL AND y.id <> x.id
-        AND (y.contact_a = @keep_id::uuid OR y.contact_b = @keep_id::uuid)
-        AND (y.contact_a IN (x.contact_a, x.contact_b) OR y.contact_b IN (x.contact_a, x.contact_b)));
+      WHERE y.resolved_at IS NULL
+        AND ((y.contact_a = @keep_id::uuid AND y.contact_b = CASE WHEN x.contact_a = @drop_id::uuid THEN x.contact_b ELSE x.contact_a END)
+          OR (y.contact_b = @keep_id::uuid AND y.contact_a = CASE WHEN x.contact_a = @drop_id::uuid THEN x.contact_b ELSE x.contact_a END))));
 
 -- name: GetContactIdentityConflict :one
 SELECT * FROM contact_identity_conflicts WHERE id = @id;

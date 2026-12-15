@@ -724,6 +724,15 @@ type ContactImport struct {
 	TenantID        uuid.UUID
 }
 
+type ContactMergeMove struct {
+	TenantID  uuid.UUID
+	MergeID   uuid.UUID
+	FromID    uuid.UUID
+	TableName string
+	RowIds    []uuid.UUID
+	CreatedAt time.Time
+}
+
 type ContactNote struct {
 	ID        uuid.UUID
 	ContactID uuid.UUID

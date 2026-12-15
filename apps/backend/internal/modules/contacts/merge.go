@@ -11,10 +11,12 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -49,28 +51,29 @@ func IdentityLockKey(kind, value, portfolio string) string {
 // are copied with ON CONFLICT DO NOTHING (the kept contact's row wins) and
 // the dropped contact's copies go with it. Every table with a foreign key
 // to contacts, or a contact_id column, must be listed here or in
-// mergeOwnHandling (TestMergeHandlesEveryContactReference).
+// mergeOwnHandling (TestMergeHandlesEveryContactReference). The ids of
+// moved rows are returned and kept in contact_merge_moves.
 var mergeRepoints = []struct{ table, sql string }{
-	{"contact_identities", `UPDATE contact_identities SET contact_id = $1 WHERE contact_id = $2`},
+	{"contact_identities", `UPDATE contact_identities SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"contact_tags", `INSERT INTO contact_tags (tenant_id, contact_id, tag_id, created_at)
 		SELECT tenant_id, $1, tag_id, created_at FROM contact_tags WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
 	{"contact_group_members", `INSERT INTO contact_group_members (tenant_id, group_id, contact_id, added_at)
 		SELECT tenant_id, group_id, $1, added_at FROM contact_group_members WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
-	{"contact_notes", `UPDATE contact_notes SET contact_id = $1 WHERE contact_id = $2`},
-	{"consent_events", `UPDATE consent_events SET contact_id = $1 WHERE contact_id = $2`},
+	{"contact_notes", `UPDATE contact_notes SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	{"consent_events", `UPDATE consent_events SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"contact_field_sources", `INSERT INTO contact_field_sources (tenant_id, contact_id, field, source, verified, collected_at, ai_usage_id, conversation_id, verified_by, verified_at)
 		SELECT tenant_id, $1, field, source, verified, collected_at, ai_usage_id, conversation_id, verified_by, verified_at
 		FROM contact_field_sources WHERE contact_id = $2 ON CONFLICT DO NOTHING`},
-	{"ai_usage", `UPDATE ai_usage SET contact_id = $1 WHERE contact_id = $2`},
-	{"automation_runs", `UPDATE automation_runs SET contact_id = $1 WHERE contact_id = $2`},
-	{"campaign_recipients", `UPDATE campaign_recipients SET contact_id = $1 WHERE contact_id = $2`},
+	{"ai_usage", `UPDATE ai_usage SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	{"automation_runs", `UPDATE automation_runs SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
+	{"campaign_recipients", `UPDATE campaign_recipients SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 	{"campaign_reply_classifications", `UPDATE campaign_reply_classifications d SET contact_id = $1 WHERE d.contact_id = $2
-		AND NOT EXISTS (SELECT 1 FROM campaign_reply_classifications k WHERE k.contact_id = $1 AND k.campaign_id = d.campaign_id)`},
+		AND NOT EXISTS (SELECT 1 FROM campaign_reply_classifications k WHERE k.contact_id = $1 AND k.campaign_id = d.campaign_id) RETURNING d.id`},
 	{"portfolio_reach", `INSERT INTO portfolio_reach (tenant_id, account_id, contact_id, last_at)
 		SELECT tenant_id, account_id, $1, last_at FROM portfolio_reach WHERE contact_id = $2
 		ON CONFLICT (account_id, contact_id) DO UPDATE SET last_at = greatest(portfolio_reach.last_at, EXCLUDED.last_at)`},
-	{"partner_messages", `UPDATE partner_messages SET contact_id = $1 WHERE contact_id = $2`},
-	{"messages", `UPDATE messages SET contact_id = $1 WHERE contact_id = $2`},
+	{"partner_messages", `UPDATE partner_messages SET contact_id = $1 WHERE contact_id = $2 RETURNING message_id`},
+	{"messages", `UPDATE messages SET contact_id = $1 WHERE contact_id = $2 RETURNING id`},
 }
 
 // mergeOwnHandling are the tables that refer to contacts and are merged by
@@ -80,9 +83,12 @@ var mergeOwnHandling = []string{"conversations", "contact_identity_conflicts"}
 // conversationRepoints moves what refers to a folded conversation onto
 // the kept one: $1 keep, $2 drop. Every table with a foreign key to
 // conversations must be listed (TestMergeHandlesEveryContactReference).
-var conversationRepoints = []string{
-	"ai_usage", "automation_runs", "campaign_reply_classifications", "contact_field_sources",
-	"conversation_activity", "conversation_ai_drafts", "conversation_events", "conversation_handoffs", "conversation_notes",
+// The ids of moved rows are kept in contact_merge_moves.
+var conversationRepoints = []struct{ table, id string }{
+	{"ai_usage", "id"}, {"automation_runs", "id"}, {"campaign_reply_classifications", "id"},
+	{"contact_field_sources", ""}, // no id: one row per contact and field
+	{"conversation_activity", "id"}, {"conversation_ai_drafts", "id"}, {"conversation_events", "id"},
+	{"conversation_handoffs", "id"}, {"conversation_notes", "id"},
 }
 
 // MergeHandledTables lists the tables a merge moves off the dropped
@@ -96,8 +102,61 @@ func MergeHandledTables() []string {
 	return out
 }
 
-// ConversationFoldTables: see MergeHandledTables.
-func ConversationFoldTables() []string { return append([]string(nil), conversationRepoints...) }
+// ConversationFoldTables lists the tables moved off a folded conversation.
+func ConversationFoldTables() []string {
+	out := make([]string, len(conversationRepoints))
+	for i, r := range conversationRepoints {
+		out[i] = r.table
+	}
+	return out
+}
+
+// MergeSamePerson merges two contacts one WhatsApp payload named together
+// and returns the one that is left. Contacts that cannot be one person
+// are never merged: both have a phone, the pair has a review item (open, or
+// dismissed as different people), or they have different user ids in one
+// business portfolio. Then merged is false and the caller decides what the
+// payload means (a number change, or ReviewIdentities). explainedIDs are
+// user ids of b whose difference the payload itself explains.
+func (s *Service) MergeSamePerson(ctx context.Context, tx pgx.Tx, tenantID, a, b uuid.UUID, explainedIDs ...string) (keep uuid.UUID, merged bool, err error) {
+	q := db.New(tx)
+	if err := sameTenant(ctx, q, tenantID); err != nil {
+		return uuid.Nil, false, err
+	}
+	// Locked before they are compared, so the answer still holds when the
+	// merge runs.
+	if err := lockPeople(ctx, q, a, b); err != nil {
+		return uuid.Nil, false, err
+	}
+	if explainedIDs == nil {
+		explainedIDs = []string{}
+	}
+	no, err := q.ContactsContradict(ctx, db.ContactsContradictParams{ContactA: a, ContactB: b, ExplainedIds: explainedIDs})
+	if err != nil || no {
+		return uuid.Nil, false, err
+	}
+	ca, err := q.GetContact(ctx, a)
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	cb, err := q.GetContact(ctx, b)
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	keep, drop := PickKeep(ca, cb)
+	return keep, true, s.Merge(ctx, tx, tenantID, keep, drop, MergeSamePayload)
+}
+
+// ReviewIdentities asks the team whether two contacts WhatsApp named
+// together, and which cannot be merged on its word, are one person. A pair
+// that is being reviewed, or was dismissed, is not asked about again.
+func (s *Service) ReviewIdentities(ctx context.Context, tx pgx.Tx, tenantID, a, b uuid.UUID) error {
+	q := db.New(tx)
+	if err := sameTenant(ctx, q, tenantID); err != nil {
+		return err
+	}
+	return q.CreateContactIdentityConflict(ctx, db.CreateContactIdentityConflictParams{ContactA: a, ContactB: b, Reason: ConflictIdentityConflict})
+}
 
 // PickKeep says which of two contacts of one person survives a merge: the
 // one with a phone, else (both or neither) the older one.
@@ -121,7 +180,9 @@ func PickKeep(a, b db.Contact) (keep, drop uuid.UUID) {
 // over a profile name; on any other conflict the phone contact's value
 // wins; consent is the most restrictive of the two (an opt-out or a
 // WhatsApp Stop survives, nothing is re-subscribed). The audit entry
-// contact.merged keeps both rows as they were, enough to restore drop.
+// contact.merged keeps both contacts and every folded conversation as they
+// were, and contact_merge_moves the ids of the rows that moved (under the
+// entry's merge_id): enough to undo the merge by hand.
 func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uuid.UUID, reason string) error {
 	if keep == drop {
 		return apperr.Validation("contact_id", "A contact cannot be merged with itself.")
@@ -173,12 +234,16 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 			return err
 		}
 	}
+	mergeID, err := uuid.NewV7()
+	if err != nil {
+		return err
+	}
 	for _, r := range mergeRepoints {
-		if _, err := tx.Exec(ctx, r.sql, keep, drop); err != nil {
-			return fmt.Errorf("merge %s: %w", r.table, err)
+		if err := repoint(ctx, tx, q, mergeID, r.table, r.sql, keep, drop); err != nil {
+			return err
 		}
 	}
-	folded, moved, err := mergeConversations(ctx, tx, q, keep, drop)
+	folded, moved, err := mergeConversations(ctx, tx, q, mergeID, keep, drop)
 	if err != nil {
 		return err
 	}
@@ -220,6 +285,7 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 	}
 	return audit.Record(ctx, q, audit.Entry{Action: "contact.merged", EntityType: "contact", EntityID: &keep, Changes: map[string]any{
 		"reason":                 reason,
+		"merge_id":               mergeID,
 		"dropped_contact_id":     drop,
 		"dropped_contact":        json.RawMessage(dropped),
 		"kept_contact_before":    json.RawMessage(keptBefore),
@@ -237,6 +303,8 @@ func (s *Service) Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uui
 // the contact, so a message from it still finds them. When another
 // contact has the new number, it is not merged: its stale phone is
 // cleared, both are kept and a "may be the same person" item is created.
+// The moving contact inherits that contact's opt-outs and WhatsApp Stop:
+// whoever has the number now, it was told to stay quiet.
 func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactID uuid.UUID, newPhone string) error {
 	e, ok := NormalizePhone(newPhone)
 	if !ok {
@@ -267,9 +335,13 @@ func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactI
 	if c.Phone() == e {
 		return q.ClaimPhoneIdentity(ctx, db.ClaimPhoneIdentityParams{ContactID: contactID, Value: e})
 	}
+	changes := map[string]any{"phone": []any{c.PhoneE164, e}}
+	var previous *db.Contact
 	other, err := q.GetContactByPhone(ctx, e)
 	switch {
-	case err == nil && other.ID != contactID:
+	case err == nil:
+		previous = &other
+		changes["previous_contact_id"] = other.ID
 		if err := q.ClearContactPhone(ctx, other.ID); err != nil {
 			return err
 		}
@@ -279,7 +351,7 @@ func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactI
 		}
 		s.log.InfoContext(ctx, "number change onto another contact's phone: stale phone cleared, review item created",
 			"contact_id", contactID, "other_contact_id", other.ID)
-	case err != nil && !errors.Is(err, pgx.ErrNoRows):
+	case !errors.Is(err, pgx.ErrNoRows):
 		return err
 	}
 	wa := strings.TrimPrefix(e, "+")
@@ -290,9 +362,22 @@ func (s *Service) ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contactI
 		return err
 	}
 	if c.PhoneE164 != nil {
-		return addPhoneIdentity(ctx, q, contactID, c.Phone())
+		if err := addPhoneIdentity(ctx, q, contactID, c.Phone()); err != nil {
+			return err
+		}
 	}
-	return nil
+	if previous != nil {
+		if err := consent.InheritRefusals(ctx, tx, q, contactID, *previous); err != nil {
+			return err
+		}
+		if err := webhooks.ContactChanged(ctx, tx, webhooks.TypeContactUpdated, previous.ID); err != nil {
+			return err
+		}
+	}
+	if err := webhooks.ContactChanged(ctx, tx, webhooks.TypeContactUpdated, contactID); err != nil {
+		return err
+	}
+	return audit.Record(ctx, q, audit.Entry{Action: "contact.phone_changed", EntityType: "contact", EntityID: &contactID, Changes: changes})
 }
 
 // addPhoneIdentity keeps a phone as an identity of contact; one another
@@ -351,22 +436,54 @@ func lockKeys(ctx context.Context, q *db.Queries, keys []string) error {
 	return nil
 }
 
+// repoint runs one re-pointing statement ($1 keep, $2 drop) and records the
+// ids of the rows it moved.
+func repoint(ctx context.Context, tx pgx.Tx, q *db.Queries, mergeID uuid.UUID, table, sql string, keep, drop uuid.UUID) error {
+	rows, err := tx.Query(ctx, sql, keep, drop)
+	if err != nil {
+		return fmt.Errorf("merge %s: %w", table, err)
+	}
+	var ids []uuid.UUID
+	if strings.Contains(sql, " RETURNING ") {
+		ids, err = pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+	} else {
+		rows.Close()
+		err = rows.Err()
+	}
+	if err != nil {
+		return fmt.Errorf("merge %s: %w", table, err)
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	return q.RecordContactMergeMove(ctx, db.RecordContactMergeMoveParams{MergeID: mergeID, FromID: drop, TableName: table, RowIds: ids})
+}
+
+// foldedConversation is a conversation that became part of another, with
+// both as they were (audit entry).
+type foldedConversation struct {
+	Kept         uuid.UUID       `json:"kept"`
+	Dropped      uuid.UUID       `json:"dropped"`
+	KeptBefore   json.RawMessage `json:"kept_before"`
+	Conversation json.RawMessage `json:"dropped_conversation"`
+}
+
 // mergeConversations moves drop's conversations to keep; one on a number
-// keep already talks on is folded into keep's.
-func mergeConversations(ctx context.Context, tx pgx.Tx, q *db.Queries, keep, drop uuid.UUID) (folded []map[string]uuid.UUID, moved []uuid.UUID, err error) {
+// keep already talks on is folded into keep's. Open panels are told.
+func mergeConversations(ctx context.Context, tx pgx.Tx, q *db.Queries, mergeID, keep, drop uuid.UUID) (folded []foldedConversation, moved []uuid.UUID, err error) {
 	kept, err := q.ContactConversationsForUpdate(ctx, keep)
 	if err != nil {
 		return nil, nil, err
 	}
-	byNumber := map[uuid.UUID]uuid.UUID{}
+	byNumber := map[uuid.UUID]db.Conversation{}
 	for _, c := range kept {
-		byNumber[c.PhoneNumberID] = c.ID
+		byNumber[c.PhoneNumberID] = c
 	}
 	dropped, err := q.ContactConversationsForUpdate(ctx, drop)
 	if err != nil {
 		return nil, nil, err
 	}
-	folded, moved = []map[string]uuid.UUID{}, []uuid.UUID{}
+	folded, moved = []foldedConversation{}, []uuid.UUID{}
 	for _, dc := range dropped {
 		kc, ok := byNumber[dc.PhoneNumberID]
 		if !ok {
@@ -374,22 +491,48 @@ func mergeConversations(ctx context.Context, tx pgx.Tx, q *db.Queries, keep, dro
 				return nil, nil, err
 			}
 			moved = append(moved, dc.ID)
+			if err := announceConversation(ctx, tx, q, dc); err != nil {
+				return nil, nil, err
+			}
 			continue
 		}
-		for _, table := range conversationRepoints {
-			if _, err := tx.Exec(ctx, "UPDATE "+table+" SET conversation_id = $1 WHERE conversation_id = $2", kc, dc.ID); err != nil {
-				return nil, nil, fmt.Errorf("fold %s: %w", table, err)
+		f := foldedConversation{Kept: kc.ID, Dropped: dc.ID}
+		if f.KeptBefore, err = q.ConversationSnapshot(ctx, kc.ID); err != nil {
+			return nil, nil, err
+		}
+		if f.Conversation, err = q.ConversationSnapshot(ctx, dc.ID); err != nil {
+			return nil, nil, err
+		}
+		for _, r := range conversationRepoints {
+			sql := "UPDATE " + r.table + " SET conversation_id = $1 WHERE conversation_id = $2"
+			if r.id != "" {
+				sql += " RETURNING " + r.id
+			}
+			if err := repoint(ctx, tx, q, mergeID, r.table, sql, kc.ID, dc.ID); err != nil {
+				return nil, nil, err
 			}
 		}
-		if err := q.FoldConversation(ctx, db.FoldConversationParams{KeepID: kc, DropID: dc.ID}); err != nil {
+		if err := q.FoldConversation(ctx, db.FoldConversationParams{KeepID: kc.ID, DropID: dc.ID}); err != nil {
 			return nil, nil, err
 		}
 		if err := q.DeleteConversation(ctx, dc.ID); err != nil {
 			return nil, nil, err
 		}
-		folded = append(folded, map[string]uuid.UUID{"kept": kc, "dropped": dc.ID})
+		if err := announceConversation(ctx, tx, q, kc); err != nil {
+			return nil, nil, err
+		}
+		folded = append(folded, f)
 	}
 	return folded, moved, nil
+}
+
+// announceConversation tells open panels what became of a conversation.
+func announceConversation(ctx context.Context, tx pgx.Tx, q *db.Queries, before db.Conversation) error {
+	after, err := q.GetConversation(ctx, before.ID)
+	if err != nil {
+		return err
+	}
+	return realtime.PublishConversationChange(ctx, tx, before, after)
 }
 
 // consentRank orders consent statuses from least to most restrictive.
@@ -480,6 +623,18 @@ func mergeFields(k, d db.Contact) (db.Contact, map[string]any) {
 	if m.OptedOutAt == nil && d.OptedOutAt != nil {
 		m.OptedOutAt, m.OptOutReason = d.OptedOutAt, d.OptOutReason
 	}
+	// Each side may have opted out of one category: together that is
+	// everything, since the later of the two (opted_out_at is set exactly
+	// when both categories are opted out).
+	if m.OptedOutAt == nil && consent.Status(m.MarketingConsent) == consent.OptedOut && consent.Status(m.ServiceConsent) == consent.OptedOut {
+		m.OptedOutAt, m.OptOutReason = m.MarketingConsentAt, m.MarketingConsentReason
+		if at := later(m.MarketingConsentAt, m.ServiceConsentAt); at != m.MarketingConsentAt {
+			m.OptedOutAt, m.OptOutReason = at, m.ServiceConsentReason
+		}
+		if m.OptedOutAt == nil {
+			m.OptedOutAt = ptrTo(time.Now())
+		}
+	}
 	m.MetaMarketingStoppedAt = later(k.MetaMarketingStoppedAt, d.MetaMarketingStoppedAt)
 	return m, conflicts
 }
@@ -549,12 +704,21 @@ func (s *Service) IdentityConflicts(ctx context.Context, limit int32) ([]db.List
 // contact.merged records the merge.
 func (s *Service) MergeIdentityConflict(ctx context.Context, id uuid.UUID) (uuid.UUID, error) {
 	var keep uuid.UUID
-	err := s.txx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		x, err := q.LockOpenContactIdentityConflict(ctx, id)
-		if errors.Is(err, pgx.ErrNoRows) {
+	merge := func(tx pgx.Tx, q *db.Queries) error {
+		x, err := q.GetContactIdentityConflict(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && x.ResolvedAt != nil) {
 			return apperr.NotFound("Review item not found.")
 		}
 		if err != nil {
+			return err
+		}
+		// The people first, then rows: the order of the webhooks.
+		if err := lockPeople(ctx, q, x.ContactA, x.ContactB); err != nil {
+			return err
+		}
+		if x, err = q.LockOpenContactIdentityConflict(ctx, id); errors.Is(err, pgx.ErrNoRows) {
+			return apperr.NotFound("Review item not found.")
+		} else if err != nil {
 			return err
 		}
 		a, err := q.GetContact(ctx, x.ContactA)
@@ -568,8 +732,21 @@ func (s *Service) MergeIdentityConflict(ctx context.Context, id uuid.UUID) (uuid
 		var drop uuid.UUID
 		keep, drop = PickKeep(a, b)
 		return s.Merge(ctx, tx, x.TenantID, keep, drop, MergeReview)
-	})
+	}
+	// A webhook holds one key of a person before it knows the others, so a
+	// deadlock stays possible: run again, as the webhooks do.
+	var err error
+	for range 3 {
+		if err = s.txx(ctx, merge); !isDeadlock(err) {
+			break
+		}
+	}
 	return keep, err
+}
+
+func isDeadlock(err error) bool {
+	var pg *pgconn.PgError
+	return errors.As(err, &pg) && pg.Code == "40P01"
 }
 
 // DismissIdentityConflict closes an open review item: the two contacts

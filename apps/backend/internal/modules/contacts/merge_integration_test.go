@@ -468,3 +468,218 @@ func TestManualMergeFromReviewItem(t *testing.T) {
 		t.Fatalf("dismissing twice: %v", err)
 	}
 }
+
+func (f *mergeFx) changePhone(id uuid.UUID, phone string) {
+	f.t.Helper()
+	if err := f.inTx(func(tx pgx.Tx) error { return f.svc.ChangePhone(f.ctx, tx, tenant.DefaultID, id, phone) }); err != nil {
+		f.t.Fatalf("change phone: %v", err)
+	}
+}
+
+func (f *mergeFx) subscribeContactUpdates() {
+	f.exec(`INSERT INTO webhook_endpoints (url, event_types, secret_enc, secret_last4) VALUES ('https://example.com/hook', '{contact.updated}', '\x00', '0000')`)
+}
+
+func (f *mergeFx) contactUpdates(id uuid.UUID) int {
+	return f.count(`SELECT count(*) FROM outgoing_webhook_events WHERE type = 'contact.updated' AND payload::text LIKE '%' || $1::text || '%'`, id.String())
+}
+
+// Merging x into a keeps x's other review items: (x, y) becomes (a, y),
+// open or already answered.
+func TestMergeKeepsOtherReviewItems(t *testing.T) {
+	for _, state := range []string{"open", "dismissed"} {
+		t.Run(state, func(t *testing.T) {
+			f := newMergeFx(t)
+			a, x, y := f.phoneContact("+905551112233"), f.phoneContact("+905559998877"), f.phoneContact("+905557776655")
+			ax := f.id(`INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason) VALUES ($1, $2, 'number_change') RETURNING id`, a, x)
+			xy := f.id(`INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason) VALUES ($1, $2, 'number_change') RETURNING id`, x, y)
+			if state == "dismissed" {
+				if err := f.svc.DismissIdentityConflict(f.ctx, xy); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if keep, err := f.svc.MergeIdentityConflict(f.ctx, ax); err != nil || keep != a {
+				t.Fatalf("merge: %v %v", keep, err)
+			}
+			if n := f.count(`SELECT count(*) FROM contact_identity_conflicts WHERE id = $1 AND contact_a = $2 AND contact_b = $3
+				AND (resolved_at IS NULL) = $4`, xy, a, y, state == "open"); n != 1 {
+				t.Fatal("the dropped contact's other review item is lost")
+			}
+		})
+	}
+}
+
+// Two items that become the same pair stay one open item.
+func TestMergeJoinsRepeatedReviewItems(t *testing.T) {
+	f := newMergeFx(t)
+	a, x, y := f.phoneContact("+905551112233"), f.phoneContact("+905559998877"), f.phoneContact("+905557776655")
+	for _, p := range [][2]uuid.UUID{{a, x}, {x, y}, {y, a}} {
+		f.exec(`INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason) VALUES ($1, $2, 'number_change')`, p[0], p[1])
+	}
+	f.merge(a, x)
+	if n := f.count(`SELECT count(*) FROM contact_identity_conflicts`); n != 1 {
+		t.Fatalf("items: %d (want the one with y)", n)
+	}
+}
+
+// The audit entry and contact_merge_moves hold what undoing a fold needs:
+// both conversations as they were and the ids of every row that moved.
+func TestMergeRecordsWhatAFoldMoved(t *testing.T) {
+	f := newMergeFx(t)
+	p := f.phoneContact("+905551112233")
+	b := f.bsuidContact("TR.undo1")
+	kc := f.id(`INSERT INTO conversations (contact_id, phone_number_id, status, unread_count, last_message_at) VALUES ($1, $2, 'closed', 1, now() - interval '1 hour') RETURNING id`, p, f.phone)
+	dc := f.id(`INSERT INTO conversations (contact_id, phone_number_id, status, unread_count) VALUES ($1, $2, 'open', 4) RETURNING id`, b, f.phone)
+	msg := f.id(`INSERT INTO messages (phone_number_id, contact_id, direction, type, status) VALUES ($1, $2, 'inbound', 'text', 'received') RETURNING id`, f.phone, b)
+	f.exec(`INSERT INTO messages (phone_number_id, contact_id, direction, type, status) VALUES ($1, $2, 'inbound', 'text', 'received')`, f.phone, p)
+	note := f.id(`INSERT INTO conversation_notes (conversation_id, author_type, body) VALUES ($1, 'system', 'n') RETURNING id`, dc)
+	cnote := f.id(`INSERT INTO contact_notes (contact_id, body) VALUES ($1, 'c') RETURNING id`, b)
+	ev := f.id(`INSERT INTO consent_events (contact_id, kind, source) VALUES ($1, 'opt_in', 'manual') RETURNING id`, b)
+
+	f.merge(p, b)
+
+	a := f.mergedAudit(p)
+	folded := a["folded_conversations"].([]any)[0].(map[string]any)
+	kept, _ := folded["kept_before"].(map[string]any)
+	dropped, _ := folded["dropped_conversation"].(map[string]any)
+	if kept["id"] != kc.String() || kept["status"] != "closed" || kept["unread_count"] != 1.0 {
+		t.Fatalf("kept conversation before: %v", kept)
+	}
+	if dropped["id"] != dc.String() || dropped["status"] != "open" || dropped["unread_count"] != 4.0 {
+		t.Fatalf("dropped conversation: %v", dropped)
+	}
+	for table, id := range map[string]uuid.UUID{"messages": msg, "conversation_notes": note, "contact_notes": cnote, "consent_events": ev} {
+		if n := f.count(`SELECT count(*) FROM contact_merge_moves WHERE merge_id = $1 AND table_name = $2 AND row_ids = ARRAY[$3::uuid]`,
+			a["merge_id"], table, id); n != 1 {
+			t.Fatalf("moved %s not recorded", table)
+		}
+	}
+}
+
+// One category opted out on each side: after the merge both are, so the
+// contact is opted out of everything.
+func TestMergeDerivesFullOptOut(t *testing.T) {
+	f := newMergeFx(t)
+	p := f.phoneContact("+905551112233")
+	b := f.bsuidContact("TR.full1")
+	f.exec(`UPDATE contacts SET marketing_consent = 'opted_out', marketing_consent_at = now() - interval '2 days' WHERE id = $1`, p)
+	f.exec(`UPDATE contacts SET service_consent = 'opted_out', service_consent_at = now() - interval '1 day' WHERE id = $1`, b)
+	f.merge(p, b)
+	c := f.contact(p)
+	if c.OptedOutAt == nil || c.ServiceConsentAt == nil || !c.OptedOutAt.Equal(*c.ServiceConsentAt) {
+		t.Fatalf("opted_out_at %v, want the later opt-out %v", c.OptedOutAt, c.ServiceConsentAt)
+	}
+}
+
+// The pending handoff belongs to the conversation whose owner is kept, and
+// the panel hears about the folded conversation.
+func TestFoldFollowsActiveSideAndAnnounces(t *testing.T) {
+	f := newMergeFx(t)
+	p := f.phoneContact("+905551112233")
+	b := f.bsuidContact("TR.hand1")
+	u := f.id(`INSERT INTO users (email, name, password_hash) VALUES ('u1@example.com', 'U1', 'x') RETURNING id`)
+	kc := f.id(`INSERT INTO conversations (contact_id, phone_number_id, last_message_at) VALUES ($1, $2, now() - interval '2 hours') RETURNING id`, p, f.phone)
+	f.exec(`INSERT INTO conversations (contact_id, phone_number_id, assignee_id, owner_type) VALUES ($1, $2, $3, 'human')`, b, f.phone, u)
+	h := f.id(`INSERT INTO conversation_handoffs (conversation_id, from_type, to_type, reason, actor_type) VALUES ($1, 'ai', 'pool', 'manual', 'system') RETURNING id`, kc)
+	f.exec(`UPDATE conversations SET pending_handoff_id = $2 WHERE id = $1`, kc, h)
+	item := f.id(`INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason) VALUES ($1, $2, 'number_change') RETURNING id`, p, b)
+
+	if _, err := f.svc.MergeIdentityConflict(f.ctx, item); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.count(`SELECT count(*) FROM conversations WHERE id = $1 AND assignee_id = $2 AND pending_handoff_id IS NULL`, kc, u); n != 1 {
+		t.Fatal("a handoff of the older side is pending on the active one's owner")
+	}
+	if n := f.count(`SELECT count(*) FROM outbox_events WHERE topic LIKE '%conversation:' || $1::text AND payload->>'conversation_id' = $1::text`, kc.String()); n == 0 {
+		t.Fatal("no realtime event for the folded conversation")
+	}
+}
+
+// A manual merge waits for the people's locks before it takes the review
+// item, the order the webhooks use: otherwise the two deadlock.
+func TestManualMergeLocksPeopleFirst(t *testing.T) {
+	f := newMergeFx(t)
+	a, x := f.phoneContact("+905551112233"), f.phoneContact("+905559998877")
+	item := f.id(`INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason) VALUES ($1, $2, 'number_change') RETURNING id`, a, x)
+	tx, err := f.pool.Begin(f.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(f.ctx) }()
+	if err := db.New(tx).LockContactIdentity(f.ctx, contacts.IdentityLockKey("phone", "+905559998877", "")); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := f.svc.MergeIdentityConflict(f.ctx, item)
+		done <- err
+	}()
+	deadline := time.Now().Add(10 * time.Second)
+	for {
+		var n int
+		if err := f.tdb.Owner.QueryRow(context.Background(), `SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted
+			AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		if n > 0 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the merge never waited for the person's lock")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if _, err := tx.Exec(f.ctx, `SELECT 1 FROM contact_identity_conflicts WHERE id = $1 FOR UPDATE NOWAIT`, item); err != nil {
+		t.Fatalf("the merge holds the review item while it waits for the person: %v", err)
+	}
+	if err := tx.Commit(f.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A number change is in the audit log and announced for both contacts; the
+// moving contact inherits an opt-out and a Stop, and only those.
+func TestChangePhoneAuditWebhooksConsent(t *testing.T) {
+	f := newMergeFx(t)
+	f.subscribeContactUpdates()
+	a, x := f.phoneContact("+905551112233"), f.phoneContact("+905559998877")
+	stopped := time.Now().Add(-time.Hour).UTC().Truncate(time.Microsecond)
+	f.exec(`UPDATE contacts SET marketing_consent = 'opted_in', service_consent = 'opted_in' WHERE id = $1`, a)
+	f.exec(`UPDATE contacts SET marketing_consent = 'opted_out', marketing_consent_source = 'keyword', meta_marketing_stopped_at = $2 WHERE id = $1`, x, stopped)
+
+	f.changePhone(a, "+905559998877")
+
+	c := f.contact(a)
+	if c.MarketingConsent != "opted_out" || c.ServiceConsent != "opted_in" || c.OptedOutAt != nil {
+		t.Fatalf("consent: marketing %s service %s", c.MarketingConsent, c.ServiceConsent)
+	}
+	if c.MetaMarketingStoppedAt == nil || !c.MetaMarketingStoppedAt.Equal(stopped) {
+		t.Fatalf("Stop: %v", c.MetaMarketingStoppedAt)
+	}
+	if n := f.count(`SELECT count(*) FROM consent_events WHERE contact_id = $1 AND note LIKE '%' || $2::text || '%'`, a, x.String()); n != 2 {
+		t.Fatalf("consent events: %d", n)
+	}
+	for _, id := range []uuid.UUID{a, x} {
+		if f.contactUpdates(id) == 0 {
+			t.Fatalf("no contact.updated for %s", id)
+		}
+	}
+	var raw []byte
+	if err := f.pool.QueryRow(f.ctx, `SELECT changes FROM audit_logs WHERE action = 'contact.phone_changed' AND entity_id = $1`, a).Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	var ch map[string]any
+	_ = json.Unmarshal(raw, &ch)
+	if ph, _ := ch["phone"].([]any); len(ph) != 2 || ph[0] != "+905551112233" || ph[1] != "+905559998877" || ch["previous_contact_id"] != x.String() {
+		t.Fatalf("audit: %v", ch)
+	}
+	// Onto a contact without a phone: nothing to inherit, still recorded.
+	b := f.bsuidContact("TR.cp1")
+	f.changePhone(b, "+905550001122")
+	if n := f.count(`SELECT count(*) FROM audit_logs WHERE action = 'contact.phone_changed' AND entity_id = $1`, b); n != 1 {
+		t.Fatal("first phone not in the audit log")
+	}
+}

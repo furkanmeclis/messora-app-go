@@ -683,10 +683,13 @@ func (s *Service) status(ctx context.Context, tx pgx.Tx, q *db.Queries, portfoli
 	if err != nil {
 		return false, err
 	}
-	// Meta names the recipient by BSUID too: kept as the contact's ids.
-	if err := s.recordRecipientIDs(ctx, tx, portfolio, updated.ContactID, st); err != nil {
+	// Meta names the recipient by BSUID too: kept as the contact's ids. That
+	// may merge the contact away; everything below uses the one left.
+	contact, err := s.recordRecipientIDs(ctx, tx, portfolio, updated, st)
+	if err != nil {
 		return false, err
 	}
+	updated.ContactID, m.ContactID = contact, contact
 	if p := st.Pricing; p != nil {
 		c, err := q.GetContact(ctx, updated.ContactID)
 		if err != nil {

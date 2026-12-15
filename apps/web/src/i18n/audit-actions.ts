@@ -313,6 +313,11 @@ const ACTIONS: [string, string, string][] = [
     ['contact.merged', 'Contacts merged', 'Kişiler birleştirildi'],
     ['contact.opt_in', 'Contact’s consent recorded', 'Kişinin izni kaydedildi'],
     ['contact.opt_out', 'Contact opted out', 'Kişinin izni kaldırıldı'],
+    [
+        'contact.phone_changed',
+        'Contact’s phone number changed',
+        'Kişinin telefon numarası değişti',
+    ],
     ['contact.update', 'Contact changed', 'Kişi değiştirildi'],
     [
         'contact.verify_fields',

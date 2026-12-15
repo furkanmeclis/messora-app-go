@@ -90,6 +90,35 @@ func (q *Queries) ContactConversationsForUpdate(ctx context.Context, contactID u
 	return items, nil
 }
 
+const contactHasOtherUserID = `-- name: ContactHasOtherUserID :one
+SELECT EXISTS (
+    SELECT 1 FROM contact_identities i
+    WHERE i.contact_id = $1 AND i.business_portfolio_id = $2::text
+      AND ((i.kind = 'bsuid' AND $3::text <> '' AND i.value <> $3::text)
+        OR (i.kind = 'parent_bsuid' AND $4::text <> '' AND i.value <> $4::text)))
+`
+
+type ContactHasOtherUserIDParams struct {
+	ContactID           uuid.UUID
+	BusinessPortfolioID string
+	Bsuid               string
+	ParentBsuid         string
+}
+
+// Whether the contact is known in the portfolio by a user id other than
+// the given ones (” = the payload named none of that kind).
+func (q *Queries) ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error) {
+	row := q.db.QueryRow(ctx, contactHasOtherUserID,
+		arg.ContactID,
+		arg.BusinessPortfolioID,
+		arg.Bsuid,
+		arg.ParentBsuid,
+	)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const contactSnapshot = `-- name: ContactSnapshot :one
 SELECT to_jsonb(c)::jsonb FROM contacts c WHERE c.id = $1
 `
@@ -102,10 +131,58 @@ func (q *Queries) ContactSnapshot(ctx context.Context, id uuid.UUID) ([]byte, er
 	return column_1, err
 }
 
+const contactsContradict = `-- name: ContactsContradict :one
+SELECT (
+    (SELECT count(*) FROM contacts c WHERE c.id IN ($1::uuid, $2::uuid) AND c.phone_e164 IS NOT NULL) = 2
+    OR EXISTS (
+        SELECT 1 FROM contact_identity_conflicts x
+        WHERE (x.contact_a, x.contact_b) IN (($1::uuid, $2::uuid), ($2::uuid, $1::uuid)))
+    OR EXISTS (
+        SELECT 1 FROM contact_identities i
+        JOIN contact_identities j ON j.kind = i.kind AND j.business_portfolio_id = i.business_portfolio_id AND j.value <> i.value
+        WHERE i.contact_id = $1::uuid AND j.contact_id = $2::uuid
+          AND i.kind IN ('bsuid', 'parent_bsuid') AND j.value <> ALL ($3::text[]))
+)::boolean
+`
+
+type ContactsContradictParams struct {
+	ContactA     uuid.UUID
+	ContactB     uuid.UUID
+	ExplainedIds []string
+}
+
+// Whether two contacts cannot be merged on a payload's word: both have a
+// phone, the pair has a review item (open, or dismissed as different
+// people), or they have different user ids of one kind in one business
+// portfolio. explained_ids are ids of b whose difference the payload
+// itself explains (user_changed_user_id).
+func (q *Queries) ContactsContradict(ctx context.Context, arg ContactsContradictParams) (bool, error) {
+	row := q.db.QueryRow(ctx, contactsContradict, arg.ContactA, arg.ContactB, arg.ExplainedIds)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const conversationSnapshot = `-- name: ConversationSnapshot :one
+SELECT to_jsonb(c)::jsonb FROM conversations c WHERE c.id = $1
+`
+
+// A conversation's row as JSON (column names), kept in the merge's audit entry.
+func (q *Queries) ConversationSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error) {
+	row := q.db.QueryRow(ctx, conversationSnapshot, id)
+	var column_1 []byte
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createContactIdentityConflict = `-- name: CreateContactIdentityConflict :exec
 
 INSERT INTO contact_identity_conflicts (contact_a, contact_b, reason)
-VALUES ($1, $2, $3)
+SELECT $1::uuid, $2::uuid, $3::text
+WHERE NOT EXISTS (
+    SELECT 1 FROM contact_identity_conflicts x
+    WHERE x.resolved_at IS NOT NULL
+      AND (x.contact_a, x.contact_b) IN (($1::uuid, $2::uuid), ($2::uuid, $1::uuid)))
 ON CONFLICT (tenant_id, least(contact_a, contact_b), greatest(contact_a, contact_b)) WHERE resolved_at IS NULL DO NOTHING
 `
 
@@ -116,7 +193,8 @@ type CreateContactIdentityConflictParams struct {
 }
 
 // ── Review items ────────────────────────────────────────────────────────────
-// An open item for the pair, unless one is open already.
+// An open item for the pair, unless one is open already or a member said
+// they are different people.
 func (q *Queries) CreateContactIdentityConflict(ctx context.Context, arg CreateContactIdentityConflictParams) error {
 	_, err := q.db.Exec(ctx, createContactIdentityConflict, arg.ContactA, arg.ContactB, arg.Reason)
 	return err
@@ -165,7 +243,7 @@ UPDATE conversations k SET
     last_message_at = greatest(k.last_message_at, d.last_message_at),
     last_inbound_at = greatest(k.last_inbound_at, d.last_inbound_at),
     unread_count = k.unread_count + d.unread_count,
-    pending_handoff_id = coalesce(k.pending_handoff_id, d.pending_handoff_id),
+    pending_handoff_id = CASE WHEN d.last_message_at > k.last_message_at THEN d.pending_handoff_id ELSE k.pending_handoff_id END,
     created_at = least(k.created_at, d.created_at),
     updated_at = now()
 FROM conversations d
@@ -178,7 +256,8 @@ type FoldConversationParams struct {
 }
 
 // Two conversations of one person on the same number become keep: open if
-// either is, the assignee of the one active last, the later last message.
+// either is, the assignee, owner and pending handoff of the one active
+// last, the later last message.
 func (q *Queries) FoldConversation(ctx context.Context, arg FoldConversationParams) error {
 	_, err := q.db.Exec(ctx, foldConversation, arg.KeepID, arg.DropID)
 	return err
@@ -368,18 +447,56 @@ func (q *Queries) MoveConversationToContact(ctx context.Context, arg MoveConvers
 	return err
 }
 
+const moveUsernameIdentity = `-- name: MoveUsernameIdentity :exec
+UPDATE contact_identities SET contact_id = $1 WHERE kind = 'username' AND value = $2
+`
+
+type MoveUsernameIdentityParams struct {
+	ContactID uuid.UUID
+	Value     string
+}
+
+// Usernames can be given up and taken by someone else: it belongs to the
+// person who writes with it now.
+func (q *Queries) MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error {
+	_, err := q.db.Exec(ctx, moveUsernameIdentity, arg.ContactID, arg.Value)
+	return err
+}
+
+const recordContactMergeMove = `-- name: RecordContactMergeMove :exec
+INSERT INTO contact_merge_moves (merge_id, from_id, table_name, row_ids) VALUES ($1, $2, $3, $4::uuid[])
+`
+
+type RecordContactMergeMoveParams struct {
+	MergeID   uuid.UUID
+	FromID    uuid.UUID
+	TableName string
+	RowIds    []uuid.UUID
+}
+
+// Which rows of a table a merge moved off from_id (the dropped contact or
+// a folded conversation).
+func (q *Queries) RecordContactMergeMove(ctx context.Context, arg RecordContactMergeMoveParams) error {
+	_, err := q.db.Exec(ctx, recordContactMergeMove,
+		arg.MergeID,
+		arg.FromID,
+		arg.TableName,
+		arg.RowIds,
+	)
+	return err
+}
+
 const repointContactIdentityConflicts = `-- name: RepointContactIdentityConflicts :exec
 UPDATE contact_identity_conflicts x SET
     contact_a = CASE WHEN x.contact_a = $1::uuid THEN $2::uuid ELSE x.contact_a END,
     contact_b = CASE WHEN x.contact_b = $1::uuid THEN $2::uuid ELSE x.contact_b END
-WHERE x.resolved_at IS NULL
-  AND (x.contact_a = $1::uuid OR x.contact_b = $1::uuid)
+WHERE (x.contact_a = $1::uuid OR x.contact_b = $1::uuid)
   AND x.contact_a <> $2::uuid AND x.contact_b <> $2::uuid
-  AND NOT EXISTS (
+  AND (x.resolved_at IS NOT NULL OR NOT EXISTS (
       SELECT 1 FROM contact_identity_conflicts y
-      WHERE y.resolved_at IS NULL AND y.id <> x.id
-        AND (y.contact_a = $2::uuid OR y.contact_b = $2::uuid)
-        AND (y.contact_a IN (x.contact_a, x.contact_b) OR y.contact_b IN (x.contact_a, x.contact_b)))
+      WHERE y.resolved_at IS NULL
+        AND ((y.contact_a = $2::uuid AND y.contact_b = CASE WHEN x.contact_a = $1::uuid THEN x.contact_b ELSE x.contact_a END)
+          OR (y.contact_b = $2::uuid AND y.contact_a = CASE WHEN x.contact_a = $1::uuid THEN x.contact_b ELSE x.contact_a END))))
 `
 
 type RepointContactIdentityConflictsParams struct {
@@ -387,9 +504,9 @@ type RepointContactIdentityConflictsParams struct {
 	KeepID uuid.UUID
 }
 
-// The dropped contact's other open items move to the kept one (an item
-// that would pair keep with itself, or repeat an open pair, goes with the
-// dropped contact).
+// The dropped contact's other items move to the kept one, answered ones
+// too. One that would pair keep with itself goes with the dropped contact,
+// as does an open one whose exact pair (keep, other) is open already.
 func (q *Queries) RepointContactIdentityConflicts(ctx context.Context, arg RepointContactIdentityConflictsParams) error {
 	_, err := q.db.Exec(ctx, repointContactIdentityConflicts, arg.DropID, arg.KeepID)
 	return err

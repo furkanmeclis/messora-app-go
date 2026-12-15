@@ -4,7 +4,9 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -66,12 +68,15 @@ func lockKey(portfolio, e164, bsuid, parentBSUID, username string) string {
 	return ""
 }
 
-// ContactMerger merges two contacts that are one person and moves a
-// contact to a new number, inside the webhook's transaction (the contacts
-// service).
+// ContactMerger merges two contacts that are one person, moves a contact
+// to a new number, and asks the team about two contacts that may be one
+// person, inside the webhook's transaction (the contacts service).
 type ContactMerger interface {
-	Merge(ctx context.Context, tx pgx.Tx, tenantID, keep, drop uuid.UUID, reason string) error
+	// MergeSamePerson refuses (merged false) contacts that cannot be one
+	// person; explainedIDs are user ids of b the payload explains.
+	MergeSamePerson(ctx context.Context, tx pgx.Tx, tenantID, a, b uuid.UUID, explainedIDs ...string) (keep uuid.UUID, merged bool, err error)
 	ChangePhone(ctx context.Context, tx pgx.Tx, tenantID, contact uuid.UUID, newPhone string) error
+	ReviewIdentities(ctx context.Context, tx pgx.Tx, tenantID, a, b uuid.UUID) error
 }
 
 // SetContactMerger installs the contacts service that merges contacts and
@@ -83,15 +88,10 @@ func (s *Service) SetContactMerger(m ContactMerger) { s.merger = m }
 // inside the webhook's transaction. portfolio is the business portfolio
 // of the receiving account ("" when unknown: BSUIDs are then ignored, as
 // they cannot be stored). phone is the raw wa_id/from. The contact is found
-// by BSUID (then parent BSUID) within the portfolio, and by phone through
-// contacts.phone_e164 (else an old number the contact moved away from); a
-// username alone is used only when nothing else is known. A BSUID contact
-// seen with a phone for the first time (or a new one: the person changed
-// number) gets it. Identities the payload names are recorded on the
-// contact; when they belong to another contact, the two are one person
-// and are merged (sameIdentities). The one exception is a BSUID whose
-// contact has another phone arriving with a phone that a second contact
-// has: a number change, which is never merged (a review item instead).
+// by phone and BSUID (matchContact); a username alone is used only when
+// nothing else is known. Identities the payload names are recorded on the
+// contact; when one belongs to another contact, the two are merged unless
+// they cannot be one person (addIdentity).
 // It returns uuid.Nil when the payload names nobody usable.
 func (s *Service) resolveContact(ctx context.Context, tx pgx.Tx, portfolio string, phone, bsuid, parentBSUID, username, profileName string) (uuid.UUID, error) {
 	q := db.New(tx)
@@ -116,59 +116,24 @@ func (s *Service) resolveContact(ctx context.Context, tx pgx.Tx, portfolio strin
 	}
 	pf := &portfolio
 
-	byID, err := s.findByUserID(ctx, q, portfolio, bsuid, parentBSUID)
+	contact, onPhone, err := s.matchContact(ctx, tx, portfolio, e164, phone, bsuid, parentBSUID)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	contact := uuid.Nil
 	switch {
-	case e164 != "":
-		pc, onPhone, err := contactForPhone(ctx, q, e164)
-		if err != nil {
-			return uuid.Nil, err
-		}
-		switch {
-		case byID == uuid.Nil || byID == pc:
-		case pc == uuid.Nil || !onPhone:
-			// The BSUID's contact gets the phone: first seen, or the person
-			// moved to this number (the old one stays an identity).
-			if err := s.changePhone(ctx, tx, byID, e164, phone); err != nil {
-				return uuid.Nil, err
-			}
-			pc, onPhone = byID, true
-		default:
-			b, err := q.GetContact(ctx, byID)
-			if err != nil {
-				return uuid.Nil, err
-			}
-			if b.PhoneE164 != nil {
-				// The person had another number and now writes from one that
-				// another contact has: a number change, not a merge.
-				if err := s.changePhone(ctx, tx, byID, e164, phone); err != nil {
-					return uuid.Nil, err
-				}
-				pc = byID
-			} else if pc, err = s.sameIdentities(ctx, tx, pc, byID, identityBSUID); err != nil {
-				return uuid.Nil, err
-			}
-		}
-		if pc != uuid.Nil && !onPhone {
-			// Known by a number they had before a number change.
-			contact = pc
-			if err := q.RefreshInboundContactProfile(ctx, db.RefreshInboundContactProfileParams{ID: contact, ProfileName: profileName}); err != nil {
-				return uuid.Nil, err
-			}
-			break
-		}
+	case e164 != "" && (contact == uuid.Nil || onPhone):
 		// The phone contact, or a new one; its profile is refreshed.
 		c, err := q.UpsertInboundContact(ctx, db.UpsertInboundContactParams{PhoneE164: e164, WaID: &phone, ProfileName: profileName})
 		if err != nil {
 			return uuid.Nil, err
 		}
-		contact = c.ID
-	case byID != uuid.Nil:
-		contact = byID
-	case bsuid == "" && parentBSUID == "":
+		if contact == uuid.Nil {
+			if err := q.ClaimPhoneIdentity(ctx, db.ClaimPhoneIdentityParams{ContactID: c.ID, Value: e164}); err != nil {
+				return uuid.Nil, err
+			}
+		}
+		contact, onPhone = c.ID, true
+	case contact == uuid.Nil && bsuid == "" && parentBSUID == "":
 		// Only a username: the one way to find this person again.
 		id, err := q.FindContactByIdentity(ctx, db.FindContactByIdentityParams{Kind: identityUsername, Value: username})
 		if err == nil {
@@ -191,7 +156,7 @@ func (s *Service) resolveContact(ctx context.Context, tx pgx.Tx, portfolio strin
 		if contact, err = q.CreateContactWithIdentity(ctx, p); err != nil {
 			return uuid.Nil, err
 		}
-	} else if e164 == "" {
+	} else if !onPhone {
 		if err := q.RefreshInboundContactProfile(ctx, db.RefreshInboundContactProfileParams{ID: contact, ProfileName: profileName}); err != nil {
 			return uuid.Nil, err
 		}
@@ -202,11 +167,59 @@ func (s *Service) resolveContact(ctx context.Context, tx pgx.Tx, portfolio strin
 		{Kind: identityUsername, Value: username},
 	}
 	for _, id := range ids {
-		if contact, err = s.addIdentity(ctx, tx, contact, id); err != nil {
+		if contact, err = s.addIdentity(ctx, tx, contact, id, named{}); err != nil {
 			return uuid.Nil, err
 		}
 	}
 	return contact, nil
+}
+
+// matchContact finds the contact of the phone and the user ids one payload
+// names (the caller holds the person's lock and has checked the values).
+// onPhone: the phone is the contact's own. uuid.Nil: nobody has them yet.
+//
+//   - Only the phone's contact, or only the user id's: that one. A phone
+//     the contact moved away from still finds them, unless the payload's
+//     user id is unknown and the contact has another: the number was given
+//     to a stranger.
+//   - The user id's contact with a phone nobody has now: they get it
+//     (first seen, or they changed number; the old one stays an identity).
+//   - Two contacts: one person, merged, unless they cannot be (both have a
+//     phone, different user ids, a review item): then the person with the
+//     user id moved to this number (changePhone, with a review item).
+func (s *Service) matchContact(ctx context.Context, tx pgx.Tx, portfolio, e164, waID, bsuid, parentBSUID string) (contact uuid.UUID, onPhone bool, err error) {
+	q := db.New(tx)
+	byID, err := s.findByUserID(ctx, q, portfolio, bsuid, parentBSUID)
+	if err != nil || e164 == "" {
+		return byID, false, err
+	}
+	pc, onPhone, err := contactForPhone(ctx, q, e164)
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	if byID == uuid.Nil {
+		if pc != uuid.Nil && !onPhone && (bsuid != "" || parentBSUID != "") {
+			other, err := q.ContactHasOtherUserID(ctx, db.ContactHasOtherUserIDParams{ContactID: pc, BusinessPortfolioID: portfolio, Bsuid: bsuid, ParentBsuid: parentBSUID})
+			if err != nil || other {
+				return uuid.Nil, false, err
+			}
+		}
+		return pc, onPhone, nil
+	}
+	if byID == pc {
+		return pc, onPhone, nil
+	}
+	if pc != uuid.Nil && onPhone {
+		if s.merger == nil {
+			s.warnNotMerged(ctx, pc, byID, identityBSUID)
+			return pc, true, nil
+		}
+		keep, merged, err := s.merge(ctx, tx, pc, byID, identityBSUID)
+		if err != nil || merged {
+			return keep, true, err // the phone's contact is the one kept
+		}
+	}
+	return byID, true, s.changePhone(ctx, tx, byID, e164, waID)
 }
 
 // contactForPhone is the contact whose phone is e164 (onPhone), else the
@@ -245,23 +258,65 @@ func (s *Service) findByUserID(ctx context.Context, q *db.Queries, portfolio, bs
 	return uuid.Nil, nil
 }
 
+// named is what else a payload says about the person whose identities are
+// recorded, for when one belongs to a contact that cannot be merged.
+type named struct {
+	// phone (E.164) the payload names for that person: its owner moved
+	// there. at, when set, is when that was true: older than the owner's
+	// last message, it no longer moves them.
+	phone string
+	at    time.Time
+	// explained are new user ids of a person whose old ones are known
+	// (user_changed_user_id): no sign of two people.
+	explained []string
+}
+
 // addIdentity records an identity of contact (an empty value is skipped).
 // One that already belongs to another contact means the payload named one
-// person by two of our contacts: they are merged. It returns the contact
-// that survives.
-func (s *Service) addIdentity(ctx context.Context, tx pgx.Tx, contact uuid.UUID, id db.AddContactIdentityParams) (uuid.UUID, error) {
+// person by two of our contacts: they are merged, unless they cannot be one
+// person. Then a username, which can be given up and taken by someone
+// else, moves to contact; for a user id, its owner moved to the phone the
+// payload names (a number change), else the team is asked (a review item)
+// and nothing moves. It returns the contact of the person: contact, the
+// one left after a merge, or the owner that changed number.
+func (s *Service) addIdentity(ctx context.Context, tx pgx.Tx, contact uuid.UUID, id db.AddContactIdentityParams, n named) (uuid.UUID, error) {
 	if id.Value == "" {
 		return contact, nil
 	}
+	q := db.New(tx)
 	id.ContactID = contact
-	owner, err := db.New(tx).AddContactIdentity(ctx, id)
+	owner, err := q.AddContactIdentity(ctx, id)
 	if err != nil {
 		return uuid.Nil, err
 	}
-	if owner != contact {
-		return s.sameIdentities(ctx, tx, contact, owner, id.Kind)
+	if owner == contact {
+		return contact, nil
 	}
-	return contact, nil
+	if s.merger == nil {
+		s.warnNotMerged(ctx, contact, owner, id.Kind)
+		return contact, nil
+	}
+	o, err := q.GetContact(ctx, owner)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	// A username proves little: its owner is the same person only when
+	// nothing better is known about them.
+	if id.Kind != identityUsername || o.PhoneE164 == nil {
+		keep, merged, err := s.merge(ctx, tx, contact, owner, id.Kind, n.explained...)
+		if err != nil || merged {
+			return keep, err
+		}
+	}
+	switch {
+	case id.Kind == identityUsername:
+		return contact, q.MoveUsernameIdentity(ctx, db.MoveUsernameIdentityParams{ContactID: contact, Value: id.Value})
+	case n.phone != "" && o.Phone() != n.phone && (n.at.IsZero() || o.LastInboundAt == nil || !n.at.Before(*o.LastInboundAt)):
+		return owner, s.changePhone(ctx, tx, owner, n.phone, strings.TrimPrefix(n.phone, "+"))
+	}
+	s.log.InfoContext(ctx, "WhatsApp named two contacts that cannot be one person; left for review",
+		"contact_id", contact, "other_contact_id", owner, "kind", id.Kind)
+	return contact, s.merger.ReviewIdentities(ctx, tx, tenant.ID(ctx), contact, owner)
 }
 
 // changePhone moves a contact to the phone WhatsApp reported for it (the
@@ -300,31 +355,18 @@ func (s *Service) changePhone(ctx context.Context, tx pgx.Tx, contact uuid.UUID,
 	return err
 }
 
-// sameIdentities is reached when one WhatsApp payload names two of our
-// contacts (a phone and a BSUID, or a username, of each): they are one
-// person and are merged at once, in the webhook's transaction. The contact
-// with a phone survives, else the older one; the survivor is returned.
-func (s *Service) sameIdentities(ctx context.Context, tx pgx.Tx, a, b uuid.UUID, kind string) (uuid.UUID, error) {
-	if s.merger == nil {
-		s.log.WarnContext(ctx, "WhatsApp named two contacts in one payload; left as they are",
-			"contact_id", a, "other_contact_id", b, "kind", kind)
-		return a, nil
+// merge merges two contacts one payload named for one person, at once, in
+// the webhook's transaction; merged is false when they cannot be.
+func (s *Service) merge(ctx context.Context, tx pgx.Tx, a, b uuid.UUID, kind string, explained ...string) (keep uuid.UUID, merged bool, err error) {
+	keep, merged, err = s.merger.MergeSamePerson(ctx, tx, tenant.ID(ctx), a, b, explained...)
+	if err == nil && merged {
+		s.log.InfoContext(ctx, "WhatsApp named two contacts in one payload; merged", "contact_id", a, "other_contact_id", b, "kept_contact_id", keep, "kind", kind)
 	}
-	q := db.New(tx)
-	ca, err := q.GetContact(ctx, a)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	cb, err := q.GetContact(ctx, b)
-	if err != nil {
-		return uuid.Nil, err
-	}
-	keep, drop := contacts.PickKeep(ca, cb)
-	if err := s.merger.Merge(ctx, tx, tenant.ID(ctx), keep, drop, contacts.MergeSamePayload); err != nil {
-		return uuid.Nil, err
-	}
-	s.log.InfoContext(ctx, "WhatsApp named two contacts in one payload; merged", "contact_id", keep, "merged_contact_id", drop, "kind", kind)
-	return keep, nil
+	return keep, merged, err
+}
+
+func (s *Service) warnNotMerged(ctx context.Context, a, b uuid.UUID, kind string) {
+	s.log.WarnContext(ctx, "WhatsApp named two contacts in one payload; left as they are", "contact_id", a, "other_contact_id", b, "kind", kind)
 }
 
 // senderOf is the contacts[] entry of a message's sender: the one with its
@@ -373,11 +415,16 @@ func (s *Service) systemIdentityChange(ctx context.Context, tx pgx.Tx, portfolio
 			return "", err
 		}
 		pf := &portfolio
+		bsuid, parent := s.validBSUID(ctx, identityBSUID, sys.UserID), s.validBSUID(ctx, identityParentBSUID, sys.ParentUserID)
+		n := named{explained: []string{bsuid, parent}}
+		if p, ok := NormalizePhone(m.From); ok {
+			n.phone = p
+		}
 		for _, id := range []db.AddContactIdentityParams{
-			{Kind: identityBSUID, Value: s.validBSUID(ctx, identityBSUID, sys.UserID), BusinessPortfolioID: pf},
-			{Kind: identityParentBSUID, Value: s.validBSUID(ctx, identityParentBSUID, sys.ParentUserID), BusinessPortfolioID: pf},
+			{Kind: identityBSUID, Value: bsuid, BusinessPortfolioID: pf},
+			{Kind: identityParentBSUID, Value: parent, BusinessPortfolioID: pf},
 		} {
-			if contact, err = s.addIdentity(ctx, tx, contact, id); err != nil {
+			if contact, err = s.addIdentity(ctx, tx, contact, id, n); err != nil {
 				return "", err
 			}
 		}
@@ -387,7 +434,10 @@ func (s *Service) systemIdentityChange(ctx context.Context, tx pgx.Tx, portfolio
 		if m.From == "" || sys.WaID == "" || !ok1 || !ok2 || oldPhone == newPhone {
 			return "", nil
 		}
-		for _, k := range []string{contacts.IdentityLockKey(identityPhone, oldPhone, ""), contacts.IdentityLockKey(identityPhone, newPhone, "")} {
+		// In a fixed order, so two people swapping numbers do not deadlock.
+		keys := []string{contacts.IdentityLockKey(identityPhone, oldPhone, ""), contacts.IdentityLockKey(identityPhone, newPhone, "")}
+		slices.Sort(keys)
+		for _, k := range keys {
 			if err := q.LockContactIdentity(ctx, k); err != nil {
 				return "", err
 			}
@@ -408,29 +458,57 @@ func (s *Service) systemIdentityChange(ctx context.Context, tx pgx.Tx, portfolio
 }
 
 // recordRecipientIDs keeps the BSUIDs a status names for its recipient as
-// identities of the message's contact.
-func (s *Service) recordRecipientIDs(ctx context.Context, tx pgx.Tx, portfolio string, contact uuid.UUID, st *whatsapp.Status) error {
-	_, err := s.recordUserIDs(ctx, tx, portfolio, contact, st.RecipientUserID, st.RecipientParentUserID)
-	return err
+// identities of the message's contact, and returns the message's contact
+// afterwards (a merge may have dropped the one it had). A status can come
+// long after the message: when the recipient's phone is no longer the
+// contact's and went to someone else, or the contact has other user ids,
+// the ids are somebody else's and are left alone.
+func (s *Service) recordRecipientIDs(ctx context.Context, tx pgx.Tx, portfolio string, msg db.Message, st *whatsapp.Status) (uuid.UUID, error) {
+	contact := msg.ContactID
+	if portfolio == "" || (st.RecipientUserID == "" && st.RecipientParentUserID == "") {
+		return contact, nil
+	}
+	q := db.New(tx)
+	n := named{at: st.Time()}
+	if p, ok := NormalizePhone(st.RecipientID); ok && st.RecipientID != "" {
+		c, err := q.GetContactByPhone(ctx, p)
+		switch {
+		case err == nil && c.ID != contact:
+			return contact, nil
+		case err == nil:
+			n.phone = p
+		case !errors.Is(err, pgx.ErrNoRows):
+			return uuid.Nil, err
+		default:
+			other, err := q.ContactHasOtherUserID(ctx, db.ContactHasOtherUserIDParams{ContactID: contact, BusinessPortfolioID: portfolio,
+				Bsuid: st.RecipientUserID, ParentBsuid: st.RecipientParentUserID})
+			if err != nil || other {
+				return contact, err
+			}
+		}
+	}
+	after, err := s.recordUserIDs(ctx, tx, portfolio, contact, st.RecipientUserID, st.RecipientParentUserID, n)
+	if err != nil || after == contact {
+		return contact, err
+	}
+	// Merged (the message moved with its contact), or the ids' owner took
+	// over the phone (the message stays where it was sent).
+	m, err := q.GetMessage(ctx, msg.ID)
+	return m.ContactID, err
 }
 
 // recordUserIDs keeps a BSUID and its parent, which Meta reported next to
 // an already matched contact, as identities of that contact (under the
-// person's lock; malformed ids and an unknown portfolio are skipped). A
-// BSUID of another contact merges the two; the surviving contact is
-// returned.
-func (s *Service) recordUserIDs(ctx context.Context, tx pgx.Tx, portfolio string, contact uuid.UUID, userID, parentUserID string) (uuid.UUID, error) {
-	q := db.New(tx)
-	if portfolio == "" || (userID == "" && parentUserID == "") {
-		return contact, nil
-	}
+// person's lock; malformed ids and an unknown portfolio are skipped). One
+// of another contact is handled by addIdentity, whose contact is returned.
+func (s *Service) recordUserIDs(ctx context.Context, tx pgx.Tx, portfolio string, contact uuid.UUID, userID, parentUserID string, n named) (uuid.UUID, error) {
 	bsuid := s.validBSUID(ctx, identityBSUID, userID)
 	parent := s.validBSUID(ctx, identityParentBSUID, parentUserID)
 	key := lockKey(portfolio, "", bsuid, parent, "")
 	if key == "" {
 		return contact, nil
 	}
-	if err := q.LockContactIdentity(ctx, key); err != nil {
+	if err := db.New(tx).LockContactIdentity(ctx, key); err != nil {
 		return uuid.Nil, err
 	}
 	pf := &portfolio
@@ -439,7 +517,7 @@ func (s *Service) recordUserIDs(ctx context.Context, tx pgx.Tx, portfolio string
 		{Kind: identityParentBSUID, Value: parent, BusinessPortfolioID: pf},
 	} {
 		var err error
-		if contact, err = s.addIdentity(ctx, tx, contact, id); err != nil {
+		if contact, err = s.addIdentity(ctx, tx, contact, id, n); err != nil {
 			return uuid.Nil, err
 		}
 	}

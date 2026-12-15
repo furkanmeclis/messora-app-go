@@ -471,12 +471,16 @@ const contacts: Messages['contacts'] = {
     conflicts: {
         title: 'Aynı kişi olabilir',
         description:
-            'WhatsApp bu kişilerin aynı kişi olduğunu gösteriyor. Birleştirince telefon numarası olan kişi kalır; mesajlar, konuşmalar, etiketler, notlar ve izinler ona taşınır, en kısıtlayıcı izin geçerli olur.',
+            'WhatsApp bu kişilerin aynı kişi olabileceğini gösteriyor. Birleştirince telefon numarası olan kişi kalır; mesajlar, konuşmalar, etiketler, notlar ve izinler ona taşınır, en kısıtlayıcı izin geçerli olur.',
         numberChange:
             '{a}, {b} kişisinin numarasına geçti. Numara {b} kişisinden kaldırıldı.',
-        identityConflict: 'WhatsApp iki kişiyi de aynı kişi için gösterdi.',
+        identityConflict:
+            'WhatsApp iki kişiyi birlikte gösterdi, ama farklı kişiler olabilirler.',
         noPhone: 'telefon numarası yok',
         merge: 'Birleştir',
+        mergeTitle: 'Kişiler birleştirilsin mi?',
+        mergeConfirm:
+            '{a} ve {b} tek kişi olur; ikisinin mesajları, notları ve izinleri bir araya gelir. Bu işlem buradan geri alınamaz.',
         dismiss: 'Farklı kişiler',
         merged: 'Kişiler birleştirildi.',
         dismissed: 'Kişiler ayrı kalıyor.',

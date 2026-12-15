@@ -33,6 +33,26 @@ ALTER TABLE contact_identity_conflicts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contact_identity_conflicts FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON contact_identity_conflicts USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
+-- What a merge moved, for undoing it by hand: the ids of the rows of each
+-- table that went to the kept contact or conversation. The audit entry
+-- contact.merged holds the rest and names the merge_id; the ids are here
+-- because a long conversation has too many messages for an audit row.
+CREATE TABLE contact_merge_moves (
+    tenant_id  uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
+    merge_id   uuid NOT NULL,
+    from_id    uuid NOT NULL, -- the dropped contact, or a folded conversation
+    table_name text NOT NULL,
+    row_ids    uuid[] NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (tenant_id, merge_id, from_id, table_name)
+);
+
+ALTER TABLE contact_merge_moves ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contact_merge_moves FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON contact_merge_moves USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
+
 -- +goose Down
+-- squawk-ignore ban-drop-table
+DROP TABLE IF EXISTS contact_merge_moves;
 -- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS contact_identity_conflicts;

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
 import { Users } from 'lucide-react';
+import { useConfirm } from '@/components/confirm';
 import { notify } from '@/components/notify';
 import { Button } from '@/components/ui/button';
 import {
@@ -35,6 +36,7 @@ export function IdentityConflictsCard({
 }) {
     const t = useT();
     const router = useRouter();
+    const ask = useConfirm();
     const [pending, startTransition] = useTransition();
     if (items.length === 0) return null;
     const unnamed = t('contacts.unnamed');
@@ -99,13 +101,26 @@ export function IdentityConflictsCard({
                                         <Button
                                             size="sm"
                                             disabled={pending}
-                                            onClick={() =>
-                                                run(() =>
-                                                    mergeIdentityConflictAction(
-                                                        x.id,
+                                            onClick={async () => {
+                                                const ok = await ask({
+                                                    title: t(
+                                                        'contacts.conflicts.mergeTitle',
                                                     ),
-                                                )
-                                            }
+                                                    description: t(
+                                                        'contacts.conflicts.mergeConfirm',
+                                                        { a, b },
+                                                    ),
+                                                    confirmLabel: t(
+                                                        'contacts.conflicts.merge',
+                                                    ),
+                                                });
+                                                if (ok)
+                                                    run(() =>
+                                                        mergeIdentityConflictAction(
+                                                            x.id,
+                                                        ),
+                                                    );
+                                            }}
                                         >
                                             {t('contacts.conflicts.merge')}
                                         </Button>

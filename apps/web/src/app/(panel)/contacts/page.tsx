@@ -84,9 +84,10 @@ export default async function ContactsPage({
         canSegments
             ? api<Segment[]>('/segments').then((r) => r.data)
             : Promise.resolve([] as Segment[]),
-        api<ContactIdentityConflict[]>('/contact-identity-conflicts').then(
-            (r) => r.data,
-        ),
+        // The list is the page; without the review items it still works.
+        api<ContactIdentityConflict[]>('/contact-identity-conflicts')
+            .then((r) => r.data)
+            .catch(() => [] as ContactIdentityConflict[]),
     ]);
 
     return (

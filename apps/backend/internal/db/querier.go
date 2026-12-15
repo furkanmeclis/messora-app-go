@@ -213,13 +213,24 @@ type Querier interface {
 	ContactConversationsForUpdate(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
 	ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error)
+	// Whether the contact is known in the portfolio by a user id other than
+	// the given ones ('' = the payload named none of that kind).
+	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
 	// A contact's row as JSON (column names), kept in the merge's audit entry.
 	ContactSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error)
 	ContactTags(ctx context.Context, contactID uuid.UUID) ([]Tag, error)
+	// Whether two contacts cannot be merged on a payload's word: both have a
+	// phone, the pair has a review item (open, or dismissed as different
+	// people), or they have different user ids of one kind in one business
+	// portfolio. explained_ids are ids of b whose difference the payload
+	// itself explains (user_changed_user_id).
+	ContactsContradict(ctx context.Context, arg ContactsContradictParams) (bool, error)
 	// Running campaigns on a number that still have recipients to send to: the
 	// contenders for the number's campaign capacity.
 	ContendingCampaigns(ctx context.Context, phoneNumberID uuid.UUID) ([]ContendingCampaignsRow, error)
+	// A conversation's row as JSON (column names), kept in the merge's audit entry.
+	ConversationSnapshot(ctx context.Context, id uuid.UUID) ([]byte, error)
 	ConversationThreadOf(ctx context.Context, id uuid.UUID) (ConversationThreadOfRow, error)
 	// A disconnected Tech Provider account switches back to the company's own app.
 	ConvertAccountToOwnApp(ctx context.Context, arg ConvertAccountToOwnAppParams) (WhatsappAccount, error)
@@ -308,7 +319,8 @@ type Querier interface {
 	// ── API keys ────────────────────────────────────────────────────────────────
 	CreateApiKey(ctx context.Context, arg CreateApiKeyParams) (ApiKey, error)
 	// ── Review items ────────────────────────────────────────────────────────────
-	// An open item for the pair, unless one is open already.
+	// An open item for the pair, unless one is open already or a member said
+	// they are different people.
 	CreateContactIdentityConflict(ctx context.Context, arg CreateContactIdentityConflictParams) error
 	// A contact WhatsApp names only by a user id or username: no phone, the
 	// identity inserted in the same statement, so no contact is left with
@@ -527,7 +539,8 @@ type Querier interface {
 	FinishSupportInboundEmail(ctx context.Context, arg FinishSupportInboundEmailParams) error
 	FinishWebhookDelivery(ctx context.Context, arg FinishWebhookDeliveryParams) (int64, error)
 	// Two conversations of one person on the same number become keep: open if
-	// either is, the assignee of the one active last, the later last message.
+	// either is, the assignee, owner and pending handoff of the one active
+	// last, the later last message.
 	FoldConversation(ctx context.Context, arg FoldConversationParams) error
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
@@ -1469,6 +1482,9 @@ type Querier interface {
 	// messages and campaigns stay with it. A row of another workspace is never
 	// moved: the account must belong to the number's workspace.
 	MovePhoneNumber(ctx context.Context, arg MovePhoneNumberParams) (int64, error)
+	// Usernames can be given up and taken by someone else: it belongs to the
+	// person who writes with it now.
+	MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error
 	MuteContactAutomations(ctx context.Context, arg MuteContactAutomationsParams) error
 	// ── Proformas ───────────────────────────────────────────────────────────────
 	NextProformaNumber(ctx context.Context) (int64, error)
@@ -1630,6 +1646,9 @@ type Querier interface {
 	// conversation of that thread.
 	RecipientAutomationTarget(ctx context.Context, id uuid.UUID) (RecipientAutomationTargetRow, error)
 	RecomputeCampaignCounters(ctx context.Context, campaignID uuid.UUID) (bool, error)
+	// Which rows of a table a merge moved off from_id (the dropped contact or
+	// a folded conversation).
+	RecordContactMergeMove(ctx context.Context, arg RecordContactMergeMoveParams) error
 	// Counts messages a dispatcher tick queued and, every two seconds, turns
 	// them into the measured rate; rolled = true when a new rate was computed
 	// (live progress is published then).
@@ -1678,9 +1697,9 @@ type Querier interface {
 	RenamePasskey(ctx context.Context, arg RenamePasskeyParams) (WebauthnCredential, error)
 	RenameTenantDomain(ctx context.Context, arg RenameTenantDomainParams) (TenantDomain, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
-	// The dropped contact's other open items move to the kept one (an item
-	// that would pair keep with itself, or repeat an open pair, goes with the
-	// dropped contact).
+	// The dropped contact's other items move to the kept one, answered ones
+	// too. One that would pair keep with itself goes with the dropped contact,
+	// as does an open one whose exact pair (keep, other) is open already.
 	RepointContactIdentityConflicts(ctx context.Context, arg RepointContactIdentityConflictsParams) error
 	RequestGoogleIndexRun(ctx context.Context, arg RequestGoogleIndexRunParams) error
 	RequestGoogleSync(ctx context.Context, arg RequestGoogleSyncParams) error

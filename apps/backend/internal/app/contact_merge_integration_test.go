@@ -4,6 +4,7 @@ package app
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -205,4 +206,331 @@ func TestIdentityConflictEndpoints(t *testing.T) {
 	}
 	r = h.do(call{method: "POST", path: "/api/v1/contact-identity-conflicts/" + item["id"].(string) + "/dismiss", token: token})
 	h.expect(r, 404, "")
+}
+
+// ── Contacts that cannot be one person are never merged on their own ─────────
+
+// withPricing adds Meta's pricing to the status of a notification.
+func withPricing(t *testing.T, body []byte) []byte {
+	t.Helper()
+	const at = `"recipient_user_id"`
+	if !strings.Contains(string(body), at) {
+		t.Fatal("no status to price")
+	}
+	return []byte(strings.Replace(string(body), at,
+		`"pricing": {"billable": true, "pricing_model": "PMP", "type": "regular", "category": "utility"}, `+at, 1))
+}
+
+func (h *harness) numberChange(from, to, wamid string) {
+	h.t.Helper()
+	h.webhook(whatsapptest.SystemMessage(testPNID, whatsapptest.Sender{WaID: from}, wamid,
+		whatsapp.System{Type: "user_changed_number", Body: "User changed number", WaID: to}, time.Now()))
+}
+
+// apart: both contacts exist and nothing was merged.
+func (h *harness) apart(a, b string) {
+	h.t.Helper()
+	if n := h.count("SELECT count(*) FROM contacts WHERE id::text IN ($1, $2)", a, b); n != 2 {
+		h.t.Fatal("two different people were merged")
+	}
+	if n := h.count("SELECT count(*) FROM audit_logs WHERE action = 'contact.merged'"); n != 0 {
+		h.t.Fatalf("merges: %d", n)
+	}
+	if n := h.count("SELECT count(*) FROM webhook_events WHERE status <> 'processed'"); n != 0 {
+		h.t.Fatalf("webhooks not processed: %d", n)
+	}
+	h.consistentPhones()
+}
+
+func (h *harness) reviewItems(a, b, reason string) int {
+	h.t.Helper()
+	return h.count(`SELECT count(*) FROM contact_identity_conflicts WHERE resolved_at IS NULL AND reason = $3
+		AND least(contact_a, contact_b) = least($1::uuid, $2::uuid) AND greatest(contact_a, contact_b) = greatest($1::uuid, $2::uuid)`, a, b, reason)
+}
+
+// B lost its phone to A (a review item is open, or a member said they are
+// different people). A later status of a message sent to B names A's
+// BSUID: nothing is merged behind the review's back.
+func TestStatusDoesNotMergeContactsUnderReview(t *testing.T) {
+	for _, state := range []string{"open", "dismissed"} {
+		for _, recipient := range []string{"", testCustomer} {
+			t.Run(state+"/recipient="+recipient, func(t *testing.T) {
+				h := newHarness(t)
+				token, _ := h.connect()
+				h.inbound(testCustomer, "wamid.sr1", "Merhaba", time.Now())
+				b := h.contactID("+" + testCustomer)
+				id, wamid := h.sentText(token)
+				h.inboundFrom(whatsapptest.Sender{WaID: otherNumber, UserID: "TR.sr1"}, "wamid.sr2", "Ben A")
+				a := h.messageContact("wamid.sr2")
+				h.numberChange(otherNumber, testCustomer, "wamid.sr3")
+				if h.reviewItems(a, b, "number_change") != 1 {
+					t.Fatal("no review item")
+				}
+				if state == "dismissed" {
+					if _, err := h.pool.Exec(h.ctx(), "UPDATE contact_identity_conflicts SET resolved_at = now(), resolution = 'dismissed'"); err != nil {
+						t.Fatal(err)
+					}
+				}
+				h.webhook(whatsapptest.StatusForUser(testPNID, wamid, "read", recipient, "TR.sr1", "", id, time.Now()))
+				h.apart(a, b)
+				if h.messageContact(wamid) != b || h.contactID("+"+testCustomer) != a {
+					t.Fatal("the message or the phone moved")
+				}
+				if n := h.count("SELECT count(*) FROM contact_identity_conflicts WHERE resolved_at IS NULL"); (n == 1) != (state == "open") {
+					t.Fatalf("open items: %d", n)
+				}
+			})
+		}
+	}
+}
+
+// After a number change, a late status of a message sent to the previous
+// owner of the phone names a BSUID nobody has yet: it is the new owner's,
+// not the previous one's.
+func TestLateStatusDoesNotTeachPreviousOwnerABSUID(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.inbound(testCustomer, "wamid.ls1", "Merhaba", time.Now())
+	b := h.contactID("+" + testCustomer)
+	id, wamid := h.sentText(token)
+	h.inbound(otherNumber, "wamid.ls2", "Ben A", time.Now())
+	a := h.contactID("+" + otherNumber)
+	h.numberChange(otherNumber, testCustomer, "wamid.ls3")
+	h.webhook(whatsapptest.StatusForUser(testPNID, wamid, "read", testCustomer, "TR.ls1", "", id, time.Now()))
+	if o := h.identityOwner("bsuid", "TR.ls1"); o == b {
+		t.Fatal("the BSUID went to the contact that lost the phone")
+	}
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.ls1"}, "wamid.ls4", "Benim")
+	if h.messageContact("wamid.ls4") != a || h.contactID("+"+testCustomer) != a {
+		t.Fatal("the phone's owner lost it")
+	}
+	h.apart(a, b)
+}
+
+// A status names the BSUID of a contact with another phone: without the
+// recipient's phone only a review item; with it, a number change (the
+// message stays where it was sent); a status older than the contact's last
+// message only asks for a review.
+func TestStatusWithBSUIDOfAnotherPhone(t *testing.T) {
+	for _, tc := range []struct {
+		name, recipient string
+		at              time.Duration
+		reason          string
+		moved           bool
+	}{
+		{"no phone", "", 0, "identity_conflict", false},
+		{"phone", testCustomer, time.Minute, "number_change", true},
+		{"late", testCustomer, -time.Hour, "identity_conflict", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t)
+			token, _ := h.connect()
+			h.inbound(testCustomer, "wamid.sb1", "Merhaba", time.Now())
+			b := h.contactID("+" + testCustomer)
+			id, wamid := h.sentText(token)
+			h.inboundFrom(whatsapptest.Sender{WaID: otherNumber, UserID: "TR.sb1"}, "wamid.sb2", "Ben A")
+			a := h.messageContact("wamid.sb2")
+			h.webhook(withPricing(t, whatsapptest.StatusForUser(testPNID, wamid, "delivered", tc.recipient, "TR.sb1", "", id, time.Now().Add(tc.at))))
+			h.apart(a, b)
+			if h.messageContact(wamid) != b {
+				t.Fatal("the message moved")
+			}
+			if n := h.reviewItems(a, b, tc.reason); n != 1 {
+				t.Fatalf("review items (%s): %d", tc.reason, n)
+			}
+			if got := h.contactID("+"+testCustomer) == a; got != tc.moved {
+				t.Fatalf("A on the recipient's phone: %v, want %v", got, tc.moved)
+			}
+		})
+	}
+}
+
+// A Stop from phone P1 with the BSUID of a contact on P2: that person
+// changed number. They get P1 and the Stop; P1's previous contact stays.
+func TestUserPreferenceWithOtherPhoneIsNumberChange(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.inbound(testCustomer, "wamid.up1", "Merhaba", time.Now())
+	x := h.contactID("+" + testCustomer)
+	h.inboundFrom(whatsapptest.Sender{WaID: otherNumber, UserID: "TR.up1"}, "wamid.up2", "Ben A")
+	a := h.messageContact("wamid.up2")
+	h.webhook(whatsapptest.UserPreferences(testWABA, testPNID, whatsapp.UserPreference{WaID: testCustomer, UserID: "TR.up1",
+		Category: "marketing_messages", Value: "stop", Timestamp: json.Number(fmtUnix(time.Now().Add(-time.Minute)))}))
+	h.drain()
+	h.apart(a, x)
+	if h.contactID("+"+testCustomer) != a || h.reviewItems(a, x, "number_change") != 1 {
+		t.Fatal("not handled as a number change")
+	}
+	if h.contactConsent(token, a)["meta_marketing_stopped_at"] == nil {
+		t.Fatal("the Stop is not on the person who chose it")
+	}
+	if h.contactConsent(token, x)["meta_marketing_stopped_at"] != nil {
+		t.Fatal("the Stop landed on the phone's previous contact")
+	}
+}
+
+// user_changed_user_id whose new id belongs to a contact with another
+// phone: a number change when the payload names the phone, else a review.
+func TestUserChangedUserIDOntoContactWithOtherPhone(t *testing.T) {
+	for _, withPhone := range []bool{true, false} {
+		t.Run(map[bool]string{true: "phone", false: "no phone"}[withPhone], func(t *testing.T) {
+			h := newHarness(t)
+			h.connect()
+			h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.uc1"}, "wamid.uc1", "Merhaba")
+			c1 := h.messageContact("wamid.uc1")
+			h.inboundFrom(whatsapptest.Sender{WaID: otherNumber, UserID: "TR.uc2"}, "wamid.uc2", "Ben başkasıyım")
+			c2 := h.messageContact("wamid.uc2")
+			s := whatsapptest.Sender{UserID: "TR.uc2"}
+			reason := "identity_conflict"
+			if withPhone {
+				s.WaID, reason = testCustomer, "number_change"
+			}
+			h.webhook(whatsapptest.SystemMessage(testPNID, s, "wamid.uc3", whatsapp.System{Type: "user_changed_user_id",
+				Body: "User changed", PreviousUserID: "TR.uc1", UserID: "TR.uc2"}, time.Now()))
+			h.apart(c1, c2)
+			if h.reviewItems(c1, c2, reason) != 1 {
+				t.Fatalf("no %s item", reason)
+			}
+			if withPhone != (h.contactID("+"+testCustomer) == c2) {
+				t.Fatal("phone owner")
+			}
+			if h.messageContact("wamid.uc3") != c2 {
+				t.Fatal("the message is not on the owner of the new id")
+			}
+		})
+	}
+}
+
+// user_changed_user_id explains why the two ids differ: a phone-less
+// contact created for the new id is the same person.
+func TestUserChangedUserIDMergesNewIDContact(t *testing.T) {
+	h := newHarness(t)
+	h.connect()
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.um1"}, "wamid.um1", "Merhaba")
+	c := h.messageContact("wamid.um1")
+	h.inboundFrom(whatsapptest.Sender{UserID: "TR.um2"}, "wamid.um2", "Yeni kimlik")
+	h.webhook(whatsapptest.SystemMessage(testPNID, whatsapptest.Sender{UserID: "TR.um2"}, "wamid.um3", whatsapp.System{
+		Type: "user_changed_user_id", Body: "User changed", PreviousUserID: "TR.um1", UserID: "TR.um2"}, time.Now()))
+	if h.count("SELECT count(*) FROM contacts") != 1 || h.messageContact("wamid.um2") != c {
+		t.Fatal("not merged")
+	}
+}
+
+// A username another customer once had now belongs to someone else: the
+// username moves to them, nobody is merged.
+func TestReusedUsernameMovesToNewOwner(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		old, taken whatsapptest.Sender
+	}{
+		{"other BSUID", whatsapptest.Sender{UserID: "TR.ru1", Username: "ayse"}, whatsapptest.Sender{UserID: "TR.ru2", Username: "ayse"}},
+		{"owner has a phone", whatsapptest.Sender{WaID: testCustomer, Username: "ayse"}, whatsapptest.Sender{UserID: "TR.ru2", Username: "ayse"}},
+		{"both have a phone", whatsapptest.Sender{WaID: testCustomer, Username: "ayse"}, whatsapptest.Sender{WaID: otherNumber, Username: "ayse"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newHarness(t)
+			h.connect()
+			h.inboundFrom(tc.old, "wamid.ru1", "Merhaba")
+			first := h.messageContact("wamid.ru1")
+			h.inboundFrom(tc.taken, "wamid.ru2", "Ben yeni Ayşe")
+			second := h.messageContact("wamid.ru2")
+			if first == second {
+				t.Fatal("the new person landed on the old owner")
+			}
+			h.apart(first, second)
+			if h.identityOwner("username", "ayse") != second {
+				t.Fatal("the username did not move to its current owner")
+			}
+		})
+	}
+}
+
+// Phone P of a contact with BSUID X arrives with BSUID Y, which a
+// phone-less contact has: two people, the number changed hands.
+func TestPhoneWithAnotherPersonsBSUIDIsNumberChange(t *testing.T) {
+	h := newHarness(t)
+	h.connect()
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.pb1"}, "wamid.pb1", "Merhaba")
+	x := h.messageContact("wamid.pb1")
+	h.inboundFrom(whatsapptest.Sender{UserID: "TR.pb2"}, "wamid.pb2", "Telefonsuz")
+	y := h.messageContact("wamid.pb2")
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.pb2"}, "wamid.pb3", "Artık benim numaram")
+	h.apart(x, y)
+	if h.contactID("+"+testCustomer) != y || h.messageContact("wamid.pb3") != y || h.reviewItems(x, y, "number_change") != 1 {
+		t.Fatal("not handled as a number change")
+	}
+}
+
+// A status that merges away the message's own contact is still processed:
+// pricing, hooks and triggers use the contact that is left.
+func TestStatusThatMergesItsContactIsProcessed(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.inboundFrom(whatsapptest.Sender{Username: "ayse"}, "wamid.sm1", "Merhaba")
+	u := h.messageContact("wamid.sm1")
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.sm1"}, "wamid.sm2", "Telefon")
+	p := h.messageContact("wamid.sm2")
+	id, wamid := h.sentText(token)
+	if _, err := h.pool.Exec(h.ctx(), "UPDATE messages SET contact_id = $1 WHERE id = $2", u, id); err != nil {
+		t.Fatal(err)
+	}
+	h.webhook(withPricing(t, whatsapptest.StatusForUser(testPNID, wamid, "delivered", "", "TR.sm1", "", id, time.Now())))
+	if n := h.count("SELECT count(*) FROM webhook_events WHERE status <> 'processed'"); n != 0 {
+		t.Fatal("the status webhook failed")
+	}
+	if h.count("SELECT count(*) FROM contacts WHERE id = $1", u) != 0 || h.messageContact(wamid) != p {
+		t.Fatal("not merged")
+	}
+	if s := h.message(token, id)["status"]; s != "delivered" {
+		t.Fatalf("status: %v", s)
+	}
+}
+
+// A number its owner left is given to a stranger: an unknown BSUID on the
+// old number of a contact that has another BSUID is a new contact.
+func TestStrangerOnOldNumberIsNewContact(t *testing.T) {
+	h := newHarness(t)
+	h.connect()
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.so1"}, "wamid.so1", "Merhaba")
+	c := h.messageContact("wamid.so1")
+	h.numberChange(testCustomer, otherNumber, "wamid.so2")
+	h.inboundFrom(whatsapptest.Sender{WaID: testCustomer, UserID: "TR.so2"}, "wamid.so3", "Yeni hat sahibi")
+	n := h.messageContact("wamid.so3")
+	if n == c {
+		t.Fatal("the stranger landed on the previous owner")
+	}
+	h.apart(c, n)
+	if h.contactID("+"+testCustomer) != n || h.contactID("+"+otherNumber) != c {
+		t.Fatal("phones")
+	}
+	// Without a BSUID the number now finds the stranger too.
+	h.inbound(testCustomer, "wamid.so4", "Yine ben", time.Now())
+	if h.messageContact("wamid.so4") != n {
+		t.Fatal("the number still finds the previous owner")
+	}
+}
+
+// A number change onto a phone whose contact opted out and chose Stop:
+// the moving contact inherits both, with consent events.
+func TestNumberChangeInheritsOptOut(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.inbound(testCustomer, "wamid.io1", "Merhaba", time.Now())
+	x := h.contactID("+" + testCustomer)
+	h.webhook(whatsapptest.UserPreferences(testWABA, testPNID, whatsapp.UserPreference{WaID: testCustomer, Category: "marketing_messages",
+		Value: "stop", Timestamp: json.Number(fmtUnix(time.Now().Add(-time.Minute)))}))
+	h.drain()
+	h.expect(h.do(call{method: "POST", path: "/api/v1/contacts/" + x + "/consent", token: token, body: map[string]any{"status": "opted_out"}}), 200, "")
+	h.inbound(otherNumber, "wamid.io2", "Ben A", time.Now())
+	a := h.contactID("+" + otherNumber)
+	h.numberChange(otherNumber, testCustomer, "wamid.io3")
+	cs := h.contactConsent(token, a)
+	if cs["meta_marketing_stopped_at"] == nil || cs["marketing"].(map[string]any)["status"] != "opted_out" ||
+		cs["service"].(map[string]any)["status"] != "opted_out" {
+		t.Fatalf("consent not inherited: %v", cs)
+	}
+	if n := h.count("SELECT count(*) FROM consent_events WHERE contact_id = $1 AND kind IN ('opt_out', 'meta_marketing_stopped')", a); n != 2 {
+		t.Fatalf("consent events: %d", n)
+	}
+	h.apart(a, x)
 }
