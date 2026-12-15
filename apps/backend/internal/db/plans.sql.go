@@ -48,11 +48,13 @@ func (q *Queries) AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsagePa
 }
 
 const contactCounts = `-- name: ContactCounts :one
-SELECT EXISTS (SELECT 1 FROM contacts WHERE phone_e164 = $1::text AND counted)
+SELECT EXISTS (SELECT 1 FROM contacts WHERE phone_e164 = $1::text
+    AND (counted OR last_inbound_at > now() - interval '24 hours'))
 `
 
-// Whether the phone's contact counts towards the plan's contacts (one that
-// was only imported from a phone does not yet).
+// Whether a message to the phone needs no room in the plan's contacts: its
+// contact counts already (one only imported from a phone does not yet), or
+// it answers a message of the last day, which was not refused either.
 func (q *Queries) ContactCounts(ctx context.Context, phone string) (bool, error) {
 	row := q.db.QueryRow(ctx, contactCounts, phone)
 	var exists bool

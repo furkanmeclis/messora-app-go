@@ -406,6 +406,23 @@ func TestImportedContactsDoNotCount(t *testing.T) {
 	}
 }
 
+// At the plan's contact limit the import goes on, writing first to an
+// imported person is refused like a new contact, and answering one is not.
+func TestImportedContactsAtTheLimit(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	h.onboardedAt(time.Now().Add(-time.Hour))
+	h.setPlan(h.tenantID, "starter", `{"contacts": 1}`)
+	h.webhookTP(whatsapptest.InboundText(testPNID, testCustomer, "wamid.in1", "Merhaba", "Ayşe", time.Now()))
+	a, b := "905550000006", "905550000007"
+	h.fromApp("history", chunk(0, 1, 100, thread(a, textMsg(a, "wamid.l1", "Eski", time.Now().Add(-48*time.Hour))),
+		thread(b, textMsg(b, "wamid.l2", "Az önce", time.Now().Add(-10*time.Minute)))))
+	h.want(3, `SELECT count(*) FROM contacts`)
+	h.expect(h.send(token, map[string]any{"to": "+" + a, "type": "text", "text": map[string]any{"body": "Merhaba"}}), 409, "PLAN_LIMIT_REACHED")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/conversations/" + h.conversationOf(b) + "/messages", token: token,
+		body: map[string]any{"type": "text", "text": map[string]any{"body": "Buyurun"}}}), 202, "")
+}
+
 func (h *harness) countedContacts() (int64, error) {
 	n, _, err := entitlements.ContactUsage(h.ctx(), db.New(h.pool), time.Now())
 	return n, err

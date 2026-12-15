@@ -221,7 +221,8 @@ period starts from the contacts that exist then.
 - Contacts imported from a phone (`contacts.counted = false`,
   docs/WHATSAPP.md "Phone app data") do not count until a message to or
   from them goes through Messora; then they count like a new contact, and
-  sending to one is refused at the limit in the same way.
+  writing to one first is refused at the limit in the same way. Answering a
+  message of the last 24 hours is not.
 - Storage: `contact_quota_periods` (the open period, opened on first use and
   seeded with the existing contacts; older ones are dropped) and
   `contact_quota_members`. A trigger on `contacts` adds every new contact

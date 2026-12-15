@@ -249,8 +249,9 @@ type Querier interface {
 	ConsumePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
 	ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactConversationsForUpdate(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
-	// Whether the phone's contact counts towards the plan's contacts (one that
-	// was only imported from a phone does not yet).
+	// Whether a message to the phone needs no room in the plan's contacts: its
+	// contact counts already (one only imported from a phone does not yet), or
+	// it answers a message of the last day, which was not refused either.
 	ContactCounts(ctx context.Context, phone string) (bool, error)
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
 	// Whether the contact ever came from the ad (any of its ad messages).
