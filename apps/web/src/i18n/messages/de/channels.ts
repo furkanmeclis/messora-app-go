@@ -171,7 +171,7 @@ const channels: Messages['channels'] = {
             running:
                 'Meta empfiehlt, die App auf dem Telefon während der Übertragung geöffnet zu lassen.',
             nothing:
-                'Meta hat die Anfrage angenommen, aber keine früheren Chats gesendet. Gibt es auf dem Telefon keine, sendet Meta nichts.',
+                'Bisher sind keine früheren Chats angekommen. Gibt es auf dem Telefon keine, sendet Meta nichts. Kommen sie später an, erscheinen sie hier.',
             declined:
                 'Wenn Sie ihn doch freigeben möchten, trennen Sie die Verbindung in der App auf dem Telefon und verbinden Sie die Nummer erneut; der Verlauf wird dann noch einmal angefordert.',
             failed: 'Frühere Chats sind nicht angekommen. Neue Nachrichten und alles, was Sie auf dem Telefon schreiben, kommen weiterhin an.',

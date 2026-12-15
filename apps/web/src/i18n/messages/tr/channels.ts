@@ -165,7 +165,7 @@ const channels: Messages['channels'] = {
             running:
                 'Meta, aktarım sürerken telefondaki uygulamayı açık tutmanızı öneriyor.',
             nothing:
-                'Meta isteği kabul etti, ama eski sohbet göndermedi. Telefonda eski sohbet yoksa Meta bir şey göndermez.',
+                'Şu ana kadar telefondan eski sohbet gelmedi. Telefonda eski sohbet yoksa Meta bir şey göndermez. Sonradan gelirse burada görünür.',
             declined:
                 'Paylaşmak isterseniz telefondaki uygulamada bağlantıyı kesin ve numarayı yeniden bağlayın; geçmiş bir kez daha istenir.',
             failed: 'Eski sohbetler gelmedi. Yeni mesajlar ve telefondan yazdıklarınız gelmeye devam eder.',

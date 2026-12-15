@@ -168,7 +168,7 @@ const channels: Messages['channels'] = {
             running:
                 'Meta consiglia di tenere aperta l’app sul telefono durante il trasferimento.',
             nothing:
-                'Meta ha accettato la richiesta, ma non ha inviato chat precedenti. Se sul telefono non ce ne sono, Meta non invia nulla.',
+                'Finora non sono arrivate chat precedenti. Se sul telefono non ce ne sono, Meta non invia nulla. Se arrivano più tardi, compaiono qui.',
             declined:
                 'Se vuole condividerla, scolleghi nell’app del telefono e colleghi di nuovo il numero; la cronologia viene allora richiesta ancora una volta.',
             failed: 'Le chat precedenti non sono arrivate. I nuovi messaggi e ciò che scrive sul telefono continuano ad arrivare.',

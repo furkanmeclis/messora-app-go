@@ -162,7 +162,7 @@ const channels = {
             running:
                 'Meta recommends keeping the app open on the phone during the transfer.',
             nothing:
-                'Meta accepted the request but sent no earlier chats. Meta sends nothing when the phone has none.',
+                'No earlier chats have arrived so far. Meta sends nothing when the phone has none. If they arrive later, they show up here.',
             declined:
                 'To share it after all, disconnect in the app on the phone and connect the number again; the history is then requested once more.',
             failed: 'Earlier chats did not arrive. New messages and what you write on the phone keep arriving.',

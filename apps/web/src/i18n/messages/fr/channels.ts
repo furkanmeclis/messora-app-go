@@ -168,7 +168,7 @@ const channels: Messages['channels'] = {
             running:
                 'Meta recommande de garder l’application ouverte sur le téléphone pendant le transfert.',
             nothing:
-                'Meta a accepté la demande, mais n’a envoyé aucune ancienne discussion. S’il n’y en a pas sur le téléphone, Meta n’envoie rien.',
+                'Aucune ancienne discussion n’est arrivée pour l’instant. S’il n’y en a pas sur le téléphone, Meta n’envoie rien. Si elles arrivent plus tard, elles apparaîtront ici.',
             declined:
                 'Pour le partager malgré tout, déconnectez dans l’application du téléphone et reconnectez le numéro ; l’historique est alors demandé une nouvelle fois.',
             failed: 'Les anciennes discussions ne sont pas arrivées. Les nouveaux messages et ce que vous écrivez sur le téléphone continuent d’arriver.',

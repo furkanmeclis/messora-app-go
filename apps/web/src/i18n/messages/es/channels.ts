@@ -169,7 +169,7 @@ const channels: Messages['channels'] = {
             running:
                 'Meta recomienda mantener abierta la aplicación en el teléfono durante la transferencia.',
             nothing:
-                'Meta aceptó la solicitud, pero no envió chats anteriores. Si en el teléfono no hay ninguno, Meta no envía nada.',
+                'Hasta ahora no han llegado chats anteriores. Si en el teléfono no hay ninguno, Meta no envía nada. Si llegan más tarde, aparecerán aquí.',
             declined:
                 'Si quiere compartirlo, desconecte en la aplicación del teléfono y vuelva a conectar el número; el historial se solicita entonces una vez más.',
             failed: 'Los chats anteriores no llegaron. Los mensajes nuevos y lo que escribe en el teléfono siguen llegando.',
