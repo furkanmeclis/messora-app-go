@@ -92,6 +92,7 @@ var policies = map[string]Policy{
 	// the minute sweep starts a lost one again.
 	"whatsapp:history_import":    {Bulk, 3},
 	"whatsapp:coexistence_sweep": {Default, periodicMaxRetry},
+	"whatsapp:webhook_cleanup":   {Bulk, periodicMaxRetry},
 	// After a disconnect: fails a queued API or partner message.
 	"whatsapp:stop_disconnected": {Critical, 10},
 	// Asks Meta whether an account really lost its connection.

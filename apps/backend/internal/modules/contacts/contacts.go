@@ -43,6 +43,8 @@ type Service struct {
 	// limits reports plan-limit refusals after their transaction (nil:
 	// not reported).
 	limits *notify.Limits
+	// erasureKey hashes the identities of deleted people (phonedata.go).
+	erasureKey ErasureKey
 }
 
 // SetPlans installs the plan provider.
@@ -351,7 +353,7 @@ func setTagsAndGroups(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUI
 // imported from a phone.
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) error {
 	return s.tx(ctx, func(q *db.Queries) error {
-		if err := forgetPhoneData(ctx, q, id); err != nil {
+		if err := s.erasePeople(ctx, q, []uuid.UUID{id}); err != nil {
 			return err
 		}
 		n, err := q.DeleteContact(ctx, id)

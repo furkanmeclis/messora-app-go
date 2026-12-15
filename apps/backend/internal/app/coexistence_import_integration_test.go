@@ -237,7 +237,7 @@ func TestEchoStoredOnceAsPhoneMessage(t *testing.T) {
 	h.want(0, `SELECT count(*) FROM messages WHERE body = 'Panelden' AND source = 'phone'`)
 
 	// One whose send is still in flight waits, so its wamid is not taken.
-	r = h.send(token, map[string]any{"to": "+" + testCustomer, "type": "text", "text": map[string]any{"body": "Yolda"}})
+	h.expect(h.send(token, map[string]any{"to": "+" + testCustomer, "type": "text", "text": map[string]any{"body": "Yolda"}}), 202, "")
 	h.exec(`UPDATE messages SET status = 'sending', status_rank = 1 WHERE body = 'Yolda'`)
 	h.postApp("smb_message_echoes", echo(testCustomer, "wamid.flying", "Yolda", time.Now()))
 	h.want(0, `SELECT count(*) FROM messages WHERE wamid = 'wamid.flying'`)

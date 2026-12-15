@@ -69,8 +69,8 @@ ALTER TABLE meta_onboardings ADD CONSTRAINT meta_onboardings_kvkk_check
 
 -- What Meta sends about such numbers (the app's contacts, its chat history
 -- and the messages written in the app), kept as it came until it is
--- imported. webhook_events keeps a processed body for a few days only, and
--- Meta sends this data once. value_sha256 makes a repeated delivery one row.
+-- imported. The stored webhook (webhook_events) loses it when it is put
+-- here, and Meta sends this data once. value_sha256 makes a repeated delivery one row.
 CREATE TABLE coexistence_events (
     id              uuid PRIMARY KEY DEFAULT uuidv7(),
     tenant_id       uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,

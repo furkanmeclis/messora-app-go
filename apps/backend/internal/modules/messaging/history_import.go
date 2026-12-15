@@ -78,6 +78,14 @@ func (s *Service) SweepCoexistence(ctx context.Context) error {
 	} else if n > 0 {
 		s.log.WarnContext(ctx, "data of the WhatsApp Business app that could not be imported for 30 days deleted", "events", n)
 	}
+	// Whom the imports must not bring back: until they are over.
+	importing, err := s.q.NumbersBeingImported(ctx)
+	if err != nil {
+		return err
+	}
+	if _, err := s.q.EndForgotten(ctx, append([]string{}, importing...)); err != nil {
+		return err
+	}
 	phones, err := s.q.NumbersWithCoexistenceWork(ctx)
 	if err != nil {
 		return err
@@ -124,7 +132,8 @@ type importRun struct {
 	retry    *float64
 	// What it did.
 	contacts, messages int64
-	progress           *int // Meta's, of a part of the history
+	skipped            int64 // messages of people deleted meanwhile
+	progress           *int  // Meta's, of a part of the history
 	declined           bool
 }
 
@@ -204,7 +213,9 @@ func (r *importRun) run(ctx context.Context, tx pgx.Tx) error {
 		if err != nil {
 			return err
 		}
-		if refused != nil {
+		if errors.Is(refused, errForgotten) {
+			r.skipped++
+		} else if refused != nil {
 			r.problem(refused)
 		}
 	}
@@ -242,10 +253,11 @@ func (r *importRun) settle(ctx context.Context, q *db.Queries) error {
 // over.
 func (r *importRun) save(ctx context.Context, q *db.Queries, st db.CoexistenceImport) error {
 	if (r.progress != nil || r.declined) && st.FinishedAt != nil && st.FinishedAt.Before(r.since.requested) {
-		st.History, st.Progress, st.Messages, st.FinishedAt = nil, 0, 0, nil
+		st.History, st.Progress, st.Messages, st.Skipped, st.FinishedAt = nil, 0, 0, 0, nil
 	}
 	st.Contacts += r.contacts
 	st.Messages += r.messages
+	st.Skipped += r.skipped
 	switch {
 	case r.declined:
 		st.History, st.FinishedAt = ptr("declined"), ptr(time.Now())
@@ -269,7 +281,7 @@ func (r *importRun) save(ctx context.Context, q *db.Queries, st db.CoexistenceIm
 		}
 	}
 	return q.SaveCoexistenceImport(ctx, db.SaveCoexistenceImportParams{PhoneNumberID: st.PhoneNumberID, History: st.History, Progress: st.Progress,
-		Contacts: st.Contacts, Messages: st.Messages, FinishedAt: st.FinishedAt})
+		Contacts: st.Contacts, Messages: st.Messages, Skipped: st.Skipped, FinishedAt: st.FinishedAt})
 }
 
 // ── The address book ───────────────────────────────────────────────────────
@@ -287,7 +299,7 @@ func (r *importRun) people(ctx context.Context, tx pgx.Tx, items []json.RawMessa
 		if err != nil {
 			return err
 		}
-		if refused != nil {
+		if refused != nil && !errors.Is(refused, errForgotten) {
 			r.problem(refused)
 		} else if created {
 			r.contacts++
@@ -322,7 +334,7 @@ func (r *importRun) addressBook(ctx context.Context, tx pgx.Tx, q *db.Queries, r
 		}
 		contact, name = id, ""
 	case "add", "edit", "update", "":
-		if contact, created, err = r.s.oldContact(ctx, tx, r.portfolio, who, at, r.since.onboarded); err != nil {
+		if contact, created, err = r.s.oldContact(ctx, tx, r.pn.PhoneNumberID, r.portfolio, who, at, r.since.onboarded, nil); err != nil {
 			return false, err
 		}
 	default:
@@ -467,6 +479,10 @@ func (r *importRun) chat(ctx context.Context, tx pgx.Tx, c chat, from, to, start
 	if err != nil || refused == nil {
 		return err
 	}
+	if errors.Is(refused, errForgotten) {
+		r.skipped += int64(to - from)
+		return nil
+	}
 	if to-from == 1 {
 		r.problem(refused)
 		return nil
@@ -475,7 +491,9 @@ func (r *importRun) chat(ctx context.Context, tx pgx.Tx, c chat, from, to, start
 		if refused, err = try(i, i+1); err != nil {
 			return err
 		}
-		if refused != nil {
+		if errors.Is(refused, errForgotten) {
+			r.skipped++
+		} else if refused != nil {
 			r.problem(refused)
 		}
 	}
@@ -502,7 +520,7 @@ func (r *importRun) chatPart(ctx context.Context, tx pgx.Tx, q *db.Queries, c ch
 			oldest = t
 		}
 	}
-	contact, created, err := r.s.oldContact(ctx, tx, r.portfolio, who, oldest, r.since.onboarded)
+	contact, created, err := r.s.oldContact(ctx, tx, r.pn.PhoneNumberID, r.portfolio, who, oldest, r.since.onboarded, nil)
 	if err != nil {
 		return 0, 0, err
 	}

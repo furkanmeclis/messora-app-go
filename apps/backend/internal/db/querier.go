@@ -218,9 +218,7 @@ type Querier interface {
 	// A rate is valid until the next effective date of the same currency,
 	// market and category.
 	CloseSupersededMetaRates(ctx context.Context) error
-	// Events that may name a person by one of these values (their phones
-	// without "+", user ids, usernames).
-	CoexistenceEventsNaming(ctx context.Context, names []string) ([]uuid.UUID, error)
+	CoexistenceEventIDs(ctx context.Context) ([]uuid.UUID, error)
 	// When the number came to the Cloud API as far as Messora knows (the signup
 	// of its latest coexistence onboarding), and when its history was last
 	// requested. 'epoch' when unknown.
@@ -473,7 +471,9 @@ type Querier interface {
 	DeleteOldNotifications(ctx context.Context, arg DeleteOldNotificationsParams) (int64, error)
 	// Retention; deliveries go with their event.
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
-	DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error)
+	// One batch of the raw webhooks that are old enough to go, those that were
+	// never processed later. One that a worker has at this moment stays.
+	DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error)
 	// Keeps a member's newest @keep threads.
 	DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error
 	// The contact opt-out of the one who has the phone now.
@@ -515,6 +515,9 @@ type Querier interface {
 	DeleteTryPriceRate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteUnlistedGooglePages(ctx context.Context, arg DeleteUnlistedGooglePagesParams) (int64, error)
 	DeleteWebhookEndpoint(ctx context.Context, id uuid.UUID) (int64, error)
+	// Done up to @until, unless a webhook from before a deletion is not
+	// processed yet.
+	DeleteWebhookForget(ctx context.Context, until time.Time) error
 	DeleteWhatsAppAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	// Switches an active endpoint off; 0 rows when it already was off (so the
 	// admins are told once).
@@ -548,6 +551,9 @@ type Querier interface {
 	EditPhoneMessage(ctx context.Context, arg EditPhoneMessageParams) (Message, error)
 	// The number left the WhatsApp Business app and is an ordinary one.
 	EndCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (int64, error)
+	// 38 days: 8 in which a part of the import can still come, 30 in which one
+	// that failed is tried again.
+	EndForgotten(ctx context.Context, importing []string) (int64, error)
 	// A replaced onboarding ends by itself 8 days after its signup: Meta takes
 	// its syncs for a day and delivers a webhook again for up to 7 days, so
 	// nothing it asked for comes later.
@@ -650,10 +656,15 @@ type Querier interface {
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
+	ForgetInImport(ctx context.Context, arg ForgetInImportParams) error
+	ForgetInWebhooks(ctx context.Context, hashes [][]byte) error
 	// The WABA's replaced onboardings end like cancelled ones (phone_number_id
 	// '' is every number): no token, and no syncs to wait for. One that never
 	// learned its number ends with any of them.
 	ForgetReplacedOnboardings(ctx context.Context, arg ForgetReplacedOnboardingsParams) error
+	// Whether a person with one of these identities was deleted during the
+	// number's import, after the given moment (NULL: whenever).
+	ForgottenInImport(ctx context.Context, arg ForgottenInImportParams) (bool, error)
 	GetAIModel(ctx context.Context, arg GetAIModelParams) (AiModel, error)
 	GetAIPrice(ctx context.Context, id uuid.UUID) (GetAIPriceRow, error)
 	GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, error)
@@ -882,8 +893,12 @@ type Querier interface {
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
+	HasWebhookEvents(ctx context.Context) (bool, error)
 	// Whether a part of the number's history was not tried yet.
 	HistoryLeft(ctx context.Context, phoneNumberID string) (bool, error)
+	// Waits for the batch that is being imported and keeps the next one back
+	// until the caller's transaction ends.
+	HoldCoexistenceImport(ctx context.Context, phoneNumberID string) error
 	// The message waits for the account to be connected again. Its earlier
 	// error (a retry, the refused token) is over.
 	// The number may have moved to another account since account_id was read
@@ -895,6 +910,9 @@ type Querier interface {
 	// offer) except paused_limit: messages queued before the portfolio limit
 	// was reached were within it and still go out.
 	HoldIfCampaignStopped(ctx context.Context, id uuid.UUID) (string, error)
+	// Every name WhatsApp may use for these contacts: phones, user ids and
+	// usernames.
+	IdentitiesOfContacts(ctx context.Context, ids []uuid.UUID) ([]IdentitiesOfContactsRow, error)
 	// Running campaigns whose dispatcher has not moved for a while.
 	IdleRunningCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	IgnoreBankTransfer(ctx context.Context, arg IgnoreBankTransferParams) (BankTransfer, error)
@@ -1527,6 +1545,8 @@ type Querier interface {
 	// connected with the tenant's own app. A Tech Provider WABA is accepted
 	// only at the platform address (a WABA never receives events in two places).
 	ListWABAIDs(ctx context.Context) ([]string, error)
+	// The next settled webhooks received until @until, oldest first.
+	ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error)
 	ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeliveriesParams) ([]ListWebhookDeliveriesRow, error)
 	ListWebhookEndpoints(ctx context.Context) ([]WebhookEndpoint, error)
 	ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error)
@@ -1695,6 +1715,10 @@ type Querier interface {
 	// A reconnect of an account that is not disconnected: a disconnect from
 	// before it may still arrive.
 	NoteWhatsAppReconnect(ctx context.Context, arg NoteWhatsAppReconnectParams) error
+	// Numbers whose import is not over: what Meta sends for one can still come
+	// (it takes the requests for a day after the signup and delivers a webhook
+	// again for up to 7 days), or something of it is kept for another try.
+	NumbersBeingImported(ctx context.Context) ([]string, error)
 	// Connected numbers with events to import and no import in the last minute:
 	// one that was lost, whose events waited for a retry or for the number to
 	// be connected, or that an older version stored.
@@ -2126,6 +2150,7 @@ type Querier interface {
 	// one (deliveries carry both signatures until it expires); without one the
 	// previous secret is dropped at once.
 	SetWebhookEndpointSecret(ctx context.Context, arg SetWebhookEndpointSecretParams) (WebhookEndpoint, error)
+	SetWebhookEventBody(ctx context.Context, arg SetWebhookEventBodyParams) error
 	// ── Account signals ─────────────────────────────────────────────────────────
 	SetWhatsAppAccountCurrency(ctx context.Context, arg SetWhatsAppAccountCurrencyParams) error
 	SetWhatsAppAccountDisconnected(ctx context.Context, arg SetWhatsAppAccountDisconnectedParams) (WhatsappAccount, error)
@@ -2383,6 +2408,10 @@ type Querier interface {
 	// Only an unpaid proforma can be voided (money received stays applied).
 	VoidProforma(ctx context.Context, arg VoidProformaParams) (Proforma, error)
 	WaitAutomationRun(ctx context.Context, arg WaitAutomationRunParams) error
+	// Until when there are people to take out of the raw webhooks ('epoch': none).
+	WebhookForgetBefore(ctx context.Context) (time.Time, error)
+	// Which of the hashes are of people to take out, and as of when.
+	WebhookForgotten(ctx context.Context, hashes [][]byte) ([]WebhookForgottenRow, error)
 	// Asked by emitters on every domain event; served by a partial GIN index.
 	WebhookTypeSubscribed(ctx context.Context, eventType string) (bool, error)
 	WhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)

@@ -47,6 +47,8 @@ func PeriodicJobs() []scheduler.Job {
 		// history requests Meta has not accepted yet, for a day.
 		{Name: "whatsapp_smb_sync_watchdog", Every: time.Minute, TaskType: channels.TypeSMBSyncWatchdog},
 		{Name: "whatsapp_coexistence_sweep", Every: time.Minute, TaskType: messaging.TypeCoexistenceSweep},
+		// Raw webhooks: deleted people, then the old ones.
+		{Name: "whatsapp_webhook_cleanup", Every: 6 * time.Hour, TaskType: messaging.TypeWebhookCleanup},
 		{Name: "meta_cost_reconcile", Every: 24 * time.Hour, TaskType: channels.TypeCostReconcile},
 		{Name: "ai_model_sync", Every: 24 * time.Hour, TaskType: ai.TypeModelSync},
 		{Name: "ai_attribution_reconcile", Every: time.Hour, TaskType: ai.TypeAttributionReconcile},

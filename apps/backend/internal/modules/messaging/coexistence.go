@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
@@ -89,6 +90,30 @@ func badData(format string, args ...any) error { return badDataError(fmt.Sprintf
 
 // errInFlight keeps an echo back for half a minute.
 var errInFlight = badDataError("a message with this text is being sent through Messora right now")
+
+// errForgotten is data of a person who was deleted during the import: it is
+// left out, and not tried again.
+var errForgotten = badDataError("the person was deleted")
+
+// SetErasureKey installs the key deleted people are recognised with (the
+// contacts service's).
+func (s *Service) SetErasureKey(k contacts.ErasureKey) { s.erasureKey = k }
+
+// forgotten is errForgotten when who was deleted during the import of the
+// number (Meta's id), after the given moment (nil: whenever). Read it after
+// looking for their contact: a deletion that committed in between is then
+// seen by one of the two.
+func (s *Service) forgotten(ctx context.Context, q *db.Queries, phone string, who person, after *time.Time) error {
+	hashes, err := s.erasureKey.IdentityHashes(ctx, []string{who.phone, who.userID, who.parentID}, who.username)
+	if err != nil || len(hashes) == 0 {
+		return err
+	}
+	yes, err := q.ForgottenInImport(ctx, db.ForgottenInImportParams{PhoneNumberID: phone, Hashes: hashes, After: after})
+	if err == nil && yes {
+		return errForgotten
+	}
+	return err
+}
 
 // tried runs fn in a savepoint. refused is an error of the data, which
 // leaves the transaction usable; err is any other one (the connection, a
@@ -237,7 +262,7 @@ func (s *Service) applyEchoes(ctx context.Context, tx pgx.Tx, q *db.Queries, pn 
 		if err != nil {
 			return err
 		}
-		if refused != nil {
+		if refused != nil && !errors.Is(refused, errForgotten) {
 			s.log.WarnContext(ctx, "message written on the phone not applied, kept for another try", "phone_number_id", pn.ID, "error", refused)
 			left, why = append(left, raw), refused
 		}
@@ -277,18 +302,26 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	if at.IsZero() || at.After(received) {
 		at = received
 	}
+	who := person{phone: m.To, userID: m.ToUserID, parentID: m.ToParentUserID}
+	// changed: an edit or a deletion of a message that went with its
+	// contact has nothing to wait for.
+	changed := func(err error) error {
+		if errors.Is(err, errNoMessage) {
+			return cmp.Or(s.forgotten(ctx, q, pn.PhoneNumberID, who, nil), err)
+		}
+		return err
+	}
 	switch {
 	case m.Type == "edit" && m.Edit != nil:
-		return s.editPhoneMessage(ctx, tx, q, m.Edit.OriginalMessageID, m.Edit.Message, at)
+		return changed(s.editPhoneMessage(ctx, tx, q, m.Edit.OriginalMessageID, m.Edit.Message, at))
 	case m.Type == "revoke" && m.Revoke != nil:
-		return s.revokePhoneMessage(ctx, tx, q, m.Revoke.OriginalMessageID, at)
+		return changed(s.revokePhoneMessage(ctx, tx, q, m.Revoke.OriginalMessageID, at))
 	}
 	if _, err := q.GetMessageByWAMID(ctx, &m.ID); err == nil {
 		return nil // delivered again, or sent through Messora
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	who := person{phone: m.To, userID: m.ToUserID, parentID: m.ToParentUserID}
 	for _, c := range contacts {
 		if (m.To != "" && c.WaID == m.To) || (m.ToUserID != "" && c.UserID == m.ToUserID) || len(contacts) == 1 {
 			who.phone, who.userID = cmp.Or(who.phone, c.WaID), cmp.Or(who.userID, c.UserID)
@@ -300,7 +333,7 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	if err != nil {
 		return err
 	}
-	contact, _, err := s.oldContact(ctx, tx, portfolio, who, at, since.onboarded)
+	contact, _, err := s.oldContact(ctx, tx, pn.PhoneNumberID, portfolio, who, at, since.onboarded, &at)
 	if err != nil {
 		return err
 	}
@@ -352,6 +385,8 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	return nil
 }
 
+var errNoMessage = badDataError("a change of a message that is not known (yet)")
+
 // ownMessage is the stored message an edit or a deletion names.
 func ownMessage(ctx context.Context, q *db.Queries, wamid string) (db.Message, error) {
 	if wamid == "" {
@@ -359,7 +394,7 @@ func ownMessage(ctx context.Context, q *db.Queries, wamid string) (db.Message, e
 	}
 	m, err := q.GetMessageByWAMID(ctx, &wamid)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return m, badData("a change of a message that is not known (yet)")
+		return m, errNoMessage
 	}
 	return m, err
 }

@@ -83,6 +83,7 @@ CREATE TABLE coexistence_imports (
     progress        integer NOT NULL DEFAULT 0 CHECK (progress BETWEEN 0 AND 100), -- Meta's percentage
     contacts        bigint NOT NULL DEFAULT 0,
     messages        bigint NOT NULL DEFAULT 0,
+    skipped         bigint NOT NULL DEFAULT 0, -- of people who were deleted during the import
     finished_at     timestamptz,
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
@@ -92,9 +93,41 @@ ALTER TABLE coexistence_imports ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coexistence_imports FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_isolation ON coexistence_imports USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
 
+-- People deleted while a number's import is running: what is kept of the
+-- import, or still comes, must not bring them back (docs/WHATSAPP.md "Phone
+-- app data"). One row per phone, WhatsApp user id and username of theirs, as
+-- an HMAC with a key only the server has: the row names nobody. The rows go
+-- with the import, 38 days after the deletion at the latest.
+CREATE TABLE coexistence_forgotten (
+    tenant_id       uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
+    phone_number_id text NOT NULL, -- Meta's id, of the number that is imported
+    identity_hash   bytea NOT NULL,
+    forgotten_at    timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (tenant_id, phone_number_id, identity_hash)
+);
+ALTER TABLE coexistence_forgotten ENABLE ROW LEVEL SECURITY;
+ALTER TABLE coexistence_forgotten FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON coexistence_forgotten USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
+
+-- Deleted people still to be taken out of the raw webhooks in webhook_events
+-- (whatsapp:webhook_cleanup, every 6 hours), named in the same way.
+CREATE TABLE webhook_forget (
+    tenant_id     uuid NOT NULL DEFAULT app_tenant_id() REFERENCES tenants (id) ON DELETE CASCADE,
+    identity_hash bytea NOT NULL,
+    requested_at  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (tenant_id, identity_hash)
+);
+ALTER TABLE webhook_forget ENABLE ROW LEVEL SECURITY;
+ALTER TABLE webhook_forget FORCE ROW LEVEL SECURITY;
+CREATE POLICY tenant_isolation ON webhook_forget USING (tenant_id = app_tenant_id()) WITH CHECK (tenant_id = app_tenant_id());
+
 -- +goose Down
 -- Down migrations intentionally drop what Up created. The old schema has no
 -- word for these messages: the imported ones stay, under the nearest one.
+-- squawk-ignore ban-drop-table
+DROP TABLE IF EXISTS webhook_forget;
+-- squawk-ignore ban-drop-table
+DROP TABLE IF EXISTS coexistence_forgotten;
 -- squawk-ignore ban-drop-table
 DROP TABLE IF EXISTS coexistence_imports;
 ALTER TABLE coexistence_events

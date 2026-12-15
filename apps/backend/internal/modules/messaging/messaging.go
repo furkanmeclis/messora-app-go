@@ -31,6 +31,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
@@ -196,6 +197,10 @@ type Service struct {
 	// importBudget limits a run of the history import to so many batches
 	// (0: to its time).
 	importBudget int
+	// erasureKey recognises people deleted during an import.
+	erasureKey contacts.ErasureKey
+	// webhookRetention is how long processed raw webhooks are kept.
+	webhookRetention time.Duration
 }
 
 // ContactGate checks the plan's contact quota before a send creates a

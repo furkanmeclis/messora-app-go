@@ -458,8 +458,46 @@ UPDATE webhook_events SET attempts = attempts + 1, last_error = @last_error,
     status = CASE WHEN @final::boolean THEN 'failed' ELSE status END
 WHERE id = @id;
 
+-- name: SetWebhookEventBody :exec
+UPDATE webhook_events SET body = @body WHERE id = @id;
+
 -- name: DeleteOldWebhookEvents :execrows
-DELETE FROM webhook_events WHERE status = 'processed' AND received_at < @before;
+-- One batch of the raw webhooks that are old enough to go, those that were
+-- never processed later. One that a worker has at this moment stays.
+DELETE FROM webhook_events d WHERE d.id IN (
+    SELECT e.id FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.received_at < @processed_before
+      AND (e.status = 'processed' OR e.received_at < @others_before)
+    ORDER BY e.received_at LIMIT @batch_size
+    FOR UPDATE SKIP LOCKED);
+
+-- name: HasWebhookEvents :one
+SELECT EXISTS (SELECT 1 FROM webhook_events WHERE tenant_id = app_tenant_id());
+
+-- name: ForgetInWebhooks :exec
+INSERT INTO webhook_forget (identity_hash) SELECT DISTINCT unnest(@hashes::bytea[])
+ON CONFLICT (tenant_id, identity_hash) DO UPDATE SET requested_at = now();
+
+-- name: WebhookForgetBefore :one
+-- Until when there are people to take out of the raw webhooks ('epoch': none).
+SELECT coalesce(max(requested_at), 'epoch'::timestamptz)::timestamptz AS until FROM webhook_forget;
+
+-- name: ListWebhookBodies :many
+-- The next settled webhooks received until @until, oldest first.
+SELECT id, body, received_at FROM webhook_events
+WHERE tenant_id = app_tenant_id() AND status <> 'pending' AND received_at <= @until
+  AND (received_at, id) > (@after_at::timestamptz, @after_id::uuid)
+ORDER BY received_at, id LIMIT @batch_size;
+
+-- name: WebhookForgotten :many
+-- Which of the hashes are of people to take out, and as of when.
+SELECT identity_hash, requested_at FROM webhook_forget WHERE identity_hash = ANY(@hashes::bytea[]);
+
+-- name: DeleteWebhookForget :exec
+-- Done up to @until, unless a webhook from before a deletion is not
+-- processed yet.
+DELETE FROM webhook_forget f WHERE f.requested_at <= @until AND NOT EXISTS (SELECT 1 FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending' AND e.received_at <= f.requested_at);
 
 -- ── Templates ───────────────────────────────────────────────────────────────
 

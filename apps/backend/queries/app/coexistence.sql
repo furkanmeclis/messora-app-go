@@ -47,7 +47,7 @@ SELECT EXISTS (SELECT 1 FROM coexistence_events WHERE phone_number_id = @phone_n
 
 -- name: SaveCoexistenceImport :exec
 -- The caller holds the row's lock.
-UPDATE coexistence_imports SET history = sqlc.narg(history), progress = @progress, contacts = @contacts, messages = @messages,
+UPDATE coexistence_imports SET history = sqlc.narg(history), progress = @progress, contacts = @contacts, messages = @messages, skipped = @skipped,
     finished_at = sqlc.narg(finished_at), updated_at = now()
 WHERE phone_number_id = @phone_number_id;
 
@@ -215,10 +215,8 @@ WHERE m.contact_id = @contact_id AND m.phone_number_id = @phone_number_id AND m.
        WHERE s.message_id = m.id AND r.event->>'type' = 'message_received')))
 RETURNING *;
 
--- name: CoexistenceEventsNaming :many
--- Events that may name a person by one of these values (their phones
--- without "+", user ids, usernames).
-SELECT id FROM coexistence_events e WHERE EXISTS (SELECT 1 FROM unnest(@names::text[]) n WHERE strpos(e.value::text, n) > 0) ORDER BY id;
+-- name: CoexistenceEventIDs :many
+SELECT id FROM coexistence_events ORDER BY id;
 
 -- name: LockCoexistenceEvent :one
 SELECT * FROM coexistence_events WHERE id = @id FOR UPDATE;
@@ -227,3 +225,45 @@ SELECT * FROM coexistence_events WHERE id = @id FOR UPDATE;
 -- A person was taken out of the event; what is left is imported from its
 -- start.
 UPDATE coexistence_events SET value = @value, next_item = 0 WHERE id = @id;
+
+-- name: NumbersBeingImported :many
+-- Numbers whose import is not over: what Meta sends for one can still come
+-- (it takes the requests for a day after the signup and delivers a webhook
+-- again for up to 7 days), or something of it is kept for another try.
+SELECT o.phone_number_id FROM meta_onboardings o
+WHERE o.coexistence AND o.phone_number_id <> '' AND (o.status <> 'cancelled' OR o.sync_until IS NOT NULL)
+  AND greatest(o.created_at, o.contacts_sync_requested_at, o.history_sync_requested_at) > now() - interval '8 days'
+UNION
+SELECT e.phone_number_id FROM coexistence_events e WHERE e.phone_number_id <> ''
+UNION
+SELECT i.phone_number_id FROM coexistence_imports i WHERE i.history = 'running' AND i.updated_at > now() - interval '8 days'
+ORDER BY 1;
+
+-- name: HoldCoexistenceImport :exec
+-- Waits for the batch that is being imported and keeps the next one back
+-- until the caller's transaction ends.
+SELECT 1 FROM coexistence_imports WHERE phone_number_id = @phone_number_id FOR UPDATE;
+
+-- name: IdentitiesOfContacts :many
+-- Every name WhatsApp may use for these contacts: phones, user ids and
+-- usernames.
+SELECT kind, value FROM contact_identities WHERE contact_id = ANY(@ids::uuid[])
+UNION
+SELECT 'phone', phone_e164 FROM contacts WHERE id = ANY(@ids::uuid[]) AND phone_e164 IS NOT NULL
+UNION
+SELECT 'phone', wa_id FROM contacts WHERE id = ANY(@ids::uuid[]) AND wa_id IS NOT NULL;
+
+-- name: ForgetInImport :exec
+INSERT INTO coexistence_forgotten (phone_number_id, identity_hash) SELECT @phone_number_id, h FROM (SELECT DISTINCT unnest(@hashes::bytea[]) AS h) x
+ON CONFLICT (tenant_id, phone_number_id, identity_hash) DO UPDATE SET forgotten_at = now();
+
+-- name: ForgottenInImport :one
+-- Whether a person with one of these identities was deleted during the
+-- number's import, after the given moment (NULL: whenever).
+SELECT EXISTS (SELECT 1 FROM coexistence_forgotten WHERE phone_number_id = @phone_number_id AND identity_hash = ANY(@hashes::bytea[])
+    AND (sqlc.narg(after)::timestamptz IS NULL OR forgotten_at > sqlc.narg(after)::timestamptz));
+
+-- name: EndForgotten :execrows
+-- 38 days: 8 in which a part of the import can still come, 30 in which one
+-- that failed is tried again.
+DELETE FROM coexistence_forgotten WHERE forgotten_at < now() - interval '38 days' OR NOT (phone_number_id = ANY(@importing::text[]));

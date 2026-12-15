@@ -356,6 +356,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	cts := contacts.New(pool, stores, log)
 	cts.SetImportLimit(func(ctx context.Context) int64 { return rt.Get(ctx).Media.ImportBytes() })
 	cts.SetPlans(planOf)
+	cts.SetErasureKey(cfg.ErasureKey())
+	msg.SetErasureKey(cfg.ErasureKey())
+	msg.SetWebhookRetention(time.Duration(cfg.WebhookRetentionDays) * 24 * time.Hour)
 	// Contacts WhatsApp shows are one person are merged by the contacts
 	// service, inside the webhook's transaction.
 	msg.SetContactMerger(cts)
