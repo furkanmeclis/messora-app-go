@@ -143,7 +143,7 @@ const channels: Messages['channels'] = {
         counts: '{messages} mesaj ve {contacts} yeni kişi aktarıldı.',
         contactStates: {
             pending: 'Meta henüz kabul etmedi, kendiliğinden yeniden denenir',
-            requested: 'istendi; gelen kişiler Kişiler’de görünür',
+            requested: 'istendi; gelenler Kişiler’de görünür',
             transferred_earlier: 'daha önce istendi, yeniden istenmez',
             requested_elsewhere:
                 'başka bir bağlantı üzerinden istenmiş, Messora’ya gelmez',
