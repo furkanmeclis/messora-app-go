@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
@@ -59,6 +60,10 @@ type tpStored struct {
 	SystemUserTokenEnc []byte     `json:"system_user_token_enc,omitempty"`
 	VerifyTokenEnc     []byte     `json:"verify_token_enc,omitempty"`
 	UpdatedAt          *time.Time `json:"updated_at,omitempty"`
+	// Coexistence: off, and for chosen workspaces only, unless set.
+	CoexistenceEnabled    bool        `json:"coexistence_enabled,omitempty"`
+	CoexistenceRollout    string      `json:"coexistence_rollout,omitempty"`
+	CoexistenceWorkspaces []uuid.UUID `json:"coexistence_workspace_ids,omitempty"`
 }
 
 // TechProviderConfig is the platform's Tech Provider set-up with its
@@ -74,6 +79,11 @@ type TechProviderConfig struct {
 	SystemUserToken string
 	VerifyToken     string
 	UpdatedAt       *time.Time
+	// CoexistenceEnabled is the switch for numbers that stay in the
+	// WhatsApp Business app, for the workspaces CoexistenceFor names.
+	CoexistenceEnabled    bool
+	CoexistenceRollout    string // RolloutAll or RolloutWorkspaces
+	CoexistenceWorkspaces []uuid.UUID
 }
 
 // Ready reports whether the configuration can onboard companies.
@@ -114,7 +124,11 @@ func (s *Service) openTechProvider(raw []byte) (TechProviderConfig, error) {
 		return TechProviderConfig{}, fmt.Errorf("tech provider settings: %w", err)
 	}
 	c := TechProviderConfig{Enabled: st.Enabled, AppID: deref0(st.AppID), ConfigurationID: deref0(st.ConfigurationID),
-		GraphAPIVersion: deref0(st.GraphAPIVersion), UpdatedAt: st.UpdatedAt}
+		GraphAPIVersion: deref0(st.GraphAPIVersion), UpdatedAt: st.UpdatedAt,
+		CoexistenceEnabled: st.CoexistenceEnabled, CoexistenceRollout: RolloutWorkspaces, CoexistenceWorkspaces: st.CoexistenceWorkspaces}
+	if st.CoexistenceRollout == RolloutAll {
+		c.CoexistenceRollout = RolloutAll
+	}
 	open := func(enc []byte, ad string) (string, error) {
 		if len(enc) == 0 {
 			return "", nil
@@ -176,6 +190,48 @@ type TechProviderPatch struct {
 	GraphAPIVersion                *string // "" = the platform default
 	AppSecret, SystemUserToken     *string // "" removes the system user token
 	RotateVerifyToken, ClearSecret bool
+	CoexistenceEnabled             *bool
+	CoexistenceRollout             *string
+	CoexistenceWorkspaces          *[]uuid.UUID // replaces the list
+}
+
+// maxCoexistenceWorkspaces bounds the chosen workspaces.
+const maxCoexistenceWorkspaces = 1000
+
+// patchCoexistence applies the coexistence part of p to st and returns the
+// names of the changed fields.
+func patchCoexistence(ctx context.Context, q *db.Queries, st *tpStored, p TechProviderPatch) (changed []string, err error) {
+	if p.CoexistenceEnabled != nil {
+		st.CoexistenceEnabled = *p.CoexistenceEnabled
+		changed = append(changed, "coexistence_enabled")
+	}
+	if r := p.CoexistenceRollout; r != nil {
+		if *r != RolloutAll && *r != RolloutWorkspaces {
+			return nil, apperr.Validation("coexistence_rollout", "Rollout is all or workspaces.")
+		}
+		st.CoexistenceRollout = *r
+		changed = append(changed, "coexistence_rollout")
+	}
+	if p.CoexistenceWorkspaces != nil {
+		ids := slices.Clone(*p.CoexistenceWorkspaces)
+		slices.SortFunc(ids, func(a, b uuid.UUID) int { return strings.Compare(a.String(), b.String()) })
+		ids = slices.Compact(ids)
+		if len(ids) > maxCoexistenceWorkspaces {
+			return nil, apperr.Validation("coexistence_workspace_ids", "At most 1000 workspaces.")
+		}
+		if len(ids) > 0 {
+			found, err := q.ExtensionRolloutTenants(ctx, ids)
+			if err != nil {
+				return nil, err
+			}
+			if len(found) != len(ids) {
+				return nil, apperr.Validation("coexistence_workspace_ids", "A workspace does not exist.")
+			}
+		}
+		st.CoexistenceWorkspaces = ids
+		changed = append(changed, "coexistence_workspace_ids")
+	}
+	return changed, nil
 }
 
 var graphVersion = regexp.MustCompile(`^v[0-9]{1,3}\.[0-9]{1,2}$`)
@@ -277,6 +333,11 @@ func (s *Service) UpdateTechProvider(ctx context.Context, w Execer, p TechProvid
 		st.Enabled = *p.Enabled
 		changed = append(changed, "enabled")
 	}
+	cx, err := patchCoexistence(ctx, db.New(tx), &st, p)
+	if err != nil {
+		return TechProviderConfig{}, nil, err
+	}
+	changed = append(changed, cx...)
 	now := time.Now().UTC()
 	st.UpdatedAt = &now
 	out, err := json.Marshal(st)
@@ -296,7 +357,8 @@ func (s *Service) UpdateTechProvider(ctx context.Context, w Execer, p TechProvid
 	}
 	if tenant.IsPlatform(ctx) {
 		if err := audit.Record(ctx, db.New(tx), audit.Entry{Action: "platform.tech_provider_update", EntityType: "platform_settings",
-			Changes: map[string]any{"fields": changed, "enabled": cfg.Enabled}}); err != nil {
+			Changes: map[string]any{"fields": changed, "enabled": cfg.Enabled, "coexistence": map[string]any{"enabled": cfg.CoexistenceEnabled,
+				"rollout": cfg.CoexistenceRollout, "workspace_ids": cfg.CoexistenceWorkspaces}}}); err != nil {
 			return TechProviderConfig{}, nil, err
 		}
 	}
@@ -398,6 +460,13 @@ func (s *Service) TestTechProvider(ctx context.Context, callbackURL string) ([]C
 		add("webhook", CheckWarning, "tp_subscription_fields", "The app's webhook does not subscribe the messages field.", "fields", strings.Join(subs[i].Fields, ", "))
 	default:
 		add("webhook", CheckOK, "tp_subscription_ok", "The app's webhook points at Messora's Tech Provider address.", "callback_url", callbackURL)
+	}
+	if i >= 0 {
+		if missing := missingCoexistenceFields(subs[i].Fields); missing != "" {
+			add("coexistence", CheckWarning, "tp_coexistence_fields", "Numbers that stay in the WhatsApp Business app also need these webhook fields: "+missing+".", "missing", missing)
+		} else {
+			add("coexistence", CheckOK, "tp_coexistence_ok", "The app's webhook has every field for numbers that stay in the WhatsApp Business app.")
+		}
 	}
 	return out, nil
 }

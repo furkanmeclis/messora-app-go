@@ -50,6 +50,8 @@ const notifications = {
         'import.finished': 'A contact import finishes',
         'automation.failed': 'An automation fails',
         'channel.disconnected': 'WhatsApp is disconnected',
+        'channel.sync_failed':
+            'WhatsApp data from the phone was not transferred',
         'plan.limit_approaching': 'A plan limit is close',
         'plan.limit_reached': 'A plan limit is reached',
         'billing.payment_due': 'A payment is due',

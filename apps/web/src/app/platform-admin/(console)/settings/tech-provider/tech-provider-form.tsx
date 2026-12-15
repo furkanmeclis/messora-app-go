@@ -16,7 +16,15 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
@@ -36,6 +44,114 @@ const TONE = {
     warning: 'text-warning',
     error: 'text-destructive',
 };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The switch for numbers that stay in the WhatsApp Business app, and who has it. */
+function Coexistence({
+    config: c,
+    pending,
+    save,
+}: {
+    config: Config;
+    pending: boolean;
+    save: (body: Schemas['UpdatePlatformTechProviderRequest']) => void;
+}) {
+    const t = useT();
+    const [rollout, setRollout] = useState(c.coexistence_rollout);
+    const [ids, setIds] = useState(
+        c.coexistence_workspaces.map((w) => w.id).join('\n'),
+    );
+    const parsed = ids.split(/[\s,]+/).filter(Boolean);
+    const valid = parsed.every((id) => UUID.test(id));
+    return (
+        <Card data-testid="tp-coexistence">
+            <CardHeader>
+                <CardTitle>
+                    {t('platform.techProvider.coexistence.title')}
+                </CardTitle>
+                <CardDescription>
+                    {t('platform.techProvider.coexistence.hint')}
+                </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4">
+                <Label className="flex items-center gap-3 font-normal">
+                    <Switch
+                        data-testid="tp-coexistence-enabled"
+                        checked={c.coexistence_enabled}
+                        disabled={pending}
+                        onCheckedChange={(v) =>
+                            save({ coexistence_enabled: v })
+                        }
+                    />
+                    {c.coexistence_enabled ? t('common.on') : t('common.off')}
+                </Label>
+                {c.coexistence_enabled &&
+                    c.coexistence_rollout === 'workspaces' &&
+                    c.coexistence_workspaces.length === 0 && (
+                        <p className="text-sm text-warning">
+                            {t('platform.techProvider.coexistence.nobody')}
+                        </p>
+                    )}
+                <div className="grid max-w-sm gap-1.5">
+                    <Label htmlFor="tp-coexistence-rollout">
+                        {t('market.admin.rollout')}
+                    </Label>
+                    <Select
+                        value={rollout}
+                        onValueChange={(v) => setRollout(v as typeof rollout)}
+                    >
+                        <SelectTrigger id="tp-coexistence-rollout">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="workspaces">
+                                {t('market.admin.rolloutWorkspaces')}
+                            </SelectItem>
+                            <SelectItem value="all">
+                                {t('market.admin.rolloutAll')}
+                            </SelectItem>
+                        </SelectContent>
+                    </Select>
+                </div>
+                {rollout === 'workspaces' && (
+                    <div className="grid gap-1.5">
+                        <Label htmlFor="tp-coexistence-ids">
+                            {t('market.admin.workspaceIds')}
+                        </Label>
+                        <Textarea
+                            id="tp-coexistence-ids"
+                            rows={3}
+                            value={ids}
+                            onChange={(e) => setIds(e.target.value)}
+                            aria-invalid={!valid}
+                            className="font-mono text-xs"
+                        />
+                        <p className="text-xs text-muted-foreground">
+                            {t('market.admin.workspaceIdsHint')}
+                            {c.coexistence_workspaces.length > 0 &&
+                                ` ${c.coexistence_workspaces.map((w) => w.name || w.id).join(', ')}`}
+                        </p>
+                    </div>
+                )}
+                <div>
+                    <Button
+                        type="button"
+                        disabled={pending || !valid}
+                        onClick={() =>
+                            save({
+                                coexistence_rollout: rollout,
+                                coexistence_workspace_ids: parsed,
+                            })
+                        }
+                    >
+                        {pending && <Spinner />} {t('common.save')}
+                    </Button>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
 
 function Status({ on, label }: { on: boolean; label: string }) {
     return (
@@ -245,6 +361,8 @@ export function TechProviderForm({ config: c }: { config: Config }) {
                     </form>
                 </CardContent>
             </Card>
+
+            <Coexistence config={c} pending={pending} save={save} />
 
             <Card>
                 <CardHeader>

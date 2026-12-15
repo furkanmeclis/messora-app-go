@@ -78,12 +78,14 @@ type Forecast struct {
 
 // ForecastCapacity is the share the campaign would get on its number.
 type ForecastCapacity struct {
-	CeilingMPS          int                 `json:"ceiling_mps"`
-	RateMPS             int                 `json:"rate_mps"`
-	ReservedShare       float64             `json:"reserved_share"`
-	CampaignCapacityMPS float64             `json:"campaign_capacity_mps"`
-	ShareMPS            float64             `json:"share_mps"`
-	Others              []ForecastContender `json:"others"`
+	CeilingMPS          int     `json:"ceiling_mps"`
+	RateMPS             int     `json:"rate_mps"`
+	ReservedShare       float64 `json:"reserved_share"`
+	CampaignCapacityMPS float64 `json:"campaign_capacity_mps"`
+	ShareMPS            float64 `json:"share_mps"`
+	// ThroughputCapMPS is the number's fixed limit, already in CeilingMPS.
+	ThroughputCapMPS *int                `json:"throughput_cap_mps"`
+	Others           []ForecastContender `json:"others"`
 }
 
 // ForecastContender is another running campaign sharing the number.
@@ -226,7 +228,7 @@ func (s *Service) Forecast(ctx context.Context, in ForecastInput) (Forecast, err
 	}
 	shares := messaging.FairShares(capa.Campaigns, cs)
 	out.Capacity = ForecastCapacity{CeilingMPS: capa.Ceiling, RateMPS: capa.Rate, ReservedShare: capa.ReservedShare,
-		CampaignCapacityMPS: capa.Campaigns, ShareMPS: shares[self], Others: []ForecastContender{}}
+		CampaignCapacityMPS: capa.Campaigns, ShareMPS: shares[self], ThroughputCapMPS: capOf(pn), Others: []ForecastContender{}}
 	for _, r := range rows {
 		if r.ID != self {
 			out.Capacity.Others = append(out.Capacity.Others, ForecastContender{ID: r.ID, Priority: r.Priority, ShareMPS: shares[r.ID]})

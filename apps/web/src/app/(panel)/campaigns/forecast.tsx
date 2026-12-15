@@ -151,6 +151,16 @@ export function ForecastPanel({
                             {f.capacity.others.length > 0 &&
                                 ` ${t('analytics.forecast.others', { count: f.capacity.others.length })}`}
                         </p>
+                        {f.capacity.throughput_cap_mps != null && (
+                            <p
+                                className="text-xs text-amber-600 dark:text-amber-400"
+                                data-testid="forecast-cap"
+                            >
+                                {t('channels.numbers.capWarning', {
+                                    mps: f.capacity.throughput_cap_mps,
+                                })}
+                            </p>
+                        )}
                         <p
                             className="text-xs text-muted-foreground"
                             data-testid="forecast-limit"

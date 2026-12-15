@@ -148,6 +148,9 @@ const channels: Messages['channels'] = {
         perDay: '{count} personne en 24 heures|{count} personnes en 24 heures',
         unlimited: 'Illimité',
         throughputMps: 'Débit',
+        coexistence: 'Aussi sur le téléphone',
+        capWarning:
+            'Ce numéro est aussi utilisé dans l’application WhatsApp Business ; Meta autorise donc au plus {mps} messages par seconde. Les grandes campagnes durent plus longtemps.',
         perSecond: '{mps} msg/s',
         signalsChecked: 'Vérifié auprès de Meta {when}',
         default: 'Par défaut',
@@ -394,12 +397,63 @@ const channels: Messages['channels'] = {
             metaError: 'Meta a signalé une erreur : {message}',
             coexistence:
                 'Les numéros qui restent sur l’application WhatsApp Business (coexistence) ne sont pas encore pris en charge ; choisissez un numéro pour la Cloud API.',
+            kindTitle: 'Comment le numéro sera-t-il utilisé ?',
+            kindCloud: 'Uniquement dans Messora',
+            kindCloudHint:
+                'Un nouveau numéro, ou un numéro que vous retirez de WhatsApp sur votre téléphone.',
+            kindApp: 'Sur le téléphone et dans Messora',
+            kindAppHint:
+                'Le numéro reste dans l’application WhatsApp Business de votre téléphone.',
+            app: {
+                once: 'Vos contacts et vos discussions des 6 derniers mois sont transférés à Messora une seule fois. Gardez l’application WhatsApp Business ouverte sur votre téléphone jusqu’à la fin du transfert.',
+                speed: 'Ce numéro envoie au plus 20 messages par seconde. Cette limite est fixée par Meta.',
+                devices:
+                    'Les ordinateurs et tablettes associés sont déconnectés de WhatsApp ; vous pourrez les associer à nouveau depuis le téléphone.',
+                controller:
+                    'Votre entreprise est responsable du traitement de vos contacts et de vos discussions. Messora les traite pour votre compte, en tant que sous-traitant.',
+                dpa: 'Accord de traitement des données',
+                confirm:
+                    'J’ai informé mes clients et je dispose d’une base légale pour transférer mes contacts et l’historique de mes discussions des 6 derniers mois',
+                confirmFirst:
+                    'Le numéro de ce compte est aussi utilisé sur le téléphone. Pour le reconnecter, choisissez d’abord « Sur le téléphone et dans Messora » ci-dessus et cochez la confirmation.',
+                chooseFirst:
+                    'Un numéro de l’application WhatsApp Business a été choisi dans la fenêtre de Meta. Rien n’a été connecté. Pour le connecter, choisissez « Sur le téléphone et dans Messora » ci-dessus et réessayez.',
+                region: 'Meta ne permet pas encore de connecter les numéros de ce pays tout en les gardant dans l’application WhatsApp Business. Vous pouvez choisir d’utiliser le numéro uniquement dans Messora.',
+                update: 'L’application WhatsApp Business de votre téléphone n’est pas à jour. Mettez-la à jour et réessayez.',
+                disconnect:
+                    'Ce numéro reste dans l’application WhatsApp Business de votre téléphone. La connexion chez Meta se supprime depuis celle-ci : ouvrez Paramètres → Compte → Business Platform et déconnectez.',
+                elsewhereHint:
+                    'Pour le transférer, supprimez l’ancienne connexion dans l’application du téléphone (Paramètres → Compte → Business Platform), puis reconnectez le numéro ici.',
+                reconnectOnly:
+                    'Un nouveau numéro qui reste sur le téléphone ne peut pas être connecté pour le moment. Ce choix permet seulement de reconnecter un numéro déjà connecté ainsi, depuis son compte ci-dessous.',
+                leftConfirm:
+                    'Ce numéro n’est plus utilisé dans l’application WhatsApp Business',
+                cancelTitle: 'Annuler la connexion ?',
+                cancelBody:
+                    'Les données du téléphone ont été demandées pour Messora, et Meta n’accepte cette demande qu’une seule fois. Si vous annulez maintenant, les données en cours d’envoi peuvent être perdues et ne pourront plus être demandées pour ce numéro. Pour terminer la connexion, n’annulez pas : réessayez ou connectez de nouveau le numéro.',
+                syncTitle: 'Transfert depuis le téléphone',
+                contacts: 'Contacts',
+                history: 'Historique des discussions',
+                states: {
+                    pending:
+                        'pas encore accepté par Meta, nouvel essai automatique',
+                    requested: 'demandé, en provenance du téléphone',
+                    transferred_earlier:
+                        'déjà demandé, non redemandé ; peut encore être en cours d’arrivée',
+                    requested_elsewhere:
+                        'Meta indique qu’il a déjà été demandé via une autre connexion ; il n’arrivera pas dans Messora',
+                    failed: 'non transféré, le délai est écoulé',
+                },
+            },
             running: 'Connexion…',
             steps: {
                 exchange: 'Vérifier ce que Meta a accordé',
                 claim: 'Réserver le compte pour cet espace de travail',
                 subscribe: 'Recevoir les webhooks du compte',
                 register: 'Enregistrer le numéro',
+                sync_contacts: 'Demander les contacts au téléphone',
+                sync_history:
+                    'Demander l’historique des discussions au téléphone',
                 finish: 'Activer le compte',
             },
             success: '{name} est connecté.',
@@ -433,6 +487,20 @@ const channels: Messages['channels'] = {
                     'La fenêtre de Meta n’a pas partagé ce compte WhatsApp Business avec Messora. Reconnectez-vous et sélectionnez-le.',
                 phone_not_in_waba:
                     'Le numéro n’appartient pas au compte WhatsApp Business choisi.',
+                phone_ambiguous:
+                    'Le compte WhatsApp Business choisi a plusieurs numéros et Meta n’indique pas lequel a été choisi. Reconnectez-vous avec Meta et créez un nouveau compte pour ce numéro, ou choisissez-en un qui n’a qu’un numéro.',
+                reconnect_other_number:
+                    'Un numéro qui n’appartient pas à ce compte a été choisi dans la fenêtre de Meta. Rien n’a été modifié. Reconnectez-vous et choisissez le numéro déconnecté.',
+                coexistence_required:
+                    'Ce numéro est utilisé dans l’application WhatsApp Business d’un téléphone. Rien n’a été modifié. Reconnectez-le avec « Sur le téléphone et dans Messora » ci-dessus.',
+                coexistence_disabled:
+                    'Les nouveaux numéros qui restent sur le téléphone ne peuvent pas encore être connectés dans cet espace de travail. Dans la fenêtre de Meta, choisissez le numéro déjà connecté auparavant.',
+                left_app_unconfirmed:
+                    'Ce numéro était connecté avec l’application du téléphone et Meta n’indique pas s’il y est encore. S’il n’y est plus utilisé, confirmez-le et réessayez.',
+                number_check_failed:
+                    'Meta n’a pas indiqué si le numéro est utilisé dans l’application d’un téléphone ; il n’a pas été modifié. Réessayez dans quelques minutes.',
+                number_limit:
+                    'Votre forfait ne permet pas d’ajouter de numéro. Passez à un forfait supérieur ou déconnectez un numéro que vous n’utilisez plus.',
                 waba_in_use:
                     'Ce compte WhatsApp Business est connecté à un autre espace de travail Messora.',
                 waba_connected_own_app:

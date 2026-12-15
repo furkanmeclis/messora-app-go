@@ -148,12 +148,14 @@ SELECT count(*) FROM messages m JOIN phone_numbers p ON p.id = m.phone_number_id
 
 -- name: UpsertPhoneNumber :one
 -- Called with Meta's current values (connect, sync and the hourly signal
--- sync); a throughput Meta did not report keeps the stored one.
+-- sync); a throughput Meta did not report keeps the stored one, and so does
+-- is_on_biz_app. coexistence and throughput_cap_mps are not Meta's to change.
 INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name, quality_rating,
                            messaging_limit, throughput_level, throughput_mps, code_verification_status, meta_status,
-                           signals_checked_at)
+                           is_on_biz_app, signals_checked_at)
 VALUES (@account_id, @phone_number_id, @display_phone_number, @verified_name, @quality_rating,
-        @messaging_limit, @throughput_level, sqlc.narg(throughput_mps), @code_verification_status, @meta_status, now())
+        @messaging_limit, @throughput_level, sqlc.narg(throughput_mps), @code_verification_status, @meta_status,
+        sqlc.narg(is_on_biz_app), now())
 ON CONFLICT (phone_number_id) DO UPDATE SET
     display_phone_number     = excluded.display_phone_number,
     verified_name            = excluded.verified_name,
@@ -161,6 +163,7 @@ ON CONFLICT (phone_number_id) DO UPDATE SET
     messaging_limit          = excluded.messaging_limit,
     throughput_level         = excluded.throughput_level,
     throughput_mps           = coalesce(excluded.throughput_mps, phone_numbers.throughput_mps),
+    is_on_biz_app            = coalesce(excluded.is_on_biz_app, phone_numbers.is_on_biz_app),
     signals_checked_at       = excluded.signals_checked_at,
     code_verification_status = excluded.code_verification_status,
     meta_status              = excluded.meta_status,

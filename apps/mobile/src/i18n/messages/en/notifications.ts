@@ -80,6 +80,7 @@ const notifications = {
         import_finished: 'A contact import finished',
         automation_failed: 'An automation failed',
         channel_disconnected: 'WhatsApp is disconnected',
+        channel_sync_failed: 'WhatsApp data from the phone was not transferred',
         support_reply: 'Support replied to my ticket',
         security_new_login: 'Sign-in from a new device',
     },

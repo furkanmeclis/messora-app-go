@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -101,6 +102,14 @@ type Preflight struct {
 	// ByFailureClass: for a previous-campaign audience, the source
 	// campaign's customers by why they were not reached.
 	ByFailureClass map[string]int64
+	// ThroughputCapMPS is the sending number's fixed limit (20 messages per
+	// second for one that stays in the WhatsApp Business app), nil without.
+	ThroughputCapMPS *int
+}
+
+// capOf is the number's fixed throughput limit, nil without one.
+func capOf(pn db.PhoneNumber) *int {
+	return channels.ThroughputCap(pn.ThroughputCapMps, pn.IsOnBizApp)
 }
 
 // Preflight counts an audience by consent class for a template, before a
@@ -139,7 +148,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	if err != nil {
 		return Preflight{}, err
 	}
-	out := Preflight{Category: rules.category, UnknownMarketing: consent.UnknownAllow}
+	out := Preflight{Category: rules.category, UnknownMarketing: consent.UnknownAllow, ThroughputCapMPS: capOf(pn)}
 	if rules.policy.BlockUnknownMarketing {
 		out.UnknownMarketing = consent.UnknownBlock
 	}

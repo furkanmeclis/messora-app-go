@@ -48,6 +48,8 @@ func (s *Service) checkReconnect(ctx context.Context, account uuid.UUID, wabaID,
 	switch {
 	case slices.Contains(numbers, phoneNumberID):
 		return nil
+	case phoneNumberID == "":
+		return nil // a coexistence signup: the exchange step finds and checks it
 	case acc.WabaID != wabaID:
 		return reconnectRefused("RECONNECT_OTHER_WABA", "reconnect_other_waba",
 			"Another WhatsApp Business Account was chosen in Meta's popup than the one to connect again; nothing was changed.")

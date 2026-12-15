@@ -327,8 +327,12 @@ func TestRequestSMBSync(t *testing.T) {
 	if !errors.As(err, &api) || api.Code != 2593109 {
 		t.Fatalf("scripted error: %v", err)
 	}
-	if _, err := c.RequestSMBSync(ctx, "PN1", "tok", whatsapp.SMBSyncContacts); err != nil {
+	if _, err := c.RequestSMBSync(ctx, "PN2", "tok", whatsapp.SMBSyncContacts); err != nil {
 		t.Fatalf("other kind unaffected: %v", err)
+	}
+	// Once per number.
+	if _, err := c.RequestSMBSync(ctx, "PN2", "tok", whatsapp.SMBSyncContacts); !errors.As(err, &api) || api.Code != 2593107 {
+		t.Fatalf("second request: %v", err)
 	}
 }
 

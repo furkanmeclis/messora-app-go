@@ -62,7 +62,11 @@ export default async function ChannelsPage() {
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
-                        <AccountList accounts={accounts} manage={manage} />
+                        <AccountList
+                            accounts={accounts}
+                            numbers={numbers}
+                            manage={manage}
+                        />
                     </CardContent>
                 </Card>
                 <Card>

@@ -106,6 +106,17 @@ export function PreflightPanel({
                 </p>
             </div>
 
+            {p.throughput_cap_mps != null && (
+                <Alert data-testid="preflight-cap">
+                    <TriangleAlert className="text-amber-600" />
+                    <AlertDescription>
+                        {t('channels.numbers.capWarning', {
+                            mps: p.throughput_cap_mps,
+                        })}
+                    </AlertDescription>
+                </Alert>
+            )}
+
             {p.total > 0 && p.eligible === 0 && (
                 <Alert variant="destructive" data-testid="preflight-none">
                     <AlertCircle />

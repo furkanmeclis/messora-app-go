@@ -168,6 +168,7 @@ func printTechProvider(w io.Writer, c channels.TechProviderConfig, callback, def
 	_, _ = fmt.Fprintf(w, "Graph API version:  %s\n", or(c.GraphAPIVersion, defaultVersion+" (platform default)"))
 	_, _ = fmt.Fprintf(w, "App secret:         %s\n", set(c.AppSecret))
 	_, _ = fmt.Fprintf(w, "System user token:  %s\n", set(c.SystemUserToken))
+	_, _ = fmt.Fprintf(w, "Coexistence:        %v (%s, %d chosen; changed in the admin panel)\n", c.CoexistenceEnabled, c.CoexistenceRollout, len(c.CoexistenceWorkspaces))
 	_, _ = fmt.Fprintf(w, "Callback URL:       %s\n", callback)
 	_, _ = fmt.Fprintf(w, "Verify token:       %s\n", or(c.VerifyToken, "not set"))
 }

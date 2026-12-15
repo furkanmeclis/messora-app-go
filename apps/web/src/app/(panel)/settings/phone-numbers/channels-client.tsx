@@ -272,9 +272,11 @@ export function ConnectAccountDialog({
 
 export function AccountList({
     accounts,
+    numbers,
     manage,
 }: {
     accounts: WhatsAppAccount[];
+    numbers: PhoneNumber[];
     manage: boolean;
 }) {
     const t = useT();
@@ -299,7 +301,14 @@ export function AccountList({
     return (
         <ul className="divide-y" aria-label={t('channels.accounts.label')}>
             {accounts.map((a) => (
-                <AccountRow key={a.id} account={a} manage={manage} />
+                <AccountRow
+                    key={a.id}
+                    account={a}
+                    coexistence={numbers.some(
+                        (n) => n.account_id === a.id && n.coexistence,
+                    )}
+                    manage={manage}
+                />
             ))}
         </ul>
     );
@@ -307,9 +316,12 @@ export function AccountList({
 
 function AccountRow({
     account: a,
+    coexistence,
     manage,
 }: {
     account: WhatsAppAccount;
+    /** Its number is also used in the WhatsApp Business app. */
+    coexistence: boolean;
     manage: boolean;
 }) {
     const t = useT();
@@ -406,7 +418,10 @@ function AccountRow({
                                 ? t('channels.accounts.enable')
                                 : t('channels.accounts.disable')}
                         </Button>
-                        <DisconnectButton account={a} />
+                        <DisconnectButton
+                            account={a}
+                            coexistence={coexistence}
+                        />
                     </div>
                 )}
             </div>
@@ -626,7 +641,13 @@ function CredentialsDialog({
     );
 }
 
-function DisconnectButton({ account }: { account: WhatsAppAccount }) {
+function DisconnectButton({
+    account,
+    coexistence,
+}: {
+    account: WhatsAppAccount;
+    coexistence: boolean;
+}) {
     const t = useT();
     const { guard } = useReauth();
     const [open, setOpen] = useState(false);
@@ -690,6 +711,8 @@ function DisconnectButton({ account }: { account: WhatsAppAccount }) {
                                   reason: blocked,
                               })
                             : t('channels.disconnect.description')}
+                        {coexistence &&
+                            ` ${t('channels.meta.tp.app.disconnect')}`}
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -869,8 +892,15 @@ export function PhoneNumberTable({
                     hideable: false,
                     sortValue: (n) => n.display_phone_number,
                     cell: (n) => (
-                        <span className="font-mono whitespace-nowrap">
-                            {n.display_phone_number}
+                        <span className="flex flex-col items-start gap-1">
+                            <span className="font-mono whitespace-nowrap">
+                                {n.display_phone_number}
+                            </span>
+                            {n.coexistence && (
+                                <Badge variant="outline">
+                                    {t('channels.numbers.coexistence')}
+                                </Badge>
+                            )}
                         </span>
                     ),
                 },
@@ -941,7 +971,8 @@ export function PhoneNumberTable({
                 {
                     id: 'throughputMps',
                     header: t('channels.numbers.throughputMps'),
-                    sortValue: (n) => n.throughput_mps ?? undefined,
+                    sortValue: (n) =>
+                        n.throughput_cap_mps ?? n.throughput_mps ?? undefined,
                     cell: (n) => (
                         <div
                             className="text-sm whitespace-nowrap"
@@ -955,9 +986,14 @@ export function PhoneNumberTable({
                                     : undefined
                             }
                         >
-                            {n.throughput_mps
+                            {(n.throughput_cap_mps ?? n.throughput_mps)
                                 ? t('channels.numbers.perSecond', {
-                                      mps: n.throughput_mps,
+                                      // The number's own limit, whatever
+                                      // Meta reports.
+                                      mps: Math.min(
+                                          n.throughput_cap_mps ?? Infinity,
+                                          n.throughput_mps || Infinity,
+                                      ),
                                   })
                                 : '—'}
                         </div>

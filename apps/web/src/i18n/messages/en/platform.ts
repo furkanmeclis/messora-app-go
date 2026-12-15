@@ -311,13 +311,23 @@ const platform = {
         testHint:
             "Checks the app credentials and the system user token (debug_token), the configuration ID and the app's webhook subscription.",
         testButton: 'Test',
+        coexistence: {
+            title: 'Numbers that stay on the phone (coexistence)',
+            hint: 'Companies can connect a number and keep using it in the WhatsApp Business app. Keep this off for customers until a test with a real Turkish number has passed. Turning it off does not affect connected numbers.',
+            nobody: 'On, but no workspace is chosen; nobody sees it.',
+        },
         keys: {
+            coexistence: 'Numbers that stay on the phone',
             app: 'App',
             configuration: 'Configuration',
             system_user_token: 'System user token',
             webhook: 'Webhook',
         },
         codes: {
+            tp_coexistence_ok:
+                'The app is subscribed to every webhook field these numbers need.',
+            tp_coexistence_fields:
+                'For these numbers, also subscribe the webhook to: {missing}.',
             tp_app_ok: 'Meta accepted the App ID and App secret.',
             tp_app_missing:
                 "Enter the App ID and the App secret of Messora's Meta app.",

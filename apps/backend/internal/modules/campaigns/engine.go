@@ -45,12 +45,12 @@ func (s *Service) numberCapacity(ctx context.Context, q *db.Queries, pn uuid.UUI
 		return NumberCapacity{Capacity: s.sched.Capacity(ctx, pn), PhoneNumberID: pn}, nil
 	}
 	ceiling := messaging.DefaultThroughput
-	v, err := q.GetPhoneNumberThroughput(ctx, pn)
+	v, err := messaging.NumberCeiling(q)(ctx, pn)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return NumberCapacity{}, err
 	}
-	if v != nil && *v > 0 {
-		ceiling = int(*v)
+	if v > 0 {
+		ceiling = v
 	}
 	r := messaging.DefaultReservedShare
 	return NumberCapacity{PhoneNumberID: pn, Capacity: messaging.Capacity{Ceiling: ceiling, Rate: ceiling, ReservedShare: r,

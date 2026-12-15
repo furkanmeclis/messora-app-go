@@ -83,6 +83,8 @@ const notifications: Messages['notifications'] = {
         import_finished: 'Ein Kontaktimport ist abgeschlossen',
         automation_failed: 'Eine Automatisierung ist fehlgeschlagen',
         channel_disconnected: 'WhatsApp wird getrennt',
+        channel_sync_failed:
+            'WhatsApp-Daten vom Telefon wurden nicht übertragen',
         support_reply: 'Der Support hat auf meine Anfrage geantwortet',
         security_new_login: 'Anmeldung von einem neuen Gerät',
     },

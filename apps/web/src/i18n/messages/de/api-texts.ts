@@ -3,6 +3,12 @@ import type { ApiTexts } from '../../api-texts.ts';
 /** The API's English texts in German (see ../../api-texts.ts). */
 const apiTexts: ApiTexts = {
     validation: {
+        'Confirm that your customers were informed and that you have a legal basis for handing over your contacts and chats.':
+            'Bestätigen Sie, dass Ihre Kunden informiert wurden und Sie eine Rechtsgrundlage für die Übertragung Ihrer Kontakte und Chats haben.',
+        'Rollout is all or workspaces.':
+            'Die Freigabe ist all oder workspaces.',
+        'At most 1000 workspaces.': 'Höchstens 1000 Arbeitsbereiche.',
+        'A workspace does not exist.': 'Ein Arbeitsbereich existiert nicht.',
         'Name is required.': 'Der Name ist erforderlich.',
         'Name is limited to 200 characters.':
             'Der Name darf höchstens 200 Zeichen lang sein.',
@@ -949,6 +955,11 @@ const apiTexts: ApiTexts = {
         'channel.tech_provider.cancel': 'WhatsApp-Verbindung abgebrochen',
         'channel.tech_provider.disconnect': 'WhatsApp-Konto getrennt',
         'channel.tech_provider.fail': 'WhatsApp-Verbindung fehlgeschlagen',
+        'channel.coexistence_end':
+            'Nummer als nicht mehr auf dem Telefon genutzt markiert',
+        'channel.coexistence_sync': 'WhatsApp-Daten vom Telefon angefordert',
+        'channel.coexistence_sync_failed':
+            'WhatsApp-Daten vom Telefon nicht übertragen',
         'channel.tech_provider.start': 'WhatsApp-Verbindung gestartet',
         'channel.update': 'Kanal geändert',
         'channel.verify_token_rotate': 'Webhook-Verifizierungstoken erneuert',

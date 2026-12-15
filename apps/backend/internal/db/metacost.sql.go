@@ -66,7 +66,7 @@ func (q *Queries) CountBillableInMonth(ctx context.Context, arg CountBillableInM
 }
 
 const findPhoneNumberByDisplay = `-- name: FindPhoneNumberByDisplay :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps FROM phone_numbers
 WHERE account_id = $1
   AND regexp_replace(display_phone_number, '[^0-9]', '', 'g') = regexp_replace($2::text, '[^0-9]', '', 'g')
 LIMIT 1
@@ -98,6 +98,9 @@ func (q *Queries) FindPhoneNumberByDisplay(ctx context.Context, arg FindPhoneNum
 		&i.SignalsCheckedAt,
 		&i.TenantID,
 		&i.NotificationOnly,
+		&i.Coexistence,
+		&i.IsOnBizApp,
+		&i.ThroughputCapMps,
 	)
 	return i, err
 }
@@ -137,14 +140,20 @@ func (q *Queries) GetMetaRateMarket(ctx context.Context, country string) (string
 }
 
 const getPhoneNumberThroughput = `-- name: GetPhoneNumberThroughput :one
-SELECT throughput_mps FROM phone_numbers WHERE id = $1
+SELECT throughput_mps, throughput_cap_mps, is_on_biz_app FROM phone_numbers WHERE id = $1
 `
 
-func (q *Queries) GetPhoneNumberThroughput(ctx context.Context, id uuid.UUID) (*int32, error) {
+type GetPhoneNumberThroughputRow struct {
+	ThroughputMps    *int32
+	ThroughputCapMps *int32
+	IsOnBizApp       *bool
+}
+
+func (q *Queries) GetPhoneNumberThroughput(ctx context.Context, id uuid.UUID) (GetPhoneNumberThroughputRow, error) {
 	row := q.db.QueryRow(ctx, getPhoneNumberThroughput, id)
-	var throughput_mps *int32
-	err := row.Scan(&throughput_mps)
-	return throughput_mps, err
+	var i GetPhoneNumberThroughputRow
+	err := row.Scan(&i.ThroughputMps, &i.ThroughputCapMps, &i.IsOnBizApp)
+	return i, err
 }
 
 const insertMetaUserPreference = `-- name: InsertMetaUserPreference :one

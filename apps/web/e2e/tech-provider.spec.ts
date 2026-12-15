@@ -28,6 +28,7 @@ const APP_ID = '1234'; // the fake Meta's app (FAKE_META_APP_ID)
 const APP_SECRET = 'e2e-tech-provider-app-secret-0001';
 const WABA = '410000000001';
 const PHONE = '410000000011';
+const TENANT = '00000000-0000-0000-0000-000000000001'; // the first workspace
 
 function compose(args: string[], env: Record<string, string> = {}): string {
     return execFileSync('docker', ['compose', '-p', PROJECT, ...args], {
@@ -190,10 +191,13 @@ test('the platform admin sets the Tech Provider up and turns it on', async ({
         page.getByRole('heading', { name: 'Meta Tech Provider' }),
     ).toBeVisible();
     await expect(page.getByTestId('tp-enabled')).not.toBeChecked();
-    await page.getByLabel('App ID').fill(APP_ID);
-    await page.getByLabel('Embedded Signup configuration ID').fill('555000111');
-    await page.getByLabel(/^App secret/).fill(APP_SECRET);
-    await page.getByRole('button', { name: 'Save' }).click();
+    const app = page
+        .locator('form')
+        .filter({ has: page.getByLabel('App ID', { exact: true }) });
+    await app.getByLabel('App ID', { exact: true }).fill(APP_ID);
+    await app.getByLabel('Embedded Signup configuration ID').fill('555000111');
+    await app.getByLabel(/^App secret/).fill(APP_SECRET);
+    await app.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText('Tech Provider settings saved.')).toBeVisible();
     await expect(page.getByTestId('tp-callback')).toHaveValue(/\/meta\/tp$/);
     await expect(page.getByTestId('tp-verify-token')).toHaveValue(
@@ -206,6 +210,26 @@ test('the platform admin sets the Tech Provider up and turns it on', async ({
     await expect(page.getByTestId('tp-checks')).toContainText(
         'Meta accepted the App ID and App secret.',
     );
+
+    // Numbers that stay in the WhatsApp Business app: off, also after the
+    // workspaces that may try them are chosen.
+    const coexistence = page.getByTestId('tp-coexistence');
+    const enabled = coexistence.getByTestId('tp-coexistence-enabled');
+    await expect(enabled).not.toBeChecked();
+    const ids = coexistence.locator('#tp-coexistence-ids');
+    await expect(ids).toHaveValue('');
+    await ids.fill(TENANT);
+    await coexistence.getByRole('button', { name: 'Save' }).click();
+    await expect
+        .poll(() =>
+            sql(
+                `SELECT value->'coexistence_workspace_ids'->>0 FROM platform_settings WHERE key = 'tech_provider'`,
+            ),
+        )
+        .toBe(TENANT);
+    await page.reload();
+    await expect(ids).toHaveValue(TENANT);
+    await expect(enabled).not.toBeChecked();
     await ctx.close();
     expect(techProvider('show')).toContain(
         'Enabled:            true (ready: true)',

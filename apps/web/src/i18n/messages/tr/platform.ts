@@ -317,13 +317,23 @@ const platform: Messages['platform'] = {
         testHint:
             "Uygulama bilgilerini ve system user token'ını (debug_token), yapılandırma kimliğini ve uygulamanın webhook aboneliğini kontrol eder.",
         testButton: 'Test et',
+        coexistence: {
+            title: 'Telefonda kalan numaralar (coexistence)',
+            hint: 'Firmalar, WhatsApp Business uygulamasındaki numaralarını telefondan ayırmadan bağlayabilir. Gerçek bir Türkiye numarasıyla yapılan deneme başarılı olana kadar müşterilere açmayın. Kapatmak bağlı numaraları etkilemez.',
+            nobody: 'Açık ama hiçbir çalışma alanı seçilmedi; kimse göremez.',
+        },
         keys: {
+            coexistence: 'Telefonda kalan numaralar',
             app: 'Uygulama',
             configuration: 'Yapılandırma',
             system_user_token: "System user token'ı",
             webhook: 'Webhook',
         },
         codes: {
+            tp_coexistence_ok:
+                'Uygulama, telefonda kalan numaralar için gereken bütün webhook alanlarına abone.',
+            tp_coexistence_fields:
+                'Telefonda kalan numaralar için webhook’ta şu alanlara da abone olun: {missing}.',
             tp_app_ok: "Meta, App ID ve App secret'ı kabul etti.",
             tp_app_missing:
                 "Messora'nın Meta uygulamasının App ID ve App secret'ını girin.",

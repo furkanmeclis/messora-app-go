@@ -83,6 +83,8 @@ const notifications: Messages['notifications'] = {
         import_finished: 'Una importación de contactos ha finalizado',
         automation_failed: 'Una automatización ha fallado',
         channel_disconnected: 'WhatsApp se desconecta',
+        channel_sync_failed:
+            'No se transfirieron los datos de WhatsApp del teléfono',
         support_reply: 'El soporte ha respondido a mi solicitud',
         security_new_login: 'Inicio de sesión desde un dispositivo nuevo',
     },

@@ -34,7 +34,9 @@ import (
 //	          tenant's own app is refused here, before anything changes at
 //	          Meta
 //	subscribe Messora's app receives the WABA's webhooks
-//	register  the number is registered for Cloud API with its PIN
+//	register  the number is registered for Cloud API with its PIN; a number
+//	          that stays in the WhatsApp Business app is not, it has two
+//	          steps of its own instead (coexistence.go)
 //	finish    numbers, token health, account active, method tech_provider
 
 // Onboarding steps and states (meta_onboardings).
@@ -67,6 +69,11 @@ type OnboardingInput struct {
 	// ReconnectAccountID is the account the popup was opened to connect
 	// again (nil: a new connection).
 	ReconnectAccountID *uuid.UUID
+	// Coexistence: the number stays in the WhatsApp Business app. The
+	// popup did not name it then (PhoneNumberID may be empty), and the
+	// person confirmed that the company may hand over its contacts and
+	// chats (KVKKConfirmed).
+	Coexistence, KVKKConfirmed bool
 }
 
 // Onboarding is an Embedded Signup with what the panel may show.
@@ -143,7 +150,7 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 		return Onboarding{}, apperr.Validation("code", "The code from Meta's popup is missing.")
 	case !digits.MatchString(in.WABAID):
 		return Onboarding{}, apperr.Validation("waba_id", "WhatsApp Business Account ID must be numeric.")
-	case !digits.MatchString(in.PhoneNumberID):
+	case !digits.MatchString(in.PhoneNumberID) && (in.PhoneNumberID != "" || !in.Coexistence):
 		return Onboarding{}, apperr.Validation("phone_number_id", "Phone number ID must be numeric.")
 	case in.BusinessID != "" && !digits.MatchString(in.BusinessID):
 		return Onboarding{}, apperr.Validation("business_id", "Business ID must be numeric.")
@@ -152,19 +159,45 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 	case len(in.Name) > 120:
 		return Onboarding{}, apperr.Validation("name", "Name is at most 120 characters.")
 	}
+	if in.Coexistence {
+		if err := s.checkCoexistence(ctx, cfg, in.ReconnectAccountID, in.PhoneNumberID); err != nil {
+			return Onboarding{}, err
+		}
+		if !in.KVKKConfirmed {
+			return Onboarding{}, apperr.Validation("kvkk_confirmed", "Confirm that your customers were informed and that you have a legal basis for handing over your contacts and chats.")
+		}
+	}
 	if in.ReconnectAccountID != nil {
 		if err := s.checkReconnect(ctx, *in.ReconnectAccountID, in.WABAID, in.PhoneNumberID); err != nil {
 			return Onboarding{}, err
 		}
 	}
+	var replaces *db.MetaOnboarding
 	if open, err := s.q.GetOpenMetaOnboardingByWABA(ctx, in.WABAID); err == nil {
-		if open.PhoneNumberID != in.PhoneNumberID {
-			// Another number of the same WABA: the unfinished one ends.
-			if _, err := s.CancelOnboarding(ctx, open.ID); err != nil {
+		switch {
+		case open.Coexistence:
+			// A new confirmation, another number or an ordinary signup: a
+			// new onboarding takes its place. It is not cancelled like
+			// another one: Meta takes its syncs once.
+			replaces = &open
+		case open.Coexistence != in.Coexistence || open.PhoneNumberID != in.PhoneNumberID:
+			// Another number of the same WABA: the unfinished one ends. If
+			// it had replaced a coexistence one, the data of that one still
+			// arrives, through this WABA's subscription, route and account:
+			// they stay, and the new onboarding takes over the account.
+			_, err := s.q.GetReplacedOnboarding(ctx, in.WABAID)
+			switch {
+			case err == nil:
+				replaces = &open
+			case !errors.Is(err, pgx.ErrNoRows):
 				return Onboarding{}, err
+			default:
+				if _, err := s.CancelOnboarding(ctx, open.ID); err != nil {
+					return Onboarding{}, err
+				}
 			}
-		} else {
-			return s.RetryOnboarding(ctx, open.ID, in.Code, in.PIN)
+		default:
+			return s.RetryOnboarding(ctx, open.ID, RetryInput{Code: in.Code, PIN: in.PIN}, actor)
 		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return Onboarding{}, err
@@ -172,6 +205,13 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 	id := uuid.Must(uuid.NewV7())
 	generated := in.PIN == ""
 	var pin []byte
+	if in.Coexistence {
+		// Never registered, so it has no PIN: the row holds one nobody sees.
+		generated = false
+		if in.PIN, err = newPIN(); err != nil {
+			return Onboarding{}, err
+		}
+	}
 	if generated {
 		// The person has seen a known one when it was generated.
 		if pin, err = s.knownPIN(ctx, id, in.PhoneNumberID); err != nil {
@@ -192,16 +232,33 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 	var row db.MetaOnboarding
 	err = s.tx(ctx, func(q *db.Queries) error {
 		// The number this onboarding brings counts against the plan.
-		if err := s.checkNumbers(ctx, q, []string{in.PhoneNumberID}); err != nil {
-			return err
+		if in.PhoneNumberID != "" {
+			if err := s.checkNumbers(ctx, q, []string{in.PhoneNumberID}); err != nil {
+				return err
+			}
 		}
-		row, err = q.InsertMetaOnboarding(ctx, db.InsertMetaOnboardingParams{ID: id, WabaID: in.WABAID, PhoneNumberID: in.PhoneNumberID,
-			BusinessID: nonEmpty(in.BusinessID), Name: in.Name, PinEnc: pin, PinGenerated: generated, CreatedBy: actor})
+		p := db.InsertMetaOnboardingParams{ID: id, WabaID: in.WABAID, PhoneNumberID: in.PhoneNumberID,
+			BusinessID: nonEmpty(in.BusinessID), Name: in.Name, PinEnc: pin, PinGenerated: generated, CreatedBy: actor,
+			Coexistence: in.Coexistence, ReconnectAccountID: in.ReconnectAccountID}
+		changes := map[string]any{"waba_id": in.WABAID, "phone_number_id": in.PhoneNumberID, "pin_generated": generated}
+		if replaces != nil {
+			p.AccountID, changes["replaces"] = replaces.AccountID, replaces.ID.String()
+			if _, err := q.ReplaceMetaOnboarding(ctx, replaces.ID); errors.Is(err, pgx.ErrNoRows) {
+				return apperr.Conflict("ONBOARDING_RUNNING", "This WhatsApp Business Account is being connected already.")
+			} else if err != nil {
+				return err
+			}
+		}
+		if in.Coexistence {
+			p.KvkkConfirmedBy = actor
+			changes["coexistence"], changes["kvkk_confirmed"] = true, true
+		}
+		row, err = q.InsertMetaOnboarding(ctx, p)
 		if err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "channel.tech_provider.start", EntityType: "meta_onboarding", EntityID: &id,
-			Changes: map[string]any{"waba_id": in.WABAID, "phone_number_id": in.PhoneNumberID, "pin_generated": generated}})
+			Changes: changes})
 	})
 	if isUnique(err) {
 		return Onboarding{}, apperr.Conflict("ONBOARDING_RUNNING", "This WhatsApp Business Account is being connected already.")
@@ -212,21 +269,45 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 	return s.runOnboarding(ctx, cfg, row, in.Code)
 }
 
+// RetryInput is what a retry of an onboarding may bring.
+type RetryInput struct {
+	Code string // a new code from Meta's popup
+	PIN  string // another PIN than the registration refused
+	// KVKKConfirmed is OnboardingInput's, for a new code of a coexistence
+	// onboarding. LeftAppConfirmed: the number is no longer used in the
+	// WhatsApp Business app.
+	KVKKConfirmed, LeftAppConfirmed bool
+}
+
 // RetryOnboarding resumes a failed onboarding at its failed step. A new
 // code replaces the business token (it starts over with the exchange, so
 // the account gets the newest token); a new PIN
-// replaces the one the registration refused.
-func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, code, pin string) (Onboarding, error) {
+// replaces the one the registration refused. With coexistence a new code is
+// a new signup and takes the onboarding's place.
+func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, in RetryInput, actor *uuid.UUID) (Onboarding, error) {
 	cfg, err := s.enabledTechProvider(ctx)
 	if err != nil {
 		return Onboarding{}, err
 	}
-	code, pin = strings.TrimSpace(code), strings.TrimSpace(pin)
+	code, pin := strings.TrimSpace(in.Code), strings.TrimSpace(in.PIN)
 	if pin != "" && !validPIN(pin) {
 		return Onboarding{}, apperr.Validation("pin", "The PIN is 6 digits.")
 	}
 	if len(code) > 2048 {
 		return Onboarding{}, apperr.Validation("code", "The code is too long.")
+	}
+	// With the coexistence switch off, what has not reached the number's
+	// syncs stops here; the rest is finished.
+	if cur, err := s.q.GetMetaOnboarding(ctx, id); err == nil && cur.Coexistence {
+		if code != "" && (cur.Status == OnboardingFailed || cur.Status == OnboardingRunning) {
+			return s.StartOnboarding(ctx, OnboardingInput{Code: code, WABAID: cur.WabaID, BusinessID: deref(cur.BusinessID), Name: cur.Name,
+				PhoneNumberID: cur.PhoneNumberID, ReconnectAccountID: cur.ReconnectAccountID, Coexistence: true, KVKKConfirmed: in.KVKKConfirmed}, actor)
+		}
+		if cur.Step == StepExchange || cur.Step == StepClaim || cur.Step == StepSubscribe {
+			if err := s.checkCoexistence(ctx, cfg, cur.ReconnectAccountID, cur.PhoneNumberID); err != nil {
+				return Onboarding{}, err
+			}
+		}
 	}
 	row, err := s.q.ClaimMetaOnboarding(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -251,7 +332,10 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, code, pin s
 			return Onboarding{}, err
 		}
 	}
-	if p.ResetToken || p.PinEnc != nil {
+	if in.LeftAppConfirmed {
+		p.LeftAppConfirmedBy = actor
+	}
+	if p.ResetToken || p.PinEnc != nil || p.LeftAppConfirmedBy != nil {
 		if row, err = s.q.SetMetaOnboardingInput(ctx, p); err != nil {
 			return Onboarding{}, err
 		}
@@ -284,8 +368,14 @@ func (s *Service) CancelOnboarding(ctx context.Context, id uuid.UUID) (Onboardin
 		}
 		live = err == nil && acc.Status != "disabled"
 	}
-	if !live && (cur.Step == StepRegister || cur.Step == StepFinish) {
-		if tok, err := s.onboardingToken(cur); err == nil && tok != "" {
+	if !live && cur.AccountID != nil {
+		holder := cur
+		if len(cur.BusinessTokenEnc) == 0 { // it stopped before it had one
+			if prev, err := s.q.GetReplacedOnboarding(ctx, cur.WabaID); err == nil {
+				holder = prev
+			}
+		}
+		if tok, err := s.onboardingToken(holder); err == nil && tok != "" {
 			cfg, _ := s.TechProvider(ctx)
 			if err := s.tpClient(cfg).UnsubscribeApp(ctx, cur.WabaID, tok); err != nil {
 				s.log.WarnContext(ctx, "cancel onboarding: unsubscribe the app", "waba_id", cur.WabaID, "error", err)
@@ -307,6 +397,9 @@ func (s *Service) CancelOnboarding(ctx context.Context, id uuid.UUID) (Onboardin
 					return err
 				}
 			}
+		}
+		if err := q.ForgetReplacedOnboardings(ctx, db.ForgetReplacedOnboardingsParams{WabaID: cur.WabaID}); err != nil {
+			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "channel.tech_provider.cancel", EntityType: "meta_onboarding", EntityID: &id,
 			Changes: map[string]any{"waba_id": cur.WabaID, "step": cur.Step}})
@@ -344,7 +437,7 @@ func (s *Service) onboardingToken(row db.MetaOnboarding) (string, error) {
 // (status failed, its code and message) and the onboarding returned; only
 // failures of Messora itself return an error.
 func (s *Service) runOnboarding(parent context.Context, cfg TechProviderConfig, row db.MetaOnboarding, code string) (Onboarding, error) {
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), onboardingTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(parent), s.onboardingTimeout)
 	defer cancel()
 	pinB, err := s.sealer.Open(row.PinEnc, onboardingPinAD(row.ID))
 	if err != nil {
@@ -363,6 +456,10 @@ func (s *Service) runOnboarding(parent context.Context, cfg TechProviderConfig, 
 			next, serr = s.stepSubscribe(ctx, cfg, row)
 		case StepRegister:
 			next, serr = s.stepRegister(ctx, cfg, row, pin)
+		case StepSyncContacts:
+			next, serr = s.stepSync(ctx, cfg, row, whatsapp.SMBSyncContacts, StepSyncHistory)
+		case StepSyncHistory:
+			next, serr = s.stepSync(ctx, cfg, row, whatsapp.SMBSyncHistory, StepFinish)
 		case StepFinish:
 			next, serr = s.stepFinish(ctx, cfg, row)
 		default:
@@ -381,9 +478,16 @@ func (s *Service) runOnboarding(parent context.Context, cfg TechProviderConfig, 
 }
 
 // failOnboarding stores a step's failure and returns the onboarding; an
-// unexpected error is stored as "internal" and returned too.
+// unexpected error is stored as "internal" and returned too. It is stored
+// also when the time for the run is over: a row left running would look as
+// if somebody worked on it.
 func (s *Service) failOnboarding(ctx context.Context, row db.MetaOnboarding, err error) (Onboarding, error) {
 	var se *stepError
+	if ctx.Err() != nil && !errors.As(err, &se) && slices.Contains([]string{StepSyncContacts, StepSyncHistory, StepFinish}, row.Step) {
+		err = failStep("finish_failed", "Meta's API answered too slowly; try again.")
+	}
+	ctx, cancel := afterwards(ctx)
+	defer cancel()
 	code, msg, internal := "internal", "Messora could not finish this step; try again.", err
 	var meta []byte
 	if errors.As(err, &se) {
@@ -452,9 +556,21 @@ func (s *Service) stepExchange(ctx context.Context, cfg TechProviderConfig, row 
 	if err != nil {
 		return row, metaStepError("token_check_failed", err)
 	}
+	if row.PhoneNumberID == "" {
+		id, err := s.signupNumber(ctx, row, numbers)
+		if err != nil {
+			return row, err
+		}
+		if row, err = s.setSignupNumber(ctx, row, id); err != nil {
+			return row, err
+		}
+	}
 	i := slices.IndexFunc(numbers, func(n whatsapp.PhoneNumber) bool { return n.ID == row.PhoneNumberID })
 	if i < 0 {
 		return row, failStep("phone_not_in_waba", fmt.Sprintf("Phone number %s does not belong to WhatsApp Business Account %s.", row.PhoneNumberID, row.WabaID))
+	}
+	if _, err := s.checkPhoneApp(ctx, cfg, row, numbers[i]); err != nil {
+		return row, err
 	}
 	var name *string
 	if row.Name == "" {
@@ -543,7 +659,11 @@ func (s *Service) stepSubscribe(ctx context.Context, cfg TechProviderConfig, row
 	if err := s.tpClient(cfg).SubscribeApp(ctx, row.WabaID, token); err != nil {
 		return row, metaStepError("subscribe_failed", err)
 	}
-	return s.q.AdvanceMetaOnboarding(ctx, db.AdvanceMetaOnboardingParams{ID: row.ID, Step: StepRegister})
+	next := StepRegister
+	if row.Coexistence {
+		next = StepSyncContacts
+	}
+	return s.q.AdvanceMetaOnboarding(ctx, db.AdvanceMetaOnboardingParams{ID: row.ID, Step: next})
 }
 
 func (s *Service) stepRegister(ctx context.Context, cfg TechProviderConfig, row db.MetaOnboarding, pin string) (db.MetaOnboarding, error) {
@@ -552,12 +672,28 @@ func (s *Service) stepRegister(ctx context.Context, cfg TechProviderConfig, row 
 		return row, err
 	}
 	wa := s.tpClient(cfg)
+	// Registering takes a number out of the WhatsApp Business app, so it
+	// needs a fresh answer that it is not in one.
+	n, err := wa.GetPhoneNumber(ctx, row.PhoneNumberID, token)
+	if err != nil {
+		return row, metaStepError("number_check_failed", err)
+	}
+	n.ID = row.PhoneNumberID
+	leaves, err := s.checkPhoneApp(ctx, cfg, row, n)
+	if err != nil {
+		return row, err
+	}
 	// Registered already (a retry after the response was lost): skip.
-	if n, err := wa.GetPhoneNumber(ctx, row.PhoneNumberID, token); err == nil && n.Status == "CONNECTED" {
+	if n.Status == "CONNECTED" && !leaves {
 		return s.q.AdvanceMetaOnboarding(ctx, db.AdvanceMetaOnboardingParams{ID: row.ID, Step: StepFinish})
 	}
 	if err := wa.RegisterPhoneNumber(ctx, row.PhoneNumberID, token, pin); err != nil {
 		return row, metaStepError("register_failed", err)
+	}
+	if leaves {
+		if err := s.endCoexistence(ctx, row); err != nil {
+			return row, err
+		}
 	}
 	return s.q.AdvanceMetaOnboarding(ctx, db.AdvanceMetaOnboardingParams{ID: row.ID, Step: StepFinish})
 }
@@ -587,6 +723,7 @@ func (s *Service) stepFinish(ctx context.Context, cfg TechProviderConfig, row db
 	if _, err := s.Connection(ctx); err != nil {
 		return row, err
 	}
+	var capped *uuid.UUID // the number that got the coexistence limit
 	id := *row.AccountID
 	var done db.MetaOnboarding
 	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
@@ -600,6 +737,19 @@ func (s *Service) stepFinish(ctx context.Context, cfg TechProviderConfig, row db
 			return err
 		}
 		if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
+			return err
+		}
+		if row.Coexistence {
+			n, err := q.MarkCoexistenceNumber(ctx, db.MarkCoexistenceNumberParams{PhoneNumberID: row.PhoneNumberID, AccountID: id,
+				ThroughputCapMps: ptrTo(int32(CoexistenceMPS))})
+			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+				return err
+			}
+			if err == nil {
+				capped = &n
+			}
+		}
+		if err := q.ForgetReplacedOnboardings(ctx, db.ForgetReplacedOnboardingsParams{WabaID: row.WabaID, PhoneNumberID: row.PhoneNumberID}); err != nil {
 			return err
 		}
 		if _, err := s.saveTokenInfo(ctx, q, id, rep); err != nil {
@@ -620,6 +770,9 @@ func (s *Service) stepFinish(ctx context.Context, cfg TechProviderConfig, row db
 	}
 	if err != nil {
 		return row, err
+	}
+	if capped != nil && s.onCap != nil {
+		s.onCap(ctx, *capped, CoexistenceMPS)
 	}
 	go s.syncTemplatesDetached(context.WithoutCancel(ctx), id)
 	return done, nil
@@ -695,3 +848,5 @@ func (s *Service) afterTechProviderRemoved(ctx context.Context, q *db.Queries) e
 }
 
 func ptrS(s string) *string { return &s }
+
+func ptrTo[T any](v T) *T { return &v }

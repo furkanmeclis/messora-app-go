@@ -119,7 +119,7 @@ UPDATE message_templates SET quality_score = @quality_score, updated_at = now()
 WHERE meta_template_id = @meta_template_id;
 
 -- name: GetPhoneNumberThroughput :one
-SELECT throughput_mps FROM phone_numbers WHERE id = @id;
+SELECT throughput_mps, throughput_cap_mps, is_on_biz_app FROM phone_numbers WHERE id = @id;
 
 -- ── User preferences ────────────────────────────────────────────────────────
 

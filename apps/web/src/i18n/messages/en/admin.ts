@@ -138,6 +138,14 @@ const admin = {
                 name: 'Number registration',
                 hint: 'The number is registered for the Cloud API with its two-step PIN.',
             },
+            sync_contacts: {
+                name: 'Request the contacts from the phone',
+                hint: 'Asks the WhatsApp Business app for its contacts. Meta takes this once per number, within 24 hours.',
+            },
+            sync_history: {
+                name: 'Request the chat history from the phone',
+                hint: 'Asks the WhatsApp Business app for the last 6 months of chats. If refused, it is tried again for 24 hours.',
+            },
             finish: {
                 name: 'Finish',
                 hint: 'Numbers and token health are read and the account goes live.',

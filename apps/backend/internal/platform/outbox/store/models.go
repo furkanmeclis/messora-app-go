@@ -590,6 +590,18 @@ type CardRefund struct {
 	CreatedAt     pgtype.Timestamptz
 }
 
+type CoexistenceEvent struct {
+	ID            pgtype.UUID
+	TenantID      pgtype.UUID
+	WabaID        string
+	PhoneNumberID string
+	Field         string
+	Value         []byte
+	ValueSha256   []byte
+	ReceivedAt    pgtype.Timestamptz
+	ProcessedAt   pgtype.Timestamptz
+}
+
 type ConsentEvent struct {
 	ID        pgtype.UUID
 	ContactID pgtype.UUID
@@ -1438,26 +1450,43 @@ type MetaCostDaily struct {
 }
 
 type MetaOnboarding struct {
-	ID               pgtype.UUID
-	TenantID         pgtype.UUID
-	WabaID           string
-	PhoneNumberID    string
-	BusinessID       *string
-	Name             string
-	Status           string
-	Step             string
-	BusinessTokenEnc []byte
-	PinEnc           []byte
-	PinGenerated     bool
-	AccountID        pgtype.UUID
-	Attempts         int64
-	ErrorCode        *string
-	ErrorMessage     *string
-	CreatedBy        pgtype.UUID
-	CreatedAt        pgtype.Timestamptz
-	UpdatedAt        pgtype.Timestamptz
-	CompletedAt      pgtype.Timestamptz
-	ErrorMeta        []byte
+	ID                      pgtype.UUID
+	TenantID                pgtype.UUID
+	WabaID                  string
+	PhoneNumberID           string
+	BusinessID              *string
+	Name                    string
+	Status                  string
+	Step                    string
+	BusinessTokenEnc        []byte
+	PinEnc                  []byte
+	PinGenerated            bool
+	AccountID               pgtype.UUID
+	Attempts                int64
+	ErrorCode               *string
+	ErrorMessage            *string
+	CreatedBy               pgtype.UUID
+	CreatedAt               pgtype.Timestamptz
+	UpdatedAt               pgtype.Timestamptz
+	CompletedAt             pgtype.Timestamptz
+	ErrorMeta               []byte
+	Coexistence             bool
+	ReconnectAccountID      pgtype.UUID
+	KvkkConfirmedAt         pgtype.Timestamptz
+	KvkkConfirmedBy         pgtype.UUID
+	ContactsSyncAttemptedAt pgtype.Timestamptz
+	ContactsSyncRequestedAt pgtype.Timestamptz
+	ContactsSyncRequestID   *string
+	HistorySyncAttemptedAt  pgtype.Timestamptz
+	HistorySyncRequestedAt  pgtype.Timestamptz
+	HistorySyncRequestID    *string
+	ContactsSyncElsewhere   bool
+	HistorySyncElsewhere    bool
+	SyncUntil               pgtype.Timestamptz
+	SyncError               *string
+	SyncFailedAt            pgtype.Timestamptz
+	LeftAppConfirmedAt      pgtype.Timestamptz
+	LeftAppConfirmedBy      pgtype.UUID
 }
 
 type MetaRate struct {
@@ -1971,6 +2000,9 @@ type PhoneNumber struct {
 	SignalsCheckedAt       pgtype.Timestamptz
 	TenantID               pgtype.UUID
 	NotificationOnly       bool
+	Coexistence            bool
+	IsOnBizApp             *bool
+	ThroughputCapMps       *int32
 }
 
 type Plan struct {

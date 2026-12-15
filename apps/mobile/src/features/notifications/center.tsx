@@ -74,6 +74,7 @@ const KINDS: Record<string, Look> = {
     'import.finished': { icon: FileDown, tone: 'success' },
     'automation.failed': { icon: Workflow, tone: 'danger' },
     'channel.disconnected': { icon: Unplug, tone: 'danger' },
+    'channel.sync_failed': { icon: Unplug, tone: 'warning' },
     'support.reply': { icon: LifeBuoy, tone: 'primary' },
     'security.new_login': { icon: ShieldAlert, tone: 'warning' },
 };

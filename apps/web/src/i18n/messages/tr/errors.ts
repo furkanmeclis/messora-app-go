@@ -280,6 +280,8 @@ const errors: Messages['errors'] = {
         'Kod değişimi başarısız: firma kendi panelinden Meta ile yeniden bağlanmalı.',
     channel_disconnected:
         'WhatsApp hesabının bağlantısı kesik. Önce hesabı yeniden bağlayın.',
+    COEXISTENCE_DISABLED:
+        'Telefondaki WhatsApp Business uygulamasında kalan bir numarayı bağlamak bu çalışma alanında henüz açık değil.',
     RECONNECT_OTHER_NUMBER:
         'Meta penceresinde bu hesaba ait olmayan bir numara seçildi. Hiçbir şey değiştirilmedi; yeniden deneyip bağlantısı kesilen numarayı seçin.',
     RECONNECT_OTHER_WABA:

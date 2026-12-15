@@ -140,6 +140,14 @@ const admin: Messages['admin'] = {
                 name: 'Registro del número',
                 hint: 'El número se registra en la Cloud API con su PIN de verificación en dos pasos.',
             },
+            sync_contacts: {
+                name: 'Solicitar los contactos al teléfono',
+                hint: 'Solicita los contactos a la aplicación WhatsApp Business. Meta lo acepta una vez por número, en 24 horas.',
+            },
+            sync_history: {
+                name: 'Solicitar el historial de chats al teléfono',
+                hint: 'Solicita a la aplicación WhatsApp Business los chats de los últimos 6 meses. Si se rechaza, se reintenta durante 24 horas.',
+            },
             finish: {
                 name: 'Finalización',
                 hint: 'Se leen los números y el estado del token, y la cuenta se activa.',

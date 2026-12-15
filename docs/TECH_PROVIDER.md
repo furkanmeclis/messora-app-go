@@ -48,7 +48,7 @@ Messora'nın kendi işletme hesabında (Meta Business Portfolio) yapılır.
 1. App Dashboard → **WhatsApp → Configuration → Webhook**:
    - **Callback URL:** `https://hooks.messora.tech/meta/tp` (alt alan adı TLS'i yoksa `https://<PUBLIC_APP_URL>/webhooks/meta/tp`).
    - **Verify token:** `messora tech-provider show` çıktısındaki değer (aşağıda).
-   - **Verify and save**, sonra alanlara abone olun: en az `messages`; ayrıca `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `account_update`, `business_capability_update`, `user_preferences`.
+   - **Verify and save**, sonra alanlara abone olun: en az `messages`; ayrıca `message_template_status_update`, `message_template_quality_update`, `phone_number_quality_update`, `account_update`, `business_capability_update`, `user_preferences`. Telefonda kalan numaralar (8. bölüm) için ayrıca `history`, `smb_app_state_sync` ve `smb_message_echoes`.
 2. Firmaların WABA'ları bu uygulamaya `subscribed_apps` ile Messora tarafından abone edilir; bütün olaylar bu tek adrese gelir ve WABA kimliğiyle firmaya yönlendirilir.
 
 ## 5. System user token
@@ -101,10 +101,32 @@ Sahte Meta ile yazılmış testler (`apps/backend/internal/app/tech_provider_int
 6. **Bağlantıyı kes** → WhatsApp Manager'da uygulama listeden kalkar; yeni mesaj Messora'ya düşmez.
 7. **Meta ücretlerini firma kendisi öder** (sahip kararı, 2026-12-08): Messora kredi sağlayıcısı değildir, Solution Partner kredi hattı yoktur ve Meta'ya firma adına ödeme yapmaz. Meta, konuşma ve mesaj ücretlerini doğrudan firmanın WhatsApp Business hesabına (WABA) faturalar; firma WhatsApp Manager → **Add payment method** ile kendi ödeme yöntemini ekler. Panel bunu Meta ile bağlan sayfasında ve başarı kartında söyler; Messora bunu denetlemez ve hiçbir bakiyeden Meta ücreti düşmez (bkz. [BILLING.md](BILLING.md) → Meta message fees). Testte test WABA'sına ödeme yöntemi ekleyip ücretli bir şablon gönderin: mesaj teslim edilmeli ve ücret Meta'da WABA'nın faturasında görünmeli; Messora'da hiçbir bakiye ya da kayıt değişmemeli.
 
+## 8. Telefonda kalan numaralar (coexistence)
+
+Firma, WhatsApp Business uygulamasındaki numarasını telefondan ayırmadan bağlar. Özellik **kapalı gelir**; gerçek bir Türkiye numarasıyla yapılan deneme başarılı olmadan müşterilere açmayın.
+
+**Açma** (yalnızca platform yöneticisi; platform denetim kaydına yazılır):
+
+1. Meta App Dashboard → WhatsApp → Configuration → Webhook'ta `account_update`, `history`, `smb_app_state_sync` ve `smb_message_echoes` alanlarına abone olun.
+2. admin.<domain> → **Meta Tech Provider** → **Test et**: "Telefonda kalan numaralar" satırı Tamam olmalı.
+3. Aynı sayfada **Telefonda kalan numaralar (coexistence)**: kapsam "Seçili çalışma alanları" kalsın, deneme çalışma alanının kimliğini yazıp kaydedin, sonra anahtarı açın. Çalışma alanı seçilmezse anahtar açık olsa da kimse görmez.
+
+**Akış:** firma "Hem telefonda hem Messora'da"yı seçer ve veri koruma onayını işaretler (zaman ve kullanıcı `meta_onboardings.kvkk_confirmed_at/_by`'da; onaysız istek 422). Adımlar `exchange → claim → subscribe → sync_contacts → sync_history → finish`; numara `/register` ile **kaydedilmez**. Meta penceresi numarayı bildirmez: WABA'da tek numara varsa o, yeniden bağlamada hesabın kayıtlı numarası alınır; birden çoksa `phone_ambiguous`. Bitmemiş bir bağlantının yerine yapılan yeni kayıt yeni bir satırdır: kendi onayı, numarası ve 24 saati vardır; eskisinin bekleyen istekleri ve yoldaki verileri sürer. Araya yanlışlıkla giren olağan bir kayıt da bunu bozmaz: WABA'nın aboneliği, yönlendirmesi ve hesabı, numaranın bir kaydı tamamlanana ya da bir kişi iptal edene kadar kalır. İptal yoldaki veriyi kaybettirecekse API `cancel_loses_data: true` döner ve panel önce sorar.
+
+**Telefondaki numara yanlış yoldan bağlanamaz:** olağan bağlantıda Meta numaranın uygulamada olduğunu söylerse (`is_on_biz_app`) hesap ayrılmadan `coexistence_required` ile durulur. Numara, `/register` öncesinde bir kez daha okunur; okunamazsa `number_check_failed` (yeniden denenebilir), kayıt yapılmaz.
+
+**Uygulamadan ayrılan numara:** daha önce bu yolla bağlanmış bir numara olağan yolla bağlanırken Meta `is_on_biz_app: false` ve `platform_type: CLOUD_API` derse işaret ve hız sınırı kalkar, numara kaydedilir. Meta net yanıt vermezse `left_app_unconfirmed`: kişi numaranın artık uygulamada kullanılmadığını onaylar (`left_app_confirmed_at/_by`), sonra devam edilir.
+
+**Aktarım istekleri:** Meta her isteği numara başına bir kez ve 24 saat içinde kabul eder. Deneme çağrıdan önce, Meta'nın `request_id`'si sonra saklanır. Yanıtı kaybolan istek yinelenir: Meta kabul etmişse `2593107` döner ve iş tamam sayılır; Messora hiç istememişken dönen `2593107` verinin başka bir bağlantıyla istendiği anlamına gelir (`requested_elsewhere`, panel ne yapılacağını söyler). Numara daha önce bağlanmışken alınan veri yeniden istenmez (`transferred_earlier`). `2593108` sürenin dolduğu anlamına gelir. Başarısız istekleri `channels:smb_sync_watchdog` beş dakikada bir yineler, süre dolunca kanal yöneticilerine `channel.sync_failed` bildirimi gider. Bu, son adımları bitmemiş (başarısız ya da süreci ölmüş) bağlantılar için de geçerlidir; süreci ölen bağlantı, iki istek de kabul edilmiş olsa bile, tamamlanır. Geçmiş rehberi bekler; rehber hep reddedilirse son üç saatte geçmiş yine de istenir (Meta'nın belgesi sırayı verir, rehberin başarılı olmasını şart koşmaz). Gelen veriler `coexistence_events` tablosunda ham saklanır; yalnızca bu yolla bağlı numaralar ve bu yolla bağlantısı süren numaralar için (numarası henüz bilinmeyen bağlantıda WABA'nın bütün numaraları), gerisi sayılıp atılır.
+
+**Hız:** bu numaralarda sınır saniyede 20 mesajdır (`phone_numbers.throughput_cap_mps`); Meta'dan okunan hız bunu değiştirmez. Aynı WABA'nın telefondaki uygulamada olan öteki numaralarında da (`is_on_biz_app`) aynı sınır uygulanır; bu yolla bağlanmadıkça `coexistence` işaretini almazlar.
+
+**Kapatma:** yeni bağlantılar durur; daha önce bu yolla bağlanmış bir numara kendi hesabından yeniden bağlanabilir (veri koruma onayı yine gerekir); bağlı numaralar çalışmaya, bekleyen aktarım istekleri yinelenmeye devam eder. Numara panelden Meta'dan tamamen ayrılamaz: telefondaki uygulamada Ayarlar → Hesap → Business Platform'dan kesilir.
+
 ## Riskler ve bilinen sınırlar
 
 - **JS SDK alan adları:** Facebook Login for Business "Allowed domains" joker alt alan adını kabul etmezse her firma alan adının eklenmesi gerekir; çok firmalı kurulumda bu bir operasyon yükü. Alternatif: Embedded Signup'ı tek bir adresten (ör. `app.messora.tech/connect-meta`) açıp sonucu firmaya aktarmak (sonraki iş).
 - **Business token ömrü:** Embedded Signup'ın business integration token'ı Meta'nın politikasına göre süreli olabilir; token sağlığı (`debug_token`) her gün kontrol edilir, süresi yaklaşınca sahipler uyarılır ve firma "Meta ile yeniden bağlan" der.
-- **Coexistence** (WhatsApp Business uygulamasında kalan numaralar, `FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING`) desteklenmiyor; panel açıklar.
+- **Coexistence** (telefonda kalan numaralar) kapalı gelir (8. bölüm). Meta'nın Türkiye numaralarına izin verip vermediği belgelenmemiştir; izin yoksa Meta penceresi `3441042` döner ve panel bunu açıklar.
 - **Sayaç:** bilinmeyen WABA'ya gelen olaylar süreç başına sayılır (`unrouted_entries`, platform API'si) ve loglanır; kalıcı değil.
 - Anahtar platform genelidir; plan ya da firma bazında yöntem izni WP8'le gelecek.
