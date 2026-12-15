@@ -41,6 +41,7 @@ import {
     X,
 } from 'lucide-react';
 import { deliveryError } from '@/i18n/meta-terms';
+import { AdReferrals } from '@/components/ad-referrals';
 import { newIdempotencyKey, notify } from '@/components/notify';
 import { useContextMenu } from '@/components/context-menu';
 import { EmojiPicker, preloadEmojiPicker } from '@/components/emoji-picker';
@@ -152,6 +153,7 @@ import {
     reactAction,
     replyAction,
     setStatusAction,
+    typingAction,
 } from './actions';
 
 type UserOption = { id: string; name: string };
@@ -237,6 +239,11 @@ const ASSIGNEES = [
     ['me', 'inbox.filters.mine'],
     ['unassigned', 'inbox.filters.unassigned'],
 ] as const;
+const WINDOW_FILTERS = [
+    ['open', 'inbox.filters.windowOpen'],
+    ['closing', 'inbox.filters.windowClosing'],
+    ['closed', 'inbox.filters.windowClosed'],
+] as const;
 const AI_FILTERS = [
     ['ai', 'inbox.ai.filters.ai'],
     ['waiting_human', 'inbox.ai.filters.waiting'],
@@ -249,6 +256,7 @@ export function InboxFilters({
     assignee,
     unread,
     ai,
+    window: win,
     q,
 }: {
     title: string;
@@ -257,6 +265,7 @@ export function InboxFilters({
     assignee: string;
     unread: boolean;
     ai: string;
+    window: string;
     q: string;
 }) {
     const t = useT();
@@ -268,6 +277,7 @@ export function InboxFilters({
     if (unread) base.set('unread', '1');
     if (q) base.set('q', q);
     if (ai) base.set('ai', ai);
+    if (win) base.set('window', win);
     const query = base.toString();
 
     // Search as you type (after a short pause).
@@ -362,6 +372,25 @@ export function InboxFilters({
                         href={inboxHref(query, { assignee: v, c: '' })}
                         aria-current={assignee === v ? 'page' : undefined}
                         className={pill(assignee === v)}
+                    >
+                        {t(label)}
+                    </Link>
+                ))}
+            </nav>
+            <nav
+                aria-label={t('inbox.filters.window')}
+                className="flex flex-wrap gap-1"
+            >
+                {WINDOW_FILTERS.map(([v, label]) => (
+                    <Link
+                        key={v}
+                        href={inboxHref(query, {
+                            window: win === v ? '' : v,
+                            c: '',
+                        })}
+                        aria-current={win === v ? 'page' : undefined}
+                        className={pill(win === v)}
+                        data-testid={`filter-window-${v}`}
                     >
                         {t(label)}
                     </Link>
@@ -2018,6 +2047,15 @@ function ReplyBox({
         if (quote) requestAnimationFrame(() => textarea.current?.focus());
     }, [quote]);
 
+    // The customer sees "typing..." while the agent writes: at most one
+    // request per 20 seconds (WhatsApp shows it for 25).
+    const typedAt = useRef(0);
+    const signalTyping = () => {
+        if (!c.window_open || Date.now() - typedAt.current < 20_000) return;
+        typedAt.current = Date.now();
+        void typingAction(c.id);
+    };
+
     const [pending, startTransition] = useTransition();
     const key = useRef(newIdempotencyKey());
     const [attachOpen, setAttachOpen] = useState(false);
@@ -2329,6 +2367,7 @@ function ReplyBox({
                                 onChange={(e) => {
                                     setText(e.target.value);
                                     caret.current = null;
+                                    if (e.target.value) signalTyping();
                                 }}
                                 onBlur={(e) => {
                                     caret.current = {
@@ -2653,6 +2692,9 @@ function CustomerDetails({
                 )}
             </div>
             <ContactAISwitch c={data.conversation} canEdit={canNote} />
+            {contact?.referrals && contact.referrals.length > 0 && (
+                <AdReferrals referrals={contact.referrals} limit={2} />
+            )}
             {contact && contact.tags.length > 0 && (
                 <section className="space-y-1.5">
                     <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">

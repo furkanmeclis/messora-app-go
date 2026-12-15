@@ -163,6 +163,8 @@ const automations: Messages['automations'] = {
         var: 'Contatto var{n}',
         contact_tag: 'Tag del contatto',
         contact_opted_out: 'Contatto disiscritto',
+        contact_came_from_ad: 'Arrivato da un annuncio',
+        contact_ad_source_id: "ID dell'annuncio",
         conversation_window_open: 'Finestra di 24 ore aperta',
         event_tag: 'Tag aggiunto (trigger)',
         event_status: 'Stato del messaggio (trigger)',

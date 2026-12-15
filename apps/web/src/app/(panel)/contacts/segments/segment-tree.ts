@@ -11,7 +11,7 @@ export const MAX_RULES = 50;
 export const MAX_TEXT = 200;
 export const MAX_VALUES = 500;
 
-export type FieldKind = 'text' | 'time' | 'bool' | 'tag' | 'group';
+export type FieldKind = 'text' | 'time' | 'bool' | 'tag' | 'group' | 'ad';
 
 // Labels live in the contacts.segments.fields and .ops dictionaries.
 export const FIELDS: { key: string; kind: FieldKind }[] = [
@@ -27,6 +27,8 @@ export const FIELDS: { key: string; kind: FieldKind }[] = [
     { key: 'created_at', kind: 'time' },
     { key: 'last_inbound_at', kind: 'time' },
     { key: 'opted_out', kind: 'bool' },
+    { key: 'came_from_ad', kind: 'bool' },
+    { key: 'ad_source_id', kind: 'ad' },
     { key: 'tag', kind: 'tag' },
     { key: 'group', kind: 'group' },
 ];
@@ -62,6 +64,8 @@ export const OPERATORS: Record<FieldKind, { key: string }[]> = {
         { key: 'has_none' },
     ],
     group: [{ key: 'in_group' }, { key: 'not_in_group' }],
+    // Any ad the contact ever came from; "is not" means never.
+    ad: [{ key: 'eq' }, { key: 'neq' }, { key: 'in' }, { key: 'not_in' }],
 };
 
 export type ValueShape = 'none' | 'text' | 'list' | 'days' | 'date' | 'group';

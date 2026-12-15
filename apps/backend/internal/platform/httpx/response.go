@@ -32,6 +32,9 @@ type ErrorBody struct {
 	Code    string        `json:"code"`
 	Message string        `json:"message"`
 	Details []ErrorDetail `json:"details"`
+	// Explanation is an optional plain-language explanation of the error
+	// (a Meta refusal), in the request's language.
+	Explanation any `json:"explanation,omitempty"`
 }
 
 // ErrorEnvelope is the error body: {"error": {…}, "meta": {…}}.
@@ -70,11 +73,16 @@ func JSONTotal(w http.ResponseWriter, r *http.Request, status int, data any, tot
 
 // Error writes the error envelope. message must be safe to show to clients.
 func Error(w http.ResponseWriter, r *http.Request, status int, code, message string, details ...ErrorDetail) {
+	ErrorExplained(w, r, status, code, message, nil, details...)
+}
+
+// ErrorExplained is Error with an explanation (nil for none).
+func ErrorExplained(w http.ResponseWriter, r *http.Request, status int, code, message string, explanation any, details ...ErrorDetail) {
 	if details == nil {
 		details = []ErrorDetail{}
 	}
 	write(w, status, ErrorEnvelope{
-		Error: ErrorBody{Code: code, Message: message, Details: details},
+		Error: ErrorBody{Code: code, Message: message, Details: details, Explanation: explanation},
 		Meta:  Meta{RequestID: RequestIDFrom(r.Context())},
 	})
 }

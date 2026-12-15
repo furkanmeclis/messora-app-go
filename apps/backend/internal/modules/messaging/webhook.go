@@ -564,6 +564,16 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	if err != nil {
 		return uuid.Nil, err
 	}
+	if r := m.Referral; r != nil {
+		// Click-to-WhatsApp ad data: kept for every ad message (a retry of
+		// the same message adds nothing).
+		if err := q.InsertContactReferral(ctx, db.InsertContactReferralParams{ContactID: c.ID, MessageID: &row.ID,
+			SourceType: r.SourceType, SourceID: r.SourceID, SourceUrl: r.SourceURL, Headline: r.Headline, Body: r.Body,
+			MediaType: r.MediaType, ImageUrl: r.ImageURL, VideoUrl: r.VideoURL, ThumbnailUrl: r.ThumbnailURL,
+			CtwaClid: r.CtwaClid, WelcomeText: r.WelcomeMessage.Text}); err != nil {
+			return uuid.Nil, fmt.Errorf("referral: %w", err)
+		}
+	}
 	// A number in notification mode (docs/PARTNERS.md) stores the reply
 	// but creates no inbox work: no inbox announcements, no automations,
 	// no AI, no auto-replies.

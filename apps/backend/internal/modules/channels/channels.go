@@ -103,7 +103,8 @@ func metaFailure(err error) error {
 		if msg == "" {
 			msg = api.Message
 		}
-		return &apperr.Error{Status: http.StatusBadGateway, Code: "META_API_ERROR", Message: fmt.Sprintf("Meta rejected the request (%d): %s", api.Code, msg)}
+		return &apperr.Error{Status: http.StatusBadGateway, Code: "META_API_ERROR", Message: fmt.Sprintf("Meta rejected the request (%d): %s", api.Code, msg),
+			Explanation: func(lang string) any { return explanationAPI(whatsapp.Explain(api, ""), lang) }}
 	}
 	return apperr.Unavailable("META_UNREACHABLE", "Meta's API could not be reached; try again.")
 }

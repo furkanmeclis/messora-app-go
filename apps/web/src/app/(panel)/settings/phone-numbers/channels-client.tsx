@@ -69,6 +69,7 @@ import {
     TokenHealth,
 } from './token-health';
 import { HelpLink } from '@/components/help-link';
+import { MetaExplanation } from '@/components/meta-explanation';
 
 type Failure = Extract<ActionResult<unknown>, { ok: false }>;
 
@@ -81,6 +82,16 @@ function ErrorBanner({
     shown: string[];
 }) {
     if (!error) return null;
+    if (error.explanation) {
+        return (
+            <Alert variant="destructive" data-testid="connect-explained">
+                <AlertCircle />
+                <AlertDescription>
+                    <MetaExplanation explanation={error.explanation} />
+                </AlertDescription>
+            </Alert>
+        );
+    }
     const other = Object.entries(error.fieldErrors ?? {}).filter(
         ([k]) => !shown.includes(k),
     );
@@ -138,7 +149,11 @@ export function ConnectAccountDialog({
     const [idem, setIdem] = useState(newIdempotencyKey);
     const [pending, startTransition] = useTransition();
     const [error, setError] = useState<Failure | null>(null);
-    const fe = (name: string) => error?.fieldErrors?.[name];
+    // The field a Meta explanation names is flagged with its headline.
+    const fe = (name: string) =>
+        error?.explanation?.field_key === name
+            ? error.explanation.title
+            : error?.fieldErrors?.[name];
 
     const submit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
@@ -441,7 +456,11 @@ function CredentialsDialog({
     const [open, setOpen] = useState(false);
     const [pending, startTransition] = useTransition();
     const [error, setError] = useState<Failure | null>(null);
-    const fe = (name: string) => error?.fieldErrors?.[name];
+    // The field a Meta explanation names is flagged with its headline.
+    const fe = (name: string) =>
+        error?.explanation?.field_key === name
+            ? error.explanation.title
+            : error?.fieldErrors?.[name];
 
     const submit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();

@@ -203,7 +203,10 @@ type Querier interface {
 	// The workspaces with connections (the extensions service's minute tick).
 	ConnectionTenants(ctx context.Context) ([]uuid.UUID, error)
 	ConsumePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
+	// Whether the contact ever came from the ad (any of its ad messages).
+	ContactHasAdSource(ctx context.Context, arg ContactHasAdSourceParams) (bool, error)
 	ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
 	ContactTags(ctx context.Context, contactID uuid.UUID) ([]Tag, error)
@@ -801,6 +804,9 @@ type Querier interface {
 	InsertContactImport(ctx context.Context, arg InsertContactImportParams) (ContactImport, error)
 	// ── Notes ───────────────────────────────────────────────────────────────────
 	InsertContactNote(ctx context.Context, arg InsertContactNoteParams) (ContactNote, error)
+	// Click-to-WhatsApp ad data on contacts (docs/WHATSAPP.md).
+	// One row per inbound ad message; a retry of the same message adds nothing.
+	InsertContactReferral(ctx context.Context, arg InsertContactReferralParams) error
 	// ── Activity ───────────────────────────────────────────────────────────────
 	InsertConversationActivity(ctx context.Context, arg InsertConversationActivityParams) (ConversationActivity, error)
 	InsertConversationEvent(ctx context.Context, arg InsertConversationEventParams) (ConversationEvent, error)
@@ -995,6 +1001,9 @@ type Querier interface {
 	// When the company's grants of a feature end (to extend rather than
 	// overlap a running one); no row without a running grant.
 	LatestFeatureGrantEnd(ctx context.Context, arg LatestFeatureGrantEndParams) (time.Time, error)
+	// The newest customer message of a conversation Meta knows by wamid: one
+	// read receipt on it covers every earlier message.
+	LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error)
 	// The customer's latest message in a thread (debounce: only the newest one
 	// of a burst is answered).
 	LatestInboundMessage(ctx context.Context, arg LatestInboundMessageParams) (Message, error)
@@ -1080,6 +1089,7 @@ type Querier interface {
 	ListContactIdentities(ctx context.Context, contactID uuid.UUID) ([]ContactIdentity, error)
 	ListContactImports(ctx context.Context) ([]ContactImport, error)
 	ListContactNotes(ctx context.Context, contactID uuid.UUID) ([]ListContactNotesRow, error)
+	ListContactReferrals(ctx context.Context, contactID uuid.UUID) ([]ContactReferral, error)
 	ListContactTypes(ctx context.Context) ([]ListContactTypesRow, error)
 	// A page of the timeline, newest first, before the cursor item (the
 	// service returns it oldest first).

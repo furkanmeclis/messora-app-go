@@ -45,6 +45,9 @@ const settings: Messages['settings'] = {
         organization: 'Organizasyon',
         organizationName: 'Organizasyon adı',
         organizationHint: 'Panelde, e-postalarda ve giriş sayfasında görünür.',
+        readReceipts: 'Okundu bilgisi ve yazıyor göstergesi',
+        readReceiptsHint:
+            'Biri konuşmayı açtığında ya da yanıt yazarken WhatsApp müşterilerine mesajlarının okunduğunu (mavi tik) ve yazıldığını bildirir.',
         regional: 'Dil ve bölge',
         regionalHint:
             'Yeni kullanıcılar için varsayılanlar; herkes kendi profilinden değiştirebilir.',

@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { api } from '@/lib/server/api';
 import { field, runAction } from '@/lib/server/actions';
 import type { ActionResult, SyncResult, WhatsAppAccount } from '@/lib/types';
-import { getT } from '@/i18n/server';
+import { getLocale, getT } from '@/i18n/server';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -19,11 +19,13 @@ export async function connectAccountAction(
     const appId = field(form, 'app_id');
     const appSecret = String(form.get('app_secret') ?? '').trim();
     const t = await getT();
+    const locale = await getLocale();
     const res = await runAction(
         async () =>
             (
                 await api<WhatsAppAccount>('/channels/accounts', {
                     method: 'POST',
+                    locale,
                     idempotencyKey: field(form, 'idempotency_key') || undefined,
                     // Meta checks the token, then numbers and templates are
                     // imported: this can take a while.
@@ -72,11 +74,13 @@ export async function updateAccountAction(
         : body.access_token || body.app_secret
           ? t('channels.edit.credentialsUpdated')
           : t('channels.edit.updated');
+    const locale = await getLocale();
     const res = await runAction(
         () =>
             api(`/channels/accounts/${id}`, {
                 method: 'PATCH',
                 body,
+                locale,
                 timeoutMs: 30_000,
             }).then(() => undefined),
         message,

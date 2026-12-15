@@ -169,6 +169,12 @@ const contacts: Messages['contacts'] = {
             api: 'Über die API hinzugefügt',
         },
         lastInbound: 'Letzte Nachricht vom Kontakt',
+        ad: {
+            title: 'Kam über Anzeige: {headline}',
+            titleNoHeadline: 'Kam über eine Anzeige',
+            open: 'Anzeige öffnen',
+            image: 'Anzeigenbild',
+        },
         consentHint:
             'Abgemeldete Kontakte erhalten keine Kampagnen- oder Automatisierungsnachrichten.',
         since: 'seit {time}',
@@ -331,6 +337,8 @@ const contacts: Messages['contacts'] = {
             created_at: 'Hinzugefügt',
             last_inbound_at: 'Letzte Nachricht vom Kontakt',
             opted_out: 'Abgemeldet',
+            came_from_ad: 'Kam über eine Anzeige',
+            ad_source_id: 'Anzeigen-ID',
             tag: 'Tag',
             group: 'Gruppe',
         },
@@ -363,6 +371,12 @@ const contacts: Messages['contacts'] = {
                 not_has: 'hat nicht',
                 has_any: 'hat einen von',
                 has_none: 'hat keinen von',
+            },
+            ad: {
+                eq: 'ist',
+                neq: 'ist nicht',
+                in: 'ist einer von',
+                not_in: 'ist keiner von',
             },
             group: {
                 in_group: 'ist in',

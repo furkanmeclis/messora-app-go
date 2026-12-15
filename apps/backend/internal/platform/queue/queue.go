@@ -87,6 +87,7 @@ var policies = map[string]Policy{
 	"whatsapp:webhook":             {Critical, 20},
 	"whatsapp:media_download":      {Default, 8},
 	"whatsapp:link_preview":        {Default, 2},
+	"whatsapp:mark_read":           {Default, 2},
 	"contacts:import":              {Bulk, 3},
 	"contacts:import_retention":    {Bulk, periodicMaxRetry},
 	"campaign:materialize":         {Campaigns, 10},

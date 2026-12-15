@@ -75,6 +75,16 @@ func sourcesToAPI(rows []db.ContactFieldSource) []api.ContactFieldSource {
 	return out
 }
 
+func referralsToAPI(rows []db.ContactReferral) []api.ContactReferral {
+	out := make([]api.ContactReferral, len(rows))
+	for i, r := range rows {
+		out[i] = api.ContactReferral{Id: r.ID, MessageId: r.MessageID, SourceType: r.SourceType, SourceId: r.SourceID,
+			SourceUrl: r.SourceUrl, Headline: r.Headline, Body: r.Body, MediaType: r.MediaType, ImageUrl: r.ImageUrl,
+			VideoUrl: r.VideoUrl, ThumbnailUrl: r.ThumbnailUrl, CtwaClid: r.CtwaClid, WelcomeText: r.WelcomeText, CreatedAt: r.CreatedAt}
+	}
+	return out
+}
+
 // ConsentToAPI is a contact's consent as the API shows it (the legacy
 // opted_out_at counts as opted out of both categories).
 func ConsentToAPI(c db.Contact) api.ContactConsent {
@@ -107,9 +117,16 @@ func (h *Handler) writeContact(w http.ResponseWriter, r *http.Request, status in
 		h.fail(w, r, err)
 		return
 	}
+	refs, err := h.svc.q.ListContactReferrals(r.Context(), id)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
 	out := contactToAPI(c, tags, groups)
 	fs := sourcesToAPI(sources)
 	out.FieldSources = &fs
+	rs := referralsToAPI(refs)
+	out.Referrals = &rs
 	httpx.JSON(w, r, status, out)
 }
 

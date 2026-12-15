@@ -10,7 +10,7 @@ import type {
     TechProviderDisconnect,
     TechProviderOnboarding,
 } from '@/lib/types';
-import { getT } from '@/i18n/server';
+import { getLocale, getT } from '@/i18n/server';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -65,11 +65,13 @@ export async function testConnectionAction(
     id: string,
 ): Promise<ActionResult<MetaConnectionTest>> {
     if (!UUID.test(id)) throw new Error('invalid id');
+    const locale = await getLocale();
     const res = await runAction(
         async () =>
             (
                 await api<MetaConnectionTest>(`/channels/accounts/${id}/test`, {
                     method: 'POST',
+                    locale,
                     timeoutMs: 60_000,
                 })
             ).data,
@@ -116,12 +118,13 @@ export async function startOnboardingAction(
     };
     if (req.business_id) body.business_id = req.business_id;
     if (req.pin) body.pin = req.pin;
+    const locale = await getLocale();
     const res = await runAction(
         async () =>
             (
                 await api<TechProviderOnboarding>(
                     '/channels/tech-provider/onboardings',
-                    { method: 'POST', body, timeoutMs: 70_000 },
+                    { method: 'POST', body, locale, timeoutMs: 70_000 },
                 )
             ).data,
     );
@@ -140,12 +143,13 @@ export async function retryOnboardingAction(
     const body: Record<string, string> = {};
     if (input.code) body.code = input.code;
     if (input.pin) body.pin = input.pin;
+    const locale = await getLocale();
     const res = await runAction(
         async () =>
             (
                 await api<TechProviderOnboarding>(
                     `/channels/tech-provider/onboardings/${id}/retry`,
-                    { method: 'POST', body, timeoutMs: 70_000 },
+                    { method: 'POST', body, locale, timeoutMs: 70_000 },
                 )
             ).data,
     );

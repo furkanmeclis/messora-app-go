@@ -199,6 +199,11 @@ extensions-check: ## Validate every folder of the extensions registry (extension
 meta-texts: ## Copy packages/meta-texts (Meta's account problems and events in six languages) into the panel and the mobile app
 	cp packages/meta-texts/meta-texts.ts $(WEB)/src/i18n/meta-texts.gen.ts
 	cp packages/meta-texts/meta-texts.ts $(MOBILE)/src/i18n/meta-texts.gen.ts
+	cp packages/meta-texts/errors.json $(BACKEND)/internal/modules/whatsapp/metaerrors.json
+
+.PHONY: meta-texts-check
+meta-texts-check: ## Fail if the backend's copy of packages/meta-texts/errors.json is stale
+	@cmp -s packages/meta-texts/errors.json $(BACKEND)/internal/modules/whatsapp/metaerrors.json || { echo "metaerrors.json is stale: run make meta-texts"; exit 1; }
 
 .PHONY: mail-preview
 mail-preview: ## Render every e-mail template (TR/EN) into tmp/mail-preview with an index.html gallery
@@ -246,7 +251,7 @@ secrets-scan: ## Scan the working tree for committed secrets
 	docker run --rm -v "$(CURDIR)":/repo -w /repo $(GITLEAKS_IMAGE) dir . --no-banner --redact -c /repo/.gitleaks.toml
 
 .PHONY: check
-check: tidy-check api-check api-docs-check mobile-api-check lint test web-lint docs-lint vuln licenses migrations-lint docker-lint actions-lint secrets-scan sqlc-check ## Fast local gate (no containers started)
+check: tidy-check api-check api-docs-check mobile-api-check meta-texts-check lint test web-lint docs-lint vuln licenses migrations-lint docker-lint actions-lint secrets-scan sqlc-check ## Fast local gate (no containers started)
 
 ## ── Stack ────────────────────────────────────────────────────────────────────
 .PHONY: up down logs ps

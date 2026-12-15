@@ -54,6 +54,7 @@ import {
 } from '@/components/ui/select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { AdReferrals } from '@/components/ad-referrals';
 import { useFormatDateTime } from '@/components/display-preferences';
 import { useT } from '@/i18n/client';
 import {
@@ -470,6 +471,11 @@ export function ContactFacts({ contact }: { contact: Contact }) {
                         <dd>{formatDateTime(contact.last_inbound_at)}</dd>
                     </div>
                 </dl>
+                {contact.referrals && contact.referrals.length > 0 && (
+                    <div className="mt-3">
+                        <AdReferrals referrals={contact.referrals} limit={10} />
+                    </div>
+                )}
             </CardContent>
         </Card>
     );

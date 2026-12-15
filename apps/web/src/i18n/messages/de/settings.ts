@@ -46,6 +46,9 @@ const settings: Messages['settings'] = {
         organizationName: 'Name der Organisation',
         organizationHint:
             'Wird im Panel, in E-Mails und auf der Anmeldeseite angezeigt.',
+        readReceipts: 'Lesebestätigungen und Schreibanzeige',
+        readReceiptsHint:
+            'Teilt WhatsApp-Kunden mit, dass ihre Nachrichten gelesen wurden (blaue Haken) und dass jemand schreibt, sobald die Unterhaltung geöffnet oder beantwortet wird.',
         regional: 'Sprache und Region',
         regionalHint:
             'Standardwerte für neue Benutzer; jede Person kann in ihrem Profil eigene wählen.',

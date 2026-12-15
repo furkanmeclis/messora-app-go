@@ -41,6 +41,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { Spinner } from '@/components/ui/spinner';
+import { MetaExplanation } from '@/components/meta-explanation';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import {
@@ -638,9 +639,17 @@ function Failure({
                 <span className="font-mono text-xs">{o.waba_id}</span>
             </AlertTitle>
             <AlertDescription className="space-y-3">
-                <p>{reason}</p>
-                {o.error_message && reason !== o.error_message && (
-                    <p className="text-xs opacity-80">{o.error_message}</p>
+                {o.explanation ? (
+                    <MetaExplanation explanation={o.explanation} />
+                ) : (
+                    <>
+                        <p>{reason}</p>
+                        {o.error_message && reason !== o.error_message && (
+                            <p className="text-xs opacity-80">
+                                {o.error_message}
+                            </p>
+                        )}
+                    </>
                 )}
                 <StepList onboarding={o} />
                 {needsPin && (

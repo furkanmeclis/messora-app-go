@@ -66,6 +66,15 @@ WHERE (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uu
   AND (NOT @only_pending_handoff::bool OR c.pending_handoff_id IS NOT NULL)
   AND (sqlc.narg(q)::text IS NULL OR ct.name ILIKE sqlc.narg(q)::text OR ct.profile_name ILIKE sqlc.narg(q)::text
        OR ct.phone_e164 LIKE sqlc.narg(q)::text)
+  -- Customer service window (all bounds computed in Go from one "now"):
+  -- open = window_floor < last_inbound_at; closing = open and it ends within
+  -- the closing threshold (last_inbound_at <= window_closing_ceil);
+  -- closed = never wrote or window_floor >= last_inbound_at.
+  AND (sqlc.narg(service_window)::text IS NULL
+       OR (sqlc.narg(service_window)::text = 'open' AND c.last_inbound_at > @window_floor::timestamptz)
+       OR (sqlc.narg(service_window)::text = 'closing' AND c.last_inbound_at > @window_floor::timestamptz
+           AND c.last_inbound_at <= @window_closing_ceil::timestamptz)
+       OR (sqlc.narg(service_window)::text = 'closed' AND (c.last_inbound_at IS NULL OR c.last_inbound_at <= @window_floor::timestamptz)))
   AND (sqlc.narg(before_at)::timestamptz IS NULL
        OR (c.last_message_at, c.id) < (sqlc.narg(before_at)::timestamptz, sqlc.narg(before_id)::uuid))
 ORDER BY c.last_message_at DESC, c.id DESC
@@ -166,3 +175,12 @@ SELECT EXISTS (
       AND type IN ('image', 'video', 'audio', 'document')
       AND payload -> type ->> 'messora_asset_id' = @asset_id::text
 )::boolean AS found;
+
+-- name: LatestInboundForReceipt :one
+-- The newest customer message of a conversation Meta knows by wamid: one
+-- read receipt on it covers every earlier message.
+SELECT * FROM messages
+WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id
+  AND direction = 'inbound' AND wamid IS NOT NULL
+ORDER BY occurred_at DESC, id DESC
+LIMIT 1;
