@@ -129,6 +129,14 @@ func TestCeilingOfACoexistenceNumber(t *testing.T) {
 	if v := ceiling(); v != 1000 {
 		t.Fatalf("without a limit: %d", v)
 	}
+	// In the phone app, but not connected with coexistence: Meta's limit is
+	// the same.
+	if _, err := pool.Exec(ctx, `UPDATE phone_numbers SET coexistence = false, is_on_biz_app = true`); err != nil {
+		t.Fatal(err)
+	}
+	if v := ceiling(); v != 20 {
+		t.Fatalf("another number in the phone app: %d", v)
+	}
 }
 
 // A failed lookup never raises a number's rate: the last known ceiling
@@ -176,5 +184,26 @@ func TestLimitToCountsAtOnce(t *testing.T) {
 	there.Succeeded(ctx, pn)
 	if got := there.Rate(ctx, pn); got != 20 {
 		t.Fatalf("another process: %d", got)
+	}
+}
+
+// A throughput error right after a new limit does not end the time in which
+// other processes may still remember the old ceiling.
+func TestBackoffKeepsTheLongerCoolDown(t *testing.T) {
+	rdb := testutil.Redis(t)
+	ctx := tenant.WithID(context.Background(), uuid.New())
+	th := messaging.NewThrottle(rdb, 80)
+	pn := uuid.New()
+	cool := func() time.Duration {
+		return rdb.TTL(ctx, tenant.RedisKey(ctx, "aimd:"+pn.String()+":cool")).Val()
+	}
+	th.Backoff(ctx, pn)
+	if d := cool(); d <= 0 || d > 5*time.Second {
+		t.Fatalf("after a backoff: %s", d)
+	}
+	th.LimitTo(ctx, pn, 20)
+	th.Backoff(ctx, pn)
+	if d := cool(); d < time.Minute {
+		t.Fatalf("after a limit and a backoff: %s", d)
 	}
 }

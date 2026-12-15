@@ -139,8 +139,8 @@ func (s *Service) ThroughputCeiling(ctx context.Context, pn uuid.UUID) (int, err
 
 // NumberCeiling returns the send throttle's ceiling of a number: the
 // throughput Meta reported for it (messages per second; 0 = unknown), and
-// at most the number's own limit (20 for a coexistence number), which
-// Meta's figure does not show.
+// at most its fixed limit (20 for a number in the WhatsApp Business app),
+// which Meta's figure does not show.
 func NumberCeiling(q *db.Queries) CeilingFunc {
 	return func(ctx context.Context, pn uuid.UUID) (int, error) {
 		r, err := q.GetPhoneNumberThroughput(ctx, pn)
@@ -154,8 +154,8 @@ func NumberCeiling(q *db.Queries) CeilingFunc {
 		if r.ThroughputMps != nil {
 			v = int(*r.ThroughputMps)
 		}
-		if limit := r.ThroughputCapMps; limit != nil && (v <= 0 || int(*limit) < v) {
-			v = int(*limit)
+		if limit := channels.ThroughputCap(r.ThroughputCapMps, r.IsOnBizApp); limit != nil && (v <= 0 || *limit < v) {
+			v = *limit
 		}
 		return v, nil
 	}

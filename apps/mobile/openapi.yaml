@@ -5749,10 +5749,10 @@ components:
       type: object
     CoexistenceSyncState:
       description: 'pending: not accepted yet. requested: Meta accepted the request
-        of this onboarding. transferred_earlier: requested when this number was connected
-        before; Meta does not send it twice. requested_elsewhere: Meta says it was
-        requested before, and not by Messora; nothing arrives. failed: the day is
-        over, it was not transferred.'
+        of this onboarding. transferred_earlier: requested for this number before
+        and not requested again, because Meta sends it once; it may still be arriving.
+        requested_elsewhere: Meta says it was requested before, and not by Messora;
+        nothing arrives. failed: the day is over, it was not transferred.'
       enum:
         - pending
         - requested
@@ -15318,6 +15318,11 @@ components:
           type:
             - string
             - "null"
+        cancel_loses_data:
+          description: 'Cancelling this onboarding loses contacts or chats for good:
+            Meta accepted to send them, for this onboarding or for one it replaced,
+            and sends them once.'
+          type: boolean
         coexistence:
           description: The number stays in the WhatsApp Business app.
           type: boolean
@@ -15409,6 +15414,7 @@ components:
         - pin
         - coexistence
         - coexistence_sync
+        - cancel_loses_data
         - created_at
         - updated_at
         - completed_at

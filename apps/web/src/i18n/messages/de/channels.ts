@@ -429,7 +429,7 @@ const channels: Messages['channels'] = {
                     'Diese Nummer wird nicht mehr in der WhatsApp-Business-App genutzt',
                 cancelTitle: 'Verbindung abbrechen?',
                 cancelBody:
-                    'Die Daten auf dem Telefon wurden bereits für Messora angefordert, und Meta nimmt diese Anforderung nur einmal an. Wenn Sie jetzt abbrechen, können unterwegs befindliche Daten verloren gehen und für diese Nummer nicht erneut angefordert werden. Um die Verbindung abzuschließen, versuchen Sie es erneut.',
+                    'Die Daten auf dem Telefon wurden bereits für Messora angefordert, und Meta nimmt diese Anforderung nur einmal an. Wenn Sie jetzt abbrechen, können unterwegs befindliche Daten verloren gehen und für diese Nummer nicht erneut angefordert werden. Um die Verbindung abzuschließen, brechen Sie nicht ab: Versuchen Sie es erneut oder verbinden Sie die Nummer noch einmal.',
                 syncTitle: 'Übertragung vom Telefon',
                 contacts: 'Kontakte',
                 history: 'Chatverlauf',
@@ -438,7 +438,7 @@ const channels: Messages['channels'] = {
                         'von Meta noch nicht angenommen, wird automatisch erneut versucht',
                     requested: 'angefordert, kommt vom Telefon',
                     transferred_earlier:
-                        'beim ersten Verbinden dieser Nummer übertragen, wird nicht erneut angefordert',
+                        'bereits angefordert, wird nicht erneut angefordert; kommt eventuell noch an',
                     requested_elsewhere:
                         'laut Meta bereits über eine andere Verbindung angefordert; kommt nicht in Messora an',
                     failed: 'nicht übertragen, die Frist ist abgelaufen',

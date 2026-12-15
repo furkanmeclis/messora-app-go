@@ -854,10 +854,10 @@ function Failure({
         o.step === 'register' && o.error_code === 'register_failed';
     const needsLeft = o.error_code === 'left_app_unconfirmed';
     const [left, setLeft] = useState(false);
-    // Meta takes these requests once: cancelling may lose what is coming.
-    const loses =
-        o.coexistence_sync?.contacts === 'requested' ||
-        o.coexistence_sync?.history === 'requested';
+    const sync = o.coexistence_sync;
+    const requested = [sync?.contacts, sync?.history].some(
+        (v) => v === 'requested' || v === 'transferred_earlier',
+    );
     const key =
         `channels.meta.tp.errors.${o.error_code ?? 'internal'}` as MessageKey;
     const explained = t(key);
@@ -876,7 +876,7 @@ function Failure({
         });
     const cancel = async () => {
         if (
-            loses &&
+            o.cancel_loses_data &&
             !(await ask({
                 title: t('channels.meta.tp.app.cancelTitle'),
                 description: t('channels.meta.tp.app.cancelBody'),
@@ -922,9 +922,7 @@ function Failure({
                     </>
                 )}
                 <StepList onboarding={o} />
-                {o.coexistence_sync && loses && (
-                    <SyncStatus sync={o.coexistence_sync} />
-                )}
+                {sync && requested && <SyncStatus sync={sync} />}
                 {needsLeft && (
                     <div className="flex items-start gap-2">
                         <Checkbox

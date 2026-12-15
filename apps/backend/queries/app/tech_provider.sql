@@ -127,16 +127,38 @@ RETURNING *;
 -- A new signup of the WABA takes the place of an unfinished coexistence
 -- one, unless that is being worked on. What Meta still has to be asked for
 -- is asked with the token it keeps (ListOpenSMBSyncs), until a signup of
--- the WABA is completed or cancelled.
-UPDATE meta_onboardings SET status = 'cancelled', updated_at = now()
+-- the WABA is completed or cancelled. An ordinary one that took a
+-- coexistence one's place has nothing to keep.
+UPDATE meta_onboardings SET status = 'cancelled', business_token_enc = CASE WHEN coexistence THEN business_token_enc END, updated_at = now()
 WHERE id = @id AND (status = 'failed' OR (status = 'running' AND updated_at < now() - interval '2 minutes'))
 RETURNING *;
 
+-- name: GetReplacedOnboarding :one
+-- A coexistence onboarding of the WABA that another signup replaced and
+-- whose data may still arrive, one that has a token if there is any.
+SELECT * FROM meta_onboardings WHERE waba_id = @waba_id AND status = 'cancelled' AND sync_until IS NOT NULL
+ORDER BY (business_token_enc IS NULL), id DESC LIMIT 1;
+
+-- name: ListOnboardingsHoldingData :many
+-- The unfinished onboardings whose cancelling loses data for good: Meta
+-- accepted a sync of theirs or of one they replaced, sends it once, and
+-- only the onboarding keeps it arriving (the number is not connected with
+-- coexistence).
+SELECT o.id FROM meta_onboardings o
+WHERE o.status IN ('running', 'failed') AND EXISTS (SELECT 1 FROM meta_onboardings x
+    WHERE x.waba_id = o.waba_id AND x.coexistence AND (x.id = o.id OR (x.status = 'cancelled' AND x.sync_until IS NOT NULL))
+      AND ((x.contacts_sync_requested_at IS NOT NULL AND NOT x.contacts_sync_elsewhere)
+        OR (x.history_sync_requested_at IS NOT NULL AND NOT x.history_sync_elsewhere))
+      AND NOT EXISTS (SELECT 1 FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id
+                      WHERE p.phone_number_id = x.phone_number_id AND p.coexistence AND a.status <> 'disabled'));
+
 -- name: ForgetReplacedOnboardings :exec
 -- The WABA's replaced onboardings end like cancelled ones (phone_number_id
--- '' is every number): no token, and no syncs to wait for.
+-- '' is every number): no token, and no syncs to wait for. One that never
+-- learned its number ends with any of them.
 UPDATE meta_onboardings SET business_token_enc = NULL, sync_until = NULL
-WHERE waba_id = @waba_id AND @phone_number_id::text IN ('', phone_number_id) AND status = 'cancelled' AND sync_until IS NOT NULL;
+WHERE waba_id = @waba_id AND (@phone_number_id::text IN ('', phone_number_id) OR phone_number_id = '')
+  AND status = 'cancelled' AND sync_until IS NOT NULL;
 
 -- ── Coexistence (numbers that stay in the WhatsApp Business app) ──────────
 
@@ -216,10 +238,11 @@ RETURNING o.*;
 -- Numbers with a sync that was not accepted yet: connected ones, and those
 -- whose onboarding got as far as the syncs and then failed, was replaced by
 -- another signup (it keeps its token) or died (no progress for two
--- minutes). Only a later completed onboarding of the number takes over.
+-- minutes). Only a later completed onboarding of the number takes over. One
+-- that died is listed with both accepted too: it only has to be finished.
 SELECT o.* FROM meta_onboardings o
-WHERE o.coexistence AND o.sync_failed_at IS NULL
-  AND (o.contacts_sync_requested_at IS NULL OR o.history_sync_requested_at IS NULL)
+WHERE o.coexistence
+  AND (o.status = 'running' OR (o.sync_failed_at IS NULL AND (o.contacts_sync_requested_at IS NULL OR o.history_sync_requested_at IS NULL)))
   AND (o.status = 'completed'
        OR (o.step IN ('sync_contacts', 'sync_history', 'finish') AND o.business_token_enc IS NOT NULL
            AND (o.status IN ('failed', 'cancelled') OR (o.status = 'running' AND o.updated_at < now() - interval '2 minutes'))))
@@ -263,11 +286,13 @@ UPDATE phone_numbers SET is_on_biz_app = @is_on_biz_app::boolean, updated_at = n
 
 -- name: KeepsCoexistenceEvents :one
 -- Whether what the WhatsApp Business app sends about this number is wanted:
--- it is connected with coexistence, or an onboarding of its WABA with
--- coexistence is under way, done or replaced by another signup (the events
--- may come before it is finished), and not cancelled by a person.
+-- it is connected with coexistence, or a coexistence onboarding of it (or
+-- one of its WABA that does not know its number yet) is under way, done or
+-- replaced by another signup (the events may come before it is finished),
+-- and not cancelled by a person.
 SELECT EXISTS (SELECT 1 FROM phone_numbers p WHERE p.phone_number_id = @phone_number_id AND p.coexistence
-    UNION ALL SELECT 1 FROM meta_onboardings o WHERE o.waba_id = @waba_id AND o.coexistence AND (o.status <> 'cancelled' OR o.sync_until IS NOT NULL));
+    UNION ALL SELECT 1 FROM meta_onboardings o WHERE o.waba_id = @waba_id AND o.coexistence
+        AND o.phone_number_id IN ('', @phone_number_id) AND (o.status <> 'cancelled' OR o.sync_until IS NOT NULL));
 
 -- name: InsertCoexistenceEvent :exec
 -- The same value delivered again is one row.

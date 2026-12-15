@@ -601,7 +601,8 @@ type Querier interface {
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
 	// The WABA's replaced onboardings end like cancelled ones (phone_number_id
-	// '' is every number): no token, and no syncs to wait for.
+	// '' is every number): no token, and no syncs to wait for. One that never
+	// learned its number ends with any of them.
 	ForgetReplacedOnboardings(ctx context.Context, arg ForgetReplacedOnboardingsParams) error
 	GetAIModel(ctx context.Context, arg GetAIModelParams) (AiModel, error)
 	GetAIPrice(ctx context.Context, id uuid.UUID) (GetAIPriceRow, error)
@@ -766,6 +767,9 @@ type Querier interface {
 	GetReferralForUpdate(ctx context.Context, id uuid.UUID) (Referral, error)
 	GetReferralRewardForUpdate(ctx context.Context, id uuid.UUID) (ReferralReward, error)
 	GetRenewalProforma(ctx context.Context, periodStart *time.Time) (Proforma, error)
+	// A coexistence onboarding of the WABA that another signup replaced and
+	// whose data may still arrive, one that has a token if there is any.
+	GetReplacedOnboarding(ctx context.Context, wabaID string) (MetaOnboarding, error)
 	GetReplyClassification(ctx context.Context, id uuid.UUID) (CampaignReplyClassification, error)
 	GetRoleByKey(ctx context.Context, key string) (Role, error)
 	GetSavedCard(ctx context.Context, id uuid.UUID) (SavedCard, error)
@@ -1081,9 +1085,10 @@ type Querier interface {
 	InsightWebhooks(ctx context.Context) ([]InsightWebhooksRow, error)
 	InvalidatePasswordResets(ctx context.Context, userID uuid.UUID) error
 	// Whether what the WhatsApp Business app sends about this number is wanted:
-	// it is connected with coexistence, or an onboarding of its WABA with
-	// coexistence is under way, done or replaced by another signup (the events
-	// may come before it is finished), and not cancelled by a person.
+	// it is connected with coexistence, or a coexistence onboarding of it (or
+	// one of its WABA that does not know its number yet) is under way, done or
+	// replaced by another signup (the events may come before it is finished),
+	// and not cancelled by a person.
 	KeepsCoexistenceEvents(ctx context.Context, arg KeepsCoexistenceEventsParams) (bool, error)
 	// The company's own AI connections, deleted ones included.
 	KnownAIConnections(ctx context.Context) ([]uuid.UUID, error)
@@ -1304,6 +1309,11 @@ type Querier interface {
 	// first, newest first.
 	ListOAuthGrants(ctx context.Context, userID *uuid.UUID) ([]ListOAuthGrantsRow, error)
 	ListOffers(ctx context.Context, status *string) ([]Offer, error)
+	// The unfinished onboardings whose cancelling loses data for good: Meta
+	// accepted a sync of theirs or of one they replaced, sends it once, and
+	// only the onboarding keeps it arriving (the number is not connected with
+	// coexistence).
+	ListOnboardingsHoldingData(ctx context.Context) ([]uuid.UUID, error)
 	ListOpenContactIdentityConflicts(ctx context.Context, lim int32) ([]ListOpenContactIdentityConflictsRow, error)
 	ListOpenInvitations(ctx context.Context) ([]ListOpenInvitationsRow, error)
 	ListOpenPartnerCreditLots(ctx context.Context, customerID uuid.UUID) ([]PartnerCreditLot, error)
@@ -1311,7 +1321,8 @@ type Querier interface {
 	// Numbers with a sync that was not accepted yet: connected ones, and those
 	// whose onboarding got as far as the syncs and then failed, was replaced by
 	// another signup (it keeps its token) or died (no progress for two
-	// minutes). Only a later completed onboarding of the number takes over.
+	// minutes). Only a later completed onboarding of the number takes over. One
+	// that died is listed with both accepted too: it only has to be finished.
 	ListOpenSMBSyncs(ctx context.Context) ([]MetaOnboarding, error)
 	// The workspaces the account with this address owns (an approval may
 	// enable one of them instead of opening a new one).
@@ -1834,7 +1845,8 @@ type Querier interface {
 	// A new signup of the WABA takes the place of an unfinished coexistence
 	// one, unless that is being worked on. What Meta still has to be asked for
 	// is asked with the token it keeps (ListOpenSMBSyncs), until a signup of
-	// the WABA is completed or cancelled.
+	// the WABA is completed or cancelled. An ordinary one that took a
+	// coexistence one's place has nothing to keep.
 	ReplaceMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
 	// The dropped contact's other items move to the kept one, answered ones

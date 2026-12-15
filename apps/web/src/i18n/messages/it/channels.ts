@@ -427,7 +427,7 @@ const channels: Messages['channels'] = {
                     'Questo numero non è più usato nell’app WhatsApp Business',
                 cancelTitle: 'Annullare il collegamento?',
                 cancelBody:
-                    'I dati del telefono sono già stati richiesti per Messora, e Meta accetta questa richiesta una sola volta. Se annulla ora, i dati in arrivo possono andare persi e non potranno essere richiesti di nuovo per questo numero. Per completare il collegamento, riprovi.',
+                    'I dati del telefono sono già stati richiesti per Messora, e Meta accetta questa richiesta una sola volta. Se annulla ora, i dati in arrivo possono andare persi e non potranno essere richiesti di nuovo per questo numero. Per completare il collegamento, non annulli: riprovi o colleghi di nuovo il numero.',
                 syncTitle: 'Trasferimento dal telefono',
                 contacts: 'Contatti',
                 history: 'Cronologia delle chat',
@@ -436,7 +436,7 @@ const channels: Messages['channels'] = {
                         'non ancora accettato da Meta, nuovo tentativo automatico',
                     requested: 'richiesto, in arrivo dal telefono',
                     transferred_earlier:
-                        'trasferito al primo collegamento di questo numero, non viene richiesto di nuovo',
+                        'già richiesto, non viene richiesto di nuovo; potrebbe essere ancora in arrivo',
                     requested_elsewhere:
                         'secondo Meta è già stato richiesto tramite un altro collegamento; non arriverà in Messora',
                     failed: 'non trasferito, il tempo è scaduto',

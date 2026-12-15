@@ -137,12 +137,18 @@ func (t *Throttle) Rate(ctx context.Context, pn uuid.UUID) int {
 	return n
 }
 
+// backoffCool is how long the rate does not grow after a throughput error.
+const backoffCool = 5 * time.Second
+
 // Backoff halves the rate after a throughput error.
 func (t *Throttle) Backoff(ctx context.Context, pn uuid.UUID) int {
 	r := max(t.Floor, t.Rate(ctx, pn)/2)
 	// The reduction decays after ten minutes without new errors.
 	_ = t.rdb.Set(ctx, t.rateKey(ctx, pn), r, 10*time.Minute).Err()
-	_ = t.rdb.Set(ctx, t.rateKey(ctx, pn)+":cool", 1, 5*time.Second).Err()
+	// A longer cool-down (LimitTo) goes on.
+	if ok, _ := t.rdb.SetNX(ctx, t.rateKey(ctx, pn)+":cool", 1, backoffCool).Result(); !ok {
+		_ = t.rdb.ExpireGT(ctx, t.rateKey(ctx, pn)+":cool", backoffCool).Err()
+	}
 	return r
 }
 

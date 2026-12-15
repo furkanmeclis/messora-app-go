@@ -45,6 +45,19 @@ const (
 // messages per second.
 const CoexistenceMPS = 20
 
+// ThroughputCap is a number's fixed limit in messages per second, nil
+// without one: its own (limit), or Meta's for every number that is in the
+// WhatsApp Business app, also when it is not connected with coexistence.
+func ThroughputCap(limit *int32, onBizApp *bool) *int {
+	if onBizApp != nil && *onBizApp && (limit == nil || *limit > CoexistenceMPS) {
+		return ptrTo(CoexistenceMPS)
+	}
+	if limit == nil {
+		return nil
+	}
+	return ptrTo(int(*limit))
+}
+
 // TypeSMBSyncWatchdog is the periodic task that runs WatchCoexistence.
 const TypeSMBSyncWatchdog = "channels:smb_sync_watchdog"
 
@@ -342,6 +355,12 @@ func (s *Service) giveUpSync(ctx context.Context, row db.MetaOnboarding) error {
 		if row.AccountID != nil {
 			data["account_id"] = row.AccountID.String()
 		}
+		state := [2]string{"Numara şu anda bağlı değil.", "The number is not connected at the moment."}
+		if works, err := numberWorks(ctx, q, row); err != nil {
+			return err
+		} else if works {
+			state = [2]string{"Mesajlaşma çalışıyor.", "Messaging works."}
+		}
 		id := row.ID
 		if err := audit.Record(ctx, q, audit.Entry{Action: "channel.coexistence_sync_failed", EntityType: "meta_onboarding", EntityID: &id,
 			Changes: map[string]any{"phone_number_id": row.PhoneNumberID, "contacts": row.ContactsSyncRequestedAt != nil, "history": row.HistorySyncRequestedAt != nil}}); err != nil {
@@ -349,9 +368,23 @@ func (s *Service) giveUpSync(ctx context.Context, row db.MetaOnboarding) error {
 		}
 		return notify.Send(ctx, tx, notify.Event{Kind: notify.ChannelSyncFailed, Permission: "channels.manage", Link: "/settings/meta",
 			Key:    "channel.sync_failed:" + row.ID.String(),
-			Params: map[string]string{"account": row.Name, "what.tr": what[0], "what.en": what[1]},
+			Params: map[string]string{"account": row.Name, "what.tr": what[0], "what.en": what[1], "state.tr": state[0], "state.en": state[1]},
 			Data:   data})
 	})
+}
+
+// numberWorks reports whether row's number is connected, so that messages
+// go through whatever happened to its syncs.
+func numberWorks(ctx context.Context, q *db.Queries, row db.MetaOnboarding) (bool, error) {
+	pn, err := q.GetPhoneNumberByMetaID(ctx, row.PhoneNumberID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	acc, err := q.GetWhatsAppAccount(ctx, pn.AccountID)
+	return err == nil && acc.Status != "disabled" && acc.Status != StatusDisconnected, err
 }
 
 func (s *Service) readOnBizApp(ctx context.Context, cfg TechProviderConfig, n db.ListNumbersWithoutBizAppStateRow) error {

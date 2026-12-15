@@ -2,6 +2,7 @@ package channels
 
 import (
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/google/uuid"
@@ -15,12 +16,12 @@ import (
 
 // ── Company side: Embedded Signup ──────────────────────────────────────────
 
-func onboardingToAPI(o Onboarding, acceptLanguage string) api.TechProviderOnboarding {
+func onboardingToAPI(o Onboarding, holding []uuid.UUID, acceptLanguage string) api.TechProviderOnboarding {
 	r := o.Row
 	out := api.TechProviderOnboarding{Id: r.ID, WabaId: r.WabaID, PhoneNumberId: r.PhoneNumberID, BusinessId: r.BusinessID,
 		Name: r.Name, Status: api.TechProviderOnboardingStatus(r.Status), Step: api.TechProviderOnboardingStep(r.Step),
 		AccountId: r.AccountID, Attempts: int(r.Attempts), ErrorCode: r.ErrorCode, ErrorMessage: r.ErrorMessage,
-		PinGenerated: r.PinGenerated, Coexistence: r.Coexistence, CoexistenceSync: syncToAPI(r), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, CompletedAt: r.CompletedAt}
+		PinGenerated: r.PinGenerated, Coexistence: r.Coexistence, CoexistenceSync: syncToAPI(r), CancelLosesData: slices.Contains(holding, r.ID), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, CompletedAt: r.CompletedAt}
 	if r.Status == OnboardingFailed {
 		out.Explanation = onboardingExplanation(r.ErrorCode, r.ErrorMeta, acceptLanguage)
 	}
@@ -70,9 +71,14 @@ func (h *Handler) GetTechProvider(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	holding, err := h.svc.q.ListOnboardingsHoldingData(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	list := make([]api.TechProviderOnboarding, len(rows))
 	for i, row := range rows {
-		list[i] = onboardingToAPI(Onboarding{Row: row}, r.Header.Get("Accept-Language"))
+		list[i] = onboardingToAPI(Onboarding{Row: row}, holding, r.Header.Get("Accept-Language"))
 	}
 	version := cfg.GraphAPIVersion
 	if version == "" {
@@ -122,7 +128,12 @@ func (h *Handler) writeOnboarding(w http.ResponseWriter, r *http.Request, o Onbo
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, onboardingToAPI(o, r.Header.Get("Accept-Language")))
+	holding, err := h.svc.q.ListOnboardingsHoldingData(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	httpx.JSON(w, r, http.StatusOK, onboardingToAPI(o, holding, r.Header.Get("Accept-Language")))
 }
 
 // DisconnectTechProviderAccount implements api.ServerInterface.

@@ -13597,6 +13597,8 @@ export interface components {
             /** @description The number stays in the WhatsApp Business app. */
             coexistence: boolean;
             coexistence_sync: components['schemas']['CoexistenceSync'] | null;
+            /** @description Cancelling this onboarding loses contacts or chats for good: Meta accepted to send them, for this onboarding or for one it replaced, and sends them once. */
+            cancel_loses_data: boolean;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
@@ -13615,7 +13617,7 @@ export interface components {
             until: string | null;
         };
         /**
-         * @description pending: not accepted yet. requested: Meta accepted the request of this onboarding. transferred_earlier: requested when this number was connected before; Meta does not send it twice. requested_elsewhere: Meta says it was requested before, and not by Messora; nothing arrives. failed: the day is over, it was not transferred.
+         * @description pending: not accepted yet. requested: Meta accepted the request of this onboarding. transferred_earlier: requested for this number before and not requested again, because Meta sends it once; it may still be arriving. requested_elsewhere: Meta says it was requested before, and not by Messora; nothing arrives. failed: the day is over, it was not transferred.
          * @enum {string}
          */
         CoexistenceSyncState:

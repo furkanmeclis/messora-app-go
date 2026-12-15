@@ -181,9 +181,20 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 			// another one: Meta takes its syncs once.
 			replaces = &open
 		case open.Coexistence != in.Coexistence || open.PhoneNumberID != in.PhoneNumberID:
-			// Another number of the same WABA: the unfinished one ends.
-			if _, err := s.CancelOnboarding(ctx, open.ID); err != nil {
+			// Another number of the same WABA: the unfinished one ends. If
+			// it had replaced a coexistence one, the data of that one still
+			// arrives, through this WABA's subscription, route and account:
+			// they stay, and the new onboarding takes over the account.
+			_, err := s.q.GetReplacedOnboarding(ctx, in.WABAID)
+			switch {
+			case err == nil:
+				replaces = &open
+			case !errors.Is(err, pgx.ErrNoRows):
 				return Onboarding{}, err
+			default:
+				if _, err := s.CancelOnboarding(ctx, open.ID); err != nil {
+					return Onboarding{}, err
+				}
 			}
 		default:
 			return s.RetryOnboarding(ctx, open.ID, RetryInput{Code: in.Code, PIN: in.PIN}, actor)
@@ -290,7 +301,7 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, in RetryInp
 	if cur, err := s.q.GetMetaOnboarding(ctx, id); err == nil && cur.Coexistence {
 		if code != "" && (cur.Status == OnboardingFailed || cur.Status == OnboardingRunning) {
 			return s.StartOnboarding(ctx, OnboardingInput{Code: code, WABAID: cur.WabaID, BusinessID: deref(cur.BusinessID), Name: cur.Name,
-				ReconnectAccountID: cur.ReconnectAccountID, Coexistence: true, KVKKConfirmed: in.KVKKConfirmed}, actor)
+				PhoneNumberID: cur.PhoneNumberID, ReconnectAccountID: cur.ReconnectAccountID, Coexistence: true, KVKKConfirmed: in.KVKKConfirmed}, actor)
 		}
 		if cur.Step == StepExchange || cur.Step == StepClaim || cur.Step == StepSubscribe {
 			if err := s.checkCoexistence(ctx, cfg, cur.ReconnectAccountID, cur.PhoneNumberID); err != nil {
@@ -358,7 +369,13 @@ func (s *Service) CancelOnboarding(ctx context.Context, id uuid.UUID) (Onboardin
 		live = err == nil && acc.Status != "disabled"
 	}
 	if !live && cur.AccountID != nil {
-		if tok, err := s.onboardingToken(cur); err == nil && tok != "" {
+		holder := cur
+		if len(cur.BusinessTokenEnc) == 0 { // it stopped before it had one
+			if prev, err := s.q.GetReplacedOnboarding(ctx, cur.WabaID); err == nil {
+				holder = prev
+			}
+		}
+		if tok, err := s.onboardingToken(holder); err == nil && tok != "" {
 			cfg, _ := s.TechProvider(ctx)
 			if err := s.tpClient(cfg).UnsubscribeApp(ctx, cur.WabaID, tok); err != nil {
 				s.log.WarnContext(ctx, "cancel onboarding: unsubscribe the app", "waba_id", cur.WabaID, "error", err)

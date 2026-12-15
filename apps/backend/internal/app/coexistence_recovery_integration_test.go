@@ -64,6 +64,14 @@ func wantExplained(t *testing.T, o map[string]any, key string) {
 func (h *harness) stopsAtFinish(token string) map[string]any {
 	h.t.Helper()
 	h.meta.SetSMBSyncError(whatsapp.SMBSyncHistory, 131000)
+	o := h.stopsAfterSyncs(token)
+	h.meta.SetSMBSyncError(whatsapp.SMBSyncHistory, 0)
+	return o
+}
+
+// stopsAfterSyncs is a coexistence onboarding whose last step fails.
+func (h *harness) stopsAfterSyncs(token string) map[string]any {
+	h.t.Helper()
 	code := h.bizSignup(testWABA, testPNID)
 	h.meta.FailOnce("POST", "subscribed_apps", 100, "once")
 	o := h.onboard(token, coexBody(code, testWABA))
@@ -73,8 +81,23 @@ func (h *harness) stopsAtFinish(token string) map[string]any {
 	h.meta.EndOutage("GET", "phone_numbers")
 	wantOnboarding(h.t, o, "failed", "finish", "finish_failed")
 	h.wantSyncs(kindContacts, kindHistory)
-	h.meta.SetSMBSyncError(whatsapp.SMBSyncHistory, 0)
 	return o
+}
+
+// historyChunk is a piece of the number's chat history arriving from Meta;
+// it returns how many events are kept.
+func (h *harness) historyChunk(phone string, chunk int) int {
+	h.t.Helper()
+	if code := h.tpPost(tpAppSecret, whatsapptest.ForWABA(testWABA, whatsapptest.HistoryChunk(phone, 0, chunk, 10))); code != 200 {
+		h.t.Fatalf("webhook: %d", code)
+	}
+	h.processWebhooks()
+	return h.count(`SELECT count(*) FROM coexistence_events`)
+}
+
+func (h *harness) cancelOnboarding(token string, o map[string]any) {
+	h.t.Helper()
+	h.expect(h.do(call{method: "DELETE", path: "/api/v1/channels/tech-provider/onboardings/" + o["id"].(string), token: token}), 200, "")
 }
 
 // ── An onboarding that stops before its last step ──────────────────────────
@@ -388,22 +411,186 @@ func TestOrdinarySignupDoesNotLoseOpenSyncs(t *testing.T) {
 	h.later()
 	h.watchdog()
 	h.wantSyncs(kindContacts, kindHistory, kindHistory)
-	send := func(chunk int) int {
-		if code := h.tpPost(tpAppSecret, whatsapptest.ForWABA(testWABA, whatsapptest.HistoryChunk(testPNID, 0, chunk, 10))); code != 200 {
-			t.Fatalf("webhook: %d", code)
-		}
-		h.processWebhooks()
-		return h.count(`SELECT count(*) FROM coexistence_events`)
-	}
-	if n := send(1); n != 1 {
+	if n := h.historyChunk(testPNID, 1); n != 1 {
 		t.Fatalf("%d events kept", n)
 	}
-	h.expect(h.do(call{method: "DELETE", path: "/api/v1/channels/tech-provider/onboardings/" + o["id"].(string), token: token}), 200, "")
-	if n := send(2); n != 1 {
+	h.cancelOnboarding(token, o)
+	if n := h.historyChunk(testPNID, 2); n != 1 {
 		t.Fatalf("%d events kept after the person ended it", n)
 	}
 	if h.count(`SELECT count(*) FROM meta_onboardings WHERE business_token_enc IS NOT NULL`) != 0 {
 		t.Fatal("a token is left")
+	}
+	if got := h.meta.Subscribed(testWABA); len(got) != 0 {
+		t.Fatalf("Meta still sends the chats to %v", got)
+	}
+}
+
+// Both syncs were accepted, so Meta sends the data once. Whatever signups
+// follow, and wherever they stop, the number's events keep arriving until
+// one is completed.
+func TestOrdinarySignupBetweenTwoCoexistenceOnes(t *testing.T) {
+	h := newHarness(t)
+	token := h.coexReady()
+	account := h.stopsAfterSyncs(token)["account_id"]
+	keeps := func(chunk int) {
+		t.Helper()
+		if n := h.historyChunk(testPNID, chunk); n != chunk {
+			t.Fatalf("%d events kept, want %d", n, chunk)
+		}
+		if got := h.meta.Subscribed(testWABA); len(got) != 1 || h.meta.Calls("DELETE", "subscribed_apps") != 0 {
+			t.Fatalf("subscribed apps: %v", got)
+		}
+		if h.count(`SELECT count(*) FROM whatsapp_accounts WHERE id = $1`, account) != 1 {
+			t.Fatal("the account is gone")
+		}
+	}
+	losesOnCancel := func() {
+		t.Helper()
+		if o := h.newest(token); o["cancel_loses_data"] != true {
+			t.Fatalf("no warning that cancelling loses the data: %v", o)
+		}
+	}
+	keeps(1)
+	losesOnCancel()
+	wantOnboarding(t, h.onboard(token, h.ordinaryBody(h.bizSignup(testWABA, testPNID))), "failed", "exchange", "coexistence_required")
+	keeps(2)
+	losesOnCancel()
+	// The third signup stops at its first step.
+	o := h.onboard(token, coexBody("used-up-code", testWABA))
+	wantOnboarding(t, o, "failed", "exchange", "code_invalid")
+	if o["cancel_loses_data"] != true {
+		t.Fatalf("the answer has no warning: %v", o)
+	}
+	keeps(3)
+	losesOnCancel()
+	if h.count(`SELECT count(*) FROM meta_onboardings WHERE NOT coexistence AND business_token_enc IS NOT NULL`) != 0 {
+		t.Fatal("the mistaken signup's token is left")
+	}
+	// An ordinary signup of another number does not end them either.
+	wantOnboarding(t, h.onboard(token, h.ordinaryBody(h.bizSignup(testWABA, testPNID))), "failed", "exchange", "coexistence_required")
+	other := h.ordinaryBody("used-up-code")
+	other["phone_number_id"] = tpPhone1
+	wantOnboarding(t, h.onboard(token, other), "failed", "exchange", "code_invalid")
+	keeps(4)
+
+	o = h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA))
+	wantOnboarding(t, o, "completed", "done", "")
+	if o["account_id"] != account || o["cancel_loses_data"] != false {
+		t.Fatalf("completed: %v", o)
+	}
+	wantSyncState(t, o, "transferred_earlier", "transferred_earlier")
+	h.wantSyncs(kindContacts, kindHistory)
+	keeps(5)
+	if h.count(`SELECT count(*) FROM meta_onboardings WHERE status = 'cancelled' AND (business_token_enc IS NOT NULL OR sync_until IS NOT NULL)`) != 0 {
+		t.Fatal("a replaced signup is left open")
+	}
+}
+
+// The warning is only for data that cancelling really loses.
+func TestCancelLosesNothing(t *testing.T) {
+	t.Run("syncs not requested", func(t *testing.T) {
+		h := newHarness(t)
+		token := h.coexReady()
+		h.meta.FailOnce("POST", "subscribed_apps", 100, "once")
+		if o := h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA)); o["status"] != "failed" || o["cancel_loses_data"] != false {
+			t.Fatalf("onboarding: %v", o)
+		}
+	})
+	t.Run("number already connected", func(t *testing.T) {
+		h := newHarness(t)
+		token, _ := h.coexConnect()
+		h.meta.Outage("GET", "phone_numbers", 500, 2)
+		o := h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA))
+		h.meta.EndOutage("GET", "phone_numbers")
+		if o["status"] != "failed" || o["cancel_loses_data"] != false {
+			t.Fatalf("onboarding: %v", o)
+		}
+		h.cancelOnboarding(token, o)
+		if n := h.historyChunk(testPNID, 1); n != 1 {
+			t.Fatalf("%d events kept", n)
+		}
+	})
+}
+
+// A person cancels a signup that has no token of its own: Meta is told with
+// the one of the signup it replaced.
+func TestCancelEndsWhatTheReplacedSignupSubscribed(t *testing.T) {
+	h := newHarness(t)
+	token := h.coexReady()
+	h.stopsAfterSyncs(token)
+	o := h.onboard(token, coexBody("used-up-code", testWABA))
+	wantOnboarding(t, o, "failed", "exchange", "code_invalid")
+	h.cancelOnboarding(token, o)
+	if got := h.meta.Subscribed(testWABA); len(got) != 0 {
+		t.Fatalf("Meta still sends the chats to %v", got)
+	}
+	if n := h.historyChunk(testPNID, 1); n != 0 {
+		t.Fatalf("%d events kept", n)
+	}
+}
+
+// A new code for an onboarding is about the number it already knows, also
+// when the WABA has several in the phone app.
+func TestCoexistenceRetryKeepsTheNumber(t *testing.T) {
+	h := newHarness(t)
+	token := h.coexReady()
+	h.bizSignup(testWABA, testPNID)
+	body := coexBody(h.bizSignup(testWABA, tpPhone1), testWABA)
+	body["phone_number_id"] = tpPhone1
+	h.meta.FailOnce("POST", "subscribed_apps", 100, "once")
+	o := h.onboard(token, body)
+	wantOnboarding(t, o, "failed", "subscribe", "subscribe_failed")
+	o = h.retryOnboarding(token, o["id"].(string), map[string]any{"code": h.esSignup(testWABA, testPNID), "kvkk_confirmed": true})
+	wantOnboarding(t, o, "completed", "done", "")
+	if o["phone_number_id"] != tpPhone1 {
+		t.Fatalf("number: %v", o["phone_number_id"])
+	}
+}
+
+// A replaced signup that never learned its number leaves no token behind.
+func TestCoexistenceForgetsSignupsWithoutANumber(t *testing.T) {
+	h := newHarness(t)
+	token := h.coexReady()
+	h.meta.Outage("GET", "phone_numbers", 500, 2)
+	o := h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA))
+	h.meta.EndOutage("GET", "phone_numbers")
+	if o["status"] != "failed" || o["phone_number_id"] != "" || h.count(`SELECT count(*) FROM meta_onboardings WHERE business_token_enc IS NOT NULL`) != 1 {
+		t.Fatalf("onboarding: %v", o)
+	}
+	wantOnboarding(t, h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA)), "completed", "done", "")
+	if h.count(`SELECT count(*) FROM meta_onboardings WHERE status = 'cancelled' AND business_token_enc IS NOT NULL`) != 0 {
+		t.Fatal("a token is left")
+	}
+}
+
+// The process died in the last step, with both syncs accepted.
+func TestCoexistenceKilledInTheLastStep(t *testing.T) {
+	h := newHarness(t)
+	token := h.coexReady()
+	h.stopsAfterSyncs(token)
+	h.exec(`UPDATE meta_onboardings SET status = 'running', error_code = NULL, error_message = NULL, updated_at = now()`)
+	h.watchdog()
+	wantOnboarding(t, h.newest(token), "running", "finish", "")
+	h.exec(`UPDATE meta_onboardings SET updated_at = now() - interval '3 minutes'`)
+	h.watchdog()
+	wantOnboarding(t, h.newest(token), "completed", "done", "")
+	h.wantSyncs(kindContacts, kindHistory)
+	h.wantChannel(token, "active", "")
+}
+
+// The notice about a missed sync says that messages work only when the
+// number is connected.
+func TestCoexistenceNoticeOfANumberThatIsNotConnected(t *testing.T) {
+	h := newHarness(t)
+	h.stopsAtFinish(h.coexReady())
+	h.exec(`UPDATE meta_onboardings SET sync_until = now() - interval '1 minute'`)
+	h.watchdog()
+	if h.syncNotices() != 1 {
+		t.Fatal("not told")
+	}
+	if h.count(`SELECT count(*) FROM notifications WHERE kind = 'channel.sync_failed' AND (body ILIKE '%Messaging works%' OR body ILIKE '%Mesajlaşma çalışıyor%')`) != 0 {
+		t.Fatal("the notice says that messaging works")
 	}
 }
 
@@ -460,28 +647,76 @@ func TestCoexistenceHistoryDoesNotWaitForever(t *testing.T) {
 // ── What is kept ───────────────────────────────────────────────────────────
 
 func TestCoexistenceEventsOfOtherNumbersAreNotKept(t *testing.T) {
-	kept := func(h *harness) int {
-		h.t.Helper()
-		if code := h.tpPost(tpAppSecret, whatsapptest.ForWABA(testWABA, whatsapptest.HistoryChunk(testPNID, 0, 1, 10))); code != 200 {
-			h.t.Fatalf("webhook: %d", code)
-		}
-		h.processWebhooks()
-		return h.count(`SELECT count(*) FROM coexistence_events`)
-	}
 	t.Run("ordinary number", func(t *testing.T) {
 		h := newHarness(t)
 		h.tpConnect()
-		if n := kept(h); n != 0 {
+		if n := h.historyChunk(testPNID, 1); n != 0 {
 			t.Fatalf("%d events of a number that is not in the phone app", n)
 		}
 	})
 	t.Run("onboarding not finished", func(t *testing.T) {
 		h := newHarness(t)
 		h.stopsAtFinish(h.coexReady())
-		if n := kept(h); n != 1 {
+		if n := h.historyChunk(testPNID, 1); n != 1 {
 			t.Fatalf("%d events", n)
 		}
 	})
+	t.Run("another number of the WABA", func(t *testing.T) {
+		h := newHarness(t)
+		h.stopsAtFinish(h.coexReady())
+		if n := h.historyChunk(tpPhone2, 1); n != 0 {
+			t.Fatalf("%d events of a number that is not being connected", n)
+		}
+		if n := h.historyChunk(testPNID, 2); n != 1 {
+			t.Fatalf("%d events", n)
+		}
+	})
+}
+
+// Another number of the WABA that is in the phone app too has Meta's fixed
+// limit, though it is not connected with coexistence.
+func TestOtherPhoneAppNumberHasTheLimitToo(t *testing.T) {
+	h := newHarness(t)
+	h.meta.AddTemplate(testWABA, whatsapp.TemplateInfo{ID: "777", Name: "order_update", Language: "en", Category: "UTILITY", Status: "APPROVED",
+		Components: []byte(`[{"type":"BODY","text":"Your order shipped."}]`)})
+	token, _ := h.tpConnect()
+	h.enableCoexistence()
+	h.meta.AddPhoneNumber(testWABA, whatsapp.PhoneNumber{ID: tpPhone2, DisplayPhoneNumber: "+90 555 2", VerifiedName: "Acme", Status: "CONNECTED",
+		IsOnBizApp: ptrTo(true), PlatformType: "CLOUD_API"})
+	h.meta.AddPhoneNumber(testWABA, whatsapp.PhoneNumber{ID: tpPhone1, DisplayPhoneNumber: "+90 555 1", VerifiedName: "Acme", Status: "CONNECTED",
+		IsOnBizApp: ptrTo(true), PlatformType: "CLOUD_API"})
+	body := coexBody(h.esSignup(testWABA, testPNID), testWABA)
+	body["phone_number_id"] = tpPhone2
+	o := h.onboard(token, body)
+	wantOnboarding(t, o, "completed", "done", "")
+	h.waitTemplates(o["account_id"].(string))
+	var id string
+	for _, v := range h.do(call{method: "GET", path: "/api/v1/channels/phone-numbers", token: token}).list() {
+		n := v.(map[string]any)
+		switch n["phone_number_id"] {
+		case tpPhone1:
+			id = n["id"].(string)
+			if n["coexistence"] != false || n["is_on_biz_app"] != true || n["throughput_cap_mps"] != float64(20) {
+				t.Fatalf("number: %v", n)
+			}
+		case testPNID:
+			if n["throughput_cap_mps"] != nil {
+				t.Fatalf("an ordinary number is limited: %v", n)
+			}
+		}
+	}
+	in := map[string]any{"audience": map[string]any{"tag_id": h.seedTagged(3, "+90571", "limit")}, "phone_number_id": id,
+		"template_name": "order_update", "template_language": "en"}
+	r := h.do(call{method: "POST", path: "/api/v1/campaigns/preflight", token: token, body: in})
+	h.expect(r, 200, "")
+	if r.data()["throughput_cap_mps"] != float64(20) {
+		t.Fatalf("preflight: %s", r.raw)
+	}
+	r = h.do(call{method: "POST", path: "/api/v1/campaigns/forecast", token: token, body: in})
+	h.expect(r, 200, "")
+	if c := r.data()["capacity"].(map[string]any); c["throughput_cap_mps"] != float64(20) || c["ceiling_mps"] != float64(20) {
+		t.Fatalf("forecast: %s", r.raw)
+	}
 }
 
 // PostgreSQL's jsonb has no NUL and no half surrogate pair, and people's

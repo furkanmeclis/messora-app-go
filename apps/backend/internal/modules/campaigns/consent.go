@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -108,11 +109,7 @@ type Preflight struct {
 
 // capOf is the number's fixed throughput limit, nil without one.
 func capOf(pn db.PhoneNumber) *int {
-	if pn.ThroughputCapMps == nil {
-		return nil
-	}
-	v := int(*pn.ThroughputCapMps)
-	return &v
+	return channels.ThroughputCap(pn.ThroughputCapMps, pn.IsOnBizApp)
 }
 
 // Preflight counts an audience by consent class for a template, before a

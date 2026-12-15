@@ -140,18 +140,19 @@ func (q *Queries) GetMetaRateMarket(ctx context.Context, country string) (string
 }
 
 const getPhoneNumberThroughput = `-- name: GetPhoneNumberThroughput :one
-SELECT throughput_mps, throughput_cap_mps FROM phone_numbers WHERE id = $1
+SELECT throughput_mps, throughput_cap_mps, is_on_biz_app FROM phone_numbers WHERE id = $1
 `
 
 type GetPhoneNumberThroughputRow struct {
 	ThroughputMps    *int32
 	ThroughputCapMps *int32
+	IsOnBizApp       *bool
 }
 
 func (q *Queries) GetPhoneNumberThroughput(ctx context.Context, id uuid.UUID) (GetPhoneNumberThroughputRow, error) {
 	row := q.db.QueryRow(ctx, getPhoneNumberThroughput, id)
 	var i GetPhoneNumberThroughputRow
-	err := row.Scan(&i.ThroughputMps, &i.ThroughputCapMps)
+	err := row.Scan(&i.ThroughputMps, &i.ThroughputCapMps, &i.IsOnBizApp)
 	return i, err
 }
 

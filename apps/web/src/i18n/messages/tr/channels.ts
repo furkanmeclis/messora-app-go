@@ -427,7 +427,7 @@ const channels: Messages['channels'] = {
                     'Bu numara artık WhatsApp Business uygulamasında kullanılmıyor',
                 cancelTitle: 'Bağlantı iptal edilsin mi?',
                 cancelBody:
-                    'Telefondaki veriler Messora’ya gönderilmek üzere istendi ve Meta bunu yalnızca bir kez kabul ediyor. Şimdi iptal ederseniz yoldaki veriler kaybolabilir ve aynı numara için yeniden istenemez. Bağlantıyı tamamlamak için “Yeniden dene”yi kullanın.',
+                    'Telefondaki veriler Messora’ya gönderilmek üzere istendi ve Meta bunu yalnızca bir kez kabul ediyor. Şimdi iptal ederseniz yoldaki veriler kaybolabilir ve aynı numara için yeniden istenemez. Bağlantıyı tamamlamak için iptal etmeden “Yeniden dene”yi kullanın ya da numarayı yeniden bağlayın.',
                 syncTitle: 'Telefondan aktarım',
                 contacts: 'Rehber',
                 history: 'Sohbet geçmişi',
@@ -436,7 +436,7 @@ const channels: Messages['channels'] = {
                         'Meta henüz kabul etmedi, kendiliğinden yeniden denenecek',
                     requested: 'istendi, telefondan geliyor',
                     transferred_earlier:
-                        'bu numara ilk bağlandığında aktarılmıştı, yeniden istenmez',
+                        'daha önce istendi, yeniden istenmez; hâlâ geliyor olabilir',
                     requested_elsewhere:
                         'Meta, bu verilerin daha önce başka bir bağlantıyla istendiğini bildirdi; Messora’ya gelmeyecek',
                     failed: 'aktarılamadı, süre doldu',

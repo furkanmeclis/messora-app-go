@@ -415,6 +415,9 @@ func TestCoexistenceSyncGivesUpAfterADay(t *testing.T) {
 	if h.syncNotices() != 1 {
 		t.Fatalf("%d notices", h.syncNotices())
 	}
+	if h.count(`SELECT count(*) FROM notifications WHERE kind = 'channel.sync_failed' AND (body ILIKE '%Messaging works%' OR body ILIKE '%Mesajlaşma çalışıyor%')`) != 1 {
+		t.Fatal("the notice does not say that the number works")
+	}
 	o := h.do(call{method: "GET", path: "/api/v1/channels/tech-provider", token: token}).data()["onboardings"].([]any)[0].(map[string]any)
 	if s := o["coexistence_sync"].(map[string]any); s["contacts"] != "failed" || s["history"] != "failed" {
 		t.Fatalf("sync: %v", s)

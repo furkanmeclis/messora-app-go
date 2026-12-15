@@ -421,7 +421,7 @@ const channels = {
                     'This number is no longer used in the WhatsApp Business app',
                 cancelTitle: 'Cancel the connection?',
                 cancelBody:
-                    'The data on the phone has been requested for Messora, and Meta takes that request only once. If you cancel now, data on its way may be lost and cannot be requested again for this number. To finish the connection, use Retry.',
+                    'The data on the phone has been requested for Messora, and Meta takes that request only once. If you cancel now, data on its way may be lost and cannot be requested again for this number. To finish the connection, do not cancel: use Retry or connect the number again.',
                 syncTitle: 'Transfer from the phone',
                 contacts: 'Contacts',
                 history: 'Chat history',
@@ -430,7 +430,7 @@ const channels = {
                         'not accepted by Meta yet, tried again automatically',
                     requested: 'requested, coming from the phone',
                     transferred_earlier:
-                        'transferred when this number was first connected, not requested again',
+                        'already requested, not requested again; it may still be arriving',
                     requested_elsewhere:
                         'Meta says it was already requested through another connection; it will not arrive in Messora',
                     failed: 'not transferred, the time is over',
