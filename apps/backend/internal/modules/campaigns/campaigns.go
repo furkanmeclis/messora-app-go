@@ -1339,6 +1339,18 @@ func (s *Service) Reap(ctx context.Context, send func(context.Context, uuid.UUID
 			}
 			fixed++
 		}
+		// Messages that waited for a disconnected account, and whose number
+		// belongs to a connected one now.
+		stranded, err := q.ReleaseStrandedMessages(ctx, 500)
+		if err != nil {
+			return err
+		}
+		for _, m := range stranded {
+			if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(messaging.TypeSend), messaging.SendPayload(m.ID, m.CampaignID), 0); err != nil {
+				return err
+			}
+			fixed++
+		}
 		// Deferred messages whose retry task was lost.
 		due, err := q.DueDeferredMessages(ctx, 600)
 		if err != nil {

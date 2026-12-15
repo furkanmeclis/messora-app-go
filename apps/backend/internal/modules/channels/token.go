@@ -83,12 +83,39 @@ func (p *tokenProblem) Error() string { return p.msg }
 // which permissions on which WhatsApp Business Accounts. A token that will
 // not work returns *tokenProblem.
 func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, token string) (tokenReport, error) {
-	rep := tokenReport{token: token}
-	inspector := ""
-	if appID != "" && appSecret != "" {
-		inspector = appID + "|" + appSecret
+	rep, err := s.describeToken(ctx, wabaID, appID, appSecret, token)
+	if err != nil || !rep.checked {
+		return rep, err
 	}
-	info, err := s.wa.DebugToken(ctx, token, inspector)
+	// A short-lived user token: trade it for a long-lived one.
+	if info := rep.info; info.ExpiresAt != nil && info.Type == "USER" && appID != "" && appSecret != "" && time.Until(*info.ExpiresAt) < shortLived {
+		long, _, err := s.wa.ExchangeToken(ctx, appID, appSecret, token)
+		if err == nil && long != "" {
+			if again, err := s.wa.DebugToken(ctx, long, inspector(appID, appSecret)); err == nil && again.Valid {
+				rep.token, rep.info = long, again
+			}
+		} else if err != nil {
+			s.log.Warn("token exchange failed", "waba_id", logger.Safe(wabaID), "error", logger.SafeErr(err))
+		}
+	}
+	if exp := rep.info.ExpiresAt; exp != nil {
+		rep.warning = fmt.Sprintf("This token expires on %s. A System User token (Business Settings → System users → Generate token) never expires; replace it before then.", exp.Format("2006-01-02"))
+	}
+	return rep, nil
+}
+
+// inspector is the app token debug_token is asked with, if there is one.
+func inspector(appID, appSecret string) string {
+	if appID == "" || appSecret == "" {
+		return ""
+	}
+	return appID + "|" + appSecret
+}
+
+// describeToken is inspectToken without changing the token.
+func (s *Service) describeToken(ctx context.Context, wabaID, appID, appSecret, token string) (tokenReport, error) {
+	rep := tokenReport{token: token}
+	info, err := s.wa.DebugToken(ctx, token, inspector(appID, appSecret))
 	if err != nil {
 		if errors.Is(err, whatsapp.ErrDryRun) {
 			return rep, err
@@ -119,20 +146,6 @@ func (s *Service) inspectToken(ctx context.Context, wabaID, appID, appSecret, to
 	}
 	if ids := info.Targets["whatsapp_business_management"]; len(ids) > 0 && !slices.Contains(ids, wabaID) {
 		return rep, &tokenProblem{msg: fmt.Sprintf("The access token has no access to WhatsApp Business Account %s; assign the account to the System User in Business Settings.", wabaID), code: 10}
-	}
-	// A short-lived user token: trade it for a long-lived one.
-	if info.ExpiresAt != nil && info.Type == "USER" && appID != "" && appSecret != "" && time.Until(*info.ExpiresAt) < shortLived {
-		long, _, err := s.wa.ExchangeToken(ctx, appID, appSecret, token)
-		if err == nil && long != "" {
-			if again, err := s.wa.DebugToken(ctx, long, inspector); err == nil && again.Valid {
-				rep.token, rep.info = long, again
-			}
-		} else if err != nil {
-			s.log.Warn("token exchange failed", "waba_id", logger.Safe(wabaID), "error", logger.SafeErr(err))
-		}
-	}
-	if exp := rep.info.ExpiresAt; exp != nil {
-		rep.warning = fmt.Sprintf("This token expires on %s. A System User token (Business Settings → System users → Generate token) never expires; replace it before then.", exp.Format("2006-01-02"))
 	}
 	return rep, nil
 }
@@ -227,7 +240,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 				return err
 			}
 		}
-		if err := upsertNumbers(ctx, q, id, numbers); err != nil {
+		if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
 			return err
 		}
 		if acc, err = s.saveTokenInfo(ctx, q, id, rep); err != nil {

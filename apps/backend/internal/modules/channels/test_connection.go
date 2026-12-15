@@ -161,7 +161,7 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []stri
 				return err
 			}
 		}
-		if err := upsertNumbers(ctx, q, id, numbers); err != nil {
+		if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
 			return err
 		}
 		if _, err := s.saveTokenInfo(ctx, q, id, rep); err != nil {

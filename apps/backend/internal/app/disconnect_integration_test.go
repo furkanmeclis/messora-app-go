@@ -6,9 +6,13 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
@@ -31,16 +35,37 @@ func (h *harness) wantChannel(token, status, reason string) {
 	}
 }
 
-// partnerRemoved disconnects the account the way Meta does.
+// partnerRemoved disconnects the account the way Meta does: the event, and
+// a token that no longer works.
 func (h *harness) partnerRemoved() {
 	h.t.Helper()
-	h.webhook(whatsapptest.AccountDisconnect(testWABA, "PARTNER_REMOVED", "business_removed", "business"))
+	h.partnerRemoved2("")
 }
 
-// agoTokenError moves the account's first token error d into the past.
+// refuseToken makes the fake Meta answer that the token is dead, and
+// acceptToken that it works, to whoever asks about it. Sends are scripted
+// on their own.
+func (h *harness) refuseToken() {
+	for _, tok := range []string{testToken, replacementToken} {
+		h.meta.SetTokenInfo(tok, whatsapptest.TokenInfo{Invalid: true, Error: "Session has expired"})
+	}
+}
+
+func (h *harness) acceptToken() {
+	for _, tok := range []string{testToken, replacementToken} {
+		h.meta.SetTokenInfo(tok, whatsapptest.TokenInfo{})
+	}
+}
+
+// replacementToken is the token an account gets after the first one died.
+const replacementToken = "EAAG-replacement-0123456789" // gitleaks:allow (test fixture)
+
+// agoTokenError moves the account's first token error, and the last time
+// Meta was asked about the token, d into the past.
 func (h *harness) agoTokenError(d time.Duration) {
 	h.t.Helper()
-	if _, err := h.pool.Exec(h.ctx(), `UPDATE whatsapp_accounts SET token_error_at = token_error_at - make_interval(secs => $1)`, d.Seconds()); err != nil {
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE whatsapp_accounts SET token_error_at = token_error_at - make_interval(secs => $1),
+		token_probe_at = token_probe_at - make_interval(secs => $1)`, d.Seconds()); err != nil {
 		h.t.Fatal(err)
 	}
 }
@@ -82,22 +107,31 @@ func (h *harness) acceptedTimes(id string) int {
 // clears it. Repeated, late and unknown events change nothing.
 func TestAccountUpdateDisconnects(t *testing.T) {
 	h := newHarness(t)
-	token, _ := h.connect()
+	// Connected through Messora's app: the partner that was removed is
+	// Messora (TestOwnAppPartnerRemoved has the other case).
+	token, _ := h.setupOwner()
+	h.enableTechProvider()
+	h.onboard(token, map[string]any{"code": h.esSignup(testWABA, testPNID), "waba_id": testWABA, "phone_number_id": testPNID})
+	h.wantChannel(token, "active", "")
+	post := func(body []byte) int {
+		defer h.processWebhooks()
+		return h.tpPost(tpAppSecret, body)
+	}
 	notices := 0
 	for _, c := range []struct{ event, reason string }{
 		{"PARTNER_REMOVED", "partner_removed"}, {"PARTNER_APP_UNINSTALLED", "app_uninstalled"}, {"ACCOUNT_OFFBOARDED", "offboarded"},
 	} {
-		h.webhook(whatsapptest.AccountDisconnect(testWABA, c.event, "business_removed", "business"))
+		post(whatsapptest.AccountDisconnect(testWABA, c.event, "business_removed", "business"))
 		h.wantChannel(token, "disconnected", c.reason)
 		// Meta repeats its webhooks; another event says the same thing.
-		h.webhook(whatsapptest.AccountUpdate(testWABA, c.event, map[string]any{"again": true}))
-		h.webhook(whatsapptest.AccountUpdate(testWABA, "PARTNER_REMOVED", map[string]any{"late": c.event}))
+		post(whatsapptest.AccountUpdate(testWABA, c.event, map[string]any{"again": true}))
+		post(whatsapptest.AccountUpdate(testWABA, "PARTNER_REMOVED", map[string]any{"late": c.event}))
 		h.wantChannel(token, "disconnected", c.reason)
 		notices++
 		if n := h.disconnectNotices(); n != notices {
 			t.Fatalf("%s: %d notifications, want %d", c.event, n, notices)
 		}
-		h.webhook(whatsapptest.AccountUpdate(testWABA, "ACCOUNT_RECONNECTED", map[string]any{"after": c.event}))
+		post(whatsapptest.AccountUpdate(testWABA, "ACCOUNT_RECONNECTED", map[string]any{"after": c.event}))
 		h.wantChannel(token, "active", "")
 	}
 
@@ -105,21 +139,21 @@ func TestAccountUpdateDisconnects(t *testing.T) {
 	if _, err := h.pool.Exec(h.ctx(), `UPDATE whatsapp_accounts SET reconnected_at = now() + interval '1 minute'`); err != nil {
 		t.Fatal(err)
 	}
-	h.webhook(whatsapptest.AccountUpdate(testWABA, "PARTNER_REMOVED", map[string]any{"out_of_order": true}))
+	post(whatsapptest.AccountUpdate(testWABA, "PARTNER_REMOVED", map[string]any{"out_of_order": true}))
 	h.wantChannel(token, "active", "")
 	if _, err := h.pool.Exec(h.ctx(), `UPDATE whatsapp_accounts SET reconnected_at = NULL`); err != nil {
 		t.Fatal(err)
 	}
 
 	// Accounts this workspace does not have.
-	if code := h.webhook(whatsapptest.AccountDisconnect("999999", "PARTNER_REMOVED", "x", "business")); code != 200 {
+	if code := post(whatsapptest.AccountDisconnect("999999", "PARTNER_REMOVED", "x", "business")); code != 200 {
 		t.Fatalf("unknown account: %d", code)
 	}
 	h.wantChannel(token, "active", "")
 
 	// Meta may send the partner's business as the entry and name the
 	// account inside the event.
-	h.webhook(whatsapptest.AccountUpdate("35602282435505", "PARTNER_REMOVED", map[string]any{
+	post(whatsapptest.AccountUpdate("35602282435505", "PARTNER_REMOVED", map[string]any{
 		"waba_info": map[string]string{"waba_id": testWABA, "owner_business_id": "942647313864044"}}))
 	h.wantChannel(token, "disconnected", "partner_removed")
 	if n := h.count(`SELECT count(*) FROM audit_logs WHERE action = 'channel.disconnected'`); n != 4 {
@@ -172,10 +206,12 @@ func TestTwo190sDisconnect(t *testing.T) {
 	// The second within 24 hours.
 	h.agoTokenError(2 * time.Minute)
 	refuse(190)
+	h.refuseToken()
 	if err := h.deliver(first); err != nil {
 		t.Fatal(err)
 	}
 	h.wantChannel(token, "disconnected", "token_lost")
+	h.acceptToken()
 	if m := h.message(token, first); m["status"] != "held" {
 		t.Fatalf("the refused message: %v", m)
 	}
@@ -203,22 +239,63 @@ func TestTwo190sDisconnect(t *testing.T) {
 	}
 }
 
-// Missing permissions count like a dead token; an error about one message
-// or about the account's standing does not disconnect.
+// A missing permission counts like a dead token, and like one it
+// disconnects only when Meta says so about the token itself; an error about
+// one message or about the account's standing never does.
 func TestPermissionErrorsDisconnect(t *testing.T) {
 	h := newHarness(t)
 	token, _ := h.connect()
-	for _, code := range []int{10, 200, 299} { // 0 is in TestTokenGone: the fake Meta cannot send it
-		id := h.queueTemplate(token, "+905550000001")
-		h.meta.Script(whatsapptest.Behavior{ErrorCode: code, HTTPStatus: 403})
+	for i, code := range []int{0, 10, 200, 299, 190} {
+		refused := whatsapptest.Behavior{HTTPStatus: 403, ErrorCode: code}
+		if code == 0 {
+			refused = whatsapptest.Behavior{HTTPStatus: 401, ErrorBody: `{"error":{"message":"AuthException","code":0}}`}
+		}
+		// The token works: the refusal was about this message. It fails with
+		// Meta's reason, and nothing is remembered against the account.
+		id := h.queueTemplate(token, fmt.Sprintf("+90555000002%d", i))
+		h.meta.Script(refused)
 		_ = h.deliver(id)
 		h.wantChannel(token, "active", "")
 		h.agoTokenError(2 * time.Minute)
-		h.meta.Script(whatsapptest.Behavior{ErrorCode: code, HTTPStatus: 403})
+		h.meta.Script(refused)
+		if err := h.deliver(id); err != nil {
+			t.Fatalf("%d: %v", code, err)
+		}
+		h.wantChannel(token, "active", "")
+		if m := h.message(token, id); m["status"] != "failed" || m["error_code"] != fmt.Sprint(code) {
+			t.Fatalf("%d on a healthy account: %v", code, m)
+		}
+		if n := h.count(`SELECT count(*) FROM whatsapp_accounts WHERE token_error_at IS NOT NULL`); n != 0 {
+			t.Fatalf("%d: a working token is still counted", code)
+		}
+		h.agoTokenError(2 * time.Minute)
+
+		id = h.queueTemplate(token, fmt.Sprintf("+90555000003%d", i))
+		h.meta.Script(refused)
 		_ = h.deliver(id)
+		h.agoTokenError(2 * time.Minute)
+		h.refuseToken()
+		h.meta.Script(refused)
+		_ = h.deliver(id)
+		h.acceptToken()
 		h.wantChannel(token, "disconnected", "token_lost")
 		h.webhook(whatsapptest.AccountUpdate(testWABA, "ACCOUNT_RECONNECTED", map[string]any{"code": code}))
 		h.wantChannel(token, "active", "")
+		h.agoTokenError(2 * time.Minute)
+		h.pump(h.ctx(), 2)
+	}
+	// Meta's error without a code says nothing about the token.
+	id := h.queueTemplate(token, "+905550000040")
+	h.meta.Script(whatsapptest.Behavior{HTTPStatus: 400, ErrorBody: `{"error":{"message":"Something is wrong"}}`})
+	if err := h.deliver(id); err != nil {
+		t.Fatal(err)
+	}
+	h.wantChannel(token, "active", "")
+	if m := h.message(token, id); m["status"] != "failed" || m["error_code"] != nil {
+		t.Fatalf("an error without a code: %v", m)
+	}
+	if n := h.count(`SELECT count(*) FROM whatsapp_accounts WHERE token_error_at IS NOT NULL`); n != 0 {
+		t.Fatal("an error without a code was counted against the token")
 	}
 	for i, code := range []int{131026, 131047, 131062} {
 		for j := range 2 {
@@ -228,6 +305,247 @@ func TestPermissionErrorsDisconnect(t *testing.T) {
 			h.agoTokenError(2 * time.Minute)
 		}
 		h.wantChannel(token, "active", "")
+	}
+}
+
+// While Meta does not answer the question about the token, nothing is
+// decided: the message waits, however often it is refused, and goes out (or
+// is held) when Meta answers.
+func TestUnconfirmedTokenKeepsMessage(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	id := h.queueTemplate(token, "+905550000001")
+	refuse := func() error {
+		h.meta.Script(whatsapptest.Behavior{ErrorCode: 190, HTTPStatus: 401})
+		return h.deliver(id)
+	}
+	_ = refuse()
+	for _, out := range []struct{ status, code int }{{500, 1}, {503, 2}, {429, 4}, {400, 80007}} {
+		h.meta.Outage("GET", "debug_token", out.status, out.code)
+		h.meta.Outage("GET", "phone_numbers", out.status, out.code)
+		for range 3 { // twelve in all: more than the tries of a message
+			h.agoTokenError(2 * time.Minute)
+			var retry *messaging.ErrRetry
+			if err := refuse(); !errors.As(err, &retry) || retry.After < time.Minute || retry.After > 5*time.Minute {
+				t.Fatalf("%v: want a bounded delay, got %v", out, err)
+			}
+			h.wantChannel(token, "active", "")
+			if m := h.message(token, id); m["status"] != "pending" {
+				t.Fatalf("%v: %v", out, m)
+			}
+		}
+	}
+	h.meta.EndOutage("GET", "debug_token")
+	h.meta.EndOutage("GET", "phone_numbers")
+	h.agoTokenError(2 * time.Minute)
+	h.refuseToken()
+	if err := refuse(); err != nil {
+		t.Fatal(err)
+	}
+	h.wantChannel(token, "disconnected", "token_lost")
+	if h.message(token, id)["status"] != "held" {
+		t.Fatalf("message: %v", h.message(token, id))
+	}
+}
+
+// Many workers refused at once ask Meta about the token once.
+func TestOneTokenProbeAtATime(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	const n = 8
+	ids := make([]string, n)
+	for i := range ids {
+		ids[i] = h.queueTemplate(token, fmt.Sprintf("+90555000010%d", i))
+	}
+	refuseAll := func() {
+		for range n {
+			h.meta.Script(whatsapptest.Behavior{ErrorCode: 190, HTTPStatus: 401})
+		}
+		var wg sync.WaitGroup
+		for _, id := range ids {
+			wg.Go(func() { _ = h.deliver(id) })
+		}
+		wg.Wait()
+	}
+	refuseAll()
+	before := h.meta.Calls("GET", "debug_token")
+	// Meta cannot tell: nobody asks again within the minute.
+	h.meta.Outage("GET", "debug_token", 500, 1)
+	h.meta.Outage("GET", "phone_numbers", 500, 1)
+	h.agoTokenError(2 * time.Minute)
+	refuseAll()
+	refuseAll()
+	if got := h.meta.Calls("GET", "debug_token") - before; got != 1 {
+		t.Fatalf("%d questions to Meta, want 1", got)
+	}
+	if got := h.count(`SELECT count(*) FROM messages WHERE status = 'pending'`); got != n {
+		t.Fatalf("%d of %d messages wait", got, n)
+	}
+	h.meta.EndOutage("GET", "debug_token")
+	h.meta.EndOutage("GET", "phone_numbers")
+	h.agoTokenError(2 * time.Minute)
+	h.refuseToken()
+	refuseAll()
+	for _, id := range ids {
+		_ = h.deliver(id)
+	}
+	if got := h.meta.Calls("GET", "debug_token") - before; got != 2 {
+		t.Fatalf("%d questions to Meta, want 2", got)
+	}
+	h.wantChannel(token, "disconnected", "token_lost")
+	if got := h.count(`SELECT count(*) FROM messages WHERE status = 'held'`); got != n {
+		t.Fatalf("%d of %d messages are held", got, n)
+	}
+	if got := h.disconnectNotices(); got != 1 {
+		t.Fatalf("notifications: %d", got)
+	}
+}
+
+// Meta's answer about a token is void when the account got another token, or
+// was connected again, while Meta was asked.
+func TestOutdatedTokenProbe(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	account := uuid.MustParse(h.channel(token)["id"].(string))
+	settle := func(p channels.TokenProbe) channels.TokenState {
+		h.t.Helper()
+		tx, err := h.pool.Begin(h.ctx())
+		if err != nil {
+			t.Fatal(err)
+		}
+		v, err := h.svc.channels.SettleProbe(h.ctx(), tx, account, p)
+		if err == nil {
+			err = tx.Commit(h.ctx())
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return v.State
+	}
+	refused := func() channels.TokenProbe {
+		if _, err := h.pool.Exec(h.ctx(), `UPDATE whatsapp_accounts SET token_error_at = now() - interval '2 minutes'`); err != nil {
+			t.Fatal(err)
+		}
+		h.refuseToken()
+		defer h.acceptToken()
+		return h.svc.channels.ProbeToken(h.ctx(), account)
+	}
+	p := refused()
+	h.webhook(whatsapptest.AccountUpdate(testWABA, "ACCOUNT_RECONNECTED", nil))
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE whatsapp_accounts SET reconnected_at = now()`); err != nil { // Meta's time has whole seconds
+		t.Fatal(err)
+	}
+	if got := settle(p); got != channels.TokenUnconfirmed {
+		t.Fatalf("after a reconnect: %v", got)
+	}
+	p = refused()
+	h.expect(h.do(call{method: "PATCH", path: "/api/v1/channels/accounts/" + account.String(), token: token, body: map[string]any{"access_token": replacementToken}}), 200, "")
+	if got := settle(p); got != channels.TokenUnconfirmed {
+		t.Fatalf("after a new token: %v", got)
+	}
+	h.wantChannel(token, "active", "")
+	if got := settle(refused()); got != channels.TokenLost {
+		t.Fatalf("nothing happened meanwhile: %v", got)
+	}
+	h.wantChannel(token, "disconnected", "token_lost")
+}
+
+// An account connected through the company's own app can lose another
+// partner: only a token that no longer works ends its connection.
+func TestOwnAppPartnerRemoved(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	for _, event := range []string{"PARTNER_REMOVED", "PARTNER_APP_UNINSTALLED"} {
+		h.webhook(whatsapptest.AccountUpdate(testWABA, event, map[string]any{"who": "another partner"}))
+		h.wantChannel(token, "active", "")
+		h.pumpTopic(channels.TypeConfirmDisconnect)
+		h.wantChannel(token, "active", "")
+		h.agoTokenError(2 * time.Minute)
+	}
+	// Meta does not answer: the event is kept.
+	h.meta.Outage("GET", "debug_token", 500, 1)
+	h.meta.Outage("GET", "phone_numbers", 500, 1)
+	h.webhook(whatsapptest.AccountUpdate(testWABA, "PARTNER_REMOVED", map[string]any{"who": "Messora"}))
+	h.pumpTopic(channels.TypeConfirmDisconnect)
+	h.wantChannel(token, "active", "")
+	h.meta.EndOutage("GET", "debug_token")
+	h.meta.EndOutage("GET", "phone_numbers")
+	h.agoTokenError(2 * time.Minute)
+	h.refuseToken()
+	h.pumpTopic(channels.TypeConfirmDisconnect)
+	h.wantChannel(token, "disconnected", "partner_removed")
+	if n := h.disconnectNotices(); n != 1 {
+		t.Fatalf("notifications: %d", n)
+	}
+}
+
+// The wake-up of queued API messages never touches one another worker is
+// sending at that moment.
+func TestDisconnectWhileSending(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	key := h.apiKey(owner, "messages.send")
+	id := h.queueTemplate(key, "+905550000001")
+	// Its own task is running.
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE outbox_events SET published_at = now() WHERE topic = 'task:whatsapp:send'`); err != nil {
+		t.Fatal(err)
+	}
+	h.refuseToken()
+	h.webhook(whatsapptest.AccountUpdate(testWABA, "PARTNER_REMOVED", nil))
+	h.pumpTopic(channels.TypeConfirmDisconnect) // writes the wake-up
+	h.wantChannel(owner, "disconnected", "partner_removed")
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE messages SET status = 'sending', status_rank = 1 WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		h.pump(h.ctx(), 2)
+	}
+	if m := h.message(owner, id); m["status"] != "sending" {
+		t.Fatalf("a message on its way: %v", m)
+	}
+}
+
+// A customer's photo that arrives while the token is dead is fetched once
+// the account is connected again.
+func TestInboundMediaAfterReconnect(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.meta.AddMedia("media-abc", "image/jpeg", []byte("\xff\xd8\xff fake jpeg"))
+	h.partnerRemoved()
+	h.webhook(whatsapptest.InboundMedia(testPNID, testCustomer, "wamid.img1", "image", "media-abc", "image/jpeg", "fatura", time.Now()))
+	media := func() error {
+		h.t.Helper()
+		var id uuid.UUID
+		if err := h.pool.QueryRow(h.ctx(), "SELECT id FROM media_files WHERE meta_media_id = 'media-abc'").Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return h.svc.messaging.DownloadMedia(h.ctx(), id)
+	}
+	var retry *messaging.ErrRetry
+	if err := media(); !errors.As(err, &retry) {
+		t.Fatalf("while disconnected: %v", err)
+	}
+	h.webhook(whatsapptest.AccountUpdate(testWABA, "ACCOUNT_RECONNECTED", nil))
+	h.wantChannel(token, "active", "")
+	// Nobody has noticed yet that the token is dead.
+	h.meta.Outage("GET", "", 401, 190)
+	if err := media(); !errors.As(err, &retry) || retry.After > time.Hour {
+		t.Fatalf("refused token: %v", err)
+	}
+	h.meta.EndOutage("GET", "")
+	if err := media(); err != nil {
+		t.Fatal(err)
+	}
+	if n := h.count(`SELECT count(*) FROM media_files WHERE status = 'stored'`); n != 1 {
+		t.Fatal("the file was not stored")
+	}
+	// Meta forgets the file after a week.
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE media_files SET status = 'pending', created_at = now() - interval '8 days'`); err != nil {
+		t.Fatal(err)
+	}
+	h.meta.Outage("GET", "", 401, 190)
+	if err := media(); err != nil || h.count(`SELECT count(*) FROM media_files WHERE status = 'failed'`) != 1 {
+		t.Fatalf("after a week: %v", err)
 	}
 }
 
@@ -509,7 +827,27 @@ func TestDeadTokenFoundByHealthCheck(t *testing.T) {
 // recognised by their hash).
 func (h *harness) partnerRemoved2(mark string) {
 	h.t.Helper()
+	h.refuseToken()
+	h.agoTokenError(2 * time.Minute) // the last question to Meta is long ago
 	h.webhook(whatsapptest.AccountUpdate(testWABA, "PARTNER_REMOVED", map[string]any{"mark": mark}))
+	h.pumpTopic(channels.TypeConfirmDisconnect)
+	h.acceptToken()
+	if n := h.count(`SELECT count(*) FROM whatsapp_accounts WHERE status = 'disconnected'`); n == 0 {
+		h.t.Fatal("not disconnected")
+	}
+}
+
+// pumpTopic runs the waiting tasks of one type, also the delayed ones.
+func (h *harness) pumpTopic(taskType string) {
+	h.t.Helper()
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE outbox_events SET available_at = now() + CASE WHEN topic = $1 THEN interval '0' ELSE interval '1 hour' END
+		WHERE published_at IS NULL`, "task:"+taskType); err != nil {
+		h.t.Fatal(err)
+	}
+	h.pump(h.ctx(), 2)
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE outbox_events SET available_at = available_at - interval '1 hour' WHERE published_at IS NULL`); err != nil {
+		h.t.Fatal(err)
+	}
 }
 
 // A number connected again through another WhatsApp Business Account takes
@@ -527,5 +865,104 @@ func TestHeldMessagesFollowTheNumber(t *testing.T) {
 	h.pump(h.ctx(), 2)
 	if h.message(token, waiting)["status"] != "sent" {
 		t.Fatalf("waiting message: %v", h.message(token, waiting))
+	}
+}
+
+const secondWABA = "203040506070"
+
+// secondAccount connects a second account with a number of its own.
+func (h *harness) secondAccount(token string) (accountID string) {
+	h.t.Helper()
+	h.meta.AddPhoneNumber(secondWABA, whatsapp.PhoneNumber{ID: "999000111", DisplayPhoneNumber: "+1 555-010-0001", VerifiedName: "Acme 2", QualityRating: "GREEN"})
+	r := h.do(call{method: "POST", path: "/api/v1/channels/accounts", token: token, body: map[string]any{
+		"name": "Acme new", "waba_id": secondWABA, "app_id": testAppID, "app_secret": testAppSecret, "access_token": testToken}})
+	h.expect(r, 201, "")
+	return r.data()["id"].(string)
+}
+
+// The hourly sync finds the number under another account: the replies that
+// waited go out with it, once. A paused campaign's messages stay.
+func TestHeldMessagesFollowSignalSync(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.inbound(testCustomer, "wamid.in1", "Merhaba", time.Now())
+	h.partnerRemoved()
+	waiting := h.queueText(token, h.conversationOf(testCustomer), "Geliyoruz")
+	h.pump(h.ctx(), 2)
+	paused := h.heldByCampaign(token)
+	id := uuid.MustParse(h.secondAccount(token))
+	if h.message(token, waiting)["status"] != "held" {
+		t.Fatalf("waiting reply: %v", h.message(token, waiting))
+	}
+	// The company moved the number to that account at Meta. (The first sync
+	// after connecting may still run and find it too.)
+	h.meta.AddPhoneNumber(secondWABA, whatsapp.PhoneNumber{ID: testPNID, DisplayPhoneNumber: "+1 555-010-0000", VerifiedName: "Acme", QualityRating: "GREEN"})
+	if err := h.svc.channels.SyncSignals(h.ctx(), &id); err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		h.pump(h.ctx(), 2)
+		h.reap()
+	}
+	if h.message(token, waiting)["status"] != "sent" || h.acceptedTimes(waiting) != 1 {
+		t.Fatalf("waiting reply after the move: %v, sent %d times", h.message(token, waiting), h.acceptedTimes(waiting))
+	}
+	if h.message(token, paused)["status"] != "held" || h.acceptedTimes(paused) != 0 {
+		t.Fatalf("the paused campaign's message: %v", h.message(token, paused))
+	}
+}
+
+func (h *harness) reap() {
+	h.t.Helper()
+	if _, err := h.svc.campaigns.Reap(h.ctx(), h.svc.messaging.Send); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+// heldByCampaign is a message a paused campaign holds.
+func (h *harness) heldByCampaign(token string) string {
+	h.t.Helper()
+	tag := h.seedTagged(1, "+90562", "all")
+	campaign := h.newCampaign(token, map[string]any{"audience": map[string]any{"tag_id": tag}})
+	id := h.queueTemplate(token, "+905620009999")
+	for _, sql := range []string{
+		`UPDATE campaigns SET status = 'paused', paused_reason = 'manual' WHERE id = '` + campaign + `'`,
+		`UPDATE messages SET campaign_id = '` + campaign + `', status = 'held' WHERE id = '` + id + `'`,
+	} {
+		if _, err := h.pool.Exec(h.ctx(), sql); err != nil {
+			h.t.Fatal(err)
+		}
+	}
+	return id
+}
+
+// The one-minute reaper finds messages that are still held although their
+// number's account is connected, however that came about; it leaves those of
+// a disconnected account and of a paused campaign.
+func TestReaperReleasesStrandedMessages(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.partnerRemoved()
+	waiting := h.queueTemplate(token, "+905550000001")
+	h.pump(h.ctx(), 2)
+	paused := h.heldByCampaign(token)
+	h.reap()
+	h.pump(h.ctx(), 2)
+	if h.message(token, waiting)["status"] != "held" {
+		t.Fatalf("released while disconnected: %v", h.message(token, waiting))
+	}
+	second := h.secondAccount(token)
+	if _, err := h.pool.Exec(h.ctx(), `UPDATE phone_numbers SET account_id = $1 WHERE phone_number_id = $2`, second, testPNID); err != nil {
+		t.Fatal(err)
+	}
+	for range 3 {
+		h.reap()
+		h.pump(h.ctx(), 2)
+	}
+	if h.message(token, waiting)["status"] != "sent" || h.acceptedTimes(waiting) != 1 {
+		t.Fatalf("stranded message: %v, sent %d times", h.message(token, waiting), h.acceptedTimes(waiting))
+	}
+	if h.message(token, paused)["status"] != "held" || h.acceptedTimes(paused) != 0 {
+		t.Fatalf("the paused campaign's message: %v", h.message(token, paused))
 	}
 }

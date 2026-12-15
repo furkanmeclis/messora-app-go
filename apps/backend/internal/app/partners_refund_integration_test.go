@@ -32,6 +32,7 @@ func TestPartnerRefundOnDisconnect(t *testing.T) {
 		t.Fatalf("after the first 190: %+v", b)
 	}
 	h.agoTokenError(2 * time.Minute)
+	h.refuseToken()
 	h.meta.Script(whatsapptest.Behavior{ErrorCode: 190, HTTPStatus: 401})
 	_ = h.deliver(refused)
 	for range 3 { // the queued one's own task and the one of the disconnect

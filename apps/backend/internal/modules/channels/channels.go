@@ -189,16 +189,17 @@ func (s *Service) Connect(ctx context.Context, in AccountInput, actor *uuid.UUID
 		if err := s.afterTechProviderRemoved(ctx, q); err != nil {
 			return err
 		}
-		if err := upsertNumbers(ctx, q, id, numbers); err != nil {
+		if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
 			return err
 		}
 		if acc, err = s.saveTokenInfo(ctx, q, id, rep); err != nil {
 			return err
 		}
-		// A number taken over from a disconnected account brings the
-		// messages that waited there.
-		if err := s.released(ctx, tx, q, acc); err != nil {
-			return err
+		if convert != nil {
+			// It may have been disconnected: what waited goes out.
+			if err := s.released(ctx, tx, q, acc); err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "channel.connect", EntityType: "whatsapp_account", EntityID: &id,
 			Changes: map[string]any{"name": in.Name, "waba_id": in.WABAID, "phone_numbers": len(numbers), "method": MethodOwnApp,
@@ -241,7 +242,11 @@ func throughputMPS(n whatsapp.PhoneNumber) *int32 {
 	return nil
 }
 
-func upsertNumbers(ctx context.Context, q *db.Queries, account uuid.UUID, numbers []whatsapp.PhoneNumber) error {
+// upsertNumbers stores the account's numbers as Meta lists them. One the
+// workspace had under another account moves here (takeOverNumber), and the
+// messages that waited for that account to be connected again go on.
+func (s *Service) upsertNumbers(ctx context.Context, tx pgx.Tx, q *db.Queries, account uuid.UUID, numbers []whatsapp.PhoneNumber) error {
+	moved := false
 	for _, n := range numbers {
 		if !digits.MatchString(n.ID) {
 			continue
@@ -250,10 +255,12 @@ func upsertNumbers(ctx context.Context, q *db.Queries, account uuid.UUID, number
 		if quality == "" {
 			quality = "UNKNOWN"
 		}
-		if err := takeOverNumber(ctx, q, account, n); err != nil {
+		took, err := takeOverNumber(ctx, q, account, n)
+		if err != nil {
 			return err
 		}
-		_, err := q.UpsertPhoneNumber(ctx, db.UpsertPhoneNumberParams{AccountID: account, PhoneNumberID: n.ID,
+		moved = moved || took
+		_, err = q.UpsertPhoneNumber(ctx, db.UpsertPhoneNumberParams{AccountID: account, PhoneNumberID: n.ID,
 			DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: n.VerifiedName, QualityRating: quality,
 			MessagingLimit: n.MessagingLimit, ThroughputLevel: n.Throughput.Level, ThroughputMps: throughputMPS(n),
 			CodeVerificationStatus: n.CodeVerificationStatus, MetaStatus: n.Status})
@@ -264,6 +271,17 @@ func upsertNumbers(ctx context.Context, q *db.Queries, account uuid.UUID, number
 		}
 		if err != nil {
 			return err
+		}
+	}
+	if moved {
+		acc, err := q.GetWhatsAppAccount(ctx, account)
+		if err != nil {
+			return err
+		}
+		if acc.Status != StatusDisconnected {
+			if err := s.released(ctx, tx, q, acc); err != nil {
+				return err
+			}
 		}
 	}
 	// Make sure there is a default sender.
@@ -293,26 +311,26 @@ func upsertNumbers(ctx context.Context, q *db.Queries, account uuid.UUID, number
 // kept, even with no number left. Row-level security hides other
 // workspaces' numbers here; MovePhoneNumber checks the workspace again, so
 // a number of another workspace is never moved and the upsert refuses it
-// (NUMBER_OWNED_ELSEWHERE).
-func takeOverNumber(ctx context.Context, q *db.Queries, account uuid.UUID, n whatsapp.PhoneNumber) error {
+// (NUMBER_OWNED_ELSEWHERE). It reports whether the number moved.
+func takeOverNumber(ctx context.Context, q *db.Queries, account uuid.UUID, n whatsapp.PhoneNumber) (moved bool, err error) {
 	cur, err := q.GetPhoneNumberByMetaID(ctx, n.ID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil
+		return false, nil
 	}
 	if err != nil {
-		return err
+		return false, err
 	}
 	if cur.AccountID == account {
-		return nil
+		return false, nil
 	}
-	moved, err := q.MovePhoneNumber(ctx, db.MovePhoneNumberParams{ID: cur.ID, AccountID: account})
+	rows, err := q.MovePhoneNumber(ctx, db.MovePhoneNumberParams{ID: cur.ID, AccountID: account})
 	if err != nil {
-		return err
+		return false, err
 	}
-	if moved == 0 {
-		return apperr.Conflict("NUMBER_OWNED_ELSEWHERE", fmt.Sprintf("Phone number %s belongs to another connected account.", n.DisplayPhoneNumber))
+	if rows == 0 {
+		return false, apperr.Conflict("NUMBER_OWNED_ELSEWHERE", fmt.Sprintf("Phone number %s belongs to another connected account.", n.DisplayPhoneNumber))
 	}
-	return audit.Record(ctx, q, audit.Entry{Action: "channel.number_move", EntityType: "phone_number", EntityID: &cur.ID,
+	return true, audit.Record(ctx, q, audit.Entry{Action: "channel.number_move", EntityType: "phone_number", EntityID: &cur.ID,
 		Changes: map[string]any{"phone_number": n.DisplayPhoneNumber, "phone_number_id": n.ID,
 			"account_id": []string{cur.AccountID.String(), account.String()}}})
 }
@@ -418,7 +436,7 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (db.
 			}
 		}
 		if rep != nil {
-			if err := upsertNumbers(ctx, q, id, numbers); err != nil {
+			if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
 				return err
 			}
 			if acc, err = s.saveTokenInfo(ctx, q, id, *rep); err != nil {
@@ -510,7 +528,7 @@ func (s *Service) Sync(ctx context.Context, id uuid.UUID) (numbers, templates in
 		s.flag(ctx, acc.ID, err)
 		return 0, 0, metaFailure(err)
 	}
-	if err := s.tx(ctx, func(q *db.Queries) error { return upsertNumbers(ctx, q, acc.ID, list) }); err != nil {
+	if err := s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error { return s.upsertNumbers(ctx, tx, q, acc.ID, list) }); err != nil {
 		return 0, 0, err
 	}
 	if err := s.syncCurrency(ctx, acc, token); err != nil {

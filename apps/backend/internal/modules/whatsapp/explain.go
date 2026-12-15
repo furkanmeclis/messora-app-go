@@ -151,7 +151,7 @@ func Explain(err error, step string) Explanation {
 		if raw == "" {
 			raw = api.Message
 		}
-		return explain(api.Code, api.Subcode, step, raw, api.FBTraceID, true)
+		return explain(api.Code, api.Subcode, step, raw, api.FBTraceID, !api.NoCode)
 	}
 	// Internal error text is never passed on: Raw stays empty.
 	return explain(0, 0, step, "", "", false)

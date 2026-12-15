@@ -34,6 +34,9 @@ type Behavior struct {
 	DropConnection bool
 	// BareStatus answers with this status and a non-JSON body (gateway error).
 	BareStatus int
+	// ErrorBody answers with HTTPStatus and this JSON body as it is (an
+	// error without a code, or with code 0).
+	ErrorBody string
 }
 
 // Sent is a recorded outbound message.
@@ -93,6 +96,8 @@ type Server struct {
 	appSubs    map[string][]whatsapp.AppSubscription
 	registered map[string]string // phone number ID → PIN
 	failures   map[string][]failure
+	outages    map[string]failure // like failures, until EndOutage
+	calls      map[string]int     // requests by "METHOD edge"
 	autoSignup bool
 	markReads  []MarkReadCall
 	smbSyncs   []SMBSyncCall
@@ -561,10 +566,39 @@ func (s *Server) FailOnce(method, edge string, code int, msg string) {
 	s.mu.Unlock()
 }
 
-// scriptedFailure answers a request FailOnce scripted; false otherwise.
+// Outage makes every method request for edge fail with status and code
+// until EndOutage.
+func (s *Server) Outage(method, edge string, status, code int) {
+	s.mu.Lock()
+	s.outages[method+" "+edge] = failure{status: status, code: code, msg: "scripted outage"}
+	s.mu.Unlock()
+}
+
+// EndOutage ends what Outage started.
+func (s *Server) EndOutage(method, edge string) {
+	s.mu.Lock()
+	delete(s.outages, method+" "+edge)
+	s.mu.Unlock()
+}
+
+// Calls is how many method requests for edge arrived.
+func (s *Server) Calls(method, edge string) int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.calls[method+" "+edge]
+}
+
+// scriptedFailure answers a request FailOnce or Outage scripted; false
+// otherwise.
 func (s *Server) scriptedFailure(w http.ResponseWriter, method, edge string) bool {
 	s.mu.Lock()
 	k := method + " " + edge
+	s.calls[k]++
+	if f, ok := s.outages[k]; ok {
+		s.mu.Unlock()
+		graphError(w, f.status, f.code, f.msg)
+		return true
+	}
 	list := s.failures[k]
 	if len(list) == 0 {
 		s.mu.Unlock()
@@ -615,7 +649,7 @@ func newServer() *Server {
 		pricing: map[string][]whatsapp.PricingDataPoint{}, subscribed: map[string][]string{},
 		overrides: map[string]string{}, webhookCfg: map[string]whatsapp.WebhookConfiguration{},
 		codes: map[string]signupCode{}, apps: map[string]string{}, appSubs: map[string][]whatsapp.AppSubscription{},
-		registered: map[string]string{}, failures: map[string][]failure{}, smbErrors: map[whatsapp.SMBSyncKind]int{}}
+		registered: map[string]string{}, failures: map[string][]failure{}, outages: map[string]failure{}, calls: map[string]int{}, smbErrors: map[whatsapp.SMBSyncKind]int{}}
 }
 
 // Script queues behaviors for the next send requests (FIFO); once exhausted
@@ -854,6 +888,12 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, pnid, token string
 	case b.BareStatus != 0:
 		w.WriteHeader(b.BareStatus)
 		_, _ = w.Write([]byte("<html>upstream error</html>"))
+		return
+	case b.ErrorBody != "":
+		s.record(pnid, token, m, body, "")
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(b.HTTPStatus)
+		_, _ = w.Write([]byte(b.ErrorBody))
 		return
 	case b.ErrorCode != 0:
 		status := b.HTTPStatus

@@ -244,7 +244,7 @@ func (s *Service) accountChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e
 		}
 		switch reason := disconnectEvents[v.Event]; {
 		case reason != "":
-			if err := s.ch.MarkDisconnectedAt(ctx, tx, acc.ID, reason, at); err != nil {
+			if err := s.ch.ReportDisconnect(ctx, tx, acc, reason, at); err != nil {
 				return err
 			}
 		case v.Event == "ACCOUNT_RECONNECTED":

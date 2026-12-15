@@ -2870,6 +2870,7 @@ type WhatsappAccount struct {
 	DisconnectedAt           pgtype.Timestamptz
 	ReconnectedAt            pgtype.Timestamptz
 	TokenErrorAt             pgtype.Timestamptz
+	TokenProbeAt             pgtype.Timestamptz
 	LastErrorCode            *int64
 }
 

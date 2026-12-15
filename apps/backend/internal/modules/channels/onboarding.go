@@ -568,22 +568,13 @@ func (s *Service) stepFinish(ctx context.Context, cfg TechProviderConfig, row db
 		if err := s.MarkReconnected(ctx, tx, id); err != nil {
 			return err
 		}
-		if err := upsertNumbers(ctx, q, id, numbers); err != nil {
+		if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
 			return err
 		}
 		if _, err := s.saveTokenInfo(ctx, q, id, rep); err != nil {
 			return err
 		}
 		if err := q.ActivateWhatsAppAccount(ctx, id); err != nil {
-			return err
-		}
-		// A number taken over from a disconnected account brings the messages
-		// that waited there.
-		acc, err := q.GetWhatsAppAccount(ctx, id)
-		if err != nil {
-			return err
-		}
-		if err := s.released(ctx, tx, q, acc); err != nil {
 			return err
 		}
 		if err := q.SetMetaConnectionMethod(ctx, MethodTechProvider); err != nil {

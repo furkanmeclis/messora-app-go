@@ -31,6 +31,19 @@ const SourceAPI = "api"
 // waits reports whether a message of source waits for the reconnect.
 func waits(source string) bool { return source != SourceAPI && source != SourcePartner }
 
+// TypeStopDisconnected is the task that fails one queued API or partner
+// message after a disconnect (AccountDisconnected). It is not a send: a
+// second send task would take a message another worker is sending for one
+// that was interrupted.
+const TypeStopDisconnected = "whatsapp:stop_disconnected"
+
+// StopDisconnected is the TypeStopDisconnected task. A message on its way,
+// or of an account that is connected again, is left to its own task.
+func (s *Service) StopDisconnected(ctx context.Context, id uuid.UUID) error {
+	_, err := s.stopDisconnected(ctx, id)
+	return err
+}
+
 // stopDisconnected holds (or fails) a message that is due to be sent
 // through a disconnected account and reports whether it did.
 func (s *Service) stopDisconnected(ctx context.Context, id uuid.UUID) (stopped bool, err error) {
@@ -59,13 +72,13 @@ func (s *Service) stopTx(ctx context.Context, tx pgx.Tx, q *db.Queries, account,
 	}
 	var m db.Message
 	if waits(source) {
-		m, err = q.HoldDisconnectedMessage(ctx, db.HoldDisconnectedMessageParams{ID: id, FromStatus: from})
+		m, err = q.HoldDisconnectedMessage(ctx, db.HoldDisconnectedMessageParams{ID: id, FromStatus: from, AccountID: account})
 	} else {
-		m, err = q.FailDisconnectedMessage(ctx, db.FailDisconnectedMessageParams{ID: id, FromStatus: from,
+		m, err = q.FailDisconnectedMessage(ctx, db.FailDisconnectedMessageParams{ID: id, FromStatus: from, AccountID: account,
 			ErrorCode: ptr(channels.CodeDisconnected), ErrorTitle: ptr("The WhatsApp account was disconnected before this message was sent.")})
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil // handled meanwhile, or deferred and not due yet
+		return false, nil // handled meanwhile, deferred and not due yet, or its number moved to another account
 	}
 	if err != nil {
 		return false, err
@@ -92,45 +105,71 @@ func (s *Service) claimedOnDisconnected(ctx context.Context, m db.Message, accou
 }
 
 // tokenRefused handles Meta refusing the account's token for a send that
-// began at started. The message is not lost: it is tried again later, or
-// waits with the others when this refusal disconnected the account.
+// began at started. The message is not lost: it is tried again later, waits
+// with the others when the account is disconnected, or fails alone when Meta
+// says the token works.
 func (s *Service) tokenRefused(ctx context.Context, m db.Message, account uuid.UUID, e *whatsapp.APIError, started time.Time) error {
-	code, title := whatsapp.Classify(e, 0).Code(), truncate(e.Error(), 500)
-	again := false
-	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		again = false
-		gone, err := s.ch.TokenRefused(ctx, tx, account, e, started)
+	se := whatsapp.Classify(e, 0)
+	code, title := se.Code(), truncate(e.Error(), 500)
+	fail := func(tx pgx.Tx, q *db.Queries, from string) error {
+		failed, err := q.FailRefusedMessage(ctx, db.FailRefusedMessageParams{ID: m.ID, FromStatus: from, ErrorCode: &code, ErrorTitle: &title,
+			FailureClass: ptr(whatsapp.FailureClassOf(e.Code))})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil // handled meanwhile
+		}
 		if err != nil {
 			return err
 		}
-		if gone {
-			_, err := s.stopTx(ctx, tx, q, account, m.ID, m.Source, "sending")
+		return s.settled(ctx, tx, q, failed)
+	}
+	var v channels.TokenVerdict
+	done := false
+	err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) (err error) {
+		if v, err = s.ch.TokenRefused(ctx, tx, account, e, started); err != nil {
 			return err
 		}
-		if m.Attempts >= maxSendAttempts {
+		switch {
+		case v.State == channels.TokenLost:
+			if done, err = s.stopTx(ctx, tx, q, account, m.ID, m.Source, "sending"); err != nil || done {
+				return err
+			}
+		case v.State == channels.TokenDoubted && m.Attempts >= maxSendAttempts:
 			// Other messages go out meanwhile: the refusal is about this one.
-			if err := q.MarkMessageFailed(ctx, db.MarkMessageFailedParams{ID: m.ID, ErrorCode: &code, ErrorTitle: &title,
-				FailureClass: ptr(whatsapp.FailureClassOf(e.Code))}); err != nil {
-				return err
-			}
-			cur, err := q.GetMessage(ctx, m.ID)
-			if err != nil {
-				return err
-			}
-			return s.settled(ctx, tx, q, cur)
+			done = true
+			return fail(tx, q, "sending")
 		}
-		again = true
-		return q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: m.ID, ErrorCode: &code, ErrorTitle: &title})
+		// It was not sent. It is put back before Meta is asked, so it is not
+		// taken for one that was interrupted if this worker stops now.
+		return q.ReleaseRefusedMessage(ctx, db.ReleaseRefusedMessageParams{ID: m.ID, ErrorCode: &code, ErrorTitle: &title,
+			Uncounted: v.State != channels.TokenDoubted})
 	})
 	if err != nil {
-		// Meta refused it, so it was not sent: put it back.
 		_ = s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: m.ID, ErrorCode: &code, ErrorTitle: &title})
 		return err
 	}
-	if again {
-		return &ErrRetry{After: channels.TokenRetryAfter, Reason: title}
+	if v.State == channels.TokenAsk {
+		probe := s.ch.ProbeToken(ctx, account)
+		err := s.tx(ctx, func(tx pgx.Tx, q *db.Queries) (err error) {
+			if v, err = s.ch.SettleProbe(ctx, tx, account, probe); err != nil {
+				return err
+			}
+			switch v.State {
+			case channels.TokenLost:
+				done, err = s.stopTx(ctx, tx, q, account, m.ID, m.Source, "pending")
+			case channels.TokenWorks:
+				done, err = true, fail(tx, q, "pending")
+			}
+			return err
+		})
+		if err != nil {
+			return err
+		}
 	}
-	return nil
+	if done {
+		return nil
+	}
+	// After TokenLost: its number moved to another account meanwhile.
+	return &ErrRetry{After: max(v.RetryAfter, time.Second), Reason: title}
 }
 
 // waitedTooLong reports whether a free-form message that did not go out at
@@ -147,15 +186,15 @@ func (s *Service) waitedTooLong(ctx context.Context, m db.Message) (bool, error)
 }
 
 // AccountDisconnected follows a disconnect in its transaction: queued API
-// and partner messages are woken up, so each one fails (and is refunded) in
-// a transaction of its own, whatever it was waiting for.
+// and partner messages fail (and are refunded), each in a transaction of its
+// own, whatever it was waiting for.
 func (s *Service) AccountDisconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, acc db.WhatsappAccount) error {
 	ids, err := q.UnsentAPIMessagesOfAccount(ctx, acc.ID)
 	if err != nil {
 		return err
 	}
 	for _, id := range ids {
-		if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeSend), SendPayload(id, nil), 0); err != nil {
+		if _, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeStopDisconnected), map[string]string{"message_id": id.String()}, 0); err != nil {
 			return err
 		}
 	}

@@ -520,6 +520,8 @@ type Querier interface {
 	FailDisconnectedMessage(ctx context.Context, arg FailDisconnectedMessageParams) (Message, error)
 	FailExtensionDeliveryAttempt(ctx context.Context, arg FailExtensionDeliveryAttemptParams) error
 	FailMetaOnboarding(ctx context.Context, arg FailMetaOnboardingParams) (MetaOnboarding, error)
+	// The token works, so the refusal was about this message.
+	FailRefusedMessage(ctx context.Context, arg FailRefusedMessageParams) (Message, error)
 	// One delivery per subscribed active endpoint; running it again for the
 	// same event inserts nothing.
 	FanOutWebhookEvent(ctx context.Context, arg FanOutWebhookEventParams) ([]uuid.UUID, error)
@@ -795,6 +797,8 @@ type Querier interface {
 	HasPaidSubscription(ctx context.Context) (bool, error)
 	// The message waits for the account to be connected again. Its earlier
 	// error (a retry, the refused token) is over.
+	// The number may have moved to another account since account_id was read
+	// and locked: then it goes out through that one.
 	HoldDisconnectedMessage(ctx context.Context, arg HoldDisconnectedMessageParams) (Message, error)
 	// Called before a campaign message is claimed: a paused campaign holds it,
 	// a cancelled or failed one cancels it.
@@ -1742,7 +1746,14 @@ type Querier interface {
 	ReleaseHeldOfAccount(ctx context.Context, accountID uuid.UUID) ([]ReleaseHeldOfAccountRow, error)
 	ReleaseIdempotencyKey(ctx context.Context, arg ReleaseIdempotencyKeyParams) error
 	ReleaseMessageForRetry(ctx context.Context, arg ReleaseMessageForRetryParams) error
+	// Meta refused the account's token for this send, so the message was not
+	// sent and waits. Waiting for an answer about the token is not an attempt.
+	ReleaseRefusedMessage(ctx context.Context, arg ReleaseRefusedMessageParams) error
 	ReleaseSignupEvent(ctx context.Context, tenantID uuid.UUID) error
+	// Messages still held although nothing holds them: their number's account
+	// is connected and their campaign, if any, is not paused. A number that
+	// moved to another account just as they were held leaves them behind.
+	ReleaseStrandedMessages(ctx context.Context, maxRows int32) ([]ReleaseStrandedMessagesRow, error)
 	// The recipients a resume would still send to (pending, waiting for a
 	// resend, and held messages) grouped by their contacts' consent, for the
 	// pre-resume summary.
@@ -1970,6 +1981,9 @@ type Querier interface {
 	StalePreparingCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	StaleRunningRuns(ctx context.Context) ([]uuid.UUID, error)
 	StartContactImport(ctx context.Context, id uuid.UUID) (ContactImport, error)
+	// Only one worker at a time asks Meta about the account's token, and not
+	// again before gap_seconds have passed.
+	StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsAppTokenProbeParams) (int64, error)
 	// Bytes of the files the tenant keeps: received media, contact import
 	// files (kept 30 days), finished campaign exports and the media library
 	// (each stored object once, with its preview). Logos and template samples

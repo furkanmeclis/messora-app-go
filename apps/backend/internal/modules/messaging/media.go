@@ -19,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/realtime"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/imageprep"
@@ -109,9 +110,14 @@ func MediaAssetOf(m db.Message) (uuid.UUID, bool) {
 	return id, err == nil
 }
 
+// mediaLifetime is how long Meta keeps a file a customer sent.
+const mediaLifetime = 7 * 24 * time.Hour
+
 // DownloadMedia fetches inbound media from Meta into the object store,
 // streaming it (the file is never held in memory). Permanent problems mark
-// the file failed; transient ones are returned so the task is retried.
+// the file failed; transient ones are returned so the task is retried. One
+// Meta refuses because of the account's token waits for a token that works,
+// as long as Meta keeps it.
 func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 	f, err := s.q.GetMediaFile(ctx, id)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && f.Status == "stored") {
@@ -131,10 +137,18 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr(err.Error())})
 	}
+	age := time.Since(f.CreatedAt)
+	if sender.Account.Status == channels.StatusDisconnected && age < mediaLifetime {
+		return &ErrRetry{After: 10 * time.Minute, Reason: "the WhatsApp account is disconnected"}
+	}
 	client := s.ch.Client()
 	info, err := client.GetMedia(ctx, *f.MetaMediaID, sender.Token)
 	if err != nil {
 		var api *whatsapp.APIError
+		if errors.As(err, &api) && api.TokenGone() && age < mediaLifetime {
+			// The file can be fetched once the account has a working token.
+			return &ErrRetry{After: min(max(age, 5*time.Minute), time.Hour), Reason: truncate(api.Error(), 500)}
+		}
 		if errors.As(err, &api) && api.HTTPStatus < 500 && api.HTTPStatus != 429 {
 			return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr(truncate(api.Error(), 500))})
 		}

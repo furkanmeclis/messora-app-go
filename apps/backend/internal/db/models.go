@@ -2872,6 +2872,7 @@ type WhatsappAccount struct {
 	DisconnectedAt           *time.Time
 	ReconnectedAt            *time.Time
 	TokenErrorAt             *time.Time
+	TokenProbeAt             *time.Time
 	LastErrorCode            *int64
 }
 

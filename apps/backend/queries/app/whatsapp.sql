@@ -93,6 +93,12 @@ UPDATE whatsapp_accounts SET reconnected_at = @at WHERE id = @id AND (reconnecte
 -- name: SetWhatsAppTokenError :exec
 UPDATE whatsapp_accounts SET token_error_at = @at, updated_at = now() WHERE id = @id;
 
+-- name: StartWhatsAppTokenProbe :execrows
+-- Only one worker at a time asks Meta about the account's token, and not
+-- again before gap_seconds have passed.
+UPDATE whatsapp_accounts SET token_probe_at = now()
+WHERE id = @id AND (token_probe_at IS NULL OR token_probe_at < now() - make_interval(secs => @gap_seconds::double precision));
+
 -- name: ClearWhatsAppTokenError :exec
 -- A send that began after the counted refusal worked: the token is good.
 UPDATE whatsapp_accounts SET token_error_at = NULL, updated_at = now() WHERE id = @id AND token_error_at < @before;
@@ -288,16 +294,22 @@ WHERE m.id = @id AND m.status IN ('pending', 'deferred') AND a.status = 'disconn
 -- name: HoldDisconnectedMessage :one
 -- The message waits for the account to be connected again. Its earlier
 -- error (a retry, the refused token) is over.
-UPDATE messages SET status = 'held', status_rank = 0, next_attempt_at = NULL, error_code = NULL, error_title = NULL, updated_at = now()
-WHERE id = @id AND (status = @from_status OR (status = 'deferred' AND next_attempt_at <= now()))
-RETURNING *;
+-- The number may have moved to another account since account_id was read
+-- and locked: then it goes out through that one.
+UPDATE messages m SET status = 'held', status_rank = 0, next_attempt_at = NULL, error_code = NULL, error_title = NULL, updated_at = now()
+FROM phone_numbers p
+WHERE m.id = @id AND (m.status = @from_status OR (m.status = 'deferred' AND m.next_attempt_at <= now()))
+  AND p.id = m.phone_number_id AND p.account_id = @account_id
+RETURNING m.*;
 
 -- name: FailDisconnectedMessage :one
 -- API and partner messages do not wait: their sender is told now.
-UPDATE messages SET status = 'failed', status_rank = 6, next_attempt_at = NULL, error_code = @error_code, error_title = @error_title,
-    failure_class = 'permanent', failed_at = coalesce(failed_at, now()), updated_at = now()
-WHERE id = @id AND status IN (@from_status, 'deferred')
-RETURNING *;
+UPDATE messages m SET status = 'failed', status_rank = 6, next_attempt_at = NULL, error_code = @error_code, error_title = @error_title,
+    failure_class = 'permanent', failed_at = coalesce(m.failed_at, now()), updated_at = now()
+FROM phone_numbers p
+WHERE m.id = @id AND m.status IN (@from_status, 'deferred')
+  AND p.id = m.phone_number_id AND p.account_id = @account_id
+RETURNING m.*;
 
 -- name: UnsentAPIMessagesOfAccount :many
 SELECT m.id FROM messages m JOIN phone_numbers p ON p.id = m.phone_number_id
@@ -312,6 +324,35 @@ FROM phone_numbers p
 WHERE p.account_id = @account_id AND m.phone_number_id = p.id AND m.status = 'held'
   AND NOT EXISTS (SELECT 1 FROM campaigns c WHERE c.id = m.campaign_id AND c.status LIKE 'paused%')
 RETURNING m.id, m.campaign_id;
+
+-- name: ReleaseStrandedMessages :many
+-- Messages still held although nothing holds them: their number's account
+-- is connected and their campaign, if any, is not paused. A number that
+-- moved to another account just as they were held leaves them behind.
+UPDATE messages SET status = 'pending', status_rank = 0, updated_at = now()
+WHERE status = 'held' AND id IN (
+    SELECT m.id FROM messages m
+    JOIN phone_numbers p ON p.id = m.phone_number_id
+    JOIN whatsapp_accounts a ON a.id = p.account_id
+    LEFT JOIN campaigns c ON c.id = m.campaign_id
+    WHERE m.status = 'held' AND a.status <> 'disconnected' AND (c.status IS NULL OR c.status NOT LIKE 'paused%')
+    ORDER BY m.id LIMIT @max_rows
+    FOR UPDATE OF m SKIP LOCKED)
+RETURNING id, campaign_id;
+
+-- name: ReleaseRefusedMessage :exec
+-- Meta refused the account's token for this send, so the message was not
+-- sent and waits. Waiting for an answer about the token is not an attempt.
+UPDATE messages SET status = 'pending', status_rank = 0, error_code = sqlc.narg(error_code), error_title = sqlc.narg(error_title),
+    attempts = CASE WHEN @uncounted::boolean THEN greatest(attempts - 1, 0) ELSE attempts END, updated_at = now()
+WHERE id = @id AND status = 'sending';
+
+-- name: FailRefusedMessage :one
+-- The token works, so the refusal was about this message.
+UPDATE messages SET status = 'failed', status_rank = 6, error_code = sqlc.narg(error_code), error_title = sqlc.narg(error_title),
+    failure_class = sqlc.narg(failure_class), failed_at = coalesce(failed_at, now()), updated_at = now()
+WHERE id = @id AND status = @from_status
+RETURNING *;
 
 -- name: ReleaseMessageForRetry :exec
 UPDATE messages SET status = 'pending', status_rank = 0, error_code = sqlc.narg(error_code),

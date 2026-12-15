@@ -296,10 +296,12 @@ func (q *Queries) DeleteWhatsAppAccount(ctx context.Context, id uuid.UUID) (int6
 }
 
 const failDisconnectedMessage = `-- name: FailDisconnectedMessage :one
-UPDATE messages SET status = 'failed', status_rank = 6, next_attempt_at = NULL, error_code = $1, error_title = $2,
-    failure_class = 'permanent', failed_at = coalesce(failed_at, now()), updated_at = now()
-WHERE id = $3 AND status IN ($4, 'deferred')
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+UPDATE messages m SET status = 'failed', status_rank = 6, next_attempt_at = NULL, error_code = $1, error_title = $2,
+    failure_class = 'permanent', failed_at = coalesce(m.failed_at, now()), updated_at = now()
+FROM phone_numbers p
+WHERE m.id = $3 AND m.status IN ($4, 'deferred')
+  AND p.id = m.phone_number_id AND p.account_id = $5
+RETURNING m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot
 `
 
 type FailDisconnectedMessageParams struct {
@@ -307,6 +309,7 @@ type FailDisconnectedMessageParams struct {
 	ErrorTitle *string
 	ID         uuid.UUID
 	FromStatus string
+	AccountID  uuid.UUID
 }
 
 // API and partner messages do not wait: their sender is told now.
@@ -314,6 +317,78 @@ func (q *Queries) FailDisconnectedMessage(ctx context.Context, arg FailDisconnec
 	row := q.db.QueryRow(ctx, failDisconnectedMessage,
 		arg.ErrorCode,
 		arg.ErrorTitle,
+		arg.ID,
+		arg.FromStatus,
+		arg.AccountID,
+	)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.Direction,
+		&i.Wamid,
+		&i.Type,
+		&i.Body,
+		&i.Payload,
+		&i.Status,
+		&i.StatusRank,
+		&i.ReplyToWamid,
+		&i.ErrorCode,
+		&i.ErrorTitle,
+		&i.Attempts,
+		&i.Source,
+		&i.CreatedBy,
+		&i.SentAt,
+		&i.DeliveredAt,
+		&i.ReadAt,
+		&i.FailedAt,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CampaignID,
+		&i.MetaStatus,
+		&i.PricingType,
+		&i.PricingCategory,
+		&i.PricingModel,
+		&i.Billable,
+		&i.RecipientCountry,
+		&i.CostAmount,
+		&i.CostCurrency,
+		&i.CostSource,
+		&i.FailureClass,
+		&i.ConsentCategory,
+		&i.NextAttemptAt,
+		&i.RetryOf,
+		&i.SentBy,
+		&i.AiUsageID,
+		&i.TenantID,
+		&i.TemplateSnapshot,
+	)
+	return i, err
+}
+
+const failRefusedMessage = `-- name: FailRefusedMessage :one
+UPDATE messages SET status = 'failed', status_rank = 6, error_code = $1, error_title = $2,
+    failure_class = $3, failed_at = coalesce(failed_at, now()), updated_at = now()
+WHERE id = $4 AND status = $5
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+`
+
+type FailRefusedMessageParams struct {
+	ErrorCode    *string
+	ErrorTitle   *string
+	FailureClass *string
+	ID           uuid.UUID
+	FromStatus   string
+}
+
+// The token works, so the refusal was about this message.
+func (q *Queries) FailRefusedMessage(ctx context.Context, arg FailRefusedMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, failRefusedMessage,
+		arg.ErrorCode,
+		arg.ErrorTitle,
+		arg.FailureClass,
 		arg.ID,
 		arg.FromStatus,
 	)
@@ -761,7 +836,7 @@ func (q *Queries) GetWebhookEvent(ctx context.Context, id uuid.UUID) (WebhookEve
 }
 
 const getWhatsAppAccount = `-- name: GetWhatsAppAccount :one
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code FROM whatsapp_accounts WHERE id = $1
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts WHERE id = $1
 `
 
 func (q *Queries) GetWhatsAppAccount(ctx context.Context, id uuid.UUID) (WhatsappAccount, error) {
@@ -795,13 +870,14 @@ func (q *Queries) GetWhatsAppAccount(ctx context.Context, id uuid.UUID) (Whatsap
 		&i.DisconnectedAt,
 		&i.ReconnectedAt,
 		&i.TokenErrorAt,
+		&i.TokenProbeAt,
 		&i.LastErrorCode,
 	)
 	return i, err
 }
 
 const getWhatsAppAccountByWABA = `-- name: GetWhatsAppAccountByWABA :one
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code FROM whatsapp_accounts WHERE waba_id = $1
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts WHERE waba_id = $1
 `
 
 func (q *Queries) GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (WhatsappAccount, error) {
@@ -835,26 +911,32 @@ func (q *Queries) GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (
 		&i.DisconnectedAt,
 		&i.ReconnectedAt,
 		&i.TokenErrorAt,
+		&i.TokenProbeAt,
 		&i.LastErrorCode,
 	)
 	return i, err
 }
 
 const holdDisconnectedMessage = `-- name: HoldDisconnectedMessage :one
-UPDATE messages SET status = 'held', status_rank = 0, next_attempt_at = NULL, error_code = NULL, error_title = NULL, updated_at = now()
-WHERE id = $1 AND (status = $2 OR (status = 'deferred' AND next_attempt_at <= now()))
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+UPDATE messages m SET status = 'held', status_rank = 0, next_attempt_at = NULL, error_code = NULL, error_title = NULL, updated_at = now()
+FROM phone_numbers p
+WHERE m.id = $1 AND (m.status = $2 OR (m.status = 'deferred' AND m.next_attempt_at <= now()))
+  AND p.id = m.phone_number_id AND p.account_id = $3
+RETURNING m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot
 `
 
 type HoldDisconnectedMessageParams struct {
 	ID         uuid.UUID
 	FromStatus string
+	AccountID  uuid.UUID
 }
 
 // The message waits for the account to be connected again. Its earlier
 // error (a retry, the refused token) is over.
+// The number may have moved to another account since account_id was read
+// and locked: then it goes out through that one.
 func (q *Queries) HoldDisconnectedMessage(ctx context.Context, arg HoldDisconnectedMessageParams) (Message, error) {
-	row := q.db.QueryRow(ctx, holdDisconnectedMessage, arg.ID, arg.FromStatus)
+	row := q.db.QueryRow(ctx, holdDisconnectedMessage, arg.ID, arg.FromStatus, arg.AccountID)
 	var i Message
 	err := row.Scan(
 		&i.ID,
@@ -1192,7 +1274,7 @@ const insertWhatsAppAccount = `-- name: InsertWhatsAppAccount :one
 
 INSERT INTO whatsapp_accounts (id, name, waba_id, app_id, access_token_enc, app_secret_enc, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code
 `
 
 type InsertWhatsAppAccountParams struct {
@@ -1245,6 +1327,7 @@ func (q *Queries) InsertWhatsAppAccount(ctx context.Context, arg InsertWhatsAppA
 		&i.DisconnectedAt,
 		&i.ReconnectedAt,
 		&i.TokenErrorAt,
+		&i.TokenProbeAt,
 		&i.LastErrorCode,
 	)
 	return i, err
@@ -1591,7 +1674,7 @@ func (q *Queries) ListTemplates(ctx context.Context, arg ListTemplatesParams) ([
 }
 
 const listWhatsAppAccounts = `-- name: ListWhatsAppAccounts :many
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code FROM whatsapp_accounts ORDER BY created_at
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts ORDER BY created_at
 `
 
 func (q *Queries) ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error) {
@@ -1631,6 +1714,7 @@ func (q *Queries) ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, 
 			&i.DisconnectedAt,
 			&i.ReconnectedAt,
 			&i.TokenErrorAt,
+			&i.TokenProbeAt,
 			&i.LastErrorCode,
 		); err != nil {
 			return nil, err
@@ -1644,7 +1728,7 @@ func (q *Queries) ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, 
 }
 
 const listWhatsAppAccountsToCheck = `-- name: ListWhatsAppAccountsToCheck :many
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code FROM whatsapp_accounts WHERE status <> 'disabled' ORDER BY created_at
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts WHERE status <> 'disabled' ORDER BY created_at
 `
 
 func (q *Queries) ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAccount, error) {
@@ -1684,6 +1768,7 @@ func (q *Queries) ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAc
 			&i.DisconnectedAt,
 			&i.ReconnectedAt,
 			&i.TokenErrorAt,
+			&i.TokenProbeAt,
 			&i.LastErrorCode,
 		); err != nil {
 			return nil, err
@@ -1697,7 +1782,7 @@ func (q *Queries) ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAc
 }
 
 const lockWhatsAppAccount = `-- name: LockWhatsAppAccount :one
-SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code FROM whatsapp_accounts WHERE id = $1 FOR NO KEY UPDATE
+SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts WHERE id = $1 FOR NO KEY UPDATE
 `
 
 // Taken first by every change between connected and disconnected.
@@ -1732,6 +1817,7 @@ func (q *Queries) LockWhatsAppAccount(ctx context.Context, id uuid.UUID) (Whatsa
 		&i.DisconnectedAt,
 		&i.ReconnectedAt,
 		&i.TokenErrorAt,
+		&i.TokenProbeAt,
 		&i.LastErrorCode,
 	)
 	return i, err
@@ -2038,6 +2124,72 @@ func (q *Queries) ReleaseMessageForRetry(ctx context.Context, arg ReleaseMessage
 	return err
 }
 
+const releaseRefusedMessage = `-- name: ReleaseRefusedMessage :exec
+UPDATE messages SET status = 'pending', status_rank = 0, error_code = $1, error_title = $2,
+    attempts = CASE WHEN $3::boolean THEN greatest(attempts - 1, 0) ELSE attempts END, updated_at = now()
+WHERE id = $4 AND status = 'sending'
+`
+
+type ReleaseRefusedMessageParams struct {
+	ErrorCode  *string
+	ErrorTitle *string
+	Uncounted  bool
+	ID         uuid.UUID
+}
+
+// Meta refused the account's token for this send, so the message was not
+// sent and waits. Waiting for an answer about the token is not an attempt.
+func (q *Queries) ReleaseRefusedMessage(ctx context.Context, arg ReleaseRefusedMessageParams) error {
+	_, err := q.db.Exec(ctx, releaseRefusedMessage,
+		arg.ErrorCode,
+		arg.ErrorTitle,
+		arg.Uncounted,
+		arg.ID,
+	)
+	return err
+}
+
+const releaseStrandedMessages = `-- name: ReleaseStrandedMessages :many
+UPDATE messages SET status = 'pending', status_rank = 0, updated_at = now()
+WHERE status = 'held' AND id IN (
+    SELECT m.id FROM messages m
+    JOIN phone_numbers p ON p.id = m.phone_number_id
+    JOIN whatsapp_accounts a ON a.id = p.account_id
+    LEFT JOIN campaigns c ON c.id = m.campaign_id
+    WHERE m.status = 'held' AND a.status <> 'disconnected' AND (c.status IS NULL OR c.status NOT LIKE 'paused%')
+    ORDER BY m.id LIMIT $1
+    FOR UPDATE OF m SKIP LOCKED)
+RETURNING id, campaign_id
+`
+
+type ReleaseStrandedMessagesRow struct {
+	ID         uuid.UUID
+	CampaignID *uuid.UUID
+}
+
+// Messages still held although nothing holds them: their number's account
+// is connected and their campaign, if any, is not paused. A number that
+// moved to another account just as they were held leaves them behind.
+func (q *Queries) ReleaseStrandedMessages(ctx context.Context, maxRows int32) ([]ReleaseStrandedMessagesRow, error) {
+	rows, err := q.db.Query(ctx, releaseStrandedMessages, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ReleaseStrandedMessagesRow{}
+	for rows.Next() {
+		var i ReleaseStrandedMessagesRow
+		if err := rows.Scan(&i.ID, &i.CampaignID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setDefaultPhoneNumber = `-- name: SetDefaultPhoneNumber :execrows
 UPDATE phone_numbers SET is_default = true, updated_at = now() WHERE id = $1
 `
@@ -2069,7 +2221,7 @@ const setWhatsAppAccountDisconnected = `-- name: SetWhatsAppAccountDisconnected 
 UPDATE whatsapp_accounts SET status = 'disconnected', disconnect_reason = $1, disconnected_at = $2, last_error = $3,
     last_error_code = NULL, token_error_at = NULL, updated_at = now()
 WHERE id = $4 AND status IN ('active', 'error')
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code
 `
 
 type SetWhatsAppAccountDisconnectedParams struct {
@@ -2115,6 +2267,7 @@ func (q *Queries) SetWhatsAppAccountDisconnected(ctx context.Context, arg SetWha
 		&i.DisconnectedAt,
 		&i.ReconnectedAt,
 		&i.TokenErrorAt,
+		&i.TokenProbeAt,
 		&i.LastErrorCode,
 	)
 	return i, err
@@ -2124,7 +2277,7 @@ const setWhatsAppAccountReconnected = `-- name: SetWhatsAppAccountReconnected :o
 UPDATE whatsapp_accounts SET status = 'active', disconnect_reason = NULL, disconnected_at = NULL, reconnected_at = $1,
     last_error = NULL, last_error_code = NULL, token_error_at = NULL, token_notified_at = NULL, updated_at = now()
 WHERE id = $2 AND status = 'disconnected'
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code
 `
 
 type SetWhatsAppAccountReconnectedParams struct {
@@ -2163,6 +2316,7 @@ func (q *Queries) SetWhatsAppAccountReconnected(ctx context.Context, arg SetWhat
 		&i.DisconnectedAt,
 		&i.ReconnectedAt,
 		&i.TokenErrorAt,
+		&i.TokenProbeAt,
 		&i.LastErrorCode,
 	)
 	return i, err
@@ -2209,7 +2363,7 @@ UPDATE whatsapp_accounts SET
     token_checked_at             = now(),
     updated_at                   = now()
 WHERE id = $6
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code
 `
 
 type SetWhatsAppTokenInfoParams struct {
@@ -2260,6 +2414,7 @@ func (q *Queries) SetWhatsAppTokenInfo(ctx context.Context, arg SetWhatsAppToken
 		&i.DisconnectedAt,
 		&i.ReconnectedAt,
 		&i.TokenErrorAt,
+		&i.TokenProbeAt,
 		&i.LastErrorCode,
 	)
 	return i, err
@@ -2276,6 +2431,26 @@ func (q *Queries) ShareWhatsAppAccountStatus(ctx context.Context, id uuid.UUID) 
 	var status string
 	err := row.Scan(&status)
 	return status, err
+}
+
+const startWhatsAppTokenProbe = `-- name: StartWhatsAppTokenProbe :execrows
+UPDATE whatsapp_accounts SET token_probe_at = now()
+WHERE id = $1 AND (token_probe_at IS NULL OR token_probe_at < now() - make_interval(secs => $2::double precision))
+`
+
+type StartWhatsAppTokenProbeParams struct {
+	ID         uuid.UUID
+	GapSeconds float64
+}
+
+// Only one worker at a time asks Meta about the account's token, and not
+// again before gap_seconds have passed.
+func (q *Queries) StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsAppTokenProbeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, startWhatsAppTokenProbe, arg.ID, arg.GapSeconds)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const touchContactInbound = `-- name: TouchContactInbound :exec
@@ -2396,7 +2571,7 @@ UPDATE whatsapp_accounts SET
     token_error_at    = CASE WHEN $5::text IS NULL AND $2::bytea IS NULL THEN token_error_at END,
     updated_at       = now()
 WHERE id = $6
-RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, last_error_code
+RETURNING id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code
 `
 
 type UpdateWhatsAppAccountParams struct {
@@ -2446,6 +2621,7 @@ func (q *Queries) UpdateWhatsAppAccount(ctx context.Context, arg UpdateWhatsAppA
 		&i.DisconnectedAt,
 		&i.ReconnectedAt,
 		&i.TokenErrorAt,
+		&i.TokenProbeAt,
 		&i.LastErrorCode,
 	)
 	return i, err

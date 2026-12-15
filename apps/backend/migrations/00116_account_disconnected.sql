@@ -17,13 +17,16 @@ CREATE INDEX messages_held_idx ON messages (tenant_id, phone_number_id) WHERE st
 -- the last reconnect, so a webhook or a refused send from before it does
 -- not disconnect again. token_error_at is the first refusal of the token
 -- that counts: a second one within 24 hours disconnects, a send that works
--- clears it. last_error_code is Meta's code behind status error, NULL when
+-- clears it. Before it does, Meta is asked about the token itself;
+-- token_probe_at is when that was last asked, so many refused sends ask
+-- once. last_error_code is Meta's code behind status error, NULL when
 -- the problem is not one of Meta's.
 ALTER TABLE whatsapp_accounts
     ADD COLUMN disconnect_reason text,
     ADD COLUMN disconnected_at   timestamptz,
     ADD COLUMN reconnected_at    timestamptz,
     ADD COLUMN token_error_at    timestamptz,
+    ADD COLUMN token_probe_at    timestamptz,
     ADD COLUMN last_error_code   bigint;
 
 -- A handful of rows per workspace: validated at once.
@@ -55,6 +58,8 @@ ALTER TABLE whatsapp_accounts DROP COLUMN IF EXISTS disconnected_at;
 ALTER TABLE whatsapp_accounts DROP COLUMN IF EXISTS reconnected_at;
 -- squawk-ignore ban-drop-column
 ALTER TABLE whatsapp_accounts DROP COLUMN IF EXISTS token_error_at;
+-- squawk-ignore ban-drop-column
+ALTER TABLE whatsapp_accounts DROP COLUMN IF EXISTS token_probe_at;
 -- squawk-ignore ban-drop-column
 ALTER TABLE whatsapp_accounts DROP COLUMN IF EXISTS last_error_code;
 -- squawk-ignore require-concurrent-index-deletion
