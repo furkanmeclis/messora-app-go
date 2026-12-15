@@ -144,6 +144,10 @@ const consent: Messages['consent'] = {
             block: 'Firmanız kayıtlı izni olmayan kişilere pazarlama mesajı göndermiyor.',
         },
         changePolicy: 'İzin ayarlarından değiştir',
+        newContacts:
+            'Bu kitledeki {n} kişi planınızın kişi sayısına henüz dahil değil. Onlara yazdığınızda dahil olurlar (şu an {used} / {limit}).',
+        overContactLimit:
+            'Bu kampanya planınızın kişi sınırını aşıyor: sınır {limit}, kullanılan {used}, kampanyadaki yeni kişi {n}. Başlatmak için kitleyi daraltın ya da planınızı yükseltin.',
         noneEligible: 'Bu kitlede bu şablonu alabilecek kimse yok.',
         confirmEligible: '“{template}” şablonu {n} kişiye hemen gönderilecek. ',
     },

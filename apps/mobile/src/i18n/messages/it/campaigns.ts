@@ -75,6 +75,8 @@ const campaigns: Messages['campaigns'] = {
             'Messa in pausa dalla protezione campagne (segnali di spam e qualità).',
         quiet_hours:
             'In attesa della fine delle ore di silenzio; riprende da sola.',
+        contact_limit:
+            'Il limite di contatti dello spazio di lavoro è stato raggiunto e la prossima persona è nuova. Potrà riprenderla quando ci sarà spazio.',
         subscription_read_only: 'Lo spazio di lavoro è in sola lettura.',
         message_balance:
             'Messa in pausa dal precedente controllo del saldo messaggi; può riprenderla.',
@@ -209,6 +211,10 @@ const campaigns: Messages['campaigns'] = {
             'Nessun contatto di questo pubblico da mostrare: i campi restano vuoti.',
         forecast: 'Prima dell’invio',
         ofTotal: 'su {total} contatti del pubblico',
+        newContacts:
+            'Nuovi contatti in questo pubblico: {count}. Non contano ancora nel Suo spazio di lavoro; conteranno quando scriverà loro (ora {used} di {limit}).',
+        overContactLimit:
+            'Questa campagna supera il limite di contatti del Suo spazio di lavoro: il limite è {limit}, ne sono usati {used} e {count} sarebbero nuovi. Riduca il pubblico o chieda a un proprietario dello spazio di lavoro di liberare spazio.',
         nobody: 'Nessuno in questo pubblico può riceverlo.',
         blockedTitle: '{count} contatti vengono esclusi',
         warnedTitle: '{count} di loro non hanno un consenso registrato',

@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -19,16 +20,33 @@ import (
 // is reported by the transaction's owner once it ended
 // (notify.Limits.ReportRefusal), since this transaction usually rolls back.
 func (s *Service) AllowNewContact(ctx context.Context, tx pgx.Tx, phone string) error {
-	q := db.New(tx)
-	counts, err := q.ContactCounts(ctx, phone)
+	counts, err := db.New(tx).ContactCounts(ctx, phone)
 	if err != nil || counts {
 		return err
 	}
-	res, err := entitlements.ReserveContacts(ctx, q, s.plans, []string{phone}, time.Now())
+	return s.take(ctx, tx, phone)
+}
+
+// AllowContact is AllowNewContact for a message to a contact that exists,
+// with or without a phone: one only imported from a phone does not count
+// yet, writing to them is what counts them.
+func (s *Service) AllowContact(ctx context.Context, tx pgx.Tx, c db.Contact) error {
+	if c.Counted {
+		return nil
+	}
+	counts, err := db.New(tx).ContactAnswered(ctx, c.ID)
+	if err != nil || counts {
+		return err
+	}
+	return s.take(ctx, tx, entitlements.QuotaKey(c.PhoneE164, c.ID))
+}
+
+func (s *Service) take(ctx context.Context, tx pgx.Tx, key string) error {
+	res, err := entitlements.ReserveContacts(ctx, db.New(tx), s.plans, []string{key}, time.Now())
 	if err != nil {
 		return err
 	}
-	if !res.Take(phone) {
+	if !res.Take(key) {
 		return res.Err()
 	}
 	return approaching(ctx, tx, res)
@@ -43,14 +61,34 @@ func approaching(ctx context.Context, tx pgx.Tx, res *entitlements.ContactReserv
 	return notify.PlanLimit(ctx, tx, notify.Usage{Resource: notify.LimitContacts, Used: res.Used, Limit: res.Limit, Period: res.Period.Start})
 }
 
-// CampaignQuotaGate refuses a campaign start while the period counts more
-// contacts than the plan allows (inbound contacts are never refused and a
-// lower tier keeps what exists, so the quota can be exceeded): 409
-// PLAN_LIMIT_REACHED, resource contacts, with the period's count.
-func (s *Service) CampaignQuotaGate(ctx context.Context, q *db.Queries) error {
-	over, used, limit, err := entitlements.QuotaFull(ctx, q, s.plans, time.Now())
-	if err != nil || !over {
-		return err
+// CampaignRoom is the contact limit a campaign must keep to. The period
+// may count more than the plan allows: inbound contacts are never refused,
+// and a lower tier keeps what exists.
+func (s *Service) CampaignRoom(ctx context.Context, q *db.Queries) (entitlements.CampaignRoom, error) {
+	return entitlements.RoomForCampaign(ctx, q, s.plans, time.Now())
+}
+
+// ReserveRecipients prepares counting those of ids that do not count yet,
+// in the transaction that queues their campaign messages (they count once
+// the message is stored): nil when nobody is new. The caller Takes their
+// QuotaKey, and ReportRecipients at the end.
+func (s *Service) ReserveRecipients(ctx context.Context, q *db.Queries, ids []uuid.UUID) (*entitlements.ContactReservation, error) {
+	fresh, err := q.UncountedContacts(ctx, ids)
+	if err != nil || len(fresh) == 0 {
+		return nil, err
 	}
-	return entitlements.ErrLimitAt(entitlements.Contacts, limit, used)
+	keys := make([]string, len(fresh))
+	for i, c := range fresh {
+		keys[i] = entitlements.QuotaKey(c.PhoneE164, c.ID)
+	}
+	return entitlements.ReserveContacts(ctx, q, s.plans, keys, time.Now())
+}
+
+// ReportRecipients queues the plan limit notification a reservation calls
+// for; refused: somebody found no room.
+func (s *Service) ReportRecipients(ctx context.Context, tx pgx.Tx, res *entitlements.ContactReservation, refused bool) error {
+	if res == nil || !res.Limited {
+		return nil
+	}
+	return notify.PlanLimit(ctx, tx, notify.Usage{Resource: notify.LimitContacts, Used: res.Used, Limit: res.Limit, Period: res.Period.Start, Reached: refused})
 }

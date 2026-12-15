@@ -1052,6 +1052,16 @@ func (s *Server) DropSMBSyncAnswer(kind whatsapp.SMBSyncKind) {
 	s.mu.Unlock()
 }
 
+// SignUpAgain makes Meta take the number's smb_app_data requests again, as
+// after the number was disconnected in the app and signed up anew.
+func (s *Server) SignUpAgain(phoneNumberID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, kind := range []whatsapp.SMBSyncKind{whatsapp.SMBSyncContacts, whatsapp.SMBSyncHistory} {
+		delete(s.smbDone, phoneNumberID+string(kind))
+	}
+}
+
 // SetSMBSyncError makes every smb_app_data request of kind fail with the
 // Graph error code (e.g. 2593109 for declined history); 0 clears it.
 func (s *Server) SetSMBSyncError(kind whatsapp.SMBSyncKind, code int) {

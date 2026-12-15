@@ -231,6 +231,8 @@ const campaigns: Messages['campaigns'] = {
             spam_protection:
                 'protection des campagnes (signaux de spam et de qualité)',
             quiet_hours: 'heures de silence (reprise à leur fin)',
+            contact_limit:
+                'limite de contacts du forfait atteinte (la personne suivante est un nouveau contact)',
             subscription_read_only:
                 'facture impayée (l’espace de travail est en lecture seule)',
             message_balance:

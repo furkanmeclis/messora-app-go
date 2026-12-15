@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -65,7 +66,10 @@ func scheduleImport(ctx context.Context, tx outbox.DBTX, phone string) error {
 func (s *Service) ImportCoexistence(ctx context.Context, phone string) error {
 	until := time.Now().Add(importRunTime)
 	for n := 1; ; n++ {
-		more, err := s.importBatch(ctx, phone)
+		more, ev, err := s.importBatch(ctx, phone)
+		if err != nil && ev != uuid.Nil && ctx.Err() == nil {
+			more, err = s.importFailed(ctx, ev, err)
+		}
 		if err != nil || !more {
 			return err
 		}
@@ -73,6 +77,36 @@ func (s *Service) ImportCoexistence(ctx context.Context, phone string) error {
 			return scheduleImport(ctx, s.pool, phone)
 		}
 	}
+}
+
+// importTries is how often an error that is not about the data may undo a
+// batch of an event before the event is put off.
+const importTries = 5
+
+// importFailed counts an error that undid a batch of event id, whose own
+// transaction is gone. The queue tries it again, but one that keeps coming
+// back must not hold up the number: the event then waits, longer each time,
+// and the others go on.
+func (s *Service) importFailed(ctx context.Context, id uuid.UUID, cause error) (more bool, err error) {
+	err = s.tx(ctx, func(_ pgx.Tx, q *db.Queries) error {
+		more = false
+		ev, err := q.CountCoexistenceError(ctx, id)
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && ev.Attempts < importTries) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		more = true
+		s.log.WarnContext(ctx, "data of the WhatsApp Business app put off after repeated errors", "event_id", id, "field", ev.Field,
+			"attempts", ev.Attempts, "error", cause)
+		wait := min(math.Pow(4, float64(ev.Attempts-importTries))*60, 24*3600)
+		return q.PutOffCoexistenceEvent(ctx, db.PutOffCoexistenceEventParams{ID: id, LastError: ptr(shortReason(cause.Error())), RetrySeconds: wait})
+	})
+	if err != nil || more {
+		return more, err
+	}
+	return false, cause
 }
 
 // SweepCoexistence starts the imports nothing else starts: lost ones, what
@@ -151,8 +185,9 @@ func (r *importRun) problem(err error) {
 }
 
 // importBatch imports the next batch of the number; more is false when
-// nothing is left for now or another worker is at it.
-func (s *Service) importBatch(ctx context.Context, phone string) (more bool, err error) {
+// nothing is left for now or another worker is at it. event is the one it
+// worked on.
+func (s *Service) importBatch(ctx context.Context, phone string) (more bool, event uuid.UUID, err error) {
 	err = s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		pn, err := q.GetPhoneNumberByMetaID(ctx, phone)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -178,7 +213,7 @@ func (s *Service) importBatch(ctx context.Context, phone string) (more bool, err
 		if err != nil {
 			return err
 		}
-		more = true
+		more, event = true, ev.ID
 		r := importRun{s: s, pn: pn, ev: ev}
 		if r.since, err = importSince(ctx, q, pn); err != nil {
 			return err
@@ -194,7 +229,7 @@ func (s *Service) importBatch(ctx context.Context, phone string) (more bool, err
 		}
 		return r.save(ctx, q, state)
 	})
-	return more && err == nil, err
+	return more && err == nil, event, err
 }
 
 // run imports the batch that starts at the event's next item.

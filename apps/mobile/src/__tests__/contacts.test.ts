@@ -217,6 +217,22 @@ describe('history and the message action', () => {
 });
 
 describe('the contact limit', () => {
+    it('says how many people of a campaign would be new', () => {
+        const err = new ApiError(409, 'PLAN_LIMIT_REACHED', 'limit', 'r', [
+            { field: 'limit', code: 'contacts', message: '500' },
+            { field: 'current', code: 'contacts', message: '480' },
+            { field: 'new_contacts', code: 'contacts', message: '37' },
+        ]);
+        for (const lang of ['en', 'tr'] as const) {
+            const msg = errorMessage(
+                createTranslator(dictionaries[lang], lang),
+                err,
+            );
+            for (const n of ['500', '480', '37']) expect(msg).toContain(n);
+            expect(msg).not.toMatch(/bill|plan|fatura|ödeme|upgrade|yükselt/i);
+        }
+    });
+
     it('is explained with the numbers and never mentions billing', () => {
         const err = new ApiError(409, 'PLAN_LIMIT_REACHED', 'limit', 'r', [
             { field: 'limit', code: 'contacts', message: '500' },

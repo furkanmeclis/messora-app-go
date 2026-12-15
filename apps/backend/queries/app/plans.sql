@@ -81,8 +81,19 @@ SELECT count(*) FROM contacts WHERE counted;
 SELECT EXISTS (SELECT 1 FROM contacts WHERE phone_e164 = @phone::text
     AND (counted OR last_inbound_at > now() - interval '24 hours'));
 
+-- name: ContactAnswered :one
+-- ContactCounts for a contact by its id (one without a phone, too).
+SELECT EXISTS (SELECT 1 FROM contacts WHERE id = @id AND (counted OR last_inbound_at > now() - interval '24 hours'));
+
 -- name: ExistingContactPhones :many
-SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY (@phones::text[]);
+-- Phones that have a contact; counted_only: one that counts towards the
+-- plan's contacts already.
+SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY (@phones::text[])
+    AND (counted OR NOT @counted_only::boolean);
+
+-- name: UncountedContacts :many
+-- Those of ids that do not count towards the plan's contacts yet.
+SELECT id, phone_e164 FROM contacts WHERE id = ANY (@ids::uuid[]) AND NOT counted;
 
 -- name: CountSeatsForPlan :one
 -- Seats taken: active members and open invitations (an invitation holds a

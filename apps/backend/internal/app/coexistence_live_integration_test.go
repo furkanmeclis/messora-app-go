@@ -11,6 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 )
@@ -165,4 +167,129 @@ func TestRevokeLeavesNoFile(t *testing.T) {
 	key = h.str(`SELECT payload->>'storage_key' FROM outbox_events WHERE topic = 'task:whatsapp:media_delete' AND published_at IS NULL`)
 	h.drain()
 	gone(key)
+}
+
+// ── What holds up an import ────────────────────────────────────────────────
+
+// An error that is not about the data and keeps coming back for one part
+// puts that part off: the number's other parts are imported.
+func TestRepeatingErrorDoesNotBlockTheImport(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	bad, good := "905550000071", "905550000072"
+	if _, err := h.owner.Exec(h.ctx(), `CREATE FUNCTION test_refuse() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN IF NEW.phone_e164 = '+`+bad+`' THEN RAISE EXCEPTION 'not now' USING ERRCODE = '55006'; END IF; RETURN NEW; END $$;
+		CREATE TRIGGER test_refuse BEFORE INSERT ON contacts FOR EACH ROW EXECUTE FUNCTION test_refuse()`); err != nil {
+		t.Fatal(err)
+	}
+	at := time.Now().AddDate(0, 0, -3)
+	h.postApp("history", chunk(0, 1, 50, thread(bad, textMsg(bad, "wamid.b1", "Eski", at))))
+	h.postApp("history", chunk(0, 2, 100, thread(good, textMsg(good, "wamid.g1", "Eski", at))))
+	failed := 0
+	for range 10 { // the queue's retries
+		if err := h.svc.messaging.ImportCoexistence(h.ctx(), testPNID); err == nil {
+			break
+		}
+		failed++
+		h.want(0, `SELECT count(*) FROM messages`)
+		if st := h.importState(token); st["status"] == "done" {
+			t.Fatal("done before every part was tried")
+		}
+	}
+	if failed != 4 {
+		t.Fatalf("%d errors before the part was put off", failed)
+	}
+	h.want(1, `SELECT count(*) FROM messages WHERE wamid = 'wamid.g1'`)
+	h.want(1, `SELECT count(*) FROM coexistence_events WHERE attempts = 5 AND retry_at > now() AND last_error LIKE '%not now%'`)
+	if _, err := h.owner.Exec(h.ctx(), `DROP TRIGGER test_refuse ON contacts; DROP FUNCTION test_refuse()`); err != nil {
+		t.Fatal(err)
+	}
+	h.exec(`UPDATE coexistence_events SET retry_at = now()`)
+	if err := h.svc.messaging.ImportCoexistence(h.ctx(), testPNID); err != nil {
+		t.Fatal(err)
+	}
+	h.want(2, `SELECT count(*) FROM messages`)
+	h.want(0, rawRows)
+}
+
+// An echo whose time has come does not wait for the whole history.
+func TestDueEchoRunsBetweenHistoryParts(t *testing.T) {
+	h := newHarness(t)
+	h.coexConnect()
+	add := func(field, retry string) {
+		h.exec(`INSERT INTO coexistence_events (waba_id, phone_number_id, field, value, value_sha256, retry_at)
+			VALUES ('1', $1, $2, '{}', sha256(uuidv7()::text::bytea), now() + $3::interval)`, testPNID, field, retry)
+	}
+	next := func() string {
+		ev, err := db.New(h.pool).NextCoexistenceEvent(h.ctx(), testPNID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ev.Field
+	}
+	add("history", "-1 second")
+	add("smb_message_echoes", "1 hour")
+	if f := next(); f != "history" {
+		t.Fatalf("next: %s", f)
+	}
+	add("smb_message_echoes", "-1 second")
+	if f := next(); f != "smb_message_echoes" {
+		t.Fatalf("next: %s", f)
+	}
+}
+
+// ── History that was declined ──────────────────────────────────────────────
+
+// Meta tells a company that declined to share its history to disconnect and
+// sign up again: the new onboarding asks for the history once more, and
+// only for that.
+func TestDeclinedHistoryIsAskedForAgain(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	h.wantSyncs(kindContacts, kindHistory)
+	decline := obj{"history": []any{obj{"errors": []any{obj{"code": 2593109, "title": "History sync is turned off"}}}}}
+	h.fromApp("history", decline)
+	// The onboarding that was declined does not ask again by itself.
+	h.later()
+	h.watchdog()
+	h.wantSyncs(kindContacts, kindHistory)
+
+	h.meta.SignUpAgain(testPNID)
+	again := h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA))
+	wantOnboarding(t, again, "completed", "done", "")
+	h.wantSyncs(kindContacts, kindHistory, kindHistory)
+	wantSyncState(t, again, "transferred_earlier", "requested")
+	if st := h.importState(token); st["status"] != "waiting" {
+		t.Fatalf("import: %v", st)
+	}
+	c := "905550000081"
+	h.fromApp("history", chunk(0, 1, 100, thread(c, textMsg(c, "wamid.h1", "Eski", time.Now().AddDate(0, 0, -3)))))
+	if st := h.importState(token); st["status"] != "done" || st["messages"] != float64(1) {
+		t.Fatalf("import: %v", st)
+	}
+	// Accepted and not declined: never again.
+	third := h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA))
+	wantSyncState(t, third, "transferred_earlier", "transferred_earlier")
+	h.wantSyncs(kindContacts, kindHistory, kindHistory)
+}
+
+// Meta may say that the one request was made: that is shown, and the number
+// works.
+func TestDeclinedHistoryRefusedTheSecondTime(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	h.fromApp("history", obj{"history": []any{obj{"errors": []any{obj{"code": 2593109, "title": "History sync is turned off"}}}}})
+	h.meta.SetSMBSyncError(whatsapp.SMBSyncHistory, 2593107)
+	again := h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA))
+	wantOnboarding(t, again, "completed", "done", "")
+	wantSyncState(t, again, "transferred_earlier", "requested_elsewhere")
+	h.later()
+	h.watchdog()
+	h.wantSyncs(kindContacts, kindHistory, kindHistory)
+	if h.syncNotices() != 0 {
+		t.Fatal("a notice about a history nobody can send")
+	}
+	if st := h.importState(token); st["status"] != "declined" {
+		t.Fatalf("import: %v", st)
+	}
 }

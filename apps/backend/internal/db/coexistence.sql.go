@@ -187,6 +187,34 @@ func (q *Queries) ContactRepliedFromPhone(ctx context.Context, contactID uuid.UU
 	return exists, err
 }
 
+const countCoexistenceError = `-- name: CountCoexistenceError :one
+UPDATE coexistence_events SET attempts = attempts + 1 WHERE id = $1 AND processed_at IS NULL RETURNING id, tenant_id, waba_id, phone_number_id, field, value, value_sha256, received_at, processed_at, phase, chunk_order, next_item, attempts, retry_at, last_error
+`
+
+// An error that is not about the event's data undid its batch.
+func (q *Queries) CountCoexistenceError(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error) {
+	row := q.db.QueryRow(ctx, countCoexistenceError, id)
+	var i CoexistenceEvent
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.WabaID,
+		&i.PhoneNumberID,
+		&i.Field,
+		&i.Value,
+		&i.ValueSha256,
+		&i.ReceivedAt,
+		&i.ProcessedAt,
+		&i.Phase,
+		&i.ChunkOrder,
+		&i.NextItem,
+		&i.Attempts,
+		&i.RetryAt,
+		&i.LastError,
+	)
+	return i, err
+}
+
 const createImportedContact = `-- name: CreateImportedContact :one
 INSERT INTO contacts (phone_e164, wa_id, counted, opted_out_at, marketing_consent, marketing_consent_at, marketing_consent_source,
                       service_consent, service_consent_at, service_consent_source)
@@ -480,10 +508,11 @@ func (q *Queries) ForgottenInImport(ctx context.Context, arg ForgottenInImportPa
 
 const historyLeft = `-- name: HistoryLeft :one
 SELECT EXISTS (SELECT 1 FROM coexistence_events WHERE phone_number_id = $1 AND field = 'history'
-    AND processed_at IS NULL AND attempts = 0)
+    AND processed_at IS NULL AND retry_at IS NULL)
 `
 
-// Whether a part of the number's history was not tried yet.
+// Whether a part of the number's history was not tried yet: one that was
+// and failed waits for its next try.
 func (q *Queries) HistoryLeft(ctx context.Context, phoneNumberID string) (bool, error) {
 	row := q.db.QueryRow(ctx, historyLeft, phoneNumberID)
 	var exists bool
@@ -814,14 +843,15 @@ func (q *Queries) LockCoexistenceImport(ctx context.Context, phoneNumberID strin
 const nextCoexistenceEvent = `-- name: NextCoexistenceEvent :one
 SELECT id, tenant_id, waba_id, phone_number_id, field, value, value_sha256, received_at, processed_at, phase, chunk_order, next_item, attempts, retry_at, last_error FROM coexistence_events
 WHERE phone_number_id = $1 AND processed_at IS NULL AND (retry_at IS NULL OR retry_at <= now())
-ORDER BY CASE field WHEN 'smb_app_state_sync' THEN 0 WHEN 'history' THEN 1 ELSE 2 END, phase NULLS LAST, chunk_order NULLS LAST, id
+ORDER BY CASE field WHEN 'smb_message_echoes' THEN 0 WHEN 'smb_app_state_sync' THEN 1 ELSE 2 END, phase NULLS LAST, chunk_order NULLS LAST, id
 LIMIT 1
 FOR UPDATE
 `
 
-// The number's next event to import: the address book (so that people have
-// their names), then the history in Meta's order (phase, chunk_order),
-// then echoes that could not be applied when they came.
+// The number's next event to import: echoes that could not be applied when
+// they came (a person's answer does not wait for a long history), the
+// address book (so that people have their names), then the history in
+// Meta's order (phase, chunk_order).
 func (q *Queries) NextCoexistenceEvent(ctx context.Context, phoneNumberID string) (CoexistenceEvent, error) {
 	row := q.db.QueryRow(ctx, nextCoexistenceEvent, phoneNumberID)
 	var i CoexistenceEvent
@@ -908,6 +938,23 @@ func (q *Queries) NumbersWithCoexistenceWork(ctx context.Context) ([]string, err
 		return nil, err
 	}
 	return items, nil
+}
+
+const putOffCoexistenceEvent = `-- name: PutOffCoexistenceEvent :exec
+UPDATE coexistence_events SET next_item = 0, last_error = $1, retry_at = now() + make_interval(secs => $2::float8)
+WHERE id = $3
+`
+
+type PutOffCoexistenceEventParams struct {
+	LastError    *string
+	RetrySeconds float64
+	ID           uuid.UUID
+}
+
+// Tried again from its start after retry_seconds.
+func (q *Queries) PutOffCoexistenceEvent(ctx context.Context, arg PutOffCoexistenceEventParams) error {
+	_, err := q.db.Exec(ctx, putOffCoexistenceEvent, arg.LastError, arg.RetrySeconds, arg.ID)
+	return err
 }
 
 const repliedFromPhone = `-- name: RepliedFromPhone :one

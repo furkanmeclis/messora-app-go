@@ -139,6 +139,10 @@ export function ReviewStep({
     const forecast = useForecast(forecastBody);
     const pf = preflight.data;
     const f = forecast.data;
+    const limit = pf?.contact_limit ?? null;
+    const used = pf?.contacts_used ?? 0;
+    const added = pf?.new_contacts ?? 0;
+    const overLimit = limit !== null && used + added > limit;
     const units = {
         h: t('campaigns.units.h'),
         min: t('campaigns.units.min'),
@@ -262,6 +266,22 @@ export function ReviewStep({
                     testID="preflight-nobody"
                     tone="danger"
                     title={t('campaigns.wizard.nobody')}
+                />
+            ) : null}
+            {pf && limit !== null && (added > 0 || overLimit) ? (
+                <Notice
+                    testID="preflight-contacts"
+                    tone={overLimit ? 'danger' : 'info'}
+                    title={t(
+                        overLimit
+                            ? 'campaigns.wizard.overContactLimit'
+                            : 'campaigns.wizard.newContacts',
+                        {
+                            count: count(added, intl),
+                            used: count(used, intl),
+                            limit: count(limit, intl),
+                        },
+                    )}
                 />
             ) : null}
             {f && f.limit.limit > 0 && f.limit.windows > 1 ? (

@@ -28,11 +28,14 @@ export async function errorMessage(err: ApiError): Promise<string> {
         const r = t(`plans.resources.${plan.resource}` as MessageKey);
         const resource = r.startsWith('plans.') ? plan.resource : r;
         if (plan.limit !== null && plan.current !== null) {
-            return t('plans.upgrade.limit', {
+            const text = t('plans.upgrade.limit', {
                 limit: plan.limit,
                 current: plan.current,
                 resource: inSentence(resource),
             });
+            return plan.added
+                ? `${text} ${t('plans.upgrade.limitAdded', { added: plan.added })}`
+                : text;
         }
         return t('plans.upgrade.limitShort', {
             resource: inSentence(resource),

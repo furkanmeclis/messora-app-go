@@ -205,8 +205,13 @@ type Service struct {
 
 // ContactGate checks the plan's contact quota before a send creates a
 // contact for a new number: 409 PLAN_LIMIT_REACHED when the
-// period's unique contacts are used up. Existing contacts always pass.
-type ContactGate func(ctx context.Context, tx pgx.Tx, phone string) error
+// period's unique contacts are used up.
+type ContactGate interface {
+	AllowNewContact(ctx context.Context, tx pgx.Tx, phone string) error
+	// AllowContact is the same for a contact that exists: it passes unless
+	// it was only imported from a phone.
+	AllowContact(ctx context.Context, tx pgx.Tx, c db.Contact) error
+}
 
 // SetContactGate installs the contact quota check.
 func (s *Service) SetContactGate(g ContactGate) { s.contactGate = g }

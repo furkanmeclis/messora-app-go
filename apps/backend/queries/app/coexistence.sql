@@ -17,12 +17,13 @@ INSERT INTO coexistence_imports (phone_number_id) VALUES (@phone_number_id) ON C
 SELECT * FROM coexistence_imports WHERE phone_number_id = @phone_number_id FOR UPDATE SKIP LOCKED;
 
 -- name: NextCoexistenceEvent :one
--- The number's next event to import: the address book (so that people have
--- their names), then the history in Meta's order (phase, chunk_order),
--- then echoes that could not be applied when they came.
+-- The number's next event to import: echoes that could not be applied when
+-- they came (a person's answer does not wait for a long history), the
+-- address book (so that people have their names), then the history in
+-- Meta's order (phase, chunk_order).
 SELECT * FROM coexistence_events
 WHERE phone_number_id = @phone_number_id AND processed_at IS NULL AND (retry_at IS NULL OR retry_at <= now())
-ORDER BY CASE field WHEN 'smb_app_state_sync' THEN 0 WHEN 'history' THEN 1 ELSE 2 END, phase NULLS LAST, chunk_order NULLS LAST, id
+ORDER BY CASE field WHEN 'smb_message_echoes' THEN 0 WHEN 'smb_app_state_sync' THEN 1 ELSE 2 END, phase NULLS LAST, chunk_order NULLS LAST, id
 LIMIT 1
 FOR UPDATE;
 
@@ -40,10 +41,20 @@ UPDATE coexistence_events SET attempts = attempts + 1, next_item = 0, last_error
     retry_at = now() + coalesce(make_interval(secs => sqlc.narg(retry_seconds)::float8), least(interval '1 minute' * power(4, least(attempts, 8)), interval '24 hours'))
 WHERE id = @id;
 
+-- name: CountCoexistenceError :one
+-- An error that is not about the event's data undid its batch.
+UPDATE coexistence_events SET attempts = attempts + 1 WHERE id = @id AND processed_at IS NULL RETURNING *;
+
+-- name: PutOffCoexistenceEvent :exec
+-- Tried again from its start after retry_seconds.
+UPDATE coexistence_events SET next_item = 0, last_error = @last_error, retry_at = now() + make_interval(secs => @retry_seconds::float8)
+WHERE id = @id;
+
 -- name: HistoryLeft :one
--- Whether a part of the number's history was not tried yet.
+-- Whether a part of the number's history was not tried yet: one that was
+-- and failed waits for its next try.
 SELECT EXISTS (SELECT 1 FROM coexistence_events WHERE phone_number_id = @phone_number_id AND field = 'history'
-    AND processed_at IS NULL AND attempts = 0);
+    AND processed_at IS NULL AND retry_at IS NULL);
 
 -- name: SaveCoexistenceImport :exec
 -- The caller holds the row's lock.

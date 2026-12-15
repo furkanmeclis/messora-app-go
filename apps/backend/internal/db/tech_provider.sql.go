@@ -467,14 +467,20 @@ FROM meta_onboardings me
     LEFT JOIN LATERAL (SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, contacts_sync_elsewhere, history_sync_elsewhere, sync_until, sync_error, sync_failed_at, left_app_confirmed_at, left_app_confirmed_by FROM meta_onboardings x WHERE x.phone_number_id = me.phone_number_id AND x.id <> me.id
         AND x.contacts_sync_requested_at IS NOT NULL AND NOT x.contacts_sync_elsewhere ORDER BY x.contacts_sync_requested_at LIMIT 1) c ON true
     LEFT JOIN LATERAL (SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, contacts_sync_elsewhere, history_sync_elsewhere, sync_until, sync_error, sync_failed_at, left_app_confirmed_at, left_app_confirmed_by FROM meta_onboardings x WHERE x.phone_number_id = me.phone_number_id AND x.id <> me.id
-        AND x.history_sync_requested_at IS NOT NULL AND NOT x.history_sync_elsewhere ORDER BY x.history_sync_requested_at LIMIT 1) h ON true
+        AND x.history_sync_requested_at IS NOT NULL AND NOT x.history_sync_elsewhere
+        AND NOT (me.coexistence AND EXISTS (SELECT 1 FROM coexistence_imports i WHERE i.phone_number_id = x.phone_number_id
+            AND i.history = 'declined' AND i.finished_at < me.created_at AND x.history_sync_requested_at <= i.finished_at))
+        ORDER BY x.history_sync_requested_at LIMIT 1) h ON true
 WHERE o.id = $1 AND me.id = o.id
 RETURNING o.id, o.tenant_id, o.waba_id, o.phone_number_id, o.business_id, o.name, o.status, o.step, o.business_token_enc, o.pin_enc, o.pin_generated, o.account_id, o.attempts, o.error_code, o.error_message, o.created_by, o.created_at, o.updated_at, o.completed_at, o.error_meta, o.coexistence, o.reconnect_account_id, o.kvkk_confirmed_at, o.kvkk_confirmed_by, o.contacts_sync_attempted_at, o.contacts_sync_requested_at, o.contacts_sync_request_id, o.history_sync_attempted_at, o.history_sync_requested_at, o.history_sync_request_id, o.contacts_sync_elsewhere, o.history_sync_elsewhere, o.sync_until, o.sync_error, o.sync_failed_at, o.left_app_confirmed_at, o.left_app_confirmed_by
 `
 
 // What an earlier onboarding of the same number requested already: Meta
 // takes each request once per number. What another app requested is asked
-// again: the number may have been taken out of the app and added since.
+// again: the number may have been taken out of the app and added since. So
+// is a history the business had declined to share, by a coexistence
+// onboarding that began after that: signing up again is what Meta tells
+// them to do.
 func (q *Queries) CopySMBSyncs(ctx context.Context, id uuid.UUID) (MetaOnboarding, error) {
 	row := q.db.QueryRow(ctx, copySMBSyncs, id)
 	var i MetaOnboarding
@@ -1554,20 +1560,24 @@ func (q *Queries) ReplaceMetaOnboarding(ctx context.Context, id uuid.UUID) (Meta
 }
 
 const sMBSyncAttempted = `-- name: SMBSyncAttempted :one
-SELECT EXISTS (SELECT 1 FROM meta_onboardings WHERE phone_number_id = $1 AND CASE WHEN $2::boolean
-    THEN history_sync_attempted_at IS NOT NULL AND NOT history_sync_elsewhere
-    ELSE contacts_sync_attempted_at IS NOT NULL AND NOT contacts_sync_elsewhere END)
+SELECT EXISTS (SELECT 1 FROM meta_onboardings me JOIN meta_onboardings x ON x.phone_number_id = me.phone_number_id
+    WHERE me.id = $1 AND CASE WHEN $2::boolean
+    THEN x.history_sync_attempted_at IS NOT NULL AND NOT x.history_sync_elsewhere
+        AND NOT (me.coexistence AND EXISTS (SELECT 1 FROM coexistence_imports i WHERE i.phone_number_id = x.phone_number_id
+            AND i.history = 'declined' AND i.finished_at < me.created_at AND x.history_sync_attempted_at <= i.finished_at))
+    ELSE x.contacts_sync_attempted_at IS NOT NULL AND NOT x.contacts_sync_elsewhere END)
 `
 
 type SMBSyncAttemptedParams struct {
-	PhoneNumberID string
-	History       bool
+	ID      uuid.UUID
+	History bool
 }
 
-// Whether Messora asked for this sync of the number before and the answer
-// may have been lost. Asked before the next attempt is stored.
+// Whether Messora asked for this sync of the onboarding's number before and
+// the answer may have been lost; a history that was declined since is none
+// (CopySMBSyncs). Asked before the next attempt is stored.
 func (q *Queries) SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error) {
-	row := q.db.QueryRow(ctx, sMBSyncAttempted, arg.PhoneNumberID, arg.History)
+	row := q.db.QueryRow(ctx, sMBSyncAttempted, arg.ID, arg.History)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err

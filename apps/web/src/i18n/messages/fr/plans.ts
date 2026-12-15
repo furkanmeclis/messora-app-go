@@ -176,6 +176,7 @@ const plans: Messages['plans'] = {
         hint: '{feature} n’est pas inclus dans votre forfait.',
         link: 'Voir les forfaits',
         limit: 'Votre forfait autorise {limit} {resource} ; vous en avez {current}.',
+        limitAdded: 'Nouveaux contacts dans cette campagne : {added}.',
         limitShort: 'La limite de votre forfait pour {resource} est atteinte.',
     },
     banner: {

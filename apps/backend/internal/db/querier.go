@@ -250,6 +250,8 @@ type Querier interface {
 	// The workspaces with connections (the extensions service's minute tick).
 	ConnectionTenants(ctx context.Context) ([]uuid.UUID, error)
 	ConsumePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	// ContactCounts for a contact by its id (one without a phone, too).
+	ContactAnswered(ctx context.Context, id uuid.UUID) (bool, error)
 	ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactConversationsForUpdate(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
 	// Whether a message to the phone needs no room in the plan's contacts: its
@@ -297,7 +299,10 @@ type Querier interface {
 	ConvertFeedbackItem(ctx context.Context, arg ConvertFeedbackItemParams) (FeedbackItem, error)
 	// What an earlier onboarding of the same number requested already: Meta
 	// takes each request once per number. What another app requested is asked
-	// again: the number may have been taken out of the app and added since.
+	// again: the number may have been taken out of the app and added since. So
+	// is a history the business had declined to share, by a coexistence
+	// onboarding that began after that: signing up again is what Meta tells
+	// them to do.
 	CopySMBSyncs(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	// Handoffs from the AI to people between @from_at and @to_at.
 	CountAIEscalations(ctx context.Context, arg CountAIEscalationsParams) (int64, error)
@@ -313,6 +318,8 @@ type Querier interface {
 	CountBillingEvents(ctx context.Context, kind string) (int64, error)
 	CountCampaignsForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
+	// An error that is not about the event's data undid its batch.
+	CountCoexistenceError(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
 	CountContactQuota(ctx context.Context, periodStart time.Time) (int64, error)
 	CountContactsForPlan(ctx context.Context) (int64, error)
 	// AI reply and suggestion requests of a conversation in the last hour (the
@@ -575,7 +582,9 @@ type Querier interface {
 	EnsureGoogleSyncState(ctx context.Context, arg EnsureGoogleSyncStateParams) error
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
 	EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditLotParams) error
-	ExistingContactPhones(ctx context.Context, phones []string) ([]string, error)
+	// Phones that have a contact; counted_only: one that counts towards the
+	// plan's contacts already.
+	ExistingContactPhones(ctx context.Context, arg ExistingContactPhonesParams) ([]string, error)
 	// What could not be imported for a month goes.
 	ExpireCoexistenceEvents(ctx context.Context) (int64, error)
 	ExpireDataExport(ctx context.Context, id uuid.UUID) (DataRequest, error)
@@ -900,7 +909,8 @@ type Querier interface {
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
 	HasWebhookEvents(ctx context.Context) (bool, error)
-	// Whether a part of the number's history was not tried yet.
+	// Whether a part of the number's history was not tried yet: one that was
+	// and failed waits for its next try.
 	HistoryLeft(ctx context.Context, phoneNumberID string) (bool, error)
 	// Waits for the batch that is being imported and keeps the next one back
 	// until the caller's transaction ends.
@@ -1705,9 +1715,10 @@ type Querier interface {
 	// person who writes with it now.
 	MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error
 	MuteContactAutomations(ctx context.Context, arg MuteContactAutomationsParams) error
-	// The number's next event to import: the address book (so that people have
-	// their names), then the history in Meta's order (phase, chunk_order),
-	// then echoes that could not be applied when they came.
+	// The number's next event to import: echoes that could not be applied when
+	// they came (a person's answer does not wait for a long history), the
+	// address book (so that people have their names), then the history in
+	// Meta's order (phase, chunk_order).
 	NextCoexistenceEvent(ctx context.Context, phoneNumberID string) (CoexistenceEvent, error)
 	// ── Proformas ───────────────────────────────────────────────────────────────
 	NextProformaNumber(ctx context.Context) (int64, error)
@@ -1867,6 +1878,8 @@ type Querier interface {
 	PromoStatsByCode(ctx context.Context, lim int32) ([]PromoStatsByCodeRow, error)
 	// After the default card is deleted the newest card becomes the default.
 	PromoteNewestCard(ctx context.Context) error
+	// Tried again from its start after retry_seconds.
+	PutOffCoexistenceEvent(ctx context.Context, arg PutOffCoexistenceEventParams) error
 	QueueContactImport(ctx context.Context, arg QueueContactImportParams) (ContactImport, error)
 	RateSupportTicket(ctx context.Context, arg RateSupportTicketParams) (SupportTicket, error)
 	// Whether a customer already counts against the limit (another template to
@@ -2003,8 +2016,9 @@ type Querier interface {
 	RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUserSessionsEverywhereParams) (int64, error)
 	RolePermissionKeys(ctx context.Context, roleKey string) ([]string, error)
 	RotateMobileAccessToken(ctx context.Context, arg RotateMobileAccessTokenParams) (UserSession, error)
-	// Whether Messora asked for this sync of the number before and the answer
-	// may have been lost. Asked before the next attempt is stored.
+	// Whether Messora asked for this sync of the onboarding's number before and
+	// the answer may have been lost; a history that was declined since is none
+	// (CopySMBSyncs). Asked before the next attempt is stored.
 	SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error)
 	// The caller holds the row's lock.
 	SaveCoexistenceImport(ctx context.Context, arg SaveCoexistenceImportParams) error
@@ -2292,6 +2306,8 @@ type Querier interface {
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	TouchSupportTicket(ctx context.Context, id uuid.UUID) error
+	// Those of ids that do not count towards the plan's contacts yet.
+	UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]UncountedContactsRow, error)
 	UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error)
 	UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)

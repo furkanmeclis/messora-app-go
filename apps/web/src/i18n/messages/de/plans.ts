@@ -176,6 +176,7 @@ const plans: Messages['plans'] = {
         hint: '{feature} ist nicht Teil Ihres Tarifs.',
         link: 'Tarife ansehen',
         limit: 'Ihr Tarif erlaubt {limit} {resource}; Sie haben {current}.',
+        limitAdded: 'Neue Kontakte in dieser Kampagne: {added}.',
         limitShort: 'Das Limit Ihres Tarifs für {resource} ist erreicht.',
     },
     banner: {

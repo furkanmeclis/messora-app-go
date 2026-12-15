@@ -555,6 +555,7 @@ ON CONFLICT (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL DO UPDATE SET
     var4       = coalesce(excluded.var4, contacts.var4),
     var5       = coalesce(excluded.var5, contacts.var5),
     attributes = contacts.attributes || excluded.attributes,
+    counted    = true,
     updated_at = now()
 WHERE $10::boolean
 RETURNING id, (xmax = 0) AS inserted`
@@ -569,7 +570,7 @@ func (s *Service) applyBatch(ctx context.Context, imp db.ContactImport, rows []i
 		// A plan that caps contacts refuses the new contacts past its
 		// limit (existing ones are still updated).
 		var err error
-		if rows, err = s.withinContactLimit(ctx, tx, q, rows, c, errs); err != nil || len(rows) == 0 {
+		if rows, err = s.withinContactLimit(ctx, tx, q, rows, update, c, errs); err != nil || len(rows) == 0 {
 			return err
 		}
 		b := &pgx.Batch{}
@@ -701,10 +702,12 @@ func nonNilSlice(s []string) []string {
 // withinContactLimit drops (as failed rows) the rows that would create a
 // contact past the plan's contact quota: the period's unique contacts,
 // deleted ones included (docs/ENTITLEMENTS.md "Contact tiers and quota").
-// Rows updating an existing contact always pass. The batch's transaction
+// Rows updating an existing contact always pass, unless it is one only
+// imported from a phone: the company's own list counts it (update), and a
+// list that leaves existing contacts alone does not touch it. The batch's transaction
 // (tx, which commits the rows that passed) queues plan.limit_approaching
 // and, when a row was refused, plan.limit_reached.
-func (s *Service) withinContactLimit(ctx context.Context, tx pgx.Tx, q *db.Queries, rows []importRow, c *counters, errs *[]rowError) ([]importRow, error) {
+func (s *Service) withinContactLimit(ctx context.Context, tx pgx.Tx, q *db.Queries, rows []importRow, update bool, c *counters, errs *[]rowError) ([]importRow, error) {
 	plan, err := entitlements.For(ctx, s.plans)
 	if err != nil || !plan.Limited(entitlements.Contacts) {
 		return rows, err
@@ -717,7 +720,7 @@ func (s *Service) withinContactLimit(ctx context.Context, tx pgx.Tx, q *db.Queri
 	if err != nil {
 		return nil, err
 	}
-	existing, err := q.ExistingContactPhones(ctx, phones)
+	existing, err := q.ExistingContactPhones(ctx, db.ExistingContactPhonesParams{Phones: phones, CountedOnly: update})
 	if err != nil {
 		return nil, err
 	}

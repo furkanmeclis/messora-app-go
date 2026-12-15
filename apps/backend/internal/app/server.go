@@ -457,7 +457,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		AllowHTTPPush: cfg.Env == config.EnvDevelopment, Logger: log})
 	// The contact quota (contact tiers): sends that create a contact for a
 	// new number and campaign starts check it (docs/ENTITLEMENTS.md).
-	msg.SetContactGate(cts.AllowNewContact)
+	msg.SetContactGate(cts)
 	// Workspace quiet hours (docs/NOTIFICATIONS.md): campaign sends and
 	// automation messages wait for the window's end, in the workspace
 	// time zone.
@@ -482,7 +482,6 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	msg.SetLimits(limits)
 	cts.SetLimits(limits)
 	lib.SetLimits(limits)
-	camp.SetQuotaGate(cts.CampaignQuotaGate)
 	// Operations: alerts by e-mail through the platform
 	// sender, the status page's data, error tracking.
 	alertSvc, err := alerts.New(pool, alerts.Options{Mail: mail, AdminURL: hosts.AdminURL(), Logger: log})

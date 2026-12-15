@@ -148,6 +148,10 @@ const consent: Messages['consent'] = {
             block: 'Su empresa no envía marketing a contactos sin consentimiento registrado.',
         },
         changePolicy: 'Cambiar en la configuración de consentimiento',
+        newContacts:
+            'Contactos nuevos en esta audiencia: {n}. Aún no cuentan en su plan; contarán cuando les escriba (ahora {used} de {limit}).',
+        overContactLimit:
+            'Esta campaña supera el límite de contactos de su plan: el límite es {limit}, hay {used} en uso y {n} serían nuevos. Reduzca la audiencia o mejore su plan para iniciarla.',
         noneEligible: 'Nadie de esta audiencia puede recibir esta plantilla.',
         confirmEligible:
             '{n} contacto recibe «{template}» de inmediato. |{n} contactos reciben «{template}» de inmediato. ',

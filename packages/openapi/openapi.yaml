@@ -4218,6 +4218,10 @@ paths:
         Consent rules are checked again for every message right before it is sent.
         While the sender's WhatsApp account is disconnected it can be
         scheduled but not started (409 channel_disconnected).
+        People who do not count towards the plan's contacts yet (imported
+        from a phone) count once they are written to: a campaign that does
+        not fit is refused with 409 PLAN_LIMIT_REACHED, and the detail
+        new_contacts says how many of its people are new.
       security: [{ session: [campaigns.start] }, { apiKey: [campaigns.start] }]
       parameters:
         - { $ref: "#/components/parameters/CampaignId" }
@@ -17705,7 +17709,8 @@ components:
         pending: not accepted yet. requested: Meta accepted the request of this onboarding. transferred_earlier:
         requested for this number before and not requested again, because Meta sends it once; it may still be
         arriving. requested_elsewhere: Meta says
-        it was requested before, and not by Messora; nothing arrives. failed: the day is over, it was not
+        it was requested before, and not by Messora, or by Messora before the business declined to share the
+        history; nothing arrives. failed: the day is over, it was not
         transferred.
 
     StartTechProviderOnboardingRequest:
@@ -20732,7 +20737,7 @@ components:
         offer_id: { type: [string, "null"], format: uuid, description: The offer the campaign promotes (see Offer). }
         priority: { $ref: "#/components/schemas/CampaignPriority" }
         max_mps: { type: [number, "null"], format: double, description: Rate cap in messages per second; null = its fair share. }
-        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved) … (license_restricted on campaigns paused by the former licence check)" }
+        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved), contact_limit (the plan's contact limit is full and the next recipient would be a new contact) … (license_restricted on campaigns paused by the former licence check)" }
         paused_at: { type: [string, "null"], format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
         resume_at: { type: [string, "null"], format: date-time, description: "When it resumes by itself (limit frees up, or a scheduled resume)." }
@@ -20902,6 +20907,23 @@ components:
         throughput_cap_mps:
           type: [integer, "null"]
           description: The sending number's fixed limit in messages per second (20 for a number that stays in the WhatsApp Business app); null without one.
+        new_contacts:
+          type: integer
+          format: int64
+          description: >-
+            Of eligible: people who do not count towards the plan's contacts
+            yet (imported from a phone, nothing exchanged through Messora).
+            Sending to them counts them.
+        contacts_used:
+          type: [integer, "null"]
+          format: int64
+          description: Contacts counted in the current period; null without a contact limit.
+        contact_limit:
+          type: [integer, "null"]
+          format: int64
+          description: >-
+            The plan's contact limit (null without one). The campaign cannot
+            start when contacts_used + new_contacts is above it.
         by_failure_class:
           type: object
           description: >-
@@ -20960,7 +20982,7 @@ components:
         status: { $ref: "#/components/schemas/CampaignStatus" }
         reason:
           type: string
-          description: manual, system, messaging_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check).
+          description: manual, system, messaging_limit, contact_limit, offer_expired, or a later automatic reason (license_restricted on pauses made by the former licence check).
         detail: { type: object, additionalProperties: true }
         paused_at: { type: string, format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
