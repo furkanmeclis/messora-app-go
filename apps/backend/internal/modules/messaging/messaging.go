@@ -563,47 +563,43 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
+	cur, err := s.q.GetMessage(ctx, id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil // deleted meanwhile
+	}
+	if err != nil {
+		return err
+	}
+	// Waiting for its turn comes first: a large campaign's messages come
+	// back here many times, and the checks below count when it is sent.
+	if s.quiet != nil && cur.CampaignID != nil && cur.Status == "pending" {
+		if until, quiet := s.quiet(ctx); quiet {
+			// Not a failed attempt: the window's end sends it, or holds
+			// it if the campaign paused meanwhile.
+			return &ErrRetry{After: max(time.Until(until), time.Second), Reason: "quiet hours"}
+		}
+	}
+	if s.throttle != nil && (cur.Status == "pending" || (cur.Status == "deferred" && due(cur))) {
+		var wait time.Duration
+		if cur.CampaignID != nil {
+			wait = s.throttle.WaitCampaign(ctx, cur.PhoneNumberID, *cur.CampaignID)
+		} else {
+			wait = s.throttle.Wait(ctx, cur.PhoneNumberID)
+		}
+		if wait > 0 {
+			// Not a failed attempt: the queue retries without counting it.
+			return &ErrRetry{After: wait, Reason: "per-number rate limit"}
+		}
+	}
+	// An account disconnected after this is found once the message is
+	// claimed (claimedOnDisconnected).
 	if stopped, err := s.stopDisconnected(ctx, id); err != nil || stopped {
 		return err
 	}
-	if skipped, err := s.skipAnswered(ctx, id); err != nil || skipped {
-		return err
-	}
-	if s.quiet != nil {
-		if until, quiet := s.quiet(ctx); quiet {
-			cur, err := s.q.GetMessage(ctx, id)
-			if errors.Is(err, pgx.ErrNoRows) {
-				return nil
-			}
-			if err != nil {
-				return err
-			}
-			if cur.CampaignID != nil && cur.Status == "pending" {
-				// Not a failed attempt: the window's end sends it, or holds
-				// it if the campaign paused meanwhile.
-				return &ErrRetry{After: max(time.Until(until), time.Second), Reason: "quiet hours"}
-			}
-		}
-	}
-	if s.throttle != nil {
-		cur, err := s.q.GetMessage(ctx, id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil
-		}
-		if err != nil {
+	// Last, so an answer from the phone counts until the message goes out.
+	if cur.Source == "ai" || cur.Source == "automation" {
+		if skipped, err := s.skipAnswered(ctx, id); err != nil || skipped {
 			return err
-		}
-		if cur.Status == "pending" || (cur.Status == "deferred" && due(cur)) {
-			var wait time.Duration
-			if cur.CampaignID != nil {
-				wait = s.throttle.WaitCampaign(ctx, cur.PhoneNumberID, *cur.CampaignID)
-			} else {
-				wait = s.throttle.Wait(ctx, cur.PhoneNumberID)
-			}
-			if wait > 0 {
-				// Not a failed attempt: the queue retries without counting it.
-				return &ErrRetry{After: wait, Reason: "per-number rate limit"}
-			}
 		}
 	}
 	m, err := s.claim(ctx, id)
@@ -612,7 +608,7 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		return nil
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		cur, gerr := s.q.GetMessage(ctx, id)
+		cur, gerr := s.q.GetMessage(ctx, id) // as it is now
 		if errors.Is(gerr, pgx.ErrNoRows) {
 			return nil // deleted meanwhile
 		}
