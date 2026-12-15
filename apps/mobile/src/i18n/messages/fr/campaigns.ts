@@ -58,6 +58,8 @@ const campaigns: Messages['campaigns'] = {
     createdAt: 'Créée',
     startedAt: 'Démarrée',
     finishedAt: 'Terminée',
+    endedOffer:
+        'L’offre a pris fin avant la fin de la campagne : les personnes restantes ne l’ont pas reçue.',
     endedDisconnected:
         'Le délai de la campagne a pris fin pendant que WhatsApp était déconnecté. L’offre était terminée : les personnes restantes ne l’ont pas reçue.',
     pausedReason: {

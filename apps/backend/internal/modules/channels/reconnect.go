@@ -3,6 +3,7 @@ package channels
 import (
 	"context"
 	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/google/uuid"
@@ -58,9 +59,10 @@ func (s *Service) checkReconnect(ctx context.Context, account uuid.UUID, wabaID,
 }
 
 // retireAccount follows a number that was connected again under another
-// account, in that transaction: if the account it had is disconnected, its
-// token is forgotten, and without a number left so are its templates and
-// its route. Other accounts stay as they are.
+// account, in that transaction: if the account it had is disconnected and
+// has no number left, it is switched off and its token, its templates and
+// its route go. One with another number keeps them: it may be connected
+// again for that number.
 func retireAccount(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID) error {
 	r, err := q.RetireWhatsAppAccount(ctx, db.RetireWhatsAppAccountParams{ID: id,
 		Reason: ptrS("Its number was connected again under another WhatsApp Business Account.")})
@@ -70,36 +72,71 @@ func retireAccount(ctx context.Context, tx pgx.Tx, q *db.Queries, id uuid.UUID) 
 	if err != nil {
 		return err
 	}
-	if r.Status == "disabled" {
-		if err := q.DeleteTemplatesOfAccount(ctx, id); err != nil {
+	if err := q.DeleteTemplatesOfAccount(ctx, id); err != nil {
+		return err
+	}
+	if r.ConnectionMethod == MethodTechProvider {
+		if _, err := tx.Exec(ctx, `SELECT meta_route_release($1)`, r.WabaID); err != nil {
 			return err
-		}
-		if r.ConnectionMethod == MethodTechProvider {
-			if _, err := tx.Exec(ctx, `SELECT meta_route_release($1)`, r.WabaID); err != nil {
-				return err
-			}
 		}
 	}
 	return audit.Record(ctx, q, audit.Entry{Action: "channel.retired", EntityType: "whatsapp_account", EntityID: &id,
-		Changes: map[string]any{"waba_id": r.WabaID, "status": r.Status}})
+		Changes: map[string]any{"waba_id": r.WabaID}})
 }
 
 // knownPIN is the two-step verification PIN the number was registered with
 // when Messora connected it before, sealed for onboarding id. nil when it
 // is not known: registering a number again with another PIN is refused.
-func (s *Service) knownPIN(ctx context.Context, id uuid.UUID, phoneNumberID string) (sealed []byte, generated bool, err error) {
+func (s *Service) knownPIN(ctx context.Context, id uuid.UUID, phoneNumberID string) (sealed []byte, err error) {
 	last, err := s.q.LastMetaOnboardingOfNumber(ctx, phoneNumberID)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, false, nil
+		return nil, nil
 	}
 	if err != nil {
-		return nil, false, err
+		return nil, err
 	}
 	pin, err := s.sealer.Open(last.PinEnc, onboardingPinAD(last.ID))
 	if err != nil {
 		s.log.WarnContext(ctx, "the PIN of an earlier onboarding cannot be read", "onboarding_id", last.ID, "error", err)
-		return nil, false, nil
+		return nil, nil
 	}
-	sealed, err = s.sealer.Seal(pin, onboardingPinAD(id))
-	return sealed, last.PinGenerated, err
+	return s.sealer.Seal(pin, onboardingPinAD(id))
+}
+
+// checkSwitchOn refuses to switch acc on with a token Meta no longer
+// accepts. Switching a disconnected account off forgets that it was
+// disconnected, so switching it on again has to ask.
+func (s *Service) checkSwitchOn(ctx context.Context, acc db.WhatsappAccount) error {
+	if len(acc.AccessTokenEnc) == 0 {
+		return errNeedsReconnect()
+	}
+	if acc.Status != "disabled" {
+		return nil
+	}
+	token, err := s.sealer.Open(acc.AccessTokenEnc, tokenAD(acc.ID))
+	if err != nil {
+		return fmt.Errorf("decrypt access token: %w", err)
+	}
+	err = s.askAboutToken(ctx, acc, string(token))
+	switch {
+	case err == nil, errors.Is(err, whatsapp.ErrDryRun):
+		return nil
+	case probeResultOf(err) == probeRefused:
+		return errNeedsReconnect()
+	}
+	return metaFailure(err)
+}
+
+func errNeedsReconnect() error {
+	return apperr.Conflict(CodeDisconnected, "This account is disconnected; connect it again with a new access token or with Meta.")
+}
+
+// TokenMissing follows a send that found no token on the account, in tx:
+// the account is disconnected, so its messages wait for a new one.
+func (s *Service) TokenMissing(ctx context.Context, tx pgx.Tx, id uuid.UUID) error {
+	acc, err := db.New(tx).LockWhatsAppAccount(ctx, id)
+	if err != nil || len(acc.AccessTokenEnc) > 0 || acc.Status == StatusDisconnected {
+		return err
+	}
+	return s.MarkDisconnected(ctx, tx, id, ReasonTokenLost)
 }

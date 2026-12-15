@@ -56,6 +56,8 @@ const campaigns = {
     createdAt: 'Created',
     startedAt: 'Started',
     finishedAt: 'Finished',
+    endedOffer:
+        'The offer ended before the campaign finished, so the remaining people did not get it.',
     endedDisconnected:
         'The campaign’s time ran out while WhatsApp was disconnected. The offer had ended, so the remaining people did not get it.',
     pausedReason: {

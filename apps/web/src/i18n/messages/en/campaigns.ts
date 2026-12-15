@@ -204,6 +204,7 @@ const campaigns = {
         keepPausedTitle: 'Keep this campaign paused?',
         keepPausedBody:
             'It does not go on by itself when WhatsApp is connected again. You resume it when you want.',
+        endedOfferTitle: 'The offer ended before the campaign finished',
         endedDisconnectedTitle:
             'The campaign’s time ran out while WhatsApp was disconnected',
         endedDisconnectedBody:
@@ -218,6 +219,7 @@ const campaigns = {
             channel_disconnected: 'WhatsApp was disconnected',
             template_unavailable:
                 'WhatsApp is connected again, but the template is missing there or not approved',
+            offer_ended: 'its offer ended',
             ended_while_disconnected:
                 'its time ran out while WhatsApp was disconnected',
             spam_protection: 'campaign protection (spam and quality signals)',

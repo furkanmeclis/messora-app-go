@@ -209,6 +209,7 @@ const campaigns: Messages['campaigns'] = {
         keepPausedTitle: 'Diese Kampagne pausiert lassen?',
         keepPausedBody:
             'Sie geht nicht von selbst weiter, wenn WhatsApp wieder verbunden ist. Sie setzen sie fort, wann Sie möchten.',
+        endedOfferTitle: 'Das Angebot endete, bevor die Kampagne fertig war',
         endedDisconnectedTitle:
             'Die Zeit der Kampagne lief ab, während WhatsApp getrennt war',
         endedDisconnectedBody:
@@ -223,6 +224,7 @@ const campaigns: Messages['campaigns'] = {
             channel_disconnected: 'WhatsApp wurde getrennt',
             template_unavailable:
                 'WhatsApp ist wieder verbunden, aber die Vorlage fehlt dort oder ist nicht genehmigt',
+            offer_ended: 'das Angebot war beendet',
             ended_while_disconnected:
                 'die Zeit lief ab, während WhatsApp getrennt war',
             spam_protection: 'Kampagnenschutz (Spam- und Qualitätssignale)',

@@ -210,6 +210,7 @@ const campaigns: Messages['campaigns'] = {
         keepPausedTitle: 'Laisser cette campagne en pause ?',
         keepPausedBody:
             'Elle ne reprend pas d’elle-même quand WhatsApp est reconnecté. Vous la reprenez quand vous voulez.',
+        endedOfferTitle: 'L’offre a pris fin avant la fin de la campagne',
         endedDisconnectedTitle:
             'Le délai de la campagne a pris fin pendant que WhatsApp était déconnecté',
         endedDisconnectedBody:
@@ -224,6 +225,7 @@ const campaigns: Messages['campaigns'] = {
             channel_disconnected: 'WhatsApp a été déconnecté',
             template_unavailable:
                 'WhatsApp est reconnecté, mais le modèle y manque ou n’est pas approuvé',
+            offer_ended: 'son offre a pris fin',
             ended_while_disconnected:
                 'son délai a pris fin pendant que WhatsApp était déconnecté',
             spam_protection:

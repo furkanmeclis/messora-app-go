@@ -374,8 +374,14 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (db.
 			}
 		}
 	}
-	if acc.Status == StatusDisconnected && in.Status != nil && *in.Status == "active" && in.AccessToken == nil {
-		return acc, apperr.Conflict(CodeDisconnected, "This account is disconnected; connect it again with a new access token or with Meta.")
+	switchOn := in.Status != nil && *in.Status == "active" && in.AccessToken == nil
+	if switchOn && acc.Status == StatusDisconnected {
+		return acc, errNeedsReconnect()
+	}
+	if switchOn {
+		if err := s.checkSwitchOn(ctx, acc); err != nil {
+			return acc, err
+		}
 	}
 	p := db.UpdateWhatsAppAccountParams{ID: id, Status: in.Status}
 	changes := map[string]any{}
@@ -430,8 +436,14 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (db.
 		if err != nil {
 			return err
 		}
+		if switchOn && (before.Status == StatusDisconnected || len(before.AccessTokenEnc) == 0) {
+			return errNeedsReconnect() // disconnected meanwhile
+		}
 		if before.Status == StatusDisconnected && rep != nil && (in.Status == nil || *in.Status == "active") {
-			// The new token works: connected again.
+			// The new token works: connected again, with it.
+			if _, err := q.UpdateWhatsAppAccount(ctx, db.UpdateWhatsAppAccountParams{ID: id, AccessTokenEnc: p.AccessTokenEnc}); err != nil {
+				return err
+			}
 			if err := s.MarkReconnected(ctx, tx, id); err != nil {
 				return err
 			}

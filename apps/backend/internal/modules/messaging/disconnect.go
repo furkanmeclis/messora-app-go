@@ -104,6 +104,16 @@ func (s *Service) claimedOnDisconnected(ctx context.Context, m db.Message, accou
 	return &ErrRetry{After: time.Second, Reason: "the account is connected again"}
 }
 
+// claimedWithoutToken stops a message this worker claimed for an account
+// that has no token: it waits like on any disconnected account.
+func (s *Service) claimedWithoutToken(ctx context.Context, m db.Message, account uuid.UUID) error {
+	err := s.tx(ctx, func(tx pgx.Tx, _ *db.Queries) error { return s.ch.TokenMissing(ctx, tx, account) })
+	if err != nil {
+		return errors.Join(err, s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: m.ID}))
+	}
+	return s.claimedOnDisconnected(ctx, m, account)
+}
+
 // tokenRefused handles Meta refusing the account's token for a send that
 // began at started. The message is not lost: it is tried again later, waits
 // with the others when the account is disconnected, or fails alone when Meta

@@ -20595,8 +20595,8 @@ components:
           type: [string, "null"]
           description: >-
             Why it ended, when the status alone does not say it: ended_while_disconnected (status cancelled) = its offer
-            ran out while its WhatsApp account was disconnected. The people who did not get it are the recipients with
-            class never_sent. New reasons may be added.
+            ran out while its WhatsApp account was disconnected; offer_ended (cancelled) = its offer ran out after the
+            reconnect, before it could go on. The people who did not get it are the recipients with class never_sent. New reasons may be added.
         offer_id: { type: [string, "null"], format: uuid, description: The offer the campaign promotes (see Offer). }
         priority: { $ref: "#/components/schemas/CampaignPriority" }
         max_mps: { type: [number, "null"], format: double, description: Rate cap in messages per second; null = its fair share. }

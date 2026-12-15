@@ -250,6 +250,16 @@ SELECT count(*) FROM campaign_recipients r LEFT JOIN messages m ON m.id = r.mess
 WHERE r.campaign_id = @campaign_id
   AND (r.state IN ('pending', 'retry') OR (r.state = 'queued' AND m.status IN ('pending', 'held', 'deferred')));
 
+-- name: CampaignSending :one
+-- Whether a message of the campaign is on its way to Meta right now.
+SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = @campaign_id AND status = 'sending')::boolean;
+
+-- name: LastAccountEvent :one
+-- The newest of these account events that arrived since.
+SELECT kind FROM whatsapp_account_events
+WHERE account_id = @account_id AND kind = ANY(@kinds::text[]) AND received_at >= @since
+ORDER BY received_at DESC LIMIT 1;
+
 -- name: SetCampaignEndReason :exec
 UPDATE campaigns SET end_reason = @end_reason WHERE id = @id;
 

@@ -207,6 +207,7 @@ const campaigns: Messages['campaigns'] = {
         keepPausedTitle: 'Kampanya duraklatılmış kalsın mı?',
         keepPausedBody:
             'WhatsApp yeniden bağlandığında kendiliğinden devam etmez. Devam ettirmek sizin elinizde olur.',
+        endedOfferTitle: 'Kampanya bitmeden teklifin süresi doldu',
         endedDisconnectedTitle:
             'WhatsApp bağlantısı kesikken kampanyanın süresi doldu',
         endedDisconnectedBody:
@@ -221,6 +222,7 @@ const campaigns: Messages['campaigns'] = {
             channel_disconnected: 'WhatsApp bağlantısı kesildi',
             template_unavailable:
                 'WhatsApp yeniden bağlandı, ama şablon bu hesapta yok ya da onaylı değil',
+            offer_ended: 'teklifin süresi doldu',
             ended_while_disconnected: 'bağlantı kesikken süresi doldu',
             spam_protection: 'kampanya koruması (spam ve kalite sinyalleri)',
             quiet_hours: 'sessiz saatler (bitince devam eder)',

@@ -634,6 +634,9 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	sender, err := s.ch.SenderFor(ctx, m.PhoneNumberID)
 	if err != nil {
 		var ae *apperr.Error
+		if errors.As(err, &ae) && ae.Code == channels.CodeDisconnected {
+			return s.claimedWithoutToken(ctx, m, sender.Account.ID)
+		}
 		if errors.As(err, &ae) {
 			return s.markFailed(ctx, db.MarkMessageFailedParams{ID: id, ErrorCode: &ae.Code, ErrorTitle: &ae.Message, FailureClass: ptr(whatsapp.FailurePermanent)})
 		}

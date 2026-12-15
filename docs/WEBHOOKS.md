@@ -286,7 +286,8 @@ actor.
 
 `end_reason` says why a campaign was cancelled when no person did it:
 `ended_while_disconnected` (its offer ended while the WhatsApp account was
-disconnected). More may be added.
+disconnected) or `offer_ended` (it ended after the reconnect, before the
+campaign could go on). More may be added.
 
 `counts` are the counts at the moment the campaign finished; statuses keep
 arriving afterwards as `message.status`.

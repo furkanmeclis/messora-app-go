@@ -16868,7 +16868,7 @@ export interface components {
             /** Format: date-time */
             finished_at?: string | null;
             last_error?: string | null;
-            /** @description Why it ended, when the status alone does not say it: ended_while_disconnected (status cancelled) = its offer ran out while its WhatsApp account was disconnected. The people who did not get it are the recipients with class never_sent. New reasons may be added. */
+            /** @description Why it ended, when the status alone does not say it: ended_while_disconnected (status cancelled) = its offer ran out while its WhatsApp account was disconnected; offer_ended (cancelled) = its offer ran out after the reconnect, before it could go on. The people who did not get it are the recipients with class never_sent. New reasons may be added. */
             end_reason?: string | null;
             /**
              * Format: uuid

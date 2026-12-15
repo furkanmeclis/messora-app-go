@@ -258,6 +258,7 @@ function StatusCard({
     }
     if (c.end_reason === 'ended_while_disconnected')
         lines.push(t('campaigns.endedDisconnected'));
+    if (c.end_reason === 'offer_ended') lines.push(t('campaigns.endedOffer'));
     if (over && c.finished_at)
         lines.push(t('campaigns.endedOn', { when: tz.format(c.finished_at) }));
     if (isActive(c.status)) {

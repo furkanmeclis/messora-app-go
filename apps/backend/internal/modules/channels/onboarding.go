@@ -173,11 +173,12 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 	generated := in.PIN == ""
 	var pin []byte
 	if generated {
-		if pin, generated, err = s.knownPIN(ctx, id, in.PhoneNumberID); err != nil {
+		// The person has seen a known one when it was generated.
+		if pin, err = s.knownPIN(ctx, id, in.PhoneNumberID); err != nil {
 			return Onboarding{}, err
 		}
-		if pin == nil {
-			generated = true
+		generated = pin == nil
+		if generated {
 			if in.PIN, err = newPIN(); err != nil {
 				return Onboarding{}, err
 			}

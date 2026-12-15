@@ -117,18 +117,13 @@ WHERE id = @id AND status = 'active'
   AND NOT (@about_token::boolean AND coalesce(reconnected_at > now() - make_interval(secs => @grace_seconds::double precision), false));
 
 -- name: RetireWhatsAppAccount :one
--- A disconnected account whose number was connected again under another
--- account: its token is of no use any more. Without a number left it is
--- switched off.
-UPDATE whatsapp_accounts a SET access_token_enc = '', updated_at = now(),
-    status            = CASE WHEN s.numbers = 0 THEN 'disabled' ELSE a.status END,
-    last_error        = CASE WHEN s.numbers = 0 THEN @reason ELSE a.last_error END,
-    disconnect_reason = CASE WHEN s.numbers = 0 THEN NULL ELSE a.disconnect_reason END,
-    disconnected_at   = CASE WHEN s.numbers = 0 THEN NULL ELSE a.disconnected_at END,
-    token_error_at    = NULL
-FROM (SELECT count(*) AS numbers FROM phone_numbers p WHERE p.account_id = @id) s
-WHERE a.id = @id AND a.status = 'disconnected'
-RETURNING a.waba_id, a.status, a.connection_method;
+-- A disconnected account whose last number was connected again under
+-- another account: it is switched off and its token forgotten. With a
+-- number left it stays as it is, since that number still needs the token.
+UPDATE whatsapp_accounts a SET access_token_enc = '', status = 'disabled', last_error = @reason,
+    disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now()
+WHERE a.id = @id AND a.status = 'disconnected' AND NOT EXISTS (SELECT 1 FROM phone_numbers p WHERE p.account_id = a.id)
+RETURNING a.waba_id, a.connection_method;
 
 -- name: DeleteTemplatesOfAccount :exec
 DELETE FROM message_templates WHERE account_id = @account_id;

@@ -146,12 +146,17 @@ export function EndNotice({
     onShow: () => void;
 }) {
     const t = useT();
-    if (c.end_reason !== 'ended_while_disconnected') return null;
+    const disconnected = c.end_reason === 'ended_while_disconnected';
+    if (!disconnected && c.end_reason !== 'offer_ended') return null;
     return (
         <Alert data-testid="end-notice">
             <Hourglass />
             <AlertTitle>
-                {t('campaigns.engine.endedDisconnectedTitle')}
+                {t(
+                    disconnected
+                        ? 'campaigns.engine.endedDisconnectedTitle'
+                        : 'campaigns.engine.endedOfferTitle',
+                )}
             </AlertTitle>
             <AlertDescription className="space-y-2">
                 <p>{t('campaigns.engine.endedDisconnectedBody')}</p>

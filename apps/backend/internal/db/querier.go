@@ -113,6 +113,8 @@ type Querier interface {
 	// reaction to a campaign message counts once per recipient and polarity).
 	CampaignRecipientOfWAMID(ctx context.Context, wamid *string) (CampaignRecipientOfWAMIDRow, error)
 	CampaignRecipientStats(ctx context.Context, campaignID uuid.UUID) ([]CampaignRecipientStatsRow, error)
+	// Whether a message of the campaign is on its way to Meta right now.
+	CampaignSending(ctx context.Context, campaignID *uuid.UUID) (bool, error)
 	// The campaign's template on its sender's account (category, status,
 	// quality, buttons).
 	CampaignTemplate(ctx context.Context, campaignID uuid.UUID) (MessageTemplate, error)
@@ -1056,6 +1058,8 @@ type Querier interface {
 	// Which of phones count in the period already (existing, or created
 	// before and deleted since).
 	KnownQuotaPhones(ctx context.Context, arg KnownQuotaPhonesParams) ([]string, error)
+	// The newest of these account events that arrived since.
+	LastAccountEvent(ctx context.Context, arg LastAccountEventParams) (string, error)
 	LastAssistantMessage(ctx context.Context, threadID uuid.UUID) (AssistantMessage, error)
 	// The last finished onboarding of a number: its PIN is the number's
 	// two-step verification PIN, unless the company changed it at Meta.
@@ -1794,9 +1798,9 @@ type Querier interface {
 	ResetWebhookDelivery(ctx context.Context, id uuid.UUID) (WebhookDelivery, error)
 	ResolveContactIdentityConflict(ctx context.Context, arg ResolveContactIdentityConflictParams) error
 	ResolvePlanChangeRequest(ctx context.Context, arg ResolvePlanChangeRequestParams) (PlanChangeRequest, error)
-	// A disconnected account whose number was connected again under another
-	// account: its token is of no use any more. Without a number left it is
-	// switched off.
+	// A disconnected account whose last number was connected again under
+	// another account: it is switched off and its token forgotten. With a
+	// number left it stays as it is, since that number still needs the token.
 	RetireWhatsAppAccount(ctx context.Context, arg RetireWhatsAppAccountParams) (RetireWhatsAppAccountRow, error)
 	// A failed attempt of the current step: wait, then run the same step again.
 	RetryAutomationRun(ctx context.Context, arg RetryAutomationRunParams) error

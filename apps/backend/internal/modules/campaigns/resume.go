@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -31,6 +33,10 @@ const PauseReasonTemplateUnavailable = "template_unavailable"
 // while its account was disconnected. Its status is cancelled, which every
 // client knows: the people it did not reach are cancelled recipients.
 const EndReasonDisconnected = "ended_while_disconnected"
+
+// EndReasonOffer is the end_reason when the offer ran out only after the
+// reconnect, before the campaign could go on (it waited for quiet hours).
+const EndReasonOffer = "offer_ended"
 
 // AccountReleased follows a reconnect in its transaction. The campaigns go
 // on in a task of their own: each in its own transaction, without holding
@@ -110,10 +116,27 @@ func (s *Service) continueReconnected(ctx context.Context, id uuid.UUID, due boo
 		if at, err := endedAt(ctx, q, c); err != nil {
 			return err
 		} else if at != nil {
-			return s.endReconnected(ctx, tx, q, c, *at)
+			sending, err := q.CampaignSending(ctx, &id)
+			if err != nil {
+				return err
+			}
+			if sending {
+				done = false // it ends once the fate of these is known
+				return nil
+			}
+			reason := EndReasonOffer
+			if acc.ReconnectedAt != nil && !at.After(*acc.ReconnectedAt) {
+				reason = EndReasonDisconnected
+			}
+			return s.endReconnected(ctx, tx, q, c, *at, reason)
+		}
+		if trip, err := restrictedMeanwhile(ctx, q, c, acc.ID); err != nil {
+			return err
+		} else if trip != nil {
+			return s.repauseReconnected(ctx, tx, q, c, PauseReasonSpam, trip)
 		}
 		if reason, err := s.gate(ctx, q, c); reason != "" {
-			return s.repauseReconnected(ctx, tx, q, c, reason)
+			return s.repauseReconnected(ctx, tx, q, c, reason, nil)
 		} else if err != nil {
 			return err
 		}
@@ -125,7 +148,7 @@ func (s *Service) continueReconnected(ctx context.Context, id uuid.UUID, due boo
 				done = false // the account's templates are still being read
 				return nil
 			}
-			return s.repauseReconnected(ctx, tx, q, c, PauseReasonTemplateUnavailable)
+			return s.repauseReconnected(ctx, tx, q, c, PauseReasonTemplateUnavailable, nil)
 		}
 		if s.quiet != nil {
 			if until, quiet := s.quiet(ctx); quiet {
@@ -179,9 +202,38 @@ func syncPending(acc db.WhatsappAccount) bool {
 	return time.Since(since) < channels.ReconnectGrace && (acc.LastSyncedAt == nil || acc.LastSyncedAt.Before(since))
 }
 
-// endReconnected ends a campaign that ran out of time while disconnected.
+// restrictedMeanwhile is what campaign protection says about a restriction
+// of the account that arrived while the disconnect had c paused: Protect
+// only looks at campaigns that send. nil when nothing arrived or the
+// workspace turned the rule off.
+func restrictedMeanwhile(ctx context.Context, q *db.Queries, c db.Campaign, account uuid.UUID) (*Trip, error) {
+	if c.PausedAt == nil {
+		return nil, nil
+	}
+	kinds := make([]string, 0, len(accountRestrictions))
+	for e := range accountRestrictions {
+		kinds = append(kinds, accountUpdateKind+strings.ToLower(e))
+	}
+	kind, err := q.LastAccountEvent(ctx, db.LastAccountEventParams{AccountID: account, Kinds: kinds, Since: *c.PausedAt})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	st, err := CachedAnalyticsSettings(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	return Evaluate(st, Signals{AccountRestriction: strings.ToUpper(strings.TrimPrefix(kind, accountUpdateKind))}), nil
+}
+
+// accountUpdateKind starts the kind of a stored account_update event.
+const accountUpdateKind = "account_update."
+
+// endReconnected ends a campaign that ran out of time before it could go on.
 // Everyone who was left is a cancelled recipient (the not-sent list).
-func (s *Service) endReconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Campaign, at time.Time) error {
+func (s *Service) endReconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Campaign, at time.Time, reason string) error {
 	left, err := q.CountUnsentRecipients(ctx, c.ID)
 	if err != nil {
 		return err
@@ -196,7 +248,6 @@ func (s *Service) endReconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 	if _, err := q.CancelUnsentMessages(ctx, &c.ID); err != nil {
 		return err
 	}
-	reason := EndReasonDisconnected
 	if err := q.SetCampaignEndReason(ctx, db.SetCampaignEndReasonParams{ID: c.ID, EndReason: &reason}); err != nil {
 		return err
 	}
@@ -205,7 +256,10 @@ func (s *Service) endReconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 	if err != nil {
 		return err
 	}
-	words := map[string]string{"reason.tr": "Bağlantı kesikken teklifin süresi doldu.", "reason.en": "Its offer ended while WhatsApp was disconnected."}
+	words := map[string]string{"reason.tr": "Teklifin süresi doldu.", "reason.en": "Its offer has ended."}
+	if reason == EndReasonDisconnected {
+		words = map[string]string{"reason.tr": "Bağlantı kesikken teklifin süresi doldu.", "reason.en": "Its offer ended while WhatsApp was disconnected."}
+	}
 	if left > 0 {
 		n := strconv.FormatInt(left, 10)
 		words["reason.tr"] += " " + n + " kişiye gönderilmedi."
@@ -216,14 +270,21 @@ func (s *Service) endReconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 
 // repauseReconnected keeps a campaign paused, now for what stops it after
 // the reconnect.
-func (s *Service) repauseReconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Campaign, reason string) error {
-	c, err := s.transition(ctx, q, tx, c.ID, "paused", []string{"paused"}, "paused",
-		map[string]any{"reason": reason, "after": PauseReasonDisconnected}, nil, nil)
+func (s *Service) repauseReconnected(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Campaign, reason string, trip *Trip) error {
+	detail := map[string]any{"reason": reason, "after": PauseReasonDisconnected}
+	if trip != nil {
+		detail["rule"] = trip.Rule
+		maps.Copy(detail, trip.Detail)
+	}
+	c, err := s.transition(ctx, q, tx, c.ID, "paused", []string{"paused"}, "paused", detail, nil, nil)
 	if err != nil {
 		return err
 	}
 	words := map[string]string{"reason.tr": "Çalışma alanının aboneliği mesaj göndermeye izin vermiyor.", "reason.en": "The workspace's subscription does not allow sending."}
-	if reason == PauseReasonTemplateUnavailable {
+	switch reason {
+	case PauseReasonSpam:
+		words = map[string]string{"reason.tr": "Meta bu WhatsApp hesabını kısıtladı; kampanya koruması kampanyayı durdurdu.", "reason.en": "Meta restricted this WhatsApp account, so campaign protection stopped it."}
+	case PauseReasonTemplateUnavailable:
 		words = map[string]string{"reason.tr": "Şablonu bu WhatsApp hesabında yok ya da onaylı değil.", "reason.en": "Its template is missing on this WhatsApp account or not approved."}
 	}
 	return tellReconnected(ctx, tx, c, notify.CampaignNotResumed, words)

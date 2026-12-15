@@ -58,6 +58,8 @@ const campaigns: Messages['campaigns'] = {
     createdAt: 'Oluşturuldu',
     startedAt: 'Başladı',
     finishedAt: 'Bitti',
+    endedOffer:
+        'Kampanya bitmeden teklifin süresi doldu. Kalan kişilere gönderilmedi.',
     endedDisconnected:
         'WhatsApp bağlantısı kesikken kampanyanın süresi doldu. Teklif sona erdiği için kalan kişilere gönderilmedi.',
     pausedReason: {

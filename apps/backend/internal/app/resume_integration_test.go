@@ -251,7 +251,7 @@ func TestCampaignEndedWhileDisconnected(t *testing.T) {
 	// All of it is sent; only the end is missing.
 	done := h.partlySent(token, 2, 2, map[string]any{"offer_id": offer["id"]})
 	h.partnerRemoved()
-	h.exec(`UPDATE offers SET ends_at = now() - interval '1 second'`)
+	h.exec(`UPDATE offers SET ends_at = now() - interval '1 minute'`)
 	sent := len(h.meta.Sent())
 	h.reconnected("")
 	for range 3 {

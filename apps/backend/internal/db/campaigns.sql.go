@@ -168,6 +168,18 @@ func (q *Queries) CampaignRecipientStats(ctx context.Context, campaignID uuid.UU
 	return items, nil
 }
 
+const campaignSending = `-- name: CampaignSending :one
+SELECT EXISTS (SELECT 1 FROM messages WHERE campaign_id = $1 AND status = 'sending')::boolean
+`
+
+// Whether a message of the campaign is on its way to Meta right now.
+func (q *Queries) CampaignSending(ctx context.Context, campaignID *uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, campaignSending, campaignID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const cancelPendingRecipients = `-- name: CancelPendingRecipients :execrows
 UPDATE campaign_recipients SET state = 'cancelled', next_attempt_at = NULL, updated_at = now()
 WHERE campaign_id = $1 AND state IN ('pending', 'retry')
@@ -1023,6 +1035,26 @@ func (q *Queries) InsertRecipient(ctx context.Context, arg InsertRecipientParams
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const lastAccountEvent = `-- name: LastAccountEvent :one
+SELECT kind FROM whatsapp_account_events
+WHERE account_id = $1 AND kind = ANY($2::text[]) AND received_at >= $3
+ORDER BY received_at DESC LIMIT 1
+`
+
+type LastAccountEventParams struct {
+	AccountID uuid.UUID
+	Kinds     []string
+	Since     time.Time
+}
+
+// The newest of these account events that arrived since.
+func (q *Queries) LastAccountEvent(ctx context.Context, arg LastAccountEventParams) (string, error) {
+	row := q.db.QueryRow(ctx, lastAccountEvent, arg.AccountID, arg.Kinds, arg.Since)
+	var kind string
+	err := row.Scan(&kind)
+	return kind, err
 }
 
 const listCampaignEvents = `-- name: ListCampaignEvents :many
