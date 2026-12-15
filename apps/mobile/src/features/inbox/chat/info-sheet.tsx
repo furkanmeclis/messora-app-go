@@ -13,7 +13,7 @@ import {
 } from '@/ui/kit';
 
 import type { ChatPalette } from './palette';
-import { messageSnippet, messageTimes } from './thread';
+import { messageSnippet, messageTimes, senderKey } from './thread';
 
 type InboxMessage = Schemas['InboxMessage'];
 
@@ -38,17 +38,7 @@ export function MessageInfoSheet({
             : t('inbox.infoSheet.notYet');
     const times = m ? messageTimes(m) : {};
     const outbound = m?.direction === 'outbound';
-    const by = !m
-        ? ''
-        : m.sent_by === 'ai' || m.source === 'ai'
-          ? t('inbox.infoSheet.ai')
-          : m.source === 'automation'
-            ? t('inbox.infoSheet.automation')
-            : m.source === 'campaign'
-              ? t('inbox.infoSheet.campaign')
-              : m.sent_by === 'api_key' || m.source === 'api'
-                ? t('inbox.infoSheet.api')
-                : t('inbox.infoSheet.person');
+    const by = m ? t(`inbox.infoSheet.${senderKey(m)}`) : '';
     return (
         <NativeSheet
             visible={Boolean(m)}

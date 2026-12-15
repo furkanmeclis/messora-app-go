@@ -68,6 +68,7 @@ const contacts: Messages['contacts'] = {
     lastMessageLabel: 'Son mesaj',
     delete: 'Kişiyi sil',
     deleteConfirm: '{name} silinsin mi?',
+    addressBook: 'Telefon rehberinde: {name}',
     deleteBody: 'Kişi, notları ve özel alanları silinir. Konuşmalar kalır.',
     deleted: '{name} silindi',
     created_toast: '{name} eklendi',

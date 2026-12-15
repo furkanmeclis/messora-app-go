@@ -136,7 +136,11 @@ function mockApi() {
         const one = /^\/api\/v1\/contacts\/(c\d)$/.exec(url.pathname);
         if (one)
             return json({
-                data: contact(one[1]!, 'Mehmet Kaya', ['vip']),
+                data: {
+                    ...contact(one[1]!, 'Mehmet Kaya', ['vip']),
+                    address_book_name:
+                        one[1] === 'c1' ? 'Mehmet kuaför' : 'Mehmet Kaya',
+                },
                 meta,
             });
         switch (url.pathname) {
@@ -560,6 +564,17 @@ test('the detail edits tags in a sheet and saves them at once', async () => {
             tags: ['VIP', 'New'],
         }),
     );
+});
+
+test('the detail shows the phone’s address book name when it differs', async () => {
+    const first = await render(wrap(<ContactDetail id="c1" />));
+    expect(await screen.findByTestId('contact-address-book')).toHaveTextContent(
+        'In the phone’s address book: Mehmet kuaför',
+    );
+    await first.unmount();
+    await render(wrap(<ContactDetail id="c2" />));
+    expect(await screen.findByText('Mehmet Kaya')).toBeTruthy();
+    expect(screen.queryByTestId('contact-address-book')).toBeNull();
 });
 
 test('a new contact is checked field by field and saved from the sheet', async () => {

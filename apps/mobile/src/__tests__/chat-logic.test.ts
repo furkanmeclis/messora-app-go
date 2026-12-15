@@ -30,6 +30,8 @@ import {
     rowType,
     stickyIndices,
     unreadIndex,
+    fromPhone,
+    senderKey,
     type ChatRow,
 } from '@/features/inbox/chat/thread';
 import {
@@ -245,6 +247,79 @@ describe('the unread line', () => {
         const rows = chat(messages, { unread: 9 });
         const first = rows.findIndex((r) => r.kind === 'message');
         expect(rows[first - 1]).toMatchObject({ kind: 'unread' });
+    });
+});
+
+describe('the chat imported from the phone', () => {
+    const history = (id: string, at: string, extra: Partial<Msg> = {}) =>
+        msg(id, at, { source: 'history', ...extra });
+
+    it('ends with one line, and no marker on the messages', () => {
+        const rows = chat([
+            history('a', '2026-11-29T09:00:00Z'),
+            history('b', '2026-11-29T09:01:00Z'),
+            msg('c', '2026-11-29T09:02:00Z'),
+        ]);
+        expect(rows.map((r) => r.kind)).toEqual([
+            'day',
+            'message',
+            'message',
+            'imported',
+            'message',
+        ]);
+        // The line breaks the group.
+        expect(bubbles(rows)).toEqual([
+            { id: 'a', first: true, last: false },
+            { id: 'b', first: false, last: true },
+            { id: 'c', first: true, last: true },
+        ]);
+        expect(fromPhone(history('a', '2026-11-29T09:00:00Z'))).toBe(false);
+    });
+
+    it('comes before the unread line, and is absent without an import', () => {
+        const rows = chat(
+            [
+                history('a', '2026-11-29T09:00:00Z'),
+                msg('b', '2026-11-29T09:02:00Z'),
+            ],
+            { unread: 1 },
+        );
+        expect(rows.map((r) => r.kind)).toEqual([
+            'day',
+            'message',
+            'imported',
+            'unread',
+            'message',
+        ]);
+        expect(
+            chat([msg('a', '2026-11-29T09:00:00Z')]).some(
+                (r) => r.kind === 'imported',
+            ),
+        ).toBe(false);
+    });
+});
+
+describe('messages from the WhatsApp Business app', () => {
+    const at = '2026-11-29T09:00:00Z';
+
+    it('names who sent them', () => {
+        expect(senderKey(out('a', at, { source: 'phone' }))).toBe('phone');
+        expect(senderKey(out('a', at, { source: 'history' }))).toBe('history');
+        expect(senderKey(out('a', at))).toBe('person');
+        expect(senderKey(out('a', at, { sent_by: 'ai' }))).toBe('ai');
+        expect(
+            senderKey(out('a', at, { source: 'later' as Msg['source'] })),
+        ).toBe('person');
+        expect(fromPhone(out('a', at, { source: 'phone' }))).toBe(true);
+    });
+
+    it('says in one line that a message was deleted', () => {
+        expect(
+            messageSnippet(
+                t,
+                msg('a', at, { type: 'revoked', body: '', revoked_at: at }),
+            ),
+        ).toBe('Deleted message');
     });
 });
 

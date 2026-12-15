@@ -36,6 +36,8 @@ export type Bubble = {
 export type ChatRow =
     | { kind: 'day'; key: string; label: string }
     | { kind: 'unread'; key: string; count: number }
+    /** Where the chat transferred from the phone ends. */
+    | { kind: 'imported'; key: string }
     | ({
           kind: 'message';
           key: string;
@@ -109,6 +111,29 @@ function quotedWamid(row: ChatRow): string | undefined {
     return undefined;
 }
 
+/** Whether somebody wrote m in the WhatsApp Business app. */
+export function fromPhone(m: Pick<InboxMessage, 'source'>): boolean {
+    return m.source === 'phone';
+}
+
+/** Whether m was edited and is still there. */
+export function isEdited(
+    m: Pick<InboxMessage, 'edited_at' | 'revoked_at'>,
+): boolean {
+    return Boolean(m.edited_at) && !m.revoked_at;
+}
+
+/** Who sent one of our messages (a key of `inbox.infoSheet`). */
+export function senderKey(m: Pick<InboxMessage, 'source' | 'sent_by'>) {
+    if (m.sent_by === 'ai' || m.source === 'ai') return 'ai';
+    if (fromPhone(m)) return 'phone';
+    if (m.source === 'history') return 'history';
+    if (m.source === 'automation') return 'automation';
+    if (m.source === 'campaign') return 'campaign';
+    if (m.sent_by === 'api_key' || m.source === 'api') return 'api';
+    return 'person';
+}
+
 /** Builds the quote for a reply from the loaded messages. */
 export function quoteFor(
     t: Translate,
@@ -156,8 +181,9 @@ export function unreadIndex(rows: ChatRow[], unread: number): number {
  * events and the outbox with day lines): consecutive bubbles of one side
  * are grouped (the first has the tail), replies carry their quote,
  * reactions are on their bubble (only those whose message is not stored
- * become a compact line of their own), and the "unread messages" line
- * sits before the first message the person has not seen.
+ * become a compact line of their own), the "unread messages" line sits
+ * before the first message the person has not seen, and one line says where
+ * the chat transferred from the phone ends.
  */
 export function buildChat(
     timeline: TimelineItem[],
@@ -210,22 +236,32 @@ export function buildChat(
         if (wamid) r.quote = quoteFor(t, wamid, byWamid);
     }
 
+    const imported = rows.findLastIndex(
+        (r) =>
+            (r.kind === 'message' || r.kind === 'reaction') &&
+            r.message.source === 'history',
+    );
+    if (imported >= 0)
+        insertLine(rows, imported + 1, { kind: 'imported', key: 'imported' });
     const at = unreadIndex(rows, opts.unread ?? 0);
-    if (at >= 0) {
-        rows.splice(at, 0, {
+    if (at >= 0)
+        insertLine(rows, at, {
             kind: 'unread',
             key: 'unread',
             count: opts.unread ?? 0,
         });
-        // The line breaks the group above it.
-        const below = rows[at + 1];
-        if (below && (below.kind === 'message' || below.kind === 'outbox'))
-            below.first = true;
-        const above = rows[at - 1];
-        if (above && (above.kind === 'message' || above.kind === 'outbox'))
-            above.last = true;
-    }
     return rows;
+}
+
+/** Puts a line at rows[at]; it breaks the group around it. */
+function insertLine(rows: ChatRow[], at: number, line: ChatRow) {
+    rows.splice(at, 0, line);
+    const below = rows[at + 1];
+    if (below && (below.kind === 'message' || below.kind === 'outbox'))
+        below.first = true;
+    const above = rows[at - 1];
+    if (above && (above.kind === 'message' || above.kind === 'outbox'))
+        above.last = true;
 }
 
 /** The index of a message's row, to scroll to a quoted message. */

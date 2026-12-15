@@ -68,6 +68,7 @@ const contacts: Messages['contacts'] = {
     lastMessageLabel: 'Último mensaje',
     delete: 'Eliminar contacto',
     deleteConfirm: '¿Eliminar a {name}?',
+    addressBook: 'En la agenda del teléfono: {name}',
     deleteBody:
         'Se eliminan el contacto, sus notas y sus campos personalizados. Las conversaciones se mantienen.',
     deleted: '{name} eliminado',
