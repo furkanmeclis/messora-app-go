@@ -35,7 +35,7 @@ func TestCatalogIsComplete(t *testing.T) {
 			t.Errorf("%s: kind must be <area>.<event>", d.Kind)
 		}
 	}
-	if len(seen) != 15 {
+	if len(seen) != 17 {
 		t.Fatalf("%d kinds", len(seen))
 	}
 }

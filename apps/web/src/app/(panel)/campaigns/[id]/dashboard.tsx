@@ -66,6 +66,7 @@ import {
 import type { CampaignPause } from '../actions';
 import {
     EngineSummary,
+    EndNotice,
     PauseHistory,
     PauseNotice,
     ResumeDialog,
@@ -114,6 +115,8 @@ export function CampaignDashboard({
         setLive(null);
     }
     const c = { ...campaign, ...(live ?? {}) };
+    // Counts the requests to list the people who did not get it.
+    const [notSent, setNotSent] = useState(0);
     const refreshTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
         undefined,
     );
@@ -204,6 +207,15 @@ export function CampaignDashboard({
             </div>
 
             <PauseNotice campaign={c} pauses={pauses} />
+            <EndNotice
+                campaign={c}
+                onShow={() => {
+                    setNotSent((n) => n + 1);
+                    document
+                        .getElementById('campaign-recipients')
+                        ?.scrollIntoView({ behavior: 'smooth' });
+                }}
+            />
 
             {c.last_error && (
                 <Alert variant="destructive">
@@ -317,7 +329,12 @@ export function CampaignDashboard({
                             {t('campaigns.dashboard.recipientsHint')}
                         </p>
                     </div>
-                    <RecipientsPanel campaign={c} canEdit={perms.edit} />
+                    <RecipientsPanel
+                        key={notSent}
+                        campaign={c}
+                        canEdit={perms.edit}
+                        initialStatuses={notSent ? ['never_sent'] : undefined}
+                    />
                 </section>
             )}
 
@@ -525,6 +542,18 @@ function Controls({
                     run={control('pause')}
                 />
             )}
+            {c.status === 'paused' &&
+                c.paused_reason === 'channel_disconnected' &&
+                perms.pause && (
+                    <ConfirmButton
+                        label={t('campaigns.engine.keepPaused')}
+                        icon={<Pause />}
+                        title={t('campaigns.engine.keepPausedTitle')}
+                        description={t('campaigns.engine.keepPausedBody')}
+                        confirm={t('campaigns.engine.keepPaused')}
+                        run={control('pause')}
+                    />
+                )}
             {paused && perms.start && (
                 <ResumeDialog campaign={c} timezone={timezone} />
             )}

@@ -206,6 +206,9 @@ const PAUSE_REASONS = [
     'license_restricted',
     'offer_expired',
     'channel_disconnected',
+    'template_unavailable',
+    // Why a campaign ended, in the event log.
+    'ended_while_disconnected',
     'spam_protection',
     'quiet_hours',
     'subscription_read_only',

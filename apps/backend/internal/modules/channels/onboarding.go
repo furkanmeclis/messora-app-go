@@ -64,6 +64,9 @@ type OnboardingInput struct {
 	BusinessID    string
 	Name          string
 	PIN           string // 6 digits; generated when empty
+	// ReconnectAccountID is the account the popup was opened to connect
+	// again (nil: a new connection).
+	ReconnectAccountID *uuid.UUID
 }
 
 // Onboarding is an Embedded Signup with what the panel may show.
@@ -149,6 +152,11 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 	case len(in.Name) > 120:
 		return Onboarding{}, apperr.Validation("name", "Name is at most 120 characters.")
 	}
+	if in.ReconnectAccountID != nil {
+		if err := s.checkReconnect(ctx, *in.ReconnectAccountID, in.WABAID, in.PhoneNumberID); err != nil {
+			return Onboarding{}, err
+		}
+	}
 	if open, err := s.q.GetOpenMetaOnboardingByWABA(ctx, in.WABAID); err == nil {
 		if open.PhoneNumberID != in.PhoneNumberID {
 			// Another number of the same WABA: the unfinished one ends.
@@ -161,16 +169,24 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return Onboarding{}, err
 	}
+	id := uuid.Must(uuid.NewV7())
 	generated := in.PIN == ""
+	var pin []byte
 	if generated {
-		if in.PIN, err = newPIN(); err != nil {
+		if pin, generated, err = s.knownPIN(ctx, id, in.PhoneNumberID); err != nil {
 			return Onboarding{}, err
 		}
+		if pin == nil {
+			generated = true
+			if in.PIN, err = newPIN(); err != nil {
+				return Onboarding{}, err
+			}
+		}
 	}
-	id := uuid.Must(uuid.NewV7())
-	pin, err := s.sealer.Seal([]byte(in.PIN), onboardingPinAD(id))
-	if err != nil {
-		return Onboarding{}, err
+	if pin == nil {
+		if pin, err = s.sealer.Seal([]byte(in.PIN), onboardingPinAD(id)); err != nil {
+			return Onboarding{}, err
+		}
 	}
 	var row db.MetaOnboarding
 	err = s.tx(ctx, func(q *db.Queries) error {
@@ -196,7 +212,8 @@ func (s *Service) StartOnboarding(ctx context.Context, in OnboardingInput, actor
 }
 
 // RetryOnboarding resumes a failed onboarding at its failed step. A new
-// code replaces the business token (the exchange runs again); a new PIN
+// code replaces the business token (it starts over with the exchange, so
+// the account gets the newest token); a new PIN
 // replaces the one the registration refused.
 func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, code, pin string) (Onboarding, error) {
 	cfg, err := s.enabledTechProvider(ctx)
@@ -227,7 +244,7 @@ func (s *Service) RetryOnboarding(ctx context.Context, id uuid.UUID, code, pin s
 	if err != nil {
 		return Onboarding{}, err
 	}
-	p := db.SetMetaOnboardingInputParams{ID: id, ResetToken: code != "" && slices.Contains([]string{StepExchange, StepClaim}, row.Step)}
+	p := db.SetMetaOnboardingInputParams{ID: id, ResetToken: code != ""}
 	if pin != "" {
 		if p.PinEnc, err = s.sealer.Seal([]byte(pin), onboardingPinAD(id)); err != nil {
 			return Onboarding{}, err
@@ -258,7 +275,15 @@ func (s *Service) CancelOnboarding(ctx context.Context, id uuid.UUID) (Onboardin
 	if cur.Status != OnboardingRunning && cur.Status != OnboardingFailed {
 		return Onboarding{}, apperr.Conflict("ONBOARDING_FINISHED", "This onboarding has finished.")
 	}
-	if cur.Step == StepRegister || cur.Step == StepFinish {
+	live := false // an account that was connected before keeps receiving
+	if cur.AccountID != nil {
+		acc, err := s.q.GetWhatsAppAccount(ctx, *cur.AccountID)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return Onboarding{}, err
+		}
+		live = err == nil && acc.Status != "disabled"
+	}
+	if !live && (cur.Step == StepRegister || cur.Step == StepFinish) {
 		if tok, err := s.onboardingToken(cur); err == nil && tok != "" {
 			cfg, _ := s.TechProvider(ctx)
 			if err := s.tpClient(cfg).UnsubscribeApp(ctx, cur.WabaID, tok); err != nil {
@@ -568,13 +593,15 @@ func (s *Service) stepFinish(ctx context.Context, cfg TechProviderConfig, row db
 		if err := s.MarkReconnected(ctx, tx, id); err != nil {
 			return err
 		}
+		// Active before the numbers: one that moves here brings what waited
+		// for it, and its campaigns go on only with an active account.
+		if err := q.ActivateWhatsAppAccount(ctx, id); err != nil {
+			return err
+		}
 		if err := s.upsertNumbers(ctx, tx, q, id, numbers); err != nil {
 			return err
 		}
 		if _, err := s.saveTokenInfo(ctx, q, id, rep); err != nil {
-			return err
-		}
-		if err := q.ActivateWhatsAppAccount(ctx, id); err != nil {
 			return err
 		}
 		if err := q.SetMetaConnectionMethod(ctx, MethodTechProvider); err != nil {

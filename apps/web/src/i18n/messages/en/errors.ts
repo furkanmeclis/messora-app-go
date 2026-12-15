@@ -284,6 +284,10 @@ const errors = {
         'The code exchange failed: the company must connect with Meta again from its panel.',
     channel_disconnected:
         'The WhatsApp account is disconnected. Connect it again first.',
+    RECONNECT_OTHER_NUMBER:
+        'A number that this account does not have was chosen in Meta’s window. Nothing was changed; try again and choose the disconnected number.',
+    RECONNECT_OTHER_WABA:
+        'Another WhatsApp Business account was chosen in Meta’s window. Nothing was changed; try again and choose the same account. To add the other account, use Connect with Meta.',
     OUTSIDE_SERVICE_WINDOW:
         'The customer has not written to this number in the last 24 hours; only approved templates can be sent.',
     PARTNERS_UNAVAILABLE: 'Approvals are not available.',

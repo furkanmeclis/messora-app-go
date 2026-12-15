@@ -590,6 +590,41 @@ func (q *Queries) InsertTechProviderAccount(ctx context.Context, arg InsertTechP
 	return i, err
 }
 
+const lastMetaOnboardingOfNumber = `-- name: LastMetaOnboardingOfNumber :one
+SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings WHERE phone_number_id = $1 AND status = 'completed'
+ORDER BY completed_at DESC LIMIT 1
+`
+
+// The last finished onboarding of a number: its PIN is the number's
+// two-step verification PIN, unless the company changed it at Meta.
+func (q *Queries) LastMetaOnboardingOfNumber(ctx context.Context, phoneNumberID string) (MetaOnboarding, error) {
+	row := q.db.QueryRow(ctx, lastMetaOnboardingOfNumber, phoneNumberID)
+	var i MetaOnboarding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.WabaID,
+		&i.PhoneNumberID,
+		&i.BusinessID,
+		&i.Name,
+		&i.Status,
+		&i.Step,
+		&i.BusinessTokenEnc,
+		&i.PinEnc,
+		&i.PinGenerated,
+		&i.AccountID,
+		&i.Attempts,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompletedAt,
+		&i.ErrorMeta,
+	)
+	return i, err
+}
+
 const listMetaOnboardings = `-- name: ListMetaOnboardings :many
 SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings
 WHERE status IN ('running', 'failed') OR created_at > now() - interval '30 days'

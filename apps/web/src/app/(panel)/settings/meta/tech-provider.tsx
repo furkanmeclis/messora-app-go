@@ -53,6 +53,7 @@ import {
     type SignupEvent,
 } from '@/lib/embedded-signup';
 import type {
+    Schemas,
     TechProvider,
     TechProviderOnboarding,
     WhatsAppAccount,
@@ -146,7 +147,12 @@ type Phase =
     | { kind: 'running' }
     | { kind: 'done'; onboarding: TechProviderOnboarding }
     | { kind: 'failed'; onboarding: TechProviderOnboarding }
-    | { kind: 'message'; tone: 'info' | 'error'; text: string };
+    | {
+          kind: 'message';
+          tone: 'info' | 'error';
+          text: string;
+          explanation?: Schemas['MetaErrorExplanation'];
+      };
 
 const STEPS = ['exchange', 'claim', 'subscribe', 'register', 'finish'] as const;
 
@@ -174,6 +180,7 @@ export function TechProviderCard({
     const session = useRef<SignupEvent | null>(null);
     const code = useRef<string | null>(null);
     const retryOf = useRef<string | null>(null);
+    const reconnectOf = useRef<string | null>(null);
     useOwnDocument(true);
 
     const pinValid = pinMode === 'auto' || /^[0-9]{6}$/.test(pin);
@@ -199,7 +206,9 @@ export function TechProviderCard({
         setPhase({ kind: 'running' });
         start(async () => {
             const again = retryOf.current;
+            const account = reconnectOf.current;
             retryOf.current = null;
+            reconnectOf.current = null;
             const r = await guard(() =>
                 again
                     ? retryOnboardingAction(again, { code: c })
@@ -209,10 +218,16 @@ export function TechProviderCard({
                           phone_number_id: s.phoneNumberId,
                           business_id: s.businessId,
                           pin: pinMode === 'own' ? pin : undefined,
+                          reconnect_account_id: account ?? undefined,
                       }),
             );
             if (!r.ok) {
-                setPhase({ kind: 'message', tone: 'error', text: r.message });
+                setPhase({
+                    kind: 'message',
+                    tone: 'error',
+                    text: r.message,
+                    explanation: r.explanation,
+                });
                 return;
             }
             finished(r.data);
@@ -268,9 +283,13 @@ export function TechProviderCard({
         return () => window.removeEventListener('message', onMessage);
     }, [submit, t]);
 
-    /** Opens Meta's popup; retrying onboarding id when given. */
-    const connect = (retry?: string) => {
+    /**
+     * Opens Meta's popup; retrying an onboarding, or connecting a
+     * disconnected account again, when given.
+     */
+    const connect = (retry?: string, reconnect?: string) => {
         retryOf.current = retry ?? null;
+        reconnectOf.current = reconnect ?? null;
         session.current = null;
         code.current = null;
         setPhase({ kind: 'loading' });
@@ -433,7 +452,15 @@ export function TechProviderCard({
                         role="status"
                     >
                         <CircleAlert />
-                        <AlertDescription>{phase.text}</AlertDescription>
+                        <AlertDescription>
+                            {phase.explanation ? (
+                                <MetaExplanation
+                                    explanation={phase.explanation}
+                                />
+                            ) : (
+                                phase.text
+                            )}
+                        </AlertDescription>
                     </Alert>
                 )}
                 {phase.kind === 'done' && (
@@ -470,7 +497,12 @@ export function TechProviderCard({
                         </h4>
                         <ul className="space-y-2" data-testid="tp-accounts">
                             {tpAccounts.map((a) => (
-                                <TPAccount key={a.id} account={a} />
+                                <TPAccount
+                                    key={a.id}
+                                    account={a}
+                                    disabled={busy || !pinValid}
+                                    onReconnect={() => connect(undefined, a.id)}
+                                />
                             ))}
                         </ul>
                     </section>
@@ -707,7 +739,15 @@ function Failure({
     );
 }
 
-function TPAccount({ account: a }: { account: WhatsAppAccount }) {
+function TPAccount({
+    account: a,
+    disabled,
+    onReconnect,
+}: {
+    account: WhatsAppAccount;
+    disabled: boolean;
+    onReconnect: () => void;
+}) {
     const t = useT();
     const { guard } = useReauth();
     const [pending, start] = useTransition();
@@ -722,7 +762,10 @@ function TPAccount({ account: a }: { account: WhatsAppAccount }) {
             if (r.data.warning) toast.warning(r.data.warning);
         });
     return (
-        <li className="flex flex-wrap items-center gap-2 rounded-lg border p-3">
+        <li
+            id={`account-${a.id}`}
+            className="flex scroll-mt-20 flex-wrap items-center gap-2 rounded-lg border p-3"
+        >
             <span className="font-medium">{a.name}</span>
             <span className="font-mono text-xs text-muted-foreground">
                 {a.waba_id}
@@ -732,7 +775,29 @@ function TPAccount({ account: a }: { account: WhatsAppAccount }) {
             </Badge>
             {a.status === 'disconnected' && (
                 <div className="order-last basis-full">
-                    <Disconnected account={a} />
+                    <Disconnected
+                        account={a}
+                        action={
+                            <>
+                                <p>
+                                    {t(
+                                        'channels.accounts.disconnected.reconnectHint',
+                                    )}
+                                </p>
+                                <Button
+                                    size="sm"
+                                    disabled={disabled}
+                                    onClick={onReconnect}
+                                    data-testid="tp-reconnect"
+                                >
+                                    <MetaMark />{' '}
+                                    {t(
+                                        'channels.accounts.disconnected.reconnect',
+                                    )}
+                                </Button>
+                            </>
+                        }
+                    />
                 </div>
             )}
             {a.status !== 'disabled' && (

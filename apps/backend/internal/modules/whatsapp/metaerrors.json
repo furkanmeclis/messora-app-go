@@ -363,6 +363,38 @@
       }
     },
     {
+      "key": "step_reconnect_other_number",
+      "step": "reconnect_other_number",
+      "tr": {
+        "title": "Meta penceresinde başka bir numara seçildi",
+        "what": "Yeniden bağlamak istediğiniz hesapta bu numara yok. Hiçbir şey değiştirilmedi.",
+        "fix": "Yeniden bağla'ya tekrar basın ve Meta penceresinde bağlantısı kesilen numarayı seçin. Yeni bir numara eklemek istiyorsanız Meta ile bağlan'ı kullanın.",
+        "where": "Kanallar"
+      },
+      "en": {
+        "title": "Another number was chosen in Meta's window",
+        "what": "The account you are reconnecting does not have this number. Nothing was changed.",
+        "fix": "Press Reconnect again and choose the disconnected number in Meta's window. To add a new number, use Connect with Meta instead.",
+        "where": "Channels"
+      }
+    },
+    {
+      "key": "step_reconnect_other_waba",
+      "step": "reconnect_other_waba",
+      "tr": {
+        "title": "Meta penceresinde başka bir WhatsApp hesabı seçildi",
+        "what": "Seçtiğiniz WhatsApp Business hesabı yeniden bağlamak istediğiniz hesap değil. Eski hesabınızda hiçbir şey değiştirilmedi.",
+        "fix": "Yeniden bağla'ya tekrar basın ve aynı WhatsApp Business hesabını seçin. Diğer hesabı ayrıca eklemek istiyorsanız Meta ile bağlan'ı kullanın.",
+        "where": "Kanallar"
+      },
+      "en": {
+        "title": "Another WhatsApp account was chosen in Meta's window",
+        "what": "The WhatsApp Business account you chose is not the one you are reconnecting. Nothing was changed on the old account.",
+        "fix": "Press Reconnect again and choose the same WhatsApp Business account. To add the other account as well, use Connect with Meta instead.",
+        "where": "Channels"
+      }
+    },
+    {
       "key": "step_waba_in_use",
       "step": "waba_in_use",
       "tr": {

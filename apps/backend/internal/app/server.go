@@ -369,7 +369,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			return camp.AccountSignal(ctx, tx, q, campaigns.AccountSignalInfo(sig))
 		}})
 	// A disconnected account pauses its campaigns and fails what the API
-	// queued; what people wrote waits and goes out after the reconnect.
+	// queued; what people wrote waits. After the reconnect both go on.
 	ch.SetDisconnectHooks(channels.DisconnectHooks{
 		Disconnected: func(ctx context.Context, tx pgx.Tx, q *db.Queries, acc db.WhatsappAccount) error {
 			if err := camp.AccountDisconnected(ctx, tx, q, acc); err != nil {
@@ -377,7 +377,12 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 			}
 			return msg.AccountDisconnected(ctx, tx, q, acc)
 		},
-		Released: msg.AccountReleased,
+		Released: func(ctx context.Context, tx pgx.Tx, q *db.Queries, acc db.WhatsappAccount) error {
+			if err := camp.AccountReleased(ctx, tx, acc); err != nil {
+				return err
+			}
+			return msg.AccountReleased(ctx, tx, q, acc)
+		},
 	})
 	consent.ObserveOptOuts(camp.RecordOptOut)
 	camp.SetExportStore(campaigns.NewExportStore(stores))

@@ -58,12 +58,17 @@ const campaigns: Messages['campaigns'] = {
     createdAt: 'Oluşturuldu',
     startedAt: 'Başladı',
     finishedAt: 'Bitti',
+    endedDisconnected:
+        'WhatsApp bağlantısı kesikken kampanyanın süresi doldu. Teklif sona erdiği için kalan kişilere gönderilmedi.',
     pausedReason: {
         manual: 'Bir ekip arkadaşı duraklattı.',
         messaging_limit:
             'Mesajlaşma limiti bekleniyor; kendiliğinden devam eder.',
         offer_expired: 'Bağlı teklifin süresi doldu.',
-        channel_disconnected: 'WhatsApp bağlantısı kesildi.',
+        channel_disconnected:
+            'WhatsApp bağlantısı kesildi. Hesap yeniden bağlanınca kalan kişilere kendiliğinden devam eder.',
+        template_unavailable:
+            'WhatsApp yeniden bağlandı, ama şablon bu hesapta yok ya da onaylı değil.',
         system: 'Messora duraklattı.',
         spam_protection:
             'Kampanya koruması duraklattı (spam ve kalite sinyalleri).',

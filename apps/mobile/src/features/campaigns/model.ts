@@ -498,6 +498,7 @@ const PAUSE_REASONS = [
     'messaging_limit',
     'offer_expired',
     'channel_disconnected',
+    'template_unavailable',
     'spam_protection',
     'quiet_hours',
     'subscription_read_only',

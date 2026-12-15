@@ -203,6 +203,17 @@ const campaigns: Messages['campaigns'] = {
             'Ihr WhatsApp-Portfolio hat sein Limit für eindeutige Kunden erreicht, die außerhalb des 24-Stunden-Fensters angeschrieben werden. Bereits eingereihte Nachrichten werden weiterhin versendet.',
         resumesAt: 'Wird am {date} automatisch fortgesetzt.',
         pausedReasonTitle: 'Pausiert: {reason}',
+        resumesAfterReconnect:
+            'Sie geht von selbst an die übrigen Personen weiter, sobald das Konto wieder verbunden ist.',
+        keepPaused: 'Pausiert lassen',
+        keepPausedTitle: 'Diese Kampagne pausiert lassen?',
+        keepPausedBody:
+            'Sie geht nicht von selbst weiter, wenn WhatsApp wieder verbunden ist. Sie setzen sie fort, wann Sie möchten.',
+        endedDisconnectedTitle:
+            'Die Zeit der Kampagne lief ab, während WhatsApp getrennt war',
+        endedDisconnectedBody:
+            'Das Angebot war beendet, deshalb haben die übrigen Personen es nicht erhalten.',
+        endedDisconnectedLink: 'Zeigen, wer sie nicht erhalten hat',
         pauseReasons: {
             manual: 'von einem Benutzer pausiert',
             system: 'von Messora pausiert',
@@ -210,6 +221,10 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'Lizenz eingeschränkt',
             offer_expired: 'das Angebot ist abgelaufen',
             channel_disconnected: 'WhatsApp wurde getrennt',
+            template_unavailable:
+                'WhatsApp ist wieder verbunden, aber die Vorlage fehlt dort oder ist nicht genehmigt',
+            ended_while_disconnected:
+                'die Zeit lief ab, während WhatsApp getrennt war',
             spam_protection: 'Kampagnenschutz (Spam- und Qualitätssignale)',
             quiet_hours: 'Ruhezeiten (wird nach deren Ende fortgesetzt)',
             subscription_read_only:

@@ -95,7 +95,7 @@ does), outside the row lock.
 | --- | --- |
 | the token or its permission is refused | the account is disconnected |
 | the token works | the count is cleared and only that message fails, with Meta's reason |
-| no clear answer (network, timeout, 5xx, rate limit) | nothing is decided: the message waits 90 seconds to 5 minutes, without using up an attempt, and Meta is asked again |
+| no clear answer (network, timeout, 5xx, rate limit) | nothing is decided: the message waits 90 seconds to 5 minutes, without using up an attempt, and Meta is asked again. An API or partner message does so until it is 24 hours old; then it fails and its credits go back |
 
 One worker asks at a time, and at most once a minute per account
 (`whatsapp_accounts.token_probe_at`); the others' messages wait. The answer
@@ -138,6 +138,41 @@ with `ACCOUNT_DISABLED`. A number that moves to another account (connected
 there, or found there by a sync) takes its waiting messages with it, and the
 campaign reaper releases within a minute any message that is still `held`
 although its account is connected and its campaign is not paused.
+
+#### Connecting it again
+
+Nothing is deleted. **Reconnect** on the channel needs `channels.manage`:
+
+- an account connected through Messora's app opens Meta's window again. The
+  browser sends the account with the result (`reconnect_account_id`), so
+  another number (`409 RECONNECT_OTHER_NUMBER`) or another WhatsApp Business
+  Account (`409 RECONNECT_OTHER_WABA`) is refused with an explanation and
+  nothing changes. The number's known PIN is used again;
+- an account with the company's own app gets a new access token;
+- when one of its numbers now belongs to another WhatsApp Business Account of
+  the company, that account is connected as usual and the number moves there
+  with what waits for it. The former, disconnected account forgets its
+  token, and once it has no number left, its templates and its route too
+  (`disabled`). An account of another workspace is never taken over.
+
+For 10 minutes after a reconnect (`channels.ReconnectGrace`, counted from
+`reconnected_at`) a new token is not judged: the scheduled checks and syncs
+skip the account, and a send Meta refuses waits without counting.
+
+The campaigns the disconnect paused go on by themselves
+(`campaign:resume_reconnected`, and a sweep each minute for a pause stored
+just after the reconnect or a number that moved). Only people who are left
+get the message; someone whose message may have reached Meta without an answer
+(`unknown`) is not sent to again.
+
+| At the reconnect | What the campaign does |
+| --- | --- |
+| nothing in the way | resumes; notification `campaign.resumed` |
+| quiet hours | waits, `resume_at` is their end |
+| its offer, or the limited-time offer in its parameters, ended | `cancelled` with `end_reason` `ended_while_disconnected`; the people left are cancelled recipients (class `never_sent`); `campaign.not_resumed` |
+| its template is missing or not approved | stays paused with `template_unavailable`; `campaign.not_resumed` |
+| the workspace may not send | stays paused with that reason; `campaign.not_resumed` |
+| a person paused it (also while disconnected), cancelled it or chose a time | what the person chose |
 
 A file a customer sends while the token is dead is fetched later, for as
 long as Meta keeps it (7 days).

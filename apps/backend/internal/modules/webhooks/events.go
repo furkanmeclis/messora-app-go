@@ -294,8 +294,11 @@ type CampaignData struct {
 	TotalRecipients int64            `json:"total_recipients"`
 	Counts          map[string]int64 `json:"counts"`
 	LastError       *string          `json:"last_error"`
-	StartedAt       *time.Time       `json:"started_at"`
-	FinishedAt      *time.Time       `json:"finished_at"`
+	// EndReason says why a cancelled campaign ended when no person
+	// cancelled it (ended_while_disconnected).
+	EndReason  *string    `json:"end_reason"`
+	StartedAt  *time.Time `json:"started_at"`
+	FinishedAt *time.Time `json:"finished_at"`
 }
 
 // CampaignFinished emits campaign.completed, .failed or .cancelled when c is
@@ -322,7 +325,7 @@ func CampaignFinished(ctx context.Context, tx outbox.DBTX, c db.Campaign) error 
 			counts["recipients_"+r.State] = r.N
 		}
 		return CampaignData{CampaignID: c.ID, Name: c.Name, Status: c.Status, TotalRecipients: c.TotalRecipients, Counts: counts,
-			LastError: c.LastError, StartedAt: c.StartedAt, FinishedAt: c.FinishedAt}, nil
+			LastError: c.LastError, EndReason: c.EndReason, StartedAt: c.StartedAt, FinishedAt: c.FinishedAt}, nil
 	})
 }
 

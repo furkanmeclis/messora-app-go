@@ -53,6 +53,12 @@ SELECT * FROM meta_onboardings WHERE id = @id;
 -- name: GetOpenMetaOnboardingByWABA :one
 SELECT * FROM meta_onboardings WHERE waba_id = @waba_id AND status IN ('running', 'failed');
 
+-- name: LastMetaOnboardingOfNumber :one
+-- The last finished onboarding of a number: its PIN is the number's
+-- two-step verification PIN, unless the company changed it at Meta.
+SELECT * FROM meta_onboardings WHERE phone_number_id = @phone_number_id AND status = 'completed'
+ORDER BY completed_at DESC LIMIT 1;
+
 -- name: ListMetaOnboardings :many
 -- The unfinished onboardings and the most recent finished ones.
 SELECT * FROM meta_onboardings

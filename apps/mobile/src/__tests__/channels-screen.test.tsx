@@ -53,7 +53,7 @@ const json = (body: unknown, status = 200) =>
         headers: { 'Content-Type': 'application/json' },
     });
 
-function mockApi() {
+function mockApi(account: object = {}) {
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const req = input as Request;
         const url = new URL(req.url);
@@ -85,6 +85,7 @@ function mockApi() {
                                 checked_at: null,
                                 warning: null,
                             },
+                            ...account,
                         },
                     ],
                     meta,
@@ -179,6 +180,19 @@ test('shows numbers under their account, read-only', async () => {
     expect(screen.getByLabelText('Throughput: 80 msg/s')).toBeTruthy();
     expect(screen.getByLabelText('Default')).toBeTruthy();
     // Nothing to connect or disconnect in the app.
+    expect(screen.queryByRole('button', { name: /connect/i })).toBeNull();
+});
+
+test('a disconnected account says to reconnect it in the web panel', async () => {
+    mockApi({
+        status: 'disconnected',
+        disconnect_reason: 'partner_removed',
+        last_error: null,
+    });
+    await render(wrap(<ChannelsScreen />));
+    expect(
+        await screen.findByText(/open Messora’s web panel on a computer/),
+    ).toBeTruthy();
     expect(screen.queryByRole('button', { name: /connect/i })).toBeNull();
 });
 

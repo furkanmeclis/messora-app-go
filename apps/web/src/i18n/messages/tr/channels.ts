@@ -22,6 +22,11 @@ const channels: Messages['channels'] = {
             disconnected: 'Bağlantı kesik',
         },
         disconnected: {
+            reconnect: 'Yeniden bağla',
+            reconnectHint:
+                'Meta penceresinde aynı WhatsApp Business hesabını ve numarayı seçin. Bekleyen yanıtlar gönderilir, duraklatılan kampanyalar kaldığı yerden devam eder.',
+            reconnectOwnHint:
+                'Yeni bir erişim anahtarı girin. Bekleyen yanıtlar gönderilir, duraklatılan kampanyalar kaldığı yerden devam eder.',
             since: '{when} tarihinden beri mesaj gönderilmiyor. Gelen kutusundan yazılanlar bekliyor, kampanyalar duraklatıldı.',
             reasons: {
                 partner_removed:

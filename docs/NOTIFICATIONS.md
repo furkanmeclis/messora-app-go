@@ -54,6 +54,8 @@ push or e-mail) but the notification center does not list it.
 | `conversation.handoff` | inbox | on / on / on | 10 min | AI escalation or a person's handover to someone |
 | `campaign.finished` | campaigns | on / off / on | — | completed campaign, to its creator (else `campaigns.start`) |
 | `campaign.failed` | campaigns | on / on / on | — | failed campaign |
+| `campaign.resumed` | campaigns | on / on / off | — | a campaign went on after its WhatsApp account was connected again ([WHATSAPP.md](WHATSAPP.md#connecting-it-again)), to `campaigns.start` |
+| `campaign.not_resumed` | campaigns | on / on / on | — | it did not: its offer ended, its template is missing, or the workspace may not send; to `campaigns.start` |
 | `import.finished` | contacts | on / off / off | — | finished or failed contact import, to who started it |
 | `automation.failed` | automations | on / off / on | 1 h per automation | failed run, to `automations.manage` |
 | `channel.disconnected` | channels | **always** / on / on | — | a WhatsApp account was disconnected ([WHATSAPP.md](WHATSAPP.md#disconnected-accounts)), to `channels.manage`, once per disconnect |

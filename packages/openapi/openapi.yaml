@@ -2053,6 +2053,11 @@ paths:
         account becomes active. A failing step is stored (status failed, an
         error code) and can be retried; the response is the onboarding either
         way. Continuing an unfinished onboarding of the same WABA retries it.
+        A disconnected account of the same WABA is connected again: its waiting
+        messages go out and the campaigns the disconnect paused go on. With
+        reconnect_account_id a popup that returned another number (409
+        RECONNECT_OTHER_NUMBER) or another WhatsApp account (409
+        RECONNECT_OTHER_WABA) is refused with an explanation.
       security: [{ session: [channels.manage] }]
       requestBody:
         required: true
@@ -4246,7 +4251,8 @@ paths:
       summary: Pause sending; unsent messages are held
       description: >-
         Pauses a running campaign. Messages not handed to WhatsApp yet are held and go out after
-        POST /campaigns/{campaignId}/resume; nothing is sent twice.
+        POST /campaigns/{campaignId}/resume; nothing is sent twice. A campaign paused because its
+        WhatsApp account is disconnected can be paused too: it then stays paused after the reconnect.
       security: [{ session: [campaigns.pause] }, { apiKey: [campaigns.pause] }]
       parameters:
         - { $ref: "#/components/parameters/CampaignId" }
@@ -4275,7 +4281,8 @@ paths:
         already sent to are never sent again. Name, priority and rate cap may be
         changed; with resume_at the campaign stays paused until then. Refused when the linked
         offer has ended, and while the sender's WhatsApp account is
-        disconnected (409 channel_disconnected).
+        disconnected (409 channel_disconnected); those campaigns go on by themselves once it is
+        connected again.
       security: [{ session: [campaigns.start] }, { apiKey: [campaigns.start] }]
       parameters:
         - { $ref: "#/components/parameters/CampaignId" }
@@ -17636,6 +17643,13 @@ components:
         business_id: { type: string, pattern: "^[0-9]{1,32}$" }
         name: { type: string, maxLength: 120, description: The account's name in Messora (default the number's verified name). }
         pin: { type: string, pattern: "^[0-9]{6}$", description: The number's two-step verification PIN; generated when omitted. }
+        reconnect_account_id:
+          type: string
+          format: uuid
+          description: >-
+            The account this popup was opened to connect again (one connected through Messora's app). What the popup
+            returned must then be that account and one of its numbers, or the new WhatsApp Business Account of one of
+            its numbers; anything else is refused and nothing changes.
 
     RetryTechProviderOnboardingRequest:
       type: object
@@ -20539,6 +20553,7 @@ components:
         started_at: "2026-11-25T09:00:00Z"
         finished_at: null
         last_error: null
+        end_reason: null
         offer_id: null
         priority: normal
         max_mps: null
@@ -20576,10 +20591,16 @@ components:
         started_at: { type: [string, "null"], format: date-time }
         finished_at: { type: [string, "null"], format: date-time }
         last_error: { type: [string, "null"] }
+        end_reason:
+          type: [string, "null"]
+          description: >-
+            Why it ended, when the status alone does not say it: ended_while_disconnected (status cancelled) = its offer
+            ran out while its WhatsApp account was disconnected. The people who did not get it are the recipients with
+            class never_sent. New reasons may be added.
         offer_id: { type: [string, "null"], format: uuid, description: The offer the campaign promotes (see Offer). }
         priority: { $ref: "#/components/schemas/CampaignPriority" }
         max_mps: { type: [number, "null"], format: double, description: Rate cap in messages per second; null = its fair share. }
-        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected) … (license_restricted on campaigns paused by the former licence check)" }
+        paused_reason: { type: [string, "null"], description: "Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected; it goes on by itself after the reconnect), template_unavailable (after a reconnect its template is missing or not approved) … (license_restricted on campaigns paused by the former licence check)" }
         paused_at: { type: [string, "null"], format: date-time }
         paused_by: { type: [string, "null"], format: uuid }
         resume_at: { type: [string, "null"], format: date-time, description: "When it resumes by itself (limit frees up, or a scheduled resume)." }

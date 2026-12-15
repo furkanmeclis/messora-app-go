@@ -935,6 +935,8 @@ const apiTexts: ApiTexts = {
         'channel.disconnect': 'Canale scollegato',
         'channel.disconnected': 'Collegamento WhatsApp perso',
         'channel.reconnected': 'WhatsApp ricollegato',
+        'channel.retired':
+            'Account WhatsApp precedente ritirato (numero spostato)',
         'channel.number_move': 'Numero spostato su un altro account',
         'channel.tech_provider.cancel': 'Connessione WhatsApp annullata',
         'channel.tech_provider.disconnect': 'Account WhatsApp scollegato',

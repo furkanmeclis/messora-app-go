@@ -91,6 +91,8 @@ export interface OnboardingRequest {
     phone_number_id: string;
     business_id?: string;
     pin?: string;
+    /** The disconnected account the popup was opened for. */
+    reconnect_account_id?: string;
 }
 
 /**
@@ -107,7 +109,8 @@ export async function startOnboardingAction(
         !DIGITS.test(req.waba_id) ||
         !DIGITS.test(req.phone_number_id) ||
         (req.business_id && !DIGITS.test(req.business_id)) ||
-        (req.pin && !PIN.test(req.pin))
+        (req.pin && !PIN.test(req.pin)) ||
+        (req.reconnect_account_id && !UUID.test(req.reconnect_account_id))
     ) {
         throw new Error('invalid onboarding request');
     }
@@ -118,6 +121,8 @@ export async function startOnboardingAction(
     };
     if (req.business_id) body.business_id = req.business_id;
     if (req.pin) body.pin = req.pin;
+    if (req.reconnect_account_id)
+        body.reconnect_account_id = req.reconnect_account_id;
     const locale = await getLocale();
     const res = await runAction(
         async () =>

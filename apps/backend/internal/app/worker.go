@@ -464,6 +464,15 @@ func registerCampaigns(mux *asynq.ServeMux, c *campaigns.Service, m *messaging.S
 		}
 		return c.Dispatch(ctx, p.CampaignID, p.Gen)
 	})
+	mux.HandleFunc(campaigns.TypeResumeReconnected, func(ctx context.Context, t *asynq.Task) error {
+		var r struct {
+			AccountID uuid.UUID `json:"account_id"`
+		}
+		if err := json.Unmarshal(t.Payload(), &r); err != nil {
+			return fmt.Errorf("%w: %w", asynq.SkipRetry, err)
+		}
+		return c.ResumeAfterReconnect(ctx, r.AccountID)
+	})
 	mux.HandleFunc(campaigns.TypeStartDue, func(ctx context.Context, _ *asynq.Task) error {
 		n, err := c.StartDue(ctx)
 		if n > 0 {

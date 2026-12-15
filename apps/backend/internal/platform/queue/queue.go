@@ -97,6 +97,7 @@ var policies = map[string]Policy{
 	"campaign:materialize":         {Campaigns, 10},
 	"campaign:dispatch":            {Campaigns, 10},
 	"campaign:start_due":           {Default, periodicMaxRetry},
+	"campaign:resume_reconnected":  {Default, 10},
 	"campaign:reaper":              {Default, periodicMaxRetry},
 	"campaign:analytics_reconcile": {Default, periodicMaxRetry},
 	"campaign:export":              {Bulk, 3},

@@ -68,6 +68,17 @@ const (
 	tokenProbeTimeout = 40 * time.Second
 )
 
+// ReconnectGrace is how long a token given by a reconnect is left alone: no
+// periodic check runs, and a refusal does not count against it. Meta needs a
+// moment until a new token works everywhere.
+const ReconnectGrace = 10 * time.Minute
+
+// justReconnected reports whether acc was connected again within
+// ReconnectGrace.
+func justReconnected(acc db.WhatsappAccount) bool {
+	return acc.ReconnectedAt != nil && time.Since(*acc.ReconnectedAt) < ReconnectGrace
+}
+
 var disconnectTexts = map[string]string{
 	ReasonPartnerRemoved: "WhatsApp was disconnected from Messora in the WhatsApp Business app or in Business Manager. Connect the account again.",
 	ReasonAppUninstalled: "Messora's app was removed from this WhatsApp Business Account. Connect the account again.",
@@ -286,6 +297,9 @@ func (s *Service) TokenRefused(ctx context.Context, tx pgx.Tx, accountID uuid.UU
 		return TokenVerdict{State: TokenLost}, nil
 	case acc.Status == "disabled", acc.ReconnectedAt != nil && started.Before(*acc.ReconnectedAt):
 		return doubted, nil // switched off, or sent with the token before this one
+	case justReconnected(acc):
+		// Too early to judge the new token: the send waits.
+		return TokenVerdict{State: TokenUnconfirmed, RetryAfter: TokenRetryAfter}, nil
 	case acc.TokenErrorAt == nil || now.Sub(*acc.TokenErrorAt) > TokenErrorWindow:
 		s.log.WarnContext(ctx, "Meta refused the account's token; after another refusal Meta is asked about it", "account_id", accountID, "code", e.Code, "subcode", e.Subcode)
 		return doubted, q.SetWhatsAppTokenError(ctx, db.SetWhatsAppTokenErrorParams{ID: accountID, At: &now})
@@ -444,6 +458,9 @@ func (s *Service) ConfirmDisconnect(ctx context.Context, r DisconnectReport) (af
 		// Refused sends still find out.
 		s.log.WarnContext(ctx, "a reported disconnect could not be confirmed", "account_id", r.AccountID, "reason", r.Reason)
 		return 0, nil
+	}
+	if justReconnected(acc) {
+		return ReconnectGrace - time.Since(*acc.ReconnectedAt) + time.Second, nil
 	}
 	mine, err := startProbe(ctx, s.q, r.AccountID)
 	if err != nil {

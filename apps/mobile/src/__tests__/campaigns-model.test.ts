@@ -10,11 +10,14 @@ import {
     progressOf,
     resultsOf,
     money,
+    pausedReason,
     wizardProblems,
     wizardSteps,
     type WizardState,
 } from '@/features/campaigns/model';
 import { presets } from '@/features/campaigns/schedule';
+import { dictionaries } from '@/i18n/messages';
+import { createTranslator } from '@/i18n/translate';
 import { emptyValues } from '@/features/templates/params';
 
 const template = (
@@ -273,4 +276,14 @@ test('shares of several campaigns are of their sums, as in the panel', () => {
     expect(r.rates).toMatchObject({ delivery: 0.8, read: 0.5, reply: 0.075 });
     expect(r.rates.sent).toBeCloseTo(100 / 110);
     expect(resultsOf([]).rates.read).toBeNull();
+});
+
+test('says why a campaign is paused around a disconnect', () => {
+    const t = createTranslator(dictionaries.en, 'en');
+    expect(pausedReason(t, 'channel_disconnected')).toMatch(
+        /goes on by itself/,
+    );
+    expect(pausedReason(t, 'template_unavailable')).toMatch(/not approved/);
+    // A reason a later server adds is shown as it is.
+    expect(pausedReason(t, 'something_new')).toContain('something_new');
 });

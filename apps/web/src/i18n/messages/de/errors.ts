@@ -336,6 +336,10 @@ const errors: Messages['errors'] = {
         'Der Code-Austausch ist fehlgeschlagen: Das Unternehmen muss sich in seinem Panel erneut mit Meta verbinden.',
     channel_disconnected:
         'Das WhatsApp-Konto ist getrennt. Verbinden Sie es zuerst wieder.',
+    RECONNECT_OTHER_NUMBER:
+        'Im Fenster von Meta wurde eine Nummer gewählt, die nicht zu diesem Konto gehört. Es wurde nichts geändert; versuchen Sie es erneut und wählen Sie die getrennte Nummer.',
+    RECONNECT_OTHER_WABA:
+        'Im Fenster von Meta wurde ein anderes WhatsApp-Business-Konto gewählt. Es wurde nichts geändert; versuchen Sie es erneut und wählen Sie dasselbe Konto. Das andere Konto fügen Sie mit „Mit Meta verbinden“ hinzu.',
     OUTSIDE_SERVICE_WINDOW:
         'Der Kunde hat dieser Nummer in den letzten 24 Stunden nicht geschrieben; nur genehmigte Vorlagen können gesendet werden.',
     PARTNERS_UNAVAILABLE: 'Genehmigungen sind nicht verfügbar.',

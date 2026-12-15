@@ -281,6 +281,7 @@ func TestPermissionErrorsDisconnect(t *testing.T) {
 		h.wantChannel(token, "disconnected", "token_lost")
 		h.webhook(whatsapptest.AccountUpdate(testWABA, "ACCOUNT_RECONNECTED", map[string]any{"code": code}))
 		h.wantChannel(token, "active", "")
+		h.exec(`UPDATE whatsapp_accounts SET reconnected_at = now() - interval '11 minutes'`) // the new token is judged again
 		h.agoTokenError(2 * time.Minute)
 		h.pump(h.ctx(), 2)
 	}
@@ -717,18 +718,16 @@ func TestDisconnectPausesCampaigns(t *testing.T) {
 		t.Fatal("a scheduled resume ran while disconnected")
 	}
 
-	// Connected again: the campaign's own messages still wait for its resume.
+	// Connected again: both go on by themselves (the second one's time had
+	// come); the one that was never started does not.
 	h.webhook(whatsapptest.AccountUpdate(testWABA, "ACCOUNT_RECONNECTED", nil))
-	h.pump(h.ctx(), 2)
-	if len(h.meta.Sent()) != 0 {
-		t.Fatal("a paused campaign sent")
+	for _, id := range []string{running, manual} {
+		if st := h.runCampaign(id, 20*time.Second); st != "completed" {
+			t.Fatalf("after the reconnect: %s", st)
+		}
 	}
-	h.expect(post(running, "resume"), 200, "")
-	for range 5 {
-		h.pump(h.ctx(), 2)
-	}
-	if n := len(h.meta.Sent()); n != 5 {
-		t.Fatalf("after the resume: %d of 5 sent", n)
+	if n := len(h.meta.Sent()); n != 10 || h.status(idle) != "draft" {
+		t.Fatalf("after the reconnect: %d of 10 sent", n)
 	}
 }
 
@@ -828,7 +827,8 @@ func TestDeadTokenFoundByHealthCheck(t *testing.T) {
 func (h *harness) partnerRemoved2(mark string) {
 	h.t.Helper()
 	h.refuseToken()
-	h.agoTokenError(2 * time.Minute) // the last question to Meta is long ago
+	h.agoTokenError(2 * time.Minute) // the last question to Meta is long ago, and so is the last reconnect
+	h.exec(`UPDATE whatsapp_accounts SET reconnected_at = reconnected_at - interval '11 minutes'`)
 	h.webhook(whatsapptest.AccountUpdate(testWABA, "PARTNER_REMOVED", map[string]any{"mark": mark}))
 	h.pumpTopic(channels.TypeConfirmDisconnect)
 	h.acceptToken()

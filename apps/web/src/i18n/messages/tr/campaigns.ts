@@ -201,6 +201,17 @@ const campaigns: Messages['campaigns'] = {
             'WhatsApp portföyünüz 24 saatlik pencere dışında mesaj atılan tekil müşteri limitine ulaştı. Kuyruktaki mesajlar yine gönderilir.',
         resumesAt: '{date} tarihinde kendiliğinden devam eder.',
         pausedReasonTitle: 'Duraklatıldı: {reason}',
+        resumesAfterReconnect:
+            'Hesap yeniden bağlanınca kalan kişilere kendiliğinden devam eder.',
+        keepPaused: 'Duraklatılmış kalsın',
+        keepPausedTitle: 'Kampanya duraklatılmış kalsın mı?',
+        keepPausedBody:
+            'WhatsApp yeniden bağlandığında kendiliğinden devam etmez. Devam ettirmek sizin elinizde olur.',
+        endedDisconnectedTitle:
+            'WhatsApp bağlantısı kesikken kampanyanın süresi doldu',
+        endedDisconnectedBody:
+            'Teklif sona erdiği için kalan kişilere gönderilmedi.',
+        endedDisconnectedLink: 'Gönderilmeyen kişileri göster',
         pauseReasons: {
             manual: 'bir kullanıcı duraklattı',
             system: 'Messora duraklattı',
@@ -208,6 +219,9 @@ const campaigns: Messages['campaigns'] = {
             license_restricted: 'lisans kısıtlı',
             offer_expired: 'teklifin süresi doldu',
             channel_disconnected: 'WhatsApp bağlantısı kesildi',
+            template_unavailable:
+                'WhatsApp yeniden bağlandı, ama şablon bu hesapta yok ya da onaylı değil',
+            ended_while_disconnected: 'bağlantı kesikken süresi doldu',
             spam_protection: 'kampanya koruması (spam ve kalite sinyalleri)',
             quiet_hours: 'sessiz saatler (bitince devam eder)',
             subscription_read_only:

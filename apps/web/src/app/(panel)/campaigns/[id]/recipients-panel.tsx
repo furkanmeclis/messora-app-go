@@ -132,9 +132,12 @@ function selectionFilter(f: RecipientFilter, s: Selection): RecipientFilter {
 export function RecipientsPanel({
     campaign,
     canEdit,
+    initialStatuses = [],
 }: {
     campaign: Campaign;
     canEdit: boolean;
+    /** The states the list starts with. */
+    initialStatuses?: string[];
 }) {
     const t = useT();
     const { number: fmt } = useNumbers();
@@ -142,7 +145,7 @@ export function RecipientsPanel({
     const formatDateTime = useFormatDateTime();
     const { guard } = useReauth();
     const [q, setQ] = useState('');
-    const [statuses, setStatuses] = useState<string[]>([]);
+    const [statuses, setStatuses] = useState<string[]>(initialStatuses);
     const [adv, setAdv] = useState<RecipientFilter>({});
     const [showAdv, setShowAdv] = useState(false);
     const [sort, setSort] = useState(DEFAULT_SORT);

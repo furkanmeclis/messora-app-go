@@ -246,6 +246,7 @@ const campaign = (status: string, lastError: string | null) => ({
         failed: 10,
     },
     last_error: lastError,
+    end_reason: null,
     started_at: '2026-11-23T08:00:00Z',
     finished_at: '2026-11-23T09:30:00Z',
 });

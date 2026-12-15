@@ -247,7 +247,7 @@ function AccountCard({ account: a }: { account: WhatsAppAccount }) {
                     testID={`account-disconnected-${a.id}`}
                     tone="danger"
                     title={t('inbox.disconnected.title')}
-                    body={disconnectReason(t, a)}
+                    body={`${disconnectReason(t, a)} ${t('channels.account.reconnectOnWeb')}`}
                 />
             ) : null}
             {problems.map((raw, i) => (
