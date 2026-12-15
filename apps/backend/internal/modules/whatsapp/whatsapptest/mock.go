@@ -102,6 +102,8 @@ type Server struct {
 	markReads  []MarkReadCall
 	smbSyncs   []SMBSyncCall
 	smbErrors  map[whatsapp.SMBSyncKind]int
+	smbDone    map[string]bool               // phone number ID + kind Meta accepted: it does so once
+	smbDrops   map[whatsapp.SMBSyncKind]bool // accept the next request, lose the answer
 }
 
 type signupCode struct {
@@ -255,6 +257,17 @@ func (s *Server) SetThroughput(waba, phoneNumberID, level string) {
 	}
 }
 
+// SetOnBizApp changes a registered number's is_on_biz_app and platform_type.
+func (s *Server) SetOnBizApp(waba, phoneNumberID string, on *bool, platformType string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.numbers[waba] {
+		if s.numbers[waba][i].ID == phoneNumberID {
+			s.numbers[waba][i].IsOnBizApp, s.numbers[waba][i].PlatformType = on, platformType
+		}
+	}
+}
+
 // wabaFields answers GET /{waba}?fields=… (currency, pricing_analytics);
 // false when id is not a known WABA.
 func (s *Server) wabaFields(w http.ResponseWriter, r *http.Request, waba string) bool {
@@ -392,6 +405,10 @@ type Signup struct {
 	Display       string // display phone number
 	VerifiedName  string
 	Status        string // the number's status before registration ("PENDING" when empty)
+	// OnBizApp and PlatformType are the number's is_on_biz_app and
+	// platform_type (coexistence); left out when nil and "".
+	OnBizApp     *bool
+	PlatformType string
 }
 
 // AddSignup provisions what one Embedded Signup creates on Meta's side (the
@@ -418,7 +435,8 @@ func (s *Server) provision(sg Signup, code, token string) {
 	}
 	if !known {
 		s.numbers[sg.WABA] = append(s.numbers[sg.WABA], whatsapp.PhoneNumber{ID: sg.PhoneNumberID, DisplayPhoneNumber: sg.Display,
-			VerifiedName: sg.VerifiedName, QualityRating: "GREEN", Status: sg.Status, CodeVerificationStatus: "VERIFIED"})
+			VerifiedName: sg.VerifiedName, QualityRating: "GREEN", Status: sg.Status, CodeVerificationStatus: "VERIFIED",
+			IsOnBizApp: sg.OnBizApp, PlatformType: sg.PlatformType})
 	}
 	s.codes[code] = signupCode{token: token, appID: sg.AppID}
 	if len(s.tokens) > 0 {
@@ -649,7 +667,8 @@ func newServer() *Server {
 		pricing: map[string][]whatsapp.PricingDataPoint{}, subscribed: map[string][]string{},
 		overrides: map[string]string{}, webhookCfg: map[string]whatsapp.WebhookConfiguration{},
 		codes: map[string]signupCode{}, apps: map[string]string{}, appSubs: map[string][]whatsapp.AppSubscription{},
-		registered: map[string]string{}, failures: map[string][]failure{}, outages: map[string]failure{}, calls: map[string]int{}, smbErrors: map[whatsapp.SMBSyncKind]int{}}
+		registered: map[string]string{}, failures: map[string][]failure{}, outages: map[string]failure{}, calls: map[string]int{}, smbErrors: map[whatsapp.SMBSyncKind]int{},
+		smbDone: map[string]bool{}, smbDrops: map[whatsapp.SMBSyncKind]bool{}}
 }
 
 // Script queues behaviors for the next send requests (FIFO); once exhausted
@@ -672,6 +691,30 @@ func (s *Server) AddPhoneNumber(waba string, n whatsapp.PhoneNumber) {
 	s.mu.Lock()
 	s.numbers[waba] = append(s.numbers[waba], n)
 	s.mu.Unlock()
+}
+
+// RemovePhoneNumber takes a number off a WABA.
+func (s *Server) RemovePhoneNumber(waba, phoneNumberID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	keep := []whatsapp.PhoneNumber{}
+	for _, n := range s.numbers[waba] {
+		if n.ID != phoneNumberID {
+			keep = append(keep, n)
+		}
+	}
+	s.numbers[waba] = keep
+}
+
+// SetNumberStatus changes a registered number's status (PENDING, CONNECTED).
+func (s *Server) SetNumberStatus(waba, phoneNumberID, status string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.numbers[waba] {
+		if s.numbers[waba][i].ID == phoneNumberID {
+			s.numbers[waba][i].Status = status
+		}
+	}
 }
 
 // AddTemplate registers a template under a WABA.
@@ -940,9 +983,22 @@ func (s *Server) smbAppData(w http.ResponseWriter, r *http.Request, pnid, token 
 		graphError(w, http.StatusBadRequest, code, "scripted smb_app_data error")
 		return
 	}
+	// Meta takes each kind once per number.
+	if s.smbDone[pnid+string(kind)] {
+		s.smbSyncs = append(s.smbSyncs, SMBSyncCall{PhoneNumberID: pnid, Token: token, Kind: kind})
+		s.mu.Unlock()
+		graphError(w, http.StatusBadRequest, 2593107, "You have exceeded the maximum number of times to call the synchronization api for this phone number.")
+		return
+	}
+	s.smbDone[pnid+string(kind)] = true
 	id := newID("smbreq.")
 	s.smbSyncs = append(s.smbSyncs, SMBSyncCall{PhoneNumberID: pnid, Token: token, Kind: kind, RequestID: id})
+	drop := s.smbDrops[kind]
+	delete(s.smbDrops, kind)
 	s.mu.Unlock()
+	if drop {
+		panic(http.ErrAbortHandler) // the connection closes without an answer
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"messaging_product": "whatsapp", "request_id": id})
 }
 
@@ -958,6 +1014,14 @@ func (s *Server) SMBSyncs() []SMBSyncCall {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	return append([]SMBSyncCall(nil), s.smbSyncs...)
+}
+
+// DropSMBSyncAnswer makes the next smb_app_data request of kind succeed at
+// Meta while its answer never arrives.
+func (s *Server) DropSMBSyncAnswer(kind whatsapp.SMBSyncKind) {
+	s.mu.Lock()
+	s.smbDrops[kind] = true
+	s.mu.Unlock()
 }
 
 // SetSMBSyncError makes every smb_app_data request of kind fail with the

@@ -59,8 +59,11 @@ export type SignupEvent =
           phoneNumberId: string;
           businessId?: string;
       }
-    /** A WhatsApp Business app number (coexistence): not supported yet. */
-    | { kind: 'finish_app'; wabaId?: string }
+    /**
+     * A number that stays in the WhatsApp Business app (coexistence). Meta
+     * reports only the WABA; the server finds the number.
+     */
+    | { kind: 'finish_app'; wabaId: string; businessId?: string }
     | { kind: 'cancel'; step: string }
     | { kind: 'no_number' }
     | { kind: 'error'; message: string; code?: string };
@@ -69,6 +72,11 @@ const DIGITS = /^[0-9]{1,32}$/;
 
 const str = (v: unknown): string | undefined =>
     typeof v === 'string' ? v : typeof v === 'number' ? String(v) : undefined;
+
+const digits = (v: unknown): string | undefined => {
+    const s = str(v);
+    return s && DIGITS.test(s) ? s : undefined;
+};
 
 /**
  * Parses a WA_EMBEDDED_SIGNUP message (a JSON string or an object); null
@@ -102,19 +110,22 @@ export function parseSignupMessage(data: unknown): SignupEvent | null {
                     kind: 'no_number',
                 };
             }
-            const businessId = str(d.business_id);
             return {
                 kind: 'finish',
                 wabaId,
                 phoneNumberId,
-                businessId:
-                    businessId && DIGITS.test(businessId)
-                        ? businessId
-                        : undefined,
+                businessId: digits(d.business_id),
             };
         }
-        case 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING':
-            return { kind: 'finish_app', wabaId: str(d.waba_id) };
+        case 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING': {
+            const wabaId = digits(d.waba_id);
+            if (!wabaId) return null;
+            return {
+                kind: 'finish_app',
+                wabaId,
+                businessId: digits(d.business_id),
+            };
+        }
         case 'CANCEL':
             return { kind: 'cancel', step: str(d.current_step) ?? '' };
         case 'ERROR':
@@ -127,14 +138,39 @@ export function parseSignupMessage(data: unknown): SignupEvent | null {
     return null;
 }
 
-/** FB.login's options for Embedded Signup with configuration configId. */
-export function loginOptions(configId: string) {
+/** What FB.login passes to Meta's popup. */
+export interface SignupExtras {
+    setup: Record<string, never>;
+    featureType?: 'whatsapp_business_app_onboarding';
+    sessionInfoVersion?: '3';
+}
+
+/** Popup errors with a text of their own (tp.app.*), by Meta's code. */
+export const APP_SIGNUP_ERRORS: Record<string, 'region' | 'update'> = {
+    '3441042': 'region', // not available for numbers of this country
+    '4563015': 'update', // the WhatsApp Business app is too old
+};
+
+/**
+ * FB.login's options for Embedded Signup with configuration configId;
+ * coexistence opens the flow for a number that stays in the WhatsApp
+ * Business app.
+ */
+export function loginOptions(configId: string, coexistence = false) {
+    // Embedded Signup v4: the configuration decides the flow; v2/v3's
+    // sessionInfoVersion and featureType are retired (Meta, 2026-10-15),
+    // except for coexistence, which still asks for both.
+    const extras: SignupExtras = coexistence
+        ? {
+              setup: {},
+              featureType: 'whatsapp_business_app_onboarding',
+              sessionInfoVersion: '3',
+          }
+        : { setup: {} };
     return {
         config_id: configId,
         response_type: 'code',
         override_default_response_type: true,
-        // Embedded Signup v4: the configuration decides the flow; v2/v3's
-        // sessionInfoVersion and featureType are retired (Meta, 2026-10-15).
-        extras: { setup: {} },
+        extras,
     };
 }

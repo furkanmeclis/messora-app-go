@@ -141,6 +141,14 @@ const admin: Messages['admin'] = {
                 name: 'Nummernregistrierung',
                 hint: 'Die Nummer wird mit ihrer PIN für die Bestätigung in zwei Schritten für die Cloud API registriert.',
             },
+            sync_contacts: {
+                name: 'Kontakte vom Telefon anfordern',
+                hint: 'Fordert die Kontakte aus der WhatsApp-Business-App an. Meta nimmt das einmal pro Nummer innerhalb von 24 Stunden an.',
+            },
+            sync_history: {
+                name: 'Chatverlauf vom Telefon anfordern',
+                hint: 'Fordert die Chats der letzten 6 Monate aus der WhatsApp-Business-App an. Bei Ablehnung wird es 24 Stunden lang erneut versucht.',
+            },
             finish: {
                 name: 'Abschluss',
                 hint: 'Nummern und Token-Status werden ausgelesen und das Konto geht live.',

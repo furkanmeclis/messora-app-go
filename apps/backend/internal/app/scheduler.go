@@ -42,6 +42,9 @@ func PeriodicJobs() []scheduler.Job {
 		{Name: "webhook_cleanup", Every: 6 * time.Hour, TaskType: webhooks.TypeCleanup},
 		{Name: "whatsapp_token_check", Every: 6 * time.Hour, TaskType: channels.TypeTokenCheck},
 		{Name: "whatsapp_signal_sync", Every: time.Hour, TaskType: channels.TypeSignalSync},
+		// Numbers that stay in the WhatsApp Business app: contacts and
+		// history requests Meta has not accepted yet, for a day.
+		{Name: "whatsapp_smb_sync_watchdog", Every: time.Minute, TaskType: channels.TypeSMBSyncWatchdog},
 		{Name: "meta_cost_reconcile", Every: 24 * time.Hour, TaskType: channels.TypeCostReconcile},
 		{Name: "ai_model_sync", Every: 24 * time.Hour, TaskType: ai.TypeModelSync},
 		{Name: "ai_attribution_reconcile", Every: time.Hour, TaskType: ai.TypeAttributionReconcile},

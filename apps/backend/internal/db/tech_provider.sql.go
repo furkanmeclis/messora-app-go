@@ -29,7 +29,7 @@ UPDATE meta_onboardings SET step = $1,
     name               = coalesce($4, name),
     error_code = NULL, error_message = NULL, updated_at = now()
 WHERE id = $5
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
 `
 
 type AdvanceMetaOnboardingParams struct {
@@ -70,6 +70,19 @@ func (q *Queries) AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnbo
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
@@ -77,7 +90,7 @@ func (q *Queries) AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnbo
 const cancelMetaOnboarding = `-- name: CancelMetaOnboarding :one
 UPDATE meta_onboardings SET status = 'cancelled', business_token_enc = NULL, updated_at = now()
 WHERE id = $1 AND status IN ('running', 'failed')
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
 `
 
 func (q *Queries) CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error) {
@@ -104,6 +117,19 @@ func (q *Queries) CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaO
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
@@ -111,7 +137,7 @@ func (q *Queries) CancelMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaO
 const claimMetaOnboarding = `-- name: ClaimMetaOnboarding :one
 UPDATE meta_onboardings SET status = 'running', attempts = attempts + 1, updated_at = now()
 WHERE id = $1 AND (status = 'failed' OR (status = 'running' AND updated_at < now() - interval '2 minutes'))
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
 `
 
 // Starts a retry: a failed onboarding, or a running one whose request died
@@ -140,6 +166,81 @@ func (q *Queries) ClaimMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOn
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
+	)
+	return i, err
+}
+
+const claimSMBSync = `-- name: ClaimSMBSync :one
+UPDATE meta_onboardings SET
+    contacts_sync_attempted_at = CASE WHEN $1::boolean THEN contacts_sync_attempted_at ELSE now() END,
+    history_sync_attempted_at  = CASE WHEN $1::boolean THEN now() ELSE history_sync_attempted_at END,
+    updated_at = now()
+WHERE id = $2 AND coexistence AND sync_failed_at IS NULL AND CASE WHEN $1::boolean
+    THEN contacts_sync_requested_at IS NOT NULL AND history_sync_requested_at IS NULL
+        AND (history_sync_attempted_at IS NULL OR history_sync_attempted_at < now() - interval '5 minutes')
+    ELSE contacts_sync_requested_at IS NULL
+        AND (contacts_sync_attempted_at IS NULL OR contacts_sync_attempted_at < now() - interval '5 minutes') END
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
+`
+
+type ClaimSMBSyncParams struct {
+	History bool
+	ID      uuid.UUID
+}
+
+// Written before Meta is asked for the contacts or (history) the chat
+// history: at most one request at a time, five minutes apart, and the
+// history only after the contacts. No row: nothing to ask now.
+func (q *Queries) ClaimSMBSync(ctx context.Context, arg ClaimSMBSyncParams) (MetaOnboarding, error) {
+	row := q.db.QueryRow(ctx, claimSMBSync, arg.History, arg.ID)
+	var i MetaOnboarding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.WabaID,
+		&i.PhoneNumberID,
+		&i.BusinessID,
+		&i.Name,
+		&i.Status,
+		&i.Step,
+		&i.BusinessTokenEnc,
+		&i.PinEnc,
+		&i.PinGenerated,
+		&i.AccountID,
+		&i.Attempts,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompletedAt,
+		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
@@ -148,7 +249,7 @@ const completeMetaOnboarding = `-- name: CompleteMetaOnboarding :one
 UPDATE meta_onboardings SET status = 'completed', step = 'done', business_token_enc = NULL,
     error_code = NULL, error_message = NULL, completed_at = now(), updated_at = now()
 WHERE id = $1
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
 `
 
 // Done: the business token now lives in the account. The PIN (the
@@ -177,6 +278,19 @@ func (q *Queries) CompleteMetaOnboarding(ctx context.Context, id uuid.UUID) (Met
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
@@ -300,6 +414,67 @@ func (q *Queries) ConvertAccountToTechProvider(ctx context.Context, arg ConvertA
 	return i, err
 }
 
+const copySMBSyncs = `-- name: CopySMBSyncs :one
+UPDATE meta_onboardings o SET
+    contacts_sync_attempted_at = coalesce(o.contacts_sync_attempted_at, c.contacts_sync_attempted_at),
+    contacts_sync_requested_at = coalesce(o.contacts_sync_requested_at, c.contacts_sync_requested_at),
+    contacts_sync_request_id   = coalesce(o.contacts_sync_request_id, c.contacts_sync_request_id),
+    history_sync_attempted_at  = coalesce(o.history_sync_attempted_at, h.history_sync_attempted_at),
+    history_sync_requested_at  = coalesce(o.history_sync_requested_at, h.history_sync_requested_at),
+    history_sync_request_id    = coalesce(o.history_sync_request_id, h.history_sync_request_id),
+    updated_at = now()
+FROM meta_onboardings me
+    LEFT JOIN LATERAL (SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at FROM meta_onboardings x WHERE x.phone_number_id = me.phone_number_id AND x.id <> me.id
+        AND x.contacts_sync_requested_at IS NOT NULL ORDER BY x.contacts_sync_requested_at LIMIT 1) c ON true
+    LEFT JOIN LATERAL (SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at FROM meta_onboardings x WHERE x.phone_number_id = me.phone_number_id AND x.id <> me.id
+        AND x.history_sync_requested_at IS NOT NULL ORDER BY x.history_sync_requested_at LIMIT 1) h ON true
+WHERE o.id = $1 AND me.id = o.id
+RETURNING o.id, o.tenant_id, o.waba_id, o.phone_number_id, o.business_id, o.name, o.status, o.step, o.business_token_enc, o.pin_enc, o.pin_generated, o.account_id, o.attempts, o.error_code, o.error_message, o.created_by, o.created_at, o.updated_at, o.completed_at, o.error_meta, o.coexistence, o.reconnect_account_id, o.kvkk_confirmed_at, o.kvkk_confirmed_by, o.contacts_sync_attempted_at, o.contacts_sync_requested_at, o.contacts_sync_request_id, o.history_sync_attempted_at, o.history_sync_requested_at, o.history_sync_request_id, o.sync_until, o.sync_error, o.sync_failed_at
+`
+
+// What an earlier onboarding of the same number requested already: Meta
+// takes each request once per number.
+func (q *Queries) CopySMBSyncs(ctx context.Context, id uuid.UUID) (MetaOnboarding, error) {
+	row := q.db.QueryRow(ctx, copySMBSyncs, id)
+	var i MetaOnboarding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.WabaID,
+		&i.PhoneNumberID,
+		&i.BusinessID,
+		&i.Name,
+		&i.Status,
+		&i.Step,
+		&i.BusinessTokenEnc,
+		&i.PinEnc,
+		&i.PinGenerated,
+		&i.AccountID,
+		&i.Attempts,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompletedAt,
+		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
+	)
+	return i, err
+}
+
 const countLiveTechProviderAccounts = `-- name: CountLiveTechProviderAccounts :one
 SELECT count(*) FROM whatsapp_accounts WHERE connection_method = 'tech_provider' AND status <> 'disabled'
 `
@@ -363,7 +538,7 @@ func (q *Queries) DisableWhatsAppAccount(ctx context.Context, arg DisableWhatsAp
 const failMetaOnboarding = `-- name: FailMetaOnboarding :one
 UPDATE meta_onboardings SET status = 'failed', error_code = $1, error_message = $2, error_meta = $3::jsonb, updated_at = now()
 WHERE id = $4
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
 `
 
 type FailMetaOnboardingParams struct {
@@ -402,12 +577,150 @@ func (q *Queries) FailMetaOnboarding(ctx context.Context, arg FailMetaOnboarding
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
 
+const failSMBSync = `-- name: FailSMBSync :one
+UPDATE meta_onboardings SET sync_error = $1,
+    sync_until = CASE WHEN $2::boolean THEN least(sync_until, now()) ELSE sync_until END, updated_at = now()
+WHERE id = $3
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
+`
+
+type FailSMBSyncParams struct {
+	SyncError *string
+	Closed    bool
+	ID        uuid.UUID
+}
+
+// The request failed; closed: Meta takes no more of them.
+func (q *Queries) FailSMBSync(ctx context.Context, arg FailSMBSyncParams) (MetaOnboarding, error) {
+	row := q.db.QueryRow(ctx, failSMBSync, arg.SyncError, arg.Closed, arg.ID)
+	var i MetaOnboarding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.WabaID,
+		&i.PhoneNumberID,
+		&i.BusinessID,
+		&i.Name,
+		&i.Status,
+		&i.Step,
+		&i.BusinessTokenEnc,
+		&i.PinEnc,
+		&i.PinGenerated,
+		&i.AccountID,
+		&i.Attempts,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompletedAt,
+		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
+	)
+	return i, err
+}
+
+const finishSMBSync = `-- name: FinishSMBSync :one
+UPDATE meta_onboardings SET
+    contacts_sync_requested_at = CASE WHEN $1::boolean THEN contacts_sync_requested_at ELSE now() END,
+    contacts_sync_request_id   = CASE WHEN $1::boolean THEN contacts_sync_request_id ELSE $2 END,
+    history_sync_requested_at  = CASE WHEN $1::boolean THEN now() ELSE history_sync_requested_at END,
+    history_sync_request_id    = CASE WHEN $1::boolean THEN $2 ELSE history_sync_request_id END,
+    sync_error = NULL, updated_at = now()
+WHERE id = $3
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
+`
+
+type FinishSMBSyncParams struct {
+	History   bool
+	RequestID *string
+	ID        uuid.UUID
+}
+
+// Meta accepted the request (request_id is NULL when its answer was lost).
+func (q *Queries) FinishSMBSync(ctx context.Context, arg FinishSMBSyncParams) (MetaOnboarding, error) {
+	row := q.db.QueryRow(ctx, finishSMBSync, arg.History, arg.RequestID, arg.ID)
+	var i MetaOnboarding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.WabaID,
+		&i.PhoneNumberID,
+		&i.BusinessID,
+		&i.Name,
+		&i.Status,
+		&i.Step,
+		&i.BusinessTokenEnc,
+		&i.PinEnc,
+		&i.PinGenerated,
+		&i.AccountID,
+		&i.Attempts,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompletedAt,
+		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
+	)
+	return i, err
+}
+
+const getCoexistenceOfNumber = `-- name: GetCoexistenceOfNumber :one
+SELECT coexistence FROM phone_numbers WHERE phone_number_id = $1
+`
+
+func (q *Queries) GetCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (bool, error) {
+	row := q.db.QueryRow(ctx, getCoexistenceOfNumber, phoneNumberID)
+	var coexistence bool
+	err := row.Scan(&coexistence)
+	return coexistence, err
+}
+
 const getMetaOnboarding = `-- name: GetMetaOnboarding :one
-SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings WHERE id = $1
+SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at FROM meta_onboardings WHERE id = $1
 `
 
 func (q *Queries) GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error) {
@@ -434,12 +747,25 @@ func (q *Queries) GetMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnbo
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
 
 const getOpenMetaOnboardingByWABA = `-- name: GetOpenMetaOnboardingByWABA :one
-SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings WHERE waba_id = $1 AND status IN ('running', 'failed')
+SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at FROM meta_onboardings WHERE waba_id = $1 AND status IN ('running', 'failed')
 `
 
 func (q *Queries) GetOpenMetaOnboardingByWABA(ctx context.Context, wabaID string) (MetaOnboarding, error) {
@@ -466,28 +792,88 @@ func (q *Queries) GetOpenMetaOnboardingByWABA(ctx context.Context, wabaID string
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
 
+const giveUpSMBSync = `-- name: GiveUpSMBSync :execrows
+UPDATE meta_onboardings SET sync_failed_at = now(), updated_at = now()
+WHERE id = $1 AND sync_failed_at IS NULL AND (contacts_sync_requested_at IS NULL OR history_sync_requested_at IS NULL)
+`
+
+func (q *Queries) GiveUpSMBSync(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, giveUpSMBSync, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const insertCoexistenceEvent = `-- name: InsertCoexistenceEvent :exec
+INSERT INTO coexistence_events (waba_id, phone_number_id, field, value, value_sha256)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT ON CONSTRAINT coexistence_events_value_key DO NOTHING
+`
+
+type InsertCoexistenceEventParams struct {
+	WabaID        string
+	PhoneNumberID string
+	Field         string
+	Value         []byte
+	ValueSha256   []byte
+}
+
+// The same value delivered again is one row.
+func (q *Queries) InsertCoexistenceEvent(ctx context.Context, arg InsertCoexistenceEventParams) error {
+	_, err := q.db.Exec(ctx, insertCoexistenceEvent,
+		arg.WabaID,
+		arg.PhoneNumberID,
+		arg.Field,
+		arg.Value,
+		arg.ValueSha256,
+	)
+	return err
+}
+
 const insertMetaOnboarding = `-- name: InsertMetaOnboarding :one
-INSERT INTO meta_onboardings (id, waba_id, phone_number_id, business_id, name, business_token_enc, pin_enc, pin_generated, created_by)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
+INSERT INTO meta_onboardings (id, waba_id, phone_number_id, business_id, name, business_token_enc, pin_enc, pin_generated, created_by,
+                              coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, sync_until)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+        $10, $11, CASE WHEN $10::boolean THEN now() END, $12,
+        CASE WHEN $10::boolean THEN now() + interval '24 hours' END)
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
 `
 
 type InsertMetaOnboardingParams struct {
-	ID               uuid.UUID
-	WabaID           string
-	PhoneNumberID    string
-	BusinessID       *string
-	Name             string
-	BusinessTokenEnc []byte
-	PinEnc           []byte
-	PinGenerated     bool
-	CreatedBy        *uuid.UUID
+	ID                 uuid.UUID
+	WabaID             string
+	PhoneNumberID      string
+	BusinessID         *string
+	Name               string
+	BusinessTokenEnc   []byte
+	PinEnc             []byte
+	PinGenerated       bool
+	CreatedBy          *uuid.UUID
+	Coexistence        bool
+	ReconnectAccountID *uuid.UUID
+	KvkkConfirmedBy    *uuid.UUID
 }
 
+// A coexistence onboarding (kvkk_confirmed_by confirmed just now) may ask
+// for the syncs for a day.
 func (q *Queries) InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboardingParams) (MetaOnboarding, error) {
 	row := q.db.QueryRow(ctx, insertMetaOnboarding,
 		arg.ID,
@@ -499,6 +885,9 @@ func (q *Queries) InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboar
 		arg.PinEnc,
 		arg.PinGenerated,
 		arg.CreatedBy,
+		arg.Coexistence,
+		arg.ReconnectAccountID,
+		arg.KvkkConfirmedBy,
 	)
 	var i MetaOnboarding
 	err := row.Scan(
@@ -522,6 +911,19 @@ func (q *Queries) InsertMetaOnboarding(ctx context.Context, arg InsertMetaOnboar
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
@@ -591,12 +993,13 @@ func (q *Queries) InsertTechProviderAccount(ctx context.Context, arg InsertTechP
 }
 
 const lastMetaOnboardingOfNumber = `-- name: LastMetaOnboardingOfNumber :one
-SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings WHERE phone_number_id = $1 AND status = 'completed'
+SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at FROM meta_onboardings WHERE phone_number_id = $1 AND status = 'completed' AND NOT coexistence
 ORDER BY completed_at DESC LIMIT 1
 `
 
 // The last finished onboarding of a number: its PIN is the number's
-// two-step verification PIN, unless the company changed it at Meta.
+// two-step verification PIN, unless the company changed it at Meta. A
+// coexistence onboarding never registered one.
 func (q *Queries) LastMetaOnboardingOfNumber(ctx context.Context, phoneNumberID string) (MetaOnboarding, error) {
 	row := q.db.QueryRow(ctx, lastMetaOnboardingOfNumber, phoneNumberID)
 	var i MetaOnboarding
@@ -621,12 +1024,49 @@ func (q *Queries) LastMetaOnboardingOfNumber(ctx context.Context, phoneNumberID 
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
 }
 
+const listCoexistenceAccounts = `-- name: ListCoexistenceAccounts :many
+SELECT DISTINCT account_id FROM phone_numbers WHERE coexistence
+`
+
+func (q *Queries) ListCoexistenceAccounts(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listCoexistenceAccounts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var account_id uuid.UUID
+		if err := rows.Scan(&account_id); err != nil {
+			return nil, err
+		}
+		items = append(items, account_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMetaOnboardings = `-- name: ListMetaOnboardings :many
-SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta FROM meta_onboardings
+SELECT id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at FROM meta_onboardings
 WHERE status IN ('running', 'failed') OR created_at > now() - interval '30 days'
 ORDER BY created_at DESC
 LIMIT 20
@@ -663,6 +1103,19 @@ func (q *Queries) ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, er
 			&i.UpdatedAt,
 			&i.CompletedAt,
 			&i.ErrorMeta,
+			&i.Coexistence,
+			&i.ReconnectAccountID,
+			&i.KvkkConfirmedAt,
+			&i.KvkkConfirmedBy,
+			&i.ContactsSyncAttemptedAt,
+			&i.ContactsSyncRequestedAt,
+			&i.ContactsSyncRequestID,
+			&i.HistorySyncAttemptedAt,
+			&i.HistorySyncRequestedAt,
+			&i.HistorySyncRequestID,
+			&i.SyncUntil,
+			&i.SyncError,
+			&i.SyncFailedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -674,6 +1127,122 @@ func (q *Queries) ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, er
 	return items, nil
 }
 
+const listNumbersWithoutBizAppState = `-- name: ListNumbersWithoutBizAppState :many
+SELECT p.id, p.phone_number_id, p.account_id FROM phone_numbers p
+WHERE p.coexistence AND p.is_on_biz_app IS NULL
+  AND EXISTS (SELECT 1 FROM meta_onboardings o WHERE o.phone_number_id = p.phone_number_id AND o.completed_at > now() - interval '15 minutes')
+`
+
+type ListNumbersWithoutBizAppStateRow struct {
+	ID            uuid.UUID
+	PhoneNumberID string
+	AccountID     uuid.UUID
+}
+
+// Coexistence numbers connected in the last quarter of an hour whose
+// is_on_biz_app Meta did not know yet. Later the hourly signal sync reads it.
+func (q *Queries) ListNumbersWithoutBizAppState(ctx context.Context) ([]ListNumbersWithoutBizAppStateRow, error) {
+	rows, err := q.db.Query(ctx, listNumbersWithoutBizAppState)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListNumbersWithoutBizAppStateRow{}
+	for rows.Next() {
+		var i ListNumbersWithoutBizAppStateRow
+		if err := rows.Scan(&i.ID, &i.PhoneNumberID, &i.AccountID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenSMBSyncs = `-- name: ListOpenSMBSyncs :many
+SELECT o.id, o.tenant_id, o.waba_id, o.phone_number_id, o.business_id, o.name, o.status, o.step, o.business_token_enc, o.pin_enc, o.pin_generated, o.account_id, o.attempts, o.error_code, o.error_message, o.created_by, o.created_at, o.updated_at, o.completed_at, o.error_meta, o.coexistence, o.reconnect_account_id, o.kvkk_confirmed_at, o.kvkk_confirmed_by, o.contacts_sync_attempted_at, o.contacts_sync_requested_at, o.contacts_sync_request_id, o.history_sync_attempted_at, o.history_sync_requested_at, o.history_sync_request_id, o.sync_until, o.sync_error, o.sync_failed_at FROM meta_onboardings o
+WHERE o.coexistence AND o.status = 'completed' AND o.sync_failed_at IS NULL AND o.account_id IS NOT NULL
+  AND (o.contacts_sync_requested_at IS NULL OR o.history_sync_requested_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM meta_onboardings n WHERE n.phone_number_id = o.phone_number_id AND n.coexistence
+                  AND n.id > o.id AND n.status <> 'cancelled')
+ORDER BY o.id
+`
+
+// Connected numbers with a sync that was not accepted yet. Only the last
+// onboarding of a number counts.
+func (q *Queries) ListOpenSMBSyncs(ctx context.Context) ([]MetaOnboarding, error) {
+	rows, err := q.db.Query(ctx, listOpenSMBSyncs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MetaOnboarding{}
+	for rows.Next() {
+		var i MetaOnboarding
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.WabaID,
+			&i.PhoneNumberID,
+			&i.BusinessID,
+			&i.Name,
+			&i.Status,
+			&i.Step,
+			&i.BusinessTokenEnc,
+			&i.PinEnc,
+			&i.PinGenerated,
+			&i.AccountID,
+			&i.Attempts,
+			&i.ErrorCode,
+			&i.ErrorMessage,
+			&i.CreatedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.CompletedAt,
+			&i.ErrorMeta,
+			&i.Coexistence,
+			&i.ReconnectAccountID,
+			&i.KvkkConfirmedAt,
+			&i.KvkkConfirmedBy,
+			&i.ContactsSyncAttemptedAt,
+			&i.ContactsSyncRequestedAt,
+			&i.ContactsSyncRequestID,
+			&i.HistorySyncAttemptedAt,
+			&i.HistorySyncRequestedAt,
+			&i.HistorySyncRequestID,
+			&i.SyncUntil,
+			&i.SyncError,
+			&i.SyncFailedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markCoexistenceNumber = `-- name: MarkCoexistenceNumber :exec
+UPDATE phone_numbers SET coexistence = true, throughput_cap_mps = $1, updated_at = now()
+WHERE phone_number_id = $2 AND account_id = $3
+`
+
+type MarkCoexistenceNumberParams struct {
+	ThroughputCapMps *int32
+	PhoneNumberID    string
+	AccountID        uuid.UUID
+}
+
+// The number stays in the WhatsApp Business app; its throughput is fixed.
+func (q *Queries) MarkCoexistenceNumber(ctx context.Context, arg MarkCoexistenceNumberParams) error {
+	_, err := q.db.Exec(ctx, markCoexistenceNumber, arg.ThroughputCapMps, arg.PhoneNumberID, arg.AccountID)
+	return err
+}
+
 const setMetaOnboardingInput = `-- name: SetMetaOnboardingInput :one
 UPDATE meta_onboardings SET
     business_token_enc = CASE WHEN $1::boolean THEN NULL ELSE business_token_enc END,
@@ -681,9 +1250,10 @@ UPDATE meta_onboardings SET
     pin_enc            = coalesce($2, pin_enc),
     pin_generated      = CASE WHEN $2::bytea IS NULL THEN pin_generated ELSE false END,
     name               = coalesce($3, name),
+    sync_until         = CASE WHEN $1::boolean AND coexistence THEN now() + interval '24 hours' ELSE sync_until END,
     updated_at         = now()
 WHERE id = $4
-RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
 `
 
 type SetMetaOnboardingInputParams struct {
@@ -693,7 +1263,8 @@ type SetMetaOnboardingInputParams struct {
 	ID         uuid.UUID
 }
 
-// A retry may bring a new code (a new business token) or a new PIN.
+// A retry may bring a new code (a new business token) or a new PIN. A new
+// code is a new signup: the day for the syncs starts over.
 func (q *Queries) SetMetaOnboardingInput(ctx context.Context, arg SetMetaOnboardingInputParams) (MetaOnboarding, error) {
 	row := q.db.QueryRow(ctx, setMetaOnboardingInput,
 		arg.ResetToken,
@@ -723,8 +1294,105 @@ func (q *Queries) SetMetaOnboardingInput(ctx context.Context, arg SetMetaOnboard
 		&i.UpdatedAt,
 		&i.CompletedAt,
 		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
 	)
 	return i, err
+}
+
+const setMetaOnboardingNumber = `-- name: SetMetaOnboardingNumber :one
+
+UPDATE meta_onboardings SET phone_number_id = $1, updated_at = now() WHERE id = $2
+RETURNING id, tenant_id, waba_id, phone_number_id, business_id, name, status, step, business_token_enc, pin_enc, pin_generated, account_id, attempts, error_code, error_message, created_by, created_at, updated_at, completed_at, error_meta, coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, contacts_sync_attempted_at, contacts_sync_requested_at, contacts_sync_request_id, history_sync_attempted_at, history_sync_requested_at, history_sync_request_id, sync_until, sync_error, sync_failed_at
+`
+
+type SetMetaOnboardingNumberParams struct {
+	PhoneNumberID string
+	ID            uuid.UUID
+}
+
+// ── Coexistence (numbers that stay in the WhatsApp Business app) ──────────
+// The exchange step found out which number it was.
+func (q *Queries) SetMetaOnboardingNumber(ctx context.Context, arg SetMetaOnboardingNumberParams) (MetaOnboarding, error) {
+	row := q.db.QueryRow(ctx, setMetaOnboardingNumber, arg.PhoneNumberID, arg.ID)
+	var i MetaOnboarding
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.WabaID,
+		&i.PhoneNumberID,
+		&i.BusinessID,
+		&i.Name,
+		&i.Status,
+		&i.Step,
+		&i.BusinessTokenEnc,
+		&i.PinEnc,
+		&i.PinGenerated,
+		&i.AccountID,
+		&i.Attempts,
+		&i.ErrorCode,
+		&i.ErrorMessage,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CompletedAt,
+		&i.ErrorMeta,
+		&i.Coexistence,
+		&i.ReconnectAccountID,
+		&i.KvkkConfirmedAt,
+		&i.KvkkConfirmedBy,
+		&i.ContactsSyncAttemptedAt,
+		&i.ContactsSyncRequestedAt,
+		&i.ContactsSyncRequestID,
+		&i.HistorySyncAttemptedAt,
+		&i.HistorySyncRequestedAt,
+		&i.HistorySyncRequestID,
+		&i.SyncUntil,
+		&i.SyncError,
+		&i.SyncFailedAt,
+	)
+	return i, err
+}
+
+const setMetaOnboardingReconnect = `-- name: SetMetaOnboardingReconnect :exec
+UPDATE meta_onboardings SET reconnect_account_id = $1, updated_at = now()
+WHERE id = $2 AND phone_number_id = ''
+`
+
+type SetMetaOnboardingReconnectParams struct {
+	ReconnectAccountID *uuid.UUID
+	ID                 uuid.UUID
+}
+
+// The account this popup was opened for, when the number is not known yet.
+func (q *Queries) SetMetaOnboardingReconnect(ctx context.Context, arg SetMetaOnboardingReconnectParams) error {
+	_, err := q.db.Exec(ctx, setMetaOnboardingReconnect, arg.ReconnectAccountID, arg.ID)
+	return err
+}
+
+const setNumberOnBizApp = `-- name: SetNumberOnBizApp :exec
+UPDATE phone_numbers SET is_on_biz_app = $1::boolean, updated_at = now() WHERE id = $2
+`
+
+type SetNumberOnBizAppParams struct {
+	IsOnBizApp bool
+	ID         uuid.UUID
+}
+
+func (q *Queries) SetNumberOnBizApp(ctx context.Context, arg SetNumberOnBizAppParams) error {
+	_, err := q.db.Exec(ctx, setNumberOnBizApp, arg.IsOnBizApp, arg.ID)
+	return err
 }
 
 const setTechProviderAccountToken = `-- name: SetTechProviderAccountToken :one

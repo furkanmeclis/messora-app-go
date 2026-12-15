@@ -69,13 +69,22 @@ test('CANCEL, ERROR, coexistence and foreign messages', () => {
         }),
         { kind: 'error', message: 'boom', code: '524126' },
     );
-    assert.equal(
+    // Coexistence reports the WABA only, not the number.
+    assert.deepEqual(
         parseSignupMessage({
             type: 'WA_EMBEDDED_SIGNUP',
             event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING',
             data: { waba_id: '9' },
-        })?.kind,
-        'finish_app',
+        }),
+        { kind: 'finish_app', wabaId: '9', businessId: undefined },
+    );
+    assert.equal(
+        parseSignupMessage({
+            type: 'WA_EMBEDDED_SIGNUP',
+            event: 'FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING',
+            data: { waba_id: '9 OR 1=1' },
+        }),
+        null,
     );
     assert.equal(parseSignupMessage('not json'), null);
     assert.equal(parseSignupMessage({ type: 'OTHER', event: 'FINISH' }), null);
@@ -88,6 +97,12 @@ test('login options and the signup page', () => {
     assert.equal(o.response_type, 'code');
     assert.equal(o.override_default_response_type, true);
     assert.deepEqual(o.extras, { setup: {} });
+    // A number that stays in the WhatsApp Business app.
+    assert.deepEqual(loginOptions('123', true).extras, {
+        setup: {},
+        featureType: 'whatsapp_business_app_onboarding',
+        sessionInfoVersion: '3',
+    });
     assert.equal(isSignupPage('/settings/meta'), true);
     assert.equal(isSignupPage('/settings/meta/x'), false);
     assert.equal(isSignupPage('/settings'), false);

@@ -132,14 +132,30 @@ func (s *Service) preferenceContact(ctx context.Context, tx pgx.Tx, e UserPrefer
 	return s.recordUserIDs(ctx, tx, e.BusinessPortfolioID, id, bsuid, parent)
 }
 
-// ThroughputCeiling returns the throughput Meta reported for a number
-// (messages per second; 0 = unknown). It is the send throttle's ceiling.
+// ThroughputCeiling is NumberCeiling of the service's database.
 func (s *Service) ThroughputCeiling(ctx context.Context, pn uuid.UUID) (int, error) {
-	v, err := s.q.GetPhoneNumberThroughput(ctx, pn)
-	if err != nil || v == nil {
-		return 0, err
+	return NumberCeiling(s.q)(ctx, pn)
+}
+
+// NumberCeiling returns the send throttle's ceiling of a number: the
+// throughput Meta reported for it (messages per second; 0 = unknown), and
+// at most the number's own limit (20 for a coexistence number), which
+// Meta's figure does not show.
+func NumberCeiling(q *db.Queries) CeilingFunc {
+	return func(ctx context.Context, pn uuid.UUID) (int, error) {
+		r, err := q.GetPhoneNumberThroughput(ctx, pn)
+		if err != nil {
+			return 0, err
+		}
+		v := 0
+		if r.ThroughputMps != nil {
+			v = int(*r.ThroughputMps)
+		}
+		if limit := r.ThroughputCapMps; limit != nil && (v <= 0 || int(*limit) < v) {
+			v = int(*limit)
+		}
+		return v, nil
 	}
-	return int(*v), nil
 }
 
 // highThroughputMPS is the throughput after Meta's automatic upgrade.

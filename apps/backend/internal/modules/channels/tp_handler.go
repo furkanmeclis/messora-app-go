@@ -2,8 +2,12 @@ package channels
 
 import (
 	"net/http"
+	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -16,7 +20,7 @@ func onboardingToAPI(o Onboarding, acceptLanguage string) api.TechProviderOnboar
 	out := api.TechProviderOnboarding{Id: r.ID, WabaId: r.WabaID, PhoneNumberId: r.PhoneNumberID, BusinessId: r.BusinessID,
 		Name: r.Name, Status: api.TechProviderOnboardingStatus(r.Status), Step: api.TechProviderOnboardingStep(r.Step),
 		AccountId: r.AccountID, Attempts: int(r.Attempts), ErrorCode: r.ErrorCode, ErrorMessage: r.ErrorMessage,
-		PinGenerated: r.PinGenerated, CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, CompletedAt: r.CompletedAt}
+		PinGenerated: r.PinGenerated, Coexistence: r.Coexistence, CoexistenceSync: syncToAPI(r), CreatedAt: r.CreatedAt, UpdatedAt: r.UpdatedAt, CompletedAt: r.CompletedAt}
 	if r.Status == OnboardingFailed {
 		out.Explanation = onboardingExplanation(r.ErrorCode, r.ErrorMeta, acceptLanguage)
 	}
@@ -25,6 +29,24 @@ func onboardingToAPI(o Onboarding, acceptLanguage string) api.TechProviderOnboar
 		out.Pin = &pin
 	}
 	return out
+}
+
+// syncToAPI is the state of a coexistence onboarding's syncs, nil for
+// another onboarding.
+func syncToAPI(r db.MetaOnboarding) *api.CoexistenceSync {
+	if !r.Coexistence {
+		return nil
+	}
+	state := func(requestedAt *time.Time) api.CoexistenceSyncState {
+		switch {
+		case requestedAt != nil:
+			return api.CoexistenceSyncStateRequested
+		case r.SyncFailedAt != nil:
+			return api.CoexistenceSyncStateFailed
+		}
+		return api.CoexistenceSyncStatePending
+	}
+	return &api.CoexistenceSync{Contacts: state(r.ContactsSyncRequestedAt), History: state(r.HistorySyncRequestedAt), Until: r.SyncUntil}
 }
 
 // GetTechProvider implements api.ServerInterface.
@@ -39,6 +61,11 @@ func (h *Handler) GetTechProvider(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	inApp, err := h.svc.q.ListCoexistenceAccounts(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	list := make([]api.TechProviderOnboarding, len(rows))
 	for i, row := range rows {
 		list[i] = onboardingToAPI(Onboarding{Row: row}, r.Header.Get("Accept-Language"))
@@ -48,7 +75,8 @@ func (h *Handler) GetTechProvider(w http.ResponseWriter, r *http.Request) {
 		version = h.svc.wa.Version()
 	}
 	httpx.JSON(w, r, http.StatusOK, api.TechProvider{AppId: cfg.AppID, ConfigurationId: cfg.ConfigurationID, GraphApiVersion: version,
-		Scopes: append([]string(nil), TechProviderScopes...), Onboardings: list})
+		Scopes: append([]string(nil), TechProviderScopes...), CoexistenceEnabled: cfg.CoexistenceFor(tenant.ID(r.Context())),
+		CoexistenceAccountIds: append([]uuid.UUID{}, inApp...), Onboardings: list})
 }
 
 // StartTechProviderOnboarding implements api.ServerInterface.
@@ -59,7 +87,8 @@ func (h *Handler) StartTechProviderOnboarding(w http.ResponseWriter, r *http.Req
 		return
 	}
 	actor := principal.From(r.Context())
-	o, err := h.svc.StartOnboarding(r.Context(), OnboardingInput{Code: req.Code, WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId,
+	o, err := h.svc.StartOnboarding(r.Context(), OnboardingInput{Code: req.Code, WABAID: req.WabaId, PhoneNumberID: deref(req.PhoneNumberId),
+		Coexistence: req.Coexistence != nil && *req.Coexistence, KVKKConfirmed: req.KvkkConfirmed != nil && *req.KvkkConfirmed,
 		BusinessID: deref(req.BusinessId), Name: deref(req.Name), PIN: deref(req.Pin),
 		ReconnectAccountID: req.ReconnectAccountId}, &actor.ID)
 	h.writeOnboarding(w, r, o, err)
@@ -110,13 +139,34 @@ func (h *Handler) DisconnectTechProviderAccount(w http.ResponseWriter, r *http.R
 // admin and checked by the test.
 func (h *Handler) tpCallbackURL() string { return h.opts.WebhookBaseURL + TechProviderWebhookPath }
 
+func (h *Handler) writePlatformTechProvider(w http.ResponseWriter, r *http.Request, c TechProviderConfig) {
+	out := h.platformTechProviderToAPI(c)
+	type workspace = struct {
+		Id   uuid.UUID `json:"id"`
+		Name string    `json:"name"`
+	}
+	out.CoexistenceWorkspaces = []workspace{}
+	if len(c.CoexistenceWorkspaces) > 0 {
+		rows, err := h.svc.q.ExtensionRolloutTenants(tenant.Platform(r.Context()), c.CoexistenceWorkspaces)
+		if err != nil {
+			httpx.WriteError(w, r, err, h.log)
+			return
+		}
+		for _, t := range rows {
+			out.CoexistenceWorkspaces = append(out.CoexistenceWorkspaces, workspace{t.ID, t.Name})
+		}
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
+}
+
 func (h *Handler) platformTechProviderToAPI(c TechProviderConfig) api.PlatformTechProvider {
 	n, last := Unrouted()
 	out := api.PlatformTechProvider{Enabled: c.Enabled, Ready: c.Ready(), AppId: nonEmpty(c.AppID), ConfigurationId: nonEmpty(c.ConfigurationID),
 		GraphApiVersion: nonEmpty(c.GraphAPIVersion), DefaultGraphApiVersion: h.svc.wa.Version(),
 		AppSecretConfigured: c.AppSecret != "", SystemUserTokenConfigured: c.SystemUserToken != "",
 		VerifyToken: nonEmpty(c.VerifyToken), CallbackUrl: h.tpCallbackURL(), Scopes: append([]string(nil), TechProviderScopes...),
-		UnroutedEntries: n, LastUnroutedWabaId: nonEmpty(last), UpdatedAt: c.UpdatedAt}
+		UnroutedEntries: n, LastUnroutedWabaId: nonEmpty(last), UpdatedAt: c.UpdatedAt,
+		CoexistenceEnabled: c.CoexistenceEnabled, CoexistenceRollout: api.PlatformTechProviderCoexistenceRollout(c.CoexistenceRollout)}
 	return out
 }
 
@@ -128,7 +178,7 @@ func (h *Handler) GetPlatformTechProvider(w http.ResponseWriter, r *http.Request
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, h.platformTechProviderToAPI(c))
+	h.writePlatformTechProvider(w, r, c)
 }
 
 // UpdatePlatformTechProvider implements api.ServerInterface. Platform work
@@ -142,13 +192,17 @@ func (h *Handler) UpdatePlatformTechProvider(w http.ResponseWriter, r *http.Requ
 	}
 	ctx := tenant.Platform(r.Context())
 	p := TechProviderPatch{Enabled: req.Enabled, AppID: req.AppId, ConfigurationID: req.ConfigurationId, GraphAPIVersion: req.GraphApiVersion,
-		AppSecret: req.AppSecret, SystemUserToken: req.SystemUserToken, RotateVerifyToken: req.RotateVerifyToken != nil && *req.RotateVerifyToken}
+		AppSecret: req.AppSecret, SystemUserToken: req.SystemUserToken, RotateVerifyToken: req.RotateVerifyToken != nil && *req.RotateVerifyToken,
+		CoexistenceEnabled: req.CoexistenceEnabled, CoexistenceWorkspaces: req.CoexistenceWorkspaceIds}
+	if req.CoexistenceRollout != nil {
+		p.CoexistenceRollout = ptrTo(string(*req.CoexistenceRollout))
+	}
 	c, _, err := h.svc.UpdateTechProvider(ctx, h.svc.pool, p)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
-	httpx.JSON(w, r, http.StatusOK, h.platformTechProviderToAPI(c))
+	h.writePlatformTechProvider(w, r, c)
 }
 
 // TestPlatformTechProvider implements api.ServerInterface.

@@ -1058,7 +1058,7 @@ func (q *Queries) ListDuePartnerCustomers(ctx context.Context, arg ListDuePartne
 }
 
 const listNotificationNumbers = `-- name: ListNotificationNumbers :many
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers WHERE notification_only ORDER BY is_default DESC, created_at
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps FROM phone_numbers WHERE notification_only ORDER BY is_default DESC, created_at
 `
 
 func (q *Queries) ListNotificationNumbers(ctx context.Context) ([]PhoneNumber, error) {
@@ -1088,6 +1088,9 @@ func (q *Queries) ListNotificationNumbers(ctx context.Context) ([]PhoneNumber, e
 			&i.SignalsCheckedAt,
 			&i.TenantID,
 			&i.NotificationOnly,
+			&i.Coexistence,
+			&i.IsOnBizApp,
+			&i.ThroughputCapMps,
 		); err != nil {
 			return nil, err
 		}
@@ -1939,7 +1942,7 @@ func (q *Queries) SetPartnerCustomerUnlimited(ctx context.Context, arg SetPartne
 
 const setPhoneNumberNotificationOnly = `-- name: SetPhoneNumberNotificationOnly :one
 
-UPDATE phone_numbers SET notification_only = $1, updated_at = now() WHERE id = $2 RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only
+UPDATE phone_numbers SET notification_only = $1, updated_at = now() WHERE id = $2 RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps
 `
 
 type SetPhoneNumberNotificationOnlyParams struct {
@@ -1969,6 +1972,9 @@ func (q *Queries) SetPhoneNumberNotificationOnly(ctx context.Context, arg SetPho
 		&i.SignalsCheckedAt,
 		&i.TenantID,
 		&i.NotificationOnly,
+		&i.Coexistence,
+		&i.IsOnBizApp,
+		&i.ThroughputCapMps,
 	)
 	return i, err
 }

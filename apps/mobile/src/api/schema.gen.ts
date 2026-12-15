@@ -1288,7 +1288,7 @@ export interface paths {
         put?: never;
         /**
          * Connect the WABA and number chosen in Meta's popup
-         * @description Runs the onboarding after Meta's popup finished: the code is traded for a business token that must grant the WABA, the WABA is routed to this workspace, Messora's app subscribes to its webhooks, the number is registered with the PIN (generated when none is given) and the account becomes active. A failing step is stored (status failed, an error code) and can be retried; the response is the onboarding either way. Continuing an unfinished onboarding of the same WABA retries it. A disconnected account of the same WABA is connected again: its waiting messages go out and the campaigns the disconnect paused go on. With reconnect_account_id a popup that returned another number (409 RECONNECT_OTHER_NUMBER) or another WhatsApp account (409 RECONNECT_OTHER_WABA) is refused with an explanation.
+         * @description Runs the onboarding after Meta's popup finished: the code is traded for a business token that must grant the WABA, the WABA is routed to this workspace, Messora's app subscribes to its webhooks, the number is registered with the PIN (generated when none is given) and the account becomes active. A failing step is stored (status failed, an error code) and can be retried; the response is the onboarding either way. Continuing an unfinished onboarding of the same WABA retries it. A disconnected account of the same WABA is connected again: its waiting messages go out and the campaigns the disconnect paused go on. With reconnect_account_id a popup that returned another number (409 RECONNECT_OTHER_NUMBER) or another WhatsApp account (409 RECONNECT_OTHER_WABA) is refused with an explanation. With coexistence the number stays in the WhatsApp Business app: it is not registered, and the app is asked once for its contacts and its chat history. It needs kvkk_confirmed.
          */
         post: operations["startTechProviderOnboarding"];
         delete?: never;
@@ -6121,6 +6121,8 @@ export interface components {
                  * @description The share this campaign would get.
                  */
                 share_mps: number;
+                /** @description The number's fixed limit in messages per second (20 for a number that stays in the WhatsApp Business app), already in ceiling_mps; null without one. */
+                throughput_cap_mps?: number | null;
             };
             category: string;
             cost: {
@@ -6671,6 +6673,8 @@ export interface components {
             eligible: number;
             /** Format: int64 */
             hard_blocked: number;
+            /** @description The sending number's fixed limit in messages per second (20 for a number that stays in the WhatsApp Business app); null without one. */
+            throughput_cap_mps?: number | null;
             /** Format: int64 */
             total: number;
             /**
@@ -7167,6 +7171,21 @@ export interface components {
             current_password: string;
             new_password: components["schemas"]["Password"];
         };
+        /** @description The two transfers Messora asks the WhatsApp Business app for, once per number and within a day of connecting it. A request that fails is repeated until then. */
+        CoexistenceSync: {
+            contacts: components["schemas"]["CoexistenceSyncState"];
+            history: components["schemas"]["CoexistenceSyncState"];
+            /**
+             * Format: date-time
+             * @description When Meta stops taking requests.
+             */
+            until: string | null;
+        };
+        /**
+         * @description pending: not accepted yet; requested: Meta accepted the request; failed: the day is over, it was not transferred.
+         * @enum {string}
+         */
+        CoexistenceSyncState: "pending" | "requested" | "failed";
         /** @description The company's own Meta app (App ID and App secret, which signs its webhooks) and a System User token. */
         ConnectWhatsAppAccountRequest: {
             access_token: string;
@@ -10318,10 +10337,14 @@ export interface components {
             /** Format: uuid */
             account_id: string;
             account_name: string;
+            /** @description The number stays in the WhatsApp Business app and is used through the Cloud API at the same time. */
+            readonly coexistence?: boolean;
             display_phone_number: string;
             /** Format: uuid */
             id: string;
             is_default: boolean;
+            /** @description Whether Meta says the number is in the WhatsApp Business app; null while it does not know. */
+            readonly is_on_biz_app?: boolean | null;
             /** @description The business portfolio's messaging limit (TIER_250, TIER_2K, TIER_10K, TIER_100K, TIER_UNLIMITED); empty when unknown. */
             messaging_limit: string;
             phone_number_id: string;
@@ -10332,6 +10355,8 @@ export interface components {
              * @description When quality, limit and throughput were last read from Meta.
              */
             readonly signals_checked_at?: string | null;
+            /** @description The number's fixed limit in messages per second (20 with coexistence), whatever throughput_mps says; null without one. */
+            readonly throughput_cap_mps?: number | null;
             throughput_level?: string;
             /** @description Messages per second Meta allows this number (80 by default, 1000 after the upgrade); null when unknown. */
             readonly throughput_mps?: number | null;
@@ -11193,9 +11218,14 @@ export interface components {
             business_id?: string;
             /** @description The code FB.login returned (valid five minutes, single use). */
             code: string;
+            /** @description The popup ended with FINISH_WHATSAPP_BUSINESS_APP_ONBOARDING: the number stays in the WhatsApp Business app. Refused (403 COEXISTENCE_DISABLED) unless the platform turned it on for this workspace. */
+            coexistence?: boolean;
+            /** @description Required to be true with coexistence. The person confirms that the company, as the data controller, informed its customers and has a legal basis for handing over its contacts and the last six months of chats. Stored with the time and the user. */
+            kvkk_confirmed?: boolean;
             /** @description The account's name in Messora (default the number's verified name). */
             name?: string;
-            phone_number_id: string;
+            /** @description Required without coexistence; a coexistence signup does not report it and the server finds the number. */
+            phone_number_id?: string;
             /** @description The number's two-step verification PIN; generated when omitted. */
             pin?: string;
             /**
@@ -11504,6 +11534,10 @@ export interface components {
         TechProvider: {
             /** @description Messora's Meta app (FB.init appId). */
             app_id: string;
+            /** @description The accounts with a number that is also used in the WhatsApp Business app. */
+            coexistence_account_ids: string[];
+            /** @description Whether this workspace may connect a number that stays in the WhatsApp Business app. */
+            coexistence_enabled: boolean;
             /** @description The Embedded Signup configuration (FB.login config_id). */
             configuration_id: string;
             /** @description The Graph API version for the JavaScript SDK (FB.init version). */
@@ -11526,17 +11560,21 @@ export interface components {
             account_id: string | null;
             attempts: number;
             business_id: string | null;
+            /** @description The number stays in the WhatsApp Business app. */
+            coexistence: boolean;
+            coexistence_sync: components["schemas"]["CoexistenceSync"] | null;
             /** Format: date-time */
             completed_at: string | null;
             /** Format: date-time */
             created_at: string;
-            /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, waba_in_use, waba_connected_own_app, subscribe_failed, register_failed, finish_failed, number_in_use or internal. */
+            /** @description code_required, code_invalid, token_check_failed, token_invalid, token_other_app, waba_not_granted, phone_not_in_waba, phone_ambiguous, reconnect_other_number, number_limit, waba_in_use, waba_connected_own_app, subscribe_failed, register_failed, finish_failed, number_in_use or internal. */
             error_code: string | null;
             error_message: string | null;
             explanation?: components["schemas"]["MetaErrorExplanation"];
             /** Format: uuid */
             id: string;
             name: string;
+            /** @description Empty while a coexistence onboarding does not know the number yet. */
             phone_number_id: string;
             /** @description The generated PIN, only in the response of the request that completed the onboarding. */
             pin: string | null;
@@ -11545,10 +11583,10 @@ export interface components {
             /** @enum {string} */
             status: "running" | "failed" | "completed" | "cancelled";
             /**
-             * @description The step that runs next (or failed).
+             * @description The step that runs next (or failed). A coexistence onboarding has sync_contacts and sync_history in place of register.
              * @enum {string}
              */
-            step: "exchange" | "claim" | "subscribe" | "register" | "finish" | "done";
+            step: "exchange" | "claim" | "subscribe" | "register" | "sync_contacts" | "sync_history" | "finish" | "done";
             /** Format: date-time */
             updated_at: string;
             waba_id: string;

@@ -148,6 +148,9 @@ const channels: Messages['channels'] = {
         perDay: '24 saatte {count} kişi',
         unlimited: 'Sınırsız',
         throughputMps: 'Gönderim hızı',
+        coexistence: 'Telefonda da kullanılıyor',
+        capWarning:
+            'Bu numara WhatsApp Business uygulamasında da kullanıldığından Meta saniyede en fazla {mps} mesaja izin veriyor. Büyük kampanyalar daha uzun sürer.',
         perSecond: '{mps} mesaj/sn',
         signalsChecked: 'Meta’dan okundu: {when}',
         default: 'Varsayılan',
@@ -391,12 +394,49 @@ const channels: Messages['channels'] = {
             metaError: 'Meta bir hata bildirdi: {message}',
             coexistence:
                 'WhatsApp Business uygulamasında kalan numaralar (coexistence) henüz desteklenmiyor; Cloud API için bir numara seçin.',
+            kindTitle: 'Numara nasıl kullanılacak?',
+            kindCloud: 'Yalnızca Messora’da',
+            kindCloudHint:
+                'Yeni bir numara ya da telefondaki WhatsApp’tan ayıracağınız bir numara.',
+            kindApp: 'Hem telefonda hem Messora’da',
+            kindAppHint:
+                'Numara telefondaki WhatsApp Business uygulamasında kalır.',
+            app: {
+                once: 'Rehberiniz ve son 6 ayın sohbet geçmişi Messora’ya bir kez aktarılır. Aktarım bitene kadar telefonda WhatsApp Business uygulamasını açık tutun.',
+                speed: 'Bu numaradan saniyede en fazla 20 mesaj gönderilir. Bu sınırı Meta koyar.',
+                devices:
+                    'Bağlı bilgisayarlar ve tabletler WhatsApp’tan çıkar; sonra telefondan yeniden bağlayabilirsiniz.',
+                controller:
+                    'Kişilerinizin ve sohbetlerinizin veri sorumlusu işletmenizdir. Messora bu verileri sizin adınıza, veri işleyen olarak işler.',
+                dpa: 'Veri işleme sözleşmesi',
+                confirm:
+                    'Müşterilerimi aydınlattım ve rehberimi ile son 6 ay sohbet geçmişimi aktarmak için hukuki dayanağım var',
+                confirmFirst:
+                    'Bu hesabın numarası telefonda da kullanılıyor. Yeniden bağlamak için önce yukarıda “Hem telefonda hem Messora’da” seçeneğini seçip onay kutusunu işaretleyin.',
+                chooseFirst:
+                    'Meta penceresinde WhatsApp Business uygulamasındaki bir numara seçildi. Hiçbir şey bağlanmadı. Bu numarayı bağlamak için yukarıda “Hem telefonda hem Messora’da” seçeneğini seçip yeniden deneyin.',
+                region: 'Meta, bu ülkenin numaralarını WhatsApp Business uygulamasından ayırmadan bağlamaya henüz izin vermiyor. Numarayı yalnızca Messora’da kullanmayı seçebilirsiniz.',
+                update: 'Telefonunuzdaki WhatsApp Business uygulaması eski. Uygulamayı güncelleyip yeniden deneyin.',
+                disconnect:
+                    'Bu numara telefondaki WhatsApp Business uygulamasında kalır. Meta bağlantısını tamamen kaldırmak telefondan yapılır: uygulamada Ayarlar → Hesap → Business Platform bölümünden bağlantıyı kesin.',
+                syncTitle: 'Telefondan aktarım',
+                contacts: 'Rehber',
+                history: 'Sohbet geçmişi',
+                states: {
+                    pending:
+                        'Meta henüz kabul etmedi, kendiliğinden yeniden denenecek',
+                    requested: 'istendi, telefondan geliyor',
+                    failed: 'aktarılamadı, süre doldu',
+                },
+            },
             running: 'Bağlanıyor…',
             steps: {
                 exchange: "Meta'nın verdiği izinleri kontrol et",
                 claim: 'Hesabı bu çalışma alanına ayır',
                 subscribe: 'Hesabın webhook’larını almaya başla',
                 register: 'Numarayı kaydet',
+                sync_contacts: 'Rehberi telefondan iste',
+                sync_history: 'Sohbet geçmişini telefondan iste',
                 finish: 'Hesabı etkinleştir',
             },
             success: '{name} bağlandı.',
@@ -428,6 +468,12 @@ const channels: Messages['channels'] = {
                     'Meta penceresinde bu WhatsApp Business hesabı Messora ile paylaşılmadı. Yeniden bağlanıp hesabı seçin.',
                 phone_not_in_waba:
                     'Numara seçilen WhatsApp Business hesabına ait değil.',
+                phone_ambiguous:
+                    'Seçilen WhatsApp Business hesabında birden çok numara var ve Meta hangisinin seçildiğini bildirmiyor. Meta ile yeniden bağlanıp bu numara için yeni bir hesap oluşturun ya da tek numaralı bir hesap seçin.',
+                reconnect_other_number:
+                    'Meta penceresinde bu hesaba ait olmayan bir numara seçildi. Hiçbir şey değiştirilmedi. Yeniden bağlanıp bağlantısı kesilen numarayı seçin.',
+                number_limit:
+                    'Planınız daha fazla numara bağlamaya izin vermiyor. Planınızı yükseltin ya da kullanmadığınız bir numaranın bağlantısını kesin.',
                 waba_in_use:
                     'Bu WhatsApp Business hesabı başka bir Messora çalışma alanına bağlı.',
                 waba_connected_own_app:

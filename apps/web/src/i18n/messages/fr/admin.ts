@@ -140,6 +140,14 @@ const admin: Messages['admin'] = {
                 name: 'Enregistrement du numéro',
                 hint: 'Le numéro est enregistré pour la Cloud API avec son code PIN de validation en deux étapes.',
             },
+            sync_contacts: {
+                name: 'Demander les contacts au téléphone',
+                hint: 'Demande les contacts à l’application WhatsApp Business. Meta l’accepte une fois par numéro, dans les 24 heures.',
+            },
+            sync_history: {
+                name: 'Demander l’historique des discussions au téléphone',
+                hint: 'Demande à l’application WhatsApp Business les discussions des 6 derniers mois. En cas de refus, nouvel essai pendant 24 heures.',
+            },
             finish: {
                 name: 'Finalisation',
                 hint: 'Les numéros et l’état du jeton sont lus et le compte est mis en service.',

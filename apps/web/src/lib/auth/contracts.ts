@@ -79,12 +79,14 @@ export function localizedSiteLink(url: string, locale: Locale): string {
     return `${SITE_URL}/${lang}${path}`;
 }
 
-/** Legal pages linked from every sign-in screen, in the screen's language.
+/** Legal pages linked from every sign-in screen (dpa: from the screen that
+ * connects a WhatsApp Business app number), in the screen's language.
  * scripts/check-links.mjs checks them against the website's pages. */
 export function legalLinks(locale: Locale) {
     const base = locale === 'tr' ? SITE_URL : `${SITE_URL}/${locale}`;
     return {
         privacy: `${base}/legal/privacy-policy`,
         terms: `${base}/legal/terms`,
+        dpa: `${base}/legal/dpa`,
     } as const;
 }

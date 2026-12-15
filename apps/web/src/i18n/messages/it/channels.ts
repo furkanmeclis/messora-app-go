@@ -148,6 +148,9 @@ const channels: Messages['channels'] = {
         perDay: '{count} persona in 24 ore|{count} persone in 24 ore',
         unlimited: 'Illimitato',
         throughputMps: 'Velocità',
+        coexistence: 'Anche sul telefono',
+        capWarning:
+            'Questo numero è usato anche nell’app WhatsApp Business, quindi Meta consente al massimo {mps} messaggi al secondo. Le campagne grandi richiedono più tempo.',
         perSecond: '{mps} msg/s',
         signalsChecked: 'Verificato con Meta {when}',
         default: 'Predefinito',
@@ -391,12 +394,50 @@ const channels: Messages['channels'] = {
             metaError: 'Meta ha segnalato un errore: {message}',
             coexistence:
                 'I numeri che restano sull’app WhatsApp Business (coesistenza) non sono ancora supportati; scelga un numero per la Cloud API.',
+            kindTitle: 'Come verrà usato il numero?',
+            kindCloud: 'Solo in Messora',
+            kindCloudHint:
+                'Un numero nuovo o uno che toglie da WhatsApp sul telefono.',
+            kindApp: 'Sul telefono e in Messora',
+            kindAppHint:
+                'Il numero resta nell’app WhatsApp Business del telefono.',
+            app: {
+                once: 'I contatti e le chat degli ultimi 6 mesi vengono trasferiti a Messora una sola volta. Tenga aperta l’app WhatsApp Business sul telefono fino alla fine del trasferimento.',
+                speed: 'Questo numero invia al massimo 20 messaggi al secondo. Il limite è stabilito da Meta.',
+                devices:
+                    'I computer e i tablet collegati vengono disconnessi da WhatsApp; potrà ricollegarli dal telefono.',
+                controller:
+                    'La Sua azienda è titolare del trattamento dei contatti e delle chat. Messora li tratta per Suo conto, come responsabile del trattamento.',
+                dpa: 'Accordo sul trattamento dei dati',
+                confirm:
+                    'Ho informato i miei clienti e ho una base giuridica per trasferire i miei contatti e la cronologia delle chat degli ultimi 6 mesi',
+                confirmFirst:
+                    'Il numero di questo account è usato anche sul telefono. Per ricollegarlo, scelga prima «Sul telefono e in Messora» qui sopra e spunti la conferma.',
+                chooseFirst:
+                    'Nella finestra di Meta è stato scelto un numero dell’app WhatsApp Business. Non è stato collegato nulla. Per collegarlo, scelga «Sul telefono e in Messora» qui sopra e riprovi.',
+                region: 'Meta non consente ancora di collegare i numeri di questo Paese lasciandoli nell’app WhatsApp Business. Può usare il numero solo in Messora.',
+                update: 'L’app WhatsApp Business sul telefono non è aggiornata. La aggiorni e riprovi.',
+                disconnect:
+                    'Questo numero resta nell’app WhatsApp Business del telefono. Il collegamento presso Meta si rimuove da lì: apra Impostazioni → Account → Business Platform e scolleghi.',
+                syncTitle: 'Trasferimento dal telefono',
+                contacts: 'Contatti',
+                history: 'Cronologia delle chat',
+                states: {
+                    pending:
+                        'non ancora accettato da Meta, nuovo tentativo automatico',
+                    requested: 'richiesto, in arrivo dal telefono',
+                    failed: 'non trasferito, il tempo è scaduto',
+                },
+            },
             running: 'Collegamento in corso…',
             steps: {
                 exchange: 'Verifica di quanto concesso da Meta',
                 claim: 'Riserva dell’account per questo spazio di lavoro',
                 subscribe: 'Ricezione dei webhook dell’account',
                 register: 'Registrazione del numero',
+                sync_contacts: 'Richiesta dei contatti al telefono',
+                sync_history:
+                    'Richiesta della cronologia delle chat al telefono',
                 finish: 'Attivazione dell’account',
             },
             success: '{name} è collegato.',
@@ -428,6 +469,12 @@ const channels: Messages['channels'] = {
                     'La finestra di Meta non ha condiviso questo account WhatsApp Business con Messora. Ricolleghi e lo selezioni.',
                 phone_not_in_waba:
                     'Il numero non appartiene all’account WhatsApp Business scelto.',
+                phone_ambiguous:
+                    'L’account WhatsApp Business scelto ha più numeri e Meta non indica quale è stato scelto. Si ricolleghi con Meta e crei un nuovo account per questo numero, oppure ne scelga uno con un solo numero.',
+                reconnect_other_number:
+                    'Nella finestra di Meta è stato scelto un numero che non appartiene a questo account. Non è stato modificato nulla. Si ricolleghi e scelga il numero scollegato.',
+                number_limit:
+                    'Il Suo piano non consente altri numeri. Passi a un piano superiore o scolleghi un numero che non usa più.',
                 waba_in_use:
                     'Questo account WhatsApp Business è collegato a un altro spazio di lavoro Messora.',
                 waba_connected_own_app:

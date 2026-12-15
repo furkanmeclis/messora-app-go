@@ -422,6 +422,13 @@ func registerSignals(mux *asynq.ServeMux, ch *channels.Service, m *messaging.Ser
 		}
 		return err
 	})
+	mux.HandleFunc(channels.TypeSMBSyncWatchdog, func(ctx context.Context, _ *asynq.Task) error {
+		// Runs every minute, so a failed run is repaired by the next.
+		if err := ch.WatchCoexistence(ctx); err != nil {
+			log.WarnContext(ctx, "coexistence watchdog", "err", err)
+		}
+		return nil
+	})
 	mux.HandleFunc(channels.TypeCostReconcile, func(ctx context.Context, _ *asynq.Task) error {
 		// Every run re-reads the last days, so a failed one is repaired by the next.
 		if err := ch.ReconcileCosts(ctx, time.Now()); err != nil {

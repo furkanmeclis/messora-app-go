@@ -207,6 +207,7 @@ is used for:
 | `phone_number_quality_update` | portfolio messaging limit and throughput upgrades; triggers a re-read of the number's quality rating |
 | `business_capability_update` | portfolio messaging limit changes |
 | `account_update` | restrictions, violations, bans, offboarding … — stored as account events |
+| `history`, `smb_app_state_sync`, `smb_message_echoes` | numbers that stay in the WhatsApp Business app (through Messora's app only): chat history, contacts and messages sent from the phone — stored as received in `coexistence_events` |
 | `user_preferences` | a customer stopped or resumed marketing messages in WhatsApp |
 
 Every POST must carry a valid `X-Hub-Signature-256` made with the app secret

@@ -30,6 +30,7 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
     Card,
     CardContent,
@@ -42,9 +43,11 @@ import { Label } from '@/components/ui/label';
 import { RadioCard, RadioCards } from '@/components/ui/radio-cards';
 import { Spinner } from '@/components/ui/spinner';
 import { MetaExplanation } from '@/components/meta-explanation';
-import { useT } from '@/i18n/client';
+import { useLocale, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
+import { legalLinks } from '@/lib/auth/contracts';
 import {
+    APP_SIGNUP_ERRORS,
     isMetaOrigin,
     isSignupPage,
     loginOptions,
@@ -144,7 +147,7 @@ type Phase =
     | { kind: 'idle' }
     | { kind: 'loading' }
     | { kind: 'popup' }
-    | { kind: 'running' }
+    | { kind: 'running'; coexistence: boolean }
     | { kind: 'done'; onboarding: TechProviderOnboarding }
     | { kind: 'failed'; onboarding: TechProviderOnboarding }
     | {
@@ -155,6 +158,20 @@ type Phase =
       };
 
 const STEPS = ['exchange', 'claim', 'subscribe', 'register', 'finish'] as const;
+/** A number that stays in the WhatsApp Business app is not registered. */
+const APP_STEPS = [
+    'exchange',
+    'claim',
+    'subscribe',
+    'sync_contacts',
+    'sync_history',
+    'finish',
+] as const;
+
+const stepsOf = (
+    coexistence: boolean,
+): readonly ((typeof STEPS)[number] | (typeof APP_STEPS)[number])[] =>
+    coexistence ? APP_STEPS : STEPS;
 
 const SCOPES = [
     'whatsapp_business_management',
@@ -175,15 +192,22 @@ export function TechProviderCard({
     const [phase, setPhase] = useState<Phase>({ kind: 'idle' });
     const [pinMode, setPinMode] = useState<'auto' | 'own'>('auto');
     const [pin, setPin] = useState('');
+    // The number stays in the WhatsApp Business app, if this workspace may.
+    const [numberKind, setNumberKind] = useState<'cloud' | 'app'>('cloud');
+    const [confirmed, setConfirmed] = useState(false);
+    const inApp = config.coexistence_enabled && numberKind === 'app';
     const [, start] = useTransition();
     // What the popup said and what FB.login returned, joined when both are in.
     const session = useRef<SignupEvent | null>(null);
     const code = useRef<string | null>(null);
     const retryOf = useRef<string | null>(null);
     const reconnectOf = useRef<string | null>(null);
+    // Whether the open popup is the coexistence one.
+    const appPopup = useRef(false);
     useOwnDocument(true);
 
     const pinValid = pinMode === 'auto' || /^[0-9]{6}$/.test(pin);
+    const ready = inApp ? confirmed : pinValid;
 
     const finished = useCallback(
         (o: TechProviderOnboarding) => {
@@ -200,10 +224,12 @@ export function TechProviderCard({
     const submit = useCallback(() => {
         const s = session.current;
         const c = code.current;
-        if (!s || !c || s.kind !== 'finish') return;
+        if (!s || !c || (s.kind !== 'finish' && s.kind !== 'finish_app'))
+            return;
+        const app = s.kind === 'finish_app';
         session.current = null;
         code.current = null;
-        setPhase({ kind: 'running' });
+        setPhase({ kind: 'running', coexistence: app });
         start(async () => {
             const again = retryOf.current;
             const account = reconnectOf.current;
@@ -215,9 +241,12 @@ export function TechProviderCard({
                     : startOnboardingAction({
                           code: c,
                           waba_id: s.wabaId,
-                          phone_number_id: s.phoneNumberId,
+                          phone_number_id:
+                              s.kind === 'finish' ? s.phoneNumberId : undefined,
+                          coexistence: app || undefined,
+                          kvkk_confirmed: app ? confirmed : undefined,
                           business_id: s.businessId,
-                          pin: pinMode === 'own' ? pin : undefined,
+                          pin: !app && pinMode === 'own' ? pin : undefined,
                           reconnect_account_id: account ?? undefined,
                       }),
             );
@@ -232,7 +261,7 @@ export function TechProviderCard({
             }
             finished(r.data);
         });
-    }, [finished, guard, pin, pinMode]);
+    }, [confirmed, finished, guard, pin, pinMode]);
 
     // Meta's popup reports the outcome with a window message.
     useEffect(() => {
@@ -246,10 +275,17 @@ export function TechProviderCard({
                     submit();
                     break;
                 case 'finish_app':
+                    if (appPopup.current) {
+                        session.current = ev;
+                        submit();
+                        break;
+                    }
                     setPhase({
                         kind: 'message',
                         tone: 'error',
-                        text: t('channels.meta.tp.coexistence'),
+                        text: config.coexistence_enabled
+                            ? t('channels.meta.tp.app.chooseFirst')
+                            : t('channels.meta.tp.coexistence'),
                     });
                     break;
                 case 'no_number':
@@ -268,26 +304,32 @@ export function TechProviderCard({
                         }),
                     });
                     break;
-                case 'error':
+                case 'error': {
+                    const known = APP_SIGNUP_ERRORS[ev.code ?? ''];
                     setPhase({
                         kind: 'message',
                         tone: 'error',
-                        text: t('channels.meta.tp.metaError', {
-                            message: ev.message || ev.code || '—',
-                        }),
+                        text: known
+                            ? t(`channels.meta.tp.app.${known}`)
+                            : t('channels.meta.tp.metaError', {
+                                  message: ev.message || ev.code || '—',
+                              }),
                     });
                     break;
+                }
             }
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
-    }, [submit, t]);
+    }, [config.coexistence_enabled, submit, t]);
 
     /**
      * Opens Meta's popup; retrying an onboarding, or connecting a
-     * disconnected account again, when given.
+     * disconnected account again, when given. app: the number stays in the
+     * WhatsApp Business app.
      */
-    const connect = (retry?: string, reconnect?: string) => {
+    const connect = (retry?: string, reconnect?: string, app = inApp) => {
+        appPopup.current = app;
         retryOf.current = retry ?? null;
         reconnectOf.current = reconnect ?? null;
         session.current = null;
@@ -296,19 +338,22 @@ export function TechProviderCard({
         loadSDK(config.app_id, config.graph_api_version)
             .then((fb) => {
                 setPhase({ kind: 'popup' });
-                fb.login((res) => {
-                    const c = res.authResponse?.code;
-                    if (!c) {
-                        // Closed without finishing; the message (if any)
-                        // already said why.
-                        setPhase((p) =>
-                            p.kind === 'popup' ? { kind: 'idle' } : p,
-                        );
-                        return;
-                    }
-                    code.current = c;
-                    submit();
-                }, loginOptions(config.configuration_id));
+                fb.login(
+                    (res) => {
+                        const c = res.authResponse?.code;
+                        if (!c) {
+                            // Closed without finishing; the message (if any)
+                            // already said why.
+                            setPhase((p) =>
+                                p.kind === 'popup' ? { kind: 'idle' } : p,
+                            );
+                            return;
+                        }
+                        code.current = c;
+                        submit();
+                    },
+                    loginOptions(config.configuration_id, app),
+                );
             })
             .catch(() =>
                 setPhase({
@@ -376,55 +421,70 @@ export function TechProviderCard({
                     </p>
                 </section>
 
-                <section className="space-y-2">
-                    <h4 className="font-medium" id="tp-pin">
-                        {t('channels.meta.tp.pinTitle')}
-                    </h4>
-                    <p className="text-muted-foreground">
-                        {t('channels.meta.tp.pinHint')}
-                    </p>
-                    <RadioCards
-                        value={pinMode}
-                        onValueChange={(v) => setPinMode(v as 'auto' | 'own')}
-                        className="sm:grid-cols-2"
-                        aria-labelledby="tp-pin"
-                    >
-                        <RadioCard value="auto" data-testid="tp-pin-auto">
-                            {t('channels.meta.tp.pinAuto')}
-                        </RadioCard>
-                        <RadioCard value="own" data-testid="tp-pin-own">
-                            {t('channels.meta.tp.pinOwn')}
-                        </RadioCard>
-                    </RadioCards>
-                    {pinMode === 'own' && (
-                        <div className="max-w-48 space-y-1.5">
-                            <Label htmlFor="tp-pin-input">
-                                {t('channels.meta.tp.pinLabel')}
-                            </Label>
-                            <Input
-                                id="tp-pin-input"
-                                inputMode="numeric"
-                                autoComplete="off"
-                                maxLength={6}
-                                value={pin}
-                                onChange={(e) =>
-                                    setPin(e.target.value.replace(/\D/g, ''))
-                                }
-                                aria-invalid={pin !== '' && !pinValid}
-                            />
-                            {pin !== '' && !pinValid && (
-                                <p className="text-xs text-destructive">
-                                    {t('channels.meta.tp.pinInvalid')}
-                                </p>
-                            )}
-                        </div>
-                    )}
-                </section>
+                {config.coexistence_enabled && (
+                    <NumberKind
+                        value={numberKind}
+                        onChange={setNumberKind}
+                        confirmed={confirmed}
+                        onConfirm={setConfirmed}
+                    />
+                )}
+
+                {!inApp && (
+                    <section className="space-y-2">
+                        <h4 className="font-medium" id="tp-pin">
+                            {t('channels.meta.tp.pinTitle')}
+                        </h4>
+                        <p className="text-muted-foreground">
+                            {t('channels.meta.tp.pinHint')}
+                        </p>
+                        <RadioCards
+                            value={pinMode}
+                            onValueChange={(v) =>
+                                setPinMode(v as 'auto' | 'own')
+                            }
+                            className="sm:grid-cols-2"
+                            aria-labelledby="tp-pin"
+                        >
+                            <RadioCard value="auto" data-testid="tp-pin-auto">
+                                {t('channels.meta.tp.pinAuto')}
+                            </RadioCard>
+                            <RadioCard value="own" data-testid="tp-pin-own">
+                                {t('channels.meta.tp.pinOwn')}
+                            </RadioCard>
+                        </RadioCards>
+                        {pinMode === 'own' && (
+                            <div className="max-w-48 space-y-1.5">
+                                <Label htmlFor="tp-pin-input">
+                                    {t('channels.meta.tp.pinLabel')}
+                                </Label>
+                                <Input
+                                    id="tp-pin-input"
+                                    inputMode="numeric"
+                                    autoComplete="off"
+                                    maxLength={6}
+                                    value={pin}
+                                    onChange={(e) =>
+                                        setPin(
+                                            e.target.value.replace(/\D/g, ''),
+                                        )
+                                    }
+                                    aria-invalid={pin !== '' && !pinValid}
+                                />
+                                {pin !== '' && !pinValid && (
+                                    <p className="text-xs text-destructive">
+                                        {t('channels.meta.tp.pinInvalid')}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </section>
+                )}
 
                 <div className="flex flex-wrap items-center gap-3">
                     <Button
                         onClick={() => connect()}
-                        disabled={busy || !pinValid}
+                        disabled={busy || !ready}
                         data-testid="tp-connect"
                         className="bg-[#1877F2] text-white hover:bg-[#1877F2]/90"
                     >
@@ -443,7 +503,9 @@ export function TechProviderCard({
                     )}
                 </div>
 
-                {phase.kind === 'running' && <Progress />}
+                {phase.kind === 'running' && (
+                    <Progress coexistence={phase.coexistence} />
+                )}
                 {phase.kind === 'message' && (
                     <Alert
                         variant={
@@ -500,7 +562,20 @@ export function TechProviderCard({
                                 <TPAccount
                                     key={a.id}
                                     account={a}
-                                    disabled={busy || !pinValid}
+                                    coexistence={config.coexistence_account_ids.includes(
+                                        a.id,
+                                    )}
+                                    sync={
+                                        config.onboardings.find(
+                                            (o) =>
+                                                o.account_id === a.id &&
+                                                o.status === 'completed',
+                                        )?.coexistence_sync ?? null
+                                    }
+                                    needsConfirm={
+                                        config.coexistence_enabled && !inApp
+                                    }
+                                    disabled={busy || !ready}
                                     onReconnect={() => connect(undefined, a.id)}
                                 />
                             ))}
@@ -520,8 +595,90 @@ function MetaMark() {
     );
 }
 
+/**
+ * Whether the number is only Messora's or stays in the WhatsApp Business
+ * app too. The second one hands over contacts and chats, once, so it needs
+ * the data protection confirmation before Meta's popup opens.
+ */
+function NumberKind({
+    value,
+    onChange,
+    confirmed,
+    onConfirm,
+}: {
+    value: 'cloud' | 'app';
+    onChange: (v: 'cloud' | 'app') => void;
+    confirmed: boolean;
+    onConfirm: (v: boolean) => void;
+}) {
+    const t = useT();
+    const locale = useLocale();
+    return (
+        <section className="space-y-3" data-testid="tp-number-kind">
+            <h4 className="font-medium" id="tp-kind">
+                {t('channels.meta.tp.kindTitle')}
+            </h4>
+            <RadioCards
+                value={value}
+                onValueChange={(v) => onChange(v as 'cloud' | 'app')}
+                className="sm:grid-cols-2"
+                aria-labelledby="tp-kind"
+            >
+                <RadioCard value="cloud" data-testid="tp-kind-cloud">
+                    {t('channels.meta.tp.kindCloud')}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                        {t('channels.meta.tp.kindCloudHint')}
+                    </span>
+                </RadioCard>
+                <RadioCard value="app" data-testid="tp-kind-app">
+                    {t('channels.meta.tp.kindApp')}
+                    <span className="block text-xs font-normal text-muted-foreground">
+                        {t('channels.meta.tp.kindAppHint')}
+                    </span>
+                </RadioCard>
+            </RadioCards>
+            {value === 'app' && (
+                <div className="space-y-3 rounded-lg border p-4">
+                    <ul className="list-disc space-y-1.5 pl-4 text-muted-foreground">
+                        <li>{t('channels.meta.tp.app.once')}</li>
+                        <li>{t('channels.meta.tp.app.speed')}</li>
+                        <li>{t('channels.meta.tp.app.devices')}</li>
+                    </ul>
+                    <p>
+                        {t('channels.meta.tp.app.controller')}{' '}
+                        <a
+                            href={legalLinks(locale).dpa}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="font-medium underline underline-offset-2"
+                        >
+                            {t('channels.meta.tp.app.dpa')}
+                        </a>
+                    </p>
+                    <div className="flex items-start gap-2">
+                        <Checkbox
+                            id="tp-kvkk"
+                            checked={confirmed}
+                            onCheckedChange={(v) => onConfirm(v === true)}
+                            aria-required
+                            className="mt-0.5"
+                            data-testid="tp-kvkk"
+                        />
+                        <Label
+                            htmlFor="tp-kvkk"
+                            className="leading-snug font-normal"
+                        >
+                            {t('channels.meta.tp.app.confirm')}
+                        </Label>
+                    </div>
+                </div>
+            )}
+        </section>
+    );
+}
+
 /** The steps while the server connects (it answers at the end). */
-function Progress() {
+function Progress({ coexistence }: { coexistence: boolean }) {
     const t = useT();
     return (
         <ol className="space-y-1.5" role="status" data-testid="tp-progress">
@@ -529,7 +686,7 @@ function Progress() {
                 <Loader2 className="size-4 animate-spin" />
                 {t('channels.meta.tp.running')}
             </li>
-            {STEPS.map((s) => (
+            {stepsOf(coexistence).map((s) => (
                 <li
                     key={s}
                     className="flex items-center gap-2 pl-6 text-muted-foreground"
@@ -543,10 +700,11 @@ function Progress() {
 
 function StepList({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
     const t = useT();
-    const at = STEPS.indexOf(o.step as (typeof STEPS)[number]);
+    const steps = stepsOf(o.coexistence);
+    const at = steps.findIndex((s) => s === o.step);
     return (
         <ol className="space-y-1">
-            {STEPS.map((s, i) => {
+            {steps.map((s, i) => {
                 const done = o.status === 'completed' || (at >= 0 && i < at);
                 const failed = o.status === 'failed' && i === at;
                 const Icon = done ? CheckCircle2 : failed ? XCircle : null;
@@ -576,6 +734,22 @@ function StepList({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
     );
 }
 
+/** Where the transfer from the WhatsApp Business app stands. */
+function SyncStatus({ sync }: { sync: Schemas['CoexistenceSync'] }) {
+    const t = useT();
+    return (
+        <div className="space-y-0.5 text-sm" data-testid="tp-sync">
+            <p className="font-medium">{t('channels.meta.tp.app.syncTitle')}</p>
+            {(['contacts', 'history'] as const).map((k) => (
+                <p key={k} data-kind={k} data-state={sync[k]}>
+                    {t(`channels.meta.tp.app.${k}`)}:{' '}
+                    {t(`channels.meta.tp.app.states.${sync[k]}`)}
+                </p>
+            ))}
+        </div>
+    );
+}
+
 function Success({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
     const t = useT();
     return (
@@ -586,6 +760,12 @@ function Success({ onboarding: o }: { onboarding: TechProviderOnboarding }) {
             </AlertTitle>
             <AlertDescription className="space-y-2">
                 <StepList onboarding={o} />
+                {o.coexistence_sync && (
+                    <>
+                        <SyncStatus sync={o.coexistence_sync} />
+                        <p>{t('channels.meta.tp.app.once')}</p>
+                    </>
+                )}
                 <p className="flex gap-2" data-testid="tp-payment-method">
                     <CreditCard className="mt-0.5 size-4 shrink-0" />
                     {t('channels.meta.tp.paymentMethod')}
@@ -623,7 +803,11 @@ function Failure({
     onResult,
 }: {
     onboarding: TechProviderOnboarding;
-    onConnect: (retry?: string) => void;
+    onConnect: (
+        retry: string | undefined,
+        reconnect: undefined,
+        app: boolean,
+    ) => void;
     onResult: (o: TechProviderOnboarding) => void;
 }) {
     const t = useT();
@@ -706,7 +890,9 @@ function Failure({
                     {needsCode ? (
                         <Button
                             size="sm"
-                            onClick={() => onConnect(o.id)}
+                            onClick={() =>
+                                onConnect(o.id, undefined, o.coexistence)
+                            }
                             disabled={pending}
                         >
                             <MetaMark /> {t('channels.meta.tp.retryWithMeta')}
@@ -741,10 +927,18 @@ function Failure({
 
 function TPAccount({
     account: a,
+    coexistence,
+    sync,
+    needsConfirm,
     disabled,
     onReconnect,
 }: {
     account: WhatsAppAccount;
+    /** Its number is also used in the WhatsApp Business app. */
+    coexistence: boolean;
+    sync: Schemas['CoexistenceSync'] | null;
+    /** The kind of number and the confirmation are still to be chosen. */
+    needsConfirm: boolean;
     disabled: boolean;
     onReconnect: () => void;
 }) {
@@ -773,6 +967,16 @@ function TPAccount({
             <Badge variant={a.status === 'active' ? 'secondary' : 'outline'}>
                 {t(`channels.accounts.statuses.${a.status}`)}
             </Badge>
+            {coexistence && (
+                <Badge variant="outline">
+                    {t('channels.numbers.coexistence')}
+                </Badge>
+            )}
+            {sync && a.status === 'active' && (
+                <div className="order-last basis-full">
+                    <SyncStatus sync={sync} />
+                </div>
+            )}
             {a.status === 'disconnected' && (
                 <div className="order-last basis-full">
                     <Disconnected
@@ -784,9 +988,17 @@ function TPAccount({
                                         'channels.accounts.disconnected.reconnectHint',
                                     )}
                                 </p>
+                                {coexistence && needsConfirm && (
+                                    <p>
+                                        {t('channels.meta.tp.app.confirmFirst')}
+                                    </p>
+                                )}
                                 <Button
                                     size="sm"
-                                    disabled={disabled}
+                                    disabled={
+                                        disabled ||
+                                        (coexistence && needsConfirm)
+                                    }
                                     onClick={onReconnect}
                                     data-testid="tp-reconnect"
                                 >
@@ -822,6 +1034,8 @@ function TPAccount({
                             </AlertDialogTitle>
                             <AlertDialogDescription>
                                 {t('channels.meta.tp.disconnectBody')}
+                                {coexistence &&
+                                    ` ${t('channels.meta.tp.app.disconnect')}`}
                             </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>

@@ -8,6 +8,11 @@
  */
 export const validationMessages: Record<string, string> = {
     // Names, texts and other common fields
+    'Confirm that your customers were informed and that you have a legal basis for handing over your contacts and chats.':
+        'Müşterilerinizi aydınlattığınızı ve rehberinizle sohbetlerinizi aktarmak için hukuki dayanağınız olduğunu onaylayın.',
+    'Rollout is all or workspaces.': 'Kapsam all ya da workspaces olmalıdır.',
+    'At most 1000 workspaces.': 'En fazla 1000 çalışma alanı.',
+    'A workspace does not exist.': 'Çalışma alanlarından biri yok.',
     'Name is required.': 'Ad zorunludur.',
     'Name is limited to 200 characters.': 'Ad en fazla 200 karakter olabilir.',
     'Name is at most 120 characters.': 'Ad en fazla 120 karakter olabilir.',

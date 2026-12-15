@@ -319,13 +319,23 @@ const platform: Messages['platform'] = {
         testHint:
             'Comprueba las credenciales de la aplicación y el token de usuario del sistema (debug_token), el ID de configuración y la suscripción al webhook de la aplicación.',
         testButton: 'Probar',
+        coexistence: {
+            title: 'Números que siguen en el teléfono (coexistencia)',
+            hint: 'Las empresas pueden conectar un número y seguir usándolo en la aplicación WhatsApp Business. No lo active para clientes hasta que una prueba con un número turco real haya salido bien. Desactivarlo no afecta a los números conectados.',
+            nobody: 'Activado, pero sin espacios de trabajo elegidos; nadie lo ve.',
+        },
         keys: {
+            coexistence: 'Números que siguen en el teléfono',
             app: 'Aplicación',
             configuration: 'Configuración',
             system_user_token: 'Token de usuario del sistema',
             webhook: 'Webhook',
         },
         codes: {
+            tp_coexistence_ok:
+                'La aplicación está suscrita a todos los campos de webhook que necesitan estos números.',
+            tp_coexistence_fields:
+                'Para estos números, suscriba también el webhook a: {missing}.',
             tp_app_ok: 'Meta ha aceptado el ID y el secreto de la aplicación.',
             tp_app_missing:
                 'Introduzca el ID y el secreto de la aplicación de Meta de Messora.',

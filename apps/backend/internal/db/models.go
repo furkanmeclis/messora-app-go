@@ -592,6 +592,18 @@ type CardRefund struct {
 	CreatedAt     time.Time
 }
 
+type CoexistenceEvent struct {
+	ID            uuid.UUID
+	TenantID      uuid.UUID
+	WabaID        string
+	PhoneNumberID string
+	Field         string
+	Value         []byte
+	ValueSha256   []byte
+	ReceivedAt    time.Time
+	ProcessedAt   *time.Time
+}
+
 type ConsentEvent struct {
 	ID        uuid.UUID
 	ContactID uuid.UUID
@@ -1440,26 +1452,39 @@ type MetaCostDaily struct {
 }
 
 type MetaOnboarding struct {
-	ID               uuid.UUID
-	TenantID         uuid.UUID
-	WabaID           string
-	PhoneNumberID    string
-	BusinessID       *string
-	Name             string
-	Status           string
-	Step             string
-	BusinessTokenEnc []byte
-	PinEnc           []byte
-	PinGenerated     bool
-	AccountID        *uuid.UUID
-	Attempts         int64
-	ErrorCode        *string
-	ErrorMessage     *string
-	CreatedBy        *uuid.UUID
-	CreatedAt        time.Time
-	UpdatedAt        time.Time
-	CompletedAt      *time.Time
-	ErrorMeta        []byte
+	ID                      uuid.UUID
+	TenantID                uuid.UUID
+	WabaID                  string
+	PhoneNumberID           string
+	BusinessID              *string
+	Name                    string
+	Status                  string
+	Step                    string
+	BusinessTokenEnc        []byte
+	PinEnc                  []byte
+	PinGenerated            bool
+	AccountID               *uuid.UUID
+	Attempts                int64
+	ErrorCode               *string
+	ErrorMessage            *string
+	CreatedBy               *uuid.UUID
+	CreatedAt               time.Time
+	UpdatedAt               time.Time
+	CompletedAt             *time.Time
+	ErrorMeta               []byte
+	Coexistence             bool
+	ReconnectAccountID      *uuid.UUID
+	KvkkConfirmedAt         *time.Time
+	KvkkConfirmedBy         *uuid.UUID
+	ContactsSyncAttemptedAt *time.Time
+	ContactsSyncRequestedAt *time.Time
+	ContactsSyncRequestID   *string
+	HistorySyncAttemptedAt  *time.Time
+	HistorySyncRequestedAt  *time.Time
+	HistorySyncRequestID    *string
+	SyncUntil               *time.Time
+	SyncError               *string
+	SyncFailedAt            *time.Time
 }
 
 type MetaRate struct {
@@ -1973,6 +1998,9 @@ type PhoneNumber struct {
 	SignalsCheckedAt       *time.Time
 	TenantID               uuid.UUID
 	NotificationOnly       bool
+	Coexistence            bool
+	IsOnBizApp             *bool
+	ThroughputCapMps       *int32
 }
 
 type Plan struct {

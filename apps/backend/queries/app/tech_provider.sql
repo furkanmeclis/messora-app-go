@@ -43,8 +43,13 @@ RETURNING *;
 SELECT count(*) FROM whatsapp_accounts WHERE connection_method = 'tech_provider' AND status <> 'disabled';
 
 -- name: InsertMetaOnboarding :one
-INSERT INTO meta_onboardings (id, waba_id, phone_number_id, business_id, name, business_token_enc, pin_enc, pin_generated, created_by)
-VALUES (@id, @waba_id, @phone_number_id, sqlc.narg(business_id), @name, sqlc.narg(business_token_enc), @pin_enc, @pin_generated, sqlc.narg(created_by))
+-- A coexistence onboarding (kvkk_confirmed_by confirmed just now) may ask
+-- for the syncs for a day.
+INSERT INTO meta_onboardings (id, waba_id, phone_number_id, business_id, name, business_token_enc, pin_enc, pin_generated, created_by,
+                              coexistence, reconnect_account_id, kvkk_confirmed_at, kvkk_confirmed_by, sync_until)
+VALUES (@id, @waba_id, @phone_number_id, sqlc.narg(business_id), @name, sqlc.narg(business_token_enc), @pin_enc, @pin_generated, sqlc.narg(created_by),
+        @coexistence, sqlc.narg(reconnect_account_id), CASE WHEN @coexistence::boolean THEN now() END, sqlc.narg(kvkk_confirmed_by),
+        CASE WHEN @coexistence::boolean THEN now() + interval '24 hours' END)
 RETURNING *;
 
 -- name: GetMetaOnboarding :one
@@ -55,8 +60,9 @@ SELECT * FROM meta_onboardings WHERE waba_id = @waba_id AND status IN ('running'
 
 -- name: LastMetaOnboardingOfNumber :one
 -- The last finished onboarding of a number: its PIN is the number's
--- two-step verification PIN, unless the company changed it at Meta.
-SELECT * FROM meta_onboardings WHERE phone_number_id = @phone_number_id AND status = 'completed'
+-- two-step verification PIN, unless the company changed it at Meta. A
+-- coexistence onboarding never registered one.
+SELECT * FROM meta_onboardings WHERE phone_number_id = @phone_number_id AND status = 'completed' AND NOT coexistence
 ORDER BY completed_at DESC LIMIT 1;
 
 -- name: ListMetaOnboardings :many
@@ -74,13 +80,15 @@ WHERE id = @id AND (status = 'failed' OR (status = 'running' AND updated_at < no
 RETURNING *;
 
 -- name: SetMetaOnboardingInput :one
--- A retry may bring a new code (a new business token) or a new PIN.
+-- A retry may bring a new code (a new business token) or a new PIN. A new
+-- code is a new signup: the day for the syncs starts over.
 UPDATE meta_onboardings SET
     business_token_enc = CASE WHEN @reset_token::boolean THEN NULL ELSE business_token_enc END,
     step               = CASE WHEN @reset_token::boolean THEN 'exchange' ELSE step END,
     pin_enc            = coalesce(sqlc.narg(pin_enc), pin_enc),
     pin_generated      = CASE WHEN sqlc.narg(pin_enc)::bytea IS NULL THEN pin_generated ELSE false END,
     name               = coalesce(sqlc.narg(name), name),
+    sync_until         = CASE WHEN @reset_token::boolean AND coexistence THEN now() + interval '24 hours' ELSE sync_until END,
     updated_at         = now()
 WHERE id = @id
 RETURNING *;
@@ -111,3 +119,108 @@ RETURNING *;
 UPDATE meta_onboardings SET status = 'cancelled', business_token_enc = NULL, updated_at = now()
 WHERE id = @id AND status IN ('running', 'failed')
 RETURNING *;
+
+-- ── Coexistence (numbers that stay in the WhatsApp Business app) ──────────
+
+-- name: SetMetaOnboardingNumber :one
+-- The exchange step found out which number it was.
+UPDATE meta_onboardings SET phone_number_id = @phone_number_id, updated_at = now() WHERE id = @id
+RETURNING *;
+
+-- name: SetMetaOnboardingReconnect :exec
+-- The account this popup was opened for, when the number is not known yet.
+UPDATE meta_onboardings SET reconnect_account_id = @reconnect_account_id, updated_at = now()
+WHERE id = @id AND phone_number_id = '';
+
+-- name: ClaimSMBSync :one
+-- Written before Meta is asked for the contacts or (history) the chat
+-- history: at most one request at a time, five minutes apart, and the
+-- history only after the contacts. No row: nothing to ask now.
+UPDATE meta_onboardings SET
+    contacts_sync_attempted_at = CASE WHEN @history::boolean THEN contacts_sync_attempted_at ELSE now() END,
+    history_sync_attempted_at  = CASE WHEN @history::boolean THEN now() ELSE history_sync_attempted_at END,
+    updated_at = now()
+WHERE id = @id AND coexistence AND sync_failed_at IS NULL AND CASE WHEN @history::boolean
+    THEN contacts_sync_requested_at IS NOT NULL AND history_sync_requested_at IS NULL
+        AND (history_sync_attempted_at IS NULL OR history_sync_attempted_at < now() - interval '5 minutes')
+    ELSE contacts_sync_requested_at IS NULL
+        AND (contacts_sync_attempted_at IS NULL OR contacts_sync_attempted_at < now() - interval '5 minutes') END
+RETURNING *;
+
+-- name: FinishSMBSync :one
+-- Meta accepted the request (request_id is NULL when its answer was lost).
+UPDATE meta_onboardings SET
+    contacts_sync_requested_at = CASE WHEN @history::boolean THEN contacts_sync_requested_at ELSE now() END,
+    contacts_sync_request_id   = CASE WHEN @history::boolean THEN contacts_sync_request_id ELSE sqlc.narg(request_id) END,
+    history_sync_requested_at  = CASE WHEN @history::boolean THEN now() ELSE history_sync_requested_at END,
+    history_sync_request_id    = CASE WHEN @history::boolean THEN sqlc.narg(request_id) ELSE history_sync_request_id END,
+    sync_error = NULL, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: FailSMBSync :one
+-- The request failed; closed: Meta takes no more of them.
+UPDATE meta_onboardings SET sync_error = @sync_error,
+    sync_until = CASE WHEN @closed::boolean THEN least(sync_until, now()) ELSE sync_until END, updated_at = now()
+WHERE id = @id
+RETURNING *;
+
+-- name: CopySMBSyncs :one
+-- What an earlier onboarding of the same number requested already: Meta
+-- takes each request once per number.
+UPDATE meta_onboardings o SET
+    contacts_sync_attempted_at = coalesce(o.contacts_sync_attempted_at, c.contacts_sync_attempted_at),
+    contacts_sync_requested_at = coalesce(o.contacts_sync_requested_at, c.contacts_sync_requested_at),
+    contacts_sync_request_id   = coalesce(o.contacts_sync_request_id, c.contacts_sync_request_id),
+    history_sync_attempted_at  = coalesce(o.history_sync_attempted_at, h.history_sync_attempted_at),
+    history_sync_requested_at  = coalesce(o.history_sync_requested_at, h.history_sync_requested_at),
+    history_sync_request_id    = coalesce(o.history_sync_request_id, h.history_sync_request_id),
+    updated_at = now()
+FROM meta_onboardings me
+    LEFT JOIN LATERAL (SELECT * FROM meta_onboardings x WHERE x.phone_number_id = me.phone_number_id AND x.id <> me.id
+        AND x.contacts_sync_requested_at IS NOT NULL ORDER BY x.contacts_sync_requested_at LIMIT 1) c ON true
+    LEFT JOIN LATERAL (SELECT * FROM meta_onboardings x WHERE x.phone_number_id = me.phone_number_id AND x.id <> me.id
+        AND x.history_sync_requested_at IS NOT NULL ORDER BY x.history_sync_requested_at LIMIT 1) h ON true
+WHERE o.id = @id AND me.id = o.id
+RETURNING o.*;
+
+-- name: ListOpenSMBSyncs :many
+-- Connected numbers with a sync that was not accepted yet. Only the last
+-- onboarding of a number counts.
+SELECT o.* FROM meta_onboardings o
+WHERE o.coexistence AND o.status = 'completed' AND o.sync_failed_at IS NULL AND o.account_id IS NOT NULL
+  AND (o.contacts_sync_requested_at IS NULL OR o.history_sync_requested_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM meta_onboardings n WHERE n.phone_number_id = o.phone_number_id AND n.coexistence
+                  AND n.id > o.id AND n.status <> 'cancelled')
+ORDER BY o.id;
+
+-- name: GiveUpSMBSync :execrows
+UPDATE meta_onboardings SET sync_failed_at = now(), updated_at = now()
+WHERE id = @id AND sync_failed_at IS NULL AND (contacts_sync_requested_at IS NULL OR history_sync_requested_at IS NULL);
+
+-- name: MarkCoexistenceNumber :exec
+-- The number stays in the WhatsApp Business app; its throughput is fixed.
+UPDATE phone_numbers SET coexistence = true, throughput_cap_mps = @throughput_cap_mps, updated_at = now()
+WHERE phone_number_id = @phone_number_id AND account_id = @account_id;
+
+-- name: GetCoexistenceOfNumber :one
+SELECT coexistence FROM phone_numbers WHERE phone_number_id = @phone_number_id;
+
+-- name: ListNumbersWithoutBizAppState :many
+-- Coexistence numbers connected in the last quarter of an hour whose
+-- is_on_biz_app Meta did not know yet. Later the hourly signal sync reads it.
+SELECT p.id, p.phone_number_id, p.account_id FROM phone_numbers p
+WHERE p.coexistence AND p.is_on_biz_app IS NULL
+  AND EXISTS (SELECT 1 FROM meta_onboardings o WHERE o.phone_number_id = p.phone_number_id AND o.completed_at > now() - interval '15 minutes');
+
+-- name: SetNumberOnBizApp :exec
+UPDATE phone_numbers SET is_on_biz_app = @is_on_biz_app::boolean, updated_at = now() WHERE id = @id;
+
+-- name: InsertCoexistenceEvent :exec
+-- The same value delivered again is one row.
+INSERT INTO coexistence_events (waba_id, phone_number_id, field, value, value_sha256)
+VALUES (@waba_id, @phone_number_id, @field, @value, @value_sha256)
+ON CONFLICT ON CONSTRAINT coexistence_events_value_key DO NOTHING;
+
+-- name: ListCoexistenceAccounts :many
+SELECT DISTINCT account_id FROM phone_numbers WHERE coexistence;

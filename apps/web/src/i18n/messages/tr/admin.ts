@@ -138,6 +138,14 @@ const admin: Messages['admin'] = {
                 name: 'Numara kaydı',
                 hint: 'Numara iki adımlı PIN’iyle Cloud API’ye kaydedilir.',
             },
+            sync_contacts: {
+                name: 'Rehberi telefondan iste',
+                hint: 'WhatsApp Business uygulamasından rehber istenir. Meta bunu numara başına bir kez, 24 saat içinde kabul eder.',
+            },
+            sync_history: {
+                name: 'Sohbet geçmişini telefondan iste',
+                hint: 'WhatsApp Business uygulamasından son 6 ayın sohbetleri istenir. Kabul edilmezse 24 saat boyunca yeniden denenir.',
+            },
             finish: {
                 name: 'Tamamlama',
                 hint: 'Numaralar ve token sağlığı okunur, hesap açılır.',

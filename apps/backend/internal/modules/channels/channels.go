@@ -266,7 +266,8 @@ func (s *Service) upsertNumbers(ctx context.Context, tx pgx.Tx, q *db.Queries, a
 		_, err = q.UpsertPhoneNumber(ctx, db.UpsertPhoneNumberParams{AccountID: account, PhoneNumberID: n.ID,
 			DisplayPhoneNumber: n.DisplayPhoneNumber, VerifiedName: n.VerifiedName, QualityRating: quality,
 			MessagingLimit: n.MessagingLimit, ThroughputLevel: n.Throughput.Level, ThroughputMps: throughputMPS(n),
-			CodeVerificationStatus: n.CodeVerificationStatus, MetaStatus: n.Status})
+			CodeVerificationStatus: n.CodeVerificationStatus, MetaStatus: n.Status,
+			IsOnBizApp: n.OnBizApp()})
 		// The number's row belongs to another workspace: row-level security
 		// refuses the update (42501). No row: another account kept it.
 		if errors.Is(err, pgx.ErrNoRows) || isRLSRefusal(err) {

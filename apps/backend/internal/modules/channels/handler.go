@@ -175,7 +175,10 @@ func (h *Handler) ListPhoneNumbers(w http.ResponseWriter, r *http.Request) {
 		out[i] = api.PhoneNumber{Id: p.ID, AccountId: p.AccountID, AccountName: p.AccountName, PhoneNumberId: p.PhoneNumberID,
 			DisplayPhoneNumber: p.DisplayPhoneNumber, VerifiedName: p.VerifiedName, QualityRating: p.QualityRating,
 			MessagingLimit: p.MessagingLimit, ThroughputLevel: &p.ThroughputLevel, IsDefault: p.IsDefault,
-			SignalsCheckedAt: p.SignalsCheckedAt}
+			SignalsCheckedAt: p.SignalsCheckedAt, Coexistence: &p.Coexistence, IsOnBizApp: p.IsOnBizApp}
+		if p.ThroughputCapMps != nil {
+			out[i].ThroughputCapMps = ptrTo(int(*p.ThroughputCapMps))
+		}
 		if p.ThroughputMps != nil {
 			mps := int(*p.ThroughputMps)
 			out[i].ThroughputMps = &mps

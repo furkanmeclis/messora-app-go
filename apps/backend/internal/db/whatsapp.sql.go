@@ -531,7 +531,7 @@ func (q *Queries) GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 }
 
 const getDefaultPhoneNumber = `-- name: GetDefaultPhoneNumber :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers ORDER BY is_default DESC, created_at LIMIT 1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps FROM phone_numbers ORDER BY is_default DESC, created_at LIMIT 1
 `
 
 func (q *Queries) GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error) {
@@ -555,6 +555,9 @@ func (q *Queries) GetDefaultPhoneNumber(ctx context.Context) (PhoneNumber, error
 		&i.SignalsCheckedAt,
 		&i.TenantID,
 		&i.NotificationOnly,
+		&i.Coexistence,
+		&i.IsOnBizApp,
+		&i.ThroughputCapMps,
 	)
 	return i, err
 }
@@ -691,7 +694,7 @@ func (q *Queries) GetMessageByWAMID(ctx context.Context, wamid *string) (Message
 }
 
 const getPhoneNumber = `-- name: GetPhoneNumber :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers WHERE id = $1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps FROM phone_numbers WHERE id = $1
 `
 
 func (q *Queries) GetPhoneNumber(ctx context.Context, id uuid.UUID) (PhoneNumber, error) {
@@ -715,12 +718,15 @@ func (q *Queries) GetPhoneNumber(ctx context.Context, id uuid.UUID) (PhoneNumber
 		&i.SignalsCheckedAt,
 		&i.TenantID,
 		&i.NotificationOnly,
+		&i.Coexistence,
+		&i.IsOnBizApp,
+		&i.ThroughputCapMps,
 	)
 	return i, err
 }
 
 const getPhoneNumberByMetaID = `-- name: GetPhoneNumberByMetaID :one
-SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only FROM phone_numbers WHERE phone_number_id = $1
+SELECT id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps FROM phone_numbers WHERE phone_number_id = $1
 `
 
 func (q *Queries) GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID string) (PhoneNumber, error) {
@@ -744,6 +750,9 @@ func (q *Queries) GetPhoneNumberByMetaID(ctx context.Context, phoneNumberID stri
 		&i.SignalsCheckedAt,
 		&i.TenantID,
 		&i.NotificationOnly,
+		&i.Coexistence,
+		&i.IsOnBizApp,
+		&i.ThroughputCapMps,
 	)
 	return i, err
 }
@@ -1513,7 +1522,7 @@ func (q *Queries) ListPhoneNumberIDsOfAccount(ctx context.Context, accountID uui
 }
 
 const listPhoneNumbers = `-- name: ListPhoneNumbers :many
-SELECT p.id, p.account_id, p.phone_number_id, p.display_phone_number, p.verified_name, p.quality_rating, p.messaging_limit, p.throughput_level, p.code_verification_status, p.meta_status, p.is_default, p.created_at, p.updated_at, p.throughput_mps, p.signals_checked_at, p.tenant_id, p.notification_only, a.name AS account_name, a.waba_id
+SELECT p.id, p.account_id, p.phone_number_id, p.display_phone_number, p.verified_name, p.quality_rating, p.messaging_limit, p.throughput_level, p.code_verification_status, p.meta_status, p.is_default, p.created_at, p.updated_at, p.throughput_mps, p.signals_checked_at, p.tenant_id, p.notification_only, p.coexistence, p.is_on_biz_app, p.throughput_cap_mps, a.name AS account_name, a.waba_id
 FROM phone_numbers p JOIN whatsapp_accounts a ON a.id = p.account_id
 ORDER BY p.is_default DESC, p.created_at
 `
@@ -1536,6 +1545,9 @@ type ListPhoneNumbersRow struct {
 	SignalsCheckedAt       *time.Time
 	TenantID               uuid.UUID
 	NotificationOnly       bool
+	Coexistence            bool
+	IsOnBizApp             *bool
+	ThroughputCapMps       *int32
 	AccountName            string
 	WabaID                 string
 }
@@ -1567,6 +1579,9 @@ func (q *Queries) ListPhoneNumbers(ctx context.Context) ([]ListPhoneNumbersRow, 
 			&i.SignalsCheckedAt,
 			&i.TenantID,
 			&i.NotificationOnly,
+			&i.Coexistence,
+			&i.IsOnBizApp,
+			&i.ThroughputCapMps,
 			&i.AccountName,
 			&i.WabaID,
 		); err != nil {
@@ -2765,9 +2780,10 @@ const upsertPhoneNumber = `-- name: UpsertPhoneNumber :one
 
 INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, verified_name, quality_rating,
                            messaging_limit, throughput_level, throughput_mps, code_verification_status, meta_status,
-                           signals_checked_at)
+                           is_on_biz_app, signals_checked_at)
 VALUES ($1, $2, $3, $4, $5,
-        $6, $7, $8, $9, $10, now())
+        $6, $7, $8, $9, $10,
+        $11, now())
 ON CONFLICT (phone_number_id) DO UPDATE SET
     display_phone_number     = excluded.display_phone_number,
     verified_name            = excluded.verified_name,
@@ -2775,12 +2791,13 @@ ON CONFLICT (phone_number_id) DO UPDATE SET
     messaging_limit          = excluded.messaging_limit,
     throughput_level         = excluded.throughput_level,
     throughput_mps           = coalesce(excluded.throughput_mps, phone_numbers.throughput_mps),
+    is_on_biz_app            = coalesce(excluded.is_on_biz_app, phone_numbers.is_on_biz_app),
     signals_checked_at       = excluded.signals_checked_at,
     code_verification_status = excluded.code_verification_status,
     meta_status              = excluded.meta_status,
     updated_at               = now()
 WHERE phone_numbers.account_id = excluded.account_id
-RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only
+RETURNING id, account_id, phone_number_id, display_phone_number, verified_name, quality_rating, messaging_limit, throughput_level, code_verification_status, meta_status, is_default, created_at, updated_at, throughput_mps, signals_checked_at, tenant_id, notification_only, coexistence, is_on_biz_app, throughput_cap_mps
 `
 
 type UpsertPhoneNumberParams struct {
@@ -2794,11 +2811,13 @@ type UpsertPhoneNumberParams struct {
 	ThroughputMps          *int32
 	CodeVerificationStatus string
 	MetaStatus             string
+	IsOnBizApp             *bool
 }
 
 // ── Phone numbers ───────────────────────────────────────────────────────────
 // Called with Meta's current values (connect, sync and the hourly signal
-// sync); a throughput Meta did not report keeps the stored one.
+// sync); a throughput Meta did not report keeps the stored one, and so does
+// is_on_biz_app. coexistence and throughput_cap_mps are not Meta's to change.
 func (q *Queries) UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberParams) (PhoneNumber, error) {
 	row := q.db.QueryRow(ctx, upsertPhoneNumber,
 		arg.AccountID,
@@ -2811,6 +2830,7 @@ func (q *Queries) UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberPa
 		arg.ThroughputMps,
 		arg.CodeVerificationStatus,
 		arg.MetaStatus,
+		arg.IsOnBizApp,
 	)
 	var i PhoneNumber
 	err := row.Scan(
@@ -2831,6 +2851,9 @@ func (q *Queries) UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberPa
 		&i.SignalsCheckedAt,
 		&i.TenantID,
 		&i.NotificationOnly,
+		&i.Coexistence,
+		&i.IsOnBizApp,
+		&i.ThroughputCapMps,
 	)
 	return i, err
 }

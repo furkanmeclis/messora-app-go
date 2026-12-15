@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/testutil"
@@ -87,5 +88,44 @@ func TestTenantCampaignCap(t *testing.T) {
 		if w := off.WaitCampaign(ctxB, uuid.New(), uuid.New()); w != 0 {
 			t.Fatalf("no cap: wait %s", w)
 		}
+	}
+}
+
+// A coexistence number sends 20 messages per second at most, whatever
+// throughput Meta reports for it later.
+func TestCeilingOfACoexistenceNumber(t *testing.T) {
+	tdb := testutil.TenantDB(t)
+	var tid, acc, pn uuid.UUID
+	if err := tdb.Owner.QueryRow(context.Background(), `INSERT INTO tenants (slug, name) VALUES ('ceiling', 'Ceiling') RETURNING id`).Scan(&tid); err != nil {
+		t.Fatal(err)
+	}
+	ctx, pool := tenant.WithID(context.Background(), tid), tdb.App
+	if err := pool.QueryRow(ctx, `INSERT INTO whatsapp_accounts (name, waba_id, access_token_enc) VALUES ('A', '1', '\x00') RETURNING id`).Scan(&acc); err != nil {
+		t.Fatal(err)
+	}
+	if err := pool.QueryRow(ctx, `INSERT INTO phone_numbers (account_id, phone_number_id, display_phone_number, coexistence, throughput_cap_mps)
+		VALUES ($1, '2', '+1', true, 20) RETURNING id`, acc).Scan(&pn); err != nil {
+		t.Fatal(err)
+	}
+	ceiling := func() int { // a new throttle: the old one remembers for a minute
+		return messaging.NewThrottle(testutil.Redis(t), 80).WithCeilings(messaging.NumberCeiling(db.New(pool))).CeilingFor(ctx, pn)
+	}
+	if v := ceiling(); v != 20 {
+		t.Fatalf("throughput unknown: %d", v)
+	}
+	for _, mps := range []int32{80, 1000} {
+		if _, err := db.New(pool).UpsertPhoneNumber(ctx, db.UpsertPhoneNumberParams{AccountID: acc, PhoneNumberID: "2", DisplayPhoneNumber: "+1",
+			QualityRating: "GREEN", ThroughputMps: &mps}); err != nil {
+			t.Fatal(err)
+		}
+		if v := ceiling(); v != 20 {
+			t.Fatalf("Meta reports %d: %d", mps, v)
+		}
+	}
+	if _, err := pool.Exec(ctx, `UPDATE phone_numbers SET throughput_cap_mps = NULL`); err != nil {
+		t.Fatal(err)
+	}
+	if v := ceiling(); v != 1000 {
+		t.Fatalf("without a limit: %d", v)
 	}
 }

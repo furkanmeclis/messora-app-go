@@ -52,6 +52,8 @@ const notifications: Messages['notifications'] = {
         'import.finished': 'Una importación de contactos termina',
         'automation.failed': 'Una automatización falla',
         'channel.disconnected': 'WhatsApp se desconecta',
+        'channel.sync_failed':
+            'No se transfirieron los datos de WhatsApp del teléfono',
         'plan.limit_approaching': 'Se acerca un límite del plan',
         'plan.limit_reached': 'Se alcanza un límite del plan',
         'billing.payment_due': 'Hay un pago pendiente',

@@ -29,6 +29,10 @@ type Onboardings interface {
 
 var onboardingSteps = []string{channels.StepExchange, channels.StepClaim, channels.StepSubscribe, channels.StepRegister, channels.StepFinish}
 
+// coexistenceSteps are those of a number that stays in the WhatsApp
+// Business app.
+var coexistenceSteps = []string{channels.StepExchange, channels.StepClaim, channels.StepSubscribe, channels.StepSyncContacts, channels.StepSyncHistory, channels.StepFinish}
+
 func onboardingView(o db.MetaOnboarding, t api.TenantRef, detail bool) api.PlatformOnboarding {
 	v := api.PlatformOnboarding{Id: o.ID, Tenant: t, WabaId: o.WabaID, PhoneNumberId: o.PhoneNumberID, BusinessId: o.BusinessID,
 		Name: o.Name, Status: api.OnboardingStatus(o.Status), Step: api.OnboardingStep(o.Step), Attempts: o.Attempts,
@@ -38,8 +42,12 @@ func onboardingView(o db.MetaOnboarding, t api.TenantRef, detail bool) api.Platf
 	if !detail {
 		return v
 	}
-	cur := len(onboardingSteps)
-	for i, s := range onboardingSteps {
+	steps := onboardingSteps
+	if o.Coexistence {
+		steps = coexistenceSteps
+	}
+	cur := len(steps)
+	for i, s := range steps {
 		if s == o.Step {
 			cur = i
 		}
@@ -48,8 +56,8 @@ func onboardingView(o db.MetaOnboarding, t api.TenantRef, detail bool) api.Platf
 		State api.PlatformOnboardingTimelineState `json:"state"`
 		Step  api.OnboardingStep                  `json:"step"`
 	}
-	tl := make([]item, len(onboardingSteps))
-	for i, s := range onboardingSteps {
+	tl := make([]item, len(steps))
+	for i, s := range steps {
 		st := api.PlatformOnboardingTimelineStatePending
 		switch {
 		case i < cur:
@@ -68,13 +76,13 @@ func onboardingView(o db.MetaOnboarding, t api.TenantRef, detail bool) api.Platf
 }
 
 const onboardingCols = `o.id, o.tenant_id, o.waba_id, o.phone_number_id, o.business_id, o.name, o.status, o.step, o.pin_generated, o.account_id,
-	o.attempts, o.error_code, o.error_message, o.created_at, o.updated_at, o.completed_at, t.slug, t.name`
+	o.attempts, o.error_code, o.error_message, o.created_at, o.updated_at, o.completed_at, o.coexistence, t.slug, t.name`
 
 func scanOnboarding(r pgx.Row) (db.MetaOnboarding, api.TenantRef, error) {
 	var o db.MetaOnboarding
 	var t api.TenantRef
 	err := r.Scan(&o.ID, &o.TenantID, &o.WabaID, &o.PhoneNumberID, &o.BusinessID, &o.Name, &o.Status, &o.Step, &o.PinGenerated,
-		&o.AccountID, &o.Attempts, &o.ErrorCode, &o.ErrorMessage, &o.CreatedAt, &o.UpdatedAt, &o.CompletedAt, &t.Slug, &t.Name)
+		&o.AccountID, &o.Attempts, &o.ErrorCode, &o.ErrorMessage, &o.CreatedAt, &o.UpdatedAt, &o.CompletedAt, &o.Coexistence, &t.Slug, &t.Name)
 	t.Id = o.TenantID
 	return o, t, err
 }

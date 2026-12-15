@@ -488,8 +488,26 @@ func (s *Service) applyChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e w
 	case "phone_number_quality_update", "account_update", "message_template_quality_update",
 		"business_capability_update", "user_preferences":
 		return 0, nil, s.accountChange(ctx, tx, q, e, c)
+	case "history", "smb_app_state_sync", "smb_message_echoes":
+		return 0, nil, keepCoexistence(ctx, q, e, c)
 	}
 	return unmatched, media, nil
+}
+
+// keepCoexistence stores what the WhatsApp Business app of a coexistence
+// number sent, as it came. Meta sends it once, so it must outlive the
+// webhook's own row; rows without processed_at wait for the import.
+func keepCoexistence(ctx context.Context, q *db.Queries, e whatsapp.Entry, c whatsapp.Change) error {
+	var v struct {
+		Metadata struct {
+			PhoneNumberID string `json:"phone_number_id"`
+		} `json:"metadata"`
+	}
+	// A value of another shape is kept too, without its number.
+	_ = json.Unmarshal(c.Value, &v)
+	sum := sha256.Sum256(c.Value)
+	return q.InsertCoexistenceEvent(ctx, db.InsertCoexistenceEventParams{WabaID: e.ID, PhoneNumberID: v.Metadata.PhoneNumberID,
+		Field: c.Field, Value: c.Value, ValueSha256: sum[:]})
 }
 
 // portfolioOf is the business portfolio of the number's account, "" while

@@ -363,6 +363,38 @@
       }
     },
     {
+      "key": "step_phone_ambiguous",
+      "step": "phone_ambiguous",
+      "tr": {
+        "title": "Hangi numaranın seçildiği anlaşılamadı",
+        "what": "Seçtiğiniz WhatsApp Business hesabında birden çok numara var. WhatsApp Business uygulamasındaki bir numara bağlanırken Meta hangi numaranın seçildiğini bildirmiyor.",
+        "fix": "Meta ile yeniden bağlanın ve pencerede bu numara için yeni bir WhatsApp Business hesabı oluşturun ya da içinde tek numara olan bir hesap seçin.",
+        "where": "Meta penceresi"
+      },
+      "en": {
+        "title": "It is not clear which number was chosen",
+        "what": "The WhatsApp Business Account you chose has more than one phone number. When a number in the WhatsApp Business app is connected, Meta does not say which one it was.",
+        "fix": "Connect with Meta again and, in its window, create a new WhatsApp Business Account for this number or choose one that has a single number.",
+        "where": "Meta's window"
+      }
+    },
+    {
+      "key": "step_number_limit",
+      "step": "number_limit",
+      "tr": {
+        "title": "Planınızın numara sınırı doldu",
+        "what": "Planınız daha fazla telefon numarası bağlamaya izin vermiyor.",
+        "fix": "Planınızı yükseltin ya da kullanmadığınız bir numaranın bağlantısını kesin, sonra yeniden deneyin.",
+        "where": "Ayarlar → Abonelik"
+      },
+      "en": {
+        "title": "Your plan has no room for another number",
+        "what": "Your plan does not allow more connected phone numbers.",
+        "fix": "Upgrade your plan or disconnect a number you no longer use, then try again.",
+        "where": "Settings → Subscription"
+      }
+    },
+    {
       "key": "step_reconnect_other_number",
       "step": "reconnect_other_number",
       "tr": {

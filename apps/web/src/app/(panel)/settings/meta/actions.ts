@@ -88,7 +88,12 @@ const PIN = /^[0-9]{6}$/;
 export interface OnboardingRequest {
     code: string;
     waba_id: string;
-    phone_number_id: string;
+    /** Unknown after a coexistence signup. */
+    phone_number_id?: string;
+    /** The number stays in the WhatsApp Business app. */
+    coexistence?: boolean;
+    /** The person ticked the data protection confirmation. */
+    kvkk_confirmed?: boolean;
     business_id?: string;
     pin?: string;
     /** The disconnected account the popup was opened for. */
@@ -107,18 +112,24 @@ export async function startOnboardingAction(
         !req.code ||
         req.code.length > 2048 ||
         !DIGITS.test(req.waba_id) ||
-        !DIGITS.test(req.phone_number_id) ||
+        (req.phone_number_id
+            ? !DIGITS.test(req.phone_number_id)
+            : !req.coexistence) ||
         (req.business_id && !DIGITS.test(req.business_id)) ||
         (req.pin && !PIN.test(req.pin)) ||
         (req.reconnect_account_id && !UUID.test(req.reconnect_account_id))
     ) {
         throw new Error('invalid onboarding request');
     }
-    const body: Record<string, string> = {
+    const body: Record<string, string | boolean> = {
         code: req.code,
         waba_id: req.waba_id,
-        phone_number_id: req.phone_number_id,
     };
+    if (req.phone_number_id) body.phone_number_id = req.phone_number_id;
+    if (req.coexistence) {
+        body.coexistence = true;
+        body.kvkk_confirmed = req.kvkk_confirmed === true;
+    }
     if (req.business_id) body.business_id = req.business_id;
     if (req.pin) body.pin = req.pin;
     if (req.reconnect_account_id)

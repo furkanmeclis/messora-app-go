@@ -23,6 +23,7 @@ const (
 	ImportFinished       Kind = "import.finished"
 	AutomationFailed     Kind = "automation.failed"
 	ChannelDisconnected  Kind = "channel.disconnected"
+	ChannelSyncFailed    Kind = "channel.sync_failed"
 	PlanLimitApproaching Kind = "plan.limit_approaching"
 	PlanLimitReached     Kind = "plan.limit_reached"
 	PaymentDue           Kind = "billing.payment_due"
@@ -145,6 +146,10 @@ var defs = []Def{
 	{Kind: ChannelDisconnected, Category: "channels", Defaults: Channels{true, true, true, true}, Locked: []Channel{InApp}, Urgency: "high",
 		TR: Words{Title: "WhatsApp bağlantısı kesildi: {account}", Body: "{reason} Yeniden bağlanana kadar mesaj gönderilmez; gelen kutusundan yazılanlar bekler, kampanyalar duraklatılır."},
 		EN: Words{Title: "WhatsApp is disconnected: {account}", Body: "{reason} Nothing is sent until it is connected again; inbox replies wait and campaigns are paused."}},
+	// A coexistence number works, but its app's data did not come.
+	{Kind: ChannelSyncFailed, Category: "channels", Defaults: Channels{true, true, true, true}, Urgency: "normal",
+		TR: Words{Title: "WhatsApp verileri aktarılamadı: {account}", Body: "{what} WhatsApp Business uygulamasından alınamadı ve süre doldu. Mesajlaşma çalışıyor. Yeniden denemek için telefondaki uygulamada bağlantıyı kesin, sonra numarayı yeniden bağlayın."},
+		EN: Words{Title: "WhatsApp data was not transferred: {account}", Body: "{what} could not be taken from the WhatsApp Business app and the time for it is over. Messaging works. To try again, disconnect in the app on your phone, then connect the number again."}},
 	{Kind: PlanLimitApproaching, Category: "billing", Defaults: Channels{true, false, false, true}, Coalesce: 24 * time.Hour,
 		TR: Words{Title: "Plan limitine yaklaştınız: {resource}", Body: "{used} / {limit}"},
 		EN: Words{Title: "You are close to your plan's limit: {resource}", Body: "{used} / {limit}"}},

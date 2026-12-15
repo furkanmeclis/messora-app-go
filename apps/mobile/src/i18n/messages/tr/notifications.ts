@@ -82,6 +82,7 @@ const notifications: Messages['notifications'] = {
         import_finished: 'Bir kişi içe aktarımı bittiğinde',
         automation_failed: 'Bir otomasyon başarısız olduğunda',
         channel_disconnected: 'WhatsApp bağlantısı kesildiğinde',
+        channel_sync_failed: 'Telefondaki WhatsApp verileri aktarılamadığında',
         support_reply: 'Destek talebime yanıt geldiğinde',
         security_new_login: 'Yeni bir cihazdan giriş yapıldığında',
     },

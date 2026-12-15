@@ -182,9 +182,19 @@ type PhoneNumber struct {
 		Level string `json:"level"`
 	} `json:"throughput"`
 	// IsOnBizApp is true when the number is also used in the WhatsApp
-	// Business app (coexistence).
-	IsOnBizApp   bool   `json:"is_on_biz_app"`
-	PlatformType string `json:"platform_type"` // CLOUD_API | ON_PREMISE | NOT_APPLICABLE
+	// Business app (coexistence); read it with OnBizApp.
+	IsOnBizApp   *bool  `json:"is_on_biz_app,omitempty"`
+	PlatformType string `json:"platform_type,omitempty"` // CLOUD_API | ON_PREMISE | NOT_APPLICABLE
+}
+
+// OnBizApp reports whether the number is also used in the WhatsApp
+// Business app; nil while Meta does not know. For some minutes after a
+// signup the platform type is NOT_APPLICABLE and a false means nothing.
+func (p PhoneNumber) OnBizApp() *bool {
+	if p.IsOnBizApp == nil || (!*p.IsOnBizApp && (p.PlatformType == "" || p.PlatformType == "NOT_APPLICABLE")) {
+		return nil
+	}
+	return p.IsOnBizApp
 }
 
 // ThroughputMPS converts the throughput level to messages per second:
