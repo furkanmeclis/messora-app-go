@@ -436,7 +436,8 @@ func TestHistoryImportOrderedAndClosed(t *testing.T) {
 	auto := h.automation(token, map[string]any{"name": "Her mesaj", "active": true, "trigger_type": "message_received", "trigger": map[string]any{"match": "any"},
 		"steps": []any{map[string]any{"type": "add_tag", "tag": "x"}}})
 	fresh := h.automation(token, map[string]any{"name": "Yeni kişi", "active": true, "trigger_type": "new_contact", "steps": []any{map[string]any{"type": "add_tag", "tag": "y"}}})
-	day := func(d int) time.Time { return time.Now().AddDate(0, 0, -d).Truncate(time.Second) }
+	now := time.Now().Truncate(time.Second)
+	day := func(d int) time.Time { return now.AddDate(0, 0, -d) }
 	a, b := "905550000011", "905550000012"
 	same := day(30)
 	// Phase 1 before phase 0, and out of chunk order; 0/1 has progress 100.

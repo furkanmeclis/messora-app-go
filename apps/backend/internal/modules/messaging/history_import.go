@@ -371,7 +371,7 @@ func (r *importRun) addressBook(ctx context.Context, tx pgx.Tx, q *db.Queries, r
 			return false, err
 		}
 		if ids != nil && id == uuid.Nil {
-			return false, nil
+			return false, r.s.forgotten(ctx, q, r.pn.PhoneNumberID, *ids, uuid.Nil, nil)
 		}
 		contact, name = id, ""
 	case "add", "edit", "update", "":
@@ -504,6 +504,7 @@ func biz(pn db.PhoneNumber, v appValue) []string {
 // one by one, so that only the bad ones are left out. start is the item
 // number of the chat's first message.
 func (r *importRun) chat(ctx context.Context, tx pgx.Tx, c chat, from, to, start int, own []string) error {
+	c.who = completed(c.who, c.msgs)
 	try := func(from, to int) (refused, err error) {
 		var contacts, messages int64
 		refused, err = tried(ctx, tx, func(tx pgx.Tx, q *db.Queries) (err error) {
@@ -651,8 +652,34 @@ func written(m *whatsapp.EchoMessage, who person, own []string) bool {
 			return true
 		}
 	}
+	if m.FromUserID != "" && m.FromUserID == who.userID {
+		return false // the customer, from another phone of theirs
+	}
 	p := digits(who.phone)
 	return p != "" && from != p
+}
+
+// completed adds the phone or the user id of who that only the messages of
+// the chat name: next to the one the chat has.
+func completed(who person, msgs []json.RawMessage) person {
+	if who == (person{}) {
+		return who // customerOf finds it
+	}
+	for _, raw := range msgs {
+		if who.phone != "" && who.userID != "" {
+			break
+		}
+		var m whatsapp.EchoMessage
+		if json.Unmarshal(raw, &m) != nil {
+			continue
+		}
+		for _, p := range []person{{phone: m.From, userID: m.FromUserID, parentID: m.FromParentUserID}, {phone: m.To, userID: m.ToUserID, parentID: m.ToParentUserID}} {
+			if (p.userID != "" && p.userID == who.userID) || (digits(p.phone) != "" && digits(p.phone) == digits(who.phone)) {
+				who.phone, who.userID, who.parentID = cmp.Or(who.phone, p.phone), cmp.Or(who.userID, p.userID), cmp.Or(who.parentID, p.parentID)
+			}
+		}
+	}
+	return who
 }
 
 // customerOf is who messages without a chat around them are with.

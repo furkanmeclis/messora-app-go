@@ -107,7 +107,7 @@ LEFT JOIN LATERAL (SELECT occurred_at FROM messages x WHERE x.contact_id = m.con
     AND NOT EXISTS (SELECT 1 FROM automation_run_steps t WHERE t.run_id = s.run_id AND t.action = 'delay')
     ORDER BY x.id DESC LIMIT 1) i ON true
 WHERE m.id = $1 AND m.direction = 'outbound' AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
-  AND (m.source = 'ai' OR (m.source = 'automation' AND r.event->>'type' = 'message_received'))
+  AND m.source IN ('ai', 'automation') AND (m.source = 'ai' OR (r.event->>'type' = 'message_received'))
 `
 
 type AutoReplyToSendRow struct {
@@ -125,6 +125,33 @@ func (q *Queries) AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyT
 	var i AutoReplyToSendRow
 	err := row.Scan(&i.ContactID, &i.PhoneNumberID, &i.Since)
 	return i, err
+}
+
+const businessNames = `-- name: BusinessNames :many
+SELECT display_phone_number FROM phone_numbers WHERE display_phone_number <> ''
+UNION
+SELECT phone_number_id FROM phone_numbers
+`
+
+// How WhatsApp names the workspace itself: its numbers and their Meta ids.
+func (q *Queries) BusinessNames(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, businessNames)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var display_phone_number string
+		if err := rows.Scan(&display_phone_number); err != nil {
+			return nil, err
+		}
+		items = append(items, display_phone_number)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const coexistenceEventIDs = `-- name: CoexistenceEventIDs :many
@@ -381,6 +408,31 @@ func (q *Queries) ExpireCoexistenceEvents(ctx context.Context) (int64, error) {
 	return result.RowsAffected(), nil
 }
 
+const extendForgotten = `-- name: ExtendForgotten :exec
+INSERT INTO coexistence_forgotten AS t (phone_number_id, identity_hash, forgotten_at)
+SELECT f.phone_number_id, h.hash, f.at
+FROM (SELECT c.phone_number_id, max(c.forgotten_at)::timestamptz AS at FROM coexistence_forgotten c
+      WHERE c.phone_number_id = $1 AND c.identity_hash = ANY($2::bytea[]) GROUP BY 1) f
+CROSS JOIN (SELECT DISTINCT unnest($3::bytea[]) AS hash) h
+ORDER BY h.hash
+ON CONFLICT (tenant_id, phone_number_id, identity_hash) DO UPDATE SET forgotten_at = excluded.forgotten_at
+    WHERE t.forgotten_at < excluded.forgotten_at
+`
+
+type ExtendForgottenParams struct {
+	PhoneNumberID string
+	Matching      [][]byte
+	Hashes        [][]byte
+}
+
+// A payload named a deleted person by some of @hashes (@matching) and so
+// gave their other names (@hashes): those are remembered too, as of the
+// deletion.
+func (q *Queries) ExtendForgotten(ctx context.Context, arg ExtendForgottenParams) error {
+	_, err := q.db.Exec(ctx, extendForgotten, arg.PhoneNumberID, arg.Matching, arg.Hashes)
+	return err
+}
+
 const failCoexistenceEvent = `-- name: FailCoexistenceEvent :exec
 UPDATE coexistence_events SET attempts = attempts + 1, next_item = 0, last_error = $1,
     retry_at = now() + coalesce(make_interval(secs => $2::float8), least(interval '1 minute' * power(4, least(attempts, 8)), interval '24 hours'))
@@ -532,16 +584,17 @@ func (q *Queries) HoldCoexistenceImport(ctx context.Context, phoneNumberID strin
 }
 
 const identitiesOfContacts = `-- name: IdentitiesOfContacts :many
-SELECT kind, value FROM contact_identities WHERE contact_id = ANY($1::uuid[])
+SELECT contact_id, kind, value FROM contact_identities WHERE contact_id = ANY($1::uuid[])
 UNION
-SELECT 'phone', phone_e164 FROM contacts WHERE id = ANY($1::uuid[]) AND phone_e164 IS NOT NULL
+SELECT id, 'phone', phone_e164 FROM contacts WHERE id = ANY($1::uuid[]) AND phone_e164 IS NOT NULL
 UNION
-SELECT 'phone', wa_id FROM contacts WHERE id = ANY($1::uuid[]) AND wa_id IS NOT NULL
+SELECT id, 'phone', wa_id FROM contacts WHERE id = ANY($1::uuid[]) AND wa_id IS NOT NULL
 `
 
 type IdentitiesOfContactsRow struct {
-	Kind  string
-	Value string
+	ContactID uuid.UUID
+	Kind      string
+	Value     string
 }
 
 // Every name WhatsApp may use for these contacts: phones, user ids and
@@ -555,7 +608,7 @@ func (q *Queries) IdentitiesOfContacts(ctx context.Context, ids []uuid.UUID) ([]
 	items := []IdentitiesOfContactsRow{}
 	for rows.Next() {
 		var i IdentitiesOfContactsRow
-		if err := rows.Scan(&i.Kind, &i.Value); err != nil {
+		if err := rows.Scan(&i.ContactID, &i.Kind, &i.Value); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -1167,6 +1220,7 @@ UPDATE messages m SET status = 'skipped', status_rank = 6, error_code = 'replied
     error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
 WHERE m.contact_id = $1 AND m.phone_number_id = $2 AND m.direction = 'outbound'
   AND m.status IN ('pending', 'deferred', 'held') AND m.type <> 'template'
+  AND m.source IN ('ai', 'automation')
   AND (m.source = 'ai' OR (m.source = 'automation' AND EXISTS (SELECT 1 FROM automation_sends s JOIN automation_runs r ON r.id = s.run_id
        WHERE s.message_id = m.id AND r.event->>'type' = 'message_received')))
 RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at

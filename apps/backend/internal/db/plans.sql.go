@@ -486,6 +486,19 @@ func (q *Queries) GetTenantPlan(ctx context.Context, id uuid.UUID) (GetTenantPla
 	return i, err
 }
 
+const hasUncountedContacts = `-- name: HasUncountedContacts :one
+SELECT EXISTS (SELECT 1 FROM contacts WHERE tenant_id = app_tenant_id() AND NOT counted)
+`
+
+// Whether the workspace has anybody who does not count yet: only imports
+// from a phone make such contacts.
+func (q *Queries) HasUncountedContacts(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasUncountedContacts)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const insertCreditLot = `-- name: InsertCreditLot :one
 INSERT INTO ai_credit_lots (source, granted, starts_at, expires_at, note, reference, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7)

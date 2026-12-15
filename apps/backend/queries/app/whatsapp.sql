@@ -492,9 +492,12 @@ SELECT EXISTS (SELECT 1 FROM webhook_events WHERE tenant_id = app_tenant_id());
 INSERT INTO webhook_forget (identity_hash) SELECT DISTINCT unnest(@hashes::bytea[])
 ON CONFLICT (tenant_id, identity_hash) DO UPDATE SET requested_at = now();
 
--- name: WebhookForgetBefore :one
--- Until when there are people to take out of the raw webhooks ('epoch': none).
-SELECT coalesce(max(requested_at), 'epoch'::timestamptz)::timestamptz AS until FROM webhook_forget;
+-- name: ListWebhookForget :many
+-- The people to take out of the raw webhooks, and as of when. settled: all
+-- webhooks from before that are processed, so one pass is enough.
+SELECT identity_hash, requested_at, (requested_at < coalesce((SELECT min(e.received_at) FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending'), 'infinity'::timestamptz))::boolean AS settled
+FROM webhook_forget ORDER BY requested_at;
 
 -- name: ListWebhookBodies :many
 -- The next settled webhooks received until @until, oldest first.
@@ -503,14 +506,11 @@ WHERE tenant_id = app_tenant_id() AND status <> 'pending' AND received_at <= @un
   AND (received_at, id) > (@after_at::timestamptz, @after_id::uuid)
 ORDER BY received_at, id LIMIT @batch_size;
 
--- name: WebhookForgotten :many
--- Which of the hashes are of people to take out, and as of when.
-SELECT identity_hash, requested_at FROM webhook_forget WHERE identity_hash = ANY(@hashes::bytea[]);
-
 -- name: DeleteWebhookForget :exec
--- Done up to @until, unless a webhook from before a deletion is not
--- processed yet.
-DELETE FROM webhook_forget f WHERE f.requested_at <= @until AND NOT EXISTS (SELECT 1 FROM webhook_events e
+-- The people of one pass, unless one was deleted again since, or a webhook
+-- from before the deletion is not processed yet.
+DELETE FROM webhook_forget f USING (SELECT unnest(@hashes::bytea[]) AS hash, unnest(@requested::timestamptz[]) AS at) d
+WHERE f.identity_hash = d.hash AND f.requested_at = d.at AND NOT EXISTS (SELECT 1 FROM webhook_events e
     WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending' AND e.received_at <= f.requested_at);
 
 -- ── Templates ───────────────────────────────────────────────────────────────

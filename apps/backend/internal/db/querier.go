@@ -90,6 +90,8 @@ type Querier interface {
 	// after a delay step since it was written. No row: it is no such answer.
 	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
+	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
+	BusinessNames(ctx context.Context) ([]string, error)
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
 	// belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
 	// currency. Requests without a price (currency NULL) are counted under
@@ -172,6 +174,8 @@ type Querier interface {
 	// Starts a retry: a failed onboarding, or a running one whose request died
 	// (no progress for two minutes). Concurrent retries get no row.
 	ClaimMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
+	// counted_only: without people who do not count towards the plan's contacts
+	// yet (there is no room for them).
 	ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRecipientsParams) ([]ClaimPendingRecipientsRow, error)
 	// contacts.phone_e164 is the source of truth: the identity of a contact's
 	// phone is its own, even when the trigger left it on another contact (a
@@ -528,9 +532,9 @@ type Querier interface {
 	DeleteTryPriceRate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteUnlistedGooglePages(ctx context.Context, arg DeleteUnlistedGooglePagesParams) (int64, error)
 	DeleteWebhookEndpoint(ctx context.Context, id uuid.UUID) (int64, error)
-	// Done up to @until, unless a webhook from before a deletion is not
-	// processed yet.
-	DeleteWebhookForget(ctx context.Context, until time.Time) error
+	// The people of one pass, unless one was deleted again since, or a webhook
+	// from before the deletion is not processed yet.
+	DeleteWebhookForget(ctx context.Context, arg DeleteWebhookForgetParams) error
 	DeleteWhatsAppAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	// Switches an active endpoint off; 0 rows when it already was off (so the
 	// admins are told once).
@@ -598,6 +602,10 @@ type Querier interface {
 	// (contacts.ExpireImports). Running and queued imports are left alone.
 	ExpiredContactImports(ctx context.Context, arg ExpiredContactImportsParams) ([]ExpiredContactImportsRow, error)
 	ExpiredDataExports(ctx context.Context, now *time.Time) ([]DataRequest, error)
+	// A payload named a deleted person by some of @hashes (@matching) and so
+	// gave their other names (@hashes): those are remembered too, as of the
+	// deletion.
+	ExtendForgotten(ctx context.Context, arg ExtendForgottenParams) error
 	// The last day's webhooks of a connection (the panel's health card).
 	ExtensionDeliveryStats(ctx context.Context, connectionID uuid.UUID) (ExtensionDeliveryStatsRow, error)
 	ExtensionRolloutTenants(ctx context.Context, ids []uuid.UUID) ([]ExtensionRolloutTenantsRow, error)
@@ -908,6 +916,9 @@ type Querier interface {
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
+	// Whether the workspace has anybody who does not count yet: only imports
+	// from a phone make such contacts.
+	HasUncountedContacts(ctx context.Context) (bool, error)
 	HasWebhookEvents(ctx context.Context) (bool, error)
 	// Whether a part of the number's history was not tried yet: one that was
 	// and failed waits for its next try.
@@ -1568,6 +1579,9 @@ type Querier interface {
 	ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error)
 	ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeliveriesParams) ([]ListWebhookDeliveriesRow, error)
 	ListWebhookEndpoints(ctx context.Context) ([]WebhookEndpoint, error)
+	// The people to take out of the raw webhooks, and as of when. settled: all
+	// webhooks from before that are processed, so one pass is enough.
+	ListWebhookForget(ctx context.Context) ([]ListWebhookForgetRow, error)
 	ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error)
 	ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAccount, error)
 	LockAIDraft(ctx context.Context, arg LockAIDraftParams) (ConversationAiDraft, error)
@@ -1744,6 +1758,11 @@ type Querier interface {
 	// one that was lost, whose events waited for a retry or for the number to
 	// be connected, or that an older version stored.
 	NumbersWithCoexistenceWork(ctx context.Context) ([]string, error)
+	// Whether everybody a campaign still has to write to would be a new contact
+	// of the plan: the rule for pausing at the contact limit and for staying
+	// paused. Who waits for another try, and a message on its way, deferred or
+	// held, is somebody to go on for.
+	OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error)
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
@@ -2442,10 +2461,6 @@ type Querier interface {
 	// Only an unpaid proforma can be voided (money received stays applied).
 	VoidProforma(ctx context.Context, arg VoidProformaParams) (Proforma, error)
 	WaitAutomationRun(ctx context.Context, arg WaitAutomationRunParams) error
-	// Until when there are people to take out of the raw webhooks ('epoch': none).
-	WebhookForgetBefore(ctx context.Context) (time.Time, error)
-	// Which of the hashes are of people to take out, and as of when.
-	WebhookForgotten(ctx context.Context, hashes [][]byte) ([]WebhookForgottenRow, error)
 	// Asked by emitters on every domain event; served by a partial GIN index.
 	WebhookTypeSubscribed(ctx context.Context, eventType string) (bool, error)
 	WhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)

@@ -3,10 +3,12 @@
 package app
 
 import (
+	"context"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // People imported from a phone do not count towards the plan's contacts
@@ -19,6 +21,25 @@ func (h *harness) seedQuota(counted, imported int) string {
 	h.exec(`UPDATE contacts SET counted = false WHERE id IN (SELECT id FROM contacts ORDER BY id DESC LIMIT $1)`, imported)
 	h.exec(`DELETE FROM contact_quota_periods`)
 	return tag
+}
+
+// occupyPool takes all connections but left; the returned func gives them
+// back.
+func (h *harness) occupyPool(left int) func() {
+	h.t.Helper()
+	var held []*pgxpool.Conn
+	for range int(h.pool.Config().MaxConns) - left {
+		c, err := h.pool.Acquire(h.ctx())
+		if err != nil {
+			h.t.Fatal(err)
+		}
+		held = append(held, c)
+	}
+	return func() {
+		for _, c := range held {
+			c.Release()
+		}
+	}
 }
 
 func (h *harness) preflight(token, tag string) map[string]any {
@@ -100,6 +121,88 @@ func TestCampaignStopsAtTheContactLimit(t *testing.T) {
 		t.Fatalf("status %s", st)
 	}
 	h.want(5, `SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'`, id)
+}
+
+// At the limit a campaign still writes to everybody who counts already,
+// wherever they stand in the list, and can be resumed while there are any.
+func TestNewContactsDoNotBlockTheOthers(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	h.svc.campaigns.TickInterval = 0
+	tag := h.seedTagged(1200, "+90578", "sira")
+	h.exec(`UPDATE contacts SET counted = false WHERE id IN (SELECT id FROM contacts ORDER BY id LIMIT 1100)`)
+	h.exec(`DELETE FROM contact_quota_periods`)
+	h.setPlan(h.tenantID, "starter", `{"contacts": 5000}`)
+	id := h.createCampaign(token, tag, 50, nil)
+	h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: token}), 200, "")
+	h.setPlan(h.tenantID, "starter", `{"contacts": 100}`)
+	resume := call{method: "POST", path: "/api/v1/campaigns/" + id + "/resume", token: token}
+	// Paused for the limit, with people left who count: it may go on.
+	for i := 0; i < 200 && h.count(`SELECT count(*) FROM campaigns WHERE id = $1 AND status = 'running'`, id) == 0; i++ {
+		h.pump(h.ctx(), 8)
+	}
+	h.exec(`UPDATE campaigns SET status = 'paused', paused_reason = 'contact_limit' WHERE id = $1`, id)
+	h.expect(h.do(resume), 200, "")
+	paused := func() bool {
+		return h.count(`SELECT count(*) FROM campaigns WHERE id = $1 AND status = 'paused' AND paused_reason = 'contact_limit'`, id) == 1
+	}
+	// Without room nobody new is looked at while others are left: those go
+	// out even while somebody else holds the contacts' lock.
+	lock, err := h.pool.Begin(h.ctx())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := dbQueries(h).WithTx(lock).LockTenantPlanCounter(h.ctx(), "contacts"); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(h.ctx(), 10*time.Second)
+	for i := 0; i < 100 && ctx.Err() == nil && h.count(`SELECT count(*) FROM messages WHERE campaign_id = $1`, id) == 0; i++ {
+		h.pump(ctx, 8)
+	}
+	cancel()
+	h.want(50, `SELECT count(*) FROM messages WHERE campaign_id = $1`, id)
+	_ = lock.Rollback(h.ctx())
+	for i := 0; i < 3000 && !paused(); i++ {
+		h.pump(h.ctx(), 64)
+		time.Sleep(5 * time.Millisecond)
+	}
+	if !paused() {
+		t.Fatal("not paused")
+	}
+	h.want(100, `SELECT count(*) FROM messages WHERE campaign_id = $1 AND status = 'sent'`, id)
+	h.want(1100, `SELECT count(*) FROM campaign_recipients WHERE campaign_id = $1 AND state = 'pending'`, id)
+	limitErr(t, h.do(resume), "contacts", "100", "100")
+	// A message that waits for another try is somebody to go on for: it
+	// resumes, and does not pause again while that is so.
+	h.exec(`UPDATE messages SET status = 'deferred', next_attempt_at = now() + interval '1 day' WHERE id = (SELECT id FROM messages WHERE campaign_id = $1 LIMIT 1)`, id)
+	h.expect(h.do(resume), 200, "")
+	for range 5 {
+		h.pump(h.ctx(), 64)
+	}
+	h.want(1, `SELECT count(*) FROM campaigns WHERE id = $1 AND status = 'running'`, id)
+}
+
+// The start reads the audience with the connection it has, and not at all
+// when nobody was imported.
+func TestCampaignStartNeedsOneConnection(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.connect()
+	tag := h.seedQuota(2, 1)
+	h.setPlan(h.tenantID, "starter", `{"contacts": 10}`)
+	id := h.createCampaign(token, tag, 50, nil)
+	conns := h.occupyPool(1)
+	defer conns()
+	ctx, cancel := context.WithTimeout(h.ctx(), 10*time.Second)
+	defer cancel()
+	if _, err := h.svc.campaigns.Start(ctx, uuid.MustParse(id), nil, nil); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Looked up with every automatic answer and every campaign start.
+func TestLookupIndexes(t *testing.T) {
+	h := newHarness(t)
+	h.want(2, `SELECT count(*) FROM pg_indexes WHERE indexname IN ('automation_sends_message_idx', 'contacts_uncounted_idx')`)
 }
 
 // A list that names a person imported from a phone adds them like anybody

@@ -233,18 +233,20 @@ Processing:
   worker task processes it. Meta retries for up to 7 days; identical bodies are
   stored once, and inbound messages are unique by WhatsApp message ID, so
   retries never create duplicates.
-- The raw body is kept for debugging: **30 days** after it was processed
-  (`RETENTION_WEBHOOK_EVENTS_DAYS`), **90 days** when it could not be
-  processed (or the setting, when that is longer); one that is still being
-  processed or retried is never deleted. `whatsapp:webhook_cleanup` deletes in
-  small batches every 6 hours. The data of the WhatsApp Business app is taken
-  out of the body as soon as it is applied, staged or dropped; the hash of the
-  original stays, so a redelivery is still recognised.
+- The raw body is kept for debugging: **30 days** after it came when it was
+  processed (`RETENTION_WEBHOOK_EVENTS_DAYS`), **90 days** (or the setting,
+  when that is longer) when it was not, whether it failed or is still
+  waiting. Only one a worker has at that moment is left for the next run.
+  `whatsapp:webhook_cleanup` deletes in small batches every 6 hours. The data
+  of the WhatsApp Business app is taken out of the body as soon as it is
+  applied, staged or dropped; the hash of the original stays, so a redelivery
+  is still recognised.
 - A deleted contact leaves the raw bodies too: the deletion writes a keyed
   hash of their phone, user ids and username (`webhook_forget`), and the next
   run of the same job, **within 6 hours**, goes through the bodies once for
-  everybody deleted since. A body that is still waiting to be processed is
-  handled in the run after that.
+  everybody deleted before it began. A body that is still waiting to be
+  processed is handled in a run after that; until then the hash stays, at
+  most the 90 days the body itself can stay.
 - Delivery statuses are applied **monotonically** (sent → delivered → read).
   Meta does not guarantee order: a late `delivered` after `read` only fills in
   `delivered_at`; `failed` is accepted only before delivery.
@@ -530,8 +532,18 @@ API) also writes a row per phone, user id and username to
 `coexistence_forgotten`: an HMAC with a key derived from
 `APP_ENCRYPTION_KEY`, so the row names nobody. The import leaves these people
 and their messages out and counts them (`coexistence_imports.skipped`); the
-others of the same part are imported. The rows go when the import is over for
-good, and after **38 days** at the latest: 8 days in which Meta can still
+others of the same part are imported. WhatsApp may name a person by a phone
+in one part and by a user id in the next: when a kept or later part gives a
+deleted person both, all their names are remembered, as of the deletion.
+**What remains:** when nothing ever links the two, or a part with only the
+unknown name is imported before the link comes, nobody can tell that it is
+the deleted person, and they become a contact again. The other way round, when
+the kept data gives one phone two user ids (a number that changed hands), both
+count as the deleted person: the old history of both stays out. More than 10
+further names for one person are a mistake in the data and are not followed;
+then only the names the contact has are used. The workspace's own numbers are
+never remembered, and whom a message quotes says nothing about who it is from
+or to. The rows go when the import is over for good, and after **38 days** at the latest: 8 days in which Meta can still
 deliver and 30 in which a failed part is tried again. After a change of
 `APP_ENCRYPTION_KEY` the rows written before are not recognised any more. A
 message exchanged after the deletion, a contact the team creates and a CSV
