@@ -231,6 +231,18 @@ Processing:
   worker task processes it. Meta retries for up to 7 days; identical bodies are
   stored once, and inbound messages are unique by WhatsApp message ID, so
   retries never create duplicates.
+- The raw body is kept for debugging: **30 days** after it was processed
+  (`RETENTION_WEBHOOK_EVENTS_DAYS`), **90 days** when it could not be
+  processed (or the setting, when that is longer); one that is still being
+  processed or retried is never deleted. `whatsapp:webhook_cleanup` deletes in
+  small batches every 6 hours. The data of the WhatsApp Business app is taken
+  out of the body as soon as it is applied, staged or dropped; the hash of the
+  original stays, so a redelivery is still recognised.
+- A deleted contact leaves the raw bodies too: the deletion writes a keyed
+  hash of their phone, user ids and username (`webhook_forget`), and the next
+  run of the same job, **within 6 hours**, goes through the bodies once for
+  everybody deleted since. A body that is still waiting to be processed is
+  handled in the run after that.
 - Delivery statuses are applied **monotonically** (sent → delivered → read).
   Meta does not guarantee order: a late `delivered` after `read` only fills in
   `delivered_at`; `failed` is accepted only before delivery.
@@ -510,6 +522,20 @@ longer, at most daily) and is deleted after **30 days**. What was imported is
 deleted from there at once. Deleting a contact also takes the person out of
 what is still waiting.
 
+**People deleted during an import do not come back.** While the import of a
+number can still receive or retry a part, deleting a contact (one, many, the
+API) also writes a row per phone, user id and username to
+`coexistence_forgotten`: an HMAC with a key derived from
+`APP_ENCRYPTION_KEY`, so the row names nobody. The import leaves these people
+and their messages out and counts them (`coexistence_imports.skipped`); the
+others of the same part are imported. The rows go when the import is over for
+good, and after **38 days** at the latest: 8 days in which Meta can still
+deliver and 30 in which a failed part is tried again. After a change of
+`APP_ENCRYPTION_KEY` the rows written before are not recognised any more. A
+message exchanged after the deletion, a contact the team creates and a CSV
+import may create the person again; their old history still stays out.
+Merging two contacts is not a deletion.
+
 **Messages written on the phone** (`smb_message_echoes`) are applied with the
 webhook and appear live in the inbox: outbound, `source` and `sent_by`
 `phone`, once per WhatsApp message id. They count as the business's answer,
@@ -519,21 +545,30 @@ but:
   cost; they are in no usage, campaign, partner or response figure
   (`from_phone` of `GET /ops/overview` counts them apart), and their
   delivery statuses go to no outgoing webhook;
-- the AI and automatic replies step back: unsent ones to that person are
-  `skipped` with `replied_from_phone`, a conversation of the AI goes to the
+- the AI and automatic replies step back: unsent ones to that person, also
+  those held by a pause or a lost connection, are `skipped` with
+  `replied_from_phone` (checked again right before sending; what a person of
+  the team wrote is always sent), a conversation of the AI goes to the
   team, and an automation started by a message does not answer it any more
   (templates and what follows a delay step are still sent);
 - an echo with the text of a message that is being sent right now waits half
   a minute: it may be that one;
-- edits and deletions change the stored message (`edited_at`, `revoked_at`).
+- edits and deletions change the stored message (`edited_at`, `revoked_at`);
+  the file of a deleted message is deleted as well.
+
+A live message or echo whose copy came with the history first takes that copy
+over and counts as new: it opens the conversation, notifies, and starts
+automations, the AI and STOP like any other.
 
 A message the Cloud API does not get (error 131060) is stored as
 `unsupported` with `placeholder: view_in_app`.
 
 **The address book and the history** (`smb_app_state_sync`, `history`) are
 imported by `whatsapp:history_import`, one number at a time, in batches of
-at most 200 messages or 100 people: first the address book, then the history
-by `phase` and `chunk_order`. `next_item` holds the place, so an import goes
+at most 200 messages or 100 people: first echoes that had to wait, then the
+address book, then the history by `phase` and `chunk_order`. A part that
+keeps failing for a reason outside its data is put off after five tries, so
+that it does not hold up the others. `next_item` holds the place, so an import goes
 on where a crash stopped it, and messages are unique by their WhatsApp id.
 
 - The address book's name is kept in `contacts.address_book_name` and never
@@ -551,10 +586,13 @@ on where a crash stopped it, and messages are unique by their WhatsApp id.
   **after** the number came to the Cloud API and less than 24 hours ago. Meta
   opens none for a message from before that.
 - Files come later, for the last 14 days only: until then the message is a
-  `media_placeholder` (`placeholder: view_in_app`).
+  `media_placeholder` (`placeholder: view_in_app`). They are downloaded
+  by `whatsapp:history_media` behind everything else (queue `bulk`) and count
+  towards the workspace's storage.
 - `history_import` of `GET /channels/phone-numbers` has the state: `waiting`,
   `running`, `done`, or `declined` (Meta's 2593109: the business did not
-  share its history; everything else works).
+  share its history; everything else works). After `declined`, connecting the
+  number again asks for the history once more (docs/TECH_PROVIDER.md §8).
 
 ## Read receipts and typing indicator
 

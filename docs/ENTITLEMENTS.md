@@ -222,7 +222,15 @@ period starts from the contacts that exist then.
   docs/WHATSAPP.md "Phone app data") do not count until a message to or
   from them goes through Messora; then they count like a new contact, and
   writing to one first is refused at the limit in the same way. Answering a
-  message of the last 24 hours is not.
+  message of the last 24 hours is not. A CSV row that updates one counts
+  them too, and fails at the limit.
+- **Campaigns** count them as well. Starting one is refused when the
+  period's count plus the uncounted people of its audience is over the limit
+  (`details.new_contacts` says how many they are); the preflight shows the
+  same (`new_contacts`, `contacts_used`, `contact_limit`). They are counted
+  batch by batch when they are queued. If the limit is reached on the way, the
+  campaign pauses with the reason `contact_limit` and cannot be resumed until
+  there is room; it does not resume by itself.
 - Storage: `contact_quota_periods` (the open period, opened on first use and
   seeded with the existing contacts; older ones are dropped) and
   `contact_quota_members`. A trigger on `contacts` adds every new contact
