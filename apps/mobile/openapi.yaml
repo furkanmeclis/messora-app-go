@@ -3150,8 +3150,9 @@ components:
           description: 'Why it is paused: manual, messaging_limit, offer_expired,
             channel_disconnected (its WhatsApp account is disconnected; it goes on
             by itself after the reconnect), template_unavailable (after a reconnect
-            its template is missing or not approved) … (license_restricted on campaigns
-            paused by the former licence check)'
+            its template is missing or not approved), contact_limit (the plan''s contact
+            limit is full and the next recipient would be a new contact) … (license_restricted
+            on campaigns paused by the former licence check)'
           type:
             - string
             - "null"
@@ -4712,9 +4713,9 @@ components:
             - string
             - "null"
         reason:
-          description: manual, system, messaging_limit, offer_expired, or a later
-            automatic reason (license_restricted on pauses made by the former licence
-            check).
+          description: manual, system, messaging_limit, contact_limit, offer_expired,
+            or a later automatic reason (license_restricted on pauses made by the
+            former licence check).
           type: string
         resume_at:
           format: date-time
@@ -4803,11 +4804,31 @@ components:
             - utility
             - authentication
           type: string
+        contact_limit:
+          description: The plan's contact limit (null without one). The campaign cannot
+            start when contacts_used + new_contacts is above it.
+          format: int64
+          type:
+            - integer
+            - "null"
+        contacts_used:
+          description: Contacts counted in the current period; null without a contact
+            limit.
+          format: int64
+          type:
+            - integer
+            - "null"
         eligible:
           description: Will be sent (including warned).
           format: int64
           type: integer
         hard_blocked:
+          format: int64
+          type: integer
+        new_contacts:
+          description: 'Of eligible: people who do not count towards the plan''s contacts
+            yet (imported from a phone, nothing exchanged through Messora). Sending
+            to them counts them.'
           format: int64
           type: integer
         throughput_cap_mps:
@@ -5751,8 +5772,9 @@ components:
       description: 'pending: not accepted yet. requested: Meta accepted the request
         of this onboarding. transferred_earlier: requested for this number before
         and not requested again, because Meta sends it once; it may still be arriving.
-        requested_elsewhere: Meta says it was requested before, and not by Messora;
-        nothing arrives. failed: the day is over, it was not transferred.'
+        requested_elsewhere: Meta says it was requested before, and not by Messora,
+        or by Messora before the business declined to share the history; nothing arrives.
+        failed: the day is over, it was not transferred.'
       enum:
         - pending
         - requested
@@ -5868,6 +5890,7 @@ components:
             - meta_error
             - automation
             - inbound
+            - imported_from_phone
           type: string
         status:
           type:
@@ -6049,6 +6072,11 @@ components:
         wa_user_id: ""
         wa_username: ""
       properties:
+        address_book_name:
+          description: The name in the address book of the WhatsApp Business app,
+            an empty string when there is none.
+          readOnly: true
+          type: string
         attributes:
           additionalProperties:
             type: string
@@ -8770,6 +8798,46 @@ components:
       required:
         - to
       type: object
+    HistoryImport:
+      description: The import of the number's address book and chat history from the
+        WhatsApp Business app; absent when none was asked for.
+      properties:
+        contacts:
+          description: Contacts created from the address book and the chats.
+          format: int64
+          type: integer
+        finished_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        messages:
+          description: Messages imported.
+          format: int64
+          type: integer
+        progress:
+          description: Percent of the history received and imported.
+          maximum: 100
+          minimum: 0
+          type: integer
+        status:
+          description: 'waiting: WhatsApp has sent nothing yet (it stays so when there
+            is no history); declined: the business did not share its history in the
+            app, everything else works.'
+          enum:
+            - waiting
+            - running
+            - done
+            - declined
+          type: string
+      readOnly: true
+      required:
+        - status
+        - progress
+        - messages
+        - contacts
+        - finished_at
+      type: object
     InboxMedia:
       properties:
         filename:
@@ -8850,6 +8918,12 @@ components:
             - inbound
             - outbound
           type: string
+        edited_at:
+          description: When the message was edited in the WhatsApp Business app.
+          format: date-time
+          type:
+            - string
+            - "null"
         error_code:
           type:
             - string
@@ -8882,6 +8956,12 @@ components:
         occurred_at:
           format: date-time
           type: string
+        placeholder:
+          description: The content can only be seen in the WhatsApp Business app (Meta
+            does not pass it on); absent otherwise.
+          enum:
+            - view_in_app
+          type: string
         reaction:
           description: Reaction messages (type reaction) only, null for other types.
             The message history lists a reaction message only when its target is not
@@ -8905,23 +8985,35 @@ components:
           type:
             - string
             - "null"
+        revoked_at:
+          description: When the message was deleted for everyone in the WhatsApp Business
+            app; it has type revoked and no content then.
+          format: date-time
+          type:
+            - string
+            - "null"
         sent_at:
           format: date-time
           type:
             - string
             - "null"
         sent_by:
-          description: Who wrote an outbound message; ai for AI replies.
+          description: Who wrote an outbound message; ai for AI replies, phone for
+            somebody in the WhatsApp Business app.
           enum:
             - user
             - api_key
             - system
             - ai
+            - phone
             - null
           type:
             - string
             - "null"
         source:
+          description: 'phone: written in the WhatsApp Business app of a number that
+            is used there too; history: imported from the time before the number was
+            connected. More values can follow.'
           enum:
             - api
             - panel
@@ -8929,6 +9021,8 @@ components:
             - campaign
             - automation
             - ai
+            - phone
+            - history
           type: string
         status:
           enum:
@@ -12069,6 +12163,11 @@ components:
       type: object
     OpsActivityHour:
       properties:
+        from_phone:
+          description: Messages written in the WhatsApp Business app; not part of
+            outbound.
+          format: int64
+          type: integer
         hour:
           format: date-time
           type: string
@@ -12702,6 +12801,8 @@ components:
           type: boolean
         display_phone_number:
           type: string
+        history_import:
+          $ref: '#/components/schemas/HistoryImport'
         id:
           format: uuid
           type: string
@@ -18612,10 +18713,14 @@ paths:
       x-mobile: true
   /campaigns/{campaignId}/start:
     post:
-      description: Starts a draft campaign now, or schedules it when `scheduled_at`
+      description: 'Starts a draft campaign now, or schedules it when `scheduled_at`
         (a future time) is given. Consent rules are checked again for every message
-        right before it is sent. While the sender's WhatsApp account is disconnected
-        it can be scheduled but not started (409 channel_disconnected).
+        right before it is sent. While the sender''s WhatsApp account is disconnected
+        it can be scheduled but not started (409 channel_disconnected). People who
+        do not count towards the plan''s contacts yet (imported from a phone) count
+        once they are written to: a campaign that does not fit is refused with 409
+        PLAN_LIMIT_REACHED, and the detail new_contacts says how many of its people
+        are new.'
       operationId: startCampaign
       parameters:
         - $ref: '#/components/parameters/CampaignId'

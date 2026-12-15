@@ -421,11 +421,15 @@ func (h *Handler) PreflightCampaign(w http.ResponseWriter, r *http.Request) {
 		}
 		return out
 	}
-	httpx.JSON(w, r, http.StatusOK, api.CampaignPreflight{Category: api.CampaignPreflightCategory(p.Category),
+	out := api.CampaignPreflight{Category: api.CampaignPreflightCategory(p.Category),
 		UnknownMarketing: api.CampaignPreflightUnknownMarketing(p.UnknownMarketing), Total: p.Total, Eligible: p.Eligible,
 		Warned: p.Warned, Blocked: p.Blocked, HardBlocked: p.HardBlocked,
 		BlockedReasons: reasons(p.BlockedReasons), WarnedReasons: reasons(p.WarnedReasons), ByFailureClass: byClass(p.ByFailureClass),
-		ThroughputCapMps: p.ThroughputCapMPS})
+		ThroughputCapMps: p.ThroughputCapMPS, NewContacts: &p.NewContacts}
+	if p.Room.Limited {
+		out.ContactsUsed, out.ContactLimit = &p.Room.Used, &p.Room.Limit
+	}
+	httpx.JSON(w, r, http.StatusOK, out)
 }
 
 func byClass(m map[string]int64) *map[string]int64 {

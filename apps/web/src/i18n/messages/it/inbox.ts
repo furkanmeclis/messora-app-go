@@ -70,6 +70,9 @@ const inbox: Messages['inbox'] = {
         cancelled: 'Annullato',
         deferred: 'Rinviato da Meta',
         skipped: 'Non inviato (consenso)',
+        repliedFromPhone: 'Non inviato: risposta data dal telefono',
+        viewInApp: 'Visualizzalo nell’app WhatsApp',
+        revoked: 'Questo messaggio è stato eliminato',
     },
     media: {
         failed: 'Impossibile scaricare il file da WhatsApp.',

@@ -166,6 +166,8 @@ const automations: Messages['automations'] = {
         contact_came_from_ad: "Venu d'une publicité",
         contact_ad_source_id: 'ID de la publicité',
         conversation_window_open: 'Fenêtre de 24 heures ouverte',
+        conversation_replied_from_phone:
+            'Dernier message du client traité depuis le téléphone',
         event_tag: 'Étiquette ajoutée (déclencheur)',
         event_status: 'Statut du message (déclencheur)',
         event_subscription: 'Demande d’abonnement (déclencheur)',

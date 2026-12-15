@@ -3,8 +3,11 @@ package entitlements
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strconv"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
@@ -113,8 +116,17 @@ type ContactReservation struct {
 	known map[string]bool
 }
 
-// Take reports whether a contact for phone may be created and counts it:
-// a phone the period knows is free; a new one needs a free slot.
+// QuotaKey is how the quota knows a contact: by its phone, or by its id
+// while it has none (as contact_quota_track counts it).
+func QuotaKey(phone *string, id uuid.UUID) string {
+	if phone != nil && *phone != "" {
+		return *phone
+	}
+	return "contact:" + id.String()
+}
+
+// Take reports whether a contact for phone (a QuotaKey) may be created and
+// counts it: a phone the period knows is free; a new one needs a free slot.
 func (r *ContactReservation) Take(phone string) bool {
 	if !r.Limited || r.known[phone] {
 		return true
@@ -197,18 +209,37 @@ func ReserveContacts(ctx context.Context, q db.Querier, p Provider, phones []str
 	return r, nil
 }
 
-// QuotaFull reports whether the context tenant's contact quota is used up
-// (or over, after inbound contacts or a lower tier): campaigns then cannot
-// reach contacts beyond the quota. used and limit are returned for the
-// error.
-func QuotaFull(ctx context.Context, q db.Querier, p Provider, now time.Time) (bool, int64, int64, error) {
+// CampaignRoom is the context tenant's contact use as campaigns meet it:
+// Err refuses one that would reach people beyond the limit.
+type CampaignRoom struct {
+	// Limited is false without a contact limit (nothing was counted).
+	Limited     bool
+	Used, Limit int64
+}
+
+// RoomForCampaign reads the context tenant's CampaignRoom.
+func RoomForCampaign(ctx context.Context, q db.Querier, p Provider, now time.Time) (CampaignRoom, error) {
 	plan, err := For(ctx, p)
 	if err != nil || !plan.Limited(Contacts) {
-		return false, 0, 0, err
+		return CampaignRoom{}, err
 	}
 	used, _, err := ContactUsage(ctx, q, now)
-	if err != nil {
-		return false, 0, 0, err
+	return CampaignRoom{Limited: true, Used: used, Limit: plan.Contacts}, err
+}
+
+// Err is the 409 PLAN_LIMIT_REACHED of a campaign when the period counts
+// more contacts than the plan allows (after inbound contacts or a lower
+// tier), or would with the added new ones, whose number is then a detail
+// (field "new_contacts").
+func (r CampaignRoom) Err(added int64) error {
+	if !r.Limited || (r.Used <= r.Limit && (added <= 0 || r.Used+added <= r.Limit)) {
+		return nil
 	}
-	return used > plan.Contacts, used, plan.Contacts, nil
+	e := ErrLimitAt(Contacts, r.Limit, r.Used)
+	if added > 0 {
+		n := strconv.FormatInt(added, 10)
+		e.Message += fmt.Sprintf("; %d count already and this campaign would add %s new ones", r.Used, n)
+		e.Details = append(e.Details, apperr.Detail{Field: "new_contacts", Code: string(Contacts), Message: n})
+	}
+	return e
 }

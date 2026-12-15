@@ -47,6 +47,33 @@ func (q *Queries) AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsagePa
 	return err
 }
 
+const contactAnswered = `-- name: ContactAnswered :one
+SELECT EXISTS (SELECT 1 FROM contacts WHERE id = $1 AND (counted OR last_inbound_at > now() - interval '24 hours'))
+`
+
+// ContactCounts for a contact by its id (one without a phone, too).
+func (q *Queries) ContactAnswered(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, contactAnswered, id)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const contactCounts = `-- name: ContactCounts :one
+SELECT EXISTS (SELECT 1 FROM contacts WHERE phone_e164 = $1::text
+    AND (counted OR last_inbound_at > now() - interval '24 hours'))
+`
+
+// Whether a message to the phone needs no room in the plan's contacts: its
+// contact counts already (one only imported from a phone does not yet), or
+// it answers a message of the last day, which was not refused either.
+func (q *Queries) ContactCounts(ctx context.Context, phone string) (bool, error) {
+	row := q.db.QueryRow(ctx, contactCounts, phone)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const countAIProfilesForPlan = `-- name: CountAIProfilesForPlan :one
 SELECT count(*) FROM ai_profiles
 `
@@ -81,7 +108,7 @@ func (q *Queries) CountActiveMembersForPlan(ctx context.Context) (int64, error) 
 }
 
 const countContactsForPlan = `-- name: CountContactsForPlan :one
-SELECT count(*) FROM contacts
+SELECT count(*) FROM contacts WHERE counted
 `
 
 func (q *Queries) CountContactsForPlan(ctx context.Context) (int64, error) {
@@ -264,10 +291,18 @@ func (q *Queries) EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditL
 
 const existingContactPhones = `-- name: ExistingContactPhones :many
 SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY ($1::text[])
+    AND (counted OR NOT $2::boolean)
 `
 
-func (q *Queries) ExistingContactPhones(ctx context.Context, phones []string) ([]string, error) {
-	rows, err := q.db.Query(ctx, existingContactPhones, phones)
+type ExistingContactPhonesParams struct {
+	Phones      []string
+	CountedOnly bool
+}
+
+// Phones that have a contact; counted_only: one that counts towards the
+// plan's contacts already.
+func (q *Queries) ExistingContactPhones(ctx context.Context, arg ExistingContactPhonesParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, existingContactPhones, arg.Phones, arg.CountedOnly)
 	if err != nil {
 		return nil, err
 	}
@@ -449,6 +484,19 @@ func (q *Queries) GetTenantPlan(ctx context.Context, id uuid.UUID) (GetTenantPla
 		&i.PlanContactTiers,
 	)
 	return i, err
+}
+
+const hasUncountedContacts = `-- name: HasUncountedContacts :one
+SELECT EXISTS (SELECT 1 FROM contacts WHERE tenant_id = app_tenant_id() AND NOT counted)
+`
+
+// Whether the workspace has anybody who does not count yet: only imports
+// from a phone make such contacts.
+func (q *Queries) HasUncountedContacts(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasUncountedContacts)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const insertCreditLot = `-- name: InsertCreditLot :one
@@ -1236,6 +1284,36 @@ func (q *Queries) StorageBytesUsed(ctx context.Context) (int64, error) {
 	var column_1 int64
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const uncountedContacts = `-- name: UncountedContacts :many
+SELECT id, phone_e164 FROM contacts WHERE id = ANY ($1::uuid[]) AND NOT counted
+`
+
+type UncountedContactsRow struct {
+	ID        uuid.UUID
+	PhoneE164 *string
+}
+
+// Those of ids that do not count towards the plan's contacts yet.
+func (q *Queries) UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]UncountedContactsRow, error) {
+	rows, err := q.db.Query(ctx, uncountedContacts, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []UncountedContactsRow{}
+	for rows.Next() {
+		var i UncountedContactsRow
+		if err := rows.Scan(&i.ID, &i.PhoneE164); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updatePlan = `-- name: UpdatePlan :one

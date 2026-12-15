@@ -68,6 +68,9 @@ const inbox = {
         cancelled: 'Cancelled',
         deferred: 'Deferred by Meta',
         skipped: 'Not sent (consent)',
+        repliedFromPhone: 'Not sent: answered from the phone',
+        viewInApp: 'View it in the WhatsApp app',
+        revoked: 'This message was deleted',
     },
     media: {
         failed: 'The file could not be downloaded from WhatsApp.',

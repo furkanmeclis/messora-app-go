@@ -1052,6 +1052,16 @@ func (s *Server) DropSMBSyncAnswer(kind whatsapp.SMBSyncKind) {
 	s.mu.Unlock()
 }
 
+// SignUpAgain makes Meta take the number's smb_app_data requests again, as
+// after the number was disconnected in the app and signed up anew.
+func (s *Server) SignUpAgain(phoneNumberID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, kind := range []whatsapp.SMBSyncKind{whatsapp.SMBSyncContacts, whatsapp.SMBSyncHistory} {
+		delete(s.smbDone, phoneNumberID+string(kind))
+	}
+}
+
 // SetSMBSyncError makes every smb_app_data request of kind fail with the
 // Graph error code (e.g. 2593109 for declined history); 0 clears it.
 func (s *Server) SetSMBSyncError(kind whatsapp.SMBSyncKind, code int) {
@@ -1353,6 +1363,18 @@ func EchoMessage(phoneNumberID, to, wamid, body string, at time.Time) []byte {
 		"message_echoes": []any{map[string]any{"from": "15550000000", "to": to, "id": wamid, "timestamp": fmt.Sprint(at.Unix()),
 			"type": "text", "text": map[string]string{"body": body}}},
 	})
+}
+
+// EchoToUser is EchoMessage to a customer Meta names like to: without a
+// WaID there is no "to", only the user ids.
+func EchoToUser(phoneNumberID string, to Sender, wamid, body string, at time.Time) []byte {
+	m := map[string]any{"from": "15550000000", "id": wamid, "timestamp": fmt.Sprint(at.Unix()), "type": "text", "text": map[string]string{"body": body}}
+	for k, v := range map[string]string{"to": to.WaID, "to_user_id": to.UserID, "to_parent_user_id": to.ParentUserID} {
+		if v != "" {
+			m[k] = v
+		}
+	}
+	return fieldNotification("smb_message_echoes", phoneNumberID, map[string]any{"contacts": []any{to.contact()}, "message_echoes": []any{m}})
 }
 
 // HistoryChunk builds a "history" notification with one chunk of threads.

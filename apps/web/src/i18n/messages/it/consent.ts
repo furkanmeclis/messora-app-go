@@ -73,6 +73,7 @@ const consent: Messages['consent'] = {
         import: 'importazione',
         keyword: 'parola chiave in un messaggio',
         meta_user_preferences: 'impostazione WhatsApp',
+        imported_from_phone: 'importazione dal telefono',
         meta_error: 'errore Meta',
         automation: 'automazione',
         inbound: 'messaggio del cliente',
@@ -147,6 +148,10 @@ const consent: Messages['consent'] = {
             block: 'La Sua azienda non invia marketing ai contatti senza consenso registrato.',
         },
         changePolicy: 'Modifica nelle impostazioni del consenso',
+        newContacts:
+            'Nuovi contatti in questo pubblico: {n}. Non contano ancora nel Suo piano; conteranno quando scriverà loro (ora {used} di {limit}).',
+        overContactLimit:
+            'Questa campagna supera il limite di contatti del Suo piano: il limite è {limit}, ne sono usati {used} e {n} sarebbero nuovi. Riduca il pubblico o passi a un piano superiore per avviarla.',
         noneEligible: 'Nessuno in questo pubblico può ricevere questo modello.',
         confirmEligible:
             '{n} contatto riceve subito “{template}”. |{n} contatti ricevono subito “{template}”. ',

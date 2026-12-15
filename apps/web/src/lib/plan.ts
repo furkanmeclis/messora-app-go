@@ -116,6 +116,8 @@ export type PlanError =
           resource: string;
           limit: number | null;
           current: number | null;
+          /** People a campaign would add (detail "new_contacts"). */
+          added?: number;
       }
     | { kind: 'feature'; feature: string };
 
@@ -141,11 +143,13 @@ export function planError(
                 ? v
                 : null;
         };
+        const added = num(ds.find((d) => d.field === 'new_contacts')?.message);
         return {
             kind: 'limit',
             resource: lim?.code ?? cur?.code ?? '',
             limit: num(lim?.message),
             current: num(cur?.message),
+            ...(added ? { added } : {}),
         };
     }
     if (code === 'FEATURE_NOT_IN_PLAN') {

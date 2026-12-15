@@ -683,7 +683,10 @@ func TestContactTiersAndQuota(t *testing.T) {
 			t.Fatal(err)
 		}
 		tx, _ = h.pool.Begin(hq.ctx())
-		err = h.svc.contacts.CampaignQuotaGate(hq.ctx(), db.New(tx))
+		room, err := h.svc.contacts.CampaignRoom(hq.ctx(), db.New(tx))
+		if err == nil {
+			err = room.Err(0)
+		}
 		_ = tx.Rollback(hq.ctx())
 		if e := asAppErr(err); e == nil || e.Code != entitlements.CodePlanLimitReached {
 			t.Fatalf("campaign over the quota: %v", err)

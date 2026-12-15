@@ -224,6 +224,8 @@ const campaigns = {
                 'its time ran out while WhatsApp was disconnected',
             spam_protection: 'campaign protection (spam and quality signals)',
             quiet_hours: 'quiet hours (resumes when they end)',
+            contact_limit:
+                'the plan’s contact limit is full (the next person is a new contact)',
             subscription_read_only:
                 'unpaid invoice (the workspace is read-only)',
             message_balance:

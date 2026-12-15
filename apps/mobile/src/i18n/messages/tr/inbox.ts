@@ -342,6 +342,8 @@ const inbox: Messages['inbox'] = {
         openMap: 'Haritalarda aç',
         contactCard: 'Kişi kartı',
         unsupported: 'Bu mesaj türü yalnızca WhatsApp’ta gösterilir.',
+        viewInApp: 'WhatsApp uygulamasında görüntüleyin',
+        revoked: 'Bu mesaj silindi',
         bubbleHint: 'Eylemler için basılı tutun, yanıtlamak için sağa kaydırın',
         readMore: 'Devamını oku',
         openLink: 'Bağlantıyı açar',

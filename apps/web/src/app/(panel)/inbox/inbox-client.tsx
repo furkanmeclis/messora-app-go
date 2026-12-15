@@ -1160,7 +1160,9 @@ function Bubble({
                     <Ban className="mt-0.5 size-3 shrink-0" />
                     {isConsentReason(m.error_code)
                         ? t(`consent.reasons.${m.error_code}`)
-                        : t('inbox.status.skipped')}
+                        : m.error_code === 'replied_from_phone'
+                          ? t('inbox.status.repliedFromPhone')
+                          : t('inbox.status.skipped')}
                 </p>
             )}
             {m.status === 'failed' && failure && (
@@ -1254,7 +1256,11 @@ function Bubble({
                                 )}
                                 {!m.body && !m.media && (
                                     <p className="italic opacity-80">
-                                        [{m.type}]
+                                        {m.revoked_at
+                                            ? t('inbox.status.revoked')
+                                            : m.placeholder
+                                              ? t('inbox.status.viewInApp')
+                                              : `[${m.type}]`}
                                     </p>
                                 )}
                                 {footer}

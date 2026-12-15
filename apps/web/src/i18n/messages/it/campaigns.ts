@@ -229,6 +229,8 @@ const campaigns: Messages['campaigns'] = {
                 'il tempo è scaduto mentre WhatsApp era scollegato',
             spam_protection: 'protezione campagne (segnali di spam e qualità)',
             quiet_hours: 'ore di silenzio (riprende al loro termine)',
+            contact_limit:
+                'raggiunto il limite di contatti del piano (la prossima persona è un nuovo contatto)',
             subscription_read_only:
                 'fattura non pagata (lo spazio di lavoro è in sola lettura)',
             message_balance:

@@ -226,6 +226,8 @@ const campaigns: Messages['campaigns'] = {
             ended_while_disconnected: 'bağlantı kesikken süresi doldu',
             spam_protection: 'kampanya koruması (spam ve kalite sinyalleri)',
             quiet_hours: 'sessiz saatler (bitince devam eder)',
+            contact_limit:
+                'planın kişi sınırı doldu (sıradaki kişi yeni bir kişi)',
             subscription_read_only:
                 'ödenmemiş fatura (çalışma alanı salt okunur)',
             message_balance:

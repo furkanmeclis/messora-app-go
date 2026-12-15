@@ -32,6 +32,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -167,6 +168,7 @@ type Service struct {
 	campaignProgress CampaignProgress
 	campaignWithheld CampaignWithheld
 	inboundHook      InboundHook
+	phoneReplyHook   PhoneReplyHook
 	pool             *pgxpool.Pool
 	q                *db.Queries
 	ch               *channels.Service
@@ -192,12 +194,24 @@ type Service struct {
 	// "send read receipts" setting (receipts.go).
 	typingRDB  goredis.UniversalClient
 	receiptsOn func(ctx context.Context) (bool, error)
+	// importBudget limits a run of the history import to so many batches
+	// (0: to its time).
+	importBudget int
+	// erasureKey recognises people deleted during an import.
+	erasureKey contacts.ErasureKey
+	// webhookRetention is how long processed raw webhooks are kept.
+	webhookRetention time.Duration
 }
 
 // ContactGate checks the plan's contact quota before a send creates a
 // contact for a new number: 409 PLAN_LIMIT_REACHED when the
-// period's unique contacts are used up. Existing contacts always pass.
-type ContactGate func(ctx context.Context, tx pgx.Tx, phone string) error
+// period's unique contacts are used up.
+type ContactGate interface {
+	AllowNewContact(ctx context.Context, tx pgx.Tx, phone string) error
+	// AllowContact is the same for a contact that exists: it passes unless
+	// it was only imported from a phone.
+	AllowContact(ctx context.Context, tx pgx.Tx, c db.Contact) error
+}
 
 // SetContactGate installs the contact quota check.
 func (s *Service) SetContactGate(g ContactGate) { s.contactGate = g }
@@ -550,6 +564,9 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if stopped, err := s.stopDisconnected(ctx, id); err != nil || stopped {
+		return err
+	}
+	if skipped, err := s.skipAnswered(ctx, id); err != nil || skipped {
 		return err
 	}
 	if s.quiet != nil {

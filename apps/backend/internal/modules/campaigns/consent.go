@@ -1,7 +1,9 @@
 package campaigns
 
 import (
+	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"sort"
 
@@ -11,7 +13,9 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/entitlements"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -105,6 +109,10 @@ type Preflight struct {
 	// ThroughputCapMPS is the sending number's fixed limit (20 messages per
 	// second for one that stays in the WhatsApp Business app), nil without.
 	ThroughputCapMPS *int
+	// NewContacts of the eligible do not count towards the plan's contacts
+	// yet; Room is the plan's contact limit.
+	NewContacts int64
+	Room        entitlements.CampaignRoom
 }
 
 // capOf is the number's fixed throughput limit, nil without one.
@@ -140,11 +148,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	if err != nil {
 		return Preflight{}, err
 	}
-	f, err := s.filter(ctx, a)
-	if err != nil {
-		return Preflight{}, err
-	}
-	groups, err := s.contacts.ConsentGroups(ctx, f, pn.AccountID)
+	groups, err := s.groups(ctx, s.pool, s.q, a, pn)
 	if err != nil {
 		return Preflight{}, err
 	}
@@ -154,6 +158,10 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	}
 	blocked := map[string]*PreflightReason{}
 	warned := map[string]*PreflightReason{}
+	out.NewContacts = newContacts(groups, rules)
+	if out.Room, err = s.contacts.CampaignRoom(ctx, s.q); err != nil {
+		return out, err
+	}
 	for _, g := range groups {
 		out.Total += g.N
 		d := rules.decideGroup(g.State, g.NoPhone, g.NoUserID)
@@ -179,6 +187,56 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 		}
 	}
 	return out, nil
+}
+
+// groups are the consent groups of an audience for a sending number.
+func (s *Service) groups(ctx context.Context, tx db.DBTX, q *db.Queries, a Audience, pn db.PhoneNumber) ([]contacts.ConsentGroup, error) {
+	f, err := filter(ctx, q, a)
+	if err != nil {
+		return nil, err
+	}
+	return s.contacts.ConsentGroups(ctx, tx, f, pn.AccountID)
+}
+
+// newContacts counts the people a campaign would write to who do not count
+// towards the plan's contacts yet.
+func newContacts(groups []contacts.ConsentGroup, rules sendRules) (n int64) {
+	for _, g := range groups {
+		if g.New && rules.decideGroup(g.State, g.NoPhone, g.NoUserID).Allowed() {
+			n += g.N
+		}
+	}
+	return n
+}
+
+// checkRoom refuses a campaign whose audience does not fit in the plan's
+// contacts: 409 PLAN_LIMIT_REACHED, with how many of them are new. The
+// audience is only counted when somebody in the workspace can be new.
+func (s *Service) checkRoom(ctx context.Context, tx db.DBTX, q *db.Queries, c db.Campaign) error {
+	room, err := s.contacts.CampaignRoom(ctx, q)
+	if err != nil || !room.Limited {
+		return err
+	}
+	if uncounted, err := q.HasUncountedContacts(ctx); err != nil || !uncounted {
+		return cmp.Or(err, room.Err(0))
+	}
+	var a Audience
+	if err := json.Unmarshal(c.Audience, &a); err != nil {
+		return apperr.Validation("audience", "Invalid audience.")
+	}
+	pn, err := q.GetPhoneNumber(ctx, c.PhoneNumberID)
+	if err != nil {
+		return err
+	}
+	rules, err := rulesFor(ctx, q, pn.ID, c.TemplateName, c.TemplateLanguage)
+	if err != nil {
+		return err
+	}
+	groups, err := s.groups(ctx, tx, q, a, pn)
+	if err != nil {
+		return err
+	}
+	return room.Err(newContacts(groups, rules))
 }
 
 func add(m map[string]*PreflightReason, d consent.Decision, n int64) {

@@ -10,7 +10,11 @@ SELECT * FROM conversations WHERE contact_id = @contact_id AND phone_number_id =
 -- Records a new message in its thread. A customer message (inbound) counts
 -- as unread and reopens a closed conversation; opens_window extends the
 -- 24-hour customer service window. Late (out of order) messages never move
--- the recency backwards.
+-- the recency backwards. The contact counts towards the plan's contacts from
+-- now on, unless uncounted (a message that did not go through Messora).
+WITH c AS (
+    UPDATE contacts SET counted = true WHERE id = @contact_id AND NOT counted AND NOT @uncounted::bool
+)
 INSERT INTO conversations (contact_id, phone_number_id, last_message_id, last_message_at, last_inbound_at, unread_count)
 VALUES (@contact_id, @phone_number_id, @message_id, @at,
         CASE WHEN @opens_window::bool THEN @at::timestamptz END,
@@ -183,9 +187,10 @@ SELECT EXISTS (
 
 -- name: LatestInboundForReceipt :one
 -- The newest customer message of a conversation Meta knows by wamid: one
--- read receipt on it covers every earlier message.
+-- read receipt on it covers every earlier message. Imported ones are from
+-- before the number was here.
 SELECT * FROM messages
 WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id
-  AND direction = 'inbound' AND wamid IS NOT NULL
+  AND direction = 'inbound' AND wamid IS NOT NULL AND source <> 'history'
 ORDER BY occurred_at DESC, id DESC
 LIMIT 1;

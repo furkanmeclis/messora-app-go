@@ -28,7 +28,7 @@ UPDATE messages SET
     failure_class = CASE WHEN $3::text = 'failed' AND status_rank < 4 THEN $7 ELSE failure_class END,
     updated_at   = now()
 WHERE id = $8 AND direction = 'outbound'
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
 `
 
 type ApplyMessageStatusParams struct {
@@ -97,6 +97,8 @@ func (q *Queries) ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatus
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -104,7 +106,7 @@ func (q *Queries) ApplyMessageStatus(ctx context.Context, arg ApplyMessageStatus
 const claimMessageForSend = `-- name: ClaimMessageForSend :one
 UPDATE messages SET status = 'sending', status_rank = 1, attempts = attempts + 1, next_attempt_at = NULL, updated_at = now()
 WHERE id = $1 AND (status = 'pending' OR (status = 'deferred' AND next_attempt_at <= now()))
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
 `
 
 // Only a pending message, or a deferred one whose time has come, can be
@@ -155,6 +157,8 @@ func (q *Queries) ClaimMessageForSend(ctx context.Context, id uuid.UUID) (Messag
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -184,11 +188,17 @@ func (q *Queries) ClearWhatsAppTokenError(ctx context.Context, arg ClearWhatsApp
 }
 
 const contactHasMessages = `-- name: ContactHasMessages :one
-SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1)
+SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1 AND wamid IS DISTINCT FROM $2::text)
 `
 
-func (q *Queries) ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, contactHasMessages, contactID)
+type ContactHasMessagesParams struct {
+	ContactID uuid.UUID
+	Wamid     string
+}
+
+// Whether there are messages with the contact besides @wamid.
+func (q *Queries) ContactHasMessages(ctx context.Context, arg ContactHasMessagesParams) (bool, error) {
+	row := q.db.QueryRow(ctx, contactHasMessages, arg.ContactID, arg.Wamid)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -243,11 +253,24 @@ func (q *Queries) DeferMessage(ctx context.Context, arg DeferMessageParams) erro
 }
 
 const deleteOldWebhookEvents = `-- name: DeleteOldWebhookEvents :execrows
-DELETE FROM webhook_events WHERE status = 'processed' AND received_at < $1
+DELETE FROM webhook_events d WHERE d.id IN (
+    SELECT e.id FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.received_at < $1
+      AND (e.status = 'processed' OR e.received_at < $2)
+    ORDER BY e.received_at LIMIT $3
+    FOR UPDATE SKIP LOCKED)
 `
 
-func (q *Queries) DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteOldWebhookEvents, before)
+type DeleteOldWebhookEventsParams struct {
+	ProcessedBefore time.Time
+	OthersBefore    time.Time
+	BatchSize       int32
+}
+
+// One batch of the raw webhooks that are old enough to go, those that were
+// never processed later. One that a worker has at this moment stays.
+func (q *Queries) DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOldWebhookEvents, arg.ProcessedBefore, arg.OthersBefore, arg.BatchSize)
 	if err != nil {
 		return 0, err
 	}
@@ -292,6 +315,24 @@ func (q *Queries) DeleteTemplatesOfAccount(ctx context.Context, accountID uuid.U
 	return err
 }
 
+const deleteWebhookForget = `-- name: DeleteWebhookForget :exec
+DELETE FROM webhook_forget f USING (SELECT unnest($1::bytea[]) AS hash, unnest($2::timestamptz[]) AS at) d
+WHERE f.identity_hash = d.hash AND f.requested_at = d.at AND NOT EXISTS (SELECT 1 FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending' AND e.received_at <= f.requested_at)
+`
+
+type DeleteWebhookForgetParams struct {
+	Hashes    [][]byte
+	Requested []time.Time
+}
+
+// The people of one pass, unless one was deleted again since, or a webhook
+// from before the deletion is not processed yet.
+func (q *Queries) DeleteWebhookForget(ctx context.Context, arg DeleteWebhookForgetParams) error {
+	_, err := q.db.Exec(ctx, deleteWebhookForget, arg.Hashes, arg.Requested)
+	return err
+}
+
 const deleteWhatsAppAccount = `-- name: DeleteWhatsAppAccount :execrows
 DELETE FROM whatsapp_accounts WHERE id = $1
 `
@@ -310,7 +351,7 @@ UPDATE messages m SET status = 'failed', status_rank = 6, next_attempt_at = NULL
 FROM phone_numbers p
 WHERE m.id = $3 AND m.status IN ($4, 'deferred')
   AND p.id = m.phone_number_id AND p.account_id = $5
-RETURNING m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot
+RETURNING m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at
 `
 
 type FailDisconnectedMessageParams struct {
@@ -373,6 +414,8 @@ func (q *Queries) FailDisconnectedMessage(ctx context.Context, arg FailDisconnec
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -381,7 +424,7 @@ const failRefusedMessage = `-- name: FailRefusedMessage :one
 UPDATE messages SET status = 'failed', status_rank = 6, error_code = $1, error_title = $2,
     failure_class = $3, failed_at = coalesce(failed_at, now()), updated_at = now()
 WHERE id = $4 AND status = $5
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
 `
 
 type FailRefusedMessageParams struct {
@@ -444,6 +487,8 @@ func (q *Queries) FailRefusedMessage(ctx context.Context, arg FailRefusedMessage
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -482,8 +527,18 @@ func (q *Queries) FindApprovedTemplate(ctx context.Context, arg FindApprovedTemp
 	return i, err
 }
 
+const forgetInWebhooks = `-- name: ForgetInWebhooks :exec
+INSERT INTO webhook_forget (identity_hash) SELECT DISTINCT unnest($1::bytea[])
+ON CONFLICT (tenant_id, identity_hash) DO UPDATE SET requested_at = now()
+`
+
+func (q *Queries) ForgetInWebhooks(ctx context.Context, hashes [][]byte) error {
+	_, err := q.db.Exec(ctx, forgetInWebhooks, hashes)
+	return err
+}
+
 const getContact = `-- name: GetContact :one
-SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id FROM contacts WHERE id = $1
+SELECT id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted FROM contacts WHERE id = $1
 `
 
 func (q *Queries) GetContact(ctx context.Context, id uuid.UUID) (Contact, error) {
@@ -526,6 +581,9 @@ func (q *Queries) GetContact(ctx context.Context, id uuid.UUID) (Contact, error)
 		&i.ProfileStatus,
 		&i.ProfileProgress,
 		&i.TenantID,
+		&i.AddressBookName,
+		&i.AddressBookAt,
+		&i.Counted,
 	)
 	return i, err
 }
@@ -588,7 +646,7 @@ func (q *Queries) GetMediaFile(ctx context.Context, id uuid.UUID) (MediaFile, er
 }
 
 const getMessage = `-- name: GetMessage :one
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages WHERE id = $1
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages WHERE id = $1
 `
 
 func (q *Queries) GetMessage(ctx context.Context, id uuid.UUID) (Message, error) {
@@ -636,12 +694,14 @@ func (q *Queries) GetMessage(ctx context.Context, id uuid.UUID) (Message, error)
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
 
 const getMessageByWAMID = `-- name: GetMessageByWAMID :one
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages WHERE wamid = $1
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages WHERE wamid = $1
 `
 
 func (q *Queries) GetMessageByWAMID(ctx context.Context, wamid *string) (Message, error) {
@@ -689,6 +749,8 @@ func (q *Queries) GetMessageByWAMID(ctx context.Context, wamid *string) (Message
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -935,12 +997,23 @@ func (q *Queries) GetWhatsAppAccountByWABA(ctx context.Context, wabaID string) (
 	return i, err
 }
 
+const hasWebhookEvents = `-- name: HasWebhookEvents :one
+SELECT EXISTS (SELECT 1 FROM webhook_events WHERE tenant_id = app_tenant_id())
+`
+
+func (q *Queries) HasWebhookEvents(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasWebhookEvents)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const holdDisconnectedMessage = `-- name: HoldDisconnectedMessage :one
 UPDATE messages m SET status = 'held', status_rank = 0, next_attempt_at = NULL, error_code = NULL, error_title = NULL, updated_at = now()
 FROM phone_numbers p
 WHERE m.id = $1 AND (m.status = $2 OR (m.status = 'deferred' AND m.next_attempt_at <= now()))
   AND p.id = m.phone_number_id AND p.account_id = $3
-RETURNING m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot
+RETURNING m.id, m.phone_number_id, m.contact_id, m.direction, m.wamid, m.type, m.body, m.payload, m.status, m.status_rank, m.reply_to_wamid, m.error_code, m.error_title, m.attempts, m.source, m.created_by, m.sent_at, m.delivered_at, m.read_at, m.failed_at, m.occurred_at, m.created_at, m.updated_at, m.campaign_id, m.meta_status, m.pricing_type, m.pricing_category, m.pricing_model, m.billable, m.recipient_country, m.cost_amount, m.cost_currency, m.cost_source, m.failure_class, m.consent_category, m.next_attempt_at, m.retry_of, m.sent_by, m.ai_usage_id, m.tenant_id, m.template_snapshot, m.edited_at, m.revoked_at
 `
 
 type HoldDisconnectedMessageParams struct {
@@ -998,6 +1071,8 @@ func (q *Queries) HoldDisconnectedMessage(ctx context.Context, arg HoldDisconnec
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -1005,7 +1080,7 @@ func (q *Queries) HoldDisconnectedMessage(ctx context.Context, arg HoldDisconnec
 const inboundRoutingSignals = `-- name: InboundRoutingSignals :many
 SELECT p.id, p.display_phone_number,
        (SELECT count(*) FROM (SELECT 1 FROM messages m
-                              WHERE m.id >= $1::uuid AND m.phone_number_id = p.id AND m.direction = 'outbound'
+                              WHERE m.id >= $1::uuid AND m.phone_number_id = p.id AND m.direction = 'outbound' AND m.source NOT IN ('phone', 'history')
                                 AND (m.delivered_at IS NOT NULL OR m.read_at IS NOT NULL)
                               LIMIT 5) d)::int AS delivered,
        coalesce((SELECT max(c.last_inbound_at) FROM conversations c WHERE c.phone_number_id = p.id), 'epoch'::timestamptz)::timestamptz AS last_inbound_at
@@ -1061,7 +1136,7 @@ INSERT INTO messages (phone_number_id, contact_id, direction, wamid, type, body,
 VALUES ($1, $2, 'inbound', $3, $4, $5, $6, 'received', 0,
         $7, 'webhook', $8)
 ON CONFLICT (tenant_id, wamid) DO NOTHING
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
 `
 
 type InsertInboundMessageParams struct {
@@ -1130,6 +1205,8 @@ func (q *Queries) InsertInboundMessage(ctx context.Context, arg InsertInboundMes
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -1184,7 +1261,7 @@ INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, pa
 VALUES ($1, $2, $3, 'outbound', $4, $5, $6, 'pending', 0,
         $7, $8, $9, $10,
         $11, $12, $13)
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
 `
 
 type InsertOutboundMessageParams struct {
@@ -1263,6 +1340,8 @@ func (q *Queries) InsertOutboundMessage(ctx context.Context, arg InsertOutboundM
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -1422,7 +1501,7 @@ func (q *Queries) ListMediaForMessage(ctx context.Context, messageID *uuid.UUID)
 }
 
 const listMessagesByContact = `-- name: ListMessagesByContact :many
-SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot FROM messages
+SELECT id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at FROM messages
 WHERE contact_id = $1 AND ($2::uuid IS NULL OR id < $2::uuid)
 ORDER BY id DESC
 LIMIT $3
@@ -1485,6 +1564,8 @@ func (q *Queries) ListMessagesByContact(ctx context.Context, arg ListMessagesByC
 			&i.AiUsageID,
 			&i.TenantID,
 			&i.TemplateSnapshot,
+			&i.EditedAt,
+			&i.RevokedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -1722,6 +1803,86 @@ func (q *Queries) ListTemplates(ctx context.Context, arg ListTemplatesParams) ([
 	return items, nil
 }
 
+const listWebhookBodies = `-- name: ListWebhookBodies :many
+SELECT id, body, received_at FROM webhook_events
+WHERE tenant_id = app_tenant_id() AND status <> 'pending' AND received_at <= $1
+  AND (received_at, id) > ($2::timestamptz, $3::uuid)
+ORDER BY received_at, id LIMIT $4
+`
+
+type ListWebhookBodiesParams struct {
+	Until     time.Time
+	AfterAt   time.Time
+	AfterID   uuid.UUID
+	BatchSize int32
+}
+
+type ListWebhookBodiesRow struct {
+	ID         uuid.UUID
+	Body       []byte
+	ReceivedAt time.Time
+}
+
+// The next settled webhooks received until @until, oldest first.
+func (q *Queries) ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error) {
+	rows, err := q.db.Query(ctx, listWebhookBodies,
+		arg.Until,
+		arg.AfterAt,
+		arg.AfterID,
+		arg.BatchSize,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWebhookBodiesRow{}
+	for rows.Next() {
+		var i ListWebhookBodiesRow
+		if err := rows.Scan(&i.ID, &i.Body, &i.ReceivedAt); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listWebhookForget = `-- name: ListWebhookForget :many
+SELECT identity_hash, requested_at, (requested_at < coalesce((SELECT min(e.received_at) FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending'), 'infinity'::timestamptz))::boolean AS settled
+FROM webhook_forget ORDER BY requested_at
+`
+
+type ListWebhookForgetRow struct {
+	IdentityHash []byte
+	RequestedAt  time.Time
+	Settled      bool
+}
+
+// The people to take out of the raw webhooks, and as of when. settled: all
+// webhooks from before that are processed, so one pass is enough.
+func (q *Queries) ListWebhookForget(ctx context.Context) ([]ListWebhookForgetRow, error) {
+	rows, err := q.db.Query(ctx, listWebhookForget)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWebhookForgetRow{}
+	for rows.Next() {
+		var i ListWebhookForgetRow
+		if err := rows.Scan(&i.IdentityHash, &i.RequestedAt, &i.Settled); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWhatsAppAccounts = `-- name: ListWhatsAppAccounts :many
 SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts ORDER BY created_at
 `
@@ -1886,7 +2047,7 @@ func (q *Queries) MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams
 	return err
 }
 
-const markMediaStored = `-- name: MarkMediaStored :exec
+const markMediaStored = `-- name: MarkMediaStored :execrows
 UPDATE media_files SET status = 'stored', storage_key = $1, size_bytes = $2,
     mime_type = coalesce(nullif(mime_type, ''), $3::text), last_error = NULL, updated_at = now()
 WHERE id = $4
@@ -1899,15 +2060,19 @@ type MarkMediaStoredParams struct {
 	ID         uuid.UUID
 }
 
-// Files we sent are recorded without a type: it is Meta's answer.
-func (q *Queries) MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error {
-	_, err := q.db.Exec(ctx, markMediaStored,
+// Files we sent are recorded without a type: it is Meta's answer. No row:
+// the message or its contact was deleted during the download.
+func (q *Queries) MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markMediaStored,
 		arg.StorageKey,
 		arg.SizeBytes,
 		arg.MimeType,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const markMessageAccepted = `-- name: MarkMessageAccepted :exec
@@ -2304,6 +2469,20 @@ func (q *Queries) SetMessageMetaStatus(ctx context.Context, arg SetMessageMetaSt
 	return err
 }
 
+const setWebhookEventBody = `-- name: SetWebhookEventBody :exec
+UPDATE webhook_events SET body = $1 WHERE id = $2
+`
+
+type SetWebhookEventBodyParams struct {
+	Body []byte
+	ID   uuid.UUID
+}
+
+func (q *Queries) SetWebhookEventBody(ctx context.Context, arg SetWebhookEventBodyParams) error {
+	_, err := q.db.Exec(ctx, setWebhookEventBody, arg.Body, arg.ID)
+	return err
+}
+
 const setWhatsAppAccountDisconnected = `-- name: SetWhatsAppAccountDisconnected :one
 UPDATE whatsapp_accounts SET status = 'disconnected', disconnect_reason = $1, disconnected_at = $2, last_error = $3,
     last_error_code = NULL, token_error_at = NULL, updated_at = now()
@@ -2540,6 +2719,93 @@ func (q *Queries) StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsApp
 	return result.RowsAffected(), nil
 }
 
+const takeHistoryMessage = `-- name: TakeHistoryMessage :one
+UPDATE messages SET source = $1, contact_id = $2, occurred_at = $3,
+    type    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $4 ELSE type END,
+    body    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $5 ELSE body END,
+    payload = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $6 ELSE payload END,
+    reply_to_wamid = coalesce($7, reply_to_wamid), updated_at = now()
+WHERE wamid = $8 AND source = 'history' AND direction = $9
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
+`
+
+type TakeHistoryMessageParams struct {
+	Source       string
+	ContactID    uuid.UUID
+	OccurredAt   time.Time
+	Type         string
+	Body         string
+	Payload      []byte
+	ReplyToWamid *string
+	Wamid        *string
+	Direction    string
+}
+
+// The message of @wamid came with the chat history before it came live: the
+// row is the live one from now on (source webhook, or phone for an echo).
+// No row: it is live already, or the other side wrote it. What was edited
+// or deleted since stays so.
+func (q *Queries) TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, takeHistoryMessage,
+		arg.Source,
+		arg.ContactID,
+		arg.OccurredAt,
+		arg.Type,
+		arg.Body,
+		arg.Payload,
+		arg.ReplyToWamid,
+		arg.Wamid,
+		arg.Direction,
+	)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.Direction,
+		&i.Wamid,
+		&i.Type,
+		&i.Body,
+		&i.Payload,
+		&i.Status,
+		&i.StatusRank,
+		&i.ReplyToWamid,
+		&i.ErrorCode,
+		&i.ErrorTitle,
+		&i.Attempts,
+		&i.Source,
+		&i.CreatedBy,
+		&i.SentAt,
+		&i.DeliveredAt,
+		&i.ReadAt,
+		&i.FailedAt,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CampaignID,
+		&i.MetaStatus,
+		&i.PricingType,
+		&i.PricingCategory,
+		&i.PricingModel,
+		&i.Billable,
+		&i.RecipientCountry,
+		&i.CostAmount,
+		&i.CostCurrency,
+		&i.CostSource,
+		&i.FailureClass,
+		&i.ConsentCategory,
+		&i.NextAttemptAt,
+		&i.RetryOf,
+		&i.SentBy,
+		&i.AiUsageID,
+		&i.TenantID,
+		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
+	)
+	return i, err
+}
+
 const touchContactInbound = `-- name: TouchContactInbound :exec
 UPDATE contacts SET last_inbound_at = greatest(coalesce(last_inbound_at, $1), $1), updated_at = now()
 WHERE id = $2
@@ -2722,7 +2988,7 @@ ON CONFLICT (tenant_id, phone_e164) WHERE phone_e164 IS NOT NULL DO UPDATE SET
     wa_id        = coalesce(excluded.wa_id, contacts.wa_id),
     profile_name = CASE WHEN excluded.profile_name <> '' THEN excluded.profile_name ELSE contacts.profile_name END,
     updated_at   = now()
-RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id
+RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted
 `
 
 type UpsertContactByPhoneParams struct {
@@ -2772,6 +3038,9 @@ func (q *Queries) UpsertContactByPhone(ctx context.Context, arg UpsertContactByP
 		&i.ProfileStatus,
 		&i.ProfileProgress,
 		&i.TenantID,
+		&i.AddressBookName,
+		&i.AddressBookAt,
+		&i.Counted,
 	)
 	return i, err
 }

@@ -174,6 +174,7 @@ const plans: Messages['plans'] = {
         hint: '{feature} planınıza dahil değil.',
         link: 'Planları gör',
         limit: 'Planınız en fazla {limit} {resource} kullanmanıza izin veriyor; şu an {current}.',
+        limitAdded: 'Bu kampanyada {added} yeni kişi var.',
         limitShort: 'Planınızın {resource} sınırına ulaşıldı.',
     },
     banner: {

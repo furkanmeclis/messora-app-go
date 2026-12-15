@@ -31,7 +31,9 @@ import (
 // request and Meta's request id after it. A repeat is safe: when the answer
 // to an accepted request was lost, Meta refuses the next one with 2593107,
 // which settles it. (Without an attempt before, 2593107 means that another
-// app took the data.) What the onboarding could not request is repeated by
+// app took the data.) A history the business declined to share is asked for
+// once more by the next onboarding; 2593107 then means that the one request
+// is used up. What the onboarding could not request is repeated by
 // WatchCoexistence, without holding up the connection, and also when the
 // onboarding itself stopped.
 
@@ -213,7 +215,7 @@ func (s *Service) requestSync(ctx context.Context, wa *whatsapp.Client, row db.M
 		return row, err
 	}
 	history := kind == whatsapp.SMBSyncHistory
-	asked, err := s.q.SMBSyncAttempted(ctx, db.SMBSyncAttemptedParams{PhoneNumberID: row.PhoneNumberID, History: history})
+	asked, err := s.q.SMBSyncAttempted(ctx, db.SMBSyncAttemptedParams{ID: row.ID, History: history})
 	if err != nil {
 		return row, err
 	}
@@ -259,7 +261,26 @@ func (s *Service) requestSync(ctx context.Context, wa *whatsapp.Client, row db.M
 // rest needs a person and they do not wait. It also asks Meta again about numbers whose
 // is_on_biz_app it did not know right after the signup. It does not look at
 // the coexistence switch: a connected number is finished without it.
+//
+// Afterwards, and also while the method is off, it cleans up after the
+// onboardings another signup replaced.
 func (s *Service) WatchCoexistence(ctx context.Context) error {
+	return errors.Join(s.watchSyncs(ctx), s.cleanReplaced(ctx))
+}
+
+// cleanReplaced takes the token from replaced onboardings that need none
+// any more, and ends them once nothing they asked Meta for can come.
+func (s *Service) cleanReplaced(ctx context.Context) error {
+	if _, err := s.q.EndReplacedOnboardings(ctx); err != nil {
+		return fmt.Errorf("end replaced onboardings: %w", err)
+	}
+	if _, err := s.q.DropReplacedTokens(ctx); err != nil {
+		return fmt.Errorf("tokens of replaced onboardings: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) watchSyncs(ctx context.Context) error {
 	cfg, err := s.TechProvider(ctx)
 	if err != nil || !cfg.Enabled || !cfg.Ready() {
 		return err // while the method is off Meta's webhooks do not arrive

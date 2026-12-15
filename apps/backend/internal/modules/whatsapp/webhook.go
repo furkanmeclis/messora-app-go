@@ -144,9 +144,9 @@ type EchoMessage struct {
 // Business app shares after onboarding, or the error that declines it.
 type HistoryChunk struct {
 	Metadata struct {
-		Phase      int `json:"phase"` // 0 (last 24h), 1 (30 days), 2 (180 days)
+		Phase      int `json:"phase"` // 0 (the last day), 1 (days 1-90), 2 (days 90-180)
 		ChunkOrder int `json:"chunk_order"`
-		Progress   int `json:"progress"` // percent
+		Progress   int `json:"progress"` // percent; 100 is the last one
 	} `json:"metadata"`
 	Threads []HistoryThread `json:"threads"`
 	// Errors carry code 2593109 when the business declined sharing history.
@@ -162,8 +162,9 @@ type HistoryThread struct {
 
 // HistoryContext identifies the customer of a thread.
 type HistoryContext struct {
-	WaID   string `json:"wa_id"`
-	UserID string `json:"user_id"`
+	WaID         string `json:"wa_id"`
+	UserID       string `json:"user_id"`
+	ParentUserID string `json:"parent_user_id"`
 	// Username has its leading "@" removed.
 	Username string `json:"username"`
 }
@@ -186,9 +187,12 @@ type StateSyncItem struct {
 	Type    string `json:"type"`   // contact
 	Action  string `json:"action"` // add | remove
 	Contact struct {
-		FullName    string `json:"full_name"`
-		FirstName   string `json:"first_name"`
-		PhoneNumber string `json:"phone_number"`
+		FullName     string `json:"full_name"`
+		FirstName    string `json:"first_name"`
+		PhoneNumber  string `json:"phone_number,omitempty"`
+		UserID       string `json:"user_id,omitempty"`
+		ParentUserID string `json:"parent_user_id,omitempty"`
+		Username     string `json:"username,omitempty"`
 	} `json:"contact"`
 	Metadata struct {
 		Timestamp string `json:"timestamp"`
@@ -198,12 +202,13 @@ type StateSyncItem struct {
 // InboundMessage is a message from a customer. The raw JSON is kept so new
 // types are stored even before Messora understands them.
 type InboundMessage struct {
-	From       string `json:"from"`
-	FromUserID string `json:"from_user_id"`
-	ID         string `json:"id"`
-	Timestamp  string `json:"timestamp"`
-	Type       string `json:"type"`
-	Context    *struct {
+	From             string `json:"from"`
+	FromUserID       string `json:"from_user_id"`
+	FromParentUserID string `json:"from_parent_user_id"`
+	ID               string `json:"id"`
+	Timestamp        string `json:"timestamp"`
+	Type             string `json:"type"`
+	Context          *struct {
 		From string `json:"from"`
 		ID   string `json:"id"`
 	} `json:"context"`
@@ -236,6 +241,16 @@ type InboundMessage struct {
 	Referral *Referral      `json:"referral"`
 	System   *System        `json:"system"`
 	Errors   []WebhookError `json:"errors"`
+	// Edit and Revoke are the content of the echo types "edit" and
+	// "revoke": a message was changed, or deleted for everyone, in the
+	// WhatsApp Business app.
+	Edit *struct {
+		OriginalMessageID string          `json:"original_message_id"`
+		Message           json.RawMessage `json:"message"` // without id and timestamp
+	} `json:"edit"`
+	Revoke *struct {
+		OriginalMessageID string `json:"original_message_id"`
+	} `json:"revoke"`
 	// HistoryContext is set on messages inside a history thread.
 	HistoryContext *struct {
 		Status string `json:"status"` // ERROR | PENDING | SENT | DELIVERED | READ | PLAYED

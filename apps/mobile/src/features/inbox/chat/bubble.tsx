@@ -952,7 +952,11 @@ function useContent(m: InboxMessage, ctx: BubbleContext) {
                     { color: palette.meta, fontStyle: 'italic' },
                 ]}
             >
-                {kindLabel(t, m.type)} · {t('inbox.chat.unsupported')}
+                {m.revoked_at
+                    ? t('inbox.chat.revoked')
+                    : m.placeholder
+                      ? t('inbox.chat.viewInApp')
+                      : `${kindLabel(t, m.type)} · ${t('inbox.chat.unsupported')}`}
                 {spacer(systemType.subhead.fontSize)}
             </Text>
         ),

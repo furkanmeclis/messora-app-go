@@ -148,7 +148,7 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 	if err := tx.QueryRow(ctx, `
 		WITH m AS (
 		    SELECT m.* FROM messages m JOIN aud a ON a.id = m.contact_id
-		    WHERE m.created_at > now() - interval '90 days')
+		    WHERE m.created_at > now() - interval '90 days' AND m.source NOT IN ('phone', 'history'))
 		SELECT count(*) FILTER (WHERE direction = 'outbound'),
 		       count(*) FILTER (WHERE direction = 'outbound' AND sent_at IS NOT NULL),
 		       count(*) FILTER (WHERE direction = 'outbound' AND delivered_at IS NOT NULL),
@@ -157,7 +157,7 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 		       count(*) FILTER (WHERE direction = 'inbound'),
 		       count(DISTINCT contact_id) FILTER (WHERE direction = 'outbound' AND sent_at IS NOT NULL),
 		       count(DISTINCT o.contact_id) FILTER (WHERE o.direction = 'outbound' AND o.sent_at IS NOT NULL AND EXISTS (
-		           SELECT 1 FROM messages i WHERE i.contact_id = o.contact_id AND i.direction = 'inbound'
+		           SELECT 1 FROM messages i WHERE i.contact_id = o.contact_id AND i.direction = 'inbound' AND i.source <> 'history'
 		             AND i.occurred_at > o.sent_at AND i.occurred_at <= o.sent_at + interval '72 hours')),
 		       count(*) FILTER (WHERE direction = 'outbound' AND campaign_id IS NOT NULL)
 		FROM m o`).Scan(&mg.Outbound, &mg.Sent, &mg.Delivered, &mg.Read, &mg.Failed, &mg.Inbound, &mg.Messaged, &mg.Replied, &mg.FromCampaign); err != nil {
@@ -176,7 +176,7 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 		           count(*) FILTER (WHERE m.read_at IS NOT NULL) AS read,
 		           count(*) FILTER (WHERE m.status = 'failed') AS failed,
 		           count(DISTINCT m.contact_id) FILTER (WHERE m.sent_at IS NOT NULL AND EXISTS (
-		               SELECT 1 FROM messages i WHERE i.contact_id = m.contact_id AND i.direction = 'inbound'
+		               SELECT 1 FROM messages i WHERE i.contact_id = m.contact_id AND i.direction = 'inbound' AND i.source <> 'history'
 		                 AND i.occurred_at > m.sent_at AND i.occurred_at <= m.sent_at + interval '72 hours')) AS replied
 		    FROM messages m JOIN aud a ON a.id = m.contact_id
 		    WHERE m.campaign_id IS NOT NULL
@@ -233,7 +233,7 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 		    SELECT generate_series((now() AT TIME ZONE $1)::date - 29, (now() AT TIME ZONE $1)::date, interval '1 day')::date AS day),
 		m AS (
 		    SELECT m.* FROM messages m JOIN aud a ON a.id = m.contact_id
-		    WHERE m.created_at > now() - interval '31 days')
+		    WHERE m.created_at > now() - interval '31 days' AND m.source NOT IN ('phone', 'history'))
 		SELECT to_char(d.day, 'YYYY-MM-DD'),
 		       (SELECT count(*) FROM m WHERE m.direction = 'outbound' AND (m.sent_at AT TIME ZONE $1)::date = d.day),
 		       (SELECT count(*) FROM m WHERE m.direction = 'outbound' AND (m.delivered_at AT TIME ZONE $1)::date = d.day),
@@ -259,7 +259,7 @@ func (s *Service) Insights(ctx context.Context, kind AudienceKind, id uuid.UUID,
 	rows, err = tx.Query(ctx, `
 		SELECT c.id, coalesce(nullif(c.name, ''), c.profile_name), coalesce(c.phone_e164, ''), contact_wa_username(c.id), count(m.id), c.last_inbound_at
 		FROM aud a JOIN contacts c ON c.id = a.id
-		JOIN messages m ON m.contact_id = c.id AND m.direction = 'inbound' AND m.occurred_at > now() - interval '30 days'
+		JOIN messages m ON m.contact_id = c.id AND m.direction = 'inbound' AND m.occurred_at > now() - interval '30 days' AND m.source <> 'history'
 		GROUP BY c.id
 		ORDER BY count(m.id) DESC, c.last_inbound_at DESC NULLS LAST
 		LIMIT 5`)

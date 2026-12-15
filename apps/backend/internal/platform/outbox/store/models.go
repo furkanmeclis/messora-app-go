@@ -600,6 +600,32 @@ type CoexistenceEvent struct {
 	ValueSha256   []byte
 	ReceivedAt    pgtype.Timestamptz
 	ProcessedAt   pgtype.Timestamptz
+	Phase         *int32
+	ChunkOrder    *int32
+	NextItem      int32
+	Attempts      int32
+	RetryAt       pgtype.Timestamptz
+	LastError     *string
+}
+
+type CoexistenceForgotten struct {
+	TenantID      pgtype.UUID
+	PhoneNumberID string
+	IdentityHash  []byte
+	ForgottenAt   pgtype.Timestamptz
+}
+
+type CoexistenceImport struct {
+	TenantID      pgtype.UUID
+	PhoneNumberID string
+	History       *string
+	Progress      int32
+	Contacts      int64
+	Messages      int64
+	Skipped       int64
+	FinishedAt    pgtype.Timestamptz
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
 }
 
 type ConsentEvent struct {
@@ -652,6 +678,9 @@ type Contact struct {
 	ProfileStatus          *string
 	ProfileProgress        []byte
 	TenantID               pgtype.UUID
+	AddressBookName        string
+	AddressBookAt          pgtype.Timestamptz
+	Counted                bool
 }
 
 type ContactFieldSource struct {
@@ -1369,6 +1398,8 @@ type Message struct {
 	AiUsageID        pgtype.UUID
 	TenantID         pgtype.UUID
 	TemplateSnapshot []byte
+	EditedAt         pgtype.Timestamptz
+	RevokedAt        pgtype.Timestamptz
 }
 
 type MessageTemplate struct {
@@ -2873,6 +2904,12 @@ type WebhookEvent struct {
 	ReceivedAt    pgtype.Timestamptz
 	ProcessedAt   pgtype.Timestamptz
 	TenantID      pgtype.UUID
+}
+
+type WebhookForget struct {
+	TenantID     pgtype.UUID
+	IdentityHash []byte
+	RequestedAt  pgtype.Timestamptz
 }
 
 type WhatsappAccount struct {

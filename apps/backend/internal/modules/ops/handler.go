@@ -74,7 +74,7 @@ func (h *Handler) GetOpsOverview(w http.ResponseWriter, r *http.Request, params 
 				if err == nil {
 					a := &api.OpsActivity{Hours: make([]api.OpsActivityHour, len(hours))}
 					for i, x := range hours {
-						a.Hours[i] = api.OpsActivityHour{Hour: x.Hour.UTC(), Outbound: x.Outbound, Inbound: x.Inbound}
+						a.Hours[i] = api.OpsActivityHour{Hour: x.Hour.UTC(), Outbound: x.Outbound, Inbound: x.Inbound, FromPhone: &x.FromPhone}
 					}
 					out.Activity = a
 				}

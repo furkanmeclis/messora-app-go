@@ -176,6 +176,7 @@ const plans: Messages['plans'] = {
         hint: '{feature} non fa parte del Suo piano.',
         link: 'Vedi i piani',
         limit: 'Il Suo piano consente {limit} {resource}; ne ha {current}.',
+        limitAdded: 'Nuovi contatti in questa campagna: {added}.',
         limitShort: 'Il limite del Suo piano per {resource} è stato raggiunto.',
     },
     banner: {

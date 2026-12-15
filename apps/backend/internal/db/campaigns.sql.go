@@ -348,13 +348,15 @@ func (q *Queries) ClaimDueRetries(ctx context.Context, arg ClaimDueRetriesParams
 const claimPendingRecipients = `-- name: ClaimPendingRecipients :many
 SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r
 WHERE r.campaign_id = $1 AND r.state = 'pending'
-ORDER BY r.id LIMIT $2
+  AND (NOT $2::boolean OR NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = r.contact_id AND NOT c.counted))
+ORDER BY r.id LIMIT $3
 FOR UPDATE SKIP LOCKED
 `
 
 type ClaimPendingRecipientsParams struct {
-	CampaignID uuid.UUID
-	Lim        int32
+	CampaignID  uuid.UUID
+	CountedOnly bool
+	Lim         int32
 }
 
 type ClaimPendingRecipientsRow struct {
@@ -364,8 +366,10 @@ type ClaimPendingRecipientsRow struct {
 	State     string
 }
 
+// counted_only: without people who do not count towards the plan's contacts
+// yet (there is no room for them).
 func (q *Queries) ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRecipientsParams) ([]ClaimPendingRecipientsRow, error) {
-	rows, err := q.db.Query(ctx, claimPendingRecipients, arg.CampaignID, arg.Lim)
+	rows, err := q.db.Query(ctx, claimPendingRecipients, arg.CampaignID, arg.CountedOnly, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
@@ -887,7 +891,7 @@ func (q *Queries) InsertCampaignEvent(ctx context.Context, arg InsertCampaignEve
 const insertCampaignMessage = `-- name: InsertCampaignMessage :one
 INSERT INTO messages (id, phone_number_id, contact_id, direction, type, body, payload, status, status_rank, source, campaign_id, consent_category, retry_of, template_snapshot)
 VALUES ($1, $2, $3, 'outbound', 'template', $4, $5, 'pending', 0, 'campaign', $6, $7, $8, $9)
-RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
 `
 
 type InsertCampaignMessageParams struct {
@@ -957,6 +961,8 @@ func (q *Queries) InsertCampaignMessage(ctx context.Context, arg InsertCampaignM
 		&i.AiUsageID,
 		&i.TenantID,
 		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
 	)
 	return i, err
 }
@@ -1475,6 +1481,24 @@ type MarkRecipientSkippedParams struct {
 func (q *Queries) MarkRecipientSkipped(ctx context.Context, arg MarkRecipientSkippedParams) error {
 	_, err := q.db.Exec(ctx, markRecipientSkipped, arg.SkipReason, arg.ID)
 	return err
+}
+
+const onlyNewRecipientsLeft = `-- name: OnlyNewRecipientsLeft :one
+SELECT (EXISTS (SELECT 1 FROM campaign_recipients p WHERE p.campaign_id = $1 AND p.state IN ('pending', 'retry'))
+    AND NOT EXISTS (SELECT 1 FROM messages m WHERE m.campaign_id = $1 AND m.status IN ('pending', 'sending', 'deferred', 'held'))
+    AND NOT EXISTS (SELECT 1 FROM campaign_recipients r WHERE r.campaign_id = $1 AND r.state IN ('pending', 'retry')
+        AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = r.contact_id AND NOT c.counted)))::boolean
+`
+
+// Whether everybody a campaign still has to write to would be a new contact
+// of the plan: the rule for pausing at the contact limit and for staying
+// paused. Who waits for another try, and a message on its way, deferred or
+// held, is somebody to go on for.
+func (q *Queries) OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, onlyNewRecipientsLeft, campaignID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const portfolioInFlight = `-- name: PortfolioInFlight :one

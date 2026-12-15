@@ -5,11 +5,13 @@ import (
 	"errors"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -513,4 +515,154 @@ func (s *Service) recordUserIDs(ctx context.Context, tx pgx.Tx, portfolio string
 		}
 	}
 	return contact, nil
+}
+
+// person is who a payload of the WhatsApp Business app is about.
+type person struct{ phone, userID, parentID, username string }
+
+// importedTag is the tag of contacts that came from a phone.
+const importedTag = "imported_from_phone"
+
+// oldContact is resolveContact for what the WhatsApp Business app sends:
+// old information, which may name people by phones and ids they no longer
+// have. It only finds a contact, creates one, or adds identities nobody
+// has, behind the ones the contact is shown and written to by. It never
+// changes or moves a phone, a user id or a username, merges nothing, and
+// leaves a contradiction to the team as a review item. at is when the
+// information was true. uuid.Nil: the payload names nobody usable.
+//
+// A new contact is one nobody asked: both consents are off as of since, it
+// has a tag, and it does not count towards the plan's contacts. A person
+// deleted during the import of number (Meta's id) after forgottenAfter (nil:
+// whenever) is left out: errForgotten, even if they are a contact again.
+func (s *Service) oldContact(ctx context.Context, tx pgx.Tx, number, portfolio string, who person, at, since time.Time, forgottenAfter *time.Time) (contact uuid.UUID, created bool, err error) {
+	contact, ids, err := s.findOld(ctx, tx, portfolio, who)
+	if err != nil || ids == nil {
+		return uuid.Nil, false, err
+	}
+	q := db.New(tx)
+	if err := s.forgotten(ctx, q, number, *ids, contact, forgottenAfter); err != nil {
+		return uuid.Nil, false, err
+	}
+	if contact == uuid.Nil {
+		if contact, created, err = createImported(ctx, q, ids.phone, who.phone, since); err != nil {
+			return uuid.Nil, false, err
+		}
+	}
+	return contact, created, s.addOldIdentities(ctx, tx, portfolio, contact, *ids, at)
+}
+
+// findOld finds the contact of who, under the person's lock. ids are the
+// usable ones of who, normalised (nil: none).
+func (s *Service) findOld(ctx context.Context, tx pgx.Tx, portfolio string, who person) (contact uuid.UUID, ids *person, err error) {
+	q := db.New(tx)
+	ids = &person{userID: s.validBSUID(ctx, identityBSUID, who.userID), parentID: s.validBSUID(ctx, identityParentBSUID, who.parentID),
+		username: cleanUsername(who.username)}
+	if p, ok := NormalizePhone(who.phone); ok {
+		ids.phone = p
+	}
+	if portfolio == "" {
+		ids.userID, ids.parentID = "", ""
+	}
+	key := lockKey(portfolio, ids.phone, ids.userID, ids.parentID, ids.username)
+	if key == "" {
+		return uuid.Nil, nil, nil
+	}
+	if err := q.LockContactIdentity(ctx, key); err != nil {
+		return uuid.Nil, nil, err
+	}
+	byID, err := s.findByUserID(ctx, q, portfolio, ids.userID, ids.parentID)
+	if err != nil {
+		return uuid.Nil, nil, err
+	}
+	var byPhone uuid.UUID
+	if ids.phone != "" {
+		var own bool
+		if byPhone, own, err = contactForPhone(ctx, q, ids.phone); err != nil {
+			return uuid.Nil, nil, err
+		}
+		if own && byID != uuid.Nil && byID != byPhone && s.merger != nil {
+			if err := s.merger.ReviewIdentities(ctx, tx, tenant.ID(ctx), byPhone, byID); err != nil {
+				return uuid.Nil, nil, err
+			}
+		}
+	}
+	switch {
+	case byID != uuid.Nil:
+		return byID, ids, nil
+	case byPhone != uuid.Nil:
+		return byPhone, ids, nil
+	case ids.phone != "" || ids.userID != "" || ids.parentID != "":
+		return uuid.Nil, ids, nil
+	}
+	id, err := q.FindContactByIdentity(ctx, db.FindContactByIdentityParams{Kind: identityUsername, Value: ids.username})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return uuid.Nil, ids, nil
+	}
+	return id, ids, err
+}
+
+// createImported creates the contact of a person only known from a phone.
+func createImported(ctx context.Context, q *db.Queries, phone, waID string, since time.Time) (id uuid.UUID, created bool, err error) {
+	p := db.CreateImportedContactParams{Since: since}
+	if phone != "" {
+		p.PhoneE164, p.WaID = &phone, ptr(strings.TrimPrefix(waID, "+"))
+	}
+	id, err = q.CreateImportedContact(ctx, p)
+	if errors.Is(err, pgx.ErrNoRows) {
+		// Somebody else created it meanwhile (a live message).
+		c, err := q.GetContactByPhone(ctx, phone)
+		return c.ID, false, err
+	}
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	tag, err := q.UpsertTag(ctx, db.UpsertTagParams{Name: importedTag, Color: "gray"})
+	if err != nil {
+		return uuid.Nil, false, err
+	}
+	if err := q.AddContactTag(ctx, db.AddContactTagParams{ContactID: id, TagID: tag.ID}); err != nil {
+		return uuid.Nil, false, err
+	}
+	_, err = q.InsertConsentEvent(ctx, db.InsertConsentEventParams{ContactID: id, Kind: "opt_out", Source: consent.SourceImportedFromPhone,
+		Status: ptr(string(consent.OptedOut))})
+	return id, true, err
+}
+
+// addOldIdentities adds the ids of an old payload the contact does not have.
+func (s *Service) addOldIdentities(ctx context.Context, tx pgx.Tx, portfolio string, contact uuid.UUID, ids person, at time.Time) error {
+	q := db.New(tx)
+	if ids.userID != "" || ids.parentID != "" {
+		other, err := q.ContactHasOtherUserID(ctx, db.ContactHasOtherUserIDParams{ContactID: contact, BusinessPortfolioID: portfolio,
+			Bsuid: ids.userID, ParentBsuid: ids.parentID})
+		if err != nil {
+			return err
+		}
+		if other {
+			// The ids of before or after a change, or of somebody else with
+			// the same phone at another time: nothing here says which.
+			ids.userID, ids.parentID = "", ""
+		}
+	}
+	for _, id := range []db.AddOldContactIdentityParams{
+		{Kind: identityBSUID, Value: ids.userID, BusinessPortfolioID: &portfolio},
+		{Kind: identityParentBSUID, Value: ids.parentID, BusinessPortfolioID: &portfolio},
+		{Kind: identityUsername, Value: ids.username},
+	} {
+		if id.Value == "" {
+			continue
+		}
+		id.ContactID, id.At = contact, at
+		owner, err := q.AddOldContactIdentity(ctx, id)
+		if err != nil {
+			return err
+		}
+		if owner == contact || id.Kind == identityUsername || s.merger == nil {
+			continue // a username changes hands; whose it is now stays
+		}
+		if err := s.merger.ReviewIdentities(ctx, tx, tenant.ID(ctx), contact, owner); err != nil {
+			return err
+		}
+	}
+	return nil
 }

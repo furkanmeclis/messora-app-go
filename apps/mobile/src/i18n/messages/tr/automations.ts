@@ -161,6 +161,8 @@ const automations: Messages['automations'] = {
         contact_came_from_ad: 'Reklamdan geldi',
         contact_ad_source_id: 'Reklam kimliği',
         conversation_window_open: '24 saatlik pencere açık',
+        conversation_replied_from_phone:
+            'Son müşteri mesajı telefondan yanıtlandı',
         event_tag: 'Eklenen etiket (tetikleyici)',
         event_status: 'Mesaj durumu (tetikleyici)',
         event_subscription: 'Abonelik talebi (tetikleyici)',

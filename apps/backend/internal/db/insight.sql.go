@@ -151,6 +151,7 @@ const insightFailures = `-- name: InsightFailures :many
 SELECT coalesce(error_code, '') AS code, coalesce(max(error_title), '')::text AS title, count(*) AS messages
 FROM messages
 WHERE tenant_id = app_tenant_id() AND id >= $1::uuid AND direction = 'outbound' AND status = 'failed'
+  AND source NOT IN ('phone', 'history')
 GROUP BY 1 ORDER BY 3 DESC, 1 LIMIT 5
 `
 
@@ -490,7 +491,7 @@ SELECT m.tenant_id, (m.created_at AT TIME ZONE 'Europe/Istanbul')::date,
     count(*) FILTER (WHERE m.direction = 'outbound'),
     count(*) FILTER (WHERE m.direction = 'outbound' AND m.status = 'failed')
 FROM messages m
-WHERE m.id >= $1::uuid AND m.created_at >= $2::timestamptz
+WHERE m.id >= $1::uuid AND m.created_at >= $2::timestamptz AND m.source NOT IN ('phone', 'history')
 GROUP BY 1, 2
 ON CONFLICT (tenant_id, day) DO UPDATE
 SET inbound = excluded.inbound, outbound = excluded.outbound, failed = excluded.failed, updated_at = now()

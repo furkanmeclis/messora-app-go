@@ -12,9 +12,13 @@ export function errorMessage(t: Translate, err: unknown): string {
     if (isContactLimit(err)) {
         const limit = err.detail('limit')?.message;
         const used = err.detail('current')?.message ?? limit;
-        return limit
-            ? t('errors.contactLimit', { limit, used: used ?? limit })
-            : t('errors.contactLimitShort');
+        if (!limit) return t('errors.contactLimitShort');
+        const people = { limit, used: used ?? limit };
+        // A campaign says how many of its people would be new.
+        const count = err.detail('new_contacts')?.message;
+        return count
+            ? t('campaigns.wizard.overContactLimit', { ...people, count })
+            : t('errors.contactLimit', people);
     }
     if (err instanceof ApiError) {
         if (err.code === 'PLAN_LIMIT_REACHED') return t('errors.planLimit');

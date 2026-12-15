@@ -560,6 +560,28 @@ func (st *Step) retryPolicy() *RetryPolicy {
 	return st.Retry
 }
 
+// answeredFromPhone reports whether in would answer a customer message that
+// a person answered from the phone already. Templates are sent all the
+// same, and so is what a run sends after a delay step (a follow-up).
+func answeredFromPhone(ctx context.Context, q *db.Queries, rc runCtx, in messaging.SendInput) (bool, error) {
+	if rc.ev.Type != trigger.MessageReceived || rc.ev.MessageID == nil || rc.ev.PhoneNumberID == nil || in.Type == "template" {
+		return false, nil
+	}
+	m, err := q.GetMessage(ctx, *rc.ev.MessageID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	// An answer from the phone that is being stored now is waited for, and
+	// one that comes later finds this run's message and drops it.
+	if _, err := q.LockConversationByThread(ctx, db.LockConversationByThreadParams{ContactID: rc.contact.ID, PhoneNumberID: *rc.ev.PhoneNumberID}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
+	return messaging.AutoReplyAnswered(ctx, q, rc.contact.ID, *rc.ev.PhoneNumberID, rc.id, m.OccurredAt)
+}
+
 // sendOnce queues a message for step pc of a run at most once: a step that
 // runs again (a retry, a recovered run) finds its message and sends
 // nothing. Refusals (window closed, opted out …) skip the step.
@@ -572,6 +594,11 @@ func (s *Service) sendOnce(ctx context.Context, tx pgx.Tx, q *db.Queries, rc run
 	}
 	if !errors.Is(err, pgx.ErrNoRows) {
 		return stepResult{err: err}
+	}
+	if answered, err := answeredFromPhone(ctx, q, rc, in); err != nil {
+		return stepResult{err: err}
+	} else if answered {
+		return stepResult{outcome: "skipped", next: next, detail: map[string]any{"reason": "replied_from_phone"}}
 	}
 	sp, err := tx.Begin(ctx)
 	if err != nil {
@@ -911,6 +938,26 @@ func (s *Service) evalCondition(ctx context.Context, q *db.Queries, cnd Conditio
 			open = messaging.WindowOpen(conv.LastInboundAt, time.Now())
 		}
 		return boolOp(cnd.Operator, open), nil
+	case "conversation.replied_from_phone":
+		conv, err := s.conversation(ctx, q, ev, c)
+		if err != nil {
+			return false, err
+		}
+		var replied bool
+		switch {
+		case conv != nil && conv.LastInboundAt != nil:
+			// Since the customer wrote last.
+			replied, err = messaging.RepliedFromPhone(ctx, q, conv.ContactID, conv.PhoneNumberID, *conv.LastInboundAt)
+		case conv != nil:
+			replied, err = q.RepliedFromPhone(ctx, db.RepliedFromPhoneParams{ContactID: conv.ContactID, PhoneNumberID: conv.PhoneNumberID})
+		default:
+			// The event (a tag, a payment) belongs to no conversation.
+			replied, err = q.ContactRepliedFromPhone(ctx, c.ID)
+		}
+		if err != nil {
+			return false, err
+		}
+		return boolOp(cnd.Operator, replied), nil
 	case "contact.tag":
 		has, err := q.ContactHasTag(ctx, db.ContactHasTagParams{ContactID: c.ID, Name: cnd.Value})
 		if err != nil {

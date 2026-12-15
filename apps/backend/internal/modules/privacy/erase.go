@@ -46,7 +46,7 @@ const keepAudit = ` AND action NOT LIKE 'data\_request.%'`
 // anonymization removes their rows.
 var personalTables = []string{
 	"contact_notes", "contact_field_sources", "meta_user_preferences", "contact_quota_members",
-	"webhook_events", "coexistence_events", "outgoing_webhook_events", "webhook_deliveries", "idempotency_keys", "outbox_events",
+	"webhook_events", "coexistence_events", "coexistence_imports", "coexistence_forgotten", "webhook_forget", "outgoing_webhook_events", "webhook_deliveries", "idempotency_keys", "outbox_events",
 	"user_invitations", "user_sessions", "mobile_devices", "mobile_refresh_tokens", "push_subscriptions",
 	"oauth_codes", "oauth_tokens", "oauth_grants", "api_keys", "notification_receipts", "notification_preferences",
 	"notifications", "assistant_messages", "assistant_threads", "contact_imports", "campaign_exports",
@@ -68,7 +68,7 @@ var personalTables = []string{
 var anonymizeStatements = []string{
 	// Contacts: a placeholder number in the unassigned +999 range (unique
 	// per company), no name, e-mail, fields or free text.
-	`UPDATE contacts c SET phone_e164 = '+999' || lpad(x.n::text, 11, '0'), wa_id = NULL, name = '', profile_name = '',
+	`UPDATE contacts c SET phone_e164 = '+999' || lpad(x.n::text, 11, '0'), wa_id = NULL, name = '', profile_name = '', address_book_name = '',
 		email = NULL, var1 = NULL, var2 = NULL, var3 = NULL, var4 = NULL, var5 = NULL, attributes = '{}'::jsonb,
 		opt_out_reason = NULL, marketing_consent_reason = NULL, service_consent_reason = NULL, profile_progress = NULL, updated_at = now()
 	 FROM (SELECT id, row_number() OVER (ORDER BY id) AS n FROM contacts WHERE tenant_id = $1) x

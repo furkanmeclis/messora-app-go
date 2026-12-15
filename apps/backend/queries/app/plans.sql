@@ -72,10 +72,33 @@ SELECT
     (SELECT count(*) FROM webhook_endpoints) AS webhook_endpoints;
 
 -- name: CountContactsForPlan :one
-SELECT count(*) FROM contacts;
+SELECT count(*) FROM contacts WHERE counted;
+
+-- name: ContactCounts :one
+-- Whether a message to the phone needs no room in the plan's contacts: its
+-- contact counts already (one only imported from a phone does not yet), or
+-- it answers a message of the last day, which was not refused either.
+SELECT EXISTS (SELECT 1 FROM contacts WHERE phone_e164 = @phone::text
+    AND (counted OR last_inbound_at > now() - interval '24 hours'));
+
+-- name: ContactAnswered :one
+-- ContactCounts for a contact by its id (one without a phone, too).
+SELECT EXISTS (SELECT 1 FROM contacts WHERE id = @id AND (counted OR last_inbound_at > now() - interval '24 hours'));
 
 -- name: ExistingContactPhones :many
-SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY (@phones::text[]);
+-- Phones that have a contact; counted_only: one that counts towards the
+-- plan's contacts already.
+SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY (@phones::text[])
+    AND (counted OR NOT @counted_only::boolean);
+
+-- name: HasUncountedContacts :one
+-- Whether the workspace has anybody who does not count yet: only imports
+-- from a phone make such contacts.
+SELECT EXISTS (SELECT 1 FROM contacts WHERE tenant_id = app_tenant_id() AND NOT counted);
+
+-- name: UncountedContacts :many
+-- Those of ids that do not count towards the plan's contacts yet.
+SELECT id, phone_e164 FROM contacts WHERE id = ANY (@ids::uuid[]) AND NOT counted;
 
 -- name: CountSeatsForPlan :one
 -- Seats taken: active members and open invitations (an invitation holds a

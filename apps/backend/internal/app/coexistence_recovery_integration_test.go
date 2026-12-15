@@ -29,6 +29,12 @@ func (h *harness) coexOff() {
 	h.expect(h.adminDo(call{method: "PATCH", path: "/meta/tech-provider", body: map[string]any{"coexistence_enabled": false}}), 200, "")
 }
 
+// techProvider switches the connection method itself on or off.
+func (h *harness) techProvider(on bool) {
+	h.t.Helper()
+	h.expect(h.adminDo(call{method: "PATCH", path: "/meta/tech-provider", body: map[string]any{"enabled": on}}), 200, "")
+}
+
 func (h *harness) ordinaryBody(code string) map[string]any {
 	return map[string]any{"code": code, "waba_id": testWABA, "phone_number_id": testPNID}
 }
@@ -487,6 +493,70 @@ func TestOrdinarySignupBetweenTwoCoexistenceOnes(t *testing.T) {
 	}
 }
 
+// A signup of another number takes the place of one whose syncs were both
+// accepted. The replaced one gives up its token as soon as no cancelling
+// needs it, keeps the events of its number arriving while Meta may send
+// them, and then ends by itself.
+func TestReplacedOnboardingEnds(t *testing.T) {
+	h := newHarness(t)
+	token := h.coexReady()
+	h.stopsAfterSyncs(token)
+	tokens := func() int {
+		return h.count(`SELECT count(*) FROM meta_onboardings WHERE status = 'cancelled' AND business_token_enc IS NOT NULL`)
+	}
+	// Unfinished, and without a token of its own: a person who cancels it
+	// needs the replaced one's.
+	body := coexBody("used-up-code", testWABA)
+	body["phone_number_id"] = tpPhone1
+	o := h.onboard(token, body)
+	wantOnboarding(t, o, "failed", "exchange", "code_invalid")
+	h.watchdog()
+	if tokens() != 1 {
+		t.Fatal("the token that cancelling needs is gone")
+	}
+	body = coexBody(h.bizSignup(testWABA, tpPhone1), testWABA)
+	body["phone_number_id"] = tpPhone1
+	wantOnboarding(t, h.onboard(token, body), "completed", "done", "")
+	h.watchdog()
+	if n := tokens(); n != 0 {
+		t.Fatalf("%d tokens of replaced signups are left", n)
+	}
+	if n := h.historyChunk(testPNID, 1); n != 1 {
+		t.Fatalf("%d events kept, want the replaced number's", n)
+	}
+	h.exec(`UPDATE meta_onboardings SET created_at = now() - interval '7 days' WHERE status = 'cancelled'`)
+	h.watchdog()
+	if n := h.historyChunk(testPNID, 2); n != 2 {
+		t.Fatalf("%d events kept after a week", n)
+	}
+	h.exec(`UPDATE meta_onboardings SET created_at = now() - interval '8 days 1 minute' WHERE status = 'cancelled'`)
+	h.techProvider(false) // the clean-up does not depend on it
+	h.watchdog()
+	h.techProvider(true)
+	if n := h.historyChunk(testPNID, 3); n != 2 {
+		t.Fatalf("%d events kept after its end", n)
+	}
+	o = h.onboard(token, coexBody("used-up-code-2", testWABA))
+	if o["status"] != "failed" || o["cancel_loses_data"] != false {
+		t.Fatalf("a warning about data that arrived long ago: %v", o)
+	}
+}
+
+// Cancelling while the replaced signup is still open ends the subscription
+// with its token, also after the watchdog cleaned up.
+func TestCancelAfterTheCleanUp(t *testing.T) {
+	h := newHarness(t)
+	token := h.coexReady()
+	h.stopsAfterSyncs(token)
+	o := h.onboard(token, coexBody("used-up-code", testWABA))
+	wantOnboarding(t, o, "failed", "exchange", "code_invalid")
+	h.watchdog()
+	h.cancelOnboarding(token, o)
+	if got := h.meta.Subscribed(testWABA); len(got) != 0 {
+		t.Fatalf("Meta still sends the chats to %v", got)
+	}
+}
+
 // The warning is only for data that cancelling really loses.
 func TestCancelLosesNothing(t *testing.T) {
 	t.Run("syncs not requested", func(t *testing.T) {
@@ -731,8 +801,12 @@ func TestCoexistenceEventsWithUnstorableText(t *testing.T) {
 	}
 	h.processWebhooks()
 	var v json.RawMessage
-	if err := h.pool.QueryRow(h.ctx(), `SELECT value FROM coexistence_events`).Scan(&v); err != nil {
+	var text string
+	if err := h.pool.QueryRow(h.ctx(), `SELECT payload, body FROM messages WHERE wamid = 'wamid.echo1'`).Scan(&v, &text); err != nil {
 		t.Fatal(err)
+	}
+	if text != "ab   😀 c:\\u0000 x ü\uFFFD" {
+		t.Fatalf("body: %q", text)
 	}
 	if want, _ := json.Marshal("ab   😀 c:\\u0000 x ü\uFFFD"); !strings.Contains(string(v), string(want)) {
 		t.Fatalf("stored: %s", v)

@@ -236,7 +236,7 @@ func (s *Service) Forecast(ctx context.Context, in ForecastInput) (Forecast, err
 	}
 
 	// Audience by consent, country, window and limit status.
-	f, err := s.filter(ctx, in.Audience)
+	f, err := filter(ctx, s.q, in.Audience)
 	if err != nil {
 		return out, err
 	}

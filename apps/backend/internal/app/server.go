@@ -356,6 +356,9 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	cts := contacts.New(pool, stores, log)
 	cts.SetImportLimit(func(ctx context.Context) int64 { return rt.Get(ctx).Media.ImportBytes() })
 	cts.SetPlans(planOf)
+	cts.SetErasureKey(cfg.ErasureKey())
+	msg.SetErasureKey(cfg.ErasureKey())
+	msg.SetWebhookRetention(time.Duration(cfg.WebhookRetentionDays) * 24 * time.Hour)
 	// Contacts WhatsApp shows are one person are merged by the contacts
 	// service, inside the webhook's transaction.
 	msg.SetContactMerger(cts)
@@ -418,6 +421,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	// schedule an ai:reply turn (see conversations.HandleAIReply).
 	inbox.SetAI(aiSvc)
 	msg.SetInboundHook(inbox.OnInbound)
+	msg.SetPhoneReplyHook(inbox.OnPhoneReply)
 	wireCampaignAI(aiSvc, camp, inbox, q)
 	// Automations: AI steps use the AI module, handoff and note steps the
 	// conversations module.
@@ -453,7 +457,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		AllowHTTPPush: cfg.Env == config.EnvDevelopment, Logger: log})
 	// The contact quota (contact tiers): sends that create a contact for a
 	// new number and campaign starts check it (docs/ENTITLEMENTS.md).
-	msg.SetContactGate(cts.AllowNewContact)
+	msg.SetContactGate(cts)
 	// Workspace quiet hours (docs/NOTIFICATIONS.md): campaign sends and
 	// automation messages wait for the window's end, in the workspace
 	// time zone.
@@ -478,7 +482,6 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	msg.SetLimits(limits)
 	cts.SetLimits(limits)
 	lib.SetLimits(limits)
-	camp.SetQuotaGate(cts.CampaignQuotaGate)
 	// Operations: alerts by e-mail through the platform
 	// sender, the status page's data, error tracking.
 	alertSvc, err := alerts.New(pool, alerts.Options{Mail: mail, AdminURL: hosts.AdminURL(), Logger: log})

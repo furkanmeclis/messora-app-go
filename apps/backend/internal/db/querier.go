@@ -63,9 +63,14 @@ type Querier interface {
 	AddContactTag(ctx context.Context, arg AddContactTagParams) error
 	AddCreditLotUsage(ctx context.Context, arg AddCreditLotUsageParams) error
 	AddGroupMembers(ctx context.Context, arg AddGroupMembersParams) (int64, error)
+	// An identity named by old information: added behind the ones of its kind
+	// the contact has, so it is not the one shown or sent to. Returns the
+	// contact that has it.
+	AddOldContactIdentity(ctx context.Context, arg AddOldContactIdentityParams) (uuid.UUID, error)
 	AddProformaPayment(ctx context.Context, arg AddProformaPaymentParams) (Proforma, error)
 	AddPromoRedemptionCount(ctx context.Context, arg AddPromoRedemptionCountParams) (int64, error)
 	AdvanceAutomationRun(ctx context.Context, arg AdvanceAutomationRunParams) error
+	AdvanceCoexistenceEvent(ctx context.Context, arg AdvanceCoexistenceEventParams) error
 	AdvanceMetaOnboarding(ctx context.Context, arg AdvanceMetaOnboardingParams) (MetaOnboarding, error)
 	// Run trace: the step a run just executed.
 	AppendAutomationRunVisited(ctx context.Context, arg AppendAutomationRunVisitedParams) error
@@ -76,7 +81,17 @@ type Querier interface {
 	// Tickets waiting for the customer (or resolved) without activity since
 	// @before are closed.
 	AutoCloseSupportTickets(ctx context.Context, before time.Time) ([]SupportTicket, error)
+	// RepliedFromPhone for an automatic answer to the message since: not for a
+	// run that got past a delay step, whose later messages are follow-ups.
+	AutoReplyAnswered(ctx context.Context, arg AutoReplyAnsweredParams) (bool, error)
+	// An answer of the AI, or of an automation a customer message started, that
+	// still has to be sent, and since when an answer from the phone takes its
+	// place: since the customer's last message before it, or for a follow-up
+	// after a delay step since it was written. No row: it is no such answer.
+	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
+	// How WhatsApp names the workspace itself: its numbers and their Meta ids.
+	BusinessNames(ctx context.Context) ([]string, error)
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
 	// belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
 	// currency. Requests without a price (currency NULL) are counted under
@@ -159,6 +174,8 @@ type Querier interface {
 	// Starts a retry: a failed onboarding, or a running one whose request died
 	// (no progress for two minutes). Concurrent retries get no row.
 	ClaimMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
+	// counted_only: without people who do not count towards the plan's contacts
+	// yet (there is no room for them).
 	ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRecipientsParams) ([]ClaimPendingRecipientsRow, error)
 	// contacts.phone_e164 is the source of truth: the identity of a contact's
 	// phone is its own, even when the trigger left it on another contact (a
@@ -210,6 +227,11 @@ type Querier interface {
 	// A rate is valid until the next effective date of the same currency,
 	// market and category.
 	CloseSupersededMetaRates(ctx context.Context) error
+	CoexistenceEventIDs(ctx context.Context) ([]uuid.UUID, error)
+	// When the number came to the Cloud API as far as Messora knows (the signup
+	// of its latest coexistence onboarding), and when its history was last
+	// requested. 'epoch' when unknown.
+	CoexistenceSince(ctx context.Context, phoneNumberID string) (CoexistenceSinceRow, error)
 	// Money received by transfer across companies in [from, to) in one currency
 	// (platform).
 	CollectedBetween(ctx context.Context, arg CollectedBetweenParams) (int64, error)
@@ -232,17 +254,27 @@ type Querier interface {
 	// The workspaces with connections (the extensions service's minute tick).
 	ConnectionTenants(ctx context.Context) ([]uuid.UUID, error)
 	ConsumePasswordReset(ctx context.Context, tokenHash []byte) (uuid.UUID, error)
+	// ContactCounts for a contact by its id (one without a phone, too).
+	ContactAnswered(ctx context.Context, id uuid.UUID) (bool, error)
 	ContactCameFromAd(ctx context.Context, contactID uuid.UUID) (bool, error)
 	ContactConversationsForUpdate(ctx context.Context, contactID uuid.UUID) ([]Conversation, error)
+	// Whether a message to the phone needs no room in the plan's contacts: its
+	// contact counts already (one only imported from a phone does not yet), or
+	// it answers a message of the last day, which was not refused either.
+	ContactCounts(ctx context.Context, phone string) (bool, error)
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
 	// Whether the contact ever came from the ad (any of its ad messages).
 	ContactHasAdSource(ctx context.Context, arg ContactHasAdSourceParams) (bool, error)
-	ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error)
+	// Whether there are messages with the contact besides @wamid.
+	ContactHasMessages(ctx context.Context, arg ContactHasMessagesParams) (bool, error)
 	ContactHasOpenNumberChange(ctx context.Context, contactID uuid.UUID) (bool, error)
 	// Whether the contact is known in the portfolio by a user id other than
 	// the given ones ('' = the payload named none of that kind).
 	ContactHasOtherUserID(ctx context.Context, arg ContactHasOtherUserIDParams) (bool, error)
 	ContactHasTag(ctx context.Context, arg ContactHasTagParams) (bool, error)
+	// Whether the person's latest message in one of their conversations was
+	// answered from the phone.
+	ContactRepliedFromPhone(ctx context.Context, contactID uuid.UUID) (bool, error)
 	// The user id a number of the account can send to, '' when the contact has
 	// none of the account's business portfolio.
 	ContactSendUserID(ctx context.Context, arg ContactSendUserIDParams) (string, error)
@@ -271,7 +303,10 @@ type Querier interface {
 	ConvertFeedbackItem(ctx context.Context, arg ConvertFeedbackItemParams) (FeedbackItem, error)
 	// What an earlier onboarding of the same number requested already: Meta
 	// takes each request once per number. What another app requested is asked
-	// again: the number may have been taken out of the app and added since.
+	// again: the number may have been taken out of the app and added since. So
+	// is a history the business had declined to share, by a coexistence
+	// onboarding that began after that: signing up again is what Meta tells
+	// them to do.
 	CopySMBSyncs(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	// Handoffs from the AI to people between @from_at and @to_at.
 	CountAIEscalations(ctx context.Context, arg CountAIEscalationsParams) (int64, error)
@@ -287,6 +322,8 @@ type Querier interface {
 	CountBillingEvents(ctx context.Context, kind string) (int64, error)
 	CountCampaignsForAccount(ctx context.Context, accountID uuid.UUID) (int64, error)
 	CountCampaignsWithSegment(ctx context.Context, segmentID string) (int64, error)
+	// An error that is not about the event's data undid its batch.
+	CountCoexistenceError(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
 	CountContactQuota(ctx context.Context, periodStart time.Time) (int64, error)
 	CountContactsForPlan(ctx context.Context) (int64, error)
 	// AI reply and suggestion requests of a conversation in the last hour (the
@@ -367,6 +404,11 @@ type Querier interface {
 	// ── E-mail verification ─────────────────────────────────────────────────────
 	CreateEmailVerification(ctx context.Context, arg CreateEmailVerificationParams) error
 	CreateIdentity(ctx context.Context, arg CreateIdentityParams) (UserIdentity, error)
+	// A person of the phone's address book or chats Messora did not know: both
+	// consents are off (as of since, so that a message they write afterwards
+	// can be answered), and they do not count towards the plan's contacts. No
+	// row: the phone got a contact meanwhile.
+	CreateImportedContact(ctx context.Context, arg CreateImportedContactParams) (uuid.UUID, error)
 	// ── Invitations ─────────────────────────────────────────────────────────────
 	CreateInvitation(ctx context.Context, arg CreateInvitationParams) (CreateInvitationRow, error)
 	// Adds the user to the connection's tenant with role_key.
@@ -414,6 +456,7 @@ type Querier interface {
 	DeleteAssistantThread(ctx context.Context, arg DeleteAssistantThreadParams) (int64, error)
 	DeleteAutomation(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteCampaign(ctx context.Context, id uuid.UUID) (int64, error)
+	DeleteCoexistenceEvent(ctx context.Context, id uuid.UUID) error
 	DeleteContact(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteContactFieldSource(ctx context.Context, arg DeleteContactFieldSourceParams) error
 	DeleteContactGroup(ctx context.Context, id uuid.UUID) (int64, error)
@@ -434,6 +477,7 @@ type Querier interface {
 	DeleteIdentity(ctx context.Context, arg DeleteIdentityParams) (UserIdentity, error)
 	DeleteMediaAsset(ctx context.Context, id uuid.UUID) (MediaAsset, error)
 	DeleteMediaAssetMeta(ctx context.Context, arg DeleteMediaAssetMetaParams) error
+	DeleteMediaOfMessage(ctx context.Context, messageID *uuid.UUID) ([]*string, error)
 	// Its sessions and refresh tokens go with it (ON DELETE CASCADE).
 	DeleteMobileDevice(ctx context.Context, arg DeleteMobileDeviceParams) (int64, error)
 	DeleteOffer(ctx context.Context, id uuid.UUID) (int64, error)
@@ -444,7 +488,9 @@ type Querier interface {
 	DeleteOldNotifications(ctx context.Context, arg DeleteOldNotificationsParams) (int64, error)
 	// Retention; deliveries go with their event.
 	DeleteOldOutgoingWebhookEvents(ctx context.Context, arg DeleteOldOutgoingWebhookEventsParams) (int64, error)
-	DeleteOldWebhookEvents(ctx context.Context, before time.Time) (int64, error)
+	// One batch of the raw webhooks that are old enough to go, those that were
+	// never processed later. One that a worker has at this moment stays.
+	DeleteOldWebhookEvents(ctx context.Context, arg DeleteOldWebhookEventsParams) (int64, error)
 	// Keeps a member's newest @keep threads.
 	DeleteOldestAssistantThreads(ctx context.Context, arg DeleteOldestAssistantThreadsParams) error
 	// The contact opt-out of the one who has the phone now.
@@ -486,6 +532,9 @@ type Querier interface {
 	DeleteTryPriceRate(ctx context.Context, id uuid.UUID) (int64, error)
 	DeleteUnlistedGooglePages(ctx context.Context, arg DeleteUnlistedGooglePagesParams) (int64, error)
 	DeleteWebhookEndpoint(ctx context.Context, id uuid.UUID) (int64, error)
+	// The people of one pass, unless one was deleted again since, or a webhook
+	// from before the deletion is not processed yet.
+	DeleteWebhookForget(ctx context.Context, arg DeleteWebhookForgetParams) error
 	DeleteWhatsAppAccount(ctx context.Context, id uuid.UUID) (int64, error)
 	// Switches an active endpoint off; 0 rows when it already was off (so the
 	// admins are told once).
@@ -497,6 +546,11 @@ type Querier interface {
 	DisconnectPausesToResume(ctx context.Context, accountID *uuid.UUID) ([]uuid.UUID, error)
 	// Only the current period is kept (the trigger adds to the newest one).
 	DropOtherContactQuotaPeriods(ctx context.Context, keep time.Time) error
+	// The token of a replaced onboarding goes once it has nothing left to ask
+	// for (both syncs accepted or given up, or it never got that far and Meta's
+	// day is over) and no unfinished onboarding of the WABA is left whose
+	// cancelling may need it to unsubscribe Messora's app.
+	DropReplacedTokens(ctx context.Context) (int64, error)
 	DueAccountDeletions(ctx context.Context, now time.Time) ([]AccountDeletion, error)
 	// Requests whose job may start: approved exports and anonymizations or
 	// deletions whose cooling-off period is over.
@@ -509,9 +563,20 @@ type Querier interface {
 	// operator.
 	DueResumes(ctx context.Context) ([]uuid.UUID, error)
 	DueScheduledCampaigns(ctx context.Context) ([]uuid.UUID, error)
+	// Edited on the phone. An older edit never replaces a newer one, and a
+	// deleted message stays deleted.
+	EditPhoneMessage(ctx context.Context, arg EditPhoneMessageParams) (Message, error)
 	// The number left the WhatsApp Business app and is an ordinary one.
 	EndCoexistenceOfNumber(ctx context.Context, phoneNumberID string) (int64, error)
+	// 38 days: 8 in which a part of the import can still come, 30 in which one
+	// that failed is tried again.
+	EndForgotten(ctx context.Context, importing []string) (int64, error)
+	// A replaced onboarding ends by itself 8 days after its signup: Meta takes
+	// its syncs for a day and delivers a webhook again for up to 7 days, so
+	// nothing it asked for comes later.
+	EndReplacedOnboardings(ctx context.Context) (int64, error)
 	EndSupportGrant(ctx context.Context, id uuid.UUID) (SupportAccessGrant, error)
+	EnsureCoexistenceImport(ctx context.Context, phoneNumberID string) error
 	EnsureExtensionSettings(ctx context.Context, key string) error
 	// The Google section of the platform admin panel (migration 00092,
 	// docs/GOOGLE.md): the stored index status of the website's pages.
@@ -521,7 +586,11 @@ type Querier interface {
 	EnsureGoogleSyncState(ctx context.Context, arg EnsureGoogleSyncStateParams) error
 	// ── AI credits (tenant context; amounts in millicredits) ───────────────────
 	EnsurePlanCreditLot(ctx context.Context, arg EnsurePlanCreditLotParams) error
-	ExistingContactPhones(ctx context.Context, phones []string) ([]string, error)
+	// Phones that have a contact; counted_only: one that counts towards the
+	// plan's contacts already.
+	ExistingContactPhones(ctx context.Context, arg ExistingContactPhonesParams) ([]string, error)
+	// What could not be imported for a month goes.
+	ExpireCoexistenceEvents(ctx context.Context) (int64, error)
 	ExpireDataExport(ctx context.Context, id uuid.UUID) (DataRequest, error)
 	// scheduled or active → expired once ends_at passed.
 	ExpireDueOffers(ctx context.Context) ([]Offer, error)
@@ -533,11 +602,19 @@ type Querier interface {
 	// (contacts.ExpireImports). Running and queued imports are left alone.
 	ExpiredContactImports(ctx context.Context, arg ExpiredContactImportsParams) ([]ExpiredContactImportsRow, error)
 	ExpiredDataExports(ctx context.Context, now *time.Time) ([]DataRequest, error)
+	// A payload named a deleted person by some of @hashes (@matching) and so
+	// gave their other names (@hashes): those are remembered too, as of the
+	// deletion.
+	ExtendForgotten(ctx context.Context, arg ExtendForgottenParams) error
 	// The last day's webhooks of a connection (the panel's health card).
 	ExtensionDeliveryStats(ctx context.Context, connectionID uuid.UUID) (ExtensionDeliveryStatsRow, error)
 	ExtensionRolloutTenants(ctx context.Context, ids []uuid.UUID) ([]ExtensionRolloutTenantsRow, error)
 	FailAccountDeletion(ctx context.Context, arg FailAccountDeletionParams) (AccountDeletion, error)
 	FailCampaignExport(ctx context.Context, arg FailCampaignExportParams) error
+	// Kept with the reason and tried again from its start: after a minute, then
+	// four times as long each time, at most a day, or after retry_seconds. What
+	// a try imported is recognised.
+	FailCoexistenceEvent(ctx context.Context, arg FailCoexistenceEventParams) error
 	FailDataRequest(ctx context.Context, arg FailDataRequestParams) (DataRequest, error)
 	// API and partner messages do not wait: their sender is told now.
 	FailDisconnectedMessage(ctx context.Context, arg FailDisconnectedMessageParams) (Message, error)
@@ -550,6 +627,8 @@ type Querier interface {
 	// One delivery per subscribed active endpoint; running it again for the
 	// same event inserts nothing.
 	FanOutWebhookEvent(ctx context.Context, arg FanOutWebhookEventParams) ([]uuid.UUID, error)
+	// The media webhook of an imported message: what its placeholder stood for.
+	FillHistoryMedia(ctx context.Context, arg FillHistoryMediaParams) (Message, error)
 	FindApprovedTemplate(ctx context.Context, arg FindApprovedTemplateParams) (MessageTemplate, error)
 	// ── Notifications ──────────────────────────────────────────────────────────
 	// The recipient's unread notification of the same kind and object updated
@@ -600,10 +679,15 @@ type Querier interface {
 	// Completed campaigns whose template has the given category, newest first,
 	// with their counters: the basis of forecast rates.
 	ForecastHistory(ctx context.Context, arg ForecastHistoryParams) ([]ForecastHistoryRow, error)
+	ForgetInImport(ctx context.Context, arg ForgetInImportParams) error
+	ForgetInWebhooks(ctx context.Context, hashes [][]byte) error
 	// The WABA's replaced onboardings end like cancelled ones (phone_number_id
 	// '' is every number): no token, and no syncs to wait for. One that never
 	// learned its number ends with any of them.
 	ForgetReplacedOnboardings(ctx context.Context, arg ForgetReplacedOnboardingsParams) error
+	// Whether a person with one of these identities was deleted during the
+	// number's import, after the given moment (NULL: whenever).
+	ForgottenInImport(ctx context.Context, arg ForgottenInImportParams) (bool, error)
 	GetAIModel(ctx context.Context, arg GetAIModelParams) (AiModel, error)
 	GetAIPrice(ctx context.Context, id uuid.UUID) (GetAIPriceRow, error)
 	GetAIProfile(ctx context.Context, id uuid.UUID) (AiProfile, error)
@@ -832,6 +916,16 @@ type Querier interface {
 	HasContactQuotaPeriod(ctx context.Context, periodStart time.Time) (bool, error)
 	// Whether the company ever paid a plan period (first-purchase codes).
 	HasPaidSubscription(ctx context.Context) (bool, error)
+	// Whether the workspace has anybody who does not count yet: only imports
+	// from a phone make such contacts.
+	HasUncountedContacts(ctx context.Context) (bool, error)
+	HasWebhookEvents(ctx context.Context) (bool, error)
+	// Whether a part of the number's history was not tried yet: one that was
+	// and failed waits for its next try.
+	HistoryLeft(ctx context.Context, phoneNumberID string) (bool, error)
+	// Waits for the batch that is being imported and keeps the next one back
+	// until the caller's transaction ends.
+	HoldCoexistenceImport(ctx context.Context, phoneNumberID string) error
 	// The message waits for the account to be connected again. Its earlier
 	// error (a retry, the refused token) is over.
 	// The number may have moved to another account since account_id was read
@@ -843,6 +937,9 @@ type Querier interface {
 	// offer) except paused_limit: messages queued before the portfolio limit
 	// was reached were within it and still go out.
 	HoldIfCampaignStopped(ctx context.Context, id uuid.UUID) (string, error)
+	// Every name WhatsApp may use for these contacts: phones, user ids and
+	// usernames.
+	IdentitiesOfContacts(ctx context.Context, ids []uuid.UUID) ([]IdentitiesOfContactsRow, error)
 	// Running campaigns whose dispatcher has not moved for a while.
 	IdleRunningCampaigns(ctx context.Context, olderThanSeconds float64) ([]uuid.UUID, error)
 	IgnoreBankTransfer(ctx context.Context, arg IgnoreBankTransferParams) (BankTransfer, error)
@@ -896,7 +993,10 @@ type Querier interface {
 	InsertCardPayment(ctx context.Context, arg InsertCardPaymentParams) (CardPayment, error)
 	// ── Refunds ─────────────────────────────────────────────────────────────────
 	InsertCardRefund(ctx context.Context, arg InsertCardRefundParams) (CardRefund, error)
-	// The same value delivered again is one row.
+	// What the WhatsApp Business app of a coexistence number sent: kept events
+	// (coexistence_events) and their import (docs/WHATSAPP.md "Phone app data").
+	// The same value delivered again is one row. last_error and retry_at are
+	// set for one that was tried already.
 	InsertCoexistenceEvent(ctx context.Context, arg InsertCoexistenceEventParams) error
 	InsertConsentEvent(ctx context.Context, arg InsertConsentEventParams) (ConsentEvent, error)
 	// Contact listing with filters and segments is built in Go (contacts/list.go)
@@ -942,6 +1042,9 @@ type Querier interface {
 	InsertFeatureGrant(ctx context.Context, arg InsertFeatureGrantParams) (TenantFeatureGrant, error)
 	// ── Feedback ───────────────────────────────────────────────────────────────
 	InsertFeedbackItem(ctx context.Context, arg InsertFeedbackItemParams) (FeedbackItem, error)
+	// A message from before the number was here. Its id is made of its own time
+	// (the thread is read in the order of ids). No row: it is known already.
+	InsertHistoryMessage(ctx context.Context, arg InsertHistoryMessageParams) (int64, error)
 	// Duplicate deliveries of the same wamid insert nothing (no row returned).
 	InsertInboundMessage(ctx context.Context, arg InsertInboundMessageParams) (Message, error)
 	// ── Invoices ────────────────────────────────────────────────────────────────
@@ -996,6 +1099,8 @@ type Querier interface {
 	InsertPartnerOptOut(ctx context.Context, arg InsertPartnerOptOutParams) (PartnerOptOut, error)
 	// ── PayTR callbacks (platform) ──────────────────────────────────────────────
 	InsertPaytrCallback(ctx context.Context, arg InsertPaytrCallbackParams) (PaytrCallback, error)
+	// A message written on the phone. No row: it is known already.
+	InsertPhoneMessage(ctx context.Context, arg InsertPhoneMessageParams) (Message, error)
 	// ── Plan change requests ───────────────────────────────────────────────────
 	InsertPlanChangeRequest(ctx context.Context, arg InsertPlanChangeRequestParams) (PlanChangeRequest, error)
 	// The once-per-period marker of a plan-limit notification: 0 rows when
@@ -1123,7 +1228,8 @@ type Querier interface {
 	// overlap a running one); no row without a running grant.
 	LatestFeatureGrantEnd(ctx context.Context, arg LatestFeatureGrantEndParams) (time.Time, error)
 	// The newest customer message of a conversation Meta knows by wamid: one
-	// read receipt on it covers every earlier message.
+	// read receipt on it covers every earlier message. Imported ones are from
+	// before the number was here.
 	LatestInboundForReceipt(ctx context.Context, arg LatestInboundForReceiptParams) (Message, error)
 	// The customer's latest message in a thread (debounce: only the newest one
 	// of a burst is answered).
@@ -1258,6 +1364,10 @@ type Querier interface {
 	ListFeedbackAttachments(ctx context.Context, ids []uuid.UUID) ([]SupportAttachment, error)
 	ListGooglePages(ctx context.Context, site string) ([]GoogleUrlInspection, error)
 	ListGooglePagesDue(ctx context.Context, arg ListGooglePagesDueParams) ([]string, error)
+	// The history import of every coexistence number whose history was asked
+	// for or arrived: waiting until Meta sends the first part (finished_at is
+	// of an earlier import then).
+	ListHistoryImports(ctx context.Context) ([]ListHistoryImportsRow, error)
 	ListIdentitiesOfUser(ctx context.Context, userID uuid.UUID) ([]UserIdentity, error)
 	// The stored refresh tokens of these people, to revoke them when their
 	// accounts are erased.
@@ -1462,8 +1572,13 @@ type Querier interface {
 	// connected with the tenant's own app. A Tech Provider WABA is accepted
 	// only at the platform address (a WABA never receives events in two places).
 	ListWABAIDs(ctx context.Context) ([]string, error)
+	// The next settled webhooks received until @until, oldest first.
+	ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesParams) ([]ListWebhookBodiesRow, error)
 	ListWebhookDeliveries(ctx context.Context, arg ListWebhookDeliveriesParams) ([]ListWebhookDeliveriesRow, error)
 	ListWebhookEndpoints(ctx context.Context) ([]WebhookEndpoint, error)
+	// The people to take out of the raw webhooks, and as of when. settled: all
+	// webhooks from before that are processed, so one pass is enough.
+	ListWebhookForget(ctx context.Context) ([]ListWebhookForgetRow, error)
 	ListWhatsAppAccounts(ctx context.Context) ([]WhatsappAccount, error)
 	ListWhatsAppAccountsToCheck(ctx context.Context) ([]WhatsappAccount, error)
 	LockAIDraft(ctx context.Context, arg LockAIDraftParams) (ConversationAiDraft, error)
@@ -1476,6 +1591,9 @@ type Querier interface {
 	LockAssistantMessage(ctx context.Context, arg LockAssistantMessageParams) (AssistantMessage, error)
 	LockAutomationRun(ctx context.Context, id uuid.UUID) (AutomationRun, error)
 	LockCampaign(ctx context.Context, id uuid.UUID) (Campaign, error)
+	LockCoexistenceEvent(ctx context.Context, id uuid.UUID) (CoexistenceEvent, error)
+	// No row: somebody else is importing this number now.
+	LockCoexistenceImport(ctx context.Context, phoneNumberID string) (CoexistenceImport, error)
 	LockContact(ctx context.Context, id uuid.UUID) (Contact, error)
 	// Serialises the webhooks of one person (key: their parent BSUID, BSUID,
 	// phone or username) until the transaction ends, so two messages processed
@@ -1539,8 +1657,9 @@ type Querier interface {
 	MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error)
 	MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error
 	MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams) error
-	// Files we sent are recorded without a type: it is Meta's answer.
-	MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error
+	// Files we sent are recorded without a type: it is Meta's answer. No row:
+	// the message or its contact was deleted during the download.
+	MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) (int64, error)
 	MarkMessageAccepted(ctx context.Context, arg MarkMessageAcceptedParams) error
 	MarkMessageFailed(ctx context.Context, arg MarkMessageFailedParams) error
 	// Consent blocked the message right before it was sent.
@@ -1610,6 +1729,11 @@ type Querier interface {
 	// person who writes with it now.
 	MoveUsernameIdentity(ctx context.Context, arg MoveUsernameIdentityParams) error
 	MuteContactAutomations(ctx context.Context, arg MuteContactAutomationsParams) error
+	// The number's next event to import: echoes that could not be applied when
+	// they came (a person's answer does not wait for a long history), the
+	// address book (so that people have their names), then the history in
+	// Meta's order (phase, chunk_order).
+	NextCoexistenceEvent(ctx context.Context, phoneNumberID string) (CoexistenceEvent, error)
 	// ── Proformas ───────────────────────────────────────────────────────────────
 	NextProformaNumber(ctx context.Context) (int64, error)
 	NextProformaSeq(ctx context.Context) (NextProformaSeqRow, error)
@@ -1618,10 +1742,24 @@ type Querier interface {
 	// the customer has not answered us, inbound = the team has not answered
 	// the customer. Campaign messages count as ours only with
 	// @include_campaigns; for outbound the customer must have written before.
+	// A message written on the phone, or imported, starts nothing.
 	NoReplyCandidates(ctx context.Context, arg NoReplyCandidatesParams) ([]NoReplyCandidatesRow, error)
 	// A reconnect of an account that is not disconnected: a disconnect from
 	// before it may still arrive.
 	NoteWhatsAppReconnect(ctx context.Context, arg NoteWhatsAppReconnectParams) error
+	// Numbers whose import is not over: what Meta sends for one can still come
+	// (it takes the requests for a day after the signup and delivers a webhook
+	// again for up to 7 days), or something of it is kept for another try.
+	NumbersBeingImported(ctx context.Context) ([]string, error)
+	// Connected numbers with events to import and no import in the last minute:
+	// one that was lost, whose events waited for a retry or for the number to
+	// be connected, or that an older version stored.
+	NumbersWithCoexistenceWork(ctx context.Context) ([]string, error)
+	// Whether everybody a campaign still has to write to would be a new contact
+	// of the plan: the rule for pausing at the contact limit and for staying
+	// paused. Who waits for another try, and a message on its way, deferred or
+	// held, is somebody to go on for.
+	OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error)
 	OpenAccountDeletion(ctx context.Context, userID uuid.UUID) (AccountDeletion, error)
 	// ── Contact quota (tenant) ──────────────────────────────────────────────────
 	OpenContactQuotaPeriod(ctx context.Context, arg OpenContactQuotaPeriodParams) (int64, error)
@@ -1651,6 +1789,7 @@ type Querier interface {
 	// Numbers whose quality Meta rates medium (YELLOW) or low (RED).
 	OpsLowQualityNumbers(ctx context.Context) ([]OpsLowQualityNumbersRow, error)
 	// Messages per hour since since_id (sparkline of the last 24 hours).
+	// Those written on a phone are counted apart, imported ones not at all.
 	OpsMessageHours(ctx context.Context, sinceID uuid.UUID) ([]OpsMessageHoursRow, error)
 	// The newest messages of one direction since since_id (a UUIDv7 bound,
 	// so the primary key limits the scan), visible to the viewer: messages
@@ -1758,6 +1897,8 @@ type Querier interface {
 	PromoStatsByCode(ctx context.Context, lim int32) ([]PromoStatsByCodeRow, error)
 	// After the default card is deleted the newest card becomes the default.
 	PromoteNewestCard(ctx context.Context) error
+	// Tried again from its start after retry_seconds.
+	PutOffCoexistenceEvent(ctx context.Context, arg PutOffCoexistenceEventParams) error
 	QueueContactImport(ctx context.Context, arg QueueContactImportParams) (ContactImport, error)
 	RateSupportTicket(ctx context.Context, arg RateSupportTicketParams) (SupportTicket, error)
 	// Whether a customer already counts against the limit (another template to
@@ -1849,6 +1990,10 @@ type Querier interface {
 	// coexistence one's place has nothing to keep.
 	ReplaceMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
+	// Whether somebody answered in the thread from the phone at or after since
+	// (NULL: ever). WhatsApp's times have whole seconds. from_id bounds the rows
+	// that are read: an id is never from before its message (NULL: all).
+	RepliedFromPhone(ctx context.Context, arg RepliedFromPhoneParams) (bool, error)
 	// The dropped contact's other items move to the kept one, answered ones
 	// too. One that would pair keep with itself goes with the dropped contact,
 	// as does an open one whose exact pair (keep, other) is open already.
@@ -1875,6 +2020,8 @@ type Querier interface {
 	RevokeOAuthGrant(ctx context.Context, arg RevokeOAuthGrantParams) (OauthGrant, error)
 	RevokeOAuthGrantTokens(ctx context.Context, grantID uuid.UUID) (int64, error)
 	RevokeOAuthToken(ctx context.Context, id uuid.UUID) error
+	// Deleted for everyone on the phone: its content goes here too.
+	RevokePhoneMessage(ctx context.Context, arg RevokePhoneMessageParams) (Message, error)
 	RevokePlatformOAuthGrant(ctx context.Context, arg RevokePlatformOAuthGrantParams) (PlatformOauthGrant, error)
 	RevokePlatformOAuthGrantTokens(ctx context.Context, grantID uuid.UUID) (int64, error)
 	RevokePlatformOAuthToken(ctx context.Context, id uuid.UUID) error
@@ -1888,9 +2035,12 @@ type Querier interface {
 	RevokeUserSessionsEverywhere(ctx context.Context, arg RevokeUserSessionsEverywhereParams) (int64, error)
 	RolePermissionKeys(ctx context.Context, roleKey string) ([]string, error)
 	RotateMobileAccessToken(ctx context.Context, arg RotateMobileAccessTokenParams) (UserSession, error)
-	// Whether Messora asked for this sync of the number before and the answer
-	// may have been lost. Asked before the next attempt is stored.
+	// Whether Messora asked for this sync of the onboarding's number before and
+	// the answer may have been lost; a history that was declined since is none
+	// (CopySMBSyncs). Asked before the next attempt is stored.
 	SMBSyncAttempted(ctx context.Context, arg SMBSyncAttemptedParams) (bool, error)
+	// The caller holds the row's lock.
+	SaveCoexistenceImport(ctx context.Context, arg SaveCoexistenceImportParams) error
 	SaveGoogleInspection(ctx context.Context, arg SaveGoogleInspectionParams) (GoogleUrlInspection, error)
 	SaveGoogleInspectionError(ctx context.Context, arg SaveGoogleInspectionErrorParams) error
 	// What a part of a run stored; written after each part, so the next run
@@ -1904,7 +2054,8 @@ type Querier interface {
 	// ── Accounts ────────────────────────────────────────────────────────────────
 	SearchUsers(ctx context.Context, arg SearchUsersParams) ([]SearchUsersRow, error)
 	// A new period starts with the contacts that exist now (one without a
-	// phone by its id, as contact_quota_track counts it).
+	// phone by its id, as contact_quota_track counts it), but not with those
+	// only imported from a phone.
 	SeedContactQuota(ctx context.Context, periodStart time.Time) error
 	// ── The shared app host ────────────────────────────────────────────────────
 	// The tenant of a workspace session, for the shared app host (platform
@@ -1917,6 +2068,8 @@ type Querier interface {
 	SetAccountDeletionWorkspaces(ctx context.Context, arg SetAccountDeletionWorkspacesParams) error
 	// The messaging limit is the business portfolio's: every number shares it.
 	SetAccountMessagingLimit(ctx context.Context, arg SetAccountMessagingLimitParams) error
+	// An older change never replaces a newer one.
+	SetAddressBookName(ctx context.Context, arg SetAddressBookNameParams) error
 	SetCampaignEndReason(ctx context.Context, arg SetCampaignEndReasonParams) error
 	SetCampaignOffer(ctx context.Context, arg SetCampaignOfferParams) error
 	SetCampaignPauseInfo(ctx context.Context, arg SetCampaignPauseInfoParams) (Campaign, error)
@@ -1924,6 +2077,9 @@ type Querier interface {
 	SetCampaignResumeAt(ctx context.Context, arg SetCampaignResumeAtParams) (Campaign, error)
 	// Generic transition guarded by the allowed source states.
 	SetCampaignStatus(ctx context.Context, arg SetCampaignStatusParams) (Campaign, error)
+	// A person was taken out of the event; what is left is imported from its
+	// start.
+	SetCoexistenceEventValue(ctx context.Context, arg SetCoexistenceEventValueParams) error
 	SetContactAIDisabled(ctx context.Context, arg SetContactAIDisabledParams) (Contact, error)
 	SetContactAttribute(ctx context.Context, arg SetContactAttributeParams) error
 	// Sets the consent status of the chosen categories and keeps the legacy
@@ -2035,6 +2191,7 @@ type Querier interface {
 	// one (deliveries carry both signatures until it expires); without one the
 	// previous secret is dropped at once.
 	SetWebhookEndpointSecret(ctx context.Context, arg SetWebhookEndpointSecretParams) (WebhookEndpoint, error)
+	SetWebhookEventBody(ctx context.Context, arg SetWebhookEventBodyParams) error
 	// ── Account signals ─────────────────────────────────────────────────────────
 	SetWhatsAppAccountCurrency(ctx context.Context, arg SetWhatsAppAccountCurrencyParams) error
 	SetWhatsAppAccountDisconnected(ctx context.Context, arg SetWhatsAppAccountDisconnectedParams) (WhatsappAccount, error)
@@ -2055,6 +2212,11 @@ type Querier interface {
 	// held under it is seen by the reconnect that releases held messages.
 	ShareWhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)
 	SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error)
+	// Answers of the AI, and of automations a customer message started, that
+	// are still waiting to be sent (or for the account to be connected again)
+	// in a thread a person just answered.
+	SkipAutoReplies(ctx context.Context, arg SkipAutoRepliesParams) ([]Message, error)
+	SkipAutoReply(ctx context.Context, id uuid.UUID) (Message, error)
 	// After a merge a contact can be in one campaign twice: a row still to be
 	// sent is skipped when another one was or will be sent to them (first the
 	// sent, then the one waiting for a resend, then the older one).
@@ -2108,6 +2270,11 @@ type Querier interface {
 	// Counts @calls calls of @day while the day's use stays within @max_used
 	// (no row otherwise).
 	TakeGoogleSyncCalls(ctx context.Context, arg TakeGoogleSyncCallsParams) (int64, error)
+	// The message of @wamid came with the chat history before it came live: the
+	// row is the live one from now on (source webhook, or phone for an echo).
+	// No row: it is live already, or the other side wrote it. What was edited
+	// or deleted since stays so.
+	TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)
@@ -2125,6 +2292,9 @@ type Querier interface {
 	// Whether a template message of the thread showed the library file as its
 	// header or a carousel card's (messages.template_snapshot).
 	ThreadHasTemplateAsset(ctx context.Context, arg ThreadHasTemplateAssetParams) (bool, error)
+	// Whether a message of Messora's with this text to this person is being
+	// sent right now and has no wamid yet: an echo may be that one.
+	ThreadSendInFlight(ctx context.Context, arg ThreadSendInFlightParams) (bool, error)
 	// The first message names an untitled thread.
 	TitleAssistantThread(ctx context.Context, arg TitleAssistantThreadParams) error
 	// The customers with the most sends in the range.
@@ -2137,7 +2307,8 @@ type Querier interface {
 	// Records a new message in its thread. A customer message (inbound) counts
 	// as unread and reopens a closed conversation; opens_window extends the
 	// 24-hour customer service window. Late (out of order) messages never move
-	// the recency backwards.
+	// the recency backwards. The contact counts towards the plan's contacts from
+	// now on, unless uncounted (a message that did not go through Messora).
 	TouchConversation(ctx context.Context, arg TouchConversationParams) (Conversation, error)
 	TouchExtensionConnection(ctx context.Context, id uuid.UUID) error
 	TouchIdentity(ctx context.Context, arg TouchIdentityParams) error
@@ -2154,6 +2325,8 @@ type Querier interface {
 	TouchPlatformSession(ctx context.Context, id uuid.UUID) error
 	TouchSession(ctx context.Context, id uuid.UUID) error
 	TouchSupportTicket(ctx context.Context, id uuid.UUID) error
+	// Those of ids that do not count towards the plan's contacts yet.
+	UncountedContacts(ctx context.Context, ids []uuid.UUID) ([]UncountedContactsRow, error)
 	UnsentAPIMessagesOfAccount(ctx context.Context, accountID uuid.UUID) ([]uuid.UUID, error)
 	UnsuspendTenant(ctx context.Context, id uuid.UUID) (Tenant, error)
 	UpdateAIPrice(ctx context.Context, arg UpdateAIPriceParams) (UpdateAIPriceRow, error)
@@ -2215,6 +2388,10 @@ type Querier interface {
 	UpsertGooglePages(ctx context.Context, arg UpsertGooglePagesParams) error
 	// Set-returning functions side by side in the select list run in step.
 	UpsertGoogleSearchRows(ctx context.Context, arg UpsertGoogleSearchRowsParams) error
+	// The thread of imported messages: a new one is closed with its real last
+	// message; one that exists only moves forward. Its status and unread count
+	// stay. last_inbound_at is set only when the message opened a window.
+	UpsertHistoryConversation(ctx context.Context, arg UpsertHistoryConversationParams) (Conversation, error)
 	// Lead capture, field provenance, campaign attribution of AI
 	// usage, usage metrics, the AI budget and campaign reply classification.
 	// ── Lead capture ────────────────────────────────────────────────────────────
@@ -2291,7 +2468,7 @@ type Querier interface {
 	// last_message_* is the latest message of the thread, reactions, system
 	// notices and failed sends aside: inbound means the customer is waiting
 	// for an answer. inbound_message_id (the message that opened the window)
-	// identifies the window.
+	// identifies the window; an imported one starts nothing.
 	WindowClosingCandidates(ctx context.Context, arg WindowClosingCandidatesParams) ([]WindowClosingCandidatesRow, error)
 }
 

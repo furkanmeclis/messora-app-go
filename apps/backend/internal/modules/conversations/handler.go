@@ -80,7 +80,12 @@ func messageToAPI(m db.Message, files []db.MediaFile, rebuilt *messaging.Templat
 		Status: api.InboxMessageStatus(m.Status), Wamid: m.Wamid, ReplyToWamid: m.ReplyToWamid, Source: api.InboxMessageSource(m.Source),
 		ErrorCode: m.ErrorCode, ErrorTitle: m.ErrorTitle, OccurredAt: m.OccurredAt, SentAt: m.SentAt, DeliveredAt: m.DeliveredAt,
 		ReadAt: m.ReadAt, FailedAt: m.FailedAt, CreatedAt: m.CreatedAt, FailureClass: (*api.FailureClass)(m.FailureClass),
-		SentBy: (*api.InboxMessageSentBy)(m.SentBy), AiUsageId: m.AiUsageID}
+		SentBy: (*api.InboxMessageSentBy)(m.SentBy), AiUsageId: m.AiUsageID,
+		EditedAt: m.EditedAt, RevokedAt: m.RevokedAt}
+	if messaging.OnPhoneOnly(m) {
+		p := api.ViewInApp
+		out.Placeholder = &p
+	}
 	snap := messaging.ParseTemplateSnapshot(m.TemplateSnapshot)
 	if snap == nil {
 		snap = rebuilt

@@ -16,11 +16,14 @@ import (
 
 // Sources of a consent change (consent_events.source).
 const (
-	SourceManual              = "manual"
-	SourceBulk                = "bulk"
-	SourceAPI                 = "api"
-	SourceImport              = "import"
-	SourceKeyword             = "keyword"
+	SourceManual  = "manual"
+	SourceBulk    = "bulk"
+	SourceAPI     = "api"
+	SourceImport  = "import"
+	SourceKeyword = "keyword"
+	// SourceImportedFromPhone: off because nobody asked the person; they
+	// were only in the address book or the chats of the phone.
+	SourceImportedFromPhone   = "imported_from_phone"
 	SourceMetaUserPreferences = "meta_user_preferences"
 	SourceMetaError           = "meta_error"
 	SourceAutomation          = "automation"

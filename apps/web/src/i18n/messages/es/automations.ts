@@ -425,6 +425,8 @@ const automations: Messages['automations'] = {
         contact_came_from_ad: 'Llegó desde un anuncio',
         contact_ad_source_id: 'ID del anuncio',
         conversation_window_open: 'Ventana de 24 horas abierta',
+        conversation_replied_from_phone:
+            'Último mensaje del cliente respondido desde el teléfono',
         event_tag: 'Etiqueta añadida (disparador)',
         event_status: 'Estado del mensaje (disparador)',
         event_subscription: 'Solicitud de suscripción (disparador)',

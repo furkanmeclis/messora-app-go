@@ -244,6 +244,17 @@ func (s *Service) Bulk(ctx context.Context, req BulkRequest) (BulkResult, error)
 			}
 			res.Affected = int64(len(changed))
 		case BulkDelete:
+			rows, err := tx.Query(ctx, `SELECT id FROM bulk_target`)
+			if err != nil {
+				return err
+			}
+			ids, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+			if err != nil {
+				return err
+			}
+			if err := s.erasePeople(ctx, q, ids); err != nil {
+				return err
+			}
 			tag, err := tx.Exec(ctx, `DELETE FROM contacts WHERE id IN (SELECT id FROM bulk_target)`)
 			if err != nil {
 				return err

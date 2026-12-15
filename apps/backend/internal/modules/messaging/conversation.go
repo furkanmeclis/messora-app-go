@@ -84,7 +84,8 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 		at = m.CreatedAt
 	}
 	c, err := q.TouchConversation(ctx, db.TouchConversationParams{ContactID: m.ContactID, PhoneNumberID: m.PhoneNumberID,
-		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Inbound: inbound})
+		MessageID: &m.ID, At: at, OpensWindow: inbound && opensWindow(m.Type), Inbound: inbound,
+		Uncounted: !ThroughMessora(m.Source)})
 	if err != nil {
 		return c, err
 	}
@@ -138,10 +139,10 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 	return c, realtime.PublishConversation(ctx, tx, c)
 }
 
-// ContactLabel is how a contact is named in a notification: its name, its
-// WhatsApp name, its phone or its @username ("" when it has none of them).
+// ContactLabel is how a contact is named in a notification: its name, the
+// one in the phone's address book, its WhatsApp name, its phone or its @username ("" when it has none of them).
 func ContactLabel(ctx context.Context, q *db.Queries, c db.Contact) string {
-	for _, v := range []string{c.Name, c.ProfileName, c.Phone()} {
+	for _, v := range []string{c.Name, c.AddressBookName, c.ProfileName, c.Phone()} {
 		if v != "" {
 			return v
 		}
@@ -184,8 +185,10 @@ func announceStatus(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message)
 	if conv != nil {
 		convID = &conv.ID
 	}
-	if err := webhooks.MessageStatus(ctx, tx, m, convID); err != nil {
-		return err
+	if ThroughMessora(m.Source) {
+		if err := webhooks.MessageStatus(ctx, tx, m, convID); err != nil {
+			return err
+		}
 	}
 	if m.CampaignID == nil {
 		// A number in notification mode has no inbox to tell.

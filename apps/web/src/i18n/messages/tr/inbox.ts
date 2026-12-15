@@ -70,6 +70,9 @@ const inbox: Messages['inbox'] = {
         cancelled: 'İptal edildi',
         deferred: 'Ertelendi (Meta)',
         skipped: 'Gönderilmedi (izin)',
+        repliedFromPhone: 'Gönderilmedi: telefondan yanıtlandı',
+        viewInApp: 'WhatsApp uygulamasında görüntüleyin',
+        revoked: 'Bu mesaj silindi',
     },
     media: {
         failed: 'Dosya WhatsApp’tan indirilemedi.',

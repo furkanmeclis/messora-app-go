@@ -74,6 +74,7 @@ const consent: Messages['consent'] = {
         import: 'Import',
         keyword: 'Schlüsselwort in einer Nachricht',
         meta_user_preferences: 'WhatsApp-Einstellung',
+        imported_from_phone: 'Import vom Handy',
         meta_error: 'Meta-Fehler',
         automation: 'Automatisierung',
         inbound: 'Kundennachricht',
@@ -148,6 +149,10 @@ const consent: Messages['consent'] = {
             block: 'Ihr Unternehmen sendet kein Marketing an Kontakte ohne erfasste Einwilligung.',
         },
         changePolicy: 'In den Einwilligungseinstellungen ändern',
+        newContacts:
+            'Neue Kontakte in dieser Zielgruppe: {n}. Sie zählen noch nicht zu Ihrem Tarif, sondern erst, wenn Sie ihnen schreiben (derzeit {used} von {limit}).',
+        overContactLimit:
+            'Diese Kampagne überschreitet das Kontaktlimit Ihres Tarifs: Das Limit ist {limit}, belegt sind {used}, neu wären {n}. Verkleinern Sie die Zielgruppe oder wechseln Sie in einen höheren Tarif, um sie zu starten.',
         noneEligible:
             'Niemand in dieser Zielgruppe kann diese Vorlage erhalten.',
         confirmEligible:
