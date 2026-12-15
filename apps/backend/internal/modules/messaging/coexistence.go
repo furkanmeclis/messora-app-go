@@ -95,6 +95,22 @@ var errInFlight = badDataError("a message with this text is being sent through M
 // left out, and not tried again.
 var errForgotten = badDataError("the person was deleted")
 
+// forgottenError is errForgotten with how the data named the person
+// (hashes), for tried.
+type forgottenError struct {
+	number          string
+	matching, names [][]byte
+}
+
+func (e *forgottenError) Error() string { return errForgotten.Error() }
+func (e *forgottenError) Unwrap() error { return errForgotten }
+
+// remember keeps all the names the data gave the person: the next part may
+// use another one.
+func (e *forgottenError) remember(ctx context.Context, q *db.Queries) error {
+	return q.ExtendForgotten(ctx, db.ExtendForgottenParams{PhoneNumberID: e.number, Matching: e.matching, Hashes: e.names})
+}
+
 // SetErasureKey installs the key deleted people are recognised with (the
 // contacts service's).
 func (s *Service) SetErasureKey(k contacts.ErasureKey) { s.erasureKey = k }
@@ -102,22 +118,43 @@ func (s *Service) SetErasureKey(k contacts.ErasureKey) { s.erasureKey = k }
 // forgotten is errForgotten when who was deleted during the import of the
 // number (Meta's id), after the given moment (nil: whenever). Read it after
 // looking for their contact: a deletion that committed in between is then
-// seen by one of the two.
-func (s *Service) forgotten(ctx context.Context, q *db.Queries, phone string, who person, after *time.Time) error {
-	hashes, err := s.erasureKey.IdentityHashes(ctx, []string{who.phone, who.userID, who.parentID}, who.username)
-	if err != nil || len(hashes) == 0 {
+// seen by one of the two. A contact found (uuid.Nil: none) is also known by
+// its own names: who was deleted and wrote again is one, and their old chats
+// still stay out.
+func (s *Service) forgotten(ctx context.Context, q *db.Queries, phone string, who person, contact uuid.UUID, after *time.Time) error {
+	ids, usernames := []string{who.phone, who.userID, who.parentID}, []string{who.username}
+	if contact != uuid.Nil {
+		rows, err := q.IdentitiesOfContacts(ctx, []uuid.UUID{contact})
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			if r.Kind == identityUsername {
+				usernames = append(usernames, r.Value)
+			} else {
+				ids = append(ids, r.Value)
+			}
+		}
+	}
+	telling, all, err := s.erasureKey.IdentityHashes(ctx, ids, usernames...)
+	if err != nil || len(telling) == 0 {
 		return err
 	}
-	yes, err := q.ForgottenInImport(ctx, db.ForgottenInImportParams{PhoneNumberID: phone, Hashes: hashes, After: after})
+	e := &forgottenError{number: phone, matching: telling, names: all}
+	yes, err := q.ForgottenInImport(ctx, db.ForgottenInImportParams{PhoneNumberID: phone, Hashes: telling, After: after})
 	if err == nil && yes {
-		return errForgotten
+		return e
+	}
+	if err == nil && after != nil {
+		err = e.remember(ctx, q) // deleted before this new message
 	}
 	return err
 }
 
 // tried runs fn in a savepoint. refused is an error of the data, which
 // leaves the transaction usable; err is any other one (the connection, a
-// deadlock), for which the whole transaction has to be repeated.
+// deadlock), for which the whole transaction has to be repeated. What is
+// learned about a deleted person is kept.
 func tried(ctx context.Context, tx pgx.Tx, fn func(tx pgx.Tx, q *db.Queries) error) (refused, err error) {
 	sp, err := tx.Begin(ctx)
 	if err != nil {
@@ -130,7 +167,14 @@ func tried(ctx context.Context, tx pgx.Tx, fn func(tx pgx.Tx, q *db.Queries) err
 	if !aboutData(ferr) {
 		return nil, ferr
 	}
-	return ferr, sp.Rollback(ctx)
+	if err := sp.Rollback(ctx); err != nil {
+		return ferr, err
+	}
+	var gone *forgottenError
+	if errors.As(ferr, &gone) {
+		return ferr, gone.remember(ctx, db.New(tx))
+	}
+	return ferr, nil
 }
 
 func aboutData(err error) bool {
@@ -307,7 +351,7 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 	// contact has nothing to wait for.
 	changed := func(err error) error {
 		if errors.Is(err, errNoMessage) {
-			return cmp.Or(s.forgotten(ctx, q, pn.PhoneNumberID, who, nil), err)
+			return cmp.Or(s.forgotten(ctx, q, pn.PhoneNumberID, who, uuid.Nil, nil), err)
 		}
 		return err
 	}
@@ -380,8 +424,10 @@ func (s *Service) applyEcho(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db
 // phoneReply makes a message written on the phone the business's answer:
 // the thread, the inbox, and what was about to answer instead.
 func (s *Service) phoneReply(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.PhoneNumber, row db.Message, m *whatsapp.InboundMessage, fromHistory bool) error {
-	if err := s.attachMedia(ctx, tx, q, row.ID, m, TypeMediaDownload, fromHistory); err != nil {
-		return err
+	if row.RevokedAt == nil { // deleted on the phone already: its file too
+		if err := s.attachMedia(ctx, tx, q, row.ID, m, TypeMediaDownload, fromHistory); err != nil {
+			return err
+		}
 	}
 	at := row.OccurredAt
 	conv, err := recordNew(ctx, tx, q, row, pn.NotificationOnly)

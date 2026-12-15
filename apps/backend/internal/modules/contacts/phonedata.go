@@ -39,19 +39,30 @@ func (s *Service) SetErasureKey(k ErasureKey) { s.erasureKey = k }
 var errNoErasureKey = errors.New("contacts: no erasure key, a deletion could not reach the data WhatsApp sent")
 
 // IdentityHashes are the hashes of how a payload names one person of the
-// context's tenant: phones and user ids, or the username when nothing else
-// is said. Without the key they cannot be traced back to a number.
-func (k ErasureKey) IdentityHashes(ctx context.Context, ids []string, username string) ([][]byte, error) {
-	n := named{ids: map[string]bool{}, usernames: map[string]bool{}}
+// context's tenant. telling ones say who it is: phones and user ids, or the
+// username when nothing else is said; all has the username in any case.
+// Without the key they cannot be traced back to a number.
+func (k ErasureKey) IdentityHashes(ctx context.Context, ids []string, usernames ...string) (telling, all [][]byte, err error) {
+	n := nobody()
 	for _, v := range ids {
 		if v = canonicalID(v); v != "" {
 			n.ids[v] = true
 		}
 	}
-	if len(n.ids) == 0 && username != "" {
-		n.usernames[canonicalUsername(username)] = true
+	if telling, err = k.hashes(ctx, n); err != nil {
+		return nil, nil, err
 	}
-	return k.hashes(ctx, n)
+	n.ids = nil
+	for _, v := range usernames {
+		if v = canonicalUsername(v); v != "" {
+			n.usernames[v] = true
+		}
+	}
+	byName, err := k.hashes(ctx, n)
+	if len(telling) == 0 {
+		return byName, byName, err
+	}
+	return telling, slices.Concat(telling, byName), err
 }
 
 func (k ErasureKey) hashes(ctx context.Context, n named) ([][]byte, error) {
@@ -114,7 +125,7 @@ func (s *Service) erasePeople(ctx context.Context, q *db.Queries, ids []uuid.UUI
 	if err != nil {
 		return err
 	}
-	who := named{ids: map[string]bool{}, usernames: map[string]bool{}}
+	who := nobody()
 	for _, r := range rows {
 		if r.Kind == "username" {
 			who.usernames[canonicalUsername(r.Value)] = true
@@ -152,32 +163,145 @@ func (s *Service) erasePeople(ctx context.Context, q *db.Queries, ids []uuid.UUI
 }
 
 // takeOutOfImports removes the people from everything that waits to be
-// imported, in one pass.
+// imported. First it adds to who the other names that data gives them: the
+// import must know them by those, too.
 func takeOutOfImports(ctx context.Context, q *db.Queries, who named) error {
 	events, err := q.CoexistenceEventIDs(ctx)
 	if err != nil {
 		return err
 	}
-	for _, id := range events {
-		ev, err := q.LockCoexistenceEvent(ctx, id)
-		if errors.Is(err, pgx.ErrNoRows) {
-			continue // imported meanwhile
+	each := func(fn func(ev db.CoexistenceEvent) error) error {
+		for _, id := range events {
+			ev, err := q.LockCoexistenceEvent(ctx, id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				continue // imported meanwhile
+			}
+			if err != nil {
+				return err
+			}
+			if err := fn(ev); err != nil {
+				return err
+			}
 		}
-		if err != nil {
-			return err
-		}
+		return nil
+	}
+	same := links{}
+	if err := each(func(ev db.CoexistenceEvent) error { same.read(ev.Value); return nil }); err != nil {
+		return err
+	}
+	same.extend(who)
+	return each(func(ev db.CoexistenceEvent) error {
 		value, changed, empty := who.without(ev.Value)
 		switch {
 		case empty:
-			err = q.DeleteCoexistenceEvent(ctx, id)
+			return q.DeleteCoexistenceEvent(ctx, ev.ID)
 		case changed:
-			err = q.SetCoexistenceEventValue(ctx, db.SetCoexistenceEventValueParams{ID: id, Value: value})
+			return q.SetCoexistenceEventValue(ctx, db.SetCoexistenceEventValueParams{ID: ev.ID, Value: value})
 		}
-		if err != nil {
-			return err
+		return nil
+	})
+}
+
+// links are the names that payloads give one person together: each name's
+// others. Usernames start with "@".
+type links map[string]map[string]bool
+
+// sides are the fields that name one person each. The business itself is
+// the other side of every message, so the two are never taken together.
+var sides = [][]string{
+	{"from", "from_user_id", "from_parent_user_id"},
+	{"to", "to_user_id", "to_parent_user_id"},
+	{"phone_number", "wa_id", "user_id", "parent_user_id"},
+}
+
+// read adds what a kept value of the WhatsApp Business app says.
+func (l links) read(value []byte) {
+	v, ok := decodeObject(value)
+	if !ok {
+		return
+	}
+	list := func(o map[string]any, key string, fn func(item map[string]any)) {
+		items, _ := o[key].([]any)
+		for _, i := range items {
+			if item, ok := i.(map[string]any); ok {
+				fn(item)
+			}
 		}
 	}
-	return nil
+	for _, key := range []string{"state_sync", "message_echoes", "messages", "contacts"} {
+		list(v, key, func(item map[string]any) { l.item(item) })
+	}
+	list(v, "history", func(chunk map[string]any) {
+		list(chunk, "threads", func(t map[string]any) {
+			id, _ := t["id"].(string)
+			l.item(t, id)
+			list(t, "messages", func(m map[string]any) { l.item(m) })
+		})
+	})
+}
+
+// item links the names an item gives each person; also are further names
+// of the person it is about.
+func (l links) item(item map[string]any, also ...string) {
+	for i, keys := range sides {
+		var names []string
+		add := func(v string) {
+			if v = canonicalID(v); v != "" {
+				names = append(names, v)
+			}
+		}
+		about := i == len(sides)-1
+		if about {
+			for _, v := range also {
+				add(v)
+			}
+		}
+		for _, part := range []any{item, item["context"], item["contact"], item["profile"]} {
+			p, _ := part.(map[string]any)
+			for _, k := range keys {
+				switch v := p[k].(type) {
+				case string:
+					add(v)
+				case json.Number:
+					add(v.String())
+				}
+			}
+			if s, _ := p["username"].(string); about && canonicalUsername(s) != "" {
+				names = append(names, "@"+canonicalUsername(s))
+			}
+		}
+		for _, a := range names {
+			for _, b := range names {
+				if a != b {
+					if l[a] == nil {
+						l[a] = map[string]bool{}
+					}
+					l[a][b] = true
+				}
+			}
+		}
+	}
+}
+
+// extend adds everybody's other names to who, and the others of those. A
+// username leads to nobody: it can have been somebody else's.
+func (l links) extend(who named) {
+	var todo []string
+	for v := range who.ids {
+		todo = append(todo, v)
+	}
+	for len(todo) > 0 {
+		v := todo[len(todo)-1]
+		todo = todo[:len(todo)-1]
+		for other := range l[v] {
+			if name, ok := strings.CutPrefix(other, "@"); ok {
+				who.usernames[name] = true
+			} else if !who.ids[other] {
+				who.ids[other] = true
+				todo = append(todo, other)
+			}
+		}
+	}
 }
 
 // cleanBatch is how many raw webhooks CleanWebhooks reads at a time.
@@ -186,56 +310,44 @@ const cleanBatch = 200
 // CleanWebhooks takes the people deleted since the last time out of the raw
 // webhooks from before their deletion, in one pass over the workspace's
 // webhooks, however many they are. A webhook that is not processed yet is
-// left for the next time.
+// left for the next time, and so are the people deleted since it came or
+// while the pass runs.
 func (s *Service) CleanWebhooks(ctx context.Context) (changed int, err error) {
-	until, err := s.q.WebhookForgetBefore(ctx)
-	if err != nil || until.Unix() == 0 {
+	forget, err := s.q.ListWebhookForget(ctx)
+	if err != nil || len(forget) == 0 {
 		return 0, err
 	}
-	after := db.ListWebhookBodiesParams{Until: until, AfterAt: time.Unix(0, 0), BatchSize: cleanBatch}
+	deleted := make(map[string]time.Time, len(forget))
+	var done db.DeleteWebhookForgetParams
+	for _, f := range forget {
+		deleted[string(f.IdentityHash)] = f.RequestedAt
+		if f.Settled {
+			done.Hashes, done.Requested = append(done.Hashes, f.IdentityHash), append(done.Requested, f.RequestedAt)
+		}
+	}
+	after := db.ListWebhookBodiesParams{Until: forget[len(forget)-1].RequestedAt, AfterAt: time.Unix(0, 0), BatchSize: cleanBatch}
 	for {
 		rows, err := s.q.ListWebhookBodies(ctx, after)
 		if err != nil {
 			return changed, err
 		}
-		n, err := s.cleanBodies(ctx, rows)
+		n, err := s.cleanBodies(ctx, rows, deleted)
 		changed += n
 		if err != nil {
 			return changed, err
 		}
 		if len(rows) < cleanBatch {
-			return changed, s.q.DeleteWebhookForget(ctx, until)
+			return changed, s.q.DeleteWebhookForget(ctx, done)
 		}
 		last := rows[len(rows)-1]
 		after.AfterAt, after.AfterID = last.ReceivedAt, last.ID
 	}
 }
 
-func (s *Service) cleanBodies(ctx context.Context, rows []db.ListWebhookBodiesRow) (changed int, err error) {
-	// Everybody the batch names, by hash.
-	everybody := named{ids: map[string]bool{}, usernames: map[string]bool{}}
-	for _, r := range rows {
-		_, _ = withoutInWebhook(r.Body, func(ids []string, username string) bool {
-			for _, v := range ids {
-				everybody.ids[v] = true
-			}
-			if len(ids) == 0 && username != "" {
-				everybody.usernames[username] = true
-			}
-			return false
-		})
-	}
-	hashes, err := s.erasureKey.hashes(ctx, everybody)
-	if err != nil || len(hashes) == 0 {
-		return 0, err
-	}
-	found, err := s.q.WebhookForgotten(ctx, hashes)
-	if err != nil || len(found) == 0 {
-		return 0, err
-	}
-	deleted := make(map[string]time.Time, len(found))
-	for _, f := range found {
-		deleted[string(f.IdentityHash)] = f.RequestedAt
+// cleanBodies takes the deleted people (by hash, as of when) out of rows.
+func (s *Service) cleanBodies(ctx context.Context, rows []db.ListWebhookBodiesRow, deleted map[string]time.Time) (changed int, err error) {
+	if len(s.erasureKey) == 0 {
+		return 0, errNoErasureKey
 	}
 	t := tenant.ID(ctx)
 	for _, r := range rows {
@@ -256,6 +368,8 @@ func (s *Service) cleanBodies(ctx context.Context, rows []db.ListWebhookBodiesRo
 	}
 	return changed, nil
 }
+
+func nobody() named { return named{ids: map[string]bool{}, usernames: map[string]bool{}} }
 
 // named is how WhatsApp names people: phones without "+" and user ids, and
 // usernames, which count only where nothing else is said.

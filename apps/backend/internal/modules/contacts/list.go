@@ -270,13 +270,13 @@ func noAddress(account string) string {
 // ConsentGroups breaks the matching contacts down by consent state (campaign
 // preflight): one row per distinct combination, so it stays one aggregate
 // query however large the audience.
-func (s *Service) ConsentGroups(ctx context.Context, f Filter, accountID uuid.UUID) ([]ConsentGroup, error) {
+func (s *Service) ConsentGroups(ctx context.Context, tx db.DBTX, f Filter, accountID uuid.UUID) ([]ConsentGroup, error) {
 	where, args, err := f.where()
 	if err != nil {
 		return nil, err
 	}
 	args = append(args, accountID)
-	rows, err := s.pool.Query(ctx, `SELECT c.marketing_consent, c.service_consent, c.opted_out_at IS NOT NULL,
+	rows, err := tx.Query(ctx, `SELECT c.marketing_consent, c.service_consent, c.opted_out_at IS NOT NULL,
 			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, `+noAddress(fmt.Sprintf("$%d", len(args)))+`, NOT c.counted, count(*)
 		FROM contacts c WHERE `+where+` GROUP BY 1, 2, 3, 4, 5, 6, 7, 8`, args...)
 	if err != nil {

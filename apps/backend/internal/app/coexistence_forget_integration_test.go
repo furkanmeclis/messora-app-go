@@ -288,6 +288,131 @@ func TestForgottenPeopleAreForgotten(t *testing.T) {
 	h.want(0, tombstones)
 }
 
+// A chat that names its customer by the user id only.
+func threadByID(user, wamid string, at time.Time) obj {
+	return obj{"context": obj{"user_id": user}, "messages": []any{obj{"from_user_id": user, "id": wamid, "timestamp": fmt.Sprint(at.Unix()),
+		"type": "text", "text": obj{"body": "gizli"}}}}
+}
+
+// Messora knew the deleted person by their phone only, or by their user id
+// only, and something says that both are one person: before the deletion
+// (kept for the import), or after it. Neither name brings them back.
+func TestDeletedPersonIsKnownByTheirOtherIdentity(t *testing.T) {
+	phone, user := "905550000061", "US.6101"
+	old := time.Now().AddDate(0, 0, -2)
+	both := func() obj {
+		p := person(phone, "Giden", "add")
+		p["contact"].(obj)["user_id"] = user
+		return obj{"state_sync": []any{p}}
+	}
+	inside := func() obj { // only a message of the chat has both
+		m := textMsg(phone, "wamid.i1", "gizli", old)
+		m["from_user_id"] = user
+		return chunk(0, 2, 40, thread(phone, m))
+	}
+	links := map[string]func(h *harness){
+		"address book": func(h *harness) { h.postApp("smb_app_state_sync", both()) },
+		"chat":         func(h *harness) { h.postApp("history", inside()) },
+		"echo": func(h *harness) {
+			e := echo(phone, "wamid.e1", "gizli", time.Now().Add(-time.Hour))
+			e["message_echoes"].([]any)[0].(obj)["to_user_id"] = user
+			h.postApp("smb_message_echoes", e)
+		},
+	}
+	for _, known := range []string{"phone", "user id"} {
+		for link, say := range links {
+			for _, when := range []string{"before", "after"} {
+				if link == "echo" && when == "before" {
+					continue // applied at once: not kept
+				}
+				t.Run(known+"/"+link+"/"+when, func(t *testing.T) {
+					h := newHarness(t)
+					token, _ := h.coexConnect()
+					first, second := thread(phone, textMsg(phone, "wamid.x1", "gizli", old)), threadByID(user, "wamid.x2", old)
+					if known == "user id" {
+						first, second = second, first
+					}
+					h.fromApp("history", chunk(0, 1, 30, first))
+					id := h.str(`SELECT id::text FROM contacts`)
+					if when == "before" {
+						say(h)
+					}
+					h.expect(h.do(call{method: "DELETE", path: "/api/v1/contacts/" + id, token: token}), 204, "")
+					before := h.str(`SELECT min(forgotten_at)::text FROM coexistence_forgotten`)
+					if when == "after" {
+						say(h)
+					}
+					h.drain()
+					h.want(2, tombstones)
+					h.want(2, tombstones+` WHERE forgotten_at = $1::timestamptz`, before)
+					h.fromApp("history", chunk(1, 1, 100, second, thread("905550000062", textMsg("905550000062", "wamid.x3", "açık", old))))
+					h.want(1, `SELECT count(*) FROM contacts`)
+					h.want(0, `SELECT count(*) FROM messages WHERE body = 'gizli'`)
+					h.want(0, rawRows)
+				})
+			}
+		}
+	}
+}
+
+// Who is a contact again after a new message is also found by the name
+// only that message gave: the old chats under it still do not return.
+func TestOldChatsOfAPersonWhoWroteAgain(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	phone, user := "905550000063", "US.6301"
+	h.fromApp("smb_app_state_sync", obj{"state_sync": []any{person(phone, "A", "add")}})
+	h.deleteContact(token, phone)
+	h.webhookTP(whatsapptest.InboundFrom(testPNID, whatsapptest.Sender{WaID: phone, UserID: user}, "wamid.n1", "Merhaba", time.Now()))
+	h.fromApp("history", chunk(0, 1, 100, threadByID(user, "wamid.n2", time.Now().AddDate(0, 0, -2))))
+	h.want(1, `SELECT count(*) FROM contacts`)
+	h.want(1, `SELECT count(*) FROM messages`)
+}
+
+// Taking a person out of what is kept must not take out everybody the
+// business wrote to: its own number is in every message.
+func TestDeletionDoesNotFollowTheBusinessNumber(t *testing.T) {
+	h := newHarness(t)
+	token, _ := h.coexConnect()
+	gone, stays := "905550000064", "905550000065"
+	old := time.Now().AddDate(0, 0, -2)
+	h.fromApp("smb_app_state_sync", obj{"state_sync": []any{person(gone, "A", "add")}})
+	out := func(to, wamid string) obj {
+		m := textMsg(bizPhone, wamid, "biz", old)
+		m["to"], m["from_user_id"], m["to_user_id"] = to, "US.biz", "US."+to
+		return m
+	}
+	h.postApp("history", chunk(0, 1, 100, thread(gone, out(gone, "wamid.o1")), thread(stays, out(stays, "wamid.o2"))))
+	h.deleteContact(token, gone)
+	h.want(2, tombstones)
+	h.drain()
+	h.want(1, `SELECT count(*) FROM messages`)
+	h.want(1, `SELECT count(*) FROM contacts WHERE phone_e164 = '+`+stays+`'`)
+}
+
+// A person is remembered for the raw webhooks until a whole pass saw them:
+// one deleted, or a webhook processed, while a pass runs waits for the next.
+func TestWebhookCleanUpKeepsWhatItDidNotSee(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.connect()
+	a, b := "905550000066", "905550000067"
+	h.inbound(a, "wamid.a", "gizli a", time.Now())
+	h.inbound(b, "wamid.b", "gizli b", time.Now())
+	h.exec(`UPDATE webhook_events SET status = 'pending' WHERE body::text LIKE '%gizli a%'`)
+	h.deleteContact(owner, a)
+	if _, err := h.owner.Exec(h.ctx(), `CREATE FUNCTION test_meanwhile() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN UPDATE webhook_events SET status = 'failed' WHERE status = 'pending'; RETURN NEW; END $$;
+		CREATE TRIGGER test_meanwhile AFTER UPDATE OF body ON webhook_events FOR EACH ROW EXECUTE FUNCTION test_meanwhile()`); err != nil {
+		t.Fatal(err)
+	}
+	h.deleteContact(owner, b)
+	h.cleanWebhooks() // a's webhook is processed during the pass
+	h.want(1, `SELECT count(*) FROM webhook_events WHERE body::text LIKE '%gizli a%'`)
+	h.cleanWebhooks()
+	h.want(0, `SELECT count(*) FROM webhook_events WHERE body::text LIKE '%gizli%'`)
+	h.want(0, `SELECT count(*) FROM webhook_forget`)
+}
+
 // A merge is no deletion: the person goes on as the other contact.
 func TestMergeLeavesNoTombstone(t *testing.T) {
 	h := newHarness(t)

@@ -214,7 +214,7 @@ LEFT JOIN LATERAL (SELECT occurred_at FROM messages x WHERE x.contact_id = m.con
     AND NOT EXISTS (SELECT 1 FROM automation_run_steps t WHERE t.run_id = s.run_id AND t.action = 'delay')
     ORDER BY x.id DESC LIMIT 1) i ON true
 WHERE m.id = @id AND m.direction = 'outbound' AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
-  AND (m.source = 'ai' OR (m.source = 'automation' AND r.event->>'type' = 'message_received'));
+  AND m.source IN ('ai', 'automation') AND (m.source = 'ai' OR (r.event->>'type' = 'message_received'));
 
 -- name: SkipAutoReply :one
 UPDATE messages SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
@@ -247,6 +247,7 @@ UPDATE messages m SET status = 'skipped', status_rank = 6, error_code = 'replied
     error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
 WHERE m.contact_id = @contact_id AND m.phone_number_id = @phone_number_id AND m.direction = 'outbound'
   AND m.status IN ('pending', 'deferred', 'held') AND m.type <> 'template'
+  AND m.source IN ('ai', 'automation')
   AND (m.source = 'ai' OR (m.source = 'automation' AND EXISTS (SELECT 1 FROM automation_sends s JOIN automation_runs r ON r.id = s.run_id
        WHERE s.message_id = m.id AND r.event->>'type' = 'message_received')))
 RETURNING *;
@@ -298,6 +299,19 @@ ON CONFLICT (tenant_id, phone_number_id, identity_hash) DO UPDATE SET forgotten_
 -- number's import, after the given moment (NULL: whenever).
 SELECT EXISTS (SELECT 1 FROM coexistence_forgotten WHERE phone_number_id = @phone_number_id AND identity_hash = ANY(@hashes::bytea[])
     AND (sqlc.narg(after)::timestamptz IS NULL OR forgotten_at > sqlc.narg(after)::timestamptz));
+
+-- name: ExtendForgotten :exec
+-- A payload named a deleted person by some of @hashes (@matching) and so
+-- gave their other names (@hashes): those are remembered too, as of the
+-- deletion.
+INSERT INTO coexistence_forgotten AS t (phone_number_id, identity_hash, forgotten_at)
+SELECT f.phone_number_id, h.hash, f.at
+FROM (SELECT c.phone_number_id, max(c.forgotten_at)::timestamptz AS at FROM coexistence_forgotten c
+      WHERE c.phone_number_id = @phone_number_id AND c.identity_hash = ANY(@matching::bytea[]) GROUP BY 1) f
+CROSS JOIN (SELECT DISTINCT unnest(@hashes::bytea[]) AS hash) h
+ORDER BY h.hash
+ON CONFLICT (tenant_id, phone_number_id, identity_hash) DO UPDATE SET forgotten_at = excluded.forgotten_at
+    WHERE t.forgotten_at < excluded.forgotten_at;
 
 -- name: EndForgotten :execrows
 -- 38 days: 8 in which a part of the import can still come, 30 in which one

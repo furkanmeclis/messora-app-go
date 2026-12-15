@@ -1,6 +1,7 @@
 package campaigns
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -147,7 +148,7 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 	if err != nil {
 		return Preflight{}, err
 	}
-	groups, err := s.groups(ctx, a, pn)
+	groups, err := s.groups(ctx, s.pool, s.q, a, pn)
 	if err != nil {
 		return Preflight{}, err
 	}
@@ -189,12 +190,12 @@ func (s *Service) Preflight(ctx context.Context, a Audience, phoneNumberID *uuid
 }
 
 // groups are the consent groups of an audience for a sending number.
-func (s *Service) groups(ctx context.Context, a Audience, pn db.PhoneNumber) ([]contacts.ConsentGroup, error) {
-	f, err := s.filter(ctx, a)
+func (s *Service) groups(ctx context.Context, tx db.DBTX, q *db.Queries, a Audience, pn db.PhoneNumber) ([]contacts.ConsentGroup, error) {
+	f, err := filter(ctx, q, a)
 	if err != nil {
 		return nil, err
 	}
-	return s.contacts.ConsentGroups(ctx, f, pn.AccountID)
+	return s.contacts.ConsentGroups(ctx, tx, f, pn.AccountID)
 }
 
 // newContacts counts the people a campaign would write to who do not count
@@ -209,11 +210,15 @@ func newContacts(groups []contacts.ConsentGroup, rules sendRules) (n int64) {
 }
 
 // checkRoom refuses a campaign whose audience does not fit in the plan's
-// contacts: 409 PLAN_LIMIT_REACHED, with how many of them are new.
-func (s *Service) checkRoom(ctx context.Context, q *db.Queries, c db.Campaign) error {
+// contacts: 409 PLAN_LIMIT_REACHED, with how many of them are new. The
+// audience is only counted when somebody in the workspace can be new.
+func (s *Service) checkRoom(ctx context.Context, tx db.DBTX, q *db.Queries, c db.Campaign) error {
 	room, err := s.contacts.CampaignRoom(ctx, q)
 	if err != nil || !room.Limited {
 		return err
+	}
+	if uncounted, err := q.HasUncountedContacts(ctx); err != nil || !uncounted {
+		return cmp.Or(err, room.Err(0))
 	}
 	var a Audience
 	if err := json.Unmarshal(c.Audience, &a); err != nil {
@@ -227,7 +232,7 @@ func (s *Service) checkRoom(ctx context.Context, q *db.Queries, c db.Campaign) e
 	if err != nil {
 		return err
 	}
-	groups, err := s.groups(ctx, a, pn)
+	groups, err := s.groups(ctx, tx, q, a, pn)
 	if err != nil {
 		return err
 	}

@@ -316,14 +316,20 @@ func (q *Queries) DeleteTemplatesOfAccount(ctx context.Context, accountID uuid.U
 }
 
 const deleteWebhookForget = `-- name: DeleteWebhookForget :exec
-DELETE FROM webhook_forget f WHERE f.requested_at <= $1 AND NOT EXISTS (SELECT 1 FROM webhook_events e
+DELETE FROM webhook_forget f USING (SELECT unnest($1::bytea[]) AS hash, unnest($2::timestamptz[]) AS at) d
+WHERE f.identity_hash = d.hash AND f.requested_at = d.at AND NOT EXISTS (SELECT 1 FROM webhook_events e
     WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending' AND e.received_at <= f.requested_at)
 `
 
-// Done up to @until, unless a webhook from before a deletion is not
-// processed yet.
-func (q *Queries) DeleteWebhookForget(ctx context.Context, until time.Time) error {
-	_, err := q.db.Exec(ctx, deleteWebhookForget, until)
+type DeleteWebhookForgetParams struct {
+	Hashes    [][]byte
+	Requested []time.Time
+}
+
+// The people of one pass, unless one was deleted again since, or a webhook
+// from before the deletion is not processed yet.
+func (q *Queries) DeleteWebhookForget(ctx context.Context, arg DeleteWebhookForgetParams) error {
+	_, err := q.db.Exec(ctx, deleteWebhookForget, arg.Hashes, arg.Requested)
 	return err
 }
 
@@ -1843,6 +1849,40 @@ func (q *Queries) ListWebhookBodies(ctx context.Context, arg ListWebhookBodiesPa
 	return items, nil
 }
 
+const listWebhookForget = `-- name: ListWebhookForget :many
+SELECT identity_hash, requested_at, (requested_at < coalesce((SELECT min(e.received_at) FROM webhook_events e
+    WHERE e.tenant_id = app_tenant_id() AND e.status = 'pending'), 'infinity'::timestamptz))::boolean AS settled
+FROM webhook_forget ORDER BY requested_at
+`
+
+type ListWebhookForgetRow struct {
+	IdentityHash []byte
+	RequestedAt  time.Time
+	Settled      bool
+}
+
+// The people to take out of the raw webhooks, and as of when. settled: all
+// webhooks from before that are processed, so one pass is enough.
+func (q *Queries) ListWebhookForget(ctx context.Context) ([]ListWebhookForgetRow, error) {
+	rows, err := q.db.Query(ctx, listWebhookForget)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListWebhookForgetRow{}
+	for rows.Next() {
+		var i ListWebhookForgetRow
+		if err := rows.Scan(&i.IdentityHash, &i.RequestedAt, &i.Settled); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listWhatsAppAccounts = `-- name: ListWhatsAppAccounts :many
 SELECT id, name, waba_id, app_id, access_token_enc, app_secret_enc, status, last_error, last_synced_at, created_by, created_at, updated_at, token_type, token_expires_at, token_data_access_expires_at, token_scopes, token_checked_at, token_warning, token_notified_at, currency, tenant_id, connection_method, business_portfolio_id, disconnect_reason, disconnected_at, reconnected_at, token_error_at, token_probe_at, last_error_code FROM whatsapp_accounts ORDER BY created_at
 `
@@ -3152,48 +3192,6 @@ func (q *Queries) UpsertTemplate(ctx context.Context, arg UpsertTemplateParams) 
 		&i.TenantID,
 	)
 	return i, err
-}
-
-const webhookForgetBefore = `-- name: WebhookForgetBefore :one
-SELECT coalesce(max(requested_at), 'epoch'::timestamptz)::timestamptz AS until FROM webhook_forget
-`
-
-// Until when there are people to take out of the raw webhooks ('epoch': none).
-func (q *Queries) WebhookForgetBefore(ctx context.Context) (time.Time, error) {
-	row := q.db.QueryRow(ctx, webhookForgetBefore)
-	var until time.Time
-	err := row.Scan(&until)
-	return until, err
-}
-
-const webhookForgotten = `-- name: WebhookForgotten :many
-SELECT identity_hash, requested_at FROM webhook_forget WHERE identity_hash = ANY($1::bytea[])
-`
-
-type WebhookForgottenRow struct {
-	IdentityHash []byte
-	RequestedAt  time.Time
-}
-
-// Which of the hashes are of people to take out, and as of when.
-func (q *Queries) WebhookForgotten(ctx context.Context, hashes [][]byte) ([]WebhookForgottenRow, error) {
-	rows, err := q.db.Query(ctx, webhookForgotten, hashes)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []WebhookForgottenRow{}
-	for rows.Next() {
-		var i WebhookForgottenRow
-		if err := rows.Scan(&i.IdentityHash, &i.RequestedAt); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const whatsAppAccountStatus = `-- name: WhatsAppAccountStatus :one

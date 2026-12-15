@@ -69,8 +69,11 @@ WHERE sqlc.narg(phone_e164)::text IS NOT NULL OR NOT EXISTS (SELECT 1 FROM campa
 ON CONFLICT (campaign_id, phone_e164) DO NOTHING;
 
 -- name: ClaimPendingRecipients :many
+-- counted_only: without people who do not count towards the plan's contacts
+-- yet (there is no room for them).
 SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r
 WHERE r.campaign_id = @campaign_id AND r.state = 'pending'
+  AND (NOT @counted_only::boolean OR NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = r.contact_id AND NOT c.counted))
 ORDER BY r.id LIMIT @lim
 FOR UPDATE SKIP LOCKED;
 
@@ -117,6 +120,13 @@ SELECT count(*) FROM messages WHERE campaign_id = @campaign_id AND status IN ('p
 
 -- name: CountPendingRecipients :one
 SELECT count(*) FROM campaign_recipients WHERE campaign_id = @campaign_id AND state = 'pending';
+
+-- name: OnlyNewRecipientsLeft :one
+-- Whether everybody a campaign still has to write to would be a new contact
+-- of the plan.
+SELECT (EXISTS (SELECT 1 FROM campaign_recipients p WHERE p.campaign_id = @campaign_id AND p.state = 'pending')
+    AND NOT EXISTS (SELECT 1 FROM campaign_recipients r WHERE r.campaign_id = @campaign_id AND r.state IN ('pending', 'retry')
+        AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = r.contact_id AND NOT c.counted)))::boolean;
 
 -- name: CountHeld :one
 SELECT count(*) FROM messages WHERE campaign_id = @campaign_id AND status = 'held';

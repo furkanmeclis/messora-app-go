@@ -169,6 +169,24 @@ func TestRevokeLeavesNoFile(t *testing.T) {
 	gone(key)
 }
 
+// An echo that comes after its history copy was deleted on the phone fetches
+// no file.
+func TestRevokedHistoryMessageGetsNoFile(t *testing.T) {
+	h := newHarness(t)
+	h.coexConnect()
+	at := time.Now().Add(-time.Minute)
+	m := obj{"from": bizPhone, "to": testCustomer, "id": "wamid.r1", "timestamp": fmt.Sprint(at.Unix()), "type": "media_placeholder"}
+	h.fromApp("history", chunk(0, 1, 100, thread(testCustomer, m)))
+	h.fromApp("smb_message_echoes", obj{"message_echoes": []any{obj{"from": bizPhone, "to": testCustomer, "id": "wamid.r2", "timestamp": fmt.Sprint(time.Now().Unix()),
+		"type": "revoke", "revoke": obj{"original_message_id": "wamid.r1"}}}})
+	h.want(1, `SELECT count(*) FROM messages WHERE wamid = 'wamid.r1' AND revoked_at IS NOT NULL`)
+	h.meta.AddMedia("media-r1", "image/jpeg", []byte("\xff\xd8\xff fake"))
+	h.fromApp("smb_message_echoes", obj{"message_echoes": []any{obj{"from": bizPhone, "to": testCustomer, "id": "wamid.r1", "timestamp": fmt.Sprint(at.Unix()),
+		"type": "image", "image": obj{"mime_type": "image/jpeg", "id": "media-r1"}}}})
+	h.want(1, `SELECT count(*) FROM messages WHERE wamid = 'wamid.r1' AND source = 'phone'`)
+	h.want(0, `SELECT count(*) FROM media_files`)
+}
+
 // ── What holds up an import ────────────────────────────────────────────────
 
 // An error that is not about the data and keeps coming back for one part

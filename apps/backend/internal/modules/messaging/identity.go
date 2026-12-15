@@ -541,7 +541,7 @@ func (s *Service) oldContact(ctx context.Context, tx pgx.Tx, number, portfolio s
 		return uuid.Nil, false, err
 	}
 	q := db.New(tx)
-	if err := s.forgotten(ctx, q, number, *ids, forgottenAfter); err != nil {
+	if err := s.forgotten(ctx, q, number, *ids, contact, forgottenAfter); err != nil {
 		return uuid.Nil, false, err
 	}
 	if contact == uuid.Nil {

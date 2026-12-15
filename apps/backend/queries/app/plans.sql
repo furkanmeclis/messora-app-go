@@ -91,6 +91,11 @@ SELECT EXISTS (SELECT 1 FROM contacts WHERE id = @id AND (counted OR last_inboun
 SELECT coalesce(phone_e164, '')::text AS phone_e164 FROM contacts WHERE phone_e164 = ANY (@phones::text[])
     AND (counted OR NOT @counted_only::boolean);
 
+-- name: HasUncountedContacts :one
+-- Whether the workspace has anybody who does not count yet: only imports
+-- from a phone make such contacts.
+SELECT EXISTS (SELECT 1 FROM contacts WHERE tenant_id = app_tenant_id() AND NOT counted);
+
 -- name: UncountedContacts :many
 -- Those of ids that do not count towards the plan's contacts yet.
 SELECT id, phone_e164 FROM contacts WHERE id = ANY (@ids::uuid[]) AND NOT counted;

@@ -348,13 +348,15 @@ func (q *Queries) ClaimDueRetries(ctx context.Context, arg ClaimDueRetriesParams
 const claimPendingRecipients = `-- name: ClaimPendingRecipients :many
 SELECT r.id, r.contact_id, r.message_id, r.state FROM campaign_recipients r
 WHERE r.campaign_id = $1 AND r.state = 'pending'
-ORDER BY r.id LIMIT $2
+  AND (NOT $2::boolean OR NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = r.contact_id AND NOT c.counted))
+ORDER BY r.id LIMIT $3
 FOR UPDATE SKIP LOCKED
 `
 
 type ClaimPendingRecipientsParams struct {
-	CampaignID uuid.UUID
-	Lim        int32
+	CampaignID  uuid.UUID
+	CountedOnly bool
+	Lim         int32
 }
 
 type ClaimPendingRecipientsRow struct {
@@ -364,8 +366,10 @@ type ClaimPendingRecipientsRow struct {
 	State     string
 }
 
+// counted_only: without people who do not count towards the plan's contacts
+// yet (there is no room for them).
 func (q *Queries) ClaimPendingRecipients(ctx context.Context, arg ClaimPendingRecipientsParams) ([]ClaimPendingRecipientsRow, error) {
-	rows, err := q.db.Query(ctx, claimPendingRecipients, arg.CampaignID, arg.Lim)
+	rows, err := q.db.Query(ctx, claimPendingRecipients, arg.CampaignID, arg.CountedOnly, arg.Lim)
 	if err != nil {
 		return nil, err
 	}
@@ -1477,6 +1481,21 @@ type MarkRecipientSkippedParams struct {
 func (q *Queries) MarkRecipientSkipped(ctx context.Context, arg MarkRecipientSkippedParams) error {
 	_, err := q.db.Exec(ctx, markRecipientSkipped, arg.SkipReason, arg.ID)
 	return err
+}
+
+const onlyNewRecipientsLeft = `-- name: OnlyNewRecipientsLeft :one
+SELECT (EXISTS (SELECT 1 FROM campaign_recipients p WHERE p.campaign_id = $1 AND p.state = 'pending')
+    AND NOT EXISTS (SELECT 1 FROM campaign_recipients r WHERE r.campaign_id = $1 AND r.state IN ('pending', 'retry')
+        AND NOT EXISTS (SELECT 1 FROM contacts c WHERE c.id = r.contact_id AND NOT c.counted)))::boolean
+`
+
+// Whether everybody a campaign still has to write to would be a new contact
+// of the plan.
+func (q *Queries) OnlyNewRecipientsLeft(ctx context.Context, campaignID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, onlyNewRecipientsLeft, campaignID)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const portfolioInFlight = `-- name: PortfolioInFlight :one
