@@ -16,10 +16,15 @@ const inbox: Messages['inbox'] = {
         131051: 'Este tipo de mensaje no es compatible.',
         131053: 'No se ha podido subir el archivo multimedia. Compruebe el tipo y el tamaño del archivo.',
         131056: 'Demasiados mensajes a esta persona en poco tiempo. Vuelva a intentarlo en breve.',
+        131062: 'WhatsApp no acepta este tipo de mensaje para personas que ocultan su número de teléfono. Envíe otro tipo de mensaje.',
         132000: 'El número de variables de la plantilla no coincide con los valores enviados.',
         132001: 'La plantilla no existe en este idioma o todavía no está aprobada.',
         132015: 'Meta ha pausado la plantilla por su baja calidad.',
         132016: 'Meta ha desactivado la plantilla de forma definitiva por su baja calidad.',
+        CONTACT_NOT_REACHABLE:
+            'Esta persona oculta su número de teléfono y todavía no se le puede escribir desde este número de WhatsApp. Espere a que escriba a este número o envíe desde el número al que escribió.',
+        TEMPLATE_NEEDS_PHONE:
+            'Las plantillas con códigos de un solo uso solo se pueden enviar a un número de teléfono, y esta persona oculta el suyo. Use otro tipo de plantilla.',
     },
     filters: {
         searchLabel: 'Buscar conversaciones',

@@ -28,6 +28,8 @@ export const CONSENT_REASONS: PreflightReason[] = [
     'opt_out_requested',
     'consent_unknown',
     'replied_after_opt_out',
+    'authentication_needs_phone',
+    'no_whatsapp_id',
 ];
 
 export function isConsentStatus(v: unknown): v is ConsentStatus {

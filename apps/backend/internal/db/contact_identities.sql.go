@@ -17,6 +17,13 @@ WITH ins AS (
     VALUES ($1, $2, $3, $4)
     ON CONFLICT (tenant_id, kind, value, coalesce(business_portfolio_id, '')) DO NOTHING
     RETURNING contact_id
+), seen AS (
+    UPDATE contact_identities ci SET last_seen_at = clock_timestamp()
+    WHERE $5::bool AND ci.contact_id = $1 AND ci.kind = $2 AND ci.value = $3
+      AND coalesce(ci.business_portfolio_id, '') = coalesce($4::text, '')
+      AND ci.id <> (SELECT n.id FROM contact_identities n
+          WHERE n.contact_id = ci.contact_id AND n.kind = ci.kind AND coalesce(n.business_portfolio_id, '') = coalesce(ci.business_portfolio_id, '')
+          ORDER BY coalesce(n.last_seen_at, n.created_at) DESC, n.id DESC LIMIT 1)
 )
 SELECT contact_id FROM ins
 UNION ALL
@@ -31,21 +38,76 @@ type AddContactIdentityParams struct {
 	Kind                string
 	Value               string
 	BusinessPortfolioID *string
+	Seen                bool
 }
 
 // Records an identity of a contact. It returns the contact that owns the
 // identity: the given one, or another contact that already has it (the
-// caller decides whether that is a merge).
+// caller decides whether that is a merge). seen: the person uses it now, so
+// it becomes the one shown and sent to; nothing is written when it is that
+// one already.
 func (q *Queries) AddContactIdentity(ctx context.Context, arg AddContactIdentityParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, addContactIdentity,
 		arg.ContactID,
 		arg.Kind,
 		arg.Value,
 		arg.BusinessPortfolioID,
+		arg.Seen,
 	)
 	var contact_id uuid.UUID
 	err := row.Scan(&contact_id)
 	return contact_id, err
+}
+
+const contactSendUserID = `-- name: ContactSendUserID :one
+SELECT coalesce(contact_send_user_id($1::uuid, a.business_portfolio_id), '')::text
+FROM whatsapp_accounts a WHERE a.id = $2
+`
+
+type ContactSendUserIDParams struct {
+	ContactID uuid.UUID
+	AccountID uuid.UUID
+}
+
+// The user id a number of the account can send to, ” when the contact has
+// none of the account's business portfolio.
+func (q *Queries) ContactSendUserID(ctx context.Context, arg ContactSendUserIDParams) (string, error) {
+	row := q.db.QueryRow(ctx, contactSendUserID, arg.ContactID, arg.AccountID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const contactWhatsAppIDs = `-- name: ContactWhatsAppIDs :many
+SELECT c.id, contact_wa_user_id(c.id)::text AS wa_user_id, contact_wa_username(c.id)::text AS wa_username
+FROM contacts c WHERE c.id = ANY ($1::uuid[])
+`
+
+type ContactWhatsAppIDsRow struct {
+	ID         uuid.UUID
+	WaUserID   string
+	WaUsername string
+}
+
+// The user id and username shown for contacts (” when there is none).
+func (q *Queries) ContactWhatsAppIDs(ctx context.Context, ids []uuid.UUID) ([]ContactWhatsAppIDsRow, error) {
+	rows, err := q.db.Query(ctx, contactWhatsAppIDs, ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ContactWhatsAppIDsRow{}
+	for rows.Next() {
+		var i ContactWhatsAppIDsRow
+		if err := rows.Scan(&i.ID, &i.WaUserID, &i.WaUsername); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const createContactWithIdentity = `-- name: CreateContactWithIdentity :one
@@ -106,7 +168,7 @@ func (q *Queries) FindContactByIdentity(ctx context.Context, arg FindContactById
 }
 
 const listContactIdentities = `-- name: ListContactIdentities :many
-SELECT id, tenant_id, contact_id, kind, value, business_portfolio_id, created_at FROM contact_identities WHERE contact_id = $1 ORDER BY kind, created_at
+SELECT id, tenant_id, contact_id, kind, value, business_portfolio_id, created_at, last_seen_at FROM contact_identities WHERE contact_id = $1 ORDER BY kind, created_at
 `
 
 func (q *Queries) ListContactIdentities(ctx context.Context, contactID uuid.UUID) ([]ContactIdentity, error) {
@@ -126,6 +188,7 @@ func (q *Queries) ListContactIdentities(ctx context.Context, contactID uuid.UUID
 			&i.Value,
 			&i.BusinessPortfolioID,
 			&i.CreatedAt,
+			&i.LastSeenAt,
 		); err != nil {
 			return nil, err
 		}

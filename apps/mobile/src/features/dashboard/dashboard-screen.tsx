@@ -768,7 +768,7 @@ function Waiting({ data }: { data: OpsOverview }) {
     const { t } = useI18n();
     const router = useRouter();
     const now = useNow();
-    const list = waitingCustomers(data);
+    const list = waitingCustomers(t, data);
     const few = useFew(list, 'dashboard-waiting-all');
     if (!list.length) return null;
     const units = {

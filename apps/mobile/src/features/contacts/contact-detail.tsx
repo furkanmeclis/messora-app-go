@@ -46,7 +46,7 @@ import {
 import { ContactFormSheet } from './contact-form';
 import {
     displayName,
-    formatPhone,
+    formatAddress,
     messageTarget,
     VAR_KEYS,
     type Contact,
@@ -112,7 +112,7 @@ function Loaded({
         open: boolean;
         note: Schemas['Note'] | null;
     }>({ open: false, note: null });
-    const name = displayName(c);
+    const name = displayName(t, c);
     const icon = (I: typeof Pencil, color = colors.primary) => (
         <I color={color} size={20} />
     );
@@ -209,7 +209,7 @@ function Loaded({
                                     { color: colors.textMuted },
                                 ]}
                             >
-                                {formatPhone(c.phone)}
+                                {formatAddress(c)}
                             </Text>
                             {c.email ? (
                                 <Text
@@ -240,14 +240,18 @@ function Loaded({
                                         onPress={message}
                                     />
                                 ) : null}
-                                <HeadAction
-                                    testID="contact-call"
-                                    icon={Phone}
-                                    label={t('contacts.call')}
-                                    onPress={() =>
-                                        void Linking.openURL(`tel:${c.phone}`)
-                                    }
-                                />
+                                {c.phone ? (
+                                    <HeadAction
+                                        testID="contact-call"
+                                        icon={Phone}
+                                        label={t('contacts.call')}
+                                        onPress={() =>
+                                            void Linking.openURL(
+                                                `tel:${c.phone}`,
+                                            )
+                                        }
+                                    />
+                                ) : null}
                                 {canUpdate ? (
                                     <HeadAction
                                         testID="contact-note-add"

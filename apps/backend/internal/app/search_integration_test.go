@@ -290,3 +290,25 @@ func ready(_ *harness, e *search.Engine) (any, bool) {
 	res, err := e.Check(context.Background())
 	return res, err == nil
 }
+
+// A contact without a phone is found in the engine by their username, also
+// when only the username changed, and is shown by it.
+func TestSearchFindsUsernames(t *testing.T) {
+	h := newHarness(t)
+	_, stop := h.withSearch()
+	defer stop()
+	owner, _ := h.connect()
+	h.userIDContact("TR.u1x9", "ayse.demir", "wamid.se1")
+	h.indexPending()
+	for _, q := range []string{"@ayse", "ayse.demir", "demir"} {
+		d := h.search(owner, q)
+		if d["engine"] != "meilisearch" || !hasHit(d, "contacts:@ayse.demir") || !hasHit(d, "conversations:@ayse.demir") {
+			t.Fatalf("%q: %v", q, hitTitles(d))
+		}
+	}
+	h.userIDContact("TR.u1x9", "zeynep.k", "wamid.se2")
+	h.indexPending()
+	if d := h.search(owner, "@zeynep"); !hasHit(d, "contacts:@zeynep.k") {
+		t.Fatalf("new username: %v", hitTitles(d))
+	}
+}

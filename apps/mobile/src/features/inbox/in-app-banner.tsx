@@ -16,6 +16,7 @@ import { qk } from '@/api/keys';
 import { useApi } from '@/api/use-api';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
+import { contactLabel } from '@/features/contacts/label';
 import { useT } from '@/i18n/i18n';
 import { useRealtimeEvents } from '@/realtime/realtime';
 import { Avatar } from '@/ui/avatar';
@@ -121,8 +122,7 @@ export function InAppMessageBanner() {
             })
             .then((c) => {
                 if (openRef.current === id) return;
-                const name =
-                    c.contact.name || c.contact.profile_name || c.contact.phone;
+                const name = contactLabel(t, c.contact);
                 const preview = rowPreview(t, c.last_message);
                 show({
                     key: `${id}:${String(e.message_id ?? Date.now())}`,

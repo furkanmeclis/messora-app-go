@@ -268,21 +268,50 @@ RETURNING *;
 SELECT * FROM partner_opt_outs WHERE phone_e164 = @phone_e164 AND customer_id IS NOT DISTINCT FROM sqlc.narg(customer_id)::uuid;
 
 -- name: PartnerOptedOut :one
--- Whether a recipient opted out of every customer or of this one.
-SELECT EXISTS (SELECT 1 FROM partner_opt_outs
-    WHERE phone_e164 = @phone_e164 AND (customer_id IS NULL OR customer_id = @customer_id::uuid));
+-- Whether a recipient opted out of every customer or of this one; also
+-- before WhatsApp told their phone (a stop word from a user id).
+SELECT (EXISTS (SELECT 1 FROM partner_opt_outs o
+    WHERE o.phone_e164 = @phone_e164::text AND (o.customer_id IS NULL OR o.customer_id = @customer_id::uuid))
+  OR EXISTS (SELECT 1 FROM partner_contact_opt_outs p JOIN contacts c ON c.id = p.contact_id
+    WHERE c.phone_e164 = @phone_e164::text))::boolean;
+
+-- name: InsertPartnerContactOptOut :one
+-- A stop word from a contact without a phone: every customer's opt-out.
+INSERT INTO partner_contact_opt_outs (contact_id, reason) VALUES (@contact_id, @reason)
+ON CONFLICT (tenant_id, contact_id) DO NOTHING
+RETURNING *;
+
+-- name: DeletePartnerContactOptOut :execrows
+-- The contact opt-out of the one who has the phone now.
+DELETE FROM partner_contact_opt_outs p USING contacts c
+WHERE c.id = p.contact_id AND c.phone_e164 = @phone_e164::text;
 
 -- name: DeletePartnerOptOut :one
 DELETE FROM partner_opt_outs WHERE phone_e164 = @phone_e164 AND customer_id IS NOT DISTINCT FROM sqlc.narg(customer_id)::uuid
 RETURNING *;
 
 -- name: ListPartnerOptOuts :many
-SELECT * FROM partner_opt_outs
-WHERE (sqlc.narg(phone_e164)::text IS NULL OR phone_e164 = sqlc.narg(phone_e164)::text)
-  AND (sqlc.narg(customer_id)::uuid IS NULL OR customer_id = sqlc.narg(customer_id)::uuid)
-  AND (NOT @only_global::bool OR customer_id IS NULL)
-  AND (sqlc.narg(after)::uuid IS NULL OR id < sqlc.narg(after)::uuid)
-ORDER BY id DESC
+-- By phone, and by contact for a stop word from someone without one. Once
+-- the contact has a phone the two are one opt-out: the phone's, with the
+-- contact's WhatsApp ids.
+SELECT x.* FROM (
+    SELECT o.id, o.phone_e164::text AS phone_e164, o.customer_id, o.source::text AS source, o.reason::text AS reason,
+        o.created_at, p.contact_id, coalesce(contact_wa_user_id(p.contact_id), '')::text AS wa_user_id,
+        coalesce(contact_wa_username(p.contact_id), '')::text AS wa_username
+    FROM partner_opt_outs o
+    LEFT JOIN contacts c ON c.phone_e164 = o.phone_e164 AND o.customer_id IS NULL
+    LEFT JOIN partner_contact_opt_outs p ON p.contact_id = c.id
+    UNION ALL
+    SELECT p.id, coalesce(c.phone_e164, '')::text, NULL::uuid, 'keyword'::text, p.reason::text,
+        p.created_at, p.contact_id, contact_wa_user_id(p.contact_id)::text, contact_wa_username(p.contact_id)::text
+    FROM partner_contact_opt_outs p JOIN contacts c ON c.id = p.contact_id
+    WHERE NOT EXISTS (SELECT 1 FROM partner_opt_outs o WHERE o.phone_e164 = c.phone_e164 AND o.customer_id IS NULL)
+) x
+WHERE (sqlc.narg(phone_e164)::text IS NULL OR x.phone_e164 = sqlc.narg(phone_e164)::text)
+  AND (sqlc.narg(customer_id)::uuid IS NULL OR x.customer_id = sqlc.narg(customer_id)::uuid)
+  AND (NOT @only_global::bool OR x.customer_id IS NULL)
+  AND (sqlc.narg(after)::uuid IS NULL OR x.id < sqlc.narg(after)::uuid)
+ORDER BY x.id DESC
 LIMIT @lim;
 
 -- ── Company name variable ──────────────────────────────────────────────────

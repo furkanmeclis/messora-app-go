@@ -114,7 +114,7 @@ func (s *Service) confirmKeyword(ctx context.Context, tx pgx.Tx, q *db.Queries, 
 	if text == "" {
 		return nil
 	}
-	_, err := s.QueueTx(ctx, tx, SendInput{PhoneNumberID: &pn.ID, To: c.Phone(), Type: "text",
+	_, err := s.QueueTx(ctx, tx, SendInput{PhoneNumberID: &pn.ID, ContactID: &c.ID, Type: "text",
 		Text: &whatsapp.Text{Body: text}, Source: "automation"})
 	if _, ok := apperr.As(err); ok {
 		s.log.WarnContext(ctx, "consent confirmation not sent", "contact_id", c.ID, "error", err)

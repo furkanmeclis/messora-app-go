@@ -34,7 +34,7 @@ import {
     createBody,
     displayName,
     emptyForm,
-    formatPhone,
+    formatAddress,
     formFromContact,
     phonePrefix,
     sameTag,
@@ -174,7 +174,9 @@ export function ContactFormSheet({
             }
             subtitle={
                 page === 'form' && contact
-                    ? `${displayName(contact)} · ${formatPhone(contact.phone)}`
+                    ? [displayName(t, contact), formatAddress(contact)]
+                          .filter(Boolean)
+                          .join(' · ')
                     : undefined
             }
             action={

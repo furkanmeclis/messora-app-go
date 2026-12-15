@@ -250,17 +250,21 @@ type SendInput struct {
 	// to it before it is queued (the Partner API's credit reservation).
 	ID            *uuid.UUID
 	PhoneNumberID *uuid.UUID // sender; nil = default number
-	To            string
-	Type          string
-	Text          *whatsapp.Text
-	Template      *whatsapp.Template
-	Media         *whatsapp.Media // for image, video, audio, document, sticker
-	Location      *whatsapp.Location
-	Reaction      *whatsapp.Reaction
-	Interactive   json.RawMessage
-	ReplyTo       string // wamid
-	Source        string
-	CreatedBy     *uuid.UUID
+	// To is the recipient's phone number; a contact is made for a new one.
+	To string
+	// ContactID names an existing contact instead of To: it is written to
+	// at its phone number, or by its WhatsApp user id when it has none.
+	ContactID   *uuid.UUID
+	Type        string
+	Text        *whatsapp.Text
+	Template    *whatsapp.Template
+	Media       *whatsapp.Media // for image, video, audio, document, sticker
+	Location    *whatsapp.Location
+	Reaction    *whatsapp.Reaction
+	Interactive json.RawMessage
+	ReplyTo     string // wamid
+	Source      string
+	CreatedBy   *uuid.UUID
 	// SentBy is who wrote the message (user, api_key, system or ai);
 	// AIUsageID the AI request that wrote it.
 	SentBy    string
@@ -373,14 +377,13 @@ func (s *Service) Queue(ctx context.Context, in SendInput) (db.Message, error) {
 // caller's to report (notify.Refused) once the refused work rolled back.
 func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Message, error) {
 	to, ok := NormalizePhone(in.To)
-	if !ok {
+	if in.ContactID == nil && !ok {
 		return db.Message{}, apperr.Validation("to", "Recipient must be a phone number in international format, e.g. +905551112233.")
 	}
 	msg, body, err := in.build()
 	if err != nil {
 		return db.Message{}, err
 	}
-	msg.To = strings.TrimPrefix(to, "+")
 	used, err := s.checkAssets(ctx, &msg)
 	if err != nil {
 		return db.Message{}, err
@@ -392,7 +395,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 	}
 	// The consent category: a template's own, otherwise a reply inside the
 	// customer's window.
-	category := consent.Service
+	category, needsPhone := consent.Service, false
 	var snapshot *TemplateSnapshot
 	if in.Type == "template" {
 		t, err := s.q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: in.Template.Name, Language: in.Template.Language.Code})
@@ -405,7 +408,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		if t.Status != "APPROVED" {
 			return db.Message{}, apperr.Validation("template.name", fmt.Sprintf("Template is %s; only approved templates can be sent.", t.Status))
 		}
-		category = consent.MessageCategory(t.Category)
+		category, needsPhone = consent.MessageCategory(t.Category), NeedsPhone(t.Category)
 		snap := BuildTemplateSnapshot(t, in.Template, SnapshotSent)
 		// Library headers were checked above (checkAssets).
 		snap.SetAssets(AssetLookup(ctx, db.New(tx)))
@@ -413,10 +416,6 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 	}
 	if in.Source == "" {
 		in.Source = "api"
-	}
-	payload, err := json.Marshal(msg)
-	if err != nil {
-		return db.Message{}, err
 	}
 	var snapJSON []byte
 	if snapshot != nil {
@@ -432,12 +431,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		}
 	}
 	err = func() error {
-		if s.contactGate != nil {
-			if err := s.contactGate(ctx, tx, to); err != nil {
-				return err
-			}
-		}
-		c, err := q.UpsertContactByPhone(ctx, db.UpsertContactByPhoneParams{PhoneE164: to})
+		c, err := s.recipient(ctx, tx, q, in, to)
 		if err != nil {
 			return err
 		}
@@ -454,6 +448,18 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		// Consent applies to every source alike (inbox, API, automations);
 		// hard blocks cannot be bypassed.
 		if err := s.checkConsent(ctx, q, c, category, lastInbound); err != nil {
+			return err
+		}
+		addr, reason, err := AddressOf(ctx, q, c, pn.AccountID, needsPhone)
+		if err != nil {
+			return err
+		}
+		if reason != "" {
+			return unaddressableErr(reason)
+		}
+		msg.To, msg.Recipient = addr.To, addr.Recipient
+		payload, err := json.Marshal(msg)
+		if err != nil {
 			return err
 		}
 		id := uuid.Must(uuid.NewV7())
@@ -634,6 +640,13 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	if err := json.Unmarshal(m.Payload, &wm); err != nil {
 		code, title := "INVALID_PAYLOAD", "Stored message could not be decoded."
 		return s.markFailed(ctx, db.MarkMessageFailedParams{ID: id, ErrorCode: &code, ErrorTitle: &title, FailureClass: ptr(whatsapp.FailurePermanent)})
+	}
+	if reason, err := s.readdress(ctx, m, sender.Account.ID, &wm); err != nil {
+		_ = s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: id})
+		return err
+	} else if reason != "" {
+		e := unaddressableErr(reason)
+		return s.markFailed(ctx, db.MarkMessageFailedParams{ID: id, ErrorCode: &e.Code, ErrorTitle: &e.Message, FailureClass: ptr(whatsapp.FailurePermanent)})
 	}
 	wm.BizOpaqueCallbackData = m.ID.String()
 	// Library files become Meta media ids of this number (uploaded once,

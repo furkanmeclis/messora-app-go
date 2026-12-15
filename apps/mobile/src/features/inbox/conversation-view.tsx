@@ -36,6 +36,7 @@ import type { Schemas } from '@/api/client';
 import { errorMessage } from '@/api/error-message';
 import { useApi, useCan, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
+import { contactLabel } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import { discard, outbox, retry, useOutboxItems } from '@/outbox/outbox';
 import { queueMessage } from '@/outbox/runner';
@@ -289,9 +290,7 @@ export function ConversationView({
         if (!visible) setLeftAt(Date.now());
     }, []);
 
-    const name = c
-        ? c.contact.name || c.contact.profile_name || c.contact.phone
-        : '';
+    const name = c ? contactLabel(t, c.contact) : '';
     const openInfo = useCallback(
         () => router.push({ pathname: '/inbox/info', params: { id } }),
         [router, id],

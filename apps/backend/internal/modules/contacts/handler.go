@@ -34,7 +34,8 @@ func (h *Handler) fail(w http.ResponseWriter, r *http.Request, err error) {
 	httpx.WriteError(w, r, err, h.log)
 }
 
-func contactToAPI(c db.Contact, tags []db.Tag, groups []uuid.UUID) api.Contact {
+// contactToAPI shows a contact; wa are its WhatsApp user id and username.
+func contactToAPI(c db.Contact, wa db.ContactWhatsAppIDsRow, tags []db.Tag, groups []uuid.UUID) api.Contact {
 	attrs := map[string]string{}
 	_ = json.Unmarshal(c.Attributes, &attrs)
 	refs := make([]api.TagRef, len(tags))
@@ -44,7 +45,7 @@ func contactToAPI(c db.Contact, tags []db.Tag, groups []uuid.UUID) api.Contact {
 	if groups == nil {
 		groups = []uuid.UUID{}
 	}
-	return api.Contact{Id: c.ID, Phone: c.Phone(), Name: c.Name, ProfileName: c.ProfileName, Email: c.Email,
+	return api.Contact{Id: c.ID, Phone: c.Phone(), WaUserId: &wa.WaUserID, WaUsername: &wa.WaUsername, Name: c.Name, ProfileName: c.ProfileName, Email: c.Email,
 		Var1: c.Var1, Var2: c.Var2, Var3: c.Var3, Var4: c.Var4, Var5: c.Var5, Attributes: attrs, Tags: refs,
 		GroupIds: groups, OptedOut: c.OptedOutAt != nil, OptedOutAt: c.OptedOutAt, LastInboundAt: c.LastInboundAt,
 		Consent: ConsentToAPI(c), Source: api.ContactSource(c.Source), CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
@@ -122,7 +123,12 @@ func (h *Handler) writeContact(w http.ResponseWriter, r *http.Request, status in
 		h.fail(w, r, err)
 		return
 	}
-	out := contactToAPI(c, tags, groups)
+	wa, err := h.svc.WhatsAppIDs(r.Context(), []uuid.UUID{id})
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	out := contactToAPI(c, wa[id], tags, groups)
 	fs := sourcesToAPI(sources)
 	out.FieldSources = &fs
 	rs := referralsToAPI(refs)
@@ -252,9 +258,13 @@ func (h *Handler) page(r *http.Request, rows []db.Contact) ([]api.Contact, error
 	if err != nil {
 		return nil, err
 	}
+	wa, err := h.svc.WhatsAppIDs(r.Context(), ids)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]api.Contact, len(rows))
 	for i, c := range rows {
-		out[i] = contactToAPI(c, tags[c.ID], nil)
+		out[i] = contactToAPI(c, wa[c.ID], tags[c.ID], nil)
 	}
 	return out, nil
 }
@@ -439,7 +449,8 @@ func (h *Handler) DeleteContactNote(w http.ResponseWriter, r *http.Request, id a
 // ── Export ──────────────────────────────────────────────────────────────────
 
 // ExportColumns is the header of exported CSV files (re-importable).
-var ExportColumns = []string{"phone", "name", "profile_name", "email", "var1", "var2", "var3", "var4", "var5", "tags", "opted_out", "created_at"}
+var ExportColumns = []string{"phone", "name", "profile_name", "email", "var1", "var2", "var3", "var4", "var5", "tags", "opted_out", "created_at",
+	"wa_user_id", "wa_username"}
 
 // ExportContacts implements api.ServerInterface. Rows are streamed.
 func (h *Handler) ExportContacts(w http.ResponseWriter, r *http.Request, p api.ExportContactsParams) {
@@ -481,6 +492,10 @@ func (h *Handler) ExportContacts(w http.ResponseWriter, r *http.Request, p api.E
 		if err != nil {
 			return err
 		}
+		wa, err := h.svc.WhatsAppIDs(r.Context(), ids)
+		if err != nil {
+			return err
+		}
 		for _, c := range batch {
 			names := make([]string, len(tags[c.ID]))
 			for i, t := range tags[c.ID] {
@@ -491,7 +506,7 @@ func (h *Handler) ExportContacts(w http.ResponseWriter, r *http.Request, p api.E
 				opted = "true"
 			}
 			if err := out.Write(safeCSV([]string{c.Phone(), c.Name, c.ProfileName, s(c.Email), s(c.Var1), s(c.Var2), s(c.Var3), s(c.Var4), s(c.Var5),
-				strings.Join(names, ";"), opted, c.CreatedAt.UTC().Format("2006-01-02T15:04:05Z")})); err != nil {
+				strings.Join(names, ";"), opted, c.CreatedAt.UTC().Format("2006-01-02T15:04:05Z"), wa[c.ID].WaUserID, wa[c.ID].WaUsername})); err != nil {
 				return err
 			}
 		}

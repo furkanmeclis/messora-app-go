@@ -35,6 +35,9 @@ const consent: Messages['consent'] = {
         opt_out_requested: 'A demandé l’arrêt',
         consent_unknown: 'Aucun consentement enregistré',
         replied_after_opt_out: 'A réécrit après sa désinscription',
+        authentication_needs_phone:
+            'Les codes à usage unique nécessitent un numéro',
+        no_whatsapp_id: 'Injoignable sur WhatsApp',
     },
     reasonHelp: {
         opted_out: 'Ce contact s’est désinscrit de ce type de message.',
@@ -47,6 +50,10 @@ const consent: Messages['consent'] = {
         consent_unknown: 'Aucune trace d’un accord pour le marketing.',
         replied_after_opt_out:
             'Ce contact s’est désinscrit mais a réécrit ; une réponse dans cette conversation est donc autorisée.',
+        authentication_needs_phone:
+            'Les modèles de code à usage unique ne sont envoyés qu’à des numéros de téléphone, et ces personnes masquent le leur dans WhatsApp.',
+        no_whatsapp_id:
+            'Elles n’ont pas de numéro de téléphone et WhatsApp n’a pas donné à ce numéro de moyen de leur écrire. Cela change dès qu’elles lui écrivent.',
     },
     events: {
         opt_in: 'Abonnement',

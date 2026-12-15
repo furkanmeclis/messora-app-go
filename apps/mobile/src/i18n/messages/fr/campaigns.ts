@@ -154,6 +154,9 @@ const campaigns: Messages['campaigns'] = {
             opt_out_requested: 'A demandé l’arrêt',
             consent_unknown: 'Aucun consentement enregistré',
             replied_after_opt_out: 'A réécrit après sa désinscription',
+            authentication_needs_phone:
+                'Les codes à usage unique nécessitent un numéro',
+            no_whatsapp_id: 'Injoignable sur WhatsApp',
         },
         kinds: {
             segment: 'Un segment',
@@ -341,6 +344,8 @@ const campaigns: Messages['campaigns'] = {
             'Le média n’a pas pu être importé. Vérifiez le type et la taille du fichier.',
         '131056':
             'Trop de messages envoyés à cette personne en peu de temps. Réessayez dans un moment.',
+        '131062':
+            'WhatsApp n’accepte pas ce type de message pour les personnes qui masquent leur numéro. Envoyez un autre type de message.',
         '132000':
             'Le nombre de variables du modèle ne correspond pas aux valeurs envoyées.',
         '132001':
@@ -349,6 +354,10 @@ const campaigns: Messages['campaigns'] = {
             'Meta a mis le modèle en pause en raison d’une qualité insuffisante.',
         '132016':
             'Meta a définitivement désactivé le modèle en raison d’une qualité insuffisante.',
+        CONTACT_NOT_REACHABLE:
+            'Cette personne masque son numéro de téléphone et n’est pas encore joignable depuis ce numéro WhatsApp. Attendez qu’elle écrive à ce numéro, ou envoyez depuis le numéro auquel elle a écrit.',
+        TEMPLATE_NEEDS_PHONE:
+            'Les modèles de code à usage unique ne peuvent être envoyés qu’à un numéro de téléphone, et cette personne masque le sien. Utilisez un autre type de modèle.',
     },
     filters: {
         all: 'Toutes',

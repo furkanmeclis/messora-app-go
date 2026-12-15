@@ -48,6 +48,7 @@ import { intlLocale } from '@/i18n/config';
 import type { MessageKey, Translate } from '@/i18n/translate';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { contactAddress, contactLabel } from '@/lib/contact-label';
 import { controlCampaignAction } from './campaigns/actions';
 import { ResumeDialog } from './campaigns/[id]/engine';
 import {
@@ -956,13 +957,25 @@ function Sparkline({
     );
 }
 
-function Customer({ name, phone }: { name: string; phone: string }) {
+function Customer({
+    name,
+    phone,
+    username,
+}: {
+    name: string;
+    phone: string;
+    username?: string;
+}) {
+    const t = useT();
+    const address = contactAddress({ phone, wa_username: username });
     return (
         <div className="min-w-0">
-            <div className="truncate font-medium">{name || phone}</div>
-            {name && (
+            <div className="truncate font-medium">
+                {contactLabel(t, { name, phone, wa_username: username })}
+            </div>
+            {name && address && (
                 <div className="text-xs text-muted-foreground tabular-nums">
-                    {phone}
+                    {address}
                 </div>
             )}
         </div>
@@ -1026,9 +1039,18 @@ function ConversationsSection({
         {
             id: 'customer',
             header: customer,
-            sortValue: (e) => e.contact_name || e.phone_e164,
+            sortValue: (e) =>
+                e.contact_name ||
+                contactAddress({
+                    phone: e.phone_e164,
+                    wa_username: e.wa_username,
+                }),
             cell: (e) => (
-                <Customer name={e.contact_name} phone={e.phone_e164} />
+                <Customer
+                    name={e.contact_name}
+                    phone={e.phone_e164}
+                    username={e.wa_username}
+                />
             ),
         },
         {
@@ -1062,9 +1084,18 @@ function ConversationsSection({
         {
             id: 'customer',
             header: customer,
-            sortValue: (w) => w.contact_name || w.phone_e164,
+            sortValue: (w) =>
+                w.contact_name ||
+                contactAddress({
+                    phone: w.phone_e164,
+                    wa_username: w.wa_username,
+                }),
             cell: (w) => (
-                <Customer name={w.contact_name} phone={w.phone_e164} />
+                <Customer
+                    name={w.contact_name}
+                    phone={w.phone_e164}
+                    username={w.wa_username}
+                />
             ),
         },
         {
@@ -1255,7 +1286,11 @@ function Recent({
                         const body = (
                             <>
                                 <span className="w-32 shrink-0 truncate font-medium">
-                                    {m.contact_name || m.phone_e164}
+                                    {contactLabel(t, {
+                                        name: m.contact_name,
+                                        phone: m.phone_e164,
+                                        wa_username: m.wa_username,
+                                    })}
                                 </span>
                                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
                                     {(m.type === 'template' &&

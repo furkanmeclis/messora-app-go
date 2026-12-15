@@ -17,10 +17,15 @@ const inbox: Messages['inbox'] = {
         131051: 'Ce type de message n’est pas pris en charge.',
         131053: 'Le média n’a pas pu être importé. Vérifiez le type et la taille du fichier.',
         131056: 'Trop de messages envoyés à cette personne en peu de temps. Réessayez dans un moment.',
+        131062: 'WhatsApp n’accepte pas ce type de message pour les personnes qui masquent leur numéro. Envoyez un autre type de message.',
         132000: 'Le nombre de variables du modèle ne correspond pas aux valeurs envoyées.',
         132001: 'Le modèle n’existe pas dans cette langue ou n’est pas encore approuvé.',
         132015: 'Meta a mis le modèle en pause en raison d’une qualité insuffisante.',
         132016: 'Meta a définitivement désactivé le modèle en raison d’une qualité insuffisante.',
+        CONTACT_NOT_REACHABLE:
+            'Cette personne masque son numéro de téléphone et n’est pas encore joignable depuis ce numéro WhatsApp. Attendez qu’elle écrive à ce numéro, ou envoyez depuis le numéro auquel elle a écrit.',
+        TEMPLATE_NEEDS_PHONE:
+            'Les modèles de code à usage unique ne peuvent être envoyés qu’à un numéro de téléphone, et cette personne masque le sien. Utilisez un autre type de modèle.',
     },
     filters: {
         searchLabel: 'Rechercher des conversations',

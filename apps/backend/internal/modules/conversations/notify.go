@@ -7,6 +7,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -15,19 +16,13 @@ import (
 // transaction of the change, delivered by the worker.
 
 // ContactLabel is how a contact appears in notifications: its name, the
-// WhatsApp profile name, or the number.
+// WhatsApp profile name, the number, or the @username.
 func ContactLabel(ctx context.Context, q *db.Queries, id uuid.UUID) string {
 	c, err := q.GetContact(ctx, id)
 	if err != nil {
 		return ""
 	}
-	switch {
-	case c.Name != "":
-		return c.Name
-	case c.ProfileName != "":
-		return c.ProfileName
-	}
-	return c.Phone()
+	return messaging.ContactLabel(ctx, q, c)
 }
 
 func conversationLink(id uuid.UUID) string { return "/inbox?status=all&c=" + id.String() }

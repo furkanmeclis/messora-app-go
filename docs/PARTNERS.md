@@ -447,6 +447,14 @@ global) or from one. Sends check both.
   one, or the customer's; the other stays.
 - A stop word records a global opt-out (`source: "keyword"`), see
   Notification mode.
+- **Recipients without a phone:** a stop word from someone who hides their
+  number is kept by contact (`partner_contact_opt_outs`). It is listed with
+  `phone: ""`, `wa_user_id` and `wa_username`. As soon as the contact has a
+  phone, however it got it, database triggers also keep the stop by phone in
+  `partner_opt_outs`: it outlives the contact and stays on the number when
+  another contact takes it. The two are one opt-out in the list, and
+  `DELETE` with the phone removes both. Partner sends themselves always name
+  a phone.
 
 ## Low credit
 
@@ -518,8 +526,8 @@ only when no customer can be named):
 | `message.unknown` | No outcome 7 days after the send; its credits were released | The send with `credits.state: "released"`. |
 | `credit.low` | The available credits fell below the threshold | `customer`, `threshold`, `balance {available, reserved, next_expiry, next_expiry_amount}`. |
 | `credit.expired` | The expiry job wrote credits off | `customer`, `expired`, `balance`. |
-| `recipient.opted_out` | A new opt-out (API or stop word) | `customer` (the API's, or the one a stop word answered), `phone`, `scope` (`global`/`customer`), `source` (`api`/`keyword`), `reason`, `opted_out_at`, `attribution` (keyword). |
-| `reply.received` | A customer message to a number in notification mode | `customer`, `attribution` (`quoted`/`last_sent`/`none`), `in_reply_to`, `other_customers`, `message_id`, `wamid`, `phone_number_id`, `from`, `profile_name`, `message_type`, `text`, `media {file_id, mime_type, filename, sha256, caption}`, `reply_to_wamid`, `reaction_to`, `received_at`. |
+| `recipient.opted_out` | A new opt-out (API or stop word) | `customer` (the API's, or the one a stop word answered), `phone`, `wa_user_id`, `wa_username`, `scope` (`global`/`customer`), `source` (`api`/`keyword`), `reason`, `opted_out_at`, `attribution` (keyword). |
+| `reply.received` | A customer message to a number in notification mode | `customer`, `attribution` (`quoted`/`last_sent`/`none`), `in_reply_to`, `other_customers`, `message_id`, `wamid`, `phone_number_id`, `from` (empty for someone who hides their number), `from_user_id`, `from_username`, `profile_name`, `message_type`, `text`, `media {file_id, mime_type, filename, sha256, caption}`, `reply_to_wamid`, `reaction_to`, `received_at`. |
 
 ## Usage
 

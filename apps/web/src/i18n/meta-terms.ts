@@ -51,10 +51,13 @@ const FAILURES = [
     '131051',
     '131053',
     '131056',
+    '131062',
     '132000',
     '132001',
     '132015',
     '132016',
+    'CONTACT_NOT_REACHABLE',
+    'TEMPLATE_NEEDS_PHONE',
 ];
 
 /** Why Meta did not deliver a message; its own title for other codes. */

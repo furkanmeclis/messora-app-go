@@ -154,6 +154,9 @@ const campaigns: Messages['campaigns'] = {
             opt_out_requested: 'Bat um Abmeldung',
             consent_unknown: 'Keine erfasste Einwilligung',
             replied_after_opt_out: 'Nach Abmeldung wieder geschrieben',
+            authentication_needs_phone:
+                'Einmalcodes benötigen eine Telefonnummer',
+            no_whatsapp_id: 'Über WhatsApp nicht erreichbar',
         },
         kinds: {
             segment: 'Ein Segment',
@@ -341,6 +344,8 @@ const campaigns: Messages['campaigns'] = {
             'Die Mediendatei konnte nicht hochgeladen werden. Prüfen Sie Dateityp und -größe.',
         '131056':
             'Zu viele Nachrichten an diese Person in kurzer Zeit. Versuchen Sie es in Kürze erneut.',
+        '131062':
+            'WhatsApp nimmt diese Art von Nachricht nicht für Personen an, die ihre Telefonnummer verbergen. Senden Sie eine andere Art von Nachricht.',
         '132000':
             'Die Anzahl der Vorlagenvariablen stimmt nicht mit den gesendeten Werten überein.',
         '132001':
@@ -348,6 +353,10 @@ const campaigns: Messages['campaigns'] = {
         '132015': 'Meta hat die Vorlage wegen geringer Qualität pausiert.',
         '132016':
             'Meta hat die Vorlage wegen geringer Qualität dauerhaft deaktiviert.',
+        CONTACT_NOT_REACHABLE:
+            'Diese Person verbirgt ihre Telefonnummer und ist von dieser WhatsApp-Nummer aus noch nicht erreichbar. Warten Sie, bis sie an diese Nummer schreibt, oder senden Sie von der Nummer, an die sie geschrieben hat.',
+        TEMPLATE_NEEDS_PHONE:
+            'Vorlagen mit Einmalcodes können nur an eine Telefonnummer gesendet werden, und diese Person verbirgt ihre. Verwenden Sie eine andere Art von Vorlage.',
     },
     filters: {
         all: 'Alle',

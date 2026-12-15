@@ -58,9 +58,10 @@ var fields = map[string]struct {
 	sql  string
 	kind kind
 }{
-	"name":            {"c.name", kText},
-	"profile_name":    {"c.profile_name", kText},
-	"phone":           {"c.phone_e164", kText},
+	"name":         {"c.name", kText},
+	"profile_name": {"c.profile_name", kText},
+	// '' without a phone: NULL would drop the contact from negated rules.
+	"phone":           {"coalesce(c.phone_e164, '')", kText},
 	"email":           {"c.email::text", kText},
 	"var1":            {"c.var1", kText},
 	"var2":            {"c.var2", kText},

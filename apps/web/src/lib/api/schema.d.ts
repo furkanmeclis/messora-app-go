@@ -1763,7 +1763,7 @@ export interface paths {
         put?: never;
         /**
          * Queue a WhatsApp message
-         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely.
+         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE).
          */
         post: operations['sendMessage'];
         delete?: never;
@@ -3163,7 +3163,7 @@ export interface paths {
         };
         /**
          * Conversations visible to the caller, most recent activity first
-         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, service window or a contact search. Paged with `cursor`.
+         * @description Conversations the caller may see, most recent activity first. Filter by status, assignee (`me`, `unassigned` or a user ID), unread, phone number, contact, service window or a contact search. Paged with `cursor`.
          */
         get: operations['listConversations'];
         put?: never;
@@ -11586,7 +11586,12 @@ export interface components {
         PartnerOptOut: {
             /** Format: uuid */
             id: string;
+            /** @description E.164; an empty string for a stop word from someone without a phone number (then wa_user_id names them). */
             phone: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /** @description null: every sub-customer (global). */
             customer: components['schemas']['PartnerCustomerRef'] | null;
             /**
@@ -13166,7 +13171,10 @@ export interface components {
             /** Format: uuid */
             contact_id: string;
             contact_name: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone_e164: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /** @description Why the AI handed over (as ConversationHandoff.reason). */
             reason: string;
             reason_detail: string;
@@ -13181,7 +13189,10 @@ export interface components {
             /** Format: uuid */
             contact_id: string;
             contact_name: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone_e164: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /**
              * Format: date-time
              * @description The customer's last message.
@@ -13202,7 +13213,10 @@ export interface components {
             /** Format: uuid */
             contact_id: string;
             contact_name: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone_e164: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /** @enum {string} */
             direction: 'inbound' | 'outbound';
             type: string;
@@ -14270,9 +14284,15 @@ export interface components {
             caption?: string;
             filename?: string;
         };
+        /** @description Exactly one of to and contact_id names the recipient. */
         SendMessageRequest: {
             /** @description Recipient phone number in international format. */
-            to: string;
+            to?: string;
+            /**
+             * Format: uuid
+             * @description Recipient contact, instead of to: for people WhatsApp shows without a phone number. Their phone is used when they have one.
+             */
+            contact_id?: string;
             /**
              * Format: uuid
              * @description Sender; defaults to the default number.
@@ -14366,7 +14386,12 @@ export interface components {
             phone_number_id: string;
             /** Format: uuid */
             contact_id: string;
+            /** @description The contact's phone number in E.164; an empty string for a contact without one (sent to wa_user_id then). */
             to: string;
+            /** @description The contact's WhatsApp business-scoped user id (BSUID), an empty string when there is none. */
+            wa_user_id?: string;
+            /** @description The contact's WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /** @enum {string} */
             direction: 'inbound' | 'outbound';
             wamid?: string | null;
@@ -15069,6 +15094,8 @@ export interface components {
          *       "phone": "+905321234567",
          *       "name": "Ayşe Yılmaz",
          *       "profile_name": "Ayşe",
+         *       "wa_user_id": "",
+         *       "wa_username": "",
          *       "email": "ayse@example.com",
          *       "var1": "Gold",
          *       "var2": null,
@@ -15119,7 +15146,12 @@ export interface components {
         Contact: {
             /** Format: uuid */
             id: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             name: string;
             /** @description Name from the customer's WhatsApp profile. */
             profile_name: string;
@@ -15738,6 +15770,10 @@ export interface components {
             profile_name: string;
             /** @description E.164, or an empty string for a contact without a phone number */
             phone: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /** Format: date-time */
             created_at: string;
         };
@@ -15805,7 +15841,12 @@ export interface components {
         ConversationContact: {
             /** Format: uuid */
             id: string;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             name: string;
             profile_name: string;
             opted_out: boolean;
@@ -16957,7 +16998,12 @@ export interface components {
             id: string;
             /** Format: uuid */
             contact_id?: string | null;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /** @enum {string} */
             state: 'pending' | 'queued' | 'skipped' | 'cancelled';
             skip_reason?: string | null;
@@ -17025,14 +17071,19 @@ export interface components {
             template_language: string;
         };
         PreflightReason: {
-            /** @enum {string} */
+            /**
+             * @description authentication_needs_phone: one-time code templates need a phone number and the contact has none; no_whatsapp_id: the contact has neither a phone number nor a user id this number can send to.
+             * @enum {string}
+             */
             reason:
                 | 'opted_out'
                 | 'meta_marketing_stopped'
                 | 'undeliverable'
                 | 'opt_out_requested'
                 | 'consent_unknown'
-                | 'replied_after_opt_out';
+                | 'replied_after_opt_out'
+                | 'authentication_needs_phone'
+                | 'no_whatsapp_id';
             /** Format: int64 */
             count: number;
             /** @description A hard block cannot be overridden by any setting. */
@@ -18386,7 +18437,12 @@ export interface components {
             id: string;
             /** Format: uuid */
             contact_id?: string | null;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             name: string;
             contact_type: string;
             state: string;
@@ -18775,7 +18831,10 @@ export interface components {
             automation_id: string;
             /** Format: uuid */
             contact_id?: string | null;
+            /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
             phone?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
             /** @enum {string} */
             status:
                 | 'queued'
@@ -19153,7 +19212,10 @@ export interface components {
                 /** Format: uuid */
                 id: string;
                 name: string;
+                /** @description E.164; an empty string for a contact without a phone number (WhatsApp shows only a user id or username). */
                 phone: string;
+                /** @description WhatsApp username without "@", an empty string when there is none. */
+                wa_username?: string;
                 /** Format: int64 */
                 inbound_30d: number;
                 /** Format: date-time */
@@ -28758,7 +28820,7 @@ export interface operations {
     listContacts: {
         parameters: {
             query?: {
-                /** @description Name, phone or e-mail contains */
+                /** @description Name, phone, e-mail or WhatsApp username (with or without "@") contains */
                 q?: string;
                 tag_id?: string;
                 group_id?: string;
@@ -30878,7 +30940,9 @@ export interface operations {
                 /** @description Only conversations with unread customer messages. */
                 unread?: boolean;
                 phone_number_id?: string;
-                /** @description Contact name or phone contains */
+                /** @description Only the conversations with this contact. */
+                contact_id?: string;
+                /** @description Contact name, phone or WhatsApp username (with or without "@") contains */
                 q?: string;
                 /** @description `ai` — conversations the AI owns; `waiting_human` — escalated to a person and not taken yet. */
                 ai?: 'ai' | 'waiting_human';

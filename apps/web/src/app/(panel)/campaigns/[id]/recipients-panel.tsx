@@ -50,6 +50,7 @@ import {
 import { useNumbers, useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
 import type { Campaign, Schemas } from '@/lib/types';
+import { contactAddress } from '@/lib/contact-label';
 import {
     bulkRecipientsAction,
     createExportAction,
@@ -291,10 +292,12 @@ export function RecipientsPanel({
                         href={`/contacts/${r.contact_id}`}
                         className="font-mono text-sm underline-offset-4 hover:underline"
                     >
-                        {r.phone}
+                        {contactAddress(r) || t('contacts.whatsappUser')}
                     </Link>
                 ) : (
-                    <span className="font-mono text-sm">{r.phone}</span>
+                    <span className="font-mono text-sm">
+                        {contactAddress(r)}
+                    </span>
                 ),
         },
         {

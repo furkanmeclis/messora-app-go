@@ -58,8 +58,8 @@ func (f Filter) where() (string, []any, error) {
 		if len([]rune(q)) > 100 {
 			return "", nil, apperr.Validation("q", "Search is limited to 100 characters.")
 		}
-		like := bind("%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q) + "%")
-		conds = append(conds, "(c.name ILIKE "+like+" OR c.profile_name ILIKE "+like+" OR c.phone_e164 LIKE "+like+" OR c.email::text ILIKE "+like+")")
+		like := bind(contains(q))
+		conds = append(conds, "(c.name ILIKE "+like+" OR c.profile_name ILIKE "+like+" OR c.phone_e164 LIKE "+like+" OR c.email::text ILIKE "+like+usernameMatch(q, bind)+")")
 	}
 	if f.TagID != nil {
 		conds = append(conds, "EXISTS (SELECT 1 FROM contact_tags ct WHERE ct.contact_id = c.id AND ct.tag_id = "+bind(*f.TagID)+")")
@@ -221,23 +221,62 @@ func (s *Service) TagsFor(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID][
 	return out, nil
 }
 
-// ConsentGroup counts the matching contacts that share one consent state.
+// WhatsAppIDs returns the WhatsApp user id and username of contacts.
+func (s *Service) WhatsAppIDs(ctx context.Context, ids []uuid.UUID) (map[uuid.UUID]db.ContactWhatsAppIDsRow, error) {
+	rows, err := s.q.ContactWhatsAppIDs(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[uuid.UUID]db.ContactWhatsAppIDsRow, len(rows))
+	for _, r := range rows {
+		out[r.ID] = r
+	}
+	return out, nil
+}
+
+// contains is the LIKE pattern of text that contains q.
+func contains(q string) string {
+	return "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(q) + "%"
+}
+
+// usernameMatch is the condition (with its OR) for a WhatsApp username that
+// contains q, written with or without "@"; "" when q is only "@".
+func usernameMatch(q string, bind func(any) string) string {
+	u := strings.TrimPrefix(q, "@")
+	if u == "" {
+		return ""
+	}
+	return " OR EXISTS (SELECT 1 FROM contact_identities i WHERE i.contact_id = c.id AND i.kind = 'username' AND i.value ILIKE " + bind(contains(u)) + ")"
+}
+
+// ConsentGroup counts the matching contacts that share one consent state
+// and a way to be written to.
 type ConsentGroup struct {
 	State consent.State
-	N     int64
+	// NoPhone: the contacts have no phone number; NoUserID: nor a WhatsApp
+	// user id the sending account can use.
+	NoPhone, NoUserID bool
+	N                 int64
+}
+
+// noAddress are the NoPhone and NoUserID columns; account is the
+// placeholder of the sending account's id.
+func noAddress(account string) string {
+	return "c.phone_e164 IS NULL, c.phone_e164 IS NULL AND contact_send_user_id(c.id, (SELECT a.business_portfolio_id FROM whatsapp_accounts a WHERE a.id = " + account + ")) = ''"
 }
 
 // ConsentGroups breaks the matching contacts down by consent state (campaign
 // preflight): one row per distinct combination, so it stays one aggregate
 // query however large the audience.
-func (s *Service) ConsentGroups(ctx context.Context, f Filter) ([]ConsentGroup, error) {
+func (s *Service) ConsentGroups(ctx context.Context, f Filter, accountID uuid.UUID) ([]ConsentGroup, error) {
 	where, args, err := f.where()
 	if err != nil {
 		return nil, err
 	}
+	args = append(args, accountID)
 	rows, err := s.pool.Query(ctx, `SELECT c.marketing_consent, c.service_consent, c.opted_out_at IS NOT NULL,
-			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, count(*)
-		FROM contacts c WHERE `+where+` GROUP BY 1, 2, 3, 4, 5`, args...)
+			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, `+noAddress(fmt.Sprintf("$%d", len(args)))+`, count(*)
+		FROM contacts c WHERE `+where+` GROUP BY 1, 2, 3, 4, 5, 6, 7`, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -252,12 +291,12 @@ func (s *Service) ConsentGroups(ctx context.Context, f Filter) ([]ConsentGroup, 
 	}
 	for rows.Next() {
 		var m, sv string
-		var out1, stopped, undeliverable bool
+		var out1, stopped, undeliverable, noPhone, noUserID bool
 		var n int64
-		if err := rows.Scan(&m, &sv, &out1, &stopped, &undeliverable, &n); err != nil {
+		if err := rows.Scan(&m, &sv, &out1, &stopped, &undeliverable, &noPhone, &noUserID, &n); err != nil {
 			return nil, err
 		}
-		out = append(out, ConsentGroup{N: n, State: consent.StateOf(db.Contact{MarketingConsent: m, ServiceConsent: sv,
+		out = append(out, ConsentGroup{N: n, NoPhone: noPhone, NoUserID: noUserID, State: consent.StateOf(db.Contact{MarketingConsent: m, ServiceConsent: sv,
 			OptedOutAt: flag(out1), MetaMarketingStoppedAt: flag(stopped), UndeliverableAt: flag(undeliverable)})})
 	}
 	return out, rows.Err()
@@ -270,15 +309,18 @@ func (f Filter) Where() (string, []any, error) { return f.where() }
 
 // ForecastGroup counts matching contacts that share a consent state, a
 // phone prefix (the first five characters of the E.164 number: enough for
-// the country, +1 area codes included) and whether their customer service
+// the country, +1 area codes included; of the WhatsApp user id for a
+// contact without a phone), a way to be written to, whether their customer service
 // window with the sending number is open and whether they already count
 // against the portfolio's messaging limit.
 type ForecastGroup struct {
-	State      consent.State
-	Prefix     string
-	WindowOpen bool
-	Reached    bool
-	N          int64
+	State  consent.State
+	Prefix string
+	// NoPhone and NoUserID as in ConsentGroup.
+	NoPhone, NoUserID bool
+	WindowOpen        bool
+	Reached           bool
+	N                 int64
 }
 
 // ForecastGroups breaks the matching contacts down for a campaign forecast
@@ -291,13 +333,13 @@ func (s *Service) ForecastGroups(ctx context.Context, f Filter, phoneNumberID, a
 	n := len(args)
 	args = append(args, phoneNumberID, accountID)
 	rows, err := s.pool.Query(ctx, fmt.Sprintf(`SELECT c.marketing_consent, c.service_consent, c.opted_out_at IS NOT NULL,
-			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, left(coalesce(c.phone_e164, ''), 5),
+			c.meta_marketing_stopped_at IS NOT NULL, c.undeliverable_at IS NOT NULL, left(coalesce(c.phone_e164, contact_wa_user_id(c.id)), 5), %s,
 			EXISTS (SELECT 1 FROM conversations v WHERE v.contact_id = c.id AND v.phone_number_id = $%d
 			        AND v.last_inbound_at > now() - interval '24 hours'),
 			EXISTS (SELECT 1 FROM portfolio_reach pr WHERE pr.account_id = $%d AND pr.contact_id = c.id
 			        AND pr.last_at > now() - interval '24 hours'),
 			count(*)
-		FROM contacts c WHERE %s GROUP BY 1, 2, 3, 4, 5, 6, 7, 8`, n+1, n+2, where), args...)
+		FROM contacts c WHERE %s GROUP BY 1, 2, 3, 4, 5, 6, 7, 8, 9, 10`, noAddress(fmt.Sprintf("$%d", n+2)), n+1, n+2, where), args...)
 	if err != nil {
 		return nil, err
 	}
@@ -312,12 +354,12 @@ func (s *Service) ForecastGroups(ctx context.Context, f Filter, phoneNumberID, a
 	}
 	for rows.Next() {
 		var m, sv, prefix string
-		var optedOut, stopped, undeliverable, open, reached bool
+		var optedOut, stopped, undeliverable, noPhone, noUserID, open, reached bool
 		var cnt int64
-		if err := rows.Scan(&m, &sv, &optedOut, &stopped, &undeliverable, &prefix, &open, &reached, &cnt); err != nil {
+		if err := rows.Scan(&m, &sv, &optedOut, &stopped, &undeliverable, &prefix, &noPhone, &noUserID, &open, &reached, &cnt); err != nil {
 			return nil, err
 		}
-		out = append(out, ForecastGroup{N: cnt, Prefix: prefix, WindowOpen: open, Reached: reached,
+		out = append(out, ForecastGroup{N: cnt, Prefix: prefix, NoPhone: noPhone, NoUserID: noUserID, WindowOpen: open, Reached: reached,
 			State: consent.StateOf(db.Contact{MarketingConsent: m, ServiceConsent: sv, OptedOutAt: flag(optedOut),
 				MetaMarketingStoppedAt: flag(stopped), UndeliverableAt: flag(undeliverable)})})
 	}

@@ -71,6 +71,7 @@ import {
 } from '@/components/template-params';
 import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Combobox } from '@/components/ui/combobox';
+import { contactLabel } from '@/lib/contact-label';
 import { formatInZone, utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { ActionResult, Campaign, Offer, Template } from '@/lib/types';
 import {
@@ -1008,8 +1009,10 @@ export function CampaignWizard({
                                             ? t('params.preview.as', {
                                                   name:
                                                       sample.name ||
-                                                      data.sample?.phone ||
-                                                      '',
+                                                      contactLabel(
+                                                          t,
+                                                          data.sample ?? {},
+                                                      ),
                                               })
                                             : t('campaigns.wizard.preview')}
                                     </p>

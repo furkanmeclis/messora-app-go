@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/metacost"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
@@ -246,7 +245,7 @@ func (s *Service) Forecast(ctx context.Context, in ForecastInput) (Forecast, err
 	var eligible []costGroup
 	var counting int64
 	for _, g := range groups {
-		if d := consent.Decide(g.State, rules.category, rules.policy); !d.Allowed() {
+		if d := rules.decideGroup(g.State, g.NoPhone, g.NoUserID); !d.Allowed() {
 			continue
 		}
 		eligible = append(eligible, costGroup{Country: phonecountry.Of(g.Prefix), WindowOpen: g.WindowOpen, N: g.N})

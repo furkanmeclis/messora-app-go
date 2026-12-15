@@ -1,6 +1,7 @@
 import type { Messages } from '../en';
 
 const contacts: Messages['contacts'] = {
+    whatsappUser: 'WhatsApp kullanıcısı',
     title: 'Kişiler',
     searchPlaceholder: 'Ad, telefon ya da e-posta',
     allTags: 'Tümü',

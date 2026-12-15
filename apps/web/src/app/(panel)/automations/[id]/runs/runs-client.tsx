@@ -33,6 +33,7 @@ import type { Translate } from '@/i18n/translate';
 import { useT } from '@/i18n/client';
 import type { AutomationRun, AutomationRunStep } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { contactAddress } from '@/lib/contact-label';
 import { getRunAction, moreRunsAction } from '../../actions';
 import { formatDuration, mk, stepLabel } from '../../model';
 
@@ -161,7 +162,7 @@ export function RunList({
                 storageKey="automation-runs"
                 rowTestId="run-row"
                 searchText={(r) =>
-                    `${r.phone ?? ''} ${r.error ?? ''} ${t(
+                    `${contactAddress(r)} ${r.error ?? ''} ${t(
                         mk(`automations.runs.status.${r.status}`),
                     )}`
                 }
@@ -192,18 +193,19 @@ export function RunList({
                     {
                         id: 'contact',
                         header: t('automations.runs.columns.contact'),
-                        sortValue: (r) => r.phone ?? null,
+                        sortValue: (r) => contactAddress(r) || null,
                         cell: (r) => (
                             <span className="font-mono text-sm">
-                                {r.contact_id && r.phone ? (
+                                {r.contact_id ? (
                                     <Link
                                         href={`/contacts/${r.contact_id}`}
                                         className="underline-offset-4 hover:underline"
                                     >
-                                        {r.phone}
+                                        {contactAddress(r) ||
+                                            t('contacts.whatsappUser')}
                                     </Link>
                                 ) : (
-                                    (r.phone ?? '—')
+                                    contactAddress(r) || '—'
                                 )}
                             </span>
                         ),
@@ -396,12 +398,12 @@ export function RunSummary({ run }: { run: AutomationRun }) {
             <dd>
                 <StatusBadge status={run.status} />
             </dd>
-            {run.phone && (
+            {contactAddress(run) && (
                 <>
                     <dt className="text-muted-foreground">
                         {t('automations.runs.columns.contact')}
                     </dt>
-                    <dd className="font-mono">{run.phone}</dd>
+                    <dd className="font-mono">{contactAddress(run)}</dd>
                 </>
             )}
             <dt className="text-muted-foreground">

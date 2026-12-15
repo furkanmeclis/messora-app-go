@@ -163,9 +163,13 @@ func (s *Service) OnInbound(ctx context.Context, tx pgx.Tx, q *db.Queries, in me
 		if err != nil {
 			return nil, err
 		}
+		wa, err := waOf(ctx, q, in.Contact.ID)
+		if err != nil {
+			return nil, err
+		}
 		m := in.Message
 		d := ReplyData{Attribution: a.Kind, InReplyTo: a.Message, OtherCustomers: []CustomerRef{}, MessageID: m.ID, Wamid: m.Wamid,
-			PhoneNumberID: m.PhoneNumberID, From: in.Contact.Phone(), ProfileName: in.Contact.ProfileName, MessageType: m.Type,
+			PhoneNumberID: m.PhoneNumberID, From: in.Contact.Phone(), FromUserID: wa.WaUserID, FromUsername: wa.WaUsername, ProfileName: in.Contact.ProfileName, MessageType: m.Type,
 			Text: m.Body, ReplyToWamid: m.ReplyToWamid, ReceivedAt: m.OccurredAt.UTC()}
 		if a.Kind != AttrQuoted {
 			d.InReplyTo = nil
@@ -198,6 +202,9 @@ func (s *Service) keywordOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, i
 	if r := []rune(reason); len(r) > 200 {
 		reason = string(r[:200])
 	}
+	if in.Contact.Phone() == "" {
+		return s.contactOptOut(ctx, tx, q, in, a, reason)
+	}
 	o, err := q.InsertPartnerOptOut(ctx, db.InsertPartnerOptOutParams{PhoneE164: in.Contact.Phone(), Source: OptOutKeyword, Reason: reason,
 		ActorType: systemActor.kind})
 	if noRows(err) {
@@ -206,6 +213,23 @@ func (s *Service) keywordOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, i
 	if err != nil {
 		return err
 	}
+	return s.tellOptedOut(ctx, tx, q, in, a, o)
+}
+
+// contactOptOut is keywordOptOut for a recipient without a phone number:
+// the opt-out is the contact's, and holds for the phone it may get later.
+func (s *Service) contactOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, in messaging.PartnerInbound, a Attribution, reason string) error {
+	o, err := q.InsertPartnerContactOptOut(ctx, db.InsertPartnerContactOptOutParams{ContactID: in.Contact.ID, Reason: reason})
+	if noRows(err) {
+		return nil // already out
+	}
+	if err != nil {
+		return err
+	}
+	return s.tellOptedOut(ctx, tx, q, in, a, db.PartnerOptOut{ID: o.ID, Source: OptOutKeyword, Reason: o.Reason, CreatedAt: o.CreatedAt})
+}
+
+func (s *Service) tellOptedOut(ctx context.Context, tx pgx.Tx, q *db.Queries, in messaging.PartnerInbound, a Attribution, o db.PartnerOptOut) error {
 	var who *CustomerRef
 	if a.Customer != nil {
 		refs, err := s.refs(ctx, q, []uuid.UUID{*a.Customer})
@@ -216,5 +240,9 @@ func (s *Service) keywordOptOut(ctx context.Context, tx pgx.Tx, q *db.Queries, i
 			who = &r
 		}
 	}
-	return emitOptedOut(ctx, tx, o, who, a.Kind)
+	wa, err := waOf(ctx, q, in.Contact.ID)
+	if err != nil {
+		return err
+	}
+	return emitOptedOut(ctx, tx, o, wa, who, a.Kind)
 }

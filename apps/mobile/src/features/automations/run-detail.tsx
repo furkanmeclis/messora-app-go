@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { errorMessage } from '@/api/error-message';
 import { useTheme } from '@/design/theme';
 import { formatWhen } from '@/features/notifications/center';
+import { contactAddress } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import {
     BoxRow,
@@ -70,8 +71,8 @@ export function RunDetail({ id }: { id: string }) {
                     title={t(`automations.runs.status.${r.status}`)}
                     note={[
                         a?.name,
-                        r.phone
-                            ? `${t('automations.runs.contact')}: ${r.phone}`
+                        contactAddress(r)
+                            ? `${t('automations.runs.contact')}: ${contactAddress(r)}`
                             : '',
                         t('automations.runs.started', {
                             time: formatWhen(r.created_at, intl),

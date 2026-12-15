@@ -58,6 +58,22 @@ func TestCompileTable(t *testing.T) {
 	}
 }
 
+// A contact without a phone (NULL) must not turn a negated rule into NULL,
+// which would drop it from "phone does not …" audiences.
+func TestPhoneRulesAreNeverNull(t *testing.T) {
+	for _, def := range []string{
+		`{"field":"phone","operator":"starts_with","value":"+90"}`,
+		`{"field":"phone","operator":"contains","value":"90"}`,
+		`{"field":"phone","operator":"eq","value":"+905551112233"}`,
+		`{"field":"phone","operator":"in","value":["+905551112233"]}`,
+	} {
+		c := compile(t, def)
+		if strings.Contains(strings.ReplaceAll(c.SQL, "coalesce(c.phone_e164, '')", ""), "c.phone_e164") {
+			t.Errorf("%s compares a phone that may be NULL: %s", def, c.SQL)
+		}
+	}
+}
+
 func TestRejectsInvalidDefinitions(t *testing.T) {
 	deep := `{"field":"var1","operator":"eq","value":"x"}`
 	for range MaxDepth {

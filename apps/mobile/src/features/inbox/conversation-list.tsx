@@ -26,6 +26,7 @@ import { errorMessage } from '@/api/error-message';
 import { useApi, useCan, useMe, useTags } from '@/api/use-api';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
+import { contactLabel } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { queueMessage } from '@/outbox/runner';
@@ -147,7 +148,7 @@ const Row = memo(function Row({
     const haptics = useHaptics();
     const toast = useToast();
     const action = useConversationAction(c.id);
-    const name = c.contact.name || c.contact.profile_name || c.contact.phone;
+    const name = contactLabel(t, c.contact);
     const unread = c.unread_count > 0;
     const preview = rowPreview(t, c.last_message);
     const palette = chatPalette(scheme, colors);

@@ -1,3 +1,4 @@
+import { contactLabel } from '@/features/contacts/label';
 import type { Translate } from '@/i18n/translate';
 import { groupMetaEvents, metaEvent, metaProblem } from '@/i18n/meta-texts.gen';
 import type { ModuleKey } from '@/navigation/modules';
@@ -161,13 +162,26 @@ export type WaitingCustomer = {
  * The three waiting lists as one, each conversation once (the most urgent
  * reason wins), the longest wait first within a reason.
  */
-export function waitingCustomers(data: OpsOverview): WaitingCustomer[] {
+export function waitingCustomers(
+    t: Translate,
+    data: OpsOverview,
+): WaitingCustomer[] {
     const c = data.conversations;
     if (!c) return [];
+    const nameOf = (x: {
+        contact_name: string;
+        phone_e164: string;
+        wa_username?: string;
+    }) =>
+        contactLabel(t, {
+            name: x.contact_name,
+            phone: x.phone_e164,
+            wa_username: x.wa_username,
+        });
     const all: WaitingCustomer[] = [
         ...c.awaiting_human.map((x) => ({
             id: x.conversation_id,
-            name: x.contact_name || x.phone_e164,
+            name: nameOf(x),
             since: x.escalated_at,
             unread: 0,
             why: 'person' as const,
@@ -175,14 +189,14 @@ export function waitingCustomers(data: OpsOverview): WaitingCustomer[] {
         })),
         ...c.unassigned.map((x) => ({
             id: x.conversation_id,
-            name: x.contact_name || x.phone_e164,
+            name: nameOf(x),
             since: x.waiting_since,
             unread: x.unread_count,
             why: 'unassigned' as const,
         })),
         ...c.waiting_reply.map((x) => ({
             id: x.conversation_id,
-            name: x.contact_name || x.phone_e164,
+            name: nameOf(x),
             since: x.waiting_since,
             unread: x.unread_count,
             why: 'reply' as const,

@@ -26,7 +26,7 @@ import {
 } from '@/ui/kit';
 
 import { useContactList } from './api';
-import { displayName, formatPhone, type Contact } from './helpers';
+import { displayName, formatAddress, type Contact } from './helpers';
 import { isSelected, type Selection } from './selection';
 
 const AVATAR = 44;
@@ -55,8 +55,8 @@ const Row = memo(function Row({
     onEdit: (c: Contact) => void;
 }) {
     const t = useT();
-    const name = displayName(c);
-    const phone = formatPhone(c.phone);
+    const name = displayName(t, c);
+    const phone = formatAddress(c);
     const tags = c.tags.slice(0, 3).map((tag) => tag.name);
     const menu: MenuItem[] = [
         { id: 'open', title: t('common.open'), icon: 'person.crop.circle' },
@@ -72,7 +72,12 @@ const Row = memo(function Row({
             icon: 'pencil',
             hidden: !canUpdate,
         },
-        { id: 'call', title: t('contacts.call'), icon: 'phone' },
+        {
+            id: 'call',
+            title: t('contacts.call'),
+            icon: 'phone',
+            hidden: !c.phone,
+        },
     ];
     const onMenu = (id: string) => {
         if (id === 'open') onPress(c);

@@ -97,7 +97,7 @@ func str(d map[string]any, k string) string {
 }
 
 var rules = map[Kind]kindRule{
-	KindContacts: {anyOf: []string{"contacts.read"}, title: []string{"name", "profile_name", "phone"}, subtitle: []string{"phone", "email"},
+	KindContacts: {anyOf: []string{"contacts.read"}, title: []string{"name", "profile_name", "phone", "username"}, subtitle: []string{"phone", "email", "username"},
 		url: func(_ map[string]any, id string) string { return "/contacts/" + id }},
 	KindConversations: {anyOf: []string{"conversations.read", "conversations.read_all"}, title: []string{"contact_name", "phone"},
 		subtitle: []string{"snippet"}, crop: []string{"snippet"},
@@ -337,18 +337,21 @@ func pick(attrs []string, doc, formatted map[string]any, q string, preferMatch b
 }
 
 // fallbackContacts searches contacts in PostgreSQL while the engine is
-// down: name, profile name and e-mail contain the folded query, or the
-// phone contains its digits.
+// down: name, profile name and e-mail contain the folded query, the phone
+// contains its digits, or the WhatsApp username contains it (with or
+// without "@").
 func (s *Service) fallbackContacts(ctx context.Context, q string, limit int) (Group, error) {
 	folded := likeEscape(Fold(q))
 	d := digits(q)
 	if len(d) < 3 {
 		d = ""
 	}
-	rows, err := s.pool.Query(ctx, `SELECT id, name, profile_name, coalesce(phone_e164, ''), coalesce(email, '') FROM contacts
+	rows, err := s.pool.Query(ctx, `SELECT id, name, profile_name, coalesce(phone_e164, ''), contact_wa_username(id), coalesce(email, '') FROM contacts c
 		WHERE translate(lower(name || ' ' || profile_name || ' ' || coalesce(email, '')), 'çğıöşüâîû' || U&'\0307', 'cgiosuaiu') LIKE '%' || $1 || '%'
 		   OR ($2 <> '' AND phone_e164 LIKE '%' || $2 || '%')
-		ORDER BY updated_at DESC LIMIT $3`, folded, d, limit)
+		   OR ($4 <> '' AND EXISTS (SELECT 1 FROM contact_identities i
+			WHERE i.contact_id = c.id AND i.kind = 'username' AND i.value ILIKE '%' || $4 || '%'))
+		ORDER BY updated_at DESC LIMIT $3`, folded, d, limit, likeEscape(strings.TrimPrefix(strings.TrimSpace(q), "@")))
 	if err != nil {
 		return Group{}, err
 	}
@@ -356,16 +359,16 @@ func (s *Service) fallbackContacts(ctx context.Context, q string, limit int) (Gr
 	g := Group{Kind: KindContacts}
 	for rows.Next() {
 		var id uuid.UUID
-		var name, profile, phone, email string
-		if err := rows.Scan(&id, &name, &profile, &phone, &email); err != nil {
+		var name, profile, phone, username, email string
+		if err := rows.Scan(&id, &name, &profile, &phone, &username, &email); err != nil {
 			return g, err
 		}
 		title := name
 		if title == "" {
-			title = firstNonEmpty(profile, phone)
+			title = firstNonEmpty(profile, phone, handle(username))
 		}
 		sub := phone
-		if title == phone {
+		if title == phone || phone == "" {
 			sub = email
 		}
 		g.Hits = append(g.Hits, Hit{Kind: KindContacts, ID: id, Title: title, Subtitle: sub, URL: "/contacts/" + id.String(),

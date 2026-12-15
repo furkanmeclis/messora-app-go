@@ -9,12 +9,21 @@ WHERE kind = @kind AND value = @value AND coalesce(business_portfolio_id, '') = 
 -- name: AddContactIdentity :one
 -- Records an identity of a contact. It returns the contact that owns the
 -- identity: the given one, or another contact that already has it (the
--- caller decides whether that is a merge).
+-- caller decides whether that is a merge). seen: the person uses it now, so
+-- it becomes the one shown and sent to; nothing is written when it is that
+-- one already.
 WITH ins AS (
     INSERT INTO contact_identities (contact_id, kind, value, business_portfolio_id)
     VALUES (@contact_id, @kind, @value, sqlc.narg(business_portfolio_id))
     ON CONFLICT (tenant_id, kind, value, coalesce(business_portfolio_id, '')) DO NOTHING
     RETURNING contact_id
+), seen AS (
+    UPDATE contact_identities ci SET last_seen_at = clock_timestamp()
+    WHERE @seen::bool AND ci.contact_id = @contact_id AND ci.kind = @kind AND ci.value = @value
+      AND coalesce(ci.business_portfolio_id, '') = coalesce(sqlc.narg(business_portfolio_id)::text, '')
+      AND ci.id <> (SELECT n.id FROM contact_identities n
+          WHERE n.contact_id = ci.contact_id AND n.kind = ci.kind AND coalesce(n.business_portfolio_id, '') = coalesce(ci.business_portfolio_id, '')
+          ORDER BY coalesce(n.last_seen_at, n.created_at) DESC, n.id DESC LIMIT 1)
 )
 SELECT contact_id FROM ins
 UNION ALL
@@ -60,3 +69,14 @@ WHERE id = @id AND @profile_name::text <> '' AND profile_name IS DISTINCT FROM @
 -- at once do not create two contacts.
 -- Fails (42501) when no tenant is set rather than locking nothing.
 SELECT contact_identity_lock(@key::text);
+
+-- name: ContactWhatsAppIDs :many
+-- The user id and username shown for contacts ('' when there is none).
+SELECT c.id, contact_wa_user_id(c.id)::text AS wa_user_id, contact_wa_username(c.id)::text AS wa_username
+FROM contacts c WHERE c.id = ANY (@ids::uuid[]);
+
+-- name: ContactSendUserID :one
+-- The user id a number of the account can send to, '' when the contact has
+-- none of the account's business portfolio.
+SELECT coalesce(contact_send_user_id(@contact_id::uuid, a.business_portfolio_id), '')::text
+FROM whatsapp_accounts a WHERE a.id = @account_id;

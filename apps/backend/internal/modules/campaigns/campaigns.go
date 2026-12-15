@@ -916,11 +916,16 @@ func (s *Service) Materialize(ctx context.Context, id uuid.UUID) error {
 			var added int64
 			for _, ct := range page {
 				state, reason := "pending", (*string)(nil)
-				// Consent blocks are visible and counted as skipped.
-				if d := rules.decide(ct); !d.Allowed() {
+				// Consent blocks, and contacts the number cannot write to,
+				// are visible and counted as skipped.
+				d, _, err := rules.decide(ctx, q, ct)
+				if err != nil {
+					return err
+				}
+				if !d.Allowed() {
 					state, reason = "skipped", ptr(d.Reason)
 				}
-				n, err := q.InsertRecipient(ctx, db.InsertRecipientParams{CampaignID: id, ContactID: &ct.ID, PhoneE164: ct.Phone(), State: state, SkipReason: reason})
+				n, err := q.InsertRecipient(ctx, db.InsertRecipientParams{CampaignID: id, ContactID: ct.ID, PhoneE164: ct.PhoneE164, State: state, SkipReason: reason})
 				if err != nil {
 					return err
 				}
@@ -1149,7 +1154,11 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 			continue
 		}
 		// Consent may have changed since materialisation.
-		if d := rules.decide(ct); !d.Allowed() {
+		d, addr, err := rules.decide(ctx, q, ct)
+		if err != nil {
+			return n, false, err
+		}
+		if !d.Allowed() {
 			if err := q.MarkRecipientSkipped(ctx, db.MarkRecipientSkippedParams{ID: r.ID, SkipReason: ptr(d.Reason)}); err != nil {
 				return n, false, err
 			}
@@ -1178,7 +1187,7 @@ func (s *Service) queue(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Camp
 		if r.State == "retry" {
 			retryOf = r.MessageID
 		}
-		wm := whatsapp.Message{Type: "template", To: strings.TrimPrefix(ct.Phone(), "+"), Template: &tpl}
+		wm := whatsapp.Message{Type: "template", To: addr.To, Recipient: addr.Recipient, Template: &tpl}
 		payload, _ := json.Marshal(wm)
 		// What the customer sees, kept with the message (the inbox shows
 		// it); without the definition only the name is known.

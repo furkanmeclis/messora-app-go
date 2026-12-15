@@ -33,7 +33,7 @@ func (p Pricing) chargeable() bool { return p.Type == "regular" }
 // PriceMessage stores the pricing Meta reported for an outbound message
 // and its cost: 0 for a free pricing type, the rate card's price in the
 // account's currency for a regular one (no cost when no rate matches).
-// recipient is the recipient's E.164 number.
+// recipient is the recipient's E.164 number, or their WhatsApp user id.
 func PriceMessage(ctx context.Context, q *db.Queries, m db.Message, p Pricing, recipient string) error {
 	if p.Type == "" && p.Category == "" {
 		return nil

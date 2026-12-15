@@ -175,7 +175,7 @@ func (h *Handler) GetCampaignBreakdown(w http.ResponseWriter, r *http.Request, i
 }
 
 func recipientRowAPI(x RecipientRow) api.CampaignRecipientRow {
-	out := api.CampaignRecipientRow{Id: x.ID, ContactId: x.ContactID, Phone: x.PhoneE164, Name: x.Name, ContactType: x.ContactType,
+	out := api.CampaignRecipientRow{Id: x.ID, ContactId: x.ContactID, Phone: str(x.PhoneE164), WaUserId: &x.WaUserID, WaUsername: &x.WaUsername, Name: x.Name, ContactType: x.ContactType,
 		State: x.State, SkipReason: x.SkipReason, MessageId: x.MessageID, MessageStatus: x.MsgStatus, Outcome: Outcome(x.State, x.MsgStatus),
 		UnreachedClass: x.UnreachedClass, FailureClass: x.FailureClass, ErrorCode: x.ErrorCode, ErrorTitle: x.ErrorTitle,
 		NextAttemptAt: x.NextAttemptAt, AttemptedAt: x.AttemptedAt,

@@ -1,3 +1,4 @@
+import { contactLabel } from '@/features/contacts/label';
 import { fold } from '@/i18n/text';
 import { useRouter } from 'expo-router';
 import {
@@ -124,7 +125,7 @@ export function ActionsSheet({
             fold(u.email).includes(fold(memberQ.trim())),
     );
     const titles: Record<View_, string> = {
-        menu: c.contact.name || c.contact.phone,
+        menu: contactLabel(t, c.contact),
         assign: t('inbox.actions.assignTo'),
         handoff: t('inbox.actions.handoffTitle'),
         labels: t('inbox.actions.labels'),

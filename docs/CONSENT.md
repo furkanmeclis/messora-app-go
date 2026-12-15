@@ -84,7 +84,10 @@ Blocked sends answer `422` with a code per reason: `CONTACT_OPTED_OUT`,
 2. **Campaign materialisation and dispatch**: blocked recipients become
    `skipped` with the reason as `skip_reason` (`opted_out`,
    `meta_marketing_stopped`, `undeliverable`, `opt_out_requested`,
-   `consent_unknown`).
+   `consent_unknown`). After consent comes the address: a contact without
+   a phone is skipped with `authentication_needs_phone` (one-time code
+   templates go to phone numbers only) or `no_whatsapp_id` (the sending
+   number has no WhatsApp user id of them); see WHATSAPP.md.
 3. **Right before Meta is called** (`messaging.Send`, after the claim): a
    contact who opted out after the message was queued is not sent to. The
    message becomes `skipped` with `failure_class = blocked_by_consent` and

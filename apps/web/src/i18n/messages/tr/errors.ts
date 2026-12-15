@@ -21,6 +21,8 @@ const errors: Messages['errors'] = {
     CONFLICT:
         'Bu işlem mevcut durumla çakışıyor. Sayfayı yenileyip tekrar deneyin.',
     CONTACT_EXISTS: 'Bu telefon numarasına sahip bir kişi zaten var.',
+    CONTACT_NOT_REACHABLE:
+        'Bu kişi telefon numarasını gizliyor ve bu WhatsApp numarasından ona henüz ulaşılamıyor. Bu numaraya yazmasını bekleyin ya da yazdığı numaradan gönderin.',
     CREDIT_EXPIRY_REQUIRED:
         'Krediler için ileri bir son kullanma tarihi gerekli.',
     DATA_REQUEST_OPEN: 'Bu türden açık bir veri talebiniz zaten var.',
@@ -103,6 +105,8 @@ const errors: Messages['errors'] = {
     FEATURE_NOT_IN_PLAN: 'Bu özellik planınızda yok.',
     PLAN_UNAVAILABLE:
         'Çalışma alanının planı şu anda okunamıyor. Biraz sonra tekrar deneyin.',
+    TEMPLATE_NEEDS_PHONE:
+        'Tek kullanımlık kod şablonları yalnızca telefon numarasına gönderilebilir; bu kişi numarasını gizliyor. Başka türde bir şablon kullanın.',
     TENANT_HOST_NOT_IN_PLAN:
         'Bu adres Kurumsal plandaki çalışma alanları içindir. Ortak adresi kullanın.',
     QUOTA_EXCEEDED: 'Çalışma alanının aylık API kotası doldu.',

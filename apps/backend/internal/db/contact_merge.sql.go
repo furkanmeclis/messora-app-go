@@ -343,8 +343,8 @@ func (q *Queries) GetContactIdentityConflict(ctx context.Context, id uuid.UUID) 
 
 const listOpenContactIdentityConflicts = `-- name: ListOpenContactIdentityConflicts :many
 SELECT x.id, x.reason, x.created_at,
-       a.id AS a_id, a.name AS a_name, a.profile_name AS a_profile_name, coalesce(a.phone_e164, '')::text AS a_phone, a.created_at AS a_created_at,
-       b.id AS b_id, b.name AS b_name, b.profile_name AS b_profile_name, coalesce(b.phone_e164, '')::text AS b_phone, b.created_at AS b_created_at
+       a.id AS a_id, a.name AS a_name, a.profile_name AS a_profile_name, coalesce(a.phone_e164, '')::text AS a_phone, contact_wa_user_id(a.id)::text AS a_wa_user_id, contact_wa_username(a.id)::text AS a_wa_username, a.created_at AS a_created_at,
+       b.id AS b_id, b.name AS b_name, b.profile_name AS b_profile_name, coalesce(b.phone_e164, '')::text AS b_phone, contact_wa_user_id(b.id)::text AS b_wa_user_id, contact_wa_username(b.id)::text AS b_wa_username, b.created_at AS b_created_at
 FROM contact_identity_conflicts x
 JOIN contacts a ON a.id = x.contact_a
 JOIN contacts b ON b.id = x.contact_b
@@ -361,11 +361,15 @@ type ListOpenContactIdentityConflictsRow struct {
 	AName        string
 	AProfileName string
 	APhone       string
+	AWaUserID    string
+	AWaUsername  string
 	ACreatedAt   time.Time
 	BID          uuid.UUID
 	BName        string
 	BProfileName string
 	BPhone       string
+	BWaUserID    string
+	BWaUsername  string
 	BCreatedAt   time.Time
 }
 
@@ -386,11 +390,15 @@ func (q *Queries) ListOpenContactIdentityConflicts(ctx context.Context, lim int3
 			&i.AName,
 			&i.AProfileName,
 			&i.APhone,
+			&i.AWaUserID,
+			&i.AWaUsername,
 			&i.ACreatedAt,
 			&i.BID,
 			&i.BName,
 			&i.BProfileName,
 			&i.BPhone,
+			&i.BWaUserID,
+			&i.BWaUsername,
 			&i.BCreatedAt,
 		); err != nil {
 			return nil, err
@@ -505,7 +513,7 @@ func (q *Queries) MoveConversationToContact(ctx context.Context, arg MoveConvers
 }
 
 const moveUsernameIdentity = `-- name: MoveUsernameIdentity :exec
-UPDATE contact_identities SET contact_id = $1 WHERE kind = 'username' AND value = $2
+UPDATE contact_identities SET contact_id = $1, last_seen_at = clock_timestamp() WHERE kind = 'username' AND value = $2
 `
 
 type MoveUsernameIdentityParams struct {

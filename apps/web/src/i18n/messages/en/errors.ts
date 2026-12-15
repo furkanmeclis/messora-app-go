@@ -20,6 +20,8 @@ const errors = {
     CHANNEL_FORBIDDEN: 'You cannot use this channel.',
     CONFLICT: 'This conflicts with the current state. Reload and try again.',
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
+    CONTACT_NOT_REACHABLE:
+        'This person hides their phone number and cannot be reached from this WhatsApp number yet. Wait until they write to it, or send from the number they wrote to.',
     CREDIT_EXPIRY_REQUIRED: 'Credits need an expiry date in the future.',
     DATA_REQUEST_OPEN: 'You already have an open data request of this kind.',
     DELIVERY_IN_PROGRESS: 'A delivery is in progress. Try again shortly.',
@@ -106,6 +108,8 @@ const errors = {
     FEATURE_NOT_IN_PLAN: 'Your plan does not include this feature.',
     PLAN_UNAVAILABLE:
         "The workspace's plan cannot be read right now. Try again in a moment.",
+    TEMPLATE_NEEDS_PHONE:
+        'One-time code templates can only be sent to a phone number, and this person hides theirs. Use another type of template.',
     TENANT_HOST_NOT_IN_PLAN:
         'This address is for workspaces on the Enterprise plan. Use the shared address instead.',
     PLAN_REQUEST_OPEN: 'A plan change request is already open.',

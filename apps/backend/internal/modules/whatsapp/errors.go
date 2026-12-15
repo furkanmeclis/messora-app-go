@@ -110,7 +110,11 @@ const (
 	// business in WhatsApp.
 	CodeMarketingStopped = 131050
 	// CodeUndeliverable: the message could not be delivered to the number.
-	CodeUndeliverable    = 131026
+	CodeUndeliverable = 131026
+	// codeUserIDNotAllowed: Meta does not take this message for a business-
+	// scoped user id (authentication templates). Final, and nothing is wrong
+	// with the account.
+	codeUserIDNotAllowed = 131062
 	codePairRate         = 131056
 	codeServerUnavail    = 133004
 	codeWABARateLimit    = 80007
@@ -133,6 +137,8 @@ func Classify(e *APIError, attempt int) *SendError {
 		// Withheld for ecosystem health (per-user marketing limit). Meta:
 		// retry no earlier than 24 hours; an early retry makes it worse.
 		se.Outcome, se.RetryAfter, se.Deferred = Retryable, EcosystemRetryAfter, true
+	case e.Code == codeUserIDNotAllowed:
+		// Permanent: only a phone number would help.
 	case e.Code == codeAuth, e.Code == codeTokenExpired, e.Code == codePermission,
 		e.Code >= 200 && e.Code <= 299, e.Code == codeAccountRestrict, e.Code == codeRestrictedNumber,
 		e.Code == codeRegistration:

@@ -152,6 +152,9 @@ const campaigns: Messages['campaigns'] = {
             opt_out_requested: 'Ha chiesto di interrompere',
             consent_unknown: 'Nessun consenso registrato',
             replied_after_opt_out: 'Ha scritto di nuovo dopo la disiscrizione',
+            authentication_needs_phone:
+                'I codici monouso richiedono un numero di telefono',
+            no_whatsapp_id: 'Non raggiungibile su WhatsApp',
         },
         kinds: {
             segment: 'Un segmento',
@@ -338,6 +341,8 @@ const campaigns: Messages['campaigns'] = {
             'Impossibile caricare il contenuto multimediale. Controlli tipo e dimensione del file.',
         '131056':
             'Troppi messaggi a questa persona in poco tempo. Riprovi tra poco.',
+        '131062':
+            'WhatsApp non accetta questo tipo di messaggio per chi nasconde il numero di telefono. Invii un altro tipo di messaggio.',
         '132000':
             'Il numero di variabili del modello non corrisponde ai valori inviati.',
         '132001':
@@ -345,6 +350,10 @@ const campaigns: Messages['campaigns'] = {
         '132015': 'Meta ha messo in pausa il modello per bassa qualità.',
         '132016':
             'Meta ha disattivato definitivamente il modello per bassa qualità.',
+        CONTACT_NOT_REACHABLE:
+            'Questa persona nasconde il numero di telefono e non è ancora raggiungibile da questo numero WhatsApp. Attenda che scriva a questo numero, oppure invii dal numero a cui ha scritto.',
+        TEMPLATE_NEEDS_PHONE:
+            'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questa persona nasconde il proprio. Usi un altro tipo di modello.',
     },
     filters: {
         all: 'Tutte',

@@ -11,10 +11,13 @@ const KNOWN = [
     '131051',
     '131053',
     '131056',
+    '131062',
     '132000',
     '132001',
     '132015',
     '132016',
+    'CONTACT_NOT_REACHABLE',
+    'TEMPLATE_NEEDS_PHONE',
 ];
 
 const CLASSES = [
@@ -40,6 +43,17 @@ export function unreachedHint(t: Translate, cls: string): string | undefined {
     return CLASSES.includes(cls)
         ? t(`campaigns.unreachedHint.${cls}` as MessageKey)
         : undefined;
+}
+
+/** Why a message failed: the code explained, else the server's own words. */
+export function deliveryError(
+    t: Translate,
+    code: string | null | undefined,
+    title: string | null | undefined,
+): string {
+    return code && KNOWN.includes(code)
+        ? t(`campaigns.failures.${code}` as MessageKey)
+        : (title ?? code ?? '');
 }
 
 /**

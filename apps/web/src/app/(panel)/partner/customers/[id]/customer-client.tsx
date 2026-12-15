@@ -67,6 +67,7 @@ import {
     type FormError,
 } from '@/lib/partner-panel';
 import type { ActionResult, Schemas } from '@/lib/types';
+import { contactAddress } from '@/lib/contact-label';
 import { cn } from '@/lib/utils';
 import {
     adjustCreditsAction,
@@ -1181,19 +1182,21 @@ function OptOutsCard({
                     }
                     rowActions={
                         manage
-                            ? (o) => (
-                                  <Button
-                                      size="icon"
-                                      variant="ghost"
-                                      disabled={pending}
-                                      aria-label={t(
-                                          'provider.detail.optOuts.remove',
-                                      )}
-                                      onClick={() => remove(o)}
-                                  >
-                                      <Trash2 />
-                                  </Button>
-                              )
+                            ? // Removed by phone: none without one.
+                              (o) =>
+                                  o.phone ? (
+                                      <Button
+                                          size="icon"
+                                          variant="ghost"
+                                          disabled={pending}
+                                          aria-label={t(
+                                              'provider.detail.optOuts.remove',
+                                          )}
+                                          onClick={() => remove(o)}
+                                      >
+                                          <Trash2 />
+                                      </Button>
+                                  ) : null
                             : undefined
                     }
                     columns={[
@@ -1201,10 +1204,11 @@ function OptOutsCard({
                             id: 'phone',
                             header: t('provider.detail.optOuts.columns.phone'),
                             hideable: false,
-                            sortValue: (o) => o.phone,
+                            sortValue: (o) => contactAddress(o),
                             cell: (o) => (
                                 <span className="font-mono text-sm">
-                                    {o.phone}
+                                    {contactAddress(o) ||
+                                        t('contacts.whatsappUser')}
                                 </span>
                             ),
                         },

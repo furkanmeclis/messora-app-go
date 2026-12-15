@@ -57,6 +57,14 @@ func firstNonEmpty(vals ...string) string {
 	return ""
 }
 
+// handle is a WhatsApp username as it is shown and searched, ” for none.
+func handle(username string) string {
+	if username == "" {
+		return ""
+	}
+	return "@" + username
+}
+
 func strOr(p *string) string {
 	if p == nil {
 		return ""
@@ -106,52 +114,54 @@ func base(o loadOptions, id uuid.UUID, folded ...string) Doc {
 
 var loaders = map[Kind]loader{
 	KindContacts: {
-		sql: `SELECT c.id, c.name, c.profile_name, coalesce(c.phone_e164, ''), c.email, c.attributes, c.var1, c.var2, c.var3, c.var4, c.var5,
+		sql: `SELECT c.id, c.name, c.profile_name, coalesce(c.phone_e164, ''), contact_wa_username(c.id), c.email, c.attributes, c.var1, c.var2, c.var3, c.var4, c.var5,
 			coalesce((SELECT array_agg(t.name ORDER BY t.name) FROM contact_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.contact_id = c.id), '{}'),
 			c.updated_at
 			FROM contacts c WHERE true` + fmt.Sprintf(page, "c.id"),
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
 			var id uuid.UUID
-			var name, profile, phone string
+			var name, profile, phone, username string
 			var email, v1, v2, v3, v4, v5 *string
 			var attrs []byte
 			var tags []string
 			var updated time.Time
-			if err := rows.Scan(&id, &name, &profile, &phone, &email, &attrs, &v1, &v2, &v3, &v4, &v5, &tags, &updated); err != nil {
+			if err := rows.Scan(&id, &name, &profile, &phone, &username, &email, &attrs, &v1, &v2, &v3, &v4, &v5, &tags, &updated); err != nil {
 				return id, nil, err
 			}
 			fields := attributeValues(attrs, v1, v2, v3, v4, v5)
 			d := base(o, id, name, profile, strOr(email), strings.Join(tags, " "), strings.Join(fields, " "))
 			d["name"], d["profile_name"], d["phone"], d["phones"] = name, profile, phone, phoneForms(phone)
+			d["username"] = handle(username)
 			d["email"], d["tags"], d["fields"], d["updated_at"] = strOr(email), tags, fields, updated.Unix()
 			return id, d, nil
 		},
 	},
 	KindConversations: {
-		sql: `SELECT cv.id, cv.contact_id, cv.status, cv.assignee_id, cv.last_message_at, c.name, c.profile_name, coalesce(c.phone_e164, ''),
+		sql: `SELECT cv.id, cv.contact_id, cv.status, cv.assignee_id, cv.last_message_at, c.name, c.profile_name, coalesce(c.phone_e164, ''), contact_wa_username(c.id),
 			coalesce(nullif(m.body, ''), m.template_snapshot->'body'->>'text', '')
 			FROM conversations cv JOIN contacts c ON c.id = cv.contact_id
 			LEFT JOIN messages m ON m.id = cv.last_message_id WHERE true` + fmt.Sprintf(page, "cv.id"),
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
 			var id, contact uuid.UUID
-			var status, name, profile, phone, snippet string
+			var status, name, profile, phone, username, snippet string
 			var asg *uuid.UUID
 			var at time.Time
-			if err := rows.Scan(&id, &contact, &status, &asg, &at, &name, &profile, &phone, &snippet); err != nil {
+			if err := rows.Scan(&id, &contact, &status, &asg, &at, &name, &profile, &phone, &username, &snippet); err != nil {
 				return id, nil, err
 			}
 			title := firstNonEmpty(name)
 			if title == "" {
-				title = firstNonEmpty(profile, phone)
+				title = firstNonEmpty(profile, phone, handle(username))
 			}
 			d := base(o, id, name, profile, snippet)
 			d["contact_id"], d["contact_name"], d["phone"], d["phones"] = contact.String(), title, phone, phoneForms(phone)
+			d["username"] = handle(username)
 			d["status"], d["assignee"], d["snippet"], d["at"] = status, assignee(asg), truncate(snippet, 500), at.Unix()
 			return id, d, nil
 		},
 	},
 	KindMessages: {
-		sql: `SELECT m.id, m.contact_id, cv.id, cv.assignee_id, m.direction, m.occurred_at, c.name, c.profile_name, coalesce(c.phone_e164, ''),
+		sql: `SELECT m.id, m.contact_id, cv.id, cv.assignee_id, m.direction, m.occurred_at, c.name, c.profile_name, coalesce(c.phone_e164, ''), contact_wa_username(c.id),
 			coalesce(nullif(m.body, ''), concat_ws(' ', m.template_snapshot->'header'->'text'->>'text', m.template_snapshot->'body'->>'text', m.template_snapshot->>'footer'), '')
 			FROM messages m
 			JOIN conversations cv ON cv.contact_id = m.contact_id AND cv.phone_number_id = m.phone_number_id
@@ -160,9 +170,9 @@ var loaders = map[Kind]loader{
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
 			var id, contact, conv uuid.UUID
 			var asg *uuid.UUID
-			var dir, name, profile, phone, body string
+			var dir, name, profile, phone, username, body string
 			var at time.Time
-			if err := rows.Scan(&id, &contact, &conv, &asg, &dir, &at, &name, &profile, &phone, &body); err != nil {
+			if err := rows.Scan(&id, &contact, &conv, &asg, &dir, &at, &name, &profile, &phone, &username, &body); err != nil {
 				return id, nil, err
 			}
 			if strings.TrimSpace(body) == "" {
@@ -170,7 +180,7 @@ var loaders = map[Kind]loader{
 			}
 			title := firstNonEmpty(name)
 			if title == "" {
-				title = firstNonEmpty(profile, phone)
+				title = firstNonEmpty(profile, phone, handle(username))
 			}
 			body = truncate(body, 4000)
 			d := base(o, id, body)

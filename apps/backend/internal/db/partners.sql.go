@@ -119,6 +119,20 @@ func (q *Queries) DecidePartnerApplication(ctx context.Context, arg DecidePartne
 	return i, err
 }
 
+const deletePartnerContactOptOut = `-- name: DeletePartnerContactOptOut :execrows
+DELETE FROM partner_contact_opt_outs p USING contacts c
+WHERE c.id = p.contact_id AND c.phone_e164 = $1::text
+`
+
+// The contact opt-out of the one who has the phone now.
+func (q *Queries) DeletePartnerContactOptOut(ctx context.Context, phoneE164 string) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePartnerContactOptOut, phoneE164)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deletePartnerOptOut = `-- name: DeletePartnerOptOut :one
 DELETE FROM partner_opt_outs WHERE phone_e164 = $1 AND customer_id IS NOT DISTINCT FROM $2::uuid
 RETURNING id, tenant_id, phone_e164, customer_id, source, reason, actor_type, actor_id, created_at
@@ -664,6 +678,31 @@ func (q *Queries) InsertPartnerApplicationEvent(ctx context.Context, arg InsertP
 		arg.Note,
 	)
 	return err
+}
+
+const insertPartnerContactOptOut = `-- name: InsertPartnerContactOptOut :one
+INSERT INTO partner_contact_opt_outs (contact_id, reason) VALUES ($1, $2)
+ON CONFLICT (tenant_id, contact_id) DO NOTHING
+RETURNING id, tenant_id, contact_id, reason, created_at
+`
+
+type InsertPartnerContactOptOutParams struct {
+	ContactID uuid.UUID
+	Reason    string
+}
+
+// A stop word from a contact without a phone: every customer's opt-out.
+func (q *Queries) InsertPartnerContactOptOut(ctx context.Context, arg InsertPartnerContactOptOutParams) (PartnerContactOptOut, error) {
+	row := q.db.QueryRow(ctx, insertPartnerContactOptOut, arg.ContactID, arg.Reason)
+	var i PartnerContactOptOut
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.ContactID,
+		&i.Reason,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const insertPartnerCreditEntry = `-- name: InsertPartnerCreditEntry :one
@@ -1397,12 +1436,24 @@ func (q *Queries) ListPartnerCustomersByID(ctx context.Context, ids []uuid.UUID)
 }
 
 const listPartnerOptOuts = `-- name: ListPartnerOptOuts :many
-SELECT id, tenant_id, phone_e164, customer_id, source, reason, actor_type, actor_id, created_at FROM partner_opt_outs
-WHERE ($1::text IS NULL OR phone_e164 = $1::text)
-  AND ($2::uuid IS NULL OR customer_id = $2::uuid)
-  AND (NOT $3::bool OR customer_id IS NULL)
-  AND ($4::uuid IS NULL OR id < $4::uuid)
-ORDER BY id DESC
+SELECT x.id, x.phone_e164, x.customer_id, x.source, x.reason, x.created_at, x.contact_id, x.wa_user_id, x.wa_username FROM (
+    SELECT o.id, o.phone_e164::text AS phone_e164, o.customer_id, o.source::text AS source, o.reason::text AS reason,
+        o.created_at, p.contact_id, coalesce(contact_wa_user_id(p.contact_id), '')::text AS wa_user_id,
+        coalesce(contact_wa_username(p.contact_id), '')::text AS wa_username
+    FROM partner_opt_outs o
+    LEFT JOIN contacts c ON c.phone_e164 = o.phone_e164 AND o.customer_id IS NULL
+    LEFT JOIN partner_contact_opt_outs p ON p.contact_id = c.id
+    UNION ALL
+    SELECT p.id, coalesce(c.phone_e164, '')::text, NULL::uuid, 'keyword'::text, p.reason::text,
+        p.created_at, p.contact_id, contact_wa_user_id(p.contact_id)::text, contact_wa_username(p.contact_id)::text
+    FROM partner_contact_opt_outs p JOIN contacts c ON c.id = p.contact_id
+    WHERE NOT EXISTS (SELECT 1 FROM partner_opt_outs o WHERE o.phone_e164 = c.phone_e164 AND o.customer_id IS NULL)
+) x
+WHERE ($1::text IS NULL OR x.phone_e164 = $1::text)
+  AND ($2::uuid IS NULL OR x.customer_id = $2::uuid)
+  AND (NOT $3::bool OR x.customer_id IS NULL)
+  AND ($4::uuid IS NULL OR x.id < $4::uuid)
+ORDER BY x.id DESC
 LIMIT $5
 `
 
@@ -1414,7 +1465,22 @@ type ListPartnerOptOutsParams struct {
 	Lim        int32
 }
 
-func (q *Queries) ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]PartnerOptOut, error) {
+type ListPartnerOptOutsRow struct {
+	ID         uuid.UUID
+	PhoneE164  string
+	CustomerID *uuid.UUID
+	Source     string
+	Reason     string
+	CreatedAt  time.Time
+	ContactID  *uuid.UUID
+	WaUserID   string
+	WaUsername string
+}
+
+// By phone, and by contact for a stop word from someone without one. Once
+// the contact has a phone the two are one opt-out: the phone's, with the
+// contact's WhatsApp ids.
+func (q *Queries) ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOutsParams) ([]ListPartnerOptOutsRow, error) {
 	rows, err := q.db.Query(ctx, listPartnerOptOuts,
 		arg.PhoneE164,
 		arg.CustomerID,
@@ -1426,19 +1492,19 @@ func (q *Queries) ListPartnerOptOuts(ctx context.Context, arg ListPartnerOptOuts
 		return nil, err
 	}
 	defer rows.Close()
-	items := []PartnerOptOut{}
+	items := []ListPartnerOptOutsRow{}
 	for rows.Next() {
-		var i PartnerOptOut
+		var i ListPartnerOptOutsRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.TenantID,
 			&i.PhoneE164,
 			&i.CustomerID,
 			&i.Source,
 			&i.Reason,
-			&i.ActorType,
-			&i.ActorID,
 			&i.CreatedAt,
+			&i.ContactID,
+			&i.WaUserID,
+			&i.WaUsername,
 		); err != nil {
 			return nil, err
 		}
@@ -1693,8 +1759,10 @@ func (q *Queries) MarkPartnerMessageEvent(ctx context.Context, arg MarkPartnerMe
 }
 
 const partnerOptedOut = `-- name: PartnerOptedOut :one
-SELECT EXISTS (SELECT 1 FROM partner_opt_outs
-    WHERE phone_e164 = $1 AND (customer_id IS NULL OR customer_id = $2::uuid))
+SELECT (EXISTS (SELECT 1 FROM partner_opt_outs o
+    WHERE o.phone_e164 = $1::text AND (o.customer_id IS NULL OR o.customer_id = $2::uuid))
+  OR EXISTS (SELECT 1 FROM partner_contact_opt_outs p JOIN contacts c ON c.id = p.contact_id
+    WHERE c.phone_e164 = $1::text))::boolean
 `
 
 type PartnerOptedOutParams struct {
@@ -1702,12 +1770,13 @@ type PartnerOptedOutParams struct {
 	CustomerID uuid.UUID
 }
 
-// Whether a recipient opted out of every customer or of this one.
+// Whether a recipient opted out of every customer or of this one; also
+// before WhatsApp told their phone (a stop word from a user id).
 func (q *Queries) PartnerOptedOut(ctx context.Context, arg PartnerOptedOutParams) (bool, error) {
 	row := q.db.QueryRow(ctx, partnerOptedOut, arg.PhoneE164, arg.CustomerID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
 
 const phoneNumberNotificationOnly = `-- name: PhoneNumberNotificationOnly :one

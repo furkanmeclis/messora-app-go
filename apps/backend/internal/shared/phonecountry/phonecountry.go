@@ -7,9 +7,15 @@ package phonecountry
 
 import "strings"
 
+func isUpper(b byte) bool { return b >= 'A' && b <= 'Z' }
+
 // Of returns the country of an E.164 number ("+905551112233" or digits
-// only), or "" when the calling code is unknown.
+// only), or "" when the calling code is unknown. A WhatsApp user id
+// ("TR.1a2b…", a person without a number) names its country itself.
 func Of(e164 string) string {
+	if len(e164) > 3 && e164[2] == '.' && isUpper(e164[0]) && isUpper(e164[1]) {
+		return e164[:2]
+	}
 	d := strings.TrimPrefix(strings.TrimSpace(e164), "+")
 	for _, r := range d {
 		if r < '0' || r > '9' {

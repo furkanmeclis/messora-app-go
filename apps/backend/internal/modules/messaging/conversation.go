@@ -138,19 +138,27 @@ func recordNew(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message, quie
 	return c, realtime.PublishConversation(ctx, tx, c)
 }
 
+// ContactLabel is how a contact is named in a notification: its name, its
+// WhatsApp name, its phone or its @username ("" when it has none of them).
+func ContactLabel(ctx context.Context, q *db.Queries, c db.Contact) string {
+	for _, v := range []string{c.Name, c.ProfileName, c.Phone()} {
+		if v != "" {
+			return v
+		}
+	}
+	if ids, err := q.ContactWhatsAppIDs(ctx, []uuid.UUID{c.ID}); err == nil && len(ids) == 1 && ids[0].WaUsername != "" {
+		return "@" + ids[0].WaUsername
+	}
+	return ""
+}
+
 // notifyAssignee tells the person a conversation is assigned to that the
 // customer wrote (one notification per conversation while unread, see
 // notify.ConversationMessage).
 func notifyAssignee(ctx context.Context, tx pgx.Tx, q *db.Queries, c db.Conversation, m db.Message) error {
 	label := ""
 	if ct, err := q.GetContact(ctx, m.ContactID); err == nil {
-		label = ct.Name
-		if label == "" {
-			label = ct.ProfileName
-		}
-		if label == "" {
-			label = ct.Phone()
-		}
+		label = ContactLabel(ctx, q, ct)
 	}
 	body := m.Body
 	if r := []rune(body); len(r) > 140 {

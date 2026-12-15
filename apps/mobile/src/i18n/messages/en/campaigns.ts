@@ -150,6 +150,8 @@ const campaigns = {
             opt_out_requested: 'Asked to stop',
             consent_unknown: 'No recorded consent',
             replied_after_opt_out: 'Wrote again after opting out',
+            authentication_needs_phone: 'One-time codes need a phone number',
+            no_whatsapp_id: 'No way to write to them on WhatsApp',
         },
         kinds: {
             segment: 'A segment',
@@ -331,6 +333,8 @@ const campaigns = {
             'The media could not be uploaded. Check the file type and size.',
         '131056':
             'Too many messages to this person in a short time. Try again shortly.',
+        '131062':
+            'WhatsApp does not accept this type of message for people who hide their phone number. Send another type of message.',
         '132000':
             'The number of template variables does not match the values sent.',
         '132001':
@@ -338,6 +342,10 @@ const campaigns = {
         '132015': 'Meta paused the template because of low quality.',
         '132016':
             'Meta turned the template off for good because of low quality.',
+        CONTACT_NOT_REACHABLE:
+            'This person hides their phone number and cannot be reached from this WhatsApp number yet. Wait until they write to it, or send from the number they wrote to.',
+        TEMPLATE_NEEDS_PHONE:
+            'One-time code templates can only be sent to a phone number, and this person hides theirs. Use another type of template.',
     },
     filters: {
         all: 'All',

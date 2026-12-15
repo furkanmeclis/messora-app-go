@@ -29,6 +29,7 @@ import { errorMessage } from '@/api/error-message';
 import { useApi, useCan, useMe } from '@/api/use-api';
 import { useTheme } from '@/design/theme';
 import { useContact, useContactNotes } from '@/features/contacts/api';
+import { contactAddress, contactLabel } from '@/features/contacts/label';
 import { useI18n } from '@/i18n/i18n';
 import type { MessageKey } from '@/i18n/translate';
 import { queueMessage } from '@/outbox/runner';
@@ -93,7 +94,7 @@ function Panel({ c }: { c: Schemas['Conversation'] }) {
     const [templateId, setTemplateId] = useState<string | undefined>();
     const now = useNow(60_000);
 
-    const name = c.contact.name || c.contact.profile_name || c.contact.phone;
+    const name = contactLabel(t, c.contact);
     const win = windowState(c, now);
     const myId = me.data?.user.id;
     const canReply = can('conversations.reply');
@@ -139,27 +140,38 @@ function Panel({ c }: { c: Schemas['Conversation'] }) {
                                     { color: colors.textMuted },
                                 ]}
                             >
-                                {c.contact.phone}
+                                {contactAddress(c.contact)}
                             </Text>
                         </View>
                     </RNHostView>
-                    <FormItem
-                        testID="panel-call"
-                        title={t('inbox.info.call')}
-                        leading={icon(Phone)}
-                        onPress={() =>
-                            void Linking.openURL(`tel:${c.contact.phone}`)
-                        }
-                    />
-                    <FormItem
-                        title={t('inbox.info.copyPhone')}
-                        leading={icon(Copy)}
-                        onPress={() =>
-                            void Clipboard.setStringAsync(c.contact.phone).then(
-                                () => toast.show(t('common.copied'), 'success'),
-                            )
-                        }
-                    />
+                    {c.contact.phone ? (
+                        <>
+                            <FormItem
+                                testID="panel-call"
+                                title={t('inbox.info.call')}
+                                leading={icon(Phone)}
+                                onPress={() =>
+                                    void Linking.openURL(
+                                        `tel:${c.contact.phone}`,
+                                    )
+                                }
+                            />
+                            <FormItem
+                                title={t('inbox.info.copyPhone')}
+                                leading={icon(Copy)}
+                                onPress={() =>
+                                    void Clipboard.setStringAsync(
+                                        c.contact.phone,
+                                    ).then(() =>
+                                        toast.show(
+                                            t('common.copied'),
+                                            'success',
+                                        ),
+                                    )
+                                }
+                            />
+                        </>
+                    ) : null}
                 </FormSection>
                 <FormSection title={t('inbox.info.conversation')}>
                     <FormItem

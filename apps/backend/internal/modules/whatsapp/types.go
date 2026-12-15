@@ -2,9 +2,17 @@ package whatsapp
 
 import (
 	"encoding/json"
+	"regexp"
 	"strings"
 	"time"
 )
+
+// userID is Meta's business-scoped user id (BSUID): country code, "ENT."
+// for a parent id, then the id. The database refuses anything else.
+var userID = regexp.MustCompile(`^[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}$`)
+
+// IsUserID reports whether v is a business-scoped user id (or a parent one).
+func IsUserID(v string) bool { return userID.MatchString(v) }
 
 // Message is the body of POST /{phone-number-id}/messages. Exactly one of the
 // type-specific fields is set, matching Type.

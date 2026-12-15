@@ -16,10 +16,15 @@ const inbox: Messages['inbox'] = {
         131051: 'Questo tipo di messaggio non è supportato.',
         131053: 'Impossibile caricare il contenuto multimediale. Controlli tipo e dimensione del file.',
         131056: 'Troppi messaggi a questa persona in poco tempo. Riprovi tra poco.',
+        131062: 'WhatsApp non accetta questo tipo di messaggio per chi nasconde il numero di telefono. Invii un altro tipo di messaggio.',
         132000: 'Il numero di variabili del modello non corrisponde ai valori inviati.',
         132001: 'Il modello non esiste in questa lingua o non è ancora approvato.',
         132015: 'Meta ha messo in pausa il modello per bassa qualità.',
         132016: 'Meta ha disattivato definitivamente il modello per bassa qualità.',
+        CONTACT_NOT_REACHABLE:
+            'Questa persona nasconde il numero di telefono e non è ancora raggiungibile da questo numero WhatsApp. Attenda che scriva a questo numero, oppure invii dal numero a cui ha scritto.',
+        TEMPLATE_NEEDS_PHONE:
+            'I modelli con codici monouso si possono inviare solo a un numero di telefono, e questa persona nasconde il proprio. Usi un altro tipo di modello.',
     },
     filters: {
         searchLabel: 'Cerca conversazioni',

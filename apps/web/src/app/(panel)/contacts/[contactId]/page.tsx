@@ -11,6 +11,7 @@ import {
     EmptyTitle,
 } from '@/components/ui/empty';
 import { getT } from '@/i18n/server';
+import { contactAddress } from '@/lib/contact-label';
 import { api, ApiError } from '@/lib/server/api';
 import { can, requirePermission } from '@/lib/server/auth';
 import type {
@@ -52,7 +53,10 @@ async function loadContact(id: string): Promise<Contact | null> {
 async function findConversation(
     contact: Contact,
 ): Promise<Conversation | undefined> {
-    const q = new URLSearchParams({ q: contact.phone, limit: '20' });
+    const q = new URLSearchParams({
+        contact_id: contact.id,
+        limit: '10',
+    });
     return api<Conversation[]>(`/conversations?${q}`)
         .then((r) => r.data.find((c) => c.contact.id === contact.id))
         .catch(() => undefined);
@@ -108,8 +112,8 @@ export default async function ContactPage({
     return (
         <>
             <PageHeading
-                title={contactName(contact, t('contacts.unnamed'))}
-                description={contact.phone}
+                title={contactName(t, contact)}
+                description={contactAddress(contact)}
                 actions={
                     <div className="flex flex-wrap gap-2">
                         {conversation && (
@@ -125,10 +129,7 @@ export default async function ContactPage({
                         {can(me, 'contacts.delete') && (
                             <DeleteContactButton
                                 id={contact.id}
-                                name={contactName(
-                                    contact,
-                                    t('contacts.unnamed'),
-                                )}
+                                name={contactName(t, contact)}
                             />
                         )}
                     </div>

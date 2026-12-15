@@ -161,7 +161,7 @@ func (s *Service) aiStep(ctx context.Context, st *Step, rc runCtx) stepResult {
 		r := stepResult{outcome: "ok", vars: map[string]string{v: text}, detail: usageDetail(res, map[string]any{"variable": v})}
 		if st.Output == "send" {
 			r.apply = func(ctx context.Context, tx pgx.Tx, q *db.Queries) stepResult {
-				return s.sendOnce(ctx, tx, q, rc, messaging.SendInput{PhoneNumberID: rc.ev.PhoneNumberID, To: rc.contact.Phone(), Type: "text",
+				return s.sendOnce(ctx, tx, q, rc, messaging.SendInput{PhoneNumberID: rc.ev.PhoneNumberID, ContactID: &rc.contact.ID, Type: "text",
 					Text: &whatsapp.Text{Body: text}, Source: "automation", AIUsageID: usageRef(res)})
 			}
 		}
@@ -366,7 +366,7 @@ func (s *Service) aiAutoReply(ctx context.Context, st *Step, rc runCtx) stepResu
 	}
 	r := stepResult{outcome: "ok", detail: detail, vars: map[string]string{VarMessage: reply.Text}}
 	r.apply = func(ctx context.Context, tx pgx.Tx, q *db.Queries) stepResult {
-		res := s.sendOnce(ctx, tx, q, rc, messaging.SendInput{PhoneNumberID: rc.ev.PhoneNumberID, To: rc.contact.Phone(), Type: "text",
+		res := s.sendOnce(ctx, tx, q, rc, messaging.SendInput{PhoneNumberID: rc.ev.PhoneNumberID, ContactID: &rc.contact.ID, Type: "text",
 			Text: &whatsapp.Text{Body: reply.Text}, Source: "ai", SentBy: activity.ActorAI, AIUsageID: reply.UsageID})
 		if res.outcome == "ok" && res.detail["deduplicated"] == nil {
 			if reply.Disclose {

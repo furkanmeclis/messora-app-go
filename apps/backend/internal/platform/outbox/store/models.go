@@ -505,7 +505,7 @@ type CampaignRecipient struct {
 	ID             pgtype.UUID
 	CampaignID     pgtype.UUID
 	ContactID      pgtype.UUID
-	PhoneE164      string
+	PhoneE164      *string
 	State          string
 	SkipReason     *string
 	MessageID      pgtype.UUID
@@ -679,6 +679,7 @@ type ContactIdentity struct {
 	Value               string
 	BusinessPortfolioID *string
 	CreatedAt           pgtype.Timestamptz
+	LastSeenAt          pgtype.Timestamptz
 }
 
 type ContactIdentityConflict struct {
@@ -1787,6 +1788,14 @@ type PartnerApplicationEvent struct {
 	ActorName     string
 	Note          string
 	CreatedAt     pgtype.Timestamptz
+}
+
+type PartnerContactOptOut struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	ContactID pgtype.UUID
+	Reason    string
+	CreatedAt pgtype.Timestamptz
 }
 
 type PartnerCreditEntry struct {

@@ -19,6 +19,7 @@ import { ApiError, isNetworkError } from '@/api/errors';
 import { useApi, useCan, useTags } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
+import { contactAddress } from '@/features/contacts/label';
 import { useT } from '@/i18n/i18n';
 import { useHideTabBar } from '@/navigation/tab-bar';
 import {
@@ -171,12 +172,12 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
             const file = new File(
                 Paths.cache,
                 rows.length === 1
-                    ? `${(rows[0]!.name || rows[0]!.phone).replace(/[^\w.\- ]+/g, '_')}.vcf`
+                    ? `${(rows[0]!.name || contactAddress(rows[0]!) || 'contact').replace(/[^\w.\- ]+/g, '_')}.vcf`
                     : `contacts-${rows.length}.vcf`,
             );
             if (file.exists) file.delete();
             file.create();
-            file.write(toVCard(rows));
+            file.write(toVCard(t, rows));
             if (await Sharing.isAvailableAsync())
                 await Sharing.shareAsync(file.uri, {
                     mimeType: 'text/vcard',
@@ -364,7 +365,7 @@ export function ContactsScreen({ initialId }: { initialId?: string }) {
         const isNew = !form.contact;
         toast.show(
             isNew
-                ? t('contacts.created_toast', { name: displayName(c) })
+                ? t('contacts.created_toast', { name: displayName(t, c) })
                 : t('contacts.saved'),
             'success',
         );

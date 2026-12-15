@@ -129,7 +129,7 @@ export function useContactNotes(id: string) {
     });
 }
 
-/** The contact's conversations (a search by phone, filtered to the contact). */
+/** The contact's conversations. */
 export function useContactHistory(
     contact: Contact | undefined,
     enabled = true,
@@ -142,7 +142,7 @@ export function useContactHistory(
             const res = await unwrap(
                 api.GET('/conversations', {
                     params: {
-                        query: { q: contact!.phone.slice(0, 100), limit: 50 },
+                        query: { contact_id: contact!.id, limit: 50 },
                     },
                 }),
             );

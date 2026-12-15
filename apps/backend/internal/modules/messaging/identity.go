@@ -3,7 +3,6 @@ package messaging
 import (
 	"context"
 	"errors"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -24,17 +23,13 @@ const (
 	identityUsername    = "username"
 )
 
-// bsuidFormat is Meta's business-scoped user id: country code, "ENT." for
-// a parent id, then the id. The database refuses anything else.
-var bsuidFormat = regexp.MustCompile(`^[A-Z]{2}\.(?:ENT\.)?[A-Za-z0-9]{1,128}$`)
-
 // maxUsername is the longest identity value the database accepts.
 const maxUsername = 200
 
 // validBSUID returns v when it has Meta's shape; a malformed id is logged
 // and ignored (the message is still matched by its other identities).
 func (s *Service) validBSUID(ctx context.Context, kind, v string) string {
-	if v == "" || bsuidFormat.MatchString(v) {
+	if v == "" || whatsapp.IsUserID(v) {
 		return v
 	}
 	s.log.WarnContext(ctx, "malformed WhatsApp user id ignored", "kind", kind, "length", len(v))
@@ -161,9 +156,9 @@ func (s *Service) resolveContact(ctx context.Context, tx pgx.Tx, portfolio strin
 		}
 	}
 	ids := []db.AddContactIdentityParams{
-		{Kind: identityBSUID, Value: bsuid, BusinessPortfolioID: pf},
-		{Kind: identityParentBSUID, Value: parentBSUID, BusinessPortfolioID: pf},
-		{Kind: identityUsername, Value: username},
+		{Kind: identityBSUID, Value: bsuid, BusinessPortfolioID: pf, Seen: true},
+		{Kind: identityParentBSUID, Value: parentBSUID, BusinessPortfolioID: pf, Seen: true},
+		{Kind: identityUsername, Value: username, Seen: true},
 	}
 	for _, id := range ids {
 		if contact, err = s.addIdentity(ctx, tx, contact, id, named{}); err != nil {
@@ -301,6 +296,11 @@ func (s *Service) addIdentity(ctx context.Context, tx pgx.Tx, contact uuid.UUID,
 	// nothing better is known about them.
 	if id.Kind != identityUsername || o.PhoneE164 == nil {
 		keep, merged, err := s.merge(ctx, tx, contact, owner, id.Kind, n.explained...)
+		if err == nil && merged && id.Seen {
+			// It is keep's now, and the one in use.
+			id.ContactID = keep
+			_, err = q.AddContactIdentity(ctx, id)
+		}
 		if err != nil || merged {
 			return keep, err
 		}
@@ -418,8 +418,8 @@ func (s *Service) systemIdentityChange(ctx context.Context, tx pgx.Tx, portfolio
 			n.phone = p
 		}
 		for _, id := range []db.AddContactIdentityParams{
-			{Kind: identityBSUID, Value: bsuid, BusinessPortfolioID: pf},
-			{Kind: identityParentBSUID, Value: parent, BusinessPortfolioID: pf},
+			{Kind: identityBSUID, Value: bsuid, BusinessPortfolioID: pf, Seen: true},
+			{Kind: identityParentBSUID, Value: parent, BusinessPortfolioID: pf, Seen: true},
 		} {
 			if contact, err = s.addIdentity(ctx, tx, contact, id, n); err != nil {
 				return "", err
@@ -489,7 +489,8 @@ func (s *Service) recordRecipientIDs(ctx context.Context, tx pgx.Tx, portfolio s
 
 // recordUserIDs keeps a BSUID and its parent, which Meta reported next to
 // an already matched contact, as identities of that contact (under the
-// person's lock; malformed ids and an unknown portfolio are skipped). One
+// person's lock; malformed ids and an unknown portfolio are skipped). They
+// can be old ones (a late status), so they do not replace the ids shown. One
 // of another contact is handled by addIdentity, whose contact is returned.
 func (s *Service) recordUserIDs(ctx context.Context, tx pgx.Tx, portfolio string, contact uuid.UUID, userID, parentUserID string) (uuid.UUID, error) {
 	bsuid := s.validBSUID(ctx, identityBSUID, userID)

@@ -8,6 +8,7 @@ const contacts: Messages['contacts'] = {
     export: 'Dışa aktar',
     actions: 'İşlemler',
     unnamed: 'Adsız',
+    whatsappUser: 'WhatsApp kullanıcısı',
     nav: {
         label: 'Kişiler bölümleri',
         contacts: 'Kişiler',

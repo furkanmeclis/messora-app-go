@@ -33,8 +33,8 @@ const (
 var orderBy = map[Sort]string{
 	SortNewest:      "c.id DESC",
 	SortOldest:      "c.id ASC",
-	SortNameAsc:     "lower(coalesce(nullif(c.name, ''), c.profile_name, c.phone_e164)) ASC, c.id",
-	SortNameDesc:    "lower(coalesce(nullif(c.name, ''), c.profile_name, c.phone_e164)) DESC, c.id DESC",
+	SortNameAsc:     "lower(coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164, contact_wa_username(c.id))) ASC, c.id",
+	SortNameDesc:    "lower(coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164, contact_wa_username(c.id))) DESC, c.id DESC",
 	SortLastMessage: "c.last_inbound_at DESC NULLS LAST, c.id DESC",
 }
 

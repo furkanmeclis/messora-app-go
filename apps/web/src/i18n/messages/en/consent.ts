@@ -33,6 +33,8 @@ const consent = {
         opt_out_requested: 'Asked to stop',
         consent_unknown: 'No recorded consent',
         replied_after_opt_out: 'Wrote again after opting out',
+        authentication_needs_phone: 'One-time codes need a phone number',
+        no_whatsapp_id: 'No way to write to them on WhatsApp',
     },
     reasonHelp: {
         opted_out: 'They opted out of this kind of message.',
@@ -45,6 +47,10 @@ const consent = {
         consent_unknown: 'There is no record that they agreed to marketing.',
         replied_after_opt_out:
             'They opted out but wrote again, so a reply in that conversation is allowed.',
+        authentication_needs_phone:
+            'One-time code templates go to phone numbers only, and these people hide theirs in WhatsApp.',
+        no_whatsapp_id:
+            'They have no phone number, and WhatsApp has not given this number a way to write to them. That changes once they write to it.',
     },
     events: {
         opt_in: 'Opted in',

@@ -135,18 +135,18 @@ func conversationsToAPI(c Conversations) *api.OpsConversations {
 		RecentOutbound: messagesToAPI(c.RecentOutbound)}
 	for i, e := range c.AwaitingHuman {
 		out.AwaitingHuman[i] = api.OpsEscalation{ConversationId: e.ID, HandoffId: e.HandoffID, ContactId: e.ContactID, ContactName: e.ContactName,
-			PhoneE164: e.PhoneE164, Reason: e.Reason, ReasonDetail: e.ReasonDetail, EscalatedAt: e.EscalatedAt.UTC(), AssigneeId: e.AssigneeID}
+			PhoneE164: e.PhoneE164, WaUsername: &e.WaUsername, Reason: e.Reason, ReasonDetail: e.ReasonDetail, EscalatedAt: e.EscalatedAt.UTC(), AssigneeId: e.AssigneeID}
 		out.AwaitingHumanTotal = e.Total
 	}
 	for i, u := range c.Unassigned {
 		out.Unassigned[i] = api.OpsWaitingConversation{ConversationId: u.ID, ContactId: u.ContactID, ContactName: u.ContactName,
-			PhoneE164: u.PhoneE164, WaitingSince: at(u.LastInboundAt), UnreadCount: int(u.UnreadCount),
+			PhoneE164: u.PhoneE164, WaUsername: &u.WaUsername, WaitingSince: at(u.LastInboundAt), UnreadCount: int(u.UnreadCount),
 			OwnerType: api.OpsWaitingConversationOwnerType(u.OwnerType)}
 		out.UnassignedTotal = u.Total
 	}
 	for i, u := range c.WaitingReply {
 		out.WaitingReply[i] = api.OpsWaitingConversation{ConversationId: u.ID, ContactId: u.ContactID, ContactName: u.ContactName,
-			PhoneE164: u.PhoneE164, WaitingSince: at(u.LastInboundAt), UnreadCount: int(u.UnreadCount),
+			PhoneE164: u.PhoneE164, WaUsername: &u.WaUsername, WaitingSince: at(u.LastInboundAt), UnreadCount: int(u.UnreadCount),
 			OwnerType: api.OpsWaitingConversationOwnerType(u.OwnerType), AssigneeId: u.AssigneeID, AssigneeName: u.AssigneeName}
 		out.WaitingReplyTotal = u.Total
 	}
@@ -164,7 +164,7 @@ func messagesToAPI(rows []db.OpsRecentMessagesRow) []api.OpsMessage {
 	out := make([]api.OpsMessage, len(rows))
 	for i, m := range rows {
 		out[i] = api.OpsMessage{Id: m.ID, ConversationId: m.ConversationID, ContactId: m.ContactID, ContactName: m.ContactName,
-			PhoneE164: m.PhoneE164, Direction: api.OpsMessageDirection(m.Direction), Type: m.Type, Status: m.Status, Source: m.Source,
+			PhoneE164: m.PhoneE164, WaUsername: &m.WaUsername, Direction: api.OpsMessageDirection(m.Direction), Type: m.Type, Status: m.Status, Source: m.Source,
 			Preview: m.Preview, ErrorCode: m.ErrorCode, CreatedAt: m.CreatedAt.UTC()}
 	}
 	return out

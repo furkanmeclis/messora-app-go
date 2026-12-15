@@ -43,6 +43,14 @@ test('known codes are named, unknown ones stay as Meta sent them', () => {
         deliveryError(t, '131047', 'Re-engagement message'),
         'inbox.failures.131047',
     );
+    assert.equal(
+        deliveryError(t, '131062', 'Business-scoped user id not allowed'),
+        'inbox.failures.131062',
+    );
+    assert.equal(
+        deliveryError(t, 'CONTACT_NOT_REACHABLE', 'English'),
+        'inbox.failures.CONTACT_NOT_REACHABLE',
+    );
     assert.equal(deliveryError(t, '999', 'Some title'), 'Some title');
     assert.equal(deliveryError(t, null, null), '');
 });

@@ -193,7 +193,8 @@ SELECT DISTINCT ON (m.payload -> 'reaction' ->> 'message_id', m.direction)
     (m.payload -> 'reaction' ->> 'message_id')::text AS target_wamid,
     m.id, m.direction, coalesce(m.payload -> 'reaction' ->> 'emoji', '')::text AS emoji,
     m.occurred_at, m.created_by, u.name AS member_name,
-    coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164, '')::text AS contact_name
+    coalesce(nullif(c.name, ''), nullif(c.profile_name, ''), c.phone_e164,
+        '@' || nullif(contact_wa_username(c.id), ''), '')::text AS contact_name
 FROM messages m
 JOIN contacts c ON c.id = m.contact_id
 LEFT JOIN users u ON u.id = m.created_by
