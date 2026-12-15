@@ -231,6 +231,11 @@ const inbox: Messages['inbox'] = {
         offerUpload: 'Mit dem Team teilen',
         offerSkip: 'Nicht jetzt',
         variables: 'Variablen: {{contact.name}}, {{agent.name}}',
+        fileLoading: 'Die Datei der Antwort wird hinzugefügt …',
+        fileFailed:
+            'Die Datei dieser Antwort konnte nicht hinzugefügt werden. Nur der Text wird gesendet.',
+        truncated:
+            'Die Antwort wurde auf 1024 Zeichen gekürzt, weil sie mit einer Datei gesendet wird.',
     },
     actions: {
         title: 'Unterhaltung',

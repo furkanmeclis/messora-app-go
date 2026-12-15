@@ -225,6 +225,11 @@ const inbox = {
         offerUpload: 'Share with the team',
         offerSkip: 'Not now',
         variables: 'Variables: {{contact.name}}, {{agent.name}}',
+        fileLoading: 'Adding the reply’s file…',
+        fileFailed:
+            'This reply has a file that could not be added. Only the text will be sent.',
+        truncated:
+            'The reply was cut to 1024 characters because it is sent with a file.',
     },
     actions: {
         title: 'Conversation',

@@ -231,6 +231,11 @@ const inbox: Messages['inbox'] = {
         offerUpload: 'Partager avec l’équipe',
         offerSkip: 'Pas maintenant',
         variables: 'Variables : {{contact.name}}, {{agent.name}}',
+        fileLoading: 'Ajout du fichier de la réponse…',
+        fileFailed:
+            'Le fichier de cette réponse n’a pas pu être ajouté. Seul le texte sera envoyé.',
+        truncated:
+            'La réponse a été raccourcie à 1024 caractères car elle part avec un fichier.',
     },
     actions: {
         title: 'Conversation',
