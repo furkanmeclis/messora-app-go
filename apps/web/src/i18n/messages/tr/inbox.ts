@@ -51,6 +51,12 @@ const inbox: Messages['inbox'] = {
         assignedTo: 'Atanan: {name}',
         loadMore: 'Daha fazla yükle',
     },
+    disconnected: {
+        title: 'WhatsApp bağlantısı kesildi',
+        body: '{number}: Yanıtlarınız bekletilir ve yeniden bağlanınca gönderilir. O zamana kadar 24 saatlik pencere kapanırsa yanıt gönderilemez.',
+        action: 'Bağlantıyı düzelt',
+        ask: 'Hesabı yeniden bağlaması için bir yöneticiye haber verin.',
+    },
     status: {
         pending: 'Sırada',
         sending: 'Gönderiliyor',
@@ -60,7 +66,7 @@ const inbox: Messages['inbox'] = {
         read: 'Okundu',
         failed: 'Gönderilemedi',
         received: 'Alındı',
-        held: 'Bekletiliyor (kampanya duraklatıldı)',
+        held: 'Bekletiliyor (gönderim şu an durdurulmuş)',
         cancelled: 'İptal edildi',
         deferred: 'Ertelendi (Meta)',
         skipped: 'Gönderilmedi (izin)',

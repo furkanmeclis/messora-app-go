@@ -433,6 +433,26 @@ type AccountUpdateValue struct {
 		Reason      string `json:"reason"`
 		InitiatedBy string `json:"initiated_by"`
 	} `json:"disconnection_info"`
+	// WABAInfo names the account of an event about a partner: there the
+	// entry's id is the partner's business.
+	WABAInfo *struct {
+		WABAID string `json:"waba_id"`
+	} `json:"waba_info"`
+}
+
+// WABA is the WhatsApp Business Account the entry is about: its id, or the
+// one an account_update names itself.
+func (e Entry) WABA() string {
+	for _, c := range e.Changes {
+		if c.Field != "account_update" {
+			continue
+		}
+		var v AccountUpdateValue
+		if json.Unmarshal(c.Value, &v) == nil && v.WABAInfo != nil && v.WABAInfo.WABAID != "" {
+			return v.WABAInfo.WABAID
+		}
+	}
+	return e.ID
 }
 
 // TemplateQualityValue is the value of field "message_template_quality_update".

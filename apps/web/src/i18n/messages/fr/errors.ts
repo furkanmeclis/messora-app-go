@@ -325,6 +325,8 @@ const errors: Messages['errors'] = {
         'Une autre réponse rapide utilise déjà ce raccourci.',
     ONBOARDING_CODE_REQUIRED:
         'L’échange de code a échoué : l’entreprise doit se reconnecter avec Meta depuis son panneau.',
+    channel_disconnected:
+        'Le compte WhatsApp est déconnecté. Reconnectez-le d’abord.',
     OUTSIDE_SERVICE_WINDOW:
         'Le client n’a pas écrit à ce numéro au cours des dernières 24 heures ; seuls des modèles approuvés peuvent être envoyés.',
     PARTNERS_UNAVAILABLE: 'Les approbations ne sont pas disponibles.',

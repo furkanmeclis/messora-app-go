@@ -14,6 +14,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
+	"github.com/furkanmeclis/messora-app-go/internal/platform/logger"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/outbox"
 )
 
@@ -144,6 +145,14 @@ func (s *Service) ThroughputCeiling(ctx context.Context, pn uuid.UUID) (int, err
 // highThroughputMPS is the throughput after Meta's automatic upgrade.
 const highThroughputMPS = 1000
 
+// disconnectEvents are the account_update events that end the connection,
+// and the reason each one stands for.
+var disconnectEvents = map[string]string{
+	"PARTNER_REMOVED":         channels.ReasonPartnerRemoved,
+	"PARTNER_APP_UNINSTALLED": channels.ReasonAppUninstalled,
+	"ACCOUNT_OFFBOARDED":      channels.ReasonOffboarded,
+}
+
 // accountChange applies the account-level webhooks: quality and limit
 // changes update the phone numbers, template quality the template, and
 // every alert is kept in whatsapp_account_events. user_preferences are
@@ -152,9 +161,10 @@ func (s *Service) accountChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e
 	if c.Field == "user_preferences" {
 		return s.userPreferences(ctx, tx, q, c)
 	}
-	acc, err := q.GetWhatsAppAccountByWABA(ctx, e.ID)
+	waba := e.WABA()
+	acc, err := q.GetWhatsAppAccountByWABA(ctx, waba)
 	if errors.Is(err, pgx.ErrNoRows) {
-		s.log.WarnContext(ctx, "account webhook for a WhatsApp Business Account that is not connected", "waba_id", e.ID, "field", c.Field)
+		s.log.WarnContext(ctx, "account webhook for a WhatsApp Business Account that is not connected", "waba_id", logger.Safe(waba), "field", c.Field)
 		return nil
 	}
 	if err != nil {
@@ -226,11 +236,21 @@ func (s *Service) accountChange(ctx context.Context, tx pgx.Tx, q *db.Queries, e
 			return err
 		}
 		switch v.Event {
-		case "ACCOUNT_RESTRICTION", "ACCOUNT_VIOLATION", "DISABLED_UPDATE", "ACCOUNT_DELETED", "ACCOUNT_OFFBOARDED", "PARTNER_REMOVED":
+		case "ACCOUNT_RESTRICTION", "ACCOUNT_VIOLATION", "DISABLED_UPDATE", "ACCOUNT_DELETED":
 			s.log.WarnContext(ctx, "Meta reported an account problem", "account_id", acc.ID, "event", v.Event)
 		}
 		if err := record("account_update."+strings.ToLower(v.Event), pn); err != nil {
 			return err
+		}
+		switch reason := disconnectEvents[v.Event]; {
+		case reason != "":
+			if err := s.ch.MarkDisconnectedAt(ctx, tx, acc.ID, reason, at); err != nil {
+				return err
+			}
+		case v.Event == "ACCOUNT_RECONNECTED":
+			if err := s.ch.MarkReconnectedAt(ctx, tx, acc.ID, at); err != nil {
+				return err
+			}
 		}
 		if s.hooks.Account != nil {
 			return s.hooks.Account(ctx, tx, q, AccountSignal{AccountID: acc.ID, PhoneNumberID: pn, AccountEvent: v.Event})

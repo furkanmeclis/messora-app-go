@@ -941,6 +941,8 @@ const apiTexts: ApiTexts = {
         'channel.connect': 'Kanal verbunden',
         'channel.default_number': 'Standardnummer geändert',
         'channel.disconnect': 'Kanal getrennt',
+        'channel.disconnected': 'WhatsApp-Verbindung verloren',
+        'channel.reconnected': 'WhatsApp wieder verbunden',
         'channel.number_move': 'Nummer in ein anderes Konto verschoben',
         'channel.tech_provider.cancel': 'WhatsApp-Verbindung abgebrochen',
         'channel.tech_provider.disconnect': 'WhatsApp-Konto getrennt',

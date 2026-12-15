@@ -62,6 +62,7 @@ const campaigns: Messages['campaigns'] = {
         manual: 'Pausada por un miembro del equipo.',
         messaging_limit: 'Esperando al límite de mensajes; se reanuda sola.',
         offer_expired: 'La oferta vinculada ha finalizado.',
+        channel_disconnected: 'WhatsApp se desconectó.',
         system: 'Pausada por Messora.',
         spam_protection:
             'Pausada por la protección de campañas (señales de spam y calidad).',

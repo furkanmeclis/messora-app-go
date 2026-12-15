@@ -27,10 +27,20 @@ const channels: Messages['channels'] = {
     throughputValue: '{mps} mesaj/sn',
     checked: 'Kontrol: {when}',
     account: {
+        disconnected: {
+            partner_removed:
+                'Bağlantı, WhatsApp Business uygulamasından ya da Business Manager’dan kaldırılmış.',
+            app_uninstalled:
+                'Messora uygulaması WhatsApp Business hesabından kaldırılmış.',
+            offboarded:
+                'WhatsApp bu numaranın bağlantısını sonlandırmış. WhatsApp Business uygulaması uzun süre açılmadığında ya da başka bir telefona taşındığında olabilir.',
+            token_lost: 'Meta, hesabın erişim iznini artık kabul etmiyor.',
+        },
         status: {
             active: 'Etkin',
             error: 'Hatalı',
             disabled: 'Devre dışı',
+            disconnected: 'Bağlantı kesik',
         },
         method: {
             own_app: 'Kendi Meta uygulaması',

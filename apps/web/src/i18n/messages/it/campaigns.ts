@@ -208,6 +208,7 @@ const campaigns: Messages['campaigns'] = {
             messaging_limit: 'raggiunto il limite di messaggi del portafoglio',
             license_restricted: 'licenza limitata',
             offer_expired: 'l’offerta è terminata',
+            channel_disconnected: 'WhatsApp è stato scollegato',
             spam_protection: 'protezione campagne (segnali di spam e qualità)',
             quiet_hours: 'ore di silenzio (riprende al loro termine)',
             subscription_read_only:

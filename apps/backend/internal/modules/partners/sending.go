@@ -18,6 +18,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/messaging"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -182,6 +183,10 @@ func (s *Service) Send(ctx context.Context, in api.PartnerMessageCreate, key str
 		// 3. The template is approved on the sending number's account.
 		pn, err := s.sendingNumber(ctx, q, in.PhoneNumberId)
 		if err != nil {
+			return err
+		}
+		// Before any credit is taken.
+		if err := channels.CheckConnected(ctx, q, pn.AccountID); err != nil {
 			return err
 		}
 		t, err := q.FindApprovedTemplate(ctx, db.FindApprovedTemplateParams{AccountID: pn.AccountID, Name: in.Template.Name, Language: in.Template.Language})

@@ -38,6 +38,8 @@ type Service struct {
 	notify Notifier
 	// plans caps the connected phone numbers.
 	plans entitlements.Provider
+	// onDisconnect follows an account that is disconnected or back.
+	onDisconnect DisconnectHooks
 }
 
 // SetPlans installs the plan provider.
@@ -170,7 +172,7 @@ func (s *Service) Connect(ctx context.Context, in AccountInput, actor *uuid.UUID
 		return db.WhatsappAccount{}, err
 	}
 	var acc db.WhatsappAccount
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if err := s.checkNumbers(ctx, q, metaIDs(numbers)); err != nil {
 			return err
 		}
@@ -191,6 +193,11 @@ func (s *Service) Connect(ctx context.Context, in AccountInput, actor *uuid.UUID
 			return err
 		}
 		if acc, err = s.saveTokenInfo(ctx, q, id, rep); err != nil {
+			return err
+		}
+		// A number taken over from a disconnected account brings the
+		// messages that waited there.
+		if err := s.released(ctx, tx, q, acc); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, audit.Entry{Action: "channel.connect", EntityType: "whatsapp_account", EntityID: &id,
@@ -340,6 +347,9 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (db.
 			}
 		}
 	}
+	if acc.Status == StatusDisconnected && in.Status != nil && *in.Status == "active" && in.AccessToken == nil {
+		return acc, apperr.Conflict(CodeDisconnected, "This account is disconnected; connect it again with a new access token or with Meta.")
+	}
 	p := db.UpdateWhatsAppAccountParams{ID: id, Status: in.Status}
 	changes := map[string]any{}
 	if in.Name != nil {
@@ -388,9 +398,24 @@ func (s *Service) Update(ctx context.Context, id uuid.UUID, in UpdateInput) (db.
 		}
 		changes["status"] = *in.Status
 	}
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
+		before, err := q.LockWhatsAppAccount(ctx, id)
+		if err != nil {
+			return err
+		}
+		if before.Status == StatusDisconnected && rep != nil && (in.Status == nil || *in.Status == "active") {
+			// The new token works: connected again.
+			if err := s.MarkReconnected(ctx, tx, id); err != nil {
+				return err
+			}
+		}
 		if acc, err = q.UpdateWhatsAppAccount(ctx, p); err != nil {
 			return err
+		}
+		if before.Status == StatusDisconnected && acc.Status == "disabled" {
+			if err := s.released(ctx, tx, q, acc); err != nil {
+				return err
+			}
 		}
 		if rep != nil {
 			if err := upsertNumbers(ctx, q, id, numbers); err != nil {
@@ -770,7 +795,17 @@ func (s *Service) usesTechProvider(ctx context.Context) (bool, error) {
 // FlagAccountProblem marks an account unusable after Meta refused its
 // credentials, so operators see it in the panel.
 func (s *Service) FlagAccountProblem(ctx context.Context, id uuid.UUID, reason string) {
-	if err := s.q.MarkWhatsAppAccountError(ctx, db.MarkWhatsAppAccountErrorParams{ID: id, LastError: &reason}); err != nil {
+	s.flagCode(ctx, id, reason, nil)
+}
+
+// flagCode is FlagAccountProblem with Meta's error code of the problem.
+func (s *Service) flagCode(ctx context.Context, id uuid.UUID, reason string, code *int) {
+	var c *int64
+	if code != nil {
+		v := int64(*code)
+		c = &v
+	}
+	if err := s.q.MarkWhatsAppAccountError(ctx, db.MarkWhatsAppAccountErrorParams{ID: id, LastError: &reason, LastErrorCode: c}); err != nil {
 		s.log.Error("flag account", "account_id", id, "error", err)
 	}
 }
@@ -779,7 +814,7 @@ func (s *Service) flag(ctx context.Context, id uuid.UUID, err error) {
 	var api *whatsapp.APIError
 	if errors.As(err, &api) {
 		if se := whatsapp.Classify(api, 0); se.AccountProblem {
-			s.FlagAccountProblem(ctx, id, whatsapp.AccountProblemReason(api))
+			s.flagCode(ctx, id, whatsapp.AccountProblemReason(api), &api.Code)
 		}
 	}
 }

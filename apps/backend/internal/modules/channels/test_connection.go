@@ -91,7 +91,7 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []stri
 		x := whatsapp.ExplainParts(problem.code, 0, "", problem.msg, "")
 		c.Explanation = &x
 		add(c)
-		s.FlagAccountProblem(ctx, id, problem.msg)
+		s.flagCode(ctx, id, problem.msg, &problem.code)
 	case err != nil:
 		return ConnectionTest{}, metaFailure(err)
 	case !rep.checked:
@@ -151,7 +151,7 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []stri
 	add(s.webhookTargetCheck(ctx, numbers, rep.token, override, known))
 	add(s.webhookCheck(ctx))
 
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if rep.token != token {
 			sealed, err := s.sealer.Seal([]byte(rep.token), tokenAD(id))
 			if err != nil {
@@ -167,7 +167,7 @@ func (s *Service) TestConnection(ctx context.Context, id uuid.UUID, known []stri
 		if _, err := s.saveTokenInfo(ctx, q, id, rep); err != nil {
 			return err
 		}
-		return q.ReactivateWhatsAppAccount(ctx, id)
+		return s.recovered(ctx, tx, q, id)
 	})
 	if err != nil {
 		return ConnectionTest{}, err

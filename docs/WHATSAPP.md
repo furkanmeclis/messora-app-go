@@ -68,6 +68,53 @@ replaced, and again every six hours:
 - replacing the token of a flagged account brings it back into service at
   once; **Check connection** re-validates on demand.
 
+### Disconnected accounts
+
+An account becomes `disconnected` (migration 00116) when its connection ends:
+
+| `disconnect_reason` | What happened |
+| --- | --- |
+| `partner_removed` | `account_update` `PARTNER_REMOVED`: the company removed Messora in the WhatsApp Business app or in Business Manager |
+| `app_uninstalled` | `PARTNER_APP_UNINSTALLED` |
+| `offboarded` | `ACCOUNT_OFFBOARDED`: Meta ended the number's use with the API |
+| `token_lost` | Meta refused the token of two message sends (error 190, 0, 10 or 200–299) within 24 hours |
+
+One refused token may be a blip, so it is only counted
+(`whatsapp_accounts.token_error_at`) and the message is tried again 90
+seconds later. Refusals less than a minute after the first are the same
+observation (sends run in parallel and take up to 20 seconds). A send that
+works clears the count. Errors about one message, and Meta's restrictions of
+an account (368, 131031, 131045), do not disconnect.
+
+The state covers the whole WhatsApp Business Account, for accounts through
+Messora's app and for own apps. `channels.MarkDisconnected` and
+`MarkReconnected` are its only ways in and out; both run in the caller's
+transaction under the account's row lock, and repeated events change
+nothing. Events from before the last change (webhooks arrive out of order)
+are ignored. While it lasts:
+
+- messages from customers are stored and shown as always;
+- inbox, AI and automation messages are `held` without a task. After the
+  reconnect they are sent, each one checked again: a free-form message whose
+  24-hour window closed meanwhile fails with `OUTSIDE_SERVICE_WINDOW`;
+- sends with an API key and partner sends are refused (`409
+  channel_disconnected`, before credits are taken); the ones already queued
+  fail with that code at once, and partner credits are released;
+- running campaigns (and those waiting for the messaging limit) are paused
+  with reason `channel_disconnected`. The open row in `campaign_pauses`
+  keeps the account, the reason and the previous status in `detail`. A pause
+  by a person stays theirs. Starting or resuming is refused; scheduling is
+  allowed, and a campaign whose time comes pauses with the same reason;
+- the inbox shows a banner, and the people with `channels.manage` get one
+  notification (`channel.disconnected`);
+- the token check and the syncs leave the state alone.
+
+`ACCOUNT_RECONNECTED`, finishing the connection with Meta again, or saving a
+new access token that works ends it. **Check connection** ends it only for
+`token_lost`. Switching the account off ends it too: what waited then fails
+with `ACCOUNT_DISABLED`. A number that is connected through another account
+takes its waiting messages with it.
+
 ## Webhooks
 
 `GET /api/v1/channels/meta-connection` (panel: Settings → WhatsApp / Meta)

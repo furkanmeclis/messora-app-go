@@ -51,6 +51,12 @@ const inbox: Messages['inbox'] = {
         assignedTo: 'Asignada a {name}',
         loadMore: 'Cargar más',
     },
+    disconnected: {
+        title: 'WhatsApp está desconectado',
+        body: '{number}: sus respuestas quedan en espera y se envían al volver a conectar. Si antes se cierra la ventana de 24 horas, una respuesta no se puede enviar.',
+        action: 'Arreglar la conexión',
+        ask: 'Pida a un administrador que lo vuelva a conectar.',
+    },
     status: {
         pending: 'En cola',
         sending: 'Enviando',
@@ -60,7 +66,7 @@ const inbox: Messages['inbox'] = {
         read: 'Leído',
         failed: 'Fallido',
         received: 'Recibido',
-        held: 'Retenido (campaña en pausa)',
+        held: 'En espera (envío en pausa)',
         cancelled: 'Cancelado',
         deferred: 'Aplazado por Meta',
         skipped: 'No enviado (consentimiento)',

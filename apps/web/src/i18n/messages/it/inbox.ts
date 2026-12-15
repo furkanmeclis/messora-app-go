@@ -51,6 +51,12 @@ const inbox: Messages['inbox'] = {
         assignedTo: 'Assegnata a {name}',
         loadMore: 'Carica altre',
     },
+    disconnected: {
+        title: 'WhatsApp è scollegato',
+        body: '{number}: le risposte restano in attesa e vengono inviate dopo il ricollegamento. Se prima si chiude la finestra di 24 ore, una risposta non può essere inviata.',
+        action: 'Ripristina il collegamento',
+        ask: 'Chiedete a un amministratore di ricollegarlo.',
+    },
     status: {
         pending: 'In coda',
         sending: 'In invio',
@@ -60,7 +66,7 @@ const inbox: Messages['inbox'] = {
         read: 'Letto',
         failed: 'Non riuscito',
         received: 'Ricevuto',
-        held: 'Trattenuto (campagna in pausa)',
+        held: 'In attesa (invio in pausa)',
         cancelled: 'Annullato',
         deferred: 'Rinviato da Meta',
         skipped: 'Non inviato (consenso)',

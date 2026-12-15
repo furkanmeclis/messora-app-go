@@ -56,6 +56,7 @@ push or e-mail) but the notification center does not list it.
 | `campaign.failed` | campaigns | on / on / on | — | failed campaign |
 | `import.finished` | contacts | on / off / off | — | finished or failed contact import, to who started it |
 | `automation.failed` | automations | on / off / on | 1 h per automation | failed run, to `automations.manage` |
+| `channel.disconnected` | channels | **always** / on / on | — | a WhatsApp account was disconnected ([WHATSAPP.md](WHATSAPP.md#disconnected-accounts)), to `channels.manage`, once per disconnect |
 | `plan.limit_approaching`, `plan.limit_reached` | billing | on / off·on / on | 24 h | plan limits, below (to `settings.update`) |
 | `billing.payment_due`, `billing.payment_failed` | billing | on / off·on / off | 24 h | billing job and card payments, below (billing e-mails go out already) |
 | `support.reply` | support | on / on / off | 10 min | P8 (the branded `support_reply` e-mail goes out from the support module, so the notification's own e-mail is off) |

@@ -21,6 +21,7 @@ const dashboard: Messages['dashboard'] = {
         accountStatus: {
             error: 'WhatsApp hesabında sorun var',
             disabled: 'WhatsApp hesabı devre dışı',
+            disconnected: 'WhatsApp bağlantısı kesildi',
             active: 'WhatsApp hesabı etkin',
         },
         tokenExpires: 'Erişim anahtarının süresi {date} tarihinde doluyor',

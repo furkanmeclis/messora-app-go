@@ -277,7 +277,7 @@ func (s *Service) Upload(ctx context.Context, phoneNumberID *uuid.UUID, filename
 	if err != nil {
 		var api *whatsapp.APIError
 		if errors.As(err, &api) {
-			return UploadedMedia{}, &apperr.Error{Status: 502, Code: "META_API_ERROR", Message: "Meta rejected the file: " + api.Error()}
+			return UploadedMedia{}, &apperr.Error{Status: 502, Code: "META_API_ERROR", Message: "Meta rejected the file: " + api.Error(), Cause: api}
 		}
 		return UploadedMedia{}, apperr.Unavailable("META_UNREACHABLE", "Meta's API could not be reached; try again.")
 	}

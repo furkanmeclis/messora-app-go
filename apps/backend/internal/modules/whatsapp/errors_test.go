@@ -44,3 +44,17 @@ func TestClassifyConsentRelatedCodes(t *testing.T) {
 		t.Fatalf("transport failure class %q", got)
 	}
 }
+
+// The token is gone with 190, 0, 10 and 200–299; another account problem, a
+// rate limit or one recipient's refusal says nothing about it.
+func TestTokenGone(t *testing.T) {
+	for _, c := range []struct {
+		code int
+		want bool
+	}{{0, true}, {10, true}, {190, true}, {200, true}, {299, true},
+		{4, false}, {100, false}, {199, false}, {300, false}, {368, false}, {131005, false}, {131026, false}, {131031, false}, {131045, false}, {131062, false}} {
+		if got := Classify(&APIError{Code: c.code, Message: "x"}, 400).TokenGone(); got != c.want {
+			t.Errorf("%d: token gone %v, want %v", c.code, got, c.want)
+		}
+	}
+}

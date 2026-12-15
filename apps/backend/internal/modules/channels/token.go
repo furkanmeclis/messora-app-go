@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
@@ -199,7 +200,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 	rep, err := s.inspectToken(ctx, acc.WabaID, appID, appSecret, token)
 	var problem *tokenProblem
 	if errors.As(err, &problem) {
-		s.FlagAccountProblem(ctx, id, problem.msg)
+		s.flagCode(ctx, id, problem.msg, &problem.code)
 		s.attention(ctx, acc, problem.msg, &whatsapp.APIError{Code: problem.code, Message: problem.msg})
 		return s.q.GetWhatsAppAccount(ctx, id)
 	}
@@ -216,7 +217,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 		}
 		return s.q.GetWhatsAppAccount(ctx, id)
 	}
-	err = s.tx(ctx, func(q *db.Queries) error {
+	err = s.rawTx(ctx, func(tx pgx.Tx, q *db.Queries) error {
 		if rep.token != token {
 			sealed, err := s.sealer.Seal([]byte(rep.token), tokenAD(id))
 			if err != nil {
@@ -232,7 +233,7 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 		if acc, err = s.saveTokenInfo(ctx, q, id, rep); err != nil {
 			return err
 		}
-		return q.ReactivateWhatsAppAccount(ctx, id)
+		return s.recovered(ctx, tx, q, id)
 	})
 	if err != nil {
 		return acc, err
@@ -243,7 +244,8 @@ func (s *Service) CheckToken(ctx context.Context, id uuid.UUID) (db.WhatsappAcco
 	return s.q.GetWhatsAppAccount(ctx, id)
 }
 
-// CheckTokens re-validates every active or flagged account.
+// CheckTokens re-validates every active or flagged account. A disconnected
+// one is left alone: only connecting it again ends that.
 func (s *Service) CheckTokens(ctx context.Context) error {
 	accs, err := s.q.ListWhatsAppAccountsToCheck(ctx)
 	if err != nil {
@@ -251,6 +253,9 @@ func (s *Service) CheckTokens(ctx context.Context) error {
 	}
 	var errs []error
 	for _, a := range accs {
+		if a.Status == StatusDisconnected {
+			continue
+		}
 		if _, err := s.CheckToken(ctx, a.ID); err != nil {
 			errs = append(errs, fmt.Errorf("account %s: %w", a.ID, err))
 		}
@@ -261,6 +266,9 @@ func (s *Service) CheckTokens(ctx context.Context) error {
 // attention records and announces a problem, at most once a day per
 // account.
 func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason string, api *whatsapp.APIError) {
+	if acc.Status == StatusDisconnected {
+		return // its owners were told when it happened
+	}
 	if acc.TokenNotifiedAt != nil && time.Since(*acc.TokenNotifiedAt) < 24*time.Hour {
 		return
 	}
@@ -285,7 +293,7 @@ func (s *Service) attention(ctx context.Context, acc db.WhatsappAccount, reason 
 // told.
 func (s *Service) AccountRefused(ctx context.Context, id uuid.UUID, e *whatsapp.APIError) {
 	reason := whatsapp.AccountProblemReason(e)
-	s.FlagAccountProblem(ctx, id, reason)
+	s.flagCode(ctx, id, reason, &e.Code)
 	if acc, err := s.q.GetWhatsAppAccount(ctx, id); err == nil {
 		s.attention(ctx, acc, reason, e)
 	}

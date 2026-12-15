@@ -48,7 +48,10 @@ export function attentionOf(
     if (a) {
         for (const x of a.accounts) {
             const raw = x.status !== 'active' ? x.last_error : x.token_warning;
-            const p = raw ? metaProblem(locale, raw) : undefined;
+            const p =
+                raw && x.status !== 'disconnected'
+                    ? metaProblem(locale, raw)
+                    : undefined;
             items.push({
                 key: `account-${x.account_id}`,
                 kind: 'account',
@@ -56,7 +59,9 @@ export function attentionOf(
                     ? p.tone === 'danger'
                         ? 'danger'
                         : 'warning'
-                    : 'warning',
+                    : x.status === 'disconnected'
+                      ? 'danger'
+                      : 'warning',
                 title:
                     p?.title ??
                     (x.status !== 'active'

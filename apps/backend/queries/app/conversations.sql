@@ -32,12 +32,13 @@ SELECT * FROM conversations WHERE id = @id;
 
 -- name: GetConversationRow :one
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
-       pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id,
+       pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
        u.name AS assignee_name
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
+JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
 WHERE c.id = @id;
@@ -46,12 +47,13 @@ WHERE c.id = @id;
 -- see_all is false for users who may only read conversations assigned to
 -- them or to nobody (conversations.read without conversations.read_all).
 SELECT c.*, coalesce(ct.phone_e164, '')::text AS phone_e164, contact_wa_user_id(ct.id)::text AS wa_user_id, contact_wa_username(ct.id)::text AS wa_username, ct.name AS contact_name, ct.profile_name, ct.opted_out_at, ct.ai_disabled AS contact_ai_disabled,
-       pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id,
+       pn.display_phone_number, pn.verified_name, pn.account_id AS phone_account_id, (wa.status = 'disconnected')::bool AS phone_disconnected,
        m.direction AS last_direction, m.type AS last_type, m.body AS last_body, m.status AS last_status,
        u.name AS assignee_name
 FROM conversations c
 JOIN contacts ct ON ct.id = c.contact_id
 JOIN phone_numbers pn ON pn.id = c.phone_number_id
+JOIN whatsapp_accounts wa ON wa.id = pn.account_id
 LEFT JOIN messages m ON m.id = c.last_message_id
 LEFT JOIN users u ON u.id = c.assignee_id
 WHERE (@see_all::bool OR c.assignee_id IS NULL OR c.assignee_id = @viewer_id::uuid)

@@ -114,6 +114,7 @@ with `WorkspaceLink`. Their "settings" link is `/account/notifications`.
 | `campaign.finished`, `campaign.failed` | `/campaigns/<id>` | `/campaigns/<id>` (report) |
 | `import.finished` | `/contacts/import/<id>` | `/contacts` |
 | `automation.failed` | `/automations/<id>` | `/automations/<id>` |
+| `channel.disconnected` | `/settings/phone-numbers` | `/channels` |
 | `support.reply` | `/support/<id>` | `/support/<id>` |
 | `security.new_login` | `/account/security` | `/settings/security` |
 | `plan.limit_approaching`, `plan.limit_reached` | `/settings/plan` | browser from e-mail. Push opens the notification center. |

@@ -61,6 +61,7 @@ const campaigns = {
         messaging_limit:
             'Waiting for the messaging limit; it resumes by itself.',
         offer_expired: 'The linked offer has ended.',
+        channel_disconnected: 'WhatsApp was disconnected.',
         system: 'Paused by Messora.',
         spam_protection:
             'Paused by campaign protection (spam and quality signals).',

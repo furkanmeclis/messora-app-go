@@ -207,6 +207,7 @@ const campaigns: Messages['campaigns'] = {
             messaging_limit: 'portföy mesajlaşma limiti doldu',
             license_restricted: 'lisans kısıtlı',
             offer_expired: 'teklifin süresi doldu',
+            channel_disconnected: 'WhatsApp bağlantısı kesildi',
             spam_protection: 'kampanya koruması (spam ve kalite sinyalleri)',
             quiet_hours: 'sessiz saatler (bitince devam eder)',
             subscription_read_only:

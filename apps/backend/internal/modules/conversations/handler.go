@@ -46,7 +46,7 @@ func conversationToAPI(c db.ListConversationsRow, now time.Time) api.Conversatio
 	out := api.Conversation{Id: c.ID, Status: api.ConversationStatus(c.Status), UnreadCount: c.UnreadCount,
 		Contact: api.ConversationContact{Id: c.ContactID, Phone: c.PhoneE164, WaUserId: &c.WaUserID, WaUsername: &c.WaUsername, Name: c.ContactName, ProfileName: c.ProfileName,
 			OptedOut: c.OptedOutAt != nil, AiDisabled: c.ContactAiDisabled},
-		PhoneNumber:   api.ConversationPhoneNumber{Id: c.PhoneNumberID, AccountId: c.PhoneAccountID, DisplayPhoneNumber: c.DisplayPhoneNumber, VerifiedName: c.VerifiedName},
+		PhoneNumber:   api.ConversationPhoneNumber{Id: c.PhoneNumberID, AccountId: c.PhoneAccountID, DisplayPhoneNumber: c.DisplayPhoneNumber, VerifiedName: c.VerifiedName, Disconnected: &c.PhoneDisconnected},
 		LastMessageAt: c.LastMessageAt, LastInboundAt: c.LastInboundAt, WindowOpen: open, WindowExpiresAt: expires,
 		ClosedAt: c.ClosedAt, CreatedAt: c.CreatedAt, OwnerType: api.ConversationOwnerType(c.OwnerType), AiMode: api.ConversationAIMode(c.AiMode),
 		AiStatus: api.ConversationAiStatus(c.AiStatus), AiStatusDetail: c.AiStatusDetail, AiProfileId: c.AiProfileID, PendingHandoffId: c.PendingHandoffID}

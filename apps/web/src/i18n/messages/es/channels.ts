@@ -19,6 +19,19 @@ const channels: Messages['channels'] = {
             active: 'Activa',
             error: 'Error',
             disabled: 'Desactivada',
+            disconnected: 'Desconectado',
+        },
+        disconnected: {
+            since: 'No se envía nada desde el {when}. Las respuestas de la bandeja de entrada esperan y las campañas están en pausa.',
+            reasons: {
+                partner_removed:
+                    'La conexión se eliminó en la aplicación WhatsApp Business o en Business Manager.',
+                app_uninstalled:
+                    'La aplicación de Messora se quitó de la cuenta de WhatsApp Business.',
+                offboarded:
+                    'WhatsApp finalizó la conexión de este número. Puede ocurrir si la aplicación WhatsApp Business no se abre durante mucho tiempo o pasa a otro teléfono.',
+                token_lost: 'Meta ya no acepta el acceso de la cuenta.',
+            },
         },
         viaMessora: 'A través de la aplicación de Meta de Messora',
         noAppSecret: 'Sin secreto de la aplicación',

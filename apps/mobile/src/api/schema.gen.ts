@@ -915,7 +915,7 @@ export interface paths {
         put?: never;
         /**
          * Resume a paused campaign, optionally with changes or later
-         * @description Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended.
+         * @description Resumes any pause (manual, messaging limit, expired offer …). Recipients already sent to are never sent again. Name, priority and rate cap may be changed; with resume_at the campaign stays paused until then. Refused when the linked offer has ended, and while the sender's WhatsApp account is disconnected (409 channel_disconnected).
          */
         post: operations["resumeCampaign"];
         delete?: never;
@@ -975,7 +975,7 @@ export interface paths {
         put?: never;
         /**
          * Start now, or schedule with `scheduled_at`
-         * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent.
+         * @description Starts a draft campaign now, or schedules it when `scheduled_at` (a future time) is given. Consent rules are checked again for every message right before it is sent. While the sender's WhatsApp account is disconnected it can be scheduled but not started (409 channel_disconnected).
          */
         post: operations["startCampaign"];
         delete?: never;
@@ -1948,7 +1948,7 @@ export interface paths {
         put?: never;
         /**
          * Send a message in the conversation
-         * @description Queued like POST /messages, from the conversation's number. Free-form messages need an open 24-hour window (422 OUTSIDE_SERVICE_WINDOW otherwise; send an approved template instead); templates are refused to opted-out contacts (422 CONTACT_OPTED_OUT).
+         * @description Queued like POST /messages, from the conversation's number. Free-form messages need an open 24-hour window (422 OUTSIDE_SERVICE_WINDOW otherwise; send an approved template instead); templates are refused to opted-out contacts (422 CONTACT_OPTED_OUT). While the number's WhatsApp account is disconnected a reply from the panel or the app waits and is sent after the reconnect, if the customer's window is still open then; one with an API key is refused (409 channel_disconnected).
          */
         post: operations["replyToConversation"];
         delete?: never;
@@ -2912,7 +2912,7 @@ export interface paths {
         put?: never;
         /**
          * Queue a WhatsApp message
-         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE).
+         * @description The message is stored and sent asynchronously; poll GET /messages/{messageId} or use webhooks for the outcome. Outside the 24-hour customer service window only approved templates are accepted. Use Idempotency-Key to retry safely. Name the recipient by phone number (to) or by contact (contact_id): people who hide their number in WhatsApp have none. Such a contact cannot get authentication templates (422 TEMPLATE_NEEDS_PHONE), and one WhatsApp gave this number no user id for cannot be written to (422 CONTACT_NOT_REACHABLE). While the sending number's WhatsApp account is disconnected nothing is queued (409 channel_disconnected), and messages that were still queued when it happened fail with the same code.
          */
         post: operations["sendMessage"];
         delete?: never;
@@ -5548,7 +5548,7 @@ export interface components {
             paused_at?: string | null;
             /** Format: uuid */
             paused_by?: string | null;
-            /** @description Why it is paused: manual, messaging_limit, offer_expired … (license_restricted on campaigns paused by the former licence check) */
+            /** @description Why it is paused: manual, messaging_limit, offer_expired, channel_disconnected (its WhatsApp account is disconnected) … (license_restricted on campaigns paused by the former licence check) */
             paused_reason?: string | null;
             /** Format: uuid */
             phone_number_id: string;
@@ -7897,6 +7897,8 @@ export interface components {
              * @description The WhatsApp account the number belongs to (its templates can be sent).
              */
             account_id: string;
+            /** @description The number's WhatsApp account is disconnected. Replies wait and are sent after it is connected again. */
+            readonly disconnected?: boolean;
             display_phone_number: string;
             /** Format: uuid */
             id: string;
@@ -9987,7 +9989,7 @@ export interface components {
             last_error: string | null;
             name: string;
             /** @enum {string} */
-            status: "active" | "error" | "disabled";
+            status: "active" | "error" | "disabled" | "disconnected";
             /** Format: date-time */
             token_expires_at: string | null;
             token_warning: string | null;
@@ -12022,14 +12024,24 @@ export interface components {
             created_at: string;
             /** @description The account's billing currency as Meta reports it; message costs are in this currency. */
             readonly currency?: string | null;
+            /** @description Why, while disconnected: partner_removed, app_uninstalled, offboarded or token_lost (more may follow). */
+            readonly disconnect_reason?: string | null;
+            /**
+             * Format: date-time
+             * @description Since when, while disconnected.
+             */
+            readonly disconnected_at?: string | null;
             /** Format: uuid */
             id: string;
             last_error?: string | null;
             /** Format: date-time */
             last_synced_at?: string | null;
             name: string;
-            /** @enum {string} */
-            status: "active" | "error" | "disabled";
+            /**
+             * @description disconnected: the company removed Messora in WhatsApp, or Meta no longer takes the token. Messages from customers still arrive; replies wait, campaigns are paused and API sends are refused (409 channel_disconnected) until the account is connected again.
+             * @enum {string}
+             */
+            status: "active" | "error" | "disabled" | "disconnected";
             token: components["schemas"]["WhatsAppTokenHealth"];
             waba_id: string;
         };

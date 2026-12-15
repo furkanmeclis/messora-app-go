@@ -16,6 +16,7 @@ import {
     MessageCircle,
     Settings2,
     ShieldAlert,
+    Unplug,
     UserCheck,
     Users,
     Workflow,
@@ -70,6 +71,7 @@ const KINDS: Record<string, Look> = {
     'campaign.failed': { icon: CircleX, tone: 'danger' },
     'import.finished': { icon: FileDown, tone: 'success' },
     'automation.failed': { icon: Workflow, tone: 'danger' },
+    'channel.disconnected': { icon: Unplug, tone: 'danger' },
     'support.reply': { icon: LifeBuoy, tone: 'primary' },
     'security.new_login': { icon: ShieldAlert, tone: 'warning' },
 };
@@ -79,6 +81,7 @@ const CATEGORIES: Record<string, Look> = {
     inbox: { icon: Inbox, tone: 'primary' },
     campaigns: { icon: Megaphone, tone: 'primary' },
     automations: { icon: Workflow, tone: 'primary' },
+    channels: { icon: Unplug, tone: 'primary' },
     contacts: { icon: Users, tone: 'primary' },
     support: { icon: LifeBuoy, tone: 'primary' },
     security: { icon: ShieldAlert, tone: 'warning' },

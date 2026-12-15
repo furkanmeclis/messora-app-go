@@ -121,6 +121,20 @@ const (
 	codeRestrictedNumber = 131031
 )
 
+// TokenGone reports whether code means Meta no longer takes the account's
+// token or the permissions it needs: 190, 0, 10 and 200–299.
+func TokenGone(code int) bool {
+	return code == codeTokenExpired || code == codeAuth || code == codePermission || code >= 200 && code <= 299
+}
+
+// TokenExpired reports whether code means the token itself is dead (190).
+func TokenExpired(code int) bool { return code == codeTokenExpired }
+
+// TokenGone reports whether the send was refused because of the token.
+func (e *SendError) TokenGone() bool {
+	return e.API != nil && e.AccountProblem && TokenGone(e.API.Code)
+}
+
 // Classify maps a Graph API error to an outcome. Meta returned a
 // definite error, so the message was not sent: nothing here is ambiguous.
 func Classify(e *APIError, attempt int) *SendError {

@@ -200,7 +200,7 @@ key `campaign_protection`):
 |---|---|
 | enabled | on |
 | stop at once on 131048 | on |
-| stop on account restriction (`account_update` ACCOUNT_RESTRICTION, ACCOUNT_VIOLATION, DISABLED_UPDATE, ACCOUNT_DELETED, ACCOUNT_OFFBOARDED) | on |
+| stop on account restriction (`account_update` ACCOUNT_RESTRICTION, ACCOUNT_VIOLATION, DISABLED_UPDATE, ACCOUNT_DELETED; ACCOUNT_OFFBOARDED disconnects the account instead, see [WHATSAPP.md](WHATSAPP.md#disconnected-accounts)) | on |
 | window / minimum attempts | 200 / 50 |
 | 131049 + 131050 above | 10 % of the window's attempts |
 | opt-outs above | 2 % of the window's attempts |

@@ -21,6 +21,7 @@ const dashboard: Messages['dashboard'] = {
         accountStatus: {
             error: 'Das WhatsApp-Konto hat ein Problem',
             disabled: 'Das WhatsApp-Konto ist deaktiviert',
+            disconnected: 'WhatsApp ist getrennt',
             active: 'Das WhatsApp-Konto ist aktiv',
         },
         tokenExpires: 'Das Zugriffstoken läuft am {date} ab',

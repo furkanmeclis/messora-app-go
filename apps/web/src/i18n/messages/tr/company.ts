@@ -98,6 +98,7 @@ const company: Messages['company'] = {
             active: 'Çalışıyor',
             error: 'Hata',
             disabled: 'Kapalı',
+            disconnected: 'Bağlantı kesik',
         },
         method: {
             own_app: 'Kendi Meta uygulaması',

@@ -84,6 +84,7 @@ const overview: Messages['overview'] = {
             accountStatus: {
                 error: 'hatalı',
                 disabled: 'devre dışı',
+                disconnected: 'bağlantısı kesik',
                 active: 'etkin',
             },
             tokenExpires: 'erişim anahtarının süresi {date} tarihinde doluyor',

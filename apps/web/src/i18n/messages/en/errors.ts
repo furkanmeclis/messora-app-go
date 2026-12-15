@@ -282,6 +282,8 @@ const errors = {
         'Another quick reply already uses this shortcut.',
     ONBOARDING_CODE_REQUIRED:
         'The code exchange failed: the company must connect with Meta again from its panel.',
+    channel_disconnected:
+        'The WhatsApp account is disconnected. Connect it again first.',
     OUTSIDE_SERVICE_WINDOW:
         'The customer has not written to this number in the last 24 hours; only approved templates can be sent.',
     PARTNERS_UNAVAILABLE: 'Approvals are not available.',

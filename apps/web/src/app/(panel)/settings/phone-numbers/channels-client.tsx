@@ -126,6 +126,7 @@ const STATUS_BADGE: Record<
     active: 'secondary',
     error: 'destructive',
     disabled: 'outline',
+    disconnected: 'destructive',
 };
 
 // ── Connect ───────────────────────────────────────────────────────────────
@@ -423,12 +424,14 @@ function AccountRow({
                     ) : undefined
                 }
             />
-            {a.last_error && a.status !== 'error' && (
-                <MetaProblem
-                    raw={a.last_error}
-                    hint={t('channels.accounts.lastErrorHint')}
-                />
-            )}
+            {a.last_error &&
+                a.status !== 'error' &&
+                a.status !== 'disconnected' && (
+                    <MetaProblem
+                        raw={a.last_error}
+                        hint={t('channels.accounts.lastErrorHint')}
+                    />
+                )}
             {a.status !== 'disabled' && (
                 <TokenHealth account={a} manage={manage} />
             )}

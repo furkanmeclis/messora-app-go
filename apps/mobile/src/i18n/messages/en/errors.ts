@@ -37,6 +37,8 @@ const errors = {
     MOBILE_NOT_AVAILABLE: 'This is not available in the app yet.',
     NOT_FOUND: 'It no longer exists.',
     CONTACT_EXISTS: 'A contact with this phone number already exists.',
+    channel_disconnected:
+        'The WhatsApp account is disconnected. Connect it again first.',
     CONTACT_OPTED_OUT:
         'This contact has opted out of messages. They must message you first.',
     CONTACT_NOT_REACHABLE:

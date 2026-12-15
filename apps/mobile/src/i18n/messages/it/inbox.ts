@@ -75,6 +75,12 @@ const inbox: Messages['inbox'] = {
         aiReplying: 'L’IA sta rispondendo in questa conversazione.',
         profile: 'Contatto',
     },
+    disconnected: {
+        title: 'WhatsApp è scollegato',
+        body: '{number}: le risposte restano in attesa e vengono inviate dopo il ricollegamento. Se prima si chiude la finestra di 24 ore, una risposta non può essere inviata.',
+        action: 'Ripristina il collegamento',
+        ask: 'Chiedete a un amministratore di ricollegarlo.',
+    },
     status: {
         pending: 'In coda',
         sending: 'Invio',

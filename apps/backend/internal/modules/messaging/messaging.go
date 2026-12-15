@@ -393,6 +393,15 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 	if err != nil {
 		return db.Message{}, err
 	}
+	if in.Source == "" {
+		in.Source = SourceAPI
+	}
+	if !waits(in.Source) {
+		// An API caller is told now instead of waiting for the reconnect.
+		if err := channels.CheckConnected(ctx, s.q, pn.AccountID); err != nil {
+			return db.Message{}, err
+		}
+	}
 	// The consent category: a template's own, otherwise a reply inside the
 	// customer's window.
 	category, needsPhone := consent.Service, false
@@ -413,9 +422,6 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 		// Library headers were checked above (checkAssets).
 		snap.SetAssets(AssetLookup(ctx, db.New(tx)))
 		snapshot, body = &snap, snap.Summary()
-	}
-	if in.Source == "" {
-		in.Source = "api"
 	}
 	var snapJSON []byte
 	if snapshot != nil {
@@ -442,7 +448,7 @@ func (s *Service) QueueTx(ctx context.Context, tx pgx.Tx, in SendInput) (db.Mess
 			return err
 		}
 		if in.Type != "template" && !WindowOpen(lastInbound, time.Now()) {
-			return &apperr.Error{Status: 422, Code: "OUTSIDE_SERVICE_WINDOW",
+			return &apperr.Error{Status: 422, Code: codeOutsideWindow,
 				Message: "The customer has not written to this number in the last 24 hours; only approved templates can be sent."}
 		}
 		// Consent applies to every source alike (inbox, API, automations);
@@ -543,6 +549,9 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
+	if stopped, err := s.stopDisconnected(ctx, id); err != nil || stopped {
+		return err
+	}
 	if s.quiet != nil {
 		if until, quiet := s.quiet(ctx); quiet {
 			cur, err := s.q.GetMessage(ctx, id)
@@ -632,8 +641,18 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		_ = s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: id})
 		return err
 	}
-	if sender.Account.Status == "error" {
+	if sender.Account.Status == channels.StatusDisconnected {
+		return s.claimedOnDisconnected(ctx, m, sender.Account.ID)
+	}
+	if sender.Account.Status == "error" && !channels.TokenInDoubt(sender.Account) {
 		code, title := "ACCOUNT_ERROR", "The WhatsApp account needs attention: "+deref(sender.Account.LastError)
+		return s.markFailed(ctx, db.MarkMessageFailedParams{ID: id, ErrorCode: &code, ErrorTitle: &title, FailureClass: ptr(whatsapp.FailurePermanent)})
+	}
+	if late, err := s.waitedTooLong(ctx, m); err != nil {
+		_ = s.q.ReleaseMessageForRetry(ctx, db.ReleaseMessageForRetryParams{ID: id})
+		return err
+	} else if late {
+		code, title := codeOutsideWindow, "The customer's 24-hour window closed while this message waited to be sent. Send an approved template instead."
 		return s.markFailed(ctx, db.MarkMessageFailedParams{ID: id, ErrorCode: &code, ErrorTitle: &title, FailureClass: ptr(whatsapp.FailurePermanent)})
 	}
 	var wm whatsapp.Message
@@ -651,8 +670,14 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	wm.BizOpaqueCallbackData = m.ID.String()
 	// Library files become Meta media ids of this number (uploaded once,
 	// reused while they live).
+	started := time.Now()
 	assetIDs, err := s.resolveAssets(ctx, m.PhoneNumberID, &wm)
 	if err != nil {
+		var api *whatsapp.APIError
+		if errors.As(err, &api) && whatsapp.TokenExpired(api.Code) {
+			// Only a dead token: a missing permission may be about uploads.
+			return s.tokenRefused(context.WithoutCancel(ctx), m, sender.Account.ID, api, started)
+		}
 		// A refused file (validation, deleted, or Meta rejecting the upload)
 		// fails the message; anything else is retried.
 		if ae, ok := apperr.As(err); ok && (ae.Status < 500 || ae.Code == "META_API_ERROR") {
@@ -673,6 +698,7 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		countsTowardLimit = !WindowOpen(last, time.Now())
 	}
 
+	started = time.Now()
 	res, err := s.ch.Client().SendMessage(ctx, sender.PhoneNumber.PhoneNumberID, sender.Token, wm, int(m.Attempts)-1)
 	if s.throttle != nil {
 		if err == nil {
@@ -685,6 +711,7 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 	if err == nil {
 		// Acceptance must be recorded even if the job context is ending.
 		bg := context.WithoutCancel(ctx)
+		s.ch.TokenWorked(bg, sender.Account, started)
 		if res.Status != "" && res.Status != "accepted" {
 			_ = s.q.SetMessageMetaStatus(bg, db.SetMessageMetaStatusParams{ID: id, MetaStatus: &res.Status})
 		}
@@ -708,6 +735,9 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		for _, a := range assetIDs {
 			s.assets.ForgetMetaMedia(bg, a, m.PhoneNumberID)
 		}
+	}
+	if se.TokenGone() {
+		return s.tokenRefused(bg, m, sender.Account.ID, se.API, started)
 	}
 	code, title := se.Code(), truncate(se.Error(), 500)
 	switch se.Outcome {
@@ -841,23 +871,28 @@ func (s *Service) settle(ctx context.Context, id uuid.UUID, mark func(q *db.Quer
 		if err != nil {
 			return err
 		}
-		if m.Status == "failed" && m.CampaignID == nil {
-			if err := recordFailure(ctx, tx, q, m); err != nil {
-				return err
-			}
-		}
-		if m.CampaignID != nil && m.ErrorCode != nil && s.hooks.MessageError != nil {
-			if err := s.hooks.MessageError(ctx, tx, q, m); err != nil {
-				return err
-			}
-		}
-		if m.Source == SourcePartner && s.partner.State != nil {
-			if err := s.partner.State(ctx, tx, q, m, ""); err != nil {
-				return err
-			}
-		}
-		return announceStatus(ctx, tx, q, m)
+		return s.settled(ctx, tx, q, m)
 	})
+}
+
+// settled tells everyone who follows m about the state it has now.
+func (s *Service) settled(ctx context.Context, tx pgx.Tx, q *db.Queries, m db.Message) error {
+	if m.Status == "failed" && m.CampaignID == nil {
+		if err := recordFailure(ctx, tx, q, m); err != nil {
+			return err
+		}
+	}
+	if m.CampaignID != nil && m.ErrorCode != nil && s.hooks.MessageError != nil {
+		if err := s.hooks.MessageError(ctx, tx, q, m); err != nil {
+			return err
+		}
+	}
+	if m.Source == SourcePartner && s.partner.State != nil {
+		if err := s.partner.State(ctx, tx, q, m, ""); err != nil {
+			return err
+		}
+	}
+	return announceStatus(ctx, tx, q, m)
 }
 
 func (s *Service) markFailed(ctx context.Context, p db.MarkMessageFailedParams) error {

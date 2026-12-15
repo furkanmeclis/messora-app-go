@@ -19,6 +19,7 @@ const dashboard = {
         accountStatus: {
             error: 'The WhatsApp account has a problem',
             disabled: 'The WhatsApp account is switched off',
+            disconnected: 'WhatsApp is disconnected',
             active: 'The WhatsApp account is active',
         },
         tokenExpires: 'The access token expires on {date}',

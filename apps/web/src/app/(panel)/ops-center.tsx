@@ -519,7 +519,10 @@ function Alerts({
     }
     for (const x of a.accounts) {
         const raw = x.status !== 'active' ? x.last_error : x.token_warning;
-        const problem = raw ? metaProblem(uiLocale, raw) : undefined;
+        const problem =
+            raw && x.status !== 'disconnected'
+                ? metaProblem(uiLocale, raw)
+                : undefined;
         const detail =
             problem?.title ??
             (x.status !== 'active'

@@ -28,6 +28,11 @@ UPDATE whatsapp_accounts SET
     app_id           = coalesce(sqlc.narg(app_id), app_id),
     status           = coalesce(sqlc.narg(status), status),
     last_error       = CASE WHEN sqlc.narg(status)::text = 'active' THEN NULL ELSE last_error END,
+    -- Switching an account on or off ends a disconnect and what was counted
+    -- against its token; so does a new token for the count.
+    disconnect_reason = CASE WHEN sqlc.narg(status)::text IS NULL THEN disconnect_reason END,
+    disconnected_at   = CASE WHEN sqlc.narg(status)::text IS NULL THEN disconnected_at END,
+    token_error_at    = CASE WHEN sqlc.narg(status)::text IS NULL AND sqlc.narg(access_token_enc)::bytea IS NULL THEN token_error_at END,
     updated_at       = now()
 WHERE id = @id
 RETURNING *;
@@ -47,8 +52,50 @@ RETURNING *;
 
 -- name: ReactivateWhatsAppAccount :exec
 -- A working token was stored: an account flagged by Meta errors is usable again.
-UPDATE whatsapp_accounts SET status = 'active', last_error = NULL, token_notified_at = NULL, updated_at = now()
+UPDATE whatsapp_accounts SET status = 'active', last_error = NULL, last_error_code = NULL, token_error_at = NULL,
+    token_notified_at = NULL, updated_at = now()
 WHERE id = @id AND status = 'error';
+
+-- name: LockWhatsAppAccount :one
+-- Taken first by every change between connected and disconnected.
+SELECT * FROM whatsapp_accounts WHERE id = @id FOR NO KEY UPDATE;
+
+-- name: ShareWhatsAppAccountStatus :one
+-- The account's status, kept as it is until the transaction ends: a message
+-- held under it is seen by the reconnect that releases held messages.
+SELECT status FROM whatsapp_accounts WHERE id = @id FOR SHARE;
+
+-- name: WhatsAppAccountStatus :one
+SELECT status FROM whatsapp_accounts WHERE id = @id;
+
+-- name: SetWhatsAppAccountDisconnected :one
+UPDATE whatsapp_accounts SET status = 'disconnected', disconnect_reason = @reason, disconnected_at = @at, last_error = @last_error,
+    last_error_code = NULL, token_error_at = NULL, updated_at = now()
+WHERE id = @id AND status IN ('active', 'error')
+RETURNING *;
+
+-- name: SetWhatsAppDisconnectReason :exec
+-- What ended the connection, learned after the token had already failed.
+UPDATE whatsapp_accounts SET disconnect_reason = @reason, last_error = @last_error, updated_at = now()
+WHERE id = @id AND status = 'disconnected' AND disconnect_reason = 'token_lost';
+
+-- name: SetWhatsAppAccountReconnected :one
+UPDATE whatsapp_accounts SET status = 'active', disconnect_reason = NULL, disconnected_at = NULL, reconnected_at = @at,
+    last_error = NULL, last_error_code = NULL, token_error_at = NULL, token_notified_at = NULL, updated_at = now()
+WHERE id = @id AND status = 'disconnected'
+RETURNING *;
+
+-- name: NoteWhatsAppReconnect :exec
+-- A reconnect of an account that is not disconnected: a disconnect from
+-- before it may still arrive.
+UPDATE whatsapp_accounts SET reconnected_at = @at WHERE id = @id AND (reconnected_at IS NULL OR reconnected_at < @at);
+
+-- name: SetWhatsAppTokenError :exec
+UPDATE whatsapp_accounts SET token_error_at = @at, updated_at = now() WHERE id = @id;
+
+-- name: ClearWhatsAppTokenError :exec
+-- A send that began after the counted refusal worked: the token is good.
+UPDATE whatsapp_accounts SET token_error_at = NULL, updated_at = now() WHERE id = @id AND token_error_at < @before;
 
 -- name: MarkWhatsAppTokenNotified :exec
 UPDATE whatsapp_accounts SET token_notified_at = now() WHERE id = @id;
@@ -57,7 +104,7 @@ UPDATE whatsapp_accounts SET token_notified_at = now() WHERE id = @id;
 SELECT * FROM whatsapp_accounts WHERE status <> 'disabled' ORDER BY created_at;
 
 -- name: MarkWhatsAppAccountError :exec
-UPDATE whatsapp_accounts SET status = 'error', last_error = @last_error, updated_at = now()
+UPDATE whatsapp_accounts SET status = 'error', last_error = @last_error, last_error_code = sqlc.narg(last_error_code), updated_at = now()
 WHERE id = @id AND status = 'active';
 
 -- name: MarkWhatsAppAccountSynced :exec
@@ -230,6 +277,41 @@ UPDATE messages SET wamid = coalesce(wamid, @wamid),
     status_rank = greatest(status_rank, 3),
     sent_at = coalesce(sent_at, now()), updated_at = now()
 WHERE id = @id;
+
+-- name: MessageOnDisconnectedAccount :one
+-- Whether the message would go out through a disconnected account.
+SELECT p.account_id, m.source FROM messages m
+JOIN phone_numbers p ON p.id = m.phone_number_id
+JOIN whatsapp_accounts a ON a.id = p.account_id
+WHERE m.id = @id AND m.status IN ('pending', 'deferred') AND a.status = 'disconnected';
+
+-- name: HoldDisconnectedMessage :one
+-- The message waits for the account to be connected again. Its earlier
+-- error (a retry, the refused token) is over.
+UPDATE messages SET status = 'held', status_rank = 0, next_attempt_at = NULL, error_code = NULL, error_title = NULL, updated_at = now()
+WHERE id = @id AND (status = @from_status OR (status = 'deferred' AND next_attempt_at <= now()))
+RETURNING *;
+
+-- name: FailDisconnectedMessage :one
+-- API and partner messages do not wait: their sender is told now.
+UPDATE messages SET status = 'failed', status_rank = 6, next_attempt_at = NULL, error_code = @error_code, error_title = @error_title,
+    failure_class = 'permanent', failed_at = coalesce(failed_at, now()), updated_at = now()
+WHERE id = @id AND status IN (@from_status, 'deferred')
+RETURNING *;
+
+-- name: UnsentAPIMessagesOfAccount :many
+SELECT m.id FROM messages m JOIN phone_numbers p ON p.id = m.phone_number_id
+WHERE p.account_id = @account_id AND m.status IN ('pending', 'deferred') AND m.source IN ('api', 'partner')
+ORDER BY m.id;
+
+-- name: ReleaseHeldOfAccount :many
+-- The messages that waited for the account. A paused campaign's stay: its
+-- resume releases them.
+UPDATE messages m SET status = 'pending', status_rank = 0, updated_at = now()
+FROM phone_numbers p
+WHERE p.account_id = @account_id AND m.phone_number_id = p.id AND m.status = 'held'
+  AND NOT EXISTS (SELECT 1 FROM campaigns c WHERE c.id = m.campaign_id AND c.status LIKE 'paused%')
+RETURNING m.id, m.campaign_id;
 
 -- name: ReleaseMessageForRetry :exec
 UPDATE messages SET status = 'pending', status_rank = 0, error_code = sqlc.narg(error_code),

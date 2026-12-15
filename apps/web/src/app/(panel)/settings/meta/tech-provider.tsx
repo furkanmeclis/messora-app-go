@@ -64,6 +64,7 @@ import {
     retryOnboardingAction,
     startOnboardingAction,
 } from './actions';
+import { Disconnected } from '../phone-numbers/token-health';
 
 // ── Meta's JavaScript SDK ──────────────────────────────────────────────────
 
@@ -729,6 +730,11 @@ function TPAccount({ account: a }: { account: WhatsAppAccount }) {
             <Badge variant={a.status === 'active' ? 'secondary' : 'outline'}>
                 {t(`channels.accounts.statuses.${a.status}`)}
             </Badge>
+            {a.status === 'disconnected' && (
+                <div className="order-last basis-full">
+                    <Disconnected account={a} />
+                </div>
+            )}
             {a.status !== 'disabled' && (
                 <AlertDialog>
                     <AlertDialogTrigger asChild>

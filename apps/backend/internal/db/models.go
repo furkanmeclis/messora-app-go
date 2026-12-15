@@ -2868,6 +2868,11 @@ type WhatsappAccount struct {
 	TenantID                 uuid.UUID
 	ConnectionMethod         string
 	BusinessPortfolioID      *string
+	DisconnectReason         *string
+	DisconnectedAt           *time.Time
+	ReconnectedAt            *time.Time
+	TokenErrorAt             *time.Time
+	LastErrorCode            *int64
 }
 
 type WhatsappAccountEvent struct {
