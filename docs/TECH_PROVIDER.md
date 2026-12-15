@@ -107,7 +107,7 @@ Firma, WhatsApp Business uygulamasındaki numarasını telefondan ayırmadan ba�
 
 ### Canlı deneme: GEÇİLMEDİ, henüz yapılmadı
 
-Her şey Meta'nın belgelerindeki örneklerle ve sahte Meta'yla test edildi; gerçek bir numara hiç bağlanmadı. Aşağıdaki deneme gerçek bir Türkiye numarasıyla başarılı olana kadar **anahtar müşteriler için kapalı kalır**: kapsam "Bütün çalışma alanları" yapılmaz, seçili alanlara yalnızca deneme alanı yazılır. Yardım ve tanıtım sayfaları da özelliği o zamana kadar duyurmaz.
+Her şey Meta'nın belgelerindeki örneklerle ve sahte Meta'yla test edildi; gerçek bir numara hiç bağlanmadı. Aşağıdaki deneme gerçek bir Türkiye numarasıyla başarılı olana kadar **anahtar müşteriler için kapalı kalır**: kapsam "Tüm çalışma alanları" yapılmaz, seçili alanlara yalnızca deneme alanı yazılır. Yardım ve tanıtım sayfaları da özelliği o zamana kadar duyurmaz.
 
 Gerekenler: WhatsApp Business uygulaması 2.24.17 veya yenisi, Türkiye numarası, numaranın WABA'sında başka numara olmaması, yazışmak için ikinci bir telefon.
 
@@ -150,7 +150,7 @@ Beklenen: bağlantı tamamlanır; telefondan verilen yanıt gelen kutusunda **bi
 
 **Panelde:** Kanallar sayfasındaki "Telefonda da kullanılan numaralar" kartı rehberin ve geçmişin durumunu gösterir (`coexistence_sync` ve `history_import`, `GET /channels/phone-numbers`); geçmiş gelirken sayfa 5 saniyede bir, ilk parça beklenirken 30 saniyede bir yenilenir; her şey bitince ya da on dakika değişiklik olmayınca durur. Gelen kutusundaki işaretler: [WHATSAPP.md](WHATSAPP.md) "Phone app data".
 
-**Yarım kalan bağlantıyı kapatmak:** platform yöneticisinin **Vazgeçildi olarak işaretle**'si firmanın iptaliyle aynıdır. Telefondan gelmekte olan kişi ve sohbetler kaybolacaksa ayrıntı sayfası (`cancel_loses_data`) ve onay penceresi bunu söyler; numara için yeniden istenemezler. Bağlantının tamamlanması isteniyorsa kapatmak yerine **Tekrar dene**'yi kullanın.
+**Yarım kalan bağlantıyı kapatmak:** platform yöneticisinin **Vazgeçildi olarak işaretle**'si firmanın iptaliyle aynıdır. Telefondan gelmekte olan kişi ve sohbetler kaybolacaksa ayrıntı sayfası (`cancel_loses_data`) ve onay penceresi bunu söyler; numara için yeniden istenemezler. Bağlantının tamamlanması isteniyorsa kapatmak yerine **Hatalı adımdan yeniden dene**'yi kullanın.
 
 **Meta'nın numarada değiştirdikleri** (karttaki yardımın kaynağı: [Meta, onboarding business app users](https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/onboarding-business-app-users), 2026-12-15'te okundu): bağlı cihazların hepsi çıkarılır, sonra yeniden bağlanır; Windows için WhatsApp ve Wear OS desteklenmez, oradan yazılanlar gelmez; grup sohbetleri eşitlenmez, aramalar desteklenmez; birebir sohbetlerde süreli mesaj, tek seferlik görüntüleme ve canlı konum kapanır; toplu mesaj listeleri yalnızca okunur; dosyalar son 14 gün için gelir. Meta "uygulamayı şu sıklıkta açın" demez, ama telefon yaklaşık 14 gün kullanılmazsa bağlantıyı `PRIMARY_INACTIVITY` ile keser. Geçmişi paylaşmayan firmanın (`2593109`) yeniden istemesi için Meta bağlantıyı telefondan kesip kaydı baştan yapmayı ister; Messora aynı numaranın isteğini yinelemediği için (`transferred_earlier`) bu bugün geçmişi getirmez, panel de bunu vaat etmez.
 
