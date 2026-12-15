@@ -571,7 +571,7 @@ func TestHistoryMediaAttachesLater(t *testing.T) {
 	h.drain()
 	h.want(3, `SELECT count(*) FROM messages WHERE type = 'image' AND body = 'Fatura' AND source = 'history'`)
 	h.want(3, `SELECT count(*) FROM media_files f JOIN messages m ON m.id = f.message_id WHERE f.meta_media_id IN ('1001', '1002', '1003')`)
-	h.want(3, `SELECT count(*) FROM outbox_events WHERE topic = 'task:`+messaging.TypeMediaDownload+`'`)
+	h.want(3, `SELECT count(*) FROM outbox_events WHERE topic = 'task:`+messaging.TypeHistoryMedia+`'`)
 	h.want(1, `SELECT count(*) FROM messages WHERE wamid = 'wamid.m2' AND direction = 'outbound'`)
 	// Again, and the placeholder after the media: nothing is undone.
 	h.fromApp("history", obj{"messages": []any{in}, "x": 1})

@@ -94,6 +94,8 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.ai.RunClassification(ctx, id("classification_id"))
 		case "task:" + messaging.TypeHistoryImport:
 			err = h.svc.messaging.ImportCoexistence(ctx, e.payload["phone_number_id"].(string))
+		case "task:" + messaging.TypeMediaDelete:
+			err = h.svc.messaging.DeleteMedia(ctx, e.payload["storage_key"].(string))
 		case "task:" + messaging.TypeMarkRead:
 			err = h.svc.messaging.MarkRead(ctx, id("conversation_id"))
 		case "task:" + messaging.TypeUserPreference:

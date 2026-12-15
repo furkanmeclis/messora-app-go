@@ -253,6 +253,19 @@ VALUES (@phone_number_id, @contact_id, 'inbound', @wamid, @type, @body, @payload
 ON CONFLICT (tenant_id, wamid) DO NOTHING
 RETURNING *;
 
+-- name: TakeHistoryMessage :one
+-- The message of @wamid came with the chat history before it came live: the
+-- row is the live one from now on (source webhook, or phone for an echo).
+-- No row: it is live already, or the other side wrote it. What was edited
+-- or deleted since stays so.
+UPDATE messages SET source = @source, contact_id = @contact_id, occurred_at = @occurred_at,
+    type    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN @type ELSE type END,
+    body    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN @body ELSE body END,
+    payload = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN @payload ELSE payload END,
+    reply_to_wamid = coalesce(sqlc.narg(reply_to_wamid), reply_to_wamid), updated_at = now()
+WHERE wamid = @wamid AND source = 'history' AND direction = @direction
+RETURNING *;
+
 -- name: GetMessage :one
 SELECT * FROM messages WHERE id = @id;
 
@@ -426,8 +439,9 @@ RETURNING *;
 -- name: GetMediaFile :one
 SELECT * FROM media_files WHERE id = @id;
 
--- name: MarkMediaStored :exec
--- Files we sent are recorded without a type: it is Meta's answer.
+-- name: MarkMediaStored :execrows
+-- Files we sent are recorded without a type: it is Meta's answer. No row:
+-- the message or its contact was deleted during the download.
 UPDATE media_files SET status = 'stored', storage_key = @storage_key, size_bytes = @size_bytes,
     mime_type = coalesce(nullif(mime_type, ''), @mime_type::text), last_error = NULL, updated_at = now()
 WHERE id = @id;
@@ -559,7 +573,8 @@ DELETE FROM message_templates WHERE id = @id;
 UPDATE messages SET meta_status = @meta_status, updated_at = now() WHERE id = @id;
 
 -- name: ContactHasMessages :one
-SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id);
+-- Whether there are messages with the contact besides @wamid.
+SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND wamid IS DISTINCT FROM @wamid::text);
 
 -- name: CountCampaignsForAccount :one
 SELECT count(*) FROM campaigns c JOIN phone_numbers p ON p.id = c.phone_number_id WHERE p.account_id = @account_id;

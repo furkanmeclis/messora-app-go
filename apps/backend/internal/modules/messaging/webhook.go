@@ -595,12 +595,19 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	if m.Context != nil && m.Context.ID != "" {
 		reply = &m.Context.ID
 	}
-	known, err := q.ContactHasMessages(ctx, c.ID)
+	known, err := q.ContactHasMessages(ctx, db.ContactHasMessagesParams{ContactID: c.ID, Wamid: m.ID})
 	if err != nil {
 		return uuid.Nil, err
 	}
 	row, err := q.InsertInboundMessage(ctx, db.InsertInboundMessageParams{PhoneNumberID: pn.ID, ContactID: c.ID, Wamid: &m.ID,
 		Type: m.Type, Body: m.Body(), Payload: raw, ReplyToWamid: reply, OccurredAt: at})
+	fromHistory := errors.Is(err, pgx.ErrNoRows)
+	if fromHistory {
+		// Known already. When only the chat history had it, it goes on as
+		// the new message it is.
+		row, err = q.TakeHistoryMessage(ctx, db.TakeHistoryMessageParams{Wamid: &m.ID, Direction: "inbound", Source: "webhook", ContactID: c.ID,
+			OccurredAt: at, Type: m.Type, Body: m.Body(), Payload: raw, ReplyToWamid: reply})
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return uuid.Nil, nil // duplicate delivery
 	}
@@ -664,7 +671,7 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 	var media uuid.UUID
 	md := m.Media()
 	if md != nil && md.ID != "" {
-		f, err := q.InsertMediaFile(ctx, db.InsertMediaFileParams{MessageID: &row.ID, MetaMediaID: &md.ID,
+		f, err := messageFile(ctx, q, row.ID, fromHistory, db.InsertMediaFileParams{MessageID: &row.ID, MetaMediaID: &md.ID,
 			MimeType: md.MimeType, Filename: md.Filename, Sha256: md.SHA256})
 		if err != nil {
 			return uuid.Nil, err
@@ -684,6 +691,18 @@ func (s *Service) inbound(ctx context.Context, tx pgx.Tx, q *db.Queries, pn db.P
 		}
 	}
 	return media, nil
+}
+
+// messageFile records the file of a message; one that came with the chat
+// history first may have it already.
+func messageFile(ctx context.Context, q *db.Queries, message uuid.UUID, fromHistory bool, p db.InsertMediaFileParams) (db.MediaFile, error) {
+	if fromHistory {
+		files, err := q.ListMediaForMessage(ctx, &message)
+		if err != nil || len(files) > 0 {
+			return append(files, db.MediaFile{})[0], err
+		}
+	}
+	return q.InsertMediaFile(ctx, p)
 }
 
 // status applies a delivery update and announces an actual change; false

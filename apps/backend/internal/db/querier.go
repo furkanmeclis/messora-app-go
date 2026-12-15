@@ -84,6 +84,11 @@ type Querier interface {
 	// RepliedFromPhone for an automatic answer to the message since: not for a
 	// run that got past a delay step, whose later messages are follow-ups.
 	AutoReplyAnswered(ctx context.Context, arg AutoReplyAnsweredParams) (bool, error)
+	// An answer of the AI, or of an automation a customer message started, that
+	// still has to be sent, and since when an answer from the phone takes its
+	// place: since the customer's last message before it, or for a follow-up
+	// after a delay step since it was written. No row: it is no such answer.
+	AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error)
 	AutomationExists(ctx context.Context, id uuid.UUID) (bool, error)
 	// AI usage attributed to the campaign (ai_usage.campaign_id: each request
 	// belongs to one campaign or none, docs/AI.md "Campaign attribution"), by
@@ -254,7 +259,8 @@ type Querier interface {
 	ContactGroupIDs(ctx context.Context, contactID uuid.UUID) ([]uuid.UUID, error)
 	// Whether the contact ever came from the ad (any of its ad messages).
 	ContactHasAdSource(ctx context.Context, arg ContactHasAdSourceParams) (bool, error)
-	ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error)
+	// Whether there are messages with the contact besides @wamid.
+	ContactHasMessages(ctx context.Context, arg ContactHasMessagesParams) (bool, error)
 	ContactHasOpenNumberChange(ctx context.Context, contactID uuid.UUID) (bool, error)
 	// Whether the contact is known in the portfolio by a user id other than
 	// the given ones ('' = the payload named none of that kind).
@@ -1627,8 +1633,9 @@ type Querier interface {
 	MarkGroupNotificationsRead(ctx context.Context, arg MarkGroupNotificationsReadParams) ([]uuid.UUID, error)
 	MarkMediaAssetUsed(ctx context.Context, id uuid.UUID) error
 	MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams) error
-	// Files we sent are recorded without a type: it is Meta's answer.
-	MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error
+	// Files we sent are recorded without a type: it is Meta's answer. No row:
+	// the message or its contact was deleted during the download.
+	MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) (int64, error)
 	MarkMessageAccepted(ctx context.Context, arg MarkMessageAcceptedParams) error
 	MarkMessageFailed(ctx context.Context, arg MarkMessageFailedParams) error
 	// Consent blocked the message right before it was sent.
@@ -1952,7 +1959,8 @@ type Querier interface {
 	ReplaceMetaOnboarding(ctx context.Context, id uuid.UUID) (MetaOnboarding, error)
 	ReplaceRole(ctx context.Context, arg ReplaceRoleParams) error
 	// Whether somebody answered in the thread from the phone at or after since
-	// (NULL: ever). WhatsApp's times have whole seconds.
+	// (NULL: ever). WhatsApp's times have whole seconds. from_id bounds the rows
+	// that are read: an id is never from before its message (NULL: all).
 	RepliedFromPhone(ctx context.Context, arg RepliedFromPhoneParams) (bool, error)
 	// The dropped contact's other items move to the kept one, answered ones
 	// too. One that would pair keep with itself goes with the dropped contact,
@@ -2172,8 +2180,10 @@ type Querier interface {
 	ShareWhatsAppAccountStatus(ctx context.Context, id uuid.UUID) (string, error)
 	SignupsByDay(ctx context.Context, since time.Time) ([]SignupsByDayRow, error)
 	// Answers of the AI, and of automations a customer message started, that
-	// are still waiting to be sent in a thread a person just answered.
+	// are still waiting to be sent (or for the account to be connected again)
+	// in a thread a person just answered.
 	SkipAutoReplies(ctx context.Context, arg SkipAutoRepliesParams) ([]Message, error)
+	SkipAutoReply(ctx context.Context, id uuid.UUID) (Message, error)
 	// After a merge a contact can be in one campaign twice: a row still to be
 	// sent is skipped when another one was or will be sent to them (first the
 	// sent, then the one waiting for a resend, then the older one).
@@ -2227,6 +2237,11 @@ type Querier interface {
 	// Counts @calls calls of @day while the day's use stays within @max_used
 	// (no row otherwise).
 	TakeGoogleSyncCalls(ctx context.Context, arg TakeGoogleSyncCallsParams) (int64, error)
+	// The message of @wamid came with the chat history before it came live: the
+	// row is the live one from now on (source webhook, or phone for an echo).
+	// No row: it is live already, or the other side wrote it. What was edited
+	// or deleted since stays so.
+	TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error)
 	// Takes (clears) a person's waiting e-mails, oldest first.
 	TakePendingEmails(ctx context.Context, arg TakePendingEmailsParams) ([]Notification, error)
 	TenantActivity(ctx context.Context, arg TenantActivityParams) ([]TenantActivityRow, error)

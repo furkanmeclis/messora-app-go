@@ -188,11 +188,17 @@ func (q *Queries) ClearWhatsAppTokenError(ctx context.Context, arg ClearWhatsApp
 }
 
 const contactHasMessages = `-- name: ContactHasMessages :one
-SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1)
+SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1 AND wamid IS DISTINCT FROM $2::text)
 `
 
-func (q *Queries) ContactHasMessages(ctx context.Context, contactID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, contactHasMessages, contactID)
+type ContactHasMessagesParams struct {
+	ContactID uuid.UUID
+	Wamid     string
+}
+
+// Whether there are messages with the contact besides @wamid.
+func (q *Queries) ContactHasMessages(ctx context.Context, arg ContactHasMessagesParams) (bool, error) {
+	row := q.db.QueryRow(ctx, contactHasMessages, arg.ContactID, arg.Wamid)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -2001,7 +2007,7 @@ func (q *Queries) MarkMediaFailed(ctx context.Context, arg MarkMediaFailedParams
 	return err
 }
 
-const markMediaStored = `-- name: MarkMediaStored :exec
+const markMediaStored = `-- name: MarkMediaStored :execrows
 UPDATE media_files SET status = 'stored', storage_key = $1, size_bytes = $2,
     mime_type = coalesce(nullif(mime_type, ''), $3::text), last_error = NULL, updated_at = now()
 WHERE id = $4
@@ -2014,15 +2020,19 @@ type MarkMediaStoredParams struct {
 	ID         uuid.UUID
 }
 
-// Files we sent are recorded without a type: it is Meta's answer.
-func (q *Queries) MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) error {
-	_, err := q.db.Exec(ctx, markMediaStored,
+// Files we sent are recorded without a type: it is Meta's answer. No row:
+// the message or its contact was deleted during the download.
+func (q *Queries) MarkMediaStored(ctx context.Context, arg MarkMediaStoredParams) (int64, error) {
+	result, err := q.db.Exec(ctx, markMediaStored,
 		arg.StorageKey,
 		arg.SizeBytes,
 		arg.MimeType,
 		arg.ID,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const markMessageAccepted = `-- name: MarkMessageAccepted :exec
@@ -2667,6 +2677,93 @@ func (q *Queries) StartWhatsAppTokenProbe(ctx context.Context, arg StartWhatsApp
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const takeHistoryMessage = `-- name: TakeHistoryMessage :one
+UPDATE messages SET source = $1, contact_id = $2, occurred_at = $3,
+    type    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $4 ELSE type END,
+    body    = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $5 ELSE body END,
+    payload = CASE WHEN edited_at IS NULL AND revoked_at IS NULL THEN $6 ELSE payload END,
+    reply_to_wamid = coalesce($7, reply_to_wamid), updated_at = now()
+WHERE wamid = $8 AND source = 'history' AND direction = $9
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
+`
+
+type TakeHistoryMessageParams struct {
+	Source       string
+	ContactID    uuid.UUID
+	OccurredAt   time.Time
+	Type         string
+	Body         string
+	Payload      []byte
+	ReplyToWamid *string
+	Wamid        *string
+	Direction    string
+}
+
+// The message of @wamid came with the chat history before it came live: the
+// row is the live one from now on (source webhook, or phone for an echo).
+// No row: it is live already, or the other side wrote it. What was edited
+// or deleted since stays so.
+func (q *Queries) TakeHistoryMessage(ctx context.Context, arg TakeHistoryMessageParams) (Message, error) {
+	row := q.db.QueryRow(ctx, takeHistoryMessage,
+		arg.Source,
+		arg.ContactID,
+		arg.OccurredAt,
+		arg.Type,
+		arg.Body,
+		arg.Payload,
+		arg.ReplyToWamid,
+		arg.Wamid,
+		arg.Direction,
+	)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.Direction,
+		&i.Wamid,
+		&i.Type,
+		&i.Body,
+		&i.Payload,
+		&i.Status,
+		&i.StatusRank,
+		&i.ReplyToWamid,
+		&i.ErrorCode,
+		&i.ErrorTitle,
+		&i.Attempts,
+		&i.Source,
+		&i.CreatedBy,
+		&i.SentAt,
+		&i.DeliveredAt,
+		&i.ReadAt,
+		&i.FailedAt,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CampaignID,
+		&i.MetaStatus,
+		&i.PricingType,
+		&i.PricingCategory,
+		&i.PricingModel,
+		&i.Billable,
+		&i.RecipientCountry,
+		&i.CostAmount,
+		&i.CostCurrency,
+		&i.CostSource,
+		&i.FailureClass,
+		&i.ConsentCategory,
+		&i.NextAttemptAt,
+		&i.RetryOf,
+		&i.SentBy,
+		&i.AiUsageID,
+		&i.TenantID,
+		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
+	)
+	return i, err
 }
 
 const touchContactInbound = `-- name: TouchContactInbound :exec

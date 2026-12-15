@@ -31,8 +31,8 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
-	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/consent"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/contacts"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/linkpreview"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/notify"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
@@ -559,6 +559,9 @@ func (s *Service) Send(ctx context.Context, id uuid.UUID) error {
 		return err
 	}
 	if stopped, err := s.stopDisconnected(ctx, id); err != nil || stopped {
+		return err
+	}
+	if skipped, err := s.skipAnswered(ctx, id); err != nil || skipped {
 		return err
 	}
 	if s.quiet != nil {

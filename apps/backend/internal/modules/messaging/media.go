@@ -196,8 +196,13 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 		return s.q.MarkMediaFailed(ctx, db.MarkMediaFailedParams{ID: id, LastError: ptr("checksum mismatch")})
 	}
 	return s.tx(ctx, func(tx pgx.Tx, q *db.Queries) error {
-		if err := q.MarkMediaStored(ctx, db.MarkMediaStoredParams{ID: id, StorageKey: &key, SizeBytes: &n, MimeType: declared}); err != nil {
+		kept, err := q.MarkMediaStored(ctx, db.MarkMediaStoredParams{ID: id, StorageKey: &key, SizeBytes: &n, MimeType: declared})
+		if err != nil {
 			return err
+		}
+		if kept == 0 {
+			// The message was deleted meanwhile: nothing knows this file.
+			return deleteFileLater(ctx, tx, key)
 		}
 		if msg.Source == SourceHistory {
 			return nil // imports are not announced message by message
@@ -205,6 +210,21 @@ func (s *Service) DownloadMedia(ctx context.Context, id uuid.UUID) error {
 		// Open threads show the file now.
 		return announceUpdated(ctx, tx, q, msg, realtime.ChangedMedia)
 	})
+}
+
+// deleteFileLater deletes a stored file once tx is committed, and as often
+// as it takes.
+func deleteFileLater(ctx context.Context, tx pgx.Tx, key string) error {
+	_, err := outbox.Write(ctx, tx, outbox.TaskTopic(TypeMediaDelete), map[string]string{"storage_key": key}, 0)
+	return err
+}
+
+// DeleteMedia deletes a stored file whose message is gone.
+func (s *Service) DeleteMedia(ctx context.Context, key string) error {
+	if err := s.media.Check(ctx, key); err != nil {
+		return err
+	}
+	return s.media.st.Delete(ctx, key)
 }
 
 // Outbound media limits (Meta's Cloud API media reference).

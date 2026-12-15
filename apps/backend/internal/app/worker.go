@@ -379,12 +379,23 @@ func registerMessaging(mux *asynq.ServeMux, m *messaging.Service, cts *contacts.
 		_, err := cts.CleanWebhooks(ctx)
 		return errors.Join(m.CleanWebhookEvents(ctx), err)
 	})
-	mux.HandleFunc(messaging.TypeMediaDownload, func(ctx context.Context, t *asynq.Task) error {
-		id, err := idFrom(t, "media_id")
-		if err != nil {
-			return err
+	for _, typ := range []string{messaging.TypeMediaDownload, messaging.TypeHistoryMedia} {
+		mux.HandleFunc(typ, func(ctx context.Context, t *asynq.Task) error {
+			id, err := idFrom(t, "media_id")
+			if err != nil {
+				return err
+			}
+			return retry(m.DownloadMedia(ctx, id))
+		})
+	}
+	mux.HandleFunc(messaging.TypeMediaDelete, func(ctx context.Context, t *asynq.Task) error {
+		var p struct {
+			StorageKey string `json:"storage_key"`
 		}
-		return retry(m.DownloadMedia(ctx, id))
+		if err := json.Unmarshal(t.Payload(), &p); err != nil || p.StorageKey == "" {
+			return fmt.Errorf("media delete without a storage key: %w", asynq.SkipRetry)
+		}
+		return m.DeleteMedia(ctx, p.StorageKey)
 	})
 	mux.HandleFunc(messaging.TypeStopDisconnected, func(ctx context.Context, t *asynq.Task) error {
 		id, err := idFrom(t, "message_id")

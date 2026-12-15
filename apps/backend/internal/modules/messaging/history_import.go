@@ -30,6 +30,12 @@ const (
 	// TypeHistoryImport imports what is kept for one number
 	// (phone_number_id, Meta's id).
 	TypeHistoryImport = "whatsapp:history_import"
+	// TypeHistoryMedia is TypeMediaDownload for an imported message, behind
+	// the files people wait for.
+	TypeHistoryMedia = "whatsapp:history_media"
+	// TypeMediaDelete deletes the stored file (storage_key) of a message
+	// that was deleted on the phone.
+	TypeMediaDelete = "whatsapp:media_delete"
 	// TypeCoexistenceSweep is the periodic task that runs SweepCoexistence.
 	TypeCoexistenceSweep = "whatsapp:coexistence_sweep"
 )
@@ -555,7 +561,7 @@ func (r *importRun) chatPart(ctx context.Context, tx pgx.Tx, q *db.Queries, c ch
 			continue
 		}
 		messages++
-		if err := r.s.attachMedia(ctx, tx, q, p.ID, &m.InboundMessage); err != nil {
+		if err := r.s.attachMedia(ctx, tx, q, p.ID, &m.InboundMessage, TypeHistoryMedia, false); err != nil {
 			return 0, 0, err
 		}
 		if !at.Before(newest) {
@@ -596,7 +602,7 @@ func (r *importRun) fillMedia(ctx context.Context, tx pgx.Tx, q *db.Queries, m *
 		}
 		return err
 	}
-	return r.s.attachMedia(ctx, tx, q, old.ID, &m.InboundMessage)
+	return r.s.attachMedia(ctx, tx, q, old.ID, &m.InboundMessage, TypeHistoryMedia, false)
 }
 
 // written reports whether the business wrote m, in a chat with who.

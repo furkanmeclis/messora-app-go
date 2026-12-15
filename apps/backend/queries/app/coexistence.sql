@@ -183,9 +183,33 @@ SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND phone_n
 
 -- name: RepliedFromPhone :one
 -- Whether somebody answered in the thread from the phone at or after since
--- (NULL: ever). WhatsApp's times have whole seconds.
+-- (NULL: ever). WhatsApp's times have whole seconds. from_id bounds the rows
+-- that are read: an id is never from before its message (NULL: all).
 SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND source = 'phone'
-    AND type <> 'reaction' AND (sqlc.narg(since)::timestamptz IS NULL OR occurred_at >= date_trunc('second', sqlc.narg(since)::timestamptz)));
+    AND type <> 'reaction' AND (sqlc.narg(since)::timestamptz IS NULL OR occurred_at >= date_trunc('second', sqlc.narg(since)::timestamptz))
+    AND (sqlc.narg(from_id)::uuid IS NULL OR id >= sqlc.narg(from_id)::uuid));
+
+-- name: AutoReplyToSend :one
+-- An answer of the AI, or of an automation a customer message started, that
+-- still has to be sent, and since when an answer from the phone takes its
+-- place: since the customer's last message before it, or for a follow-up
+-- after a delay step since it was written. No row: it is no such answer.
+SELECT m.contact_id, m.phone_number_id, coalesce(i.occurred_at, m.created_at)::timestamptz AS since
+FROM messages m
+LEFT JOIN automation_sends s ON s.message_id = m.id
+LEFT JOIN automation_runs r ON r.id = s.run_id
+LEFT JOIN LATERAL (SELECT occurred_at FROM messages x WHERE x.contact_id = m.contact_id AND x.phone_number_id = m.phone_number_id
+    AND x.direction = 'inbound' AND x.type <> 'reaction' AND x.id < m.id
+    AND NOT EXISTS (SELECT 1 FROM automation_run_steps t WHERE t.run_id = s.run_id AND t.action = 'delay')
+    ORDER BY x.id DESC LIMIT 1) i ON true
+WHERE m.id = @id AND m.direction = 'outbound' AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
+  AND (m.source = 'ai' OR (m.source = 'automation' AND r.event->>'type' = 'message_received'));
+
+-- name: SkipAutoReply :one
+UPDATE messages SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
+    error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
+WHERE id = @id AND status IN ('pending', 'deferred')
+RETURNING *;
 
 -- name: ContactRepliedFromPhone :one
 -- Whether the person's latest message in one of their conversations was
@@ -198,7 +222,7 @@ SELECT EXISTS (SELECT 1 FROM conversations v JOIN messages m ON m.contact_id = v
 -- RepliedFromPhone for an automatic answer to the message since: not for a
 -- run that got past a delay step, whose later messages are follow-ups.
 SELECT (EXISTS (SELECT 1 FROM messages WHERE contact_id = @contact_id AND phone_number_id = @phone_number_id AND source = 'phone'
-    AND type <> 'reaction' AND occurred_at >= date_trunc('second', @since::timestamptz))
+    AND type <> 'reaction' AND occurred_at >= date_trunc('second', @since::timestamptz) AND id >= @from_id::uuid)
    AND NOT EXISTS (SELECT 1 FROM automation_run_steps WHERE run_id = @run_id AND action = 'delay'))::boolean;
 
 -- name: DeleteMediaOfMessage :many
@@ -206,11 +230,12 @@ DELETE FROM media_files WHERE message_id = @message_id RETURNING storage_key;
 
 -- name: SkipAutoReplies :many
 -- Answers of the AI, and of automations a customer message started, that
--- are still waiting to be sent in a thread a person just answered.
+-- are still waiting to be sent (or for the account to be connected again)
+-- in a thread a person just answered.
 UPDATE messages m SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
     error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
 WHERE m.contact_id = @contact_id AND m.phone_number_id = @phone_number_id AND m.direction = 'outbound'
-  AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
+  AND m.status IN ('pending', 'deferred', 'held') AND m.type <> 'template'
   AND (m.source = 'ai' OR (m.source = 'automation' AND EXISTS (SELECT 1 FROM automation_sends s JOIN automation_runs r ON r.id = s.run_id
        WHERE s.message_id = m.id AND r.event->>'type' = 'message_received')))
 RETURNING *;

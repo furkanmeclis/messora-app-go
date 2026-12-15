@@ -574,7 +574,12 @@ func answeredFromPhone(ctx context.Context, q *db.Queries, rc runCtx, in messagi
 	if err != nil {
 		return false, err
 	}
-	return q.AutoReplyAnswered(ctx, db.AutoReplyAnsweredParams{ContactID: rc.contact.ID, PhoneNumberID: *rc.ev.PhoneNumberID, Since: m.OccurredAt, RunID: rc.id})
+	// An answer from the phone that is being stored now is waited for, and
+	// one that comes later finds this run's message and drops it.
+	if _, err := q.LockConversationByThread(ctx, db.LockConversationByThreadParams{ContactID: rc.contact.ID, PhoneNumberID: *rc.ev.PhoneNumberID}); err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
+	return messaging.AutoReplyAnswered(ctx, q, rc.contact.ID, *rc.ev.PhoneNumberID, rc.id, m.OccurredAt)
 }
 
 // sendOnce queues a message for step pc of a run at most once: a step that
@@ -939,11 +944,13 @@ func (s *Service) evalCondition(ctx context.Context, q *db.Queries, cnd Conditio
 			return false, err
 		}
 		var replied bool
-		if conv != nil {
+		switch {
+		case conv != nil && conv.LastInboundAt != nil:
 			// Since the customer wrote last.
-			replied, err = q.RepliedFromPhone(ctx, db.RepliedFromPhoneParams{ContactID: conv.ContactID, PhoneNumberID: conv.PhoneNumberID,
-				Since: conv.LastInboundAt})
-		} else {
+			replied, err = messaging.RepliedFromPhone(ctx, q, conv.ContactID, conv.PhoneNumberID, *conv.LastInboundAt)
+		case conv != nil:
+			replied, err = q.RepliedFromPhone(ctx, db.RepliedFromPhoneParams{ContactID: conv.ContactID, PhoneNumberID: conv.PhoneNumberID})
+		default:
 			// The event (a tag, a payment) belongs to no conversation.
 			replied, err = q.ContactRepliedFromPhone(ctx, c.ID)
 		}

@@ -70,14 +70,15 @@ func (q *Queries) AdvanceCoexistenceEvent(ctx context.Context, arg AdvanceCoexis
 
 const autoReplyAnswered = `-- name: AutoReplyAnswered :one
 SELECT (EXISTS (SELECT 1 FROM messages WHERE contact_id = $1 AND phone_number_id = $2 AND source = 'phone'
-    AND type <> 'reaction' AND occurred_at >= date_trunc('second', $3::timestamptz))
-   AND NOT EXISTS (SELECT 1 FROM automation_run_steps WHERE run_id = $4 AND action = 'delay'))::boolean
+    AND type <> 'reaction' AND occurred_at >= date_trunc('second', $3::timestamptz) AND id >= $4::uuid)
+   AND NOT EXISTS (SELECT 1 FROM automation_run_steps WHERE run_id = $5 AND action = 'delay'))::boolean
 `
 
 type AutoReplyAnsweredParams struct {
 	ContactID     uuid.UUID
 	PhoneNumberID uuid.UUID
 	Since         time.Time
+	FromID        uuid.UUID
 	RunID         uuid.UUID
 }
 
@@ -88,11 +89,42 @@ func (q *Queries) AutoReplyAnswered(ctx context.Context, arg AutoReplyAnsweredPa
 		arg.ContactID,
 		arg.PhoneNumberID,
 		arg.Since,
+		arg.FromID,
 		arg.RunID,
 	)
 	var column_1 bool
 	err := row.Scan(&column_1)
 	return column_1, err
+}
+
+const autoReplyToSend = `-- name: AutoReplyToSend :one
+SELECT m.contact_id, m.phone_number_id, coalesce(i.occurred_at, m.created_at)::timestamptz AS since
+FROM messages m
+LEFT JOIN automation_sends s ON s.message_id = m.id
+LEFT JOIN automation_runs r ON r.id = s.run_id
+LEFT JOIN LATERAL (SELECT occurred_at FROM messages x WHERE x.contact_id = m.contact_id AND x.phone_number_id = m.phone_number_id
+    AND x.direction = 'inbound' AND x.type <> 'reaction' AND x.id < m.id
+    AND NOT EXISTS (SELECT 1 FROM automation_run_steps t WHERE t.run_id = s.run_id AND t.action = 'delay')
+    ORDER BY x.id DESC LIMIT 1) i ON true
+WHERE m.id = $1 AND m.direction = 'outbound' AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
+  AND (m.source = 'ai' OR (m.source = 'automation' AND r.event->>'type' = 'message_received'))
+`
+
+type AutoReplyToSendRow struct {
+	ContactID     uuid.UUID
+	PhoneNumberID uuid.UUID
+	Since         time.Time
+}
+
+// An answer of the AI, or of an automation a customer message started, that
+// still has to be sent, and since when an answer from the phone takes its
+// place: since the customer's last message before it, or for a follow-up
+// after a delay step since it was written. No row: it is no such answer.
+func (q *Queries) AutoReplyToSend(ctx context.Context, id uuid.UUID) (AutoReplyToSendRow, error) {
+	row := q.db.QueryRow(ctx, autoReplyToSend, id)
+	var i AutoReplyToSendRow
+	err := row.Scan(&i.ContactID, &i.PhoneNumberID, &i.Since)
+	return i, err
 }
 
 const coexistenceEventIDs = `-- name: CoexistenceEventIDs :many
@@ -880,19 +912,27 @@ func (q *Queries) NumbersWithCoexistenceWork(ctx context.Context) ([]string, err
 
 const repliedFromPhone = `-- name: RepliedFromPhone :one
 SELECT EXISTS (SELECT 1 FROM messages WHERE contact_id = $1 AND phone_number_id = $2 AND source = 'phone'
-    AND type <> 'reaction' AND ($3::timestamptz IS NULL OR occurred_at >= date_trunc('second', $3::timestamptz)))
+    AND type <> 'reaction' AND ($3::timestamptz IS NULL OR occurred_at >= date_trunc('second', $3::timestamptz))
+    AND ($4::uuid IS NULL OR id >= $4::uuid))
 `
 
 type RepliedFromPhoneParams struct {
 	ContactID     uuid.UUID
 	PhoneNumberID uuid.UUID
 	Since         *time.Time
+	FromID        *uuid.UUID
 }
 
 // Whether somebody answered in the thread from the phone at or after since
-// (NULL: ever). WhatsApp's times have whole seconds.
+// (NULL: ever). WhatsApp's times have whole seconds. from_id bounds the rows
+// that are read: an id is never from before its message (NULL: all).
 func (q *Queries) RepliedFromPhone(ctx context.Context, arg RepliedFromPhoneParams) (bool, error) {
-	row := q.db.QueryRow(ctx, repliedFromPhone, arg.ContactID, arg.PhoneNumberID, arg.Since)
+	row := q.db.QueryRow(ctx, repliedFromPhone,
+		arg.ContactID,
+		arg.PhoneNumberID,
+		arg.Since,
+		arg.FromID,
+	)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -1028,7 +1068,7 @@ const skipAutoReplies = `-- name: SkipAutoReplies :many
 UPDATE messages m SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
     error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
 WHERE m.contact_id = $1 AND m.phone_number_id = $2 AND m.direction = 'outbound'
-  AND m.status IN ('pending', 'deferred') AND m.type <> 'template'
+  AND m.status IN ('pending', 'deferred', 'held') AND m.type <> 'template'
   AND (m.source = 'ai' OR (m.source = 'automation' AND EXISTS (SELECT 1 FROM automation_sends s JOIN automation_runs r ON r.id = s.run_id
        WHERE s.message_id = m.id AND r.event->>'type' = 'message_received')))
 RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
@@ -1040,7 +1080,8 @@ type SkipAutoRepliesParams struct {
 }
 
 // Answers of the AI, and of automations a customer message started, that
-// are still waiting to be sent in a thread a person just answered.
+// are still waiting to be sent (or for the account to be connected again)
+// in a thread a person just answered.
 func (q *Queries) SkipAutoReplies(ctx context.Context, arg SkipAutoRepliesParams) ([]Message, error) {
 	rows, err := q.db.Query(ctx, skipAutoReplies, arg.ContactID, arg.PhoneNumberID)
 	if err != nil {
@@ -1103,6 +1144,64 @@ func (q *Queries) SkipAutoReplies(ctx context.Context, arg SkipAutoRepliesParams
 		return nil, err
 	}
 	return items, nil
+}
+
+const skipAutoReply = `-- name: SkipAutoReply :one
+UPDATE messages SET status = 'skipped', status_rank = 6, error_code = 'replied_from_phone',
+    error_title = 'Somebody answered from the phone first.', next_attempt_at = NULL, updated_at = now()
+WHERE id = $1 AND status IN ('pending', 'deferred')
+RETURNING id, phone_number_id, contact_id, direction, wamid, type, body, payload, status, status_rank, reply_to_wamid, error_code, error_title, attempts, source, created_by, sent_at, delivered_at, read_at, failed_at, occurred_at, created_at, updated_at, campaign_id, meta_status, pricing_type, pricing_category, pricing_model, billable, recipient_country, cost_amount, cost_currency, cost_source, failure_class, consent_category, next_attempt_at, retry_of, sent_by, ai_usage_id, tenant_id, template_snapshot, edited_at, revoked_at
+`
+
+func (q *Queries) SkipAutoReply(ctx context.Context, id uuid.UUID) (Message, error) {
+	row := q.db.QueryRow(ctx, skipAutoReply, id)
+	var i Message
+	err := row.Scan(
+		&i.ID,
+		&i.PhoneNumberID,
+		&i.ContactID,
+		&i.Direction,
+		&i.Wamid,
+		&i.Type,
+		&i.Body,
+		&i.Payload,
+		&i.Status,
+		&i.StatusRank,
+		&i.ReplyToWamid,
+		&i.ErrorCode,
+		&i.ErrorTitle,
+		&i.Attempts,
+		&i.Source,
+		&i.CreatedBy,
+		&i.SentAt,
+		&i.DeliveredAt,
+		&i.ReadAt,
+		&i.FailedAt,
+		&i.OccurredAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.CampaignID,
+		&i.MetaStatus,
+		&i.PricingType,
+		&i.PricingCategory,
+		&i.PricingModel,
+		&i.Billable,
+		&i.RecipientCountry,
+		&i.CostAmount,
+		&i.CostCurrency,
+		&i.CostSource,
+		&i.FailureClass,
+		&i.ConsentCategory,
+		&i.NextAttemptAt,
+		&i.RetryOf,
+		&i.SentBy,
+		&i.AiUsageID,
+		&i.TenantID,
+		&i.TemplateSnapshot,
+		&i.EditedAt,
+		&i.RevokedAt,
+	)
+	return i, err
 }
 
 const threadSendInFlight = `-- name: ThreadSendInFlight :one
