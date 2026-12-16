@@ -51,7 +51,13 @@ func (s *Service) live(ctx context.Context, p *principal.Principal, q string, ki
 	if len(kinds) == 0 {
 		return func() []Group { return nil }
 	}
+	caller := ctx
 	ctx, cancel := context.WithTimeout(ctx, liveTimeout)
+	leftOut := func(k Kind, err error) {
+		if caller.Err() == nil { // not when nobody waits for the answer any more
+			s.log.WarnContext(ctx, "search: a kind is left out", "kind", k, "err", err)
+		}
+	}
 	answers := make([]chan Group, len(kinds))
 	lang := sync.OnceValue(func() string { return s.languageOf(ctx, p) })
 	for i, k := range kinds {
@@ -59,7 +65,7 @@ func (s *Service) live(ctx context.Context, p *principal.Principal, q string, ki
 		go func() {
 			g, err := s.ask(ctx, p, q, lang, k, limit)
 			if err != nil {
-				s.log.WarnContext(ctx, "search: a kind is left out", "kind", k, "err", err)
+				leftOut(k, err)
 			}
 			answers[i] <- g
 		}()
@@ -75,7 +81,7 @@ func (s *Service) live(ctx context.Context, p *principal.Principal, q string, ki
 				select { // it may have answered while another was late
 				case g = <-answers[i]:
 				default:
-					s.log.WarnContext(ctx, "search: a kind is left out", "kind", k, "err", ctx.Err())
+					leftOut(k, ctx.Err())
 				}
 			}
 			if len(g.Hits) > 0 {

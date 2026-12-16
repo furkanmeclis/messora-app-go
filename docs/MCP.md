@@ -170,7 +170,8 @@ a role change applies immediately.
 
 `search` answers from several packs at once, so it follows them: a connection
 finds a type of record only when it was granted the pack whose tools show the
-same records.
+same records. Quick replies have no tool of their own yet and go with the inbox, help
+articles with `insights`.
 
 | Pack | Types `search` may return |
 |---|---|
