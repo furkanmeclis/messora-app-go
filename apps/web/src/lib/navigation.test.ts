@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { NAV, activeNav, visibleNav } from './navigation.ts';
+import { NAV, activeNav, forSidebar, visibleNav } from './navigation.ts';
 
 const ids = (xs: { id: string }[]) => xs.map((x) => x.id);
 
@@ -44,6 +44,21 @@ test('palette-only pages do not take the sidebar highlight', () => {
     assert.equal(activeNav('/automations/presets')?.id, 'automations');
     assert.equal(activeNav('/notifications')?.id, undefined);
     assert.equal(activeNav('/market')?.id, 'market');
+});
+
+test('palette-only pages are not in the sidebar', () => {
+    const sidebar = ids(
+        forSidebar(
+            visibleNav(['automations.read', 'extensions.manage'], false),
+        ),
+    );
+    for (const id of [
+        'automation-presets',
+        'recommendations',
+        'notification-feed',
+    ])
+        assert.ok(!sidebar.includes(id), id);
+    assert.ok(sidebar.includes('market'));
 });
 
 test('while two-factor is pending only the security page is listed', () => {
