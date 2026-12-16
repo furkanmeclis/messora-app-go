@@ -12,11 +12,15 @@ export const SEARCH_TYPES = [
     'contacts',
     'conversations',
     'messages',
+    'groups',
+    'segments',
+    'tags',
     'campaigns',
     'templates',
     'automations',
     'offers',
     'ai_profiles',
+    'phone_numbers',
     'webhooks',
     'users',
     'library',
@@ -310,6 +314,7 @@ export type ContextAction = {
         | 'openConversation'
         | 'openContact'
         | 'addToCampaign'
+        | 'sendCampaign'
         | 'copyPhone'
         | 'edit'
         | 'runs'
@@ -359,6 +364,20 @@ export function contextActions(
                     href: `/campaigns/new?contacts=${encodeURIComponent(hit.contact_id)}`,
                 });
             break;
+        case 'groups':
+        case 'segments':
+            if (has('campaigns.create'))
+                out.push({
+                    key: 'sendCampaign',
+                    href: `/campaigns/new?${hit.type === 'groups' ? 'group' : 'segment'}=${encodeURIComponent(hit.id)}`,
+                });
+            break;
+        case 'phone_numbers': {
+            // Without a name the number itself is the title.
+            const own = phone || (PHONE_RE.test(hit.title) ? hit.title : '');
+            if (own) out.push({ key: 'copyPhone', copy: own });
+            break;
+        }
         case 'campaigns':
             if (hit.status === 'draft' && has('campaigns.create'))
                 out.push({ key: 'edit', href: `/campaigns/${hit.id}/edit` });

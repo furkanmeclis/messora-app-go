@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useState } from 'react';
 
-import { unwrap } from '@/api/client';
+import { ApiError, unwrap } from '@/api/client';
 import { qk } from '@/api/keys';
 import { wsKey } from '@/api/query';
 import { contactLabel } from '@/features/contacts/label';
@@ -11,6 +11,7 @@ import { useApi, useCan } from '@/api/use-api';
 
 import {
     addRecent,
+    APP_TYPES,
     DEBOUNCE_MS,
     isSearchable,
     normalizeQuery,
@@ -46,19 +47,30 @@ export function useSearch(
         staleTime: 30_000,
         gcTime: 5 * 60_000,
         placeholderData: keepPreviousData,
-        queryFn: async ({ signal }) =>
-            (
-                await unwrap(
-                    api.GET('/search', {
-                        params: { query: { q, limit, types } },
-                        // `types` is one comma-separated value.
-                        querySerializer: {
-                            array: { style: 'form', explode: false },
-                        },
-                        signal,
-                    }),
-                )
-            ).data,
+        queryFn: async ({ signal }) => {
+            const ask = async (kinds?: SearchType[]) =>
+                (
+                    await unwrap(
+                        api.GET('/search', {
+                            params: { query: { q, limit, types: kinds } },
+                            // `types` is one comma-separated value.
+                            querySerializer: {
+                                array: { style: 'form', explode: false },
+                            },
+                            signal,
+                        }),
+                    )
+                ).data;
+            if (types) return ask(types);
+            try {
+                return await ask([...APP_TYPES]);
+            } catch (err) {
+                // A server older than the app refuses a kind it does not
+                // know: it searches the ones it has.
+                if (err instanceof ApiError && err.status === 422) return ask();
+                throw err;
+            }
+        },
     });
 }
 

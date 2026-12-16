@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    SEARCH_TYPES,
     contextActions,
     flatten,
     initialState,
@@ -252,4 +253,78 @@ test('contextual actions follow the hit type and the permissions', () => {
             'campaigns.create',
         ]).some((a) => a.key === 'edit'),
     );
+});
+
+test('groups and segments send a campaign, with the permission only', () => {
+    const id = '22222222-2222-4222-8222-222222222222';
+    const hit = (type: SearchHit['type'], url: string): SearchHit => ({
+        id,
+        type,
+        title: 'VIP',
+        url,
+        highlights: { title: [], subtitle: [] },
+    });
+    const group = hit('groups', `/contacts/groups/${id}`);
+    const segment = hit('segments', `/contacts/segments/${id}`);
+    assert.deepEqual(
+        contextActions(group, ['campaigns.create']).map((a) => [a.key, a.href]),
+        [
+            ['open', group.url],
+            ['sendCampaign', `/campaigns/new?group=${id}`],
+            ['openNewTab', group.url],
+        ],
+    );
+    assert.equal(
+        contextActions(segment, ['campaigns.create'])[1]?.href,
+        `/campaigns/new?segment=${id}`,
+    );
+    for (const h of [group, segment])
+        assert.deepEqual(
+            contextActions(h, ['contacts.read', 'segments.read']).map(
+                (a) => a.key,
+            ),
+            ['open', 'openNewTab'],
+        );
+    assert.deepEqual(
+        contextActions(hit('tags', `/contacts/tags/${id}`), [
+            'campaigns.create',
+        ]).map((a) => a.key),
+        ['open', 'openNewTab'],
+    );
+});
+
+test('a company number is copied, whether it is the title or below it', () => {
+    const number: SearchHit = {
+        id: '3',
+        type: 'phone_numbers',
+        title: 'Acme',
+        subtitle: '+90 555 010 20 30',
+        url: '/settings/phone-numbers',
+        highlights: { title: [], subtitle: [] },
+    };
+    for (const h of [
+        number,
+        { ...number, title: '+90 555 010 20 30', subtitle: undefined },
+    ])
+        assert.equal(
+            contextActions(h, []).find((a) => a.key === 'copyPhone')?.copy,
+            '+90 555 010 20 30',
+        );
+});
+
+test('every type can be asked for at once and has its own section', () => {
+    const asked = new URLSearchParams(searchQuery('a', [...SEARCH_TYPES]))
+        .get('types')
+        ?.split(',');
+    assert.deepEqual(asked, [...SEARCH_TYPES]);
+    const sections = SEARCH_TYPES.map((key) => ({
+        key,
+        rows: [{ id: key, section: key, payload: null }],
+    }));
+    assert.deepEqual(
+        flatten(sections).map((r) => r.id),
+        [...SEARCH_TYPES],
+    );
+    for (const k of ['groups', 'segments', 'tags', 'phone_numbers'])
+        assert.ok((SEARCH_TYPES as readonly string[]).includes(k), k);
 });

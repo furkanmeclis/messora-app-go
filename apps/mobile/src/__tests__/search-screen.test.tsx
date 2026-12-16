@@ -236,6 +236,10 @@ test('shows grouped and highlighted results', async () => {
     expect(req.url).toContain('/api/v1/search?');
     expect(new URL(req.url).searchParams.get('q')).toBe('ayşe');
     expect(req.headers.get('Authorization')).toBe('Bearer msa_test');
+    // The kinds the app knows; without asking it gets only the first ones.
+    expect(new URL(req.url).searchParams.get('types')?.split(',')).toEqual(
+        expect.arrayContaining(['contacts', 'groups', 'phone_numbers']),
+    );
     expect(screen.getByText('Contacts · 1 of 3')).toBeTruthy();
     expect(screen.getByText('Templates')).toBeTruthy();
     expect(screen.getByText('Ayşe')).toBeTruthy(); // the highlighted part
@@ -290,5 +294,27 @@ test('says so when nothing matches', async () => {
     await fireEvent.changeText(screen.getByTestId('search-input'), 'zzz');
     await waitFor(() =>
         expect(screen.getByText('Nothing found for “zzz”')).toBeTruthy(),
+    );
+});
+
+test('a server that does not know a kind yet is asked without naming them', async () => {
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input: Request) =>
+        input.url.includes('/search?') && input.url.includes('types=')
+            ? new Response(
+                  JSON.stringify({
+                      error: { code: 'VALIDATION_ERROR', message: 'types' },
+                  }),
+                  {
+                      status: 422,
+                      headers: { 'Content-Type': 'application/json' },
+                  },
+              )
+            : answer(input),
+    );
+    await render(wrap(<SearchScreen />));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'ayşe');
+    await waitFor(() =>
+        expect(screen.getByText('Contacts · 1 of 3')).toBeTruthy(),
     );
 });
