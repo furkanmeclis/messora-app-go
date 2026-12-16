@@ -165,15 +165,17 @@ func TestEverySchemaKindHasRulesAndLoader(t *testing.T) {
 		if _, ok := rules[k]; !ok {
 			t.Errorf("%s: no rule", k)
 		}
-		if _, ok := loaders[k]; !ok {
-			t.Errorf("%s: no loader", k)
+		_, loader := loaders[k]
+		_, settings := indexSettings[k]
+		if live := slices.Contains(liveKinds, k); loader == live || settings == live {
+			t.Errorf("%s: live %v, loader %v, index settings %v", k, live, loader, settings)
 		}
-		if _, ok := indexSettings[k]; !ok {
-			t.Errorf("%s: no index settings", k)
+		if slices.Contains(indexedKinds, k) == slices.Contains(liveKinds, k) {
+			t.Errorf("%s: a kind is either indexed or matched live", k)
 		}
 	}
 	for e, k := range entityKinds {
-		if !slices.Contains(AllKinds, k) {
+		if !slices.Contains(indexedKinds, k) {
 			t.Errorf("entity %s → unknown kind %s", e, k)
 		}
 	}
@@ -200,9 +202,13 @@ func TestHitURLs(t *testing.T) {
 		KindSegments:      "/contacts/segments/" + id,
 		KindTags:          "/contacts/tags/" + id,
 		// The numbers have no page of their own.
-		KindPhoneNumbers: "/settings/phone-numbers",
+		KindPhoneNumbers:   "/settings/phone-numbers",
+		KindQuickReplies:   "/settings/quick-replies?id=" + id,
+		KindSupportTickets: "/support/" + id,
 	}
-	for _, k := range AllKinds {
+	// The live kinds carry their address: TestLiveKinds, and for help
+	// articles TestHelpArticleLinks (the only hits outside the panel).
+	for _, k := range indexedKinds {
 		w, ok := want[k]
 		if !ok {
 			t.Errorf("%s: no expected URL", k)
@@ -254,7 +260,7 @@ func TestContactKindsFollowTheirLists(t *testing.T) {
 // App 1.0.1 has no names for the kinds added after it: the app gets them
 // only when it asks for them.
 func TestMobileAppGetsNewKindsOnlyWhenAsked(t *testing.T) {
-	added := []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers}
+	added := []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers, KindPresets, KindExtensions, KindSupportTickets, KindHelp, KindQuickReplies}
 	app := user()
 	app.DeviceID = uuid.New()
 	for _, k := range AllKinds {

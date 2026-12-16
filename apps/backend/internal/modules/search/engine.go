@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -19,8 +20,9 @@ import (
 	"github.com/meilisearch/meilisearch-go"
 )
 
-// Kind is an indexed record type; one Meilisearch index per kind holds the
-// documents of every tenant, each tagged with tenant_id.
+// Kind is a searchable record type. An indexed kind has one Meilisearch
+// index with the documents of every tenant, each tagged with tenant_id; a
+// live kind (liveKinds) is matched when someone searches.
 type Kind string
 
 // Kinds, as the API names them (SearchType).
@@ -43,21 +45,53 @@ const (
 	KindTags     Kind = "tags"
 	// KindPhoneNumbers are the company's own WhatsApp numbers.
 	KindPhoneNumbers Kind = "phone_numbers"
+	KindQuickReplies Kind = "quick_replies"
+	// KindSupportTickets are the company's tickets to Messora's support.
+	KindSupportTickets Kind = "support_tickets"
+	// KindPresets are the ready-made automations.
+	KindPresets Kind = "automation_presets"
+	// KindExtensions is the market, with the installed extensions marked.
+	KindExtensions Kind = "extensions"
+	// KindHelp are the articles of Messora's help center.
+	KindHelp Kind = "help_articles"
 )
 
 // AllKinds in the order results are grouped.
 var AllKinds = []Kind{KindContacts, KindConversations, KindMessages, KindGroups, KindSegments, KindTags, KindCampaigns, KindTemplates,
-	KindAutomations, KindOffers, KindAIProfiles, KindPhoneNumbers, KindWebhooks, KindUsers, KindLibrary}
+	KindQuickReplies, KindAutomations, KindPresets, KindOffers, KindAIProfiles, KindPhoneNumbers, KindWebhooks, KindUsers, KindLibrary,
+	KindExtensions, KindSupportTickets, KindHelp}
 
-// newKinds came with schema version 4. Mobile app 1.0.1 has no names for
-// them (defaultKinds), and during the deploy a worker of the version
-// before may drop their queued changes (Indexer.Reconcile).
-var newKinds = []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers}
+// liveKinds are the same for every company, or depend on its plan and the
+// market's rollout: they are matched in Go when someone searches (live.go)
+// and have no index, so they also work while the engine is down.
+var liveKinds = []Kind{KindPresets, KindExtensions, KindHelp}
+
+// indexedKinds are the other ones: each has an index.
+var indexedKinds = without(AllKinds, liveKinds)
+
+// newKinds came after mobile app 1.0.1, which has no names for them
+// (defaultKinds). During a deploy a worker of the version before may drop
+// the queued changes of the indexed ones (Indexer.Reconcile).
+var newKinds = []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers, KindQuickReplies, KindPresets, KindExtensions, KindSupportTickets, KindHelp}
+
+// without is ks without the kinds of drop.
+func without(ks, drop []Kind) []Kind {
+	out := make([]Kind, 0, len(ks))
+	for _, k := range ks {
+		if !slices.Contains(drop, k) {
+			out = append(out, k)
+		}
+	}
+	return out
+}
 
 // SchemaVersion is the version of the documents and index settings. A
 // tenant indexed under another version is reindexed by the next
 // reconcile run (search:reconcile).
-const SchemaVersion = 4 // 2: the media library; 3: WhatsApp usernames; 4: groups, segments, tags and phone numbers
+//
+// 2: the media library; 3: WhatsApp usernames; 4: groups, segments, tags
+// and phone numbers; 5: quick replies and support tickets.
+const SchemaVersion = 5
 
 // indexSettings are each index's attributes. Every index filters on
 // tenant_id (the isolation filter) and rev (stale documents after a
@@ -81,10 +115,12 @@ var indexSettings = map[Kind]struct {
 	KindUsers:       {searchable: []string{"name", "email", "role", "folded"}, noTypos: []string{"email"}},
 	KindLibrary: {searchable: []string{"name", "tags", "folder", "folded"}, filterable: []string{"visibility", "owner", "kind"},
 		sortable: []string{"updated_at"}},
-	KindGroups:       {searchable: []string{"name", "description", "folded"}},
-	KindSegments:     {searchable: []string{"name", "description", "folded"}},
-	KindTags:         {searchable: []string{"name", "folded"}},
-	KindPhoneNumbers: {searchable: []string{"name", "phone", "phones", "folded"}, noTypos: []string{"phone", "phones"}},
+	KindGroups:         {searchable: []string{"name", "description", "folded"}},
+	KindSegments:       {searchable: []string{"name", "description", "folded"}},
+	KindTags:           {searchable: []string{"name", "folded"}},
+	KindPhoneNumbers:   {searchable: []string{"name", "phone", "phones", "folded"}, noTypos: []string{"phone", "phones"}},
+	KindQuickReplies:   {searchable: []string{"shortcut", "title", "body", "folded"}, noTypos: []string{"shortcut"}},
+	KindSupportTickets: {searchable: []string{"subject", "numbers", "folded"}, noTypos: []string{"numbers"}},
 }
 
 // ErrDisabled is returned when no search engine is configured.
@@ -207,7 +243,7 @@ func (e *Engine) EnsureIndexes(ctx context.Context) error {
 		return ErrDisabled
 	}
 	pk := "id"
-	for _, k := range AllKinds {
+	for _, k := range indexedKinds {
 		s := indexSettings[k]
 		uid := e.Index(k)
 		if _, err := e.client.GetIndex(ctx, uid); err != nil {
@@ -332,7 +368,7 @@ func (e *Engine) DeleteWhere(ctx context.Context, k Kind, tenantID uuid.UUID, sy
 
 // PurgeTenant removes every document of a tenant from every index.
 func (e *Engine) PurgeTenant(ctx context.Context, tenantID uuid.UUID, sync bool) error {
-	for _, k := range AllKinds {
+	for _, k := range indexedKinds {
 		if err := e.DeleteWhere(ctx, k, tenantID, sync); err != nil {
 			return err
 		}

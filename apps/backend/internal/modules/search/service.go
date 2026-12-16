@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -68,6 +69,8 @@ type Service struct {
 	engine *Engine
 	plans  entitlements.Provider
 	log    *slog.Logger
+	// sources list the entries of the live kinds (SetSource).
+	sources map[Kind]Source
 }
 
 // NewService returns the service; engine may be nil (database only).
@@ -75,7 +78,7 @@ func NewService(pool *pgxpool.Pool, engine *Engine, plans entitlements.Provider,
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{pool: pool, engine: engine, plans: plans, log: log}
+	return &Service{pool: pool, engine: engine, plans: plans, log: log, sources: map[Kind]Source{}}
 }
 
 // kindRule is what a kind needs and how its hits look.
@@ -85,13 +88,19 @@ type kindRule struct {
 	// keyAnyOf replaces anyOf for API keys, when the record's list takes
 	// other scopes than permissions (empty: anyOf).
 	keyAnyOf []string
+	// session: signed-in members only, like the record's list. An API key
+	// never finds it, whatever its scopes.
+	session bool
+	// member: open to every signed-in member, without a permission.
+	member bool
 	// feature the plan must include (empty: none).
 	feature entitlements.Feature
 	// title and subtitle attributes, in order of preference.
 	title, subtitle []string
 	// crop marks attributes shown as an excerpt around the match.
 	crop []string
-	url  func(d map[string]any, id string) string
+	// url is the panel page; the entries of a live kind carry their own.
+	url func(d map[string]any, id string) string
 }
 
 func str(d map[string]any, k string) string {
@@ -135,6 +144,14 @@ var rules = map[Kind]kindRule{
 	KindPhoneNumbers: {anyOf: []string{"channels.read"}, keyAnyOf: []string{"messages.send", "templates.read", "templates.manage"},
 		title: []string{"name", "phone"}, subtitle: []string{"phone"},
 		url: func(map[string]any, string) string { return "/settings/phone-numbers" }},
+	KindQuickReplies: {anyOf: []string{"quick_replies.read"}, session: true, title: []string{"title"}, subtitle: []string{"shortcut", "body"},
+		crop: []string{"body"}, url: func(_ map[string]any, id string) string { return "/settings/quick-replies?id=" + id }},
+	// Every member sees the company's tickets (GET /support/tickets).
+	KindSupportTickets: {session: true, member: true, title: []string{"subject"}, subtitle: []string{"number"},
+		url: func(_ map[string]any, id string) string { return "/support/" + id }},
+	KindPresets:    {anyOf: []string{"automations.read"}, session: true},
+	KindExtensions: {anyOf: []string{"extensions.manage"}, session: true},
+	KindHelp:       {session: true, member: true},
 }
 
 // allowed reports whether p may search kind k under plan.
@@ -142,6 +159,12 @@ func allowed(p *principal.Principal, plan entitlements.Plan, k Kind) bool {
 	r := rules[k]
 	if r.feature != "" && !plan.Has(r.feature) {
 		return false
+	}
+	if r.session && p.Kind != principal.KindUser {
+		return false
+	}
+	if r.member {
+		return true
 	}
 	anyOf := r.anyOf
 	if p.Kind == principal.KindAPIKey && len(r.keyAnyOf) > 0 {
@@ -220,10 +243,16 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 	if len(want) == 0 {
 		return out, nil
 	}
+	indexed := without(want, liveKinds)
+	live := s.live(ctx, p, q, s.language(ctx, p, want), want, limit)
+	if len(indexed) == 0 {
+		out.Groups = append(out.Groups, live...)
+		return out, nil
+	}
 	if s.engine.Healthy(ctx) {
-		groups, err := s.meili(ctx, tid, p, q, want, limit)
+		groups, err := s.meili(ctx, tid, p, q, indexed, limit)
 		if err == nil {
-			out.Groups = groups
+			out.Groups = inOrder(groups, live)
 			return out, nil
 		}
 		s.log.WarnContext(ctx, "search engine failed; answering from the database", "err", err)
@@ -238,7 +267,15 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 			out.Groups = append(out.Groups, g)
 		}
 	}
+	out.Groups = inOrder(out.Groups, live)
 	return out, nil
+}
+
+// inOrder joins groups in the order of AllKinds.
+func inOrder(a, b []Group) []Group {
+	out := append(append(make([]Group, 0, len(a)+len(b)), a...), b...)
+	slices.SortStableFunc(out, func(x, y Group) int { return slices.Index(AllKinds, x.Kind) - slices.Index(AllKinds, y.Kind) })
+	return out
 }
 
 func containsKind(ks []Kind, k Kind) bool {

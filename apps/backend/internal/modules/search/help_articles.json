@@ -1,0 +1,277 @@
+[
+  {
+    "slug": "account-security",
+    "tr": {
+      "title": "Hesap güvenliği: şifre, iki adımlı doğrulama ve passkey",
+      "description": "Messora hesabınızı koruyun: şifre, doğrulayıcı uygulamayla iki adımlı doğrulama, kurtarma kodları, passkey, bağlı hesaplar, oturumlar ve giriş uyarıları."
+    },
+    "en": {
+      "title": "Account security: password, two-factor and passkeys",
+      "description": "Protect your Messora account: your password, two-factor authentication, recovery codes, passkeys, linked accounts, active sessions and sign-in alerts."
+    }
+  },
+  {
+    "slug": "ai-agents",
+    "tr": {
+      "title": "AI ajanları: WhatsApp'ta yapay zekâ ile yanıt verin",
+      "description": "Messora AI ajanlarını kurun: numara başına talimatlar, otomatik yanıt ya da öneri, insana devir kuralları, bilgi toplama, AI kredisi ve plan bağımlılığı."
+    },
+    "en": {
+      "title": "AI agents: answer on WhatsApp with AI",
+      "description": "Set up Messora AI agents: instructions per number, auto reply or suggestions, handoff rules, information collection, AI credits and what your plan includes."
+    }
+  },
+  {
+    "slug": "ai-assistant",
+    "tr": {
+      "title": "AI asistanı: çalışma alanınıza doğal dille sorun",
+      "description": "Messora AI asistanını üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
+    },
+    "en": {
+      "title": "AI assistant: ask your workspace in plain language",
+      "description": "Open the Messora AI assistant from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and AI credit rules explained."
+    }
+  },
+  {
+    "slug": "api-keys-and-webhooks",
+    "tr": {
+      "title": "API anahtarları ve webhook'lar",
+      "description": "Messora API anahtarı oluşturma, yetki kapsamları ve istek sınırları; imzalı webhook uç noktası ekleme, olaylar, test gönderimi ve yeniden denemeler."
+    },
+    "en": {
+      "title": "API keys and webhooks",
+      "description": "Creating Messora API keys, scopes and rate limits; adding signed webhook endpoints, events, test deliveries, retries, and where the API reference is."
+    }
+  },
+  {
+    "slug": "automations",
+    "tr": {
+      "title": "Otomasyonlar: akış tuvaliyle otomatik yanıt ve takip",
+      "description": "Messora otomasyonlarını akış tuvalinde kurun: tetikleyiciler, adımlar, koşullar, bekleme, şablon gönderme, AI adımları, hazır otomasyonlar ve çalışma geçmişi."
+    },
+    "en": {
+      "title": "Automations: automatic replies and follow-ups on a flow canvas",
+      "description": "Build Messora automations on the flow canvas: triggers, steps, conditions, waits, template sends, AI steps, ready-made automations and run history."
+    }
+  },
+  {
+    "slug": "billing-and-plans",
+    "tr": {
+      "title": "Faturalama, planlar ve ödeme",
+      "description": "Messora planları ve deneme süresi, kişi aralıkları, PayTR ile kartla ödeme ve otomatik yenileme, havale, proforma ve faturalar, AI kredisi ve Meta ücretleri."
+    },
+    "en": {
+      "title": "Billing, plans and payment",
+      "description": "Messora plans and trial, contact tiers, card payments and automatic renewal with PayTR, bank transfer, proformas, invoices, AI credits and Meta fees."
+    }
+  },
+  {
+    "slug": "campaigns",
+    "tr": {
+      "title": "Kampanyalar: toplu WhatsApp gönderimi, zamanlama ve analiz",
+      "description": "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
+    },
+    "en": {
+      "title": "Campaigns: bulk WhatsApp sending, scheduling and analysis",
+      "description": "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
+    }
+  },
+  {
+    "slug": "company-data-requests",
+    "tr": {
+      "title": "Firmanızın verilerini dışa aktarma, anonimleştirme veya silme",
+      "description": "Çalışma alanı sahibi firmanın verilerini şifreli bir ZIP olarak nasıl dışa aktarır, anonimleştirilmesini ya da silinmesini nasıl ister."
+    },
+    "en": {
+      "title": "Exporting, anonymizing or deleting your company's data",
+      "description": "How a workspace owner exports all of the company's data as an encrypted ZIP file, or asks for it to be anonymized or deleted, and what happens at each step."
+    }
+  },
+  {
+    "slug": "connect-whatsapp",
+    "tr": {
+      "title": "WhatsApp Business hesabını Messora'ya bağlama",
+      "description": "WhatsApp Business hesabınızı Meta ile bağlan ya da kendi Meta uygulamanızla Messora'ya bağlayın: Meta'nın istedikleri, PIN, test ve bağlantıyı kesme."
+    },
+    "en": {
+      "title": "Connecting your WhatsApp Business account to Messora",
+      "description": "Connect your WhatsApp Business account to Messora with Connect with Meta or your own Meta app: what Meta asks for, the PIN, testing and disconnecting."
+    }
+  },
+  {
+    "slug": "contacts-and-import",
+    "tr": {
+      "title": "Kişiler, etiketler, izinler ve CSV/Excel ile içe aktarma",
+      "description": "Messora'da kişileri, etiket, grup ve segmentleri yönetin, izin ve abonelikten çıkmayı izleyin, CSV ya da Excel'den kişi aktarın ve kişi kotasını öğrenin."
+    },
+    "en": {
+      "title": "Contacts, tags, consent and importing from CSV or Excel",
+      "description": "Manage contacts, tags, groups and segments in Messora, track consent and opt-outs, import contacts from CSV or Excel, and understand the contact quota."
+    }
+  },
+  {
+    "slug": "data-deletion-kvkk",
+    "tr": {
+      "title": "Veri silme ve KVKK başvuruları",
+      "description": "Messora'da bir kişinin verilerini silme, KVKK başvurusu yapma, WhatsApp veri silme talepleri, sözleşme sonunda veriler ve verilerin barındırıldığı yer."
+    },
+    "en": {
+      "title": "Data deletion and KVKK requests",
+      "description": "Deleting a contact's data in Messora, making a KVKK request, WhatsApp data deletion requests, data at the end of the contract and where data is hosted."
+    }
+  },
+  {
+    "slug": "discount-and-bonus-codes",
+    "tr": {
+      "title": "İndirim ve bonus kodları",
+      "description": "Plan seçerken Messora indirim kodunu kullanın ya da AI kredisi, ek deneme süresi veya süreli özellik veren bir bonus kodunu etkinleştirin."
+    },
+    "en": {
+      "title": "Discount and bonus codes",
+      "description": "Use a Messora discount code when you choose a plan, or redeem a bonus code for AI credits, extra trial days or a feature for some days."
+    }
+  },
+  {
+    "slug": "getting-started",
+    "tr": {
+      "title": "Messora'ya başlarken: kayıt, kurulum sihirbazı ve ilk adımlar",
+      "description": "Messora hesabı açma, e-posta doğrulama, kurulum sihirbazının adımları, sektör önerileri ve Genel bakış panosu: ilk gününüz için adım adım rehber."
+    },
+    "en": {
+      "title": "Getting started with Messora: sign-up, setup wizard and first steps",
+      "description": "Create a Messora account, verify your e-mail, go through the setup wizard and sector suggestions, and learn the Overview dashboard, step by step."
+    }
+  },
+  {
+    "slug": "mcp-connected-apps",
+    "tr": {
+      "title": "MCP ile Claude, ChatGPT ve Cursor'ı bağlama",
+      "description": "Messora MCP adresiyle Claude, ChatGPT, Cursor ve VS Code'u çalışma alanınıza bağlayın: izin ekranı, araç paketleri, yetkiler ve bağlı uygulamaları yönetme."
+    },
+    "en": {
+      "title": "Connecting Claude, ChatGPT and Cursor with MCP",
+      "description": "Connect Claude, ChatGPT, Cursor and VS Code to your workspace with the Messora MCP address: consent screen, tool packs, permissions and connected apps."
+    }
+  },
+  {
+    "slug": "media-library",
+    "tr": {
+      "title": "Medya kütüphanesi: dosyaları bir kez yükleyin, her yerde kullanın",
+      "description": "Messora medya kütüphanesine görsel, video, ses ve belgeleri bir kez yükleyin; kampanya, şablon, gelen kutusu, otomasyon ve tekliflerde yeniden kullanın."
+    },
+    "en": {
+      "title": "Media library: upload files once, use them everywhere",
+      "description": "Upload images, videos, audio and documents once to the Messora media library and reuse them in campaigns, templates, the inbox, automations and offers."
+    }
+  },
+  {
+    "slug": "message-templates",
+    "tr": {
+      "title": "Mesaj şablonları: oluşturma, değişkenler ve Meta onayı",
+      "description": "Messora şablon oluşturucusuyla WhatsApp şablonu hazırlayın: kategoriler, bileşenler, değişken örnekleri, kütüphaneden medya başlığı ve Meta onay durumları."
+    },
+    "en": {
+      "title": "Message templates: building, variables and Meta approval",
+      "description": "Build WhatsApp templates in Messora's template builder: categories, components, variable examples, a media header from the library and Meta's approval statuses."
+    }
+  },
+  {
+    "slug": "notifications",
+    "tr": {
+      "title": "Bildirimler: panelde, anlık bildirimle ve e-postayla haberdar olun",
+      "description": "Messora bildirim merkezini kullanın; panel, anlık bildirim ve e-posta kanallarını, özet e-postayı, sessiz saatleri ve çalışma alanı varsayılanlarını ayarlayın."
+    },
+    "en": {
+      "title": "Notifications: stay informed in the panel, by push and by e-mail",
+      "description": "Use the Messora notification centre; set the panel, push and e-mail channels, e-mail summaries, quiet hours and the workspace's notification defaults."
+    }
+  },
+  {
+    "slug": "offers",
+    "tr": {
+      "title": "Teklifler: süreli indirimleri kampanyalarla tanıtın",
+      "description": "Messora'da süreli teklif oluşturun: indirim, kupon, başlangıç ve bitiş, kütüphaneden görsel; teklifi kampanyaya bağlayın, bitince kampanya otomatik dursun."
+    },
+    "en": {
+      "title": "Offers: promote time-limited deals with campaigns",
+      "description": "Create time-limited offers in Messora: discount, coupon, start and end, an image from the library; link an offer to a campaign and it stops when the offer ends."
+    }
+  },
+  {
+    "slug": "phone-numbers-and-display-name",
+    "tr": {
+      "title": "Telefon numaraları, kalite, mesajlaşma limiti ve görünen ad",
+      "description": "Messora'daki Kanallar sayfasında numaralarınızı, kalite puanını, mesajlaşma limitini ve gönderim hızını izleyin; görünen adın Meta onayını öğrenin."
+    },
+    "en": {
+      "title": "Phone numbers, quality, messaging limit and display name",
+      "description": "Follow your numbers, quality rating, messaging limit and throughput on Messora's Channels page, and learn how Meta approves your display name."
+    }
+  },
+  {
+    "slug": "referral-programme",
+    "tr": {
+      "title": "Davet programı",
+      "description": "Çalışma alanınızın davet bağlantısını paylaşın. Davet ettiğiniz firmalar ek deneme süresi ya da indirim, siz AI kredisi ya da ücretsiz ay kazanırsınız."
+    },
+    "en": {
+      "title": "Referral programme",
+      "description": "Share your workspace's invitation link. Invited companies get extra trial days or a first-purchase discount; you earn AI credits or free months once they pay."
+    }
+  },
+  {
+    "slug": "roles-and-permissions",
+    "tr": {
+      "title": "Ekip üyeleri, roller ve yetkiler",
+      "description": "Messora'da ekip üyelerini davet etme, Sahip, Yönetici, Müdür ve Temsilci rollerinin yetkileri, zorunlu iki adımlı doğrulama ve sahipliği devretme."
+    },
+    "en": {
+      "title": "Team members, roles and permissions",
+      "description": "Inviting team members to Messora, what the Owner, Admin, Manager and Agent roles can do, mandatory two-factor authentication and handing over ownership."
+    }
+  },
+  {
+    "slug": "search-command-palette",
+    "tr": {
+      "title": "Arama ve komut paleti: ⌘K ile her şeye ulaşın",
+      "description": "Messora komut paletiyle (⌘K / Ctrl+K) kişi, konuşma, mesaj, kampanya ve daha fazlasını arayın; hızlı işlemleri ve klavye kısayollarını kullanın."
+    },
+    "en": {
+      "title": "Search and the command palette: reach anything with ⌘K",
+      "description": "Search contacts, conversations, messages, campaigns and more with the Messora command palette (⌘K / Ctrl+K); use quick actions and keyboard shortcuts."
+    }
+  },
+  {
+    "slug": "settings-tour",
+    "tr": {
+      "title": "Ayarlar alanında gezinme: gruplar ve sayfalar",
+      "description": "Messora ayarlar alanının grupları, her sayfada neyi değiştirebileceğiniz, kilitli modüller, kaydet çubuğu ve kaydedilmemiş değişiklik uyarısı."
+    },
+    "en": {
+      "title": "A tour of settings: groups and pages",
+      "description": "The groups of the Messora settings area, what you can change on each page, locked plan modules, the sticky save bar and the unsaved-changes warning."
+    }
+  },
+  {
+    "slug": "support-and-feedback",
+    "tr": {
+      "title": "Destek ve geri bildirim: Messora ekibine ulaşın",
+      "description": "Messora panelinden destek talebi açın, ekran görüntüsü ve dosya ekleyin, yanıtları takip edin; geri bildirim gönderin ya da iletişim formundan yazın."
+    },
+    "en": {
+      "title": "Support and feedback: reach the Messora team",
+      "description": "Open a support ticket from the Messora panel, attach screenshots and files, follow the replies; send feedback, or write through the contact form."
+    }
+  },
+  {
+    "slug": "team-inbox",
+    "tr": {
+      "title": "Ekip gelen kutusu: konuşmalar, atama, notlar ve şablonlar",
+      "description": "Messora gelen kutusunda konuşmaları atayın, kapatın, dahili notlarda ekip arkadaşlarınızı @ ile anın, 24 saat penceresi dışında şablon gönderin."
+    },
+    "en": {
+      "title": "Team inbox: conversations, assignment, notes and templates",
+      "description": "Assign and close conversations in the Messora inbox, mention teammates with @ in internal notes, and send templates outside the 24-hour window."
+    }
+  }
+]
