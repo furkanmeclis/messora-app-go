@@ -232,8 +232,8 @@ indexing memory, two indexing threads).
 
 - **Indexing:** triggers on the searchable tables (contacts, conversations,
   messages, groups, segments, tags, phone numbers, campaigns, templates,
-  automations, offers, library files, AI agents, webhooks, members) queue changed records in `search_outbox`; the worker's search
-  relay turns them into tenant-tagged `search:sync` tasks within a second.
+  automations, offers, library files, AI agents, webhooks, members) queue
+  changed records in `search_outbox`; the worker's search relay turns them into tenant-tagged `search:sync` tasks within a second.
   Campaign sends are not indexed; messages of the last six months are
   (platform setting `search.message_months`, 1–60).
 - **The engine is optional at run time.** While it is down the readiness
@@ -247,8 +247,8 @@ indexing memory, two indexing threads).
   reapplies the index settings and purges deleted workspaces. After a
   release with new record types the types before stay searchable: the new
   ones appear once the worker has created their indexes and the reconcile
-  run has filled them (within the hour). Losing the
-  `meili-data` volume loses nothing: the next reconcile run rebuilds it.
+  run has filled them (within the hour). Losing the `meili-data` volume
+  loses nothing: the next reconcile run rebuilds it.
 - **Switching it off:** set `MEILI_URL=` (empty) in `.env` and stop the
   service; search then covers contacts only.
 - Metrics: `messora_search_relayed_total`, `messora_search_backlog`

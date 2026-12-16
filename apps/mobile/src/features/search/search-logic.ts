@@ -69,11 +69,21 @@ const ORDER: SearchType[] = [
     'templates',
     'offers',
     'campaigns',
+    'groups',
+    'segments',
+    'tags',
     'automations',
     'library',
+    'phone_numbers',
     'users',
     'ai_profiles',
 ];
+
+/**
+ * The kinds the app has a name and a place for, named in every search: the
+ * server sends the app newer kinds only when it asks for them.
+ */
+export const APP_TYPES: readonly SearchType[] = ORDER;
 
 /**
  * Groups with hits only, in the app's order. Webhooks are for developers:
@@ -155,6 +165,9 @@ export function targetForHit(hit: SearchHit): Target {
         const id = hit.contact_id ?? hit.id;
         if (UUID.test(id)) return { kind: 'native', href: `/contacts/${id}` };
     }
+    // The app has no page of one group, segment or tag.
+    if (['groups', 'segments', 'tags'].includes(hit.type))
+        return { kind: 'web', path: hit.url };
     return targetForPath(hit.url);
 }
 
