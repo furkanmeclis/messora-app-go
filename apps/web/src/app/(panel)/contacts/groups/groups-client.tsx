@@ -24,6 +24,7 @@ import {
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Textarea } from '@/components/ui/textarea';
 import { useFormatDateTime } from '@/components/display-preferences';
+import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useNumbers, useT } from '@/i18n/client';
 import type { ActionResult, ContactGroup } from '@/lib/types';
 import { deleteGroupAction, saveGroupAction } from '../actions';
@@ -32,11 +33,18 @@ import { useSubmit } from '../use-submit';
 import { useRouter } from 'next/navigation';
 import { ClientDataTable } from '@/components/client-data-table';
 
+/** ?new=1 (the command palette's quick action) opens the create dialog. */
+function OpenFromQuery({ open }: { open: (o: boolean) => void }) {
+    useOpenFromQuery(open);
+    return null;
+}
+
 export function GroupDialog({ group }: { group?: ContactGroup }) {
     const t = useT();
     const [open, setOpen] = useState(false);
     return (
         <Dialog open={open} onOpenChange={setOpen}>
+            {!group && <OpenFromQuery open={setOpen} />}
             <DialogTrigger asChild>
                 {group ? (
                     <Button
