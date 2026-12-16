@@ -294,7 +294,9 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 			out.Groups = inOrder(groups, live())
 			return out, nil
 		}
-		s.log.WarnContext(ctx, "search engine failed; answering from the database", "err", err)
+		if !errors.Is(err, errNotReady) { // logged when the indexes were refused
+			s.log.WarnContext(ctx, "search engine failed; answering from the database", "err", err)
+		}
 	}
 	out.Engine = EngineDatabase
 	if containsKind(want, KindContacts) {

@@ -128,7 +128,9 @@ test('the overview shows the sections and follows a campaign live', async ({
                                           template_params, audience, total_recipients, started_at, paused_at,
                                           paused_reason)
                    VALUES ('${campaign}', 'paused', '${pn}', 'e2e_ops', 'en_US', '{}', '{"all":true}', 3, now(), now(),
-                           'manual') RETURNING id)
+                           'manual') RETURNING id),
+             e AS (INSERT INTO campaign_events (campaign_id, kind)
+                   SELECT k.id, kind FROM k, unnest(ARRAY['started', 'materialized']) kind)
         INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164)
         SELECT k.id, c.id, c.phone_e164 FROM k, contacts c WHERE c.phone_e164 LIKE '+90544${TAG}_';`);
     escalation(`+90533${TAG}1`, `Ayşe Bekliyor ${TAG}`, pn);

@@ -833,10 +833,15 @@ func (s *Service) ResumeWith(ctx context.Context, id uuid.UUID, actor *uuid.UUID
 }
 
 // goOn ends the pause of cur, locked by the caller: held messages are
-// queued again and a new dispatcher chain starts.
+// queued again and a new dispatcher chain starts, after the rest of the
+// recipients are collected when the pause came before that was done.
 func (s *Service) goOn(ctx context.Context, tx pgx.Tx, q *db.Queries, cur db.Campaign, detail map[string]any, actor *uuid.UUID) (db.Campaign, error) {
 	next, topic := "running", TypeDispatch
-	if cur.Status == "paused" && cur.MaterializeCursor == nil && cur.TotalRecipients == 0 {
+	collected, err := q.CampaignCollected(ctx, cur.ID)
+	if err != nil {
+		return cur, err
+	}
+	if !collected {
 		// Paused while preparing: finish materialising first.
 		next, topic = "preparing", TypeMaterialize
 	}

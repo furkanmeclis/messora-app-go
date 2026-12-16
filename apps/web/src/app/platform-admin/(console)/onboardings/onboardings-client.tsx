@@ -25,7 +25,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useT } from '@/i18n/client';
 import type { MessageKey } from '@/i18n/translate';
-import { abandonText } from '@/lib/coexistence';
+import { confirmAbandon } from '@/lib/coexistence';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { onboardingAction, readOnboardingAction } from '../../admin-actions';
@@ -166,24 +166,23 @@ export function OnboardingActions({
                 router.refresh();
             }
         });
-    // The phone's data may have been requested since the page was opened.
-    const abandon = async () => {
+    const read = async () => {
         setChecking(true);
-        const now = await readOnboardingAction(o.id);
-        setChecking(false);
-        if (!now.ok) {
-            notify(now);
-            return;
+        try {
+            return await readOnboardingAction(o.id);
+        } finally {
+            setChecking(false);
         }
-        if (
-            await askConfirm({
+    };
+    const abandon = async () => {
+        const ask = (description: string) =>
+            askConfirm({
                 title: t('admin.onboardings.abandonTitle'),
-                description: abandonText(t, now.data),
+                description,
                 confirmLabel: t('admin.onboardings.abandon'),
                 destructive: true,
-            })
-        )
-            run('abandon');
+            });
+        if (await confirmAbandon(t, read, ask, notify)) run('abandon');
     };
     return (
         <div className="grid w-full gap-3">

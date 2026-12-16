@@ -60,6 +60,18 @@ type Change struct {
 	// inherited: the change repeats a choice already recorded on another
 	// contact, so the opt-out observer (campaign attribution) is not told.
 	inherited bool
+	// at is when an inherited choice was made (nil: now).
+	at *time.Time
+}
+
+// OnlyImported reports whether the contact's refusal of category is
+// nobody's decision: off because they were only imported from a phone.
+func OnlyImported(c db.Contact, category string) bool {
+	status, source := c.MarketingConsent, c.MarketingConsentSource
+	if category == CatService {
+		status, source = c.ServiceConsent, c.ServiceConsentSource
+	}
+	return Status(status) == OptedOut && source != nil && *source == SourceImportedFromPhone
 }
 
 // kindOf maps a status to its consent_events kind.
@@ -80,7 +92,8 @@ func kindOf(s Status) string {
 // Result describes what Apply changed.
 type Result struct {
 	Before, After db.Contact
-	// Changed lists the categories whose status changed.
+	// Changed lists the categories whose status changed, or whose refusal
+	// became somebody's decision.
 	Changed []string
 }
 
@@ -92,7 +105,8 @@ func (r Result) legacyChanged() (changed, optedOut bool) {
 // Apply records a consent change inside the caller's transaction: the
 // contact's columns, one consent event per changed category, and the
 // contact.opted_out / contact.opted_in webhook when the legacy flag flips.
-// Setting a category to the status it already has records nothing.
+// Setting a category to the status it already has records nothing, unless
+// somebody now refuses what was only off because of an import.
 func Apply(ctx context.Context, tx pgx.Tx, q *db.Queries, ch Change) (Result, error) {
 	if !ch.Status.Valid() {
 		return Result{}, apperr.Validation("status", "Unknown consent status.")
@@ -114,12 +128,15 @@ func Apply(ctx context.Context, tx pgx.Tx, q *db.Queries, ch Change) (Result, er
 	st := StateOf(before)
 	res := Result{Before: before, After: before}
 	var marketing, service bool
+	decided := func(category string) bool {
+		return ch.Status == OptedOut && ch.Source != SourceImportedFromPhone && OnlyImported(before, category)
+	}
 	for _, c := range cats {
 		switch c {
 		case CatMarketing:
-			marketing = marketing || st.Marketing.Status != ch.Status || before.MarketingConsent != string(ch.Status)
+			marketing = marketing || st.Marketing.Status != ch.Status || before.MarketingConsent != string(ch.Status) || decided(CatMarketing)
 		case CatService:
-			service = service || st.Service.Status != ch.Status || before.ServiceConsent != string(ch.Status)
+			service = service || st.Service.Status != ch.Status || before.ServiceConsent != string(ch.Status) || decided(CatService)
 		default:
 			return Result{}, apperr.Validation("category", "Category is marketing or service.")
 		}
@@ -132,16 +149,16 @@ func Apply(ctx context.Context, tx pgx.Tx, q *db.Queries, ch Change) (Result, er
 		reason = &ch.Reason
 	}
 	after, err := q.SetContactConsent(ctx, db.SetContactConsentParams{ID: ch.ContactID, Marketing: marketing, Service: service,
-		Status: string(ch.Status), Source: ch.Source, Reason: reason})
+		Status: string(ch.Status), Source: ch.Source, Reason: reason, At: ch.at})
 	if err != nil {
 		return res, err
 	}
 	res.After = after
 	status := string(ch.Status)
-	if marketing && st.Marketing.Status != ch.Status {
+	if marketing && (st.Marketing.Status != ch.Status || decided(CatMarketing)) {
 		res.Changed = append(res.Changed, CatMarketing)
 	}
-	if service && st.Service.Status != ch.Status {
+	if service && (st.Service.Status != ch.Status || decided(CatService)) {
 		res.Changed = append(res.Changed, CatService)
 	}
 	// One event per change; a change of both categories is one event
@@ -205,7 +222,9 @@ func SetMetaMarketingStopped(ctx context.Context, q *db.Queries, contactID uuid.
 // which took over its phone number: an opt-out (or a request for one) and
 // WhatsApp's marketing Stop, each with a consent event that names from.
 // Anything less restrictive than what to already has is left alone, and
-// nothing is ever opted back in.
+// nothing is ever opted back in. Off only because from was imported from a
+// phone is nobody's refusal: it only replaces an unknown consent, and keeps
+// its time, so what the person wrote since can still be answered.
 func InheritRefusals(ctx context.Context, tx pgx.Tx, q *db.Queries, to uuid.UUID, from db.Contact) error {
 	c, err := q.GetContact(ctx, to)
 	if err != nil {
@@ -218,12 +237,20 @@ func InheritRefusals(ctx context.Context, tx pgx.Tx, q *db.Queries, to uuid.UUID
 		cat        string
 		have, from Status
 		source     *string
+		at         *time.Time
 	}{
-		{CatMarketing, have.Marketing.Status, src.Marketing.Status, from.MarketingConsentSource},
-		{CatService, have.Service.Status, src.Service.Status, from.ServiceConsentSource},
+		{CatMarketing, have.Marketing.Status, src.Marketing.Status, from.MarketingConsentSource, from.MarketingConsentAt},
+		{CatService, have.Service.Status, src.Service.Status, from.ServiceConsentSource, from.ServiceConsentAt},
 	} {
 		if x.from != OptedOut && (x.from != OptOutRequested || x.have == OptedOut) {
 			continue
+		}
+		var at *time.Time
+		if OnlyImported(from, x.cat) {
+			if x.have != Unknown {
+				continue
+			}
+			at = x.at
 		}
 		source := SourceInbound
 		if x.source != nil && *x.source != "" {
@@ -234,7 +261,7 @@ func InheritRefusals(ctx context.Context, tx pgx.Tx, q *db.Queries, to uuid.UUID
 			changes[0].Categories = append(changes[0].Categories, x.cat)
 			continue
 		}
-		changes = append(changes, Change{ContactID: to, Categories: []string{x.cat}, Status: x.from, Source: source, Reason: note, inherited: true})
+		changes = append(changes, Change{ContactID: to, Categories: []string{x.cat}, Status: x.from, Source: source, Reason: note, inherited: true, at: at})
 	}
 	for _, ch := range changes {
 		if _, err := Apply(ctx, tx, q, ch); err != nil {

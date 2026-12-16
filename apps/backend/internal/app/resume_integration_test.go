@@ -406,3 +406,34 @@ func TestDoubtfulTokenFailsOldAPIMessages(t *testing.T) {
 	}
 	h.wantChannel(owner, "active", "")
 }
+
+// A campaign paused while its recipients are still being collected collects
+// the rest when it is resumed, before it goes on sending.
+func TestResumeFinishesCollecting(t *testing.T) {
+	for _, stored := range []int{0, 4, 10} {
+		t.Run(fmt.Sprint(stored), func(t *testing.T) {
+			h := newHarness(t)
+			token, _ := h.connect()
+			h.svc.campaigns.TickInterval = 0
+			const n = 10
+			id := h.createCampaign(token, h.seedContacts(n, "+90566"), 100, nil)
+			h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/start", token: token}), 200, "")
+			// The worker stored a page and was told to stop at the next.
+			h.exec(`WITH page AS (SELECT id, phone_e164 FROM contacts WHERE phone_e164 LIKE '+90566%' ORDER BY id LIMIT $2),
+				stored AS (INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164, state) SELECT $1, id, phone_e164, 'pending' FROM page)
+				UPDATE campaigns SET materialize_cursor = (SELECT id FROM page ORDER BY id DESC LIMIT 1), total_recipients = $2 WHERE id = $1`, id, stored)
+			h.expect(h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/pause", token: token}), 200, "")
+			h.drain()
+			r := h.do(call{method: "POST", path: "/api/v1/campaigns/" + id + "/resume", token: token})
+			h.expect(r, 200, "")
+			if r.data()["status"] != "preparing" {
+				t.Fatalf("resumed as %v with %d of %d recipients", r.data()["status"], stored, n)
+			}
+			if st := h.runCampaign(id, time.Minute); st != "completed" {
+				t.Fatalf("status %s", st)
+			}
+			h.want(n, `SELECT total_recipients FROM campaigns WHERE id = $1`, id)
+			h.assertExactlyOnce(id, n)
+		})
+	}
+}

@@ -188,6 +188,7 @@ const channels: Messages['channels'] = {
             media: 'Fotos und Dateien kommen nur für die letzten 14 Tage vor dem Verbinden an. Ältere öffnen Sie in WhatsApp auf dem Telefon.',
             disconnect:
                 'Um die Verbindung zu entfernen, öffnen Sie in der App auf dem Telefon Einstellungen → Konto → Business Platform und trennen Sie sie dort.',
+            gap: 'Der Chatverlauf wird einmal übertragen. Wenn Sie die Verbindung trennen und die Nummer erneut verbinden, werden die in der Zwischenzeit auf dem Telefon gesendeten und empfangenen Nachrichten nicht in Messora importiert. Sie finden sie in WhatsApp auf dem Telefon.',
         },
     },
     numbers: {
