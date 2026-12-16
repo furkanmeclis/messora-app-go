@@ -34,7 +34,7 @@ const aiApps = {
         },
         insights: {
             name: 'Search and analytics',
-            desc: 'Search the workspace, overview and insights.',
+            desc: 'Overview and insights, and search in the areas you allow here.',
         },
     },
     title: 'AI apps',

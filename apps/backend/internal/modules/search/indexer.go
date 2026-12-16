@@ -34,6 +34,7 @@ var entityKinds = map[string]Kind{
 	"template": KindTemplates, "automation": KindAutomations, "offer": KindOffers, "ai_profile": KindAIProfiles,
 	"webhook": KindWebhooks, "user": KindUsers, "media_asset": KindLibrary,
 	"contact_group": KindGroups, "segment": KindSegments, "tag": KindTags, "phone_number": KindPhoneNumbers,
+	"quick_reply": KindQuickReplies, "support_ticket": KindSupportTickets,
 }
 
 // entityACL is the trigger's note that a conversation's assignee changed:
@@ -169,7 +170,7 @@ func (x *Indexer) Sync(ctx context.Context, items []Item, wait bool) error {
 		byKind[KindMessages] = append(byKind[KindMessages], msgs...)
 	}
 	rev := x.rev()
-	for _, k := range AllKinds {
+	for _, k := range indexedKinds {
 		ids := unique(byKind[k])
 		for len(ids) > 0 {
 			n := min(len(ids), 500)
@@ -231,7 +232,7 @@ const reindexBatch = 500
 // ones it did not write (deleted records, messages past the window). It
 // returns the number of documents written.
 func (x *Indexer) Reindex(ctx context.Context) (int64, error) {
-	n, err := x.reindexKinds(ctx, AllKinds)
+	n, err := x.reindexKinds(ctx, indexedKinds)
 	if err != nil {
 		return n, err
 	}

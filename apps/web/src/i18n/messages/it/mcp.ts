@@ -37,7 +37,7 @@ const mcp: Messages['mcp'] = {
         },
         insights: {
             name: 'Ricerca e analisi',
-            desc: 'Cercare nello spazio di lavoro, panoramica e approfondimenti.',
+            desc: 'Panoramica e approfondimenti, e ricerca nelle aree consentite qui.',
         },
     },
     consent: {

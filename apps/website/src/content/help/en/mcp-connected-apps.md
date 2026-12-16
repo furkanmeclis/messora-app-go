@@ -4,7 +4,7 @@ seoTitle: "MCP: connect Claude, ChatGPT, Cursor | Messora"
 description: "Connect Claude, ChatGPT, Cursor and VS Code to your workspace with the Messora MCP address: consent screen, tool packs, permissions and connected apps."
 category: "developers"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-16
 howto:
   name: "How to connect an AI app to the Messora MCP server"
   steps:
@@ -95,6 +95,12 @@ Your role is read on every request, so if it changes, the app's access changes i
 | **Search and analytics** | Search the workspace, overview and insights. |
 
 Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack.
+
+### What search finds
+
+The app's search only returns records from the packs you allowed: contacts, groups, segments and tags need the Contacts pack, conversations and messages the Inbox pack, campaigns the Campaigns pack. With Search and analytics alone, it finds only the help articles. Team members, AI profiles, support tickets and extensions are never found by connected apps.
+
+If you connected an app before this rule, it may find less than it used to. Connect it again and allow the packs it needs.
 
 ### Actions that are never open
 

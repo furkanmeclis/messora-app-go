@@ -4,23 +4,27 @@ import { Stack, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import {
     Bot,
+    CircleQuestionMark,
     Clock,
     Contact,
     ExternalLink,
     FileText,
     Folder,
     Images,
+    LifeBuoy,
     ListFilter,
     Lock,
     Megaphone,
     MessageCircle,
     MessagesSquare,
     Phone,
+    Puzzle,
     Search as SearchIcon,
     Tag,
     Tags,
     UserRound,
     Users,
+    WandSparkles,
     WifiOff,
     Workflow,
     X,
@@ -57,6 +61,7 @@ import {
 } from '@/ui/kit';
 
 import {
+    browserUrl,
     hitActions,
     isSearchable,
     MIN_QUERY,
@@ -66,7 +71,6 @@ import {
     targetForHit,
     targetForPath,
     totalHits,
-    webUrl,
     type QuickAction,
     type Range,
     type SearchHit,
@@ -90,12 +94,17 @@ const ICONS: Partial<Record<SearchType, LucideIcon>> = {
     tags: Tags,
     campaigns: Megaphone,
     templates: FileText,
+    quick_replies: Zap,
     automations: Workflow,
+    automation_presets: WandSparkles,
     offers: Tag,
     ai_profiles: Bot,
     phone_numbers: Phone,
     users: Users,
     library: Images,
+    extensions: Puzzle,
+    support_tickets: LifeBuoy,
+    help_articles: CircleQuestionMark,
 };
 
 export const LEAD = 36;
@@ -192,7 +201,7 @@ export const HitRow = memo(function HitRow({
                 target.kind === 'web'
                     ? t('search.actions.web')
                     : t('common.open'),
-            icon: target.kind === 'web' ? 'safari' : 'arrow.up.right',
+            icon: target.kind === 'native' ? 'arrow.up.right' : 'safari',
         },
         ...actions.map((a) => ({
             id: a.key,
@@ -282,7 +291,7 @@ export const HitRow = memo(function HitRow({
                                 />
                             ) : null}
                         </View>
-                        {target.kind === 'web' ? (
+                        {target.kind !== 'native' ? (
                             <ExternalLink color={colors.textMuted} size={16} />
                         ) : null}
                     </Pressable>
@@ -502,7 +511,7 @@ export function SearchScreen() {
         if (active) recent.remember(query);
         if (target.kind === 'native')
             router.push(target.href as never, { withAnchor: true });
-        else void WebBrowser.openBrowserAsync(webUrl(ws.origin, target.path));
+        else void WebBrowser.openBrowserAsync(browserUrl(ws.origin, target));
     };
     const pick = (q: string) => {
         bar.current?.setText(q);

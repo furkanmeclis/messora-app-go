@@ -75,6 +75,9 @@ type MCP struct {
 	GrantID    uuid.UUID // the connection (oauth_grants)
 	ClientID   string    // the OAuth client_id
 	ClientName string
+	// Scopes are the tool packs (docs/MCP.md) the connection was granted
+	// and the company's plan includes. Not set for PlatformMCP.
+	Scopes []string
 }
 
 // Support describes a support-access session.

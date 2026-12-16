@@ -171,6 +171,12 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **Search through connected apps (MCP) follows the granted tool packs.** A
+  connection finds a type of record only with the pack whose tools show it
+  (docs/MCP.md); members, AI profiles, support tickets and extensions are
+  never found. Existing connections find less than before: connect the app
+  again and allow the missing packs. API keys no longer find AI profiles,
+  members and library files, whose lists they cannot read either.
 - **Plans are priced in TL for buyers in Türkiye and in US dollars abroad.**
   The country in a company's invoice details decides: Türkiye pays in TL with
   KDV (prices, proformas, card charges, transfers and invoices all in TL,

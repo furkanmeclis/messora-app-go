@@ -4,8 +4,10 @@ package app
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/hibiken/asynq"
 
+	"github.com/furkanmeclis/messora-app-go/internal/extensions/registry"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/search"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/queue"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -543,7 +546,7 @@ func TestSearchNewKindsRollout(t *testing.T) {
 	h.exec(`INSERT INTO search_index_state (tenant_id, version, reindexed_at, documents) VALUES ($1, $2, now(), 1)`, h.tenantID, search.SchemaVersion-1)
 
 	// The new API, no new indexes yet.
-	for _, k := range []search.Kind{search.KindGroups, search.KindSegments, search.KindTags, search.KindPhoneNumbers} {
+	for _, k := range []search.Kind{search.KindGroups, search.KindSegments, search.KindTags, search.KindPhoneNumbers, search.KindQuickReplies, search.KindSupportTickets} {
 		h.dropIndex(endpoint, e.Index(k))
 	}
 	for range 2 {
@@ -587,6 +590,324 @@ func TestSearchUnknownEntityIsSkipped(t *testing.T) {
 	}
 }
 
+// hitOf is the hit of a kind with a title.
+func hitOf(t *testing.T, d map[string]any, kind, title string) map[string]any {
+	t.Helper()
+	for _, g := range d["groups"].([]any) {
+		gm := g.(map[string]any)
+		for _, x := range gm["hits"].([]any) {
+			if hit := x.(map[string]any); gm["type"] == kind && hit["title"] == title {
+				return hit
+			}
+		}
+	}
+	t.Fatalf("no %s %q in %v", kind, title, hitTitles(d))
+	return nil
+}
+
+// ownerExec runs sql outside every company.
+func (h *harness) ownerExec(sql string, args ...any) {
+	h.t.Helper()
+	if _, err := h.owner.Exec(context.Background(), sql, args...); err != nil {
+		h.t.Fatalf("%s: %v", sql, err)
+	}
+}
+
+// agentWithout takes permissions from the agent role.
+func (h *harness) agentWithout(perms ...string) {
+	h.t.Helper()
+	h.ownerExec(`DELETE FROM role_permissions rp USING roles r WHERE r.id = rp.role_id AND r.key = 'agent' AND rp.permission_key = ANY($1)`, perms)
+}
+
+// publishMarket puts the repository's extensions in the market.
+func (h *harness) publishMarket() {
+	h.t.Helper()
+	exts, err := registry.LoadDir(repoRegistryDir)
+	if err != nil {
+		h.t.Fatal(err)
+	}
+	// Only extensions whose code runs somewhere are published; nothing is
+	// connected here.
+	before := maps.Clone(registry.Runtimes)
+	h.t.Cleanup(func() { registry.Runtimes = before })
+	for _, e := range exts {
+		registry.Runtimes[e.Key] = true
+	}
+	if _, err := registry.Publish(context.Background(), h.pool, exts, registry.StateLive); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+// Presets, the market and the help articles are matched without the
+// engine, in the person's language and in English.
+func TestSearchLiveKinds(t *testing.T) {
+	h := newHarness(t)
+	owner, _ := h.setupOwner()
+	agent, _ := h.invite(owner, "agent@example.com", "agent")
+	h.publishMarket()
+	h.ownerExec(`UPDATE users SET locale = 'tr'`)
+
+	market := func(token, q string) map[string]any { return h.search(token, q, "types=extensions", "limit=20") }
+	keys := func(d map[string]any) []string {
+		var out []string
+		for _, g := range d["groups"].([]any) {
+			for _, x := range g.(map[string]any)["hits"].([]any) {
+				out = append(out, strings.TrimPrefix(x.(map[string]any)["url"].(string), "/market/"))
+			}
+		}
+		slices.Sort(out)
+		return out
+	}
+	// The catalogue's own answer says which are free and how they are named.
+	names := map[string]string{}
+	r := h.do(call{method: "GET", path: "/api/v1/extensions?lang=tr", token: owner})
+	h.expect(r, 200, "")
+	free := map[bool]string{}
+	for _, raw := range r.list() {
+		e := raw.(map[string]any)
+		names[e["key"].(string)] = e["name"].(string)
+		free[e["free"].(bool)] = e["key"].(string)
+	}
+	if free[true] == "" || free[false] == "" {
+		t.Fatalf("the market needs a free and a paid extension: %v", free)
+	}
+	for _, key := range free {
+		if hit := hitOf(t, market(owner, names[key]), "extensions", names[key]); hit["url"] != "/market/"+key || hit["status"] != nil {
+			t.Fatalf("%s: %v", key, hit)
+		}
+	}
+	// By category, in Turkish and in English, with or without the hyphen.
+	for q, want := range map[string]string{"crm": "twenty", "e-ticaret": "ecommerce-starter", "eticaret": "ecommerce-starter", "ecommerce": "ecommerce-starter", "otomasyon": "woocommerce"} {
+		if got := keys(market(owner, q)); !slices.Contains(got, want) {
+			t.Errorf("%q: %v, want %s", q, got, want)
+		}
+	}
+	// An installed extension says so.
+	d := h.do(call{method: "GET", path: "/api/v1/extensions/ecommerce-starter?lang=en", token: owner})
+	h.expect(d, 200, "")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/extensions/ecommerce-starter/installation", token: owner, body: map[string]any{
+		"accept_privacy": true, "privacy_version": d.data()["privacy"].(map[string]any)["version"], "lang": "en", "content_language": "tr"}}), 201, "")
+	if hit := hitOf(t, market(owner, "e-ticaret"), "extensions", names["ecommerce-starter"]); hit["status"] != "installed" || hit["url"] != "/market/ecommerce-starter" {
+		t.Fatalf("installed: %v", hit)
+	}
+	// What the company may not see in the market is not found either: a
+	// rollout to others, a plan, a version taken out of the market.
+	h.ownerExec(`INSERT INTO extension_settings (key, rollout, workspace_ids) VALUES ('twenty', 'workspaces', '{}')
+		ON CONFLICT (key) DO UPDATE SET rollout = 'workspaces', workspace_ids = '{}'`)
+	if got := keys(market(owner, "twenty")); len(got) != 0 {
+		t.Fatalf("rolled out to others: %v", got)
+	}
+	h.ownerExec(`UPDATE extension_settings SET rollout = 'all' WHERE key = 'twenty'`)
+	if got := keys(market(owner, "twenty")); !slices.Contains(got, "twenty") {
+		t.Fatalf("rolled out to everybody: %v", got)
+	}
+	h.ownerExec(`UPDATE extension_versions SET manifest = jsonb_set(manifest, '{plans,visible}', '["nobody"]') WHERE key = 'twenty'`)
+	if got := keys(market(owner, "twenty")); len(got) != 0 {
+		t.Fatalf("another plan's: %v", got)
+	}
+	h.ownerExec(`UPDATE extension_versions SET state = 'disabled' WHERE key = 'woocommerce'`)
+	if got := keys(market(owner, "woocommerce")); slices.Contains(got, "woocommerce") {
+		t.Fatalf("disabled: %v", got)
+	}
+
+	// Presets: the person's language and English.
+	for _, q := range []string{"karsilama", "welcome new"} {
+		if hit := hitOf(t, h.search(owner, q, "types=automation_presets"), "automation_presets", "Yeni müşteri karşılama"); hit["url"] != "/automations/presets#welcome" {
+			t.Fatalf("%q: %v", q, hit)
+		}
+	}
+	// Help articles: both languages; the page is outside the panel.
+	const title = "API anahtarları ve webhook'lar"
+	for _, q := range []string{"anahtarlari", "api keys"} {
+		if hit := hitOf(t, h.search(owner, q, "types=help_articles"), "help_articles", title); hit["url"] != "https://messora.tech/help/api-keys-and-webhooks" {
+			t.Fatalf("%q: %v", q, hit)
+		}
+	}
+	h.ownerExec(`UPDATE users SET locale = 'de'`)
+	if hit := hitOf(t, h.search(owner, "anahtarlari"), "help_articles", "API keys and webhooks"); hit["url"] != "https://messora.tech/en/help/api-keys-and-webhooks" {
+		t.Fatalf("German: %v", hit)
+	}
+	// The limit is per kind and the total counts them all.
+	g := h.search(owner, "messora", "types=help_articles", "limit=2")["groups"].([]any)[0].(map[string]any)
+	if len(g["hits"].([]any)) != 2 || g["total"].(float64) <= 2 {
+		t.Fatalf("limit: %v", g)
+	}
+
+	// A member without the permissions finds the help articles only.
+	h.agentWithout("automations.read", "extensions.manage")
+	for _, q := range []string{"crm", "welcome", "ecommerce"} {
+		for _, hit := range hitTitles(h.search(agent, q, "types=extensions,automation_presets,help_articles")) {
+			if !strings.HasPrefix(hit, "help_articles:") {
+				t.Fatalf("agent, %q: %s", q, hit)
+			}
+		}
+	}
+	if got := hitTitles(h.search(agent, "api keys")); len(got) == 0 {
+		t.Fatal("every member finds the help articles")
+	}
+	// An API key finds none of them, whatever it asks for.
+	key := h.apiKey(owner, "search.read", "automations.read")
+	for _, q := range []string{"welcome", "ecommerce", "api"} {
+		k := h.do(call{method: "GET", path: "/api/v1/search?q=" + q + "&types=extensions,automation_presets,help_articles,support_tickets,quick_replies", token: key, noBFF: true})
+		h.expect(k, 200, "")
+		if got := hitTitles(k.data()); len(got) != 0 {
+			t.Fatalf("key, %q: %v", q, got)
+		}
+	}
+}
+
+// A quick reply is found by its shortcut, title and text.
+func TestSearchQuickReplies(t *testing.T) {
+	h := newHarness(t)
+	h.withSearch()
+	owner, _ := h.setupOwner()
+	agent, _ := h.invite(owner, "agent@example.com", "agent")
+	id := h.quickReply(owner, map[string]any{"shortcut": "/kargo", "title": "Teslim süresi", "body": "Siparişiniz üç iş günü içinde kapınızda."}, 201, "").data()["id"].(string)
+	h.indexPending()
+	for _, q := range []string{"kargo", "/kargo", "teslim suresi", "kapinizda"} {
+		if hit := hitOf(t, h.search(agent, q, "types=quick_replies"), "quick_replies", "Teslim süresi"); hit["url"] != "/settings/quick-replies?id="+id {
+			t.Fatalf("%q: %v", q, hit)
+		}
+	}
+	if hit := hitOf(t, h.search(agent, "kargo"), "quick_replies", "Teslim süresi"); hit["subtitle"] != "/kargo" {
+		t.Fatalf("subtitle: %v", hit)
+	}
+	h.patch(owner, "/api/v1/quick-replies/"+id, map[string]any{"title": "Gönderim"})
+	h.indexPending()
+	if d := h.search(agent, "gonderim"); !hasHit(d, "quick_replies:Gönderim") {
+		t.Fatalf("renamed: %v", hitTitles(d))
+	}
+	// Another company, and a member without the permission.
+	hb := h.tenant("beta")
+	if d := hb.search(hb.ownerSession("beta@example.com", "Beta"), "kargo"); len(hitTitles(d)) != 0 {
+		t.Fatalf("beta: %v", hitTitles(d))
+	}
+	h.agentWithout("quick_replies.read")
+	if d := h.search(agent, "kargo", "types=quick_replies"); len(hitTitles(d)) != 0 {
+		t.Fatalf("without the permission: %v", hitTitles(d))
+	}
+	h.remove(owner, "/api/v1/quick-replies/"+id)
+	h.indexPending()
+	if d := h.search(owner, "kargo"); hasHit(d, "quick_replies:Gönderim") {
+		t.Fatalf("deleted: %v", hitTitles(d))
+	}
+}
+
+// A support ticket is found by its subject and number by every member of
+// its company, and by nothing else that is in it.
+func TestSearchSupportTickets(t *testing.T) {
+	h := newHarness(t)
+	h.withSearch()
+	admin := h.platformAdmin("support@messora.test")
+	owner, _ := h.setupOwner()
+	agent, _ := h.invite(owner, "agent@example.com", "agent")
+	ticket := func(subject string) (id, number string) {
+		t.Helper()
+		r := h.do(call{method: "POST", path: "/api/v1/support/tickets", token: owner, body: map[string]any{"category": "bug", "subject": subject,
+			"description": "Mandalina bahçesi", "context": map[string]any{"page_url": "https://messora.test/zeytinlik"}}})
+		h.expect(r, 201, "")
+		return r.data()["id"].(string), r.data()["number"].(string)
+	}
+	id, number := ticket("Rapor açılmıyor")
+	dup, _ := ticket("Çizelge boş")
+	h.indexPending()
+
+	tickets := func(token, q string) map[string]any { return h.search(token, q, "types=support_tickets") }
+	digits := strings.TrimLeft(strings.TrimPrefix(number, "MSR-T-"), "0")
+	for _, q := range []string{"rapor acilmiyor", number, digits} {
+		// An agent who did not write it finds it as well.
+		if hit := hitOf(t, tickets(agent, q), "support_tickets", "Rapor açılmıyor"); hit["url"] != "/support/"+id || hit["subtitle"] != number {
+			t.Fatalf("%q: %v", q, hit)
+		}
+	}
+	for _, q := range []string{"mandalina", "zeytinlik", "owner@example.com"} {
+		if got := hitTitles(tickets(owner, q)); len(got) != 0 {
+			t.Fatalf("%q is not searchable: %v", q, got)
+		}
+	}
+	hb := h.tenant("beta")
+	beta := hb.ownerSession("beta@example.com", "Beta")
+	if got := hitTitles(hb.search(beta, "rapor", "types=support_tickets")); len(got) != 0 {
+		t.Fatalf("beta: %v", got)
+	}
+
+	// Answers and the like do not index it again; a merge removes it.
+	h.ownerExec(`UPDATE support_tickets SET last_activity_at = now() WHERE id = $1`, id)
+	if n := h.count(`SELECT count(*) FROM search_outbox WHERE entity = 'support_ticket'`); n != 0 {
+		t.Fatalf("queued by activity: %d", n)
+	}
+	h.expect(h.admin(admin, "POST", "/support/tickets/"+dup+"/merge", map[string]any{"into_ticket_id": id}), 200, "")
+	h.indexPending()
+	if got := hitTitles(tickets(owner, "cizelge")); len(got) != 0 {
+		t.Fatalf("merged: %v", got)
+	}
+
+	// Moved to another company: there, and no longer here. (Its messages
+	// hold it in its company, so they go first.)
+	h.ownerExec(`DELETE FROM support_messages WHERE ticket_id = $1`, dup)
+	h.ownerExec(`UPDATE support_tickets SET merged_into = NULL WHERE id = $1`, dup)
+	h.indexPending()
+	if got := hitTitles(tickets(owner, "cizelge")); len(got) != 1 {
+		t.Fatalf("no longer merged: %v", got)
+	}
+	// The two companies sync in any order: the new one first is the hard one.
+	h.ownerExec(`UPDATE support_tickets SET tenant_id = $2 WHERE id = $1`, dup, hb.tenantID)
+	for _, company := range []uuid.UUID{hb.tenantID, h.tenantID} {
+		if err := h.svc.indexer.Sync(tenant.WithID(context.Background(), company), []search.Item{{Entity: "support_ticket", ID: uuid.MustParse(dup)}}, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.ownerExec(`DELETE FROM search_outbox`)
+	if got := hitTitles(hb.search(beta, "cizelge", "types=support_tickets")); len(got) != 1 {
+		t.Fatalf("moved to beta: %v", got)
+	}
+	if got := hitTitles(tickets(owner, "cizelge")); len(got) != 0 {
+		t.Fatalf("moved away: %v", got)
+	}
+	h.ownerExec(`UPDATE support_tickets SET tenant_id = $2 WHERE id = $1`, dup, h.tenantID)
+	if n := h.countRows(`SELECT count(*) FROM search_outbox WHERE entity = 'support_ticket' AND entity_id = $1`, dup); n != 2 {
+		t.Fatalf("a move queues both companies: %d", n)
+	}
+
+	// A ticket from an e-mail has no company: it is stored, not indexed.
+	h.ownerExec(`INSERT INTO support_tickets (category, priority, subject, description, source, requester_email) VALUES ('bug', 'normal', 'Nar', 'x', 'email', 'x@example.com')`)
+	h.ownerExec(`UPDATE support_tickets SET subject = 'Nar ağacı' WHERE subject = 'Nar'`)
+	if n := h.countRows(`SELECT count(*) FROM search_outbox WHERE entity = 'support_ticket'`); n != 2 {
+		t.Fatalf("queued for a ticket without a company: %d", n-2)
+	}
+	h.indexPending()
+	h.ownerExec(`DELETE FROM support_messages WHERE ticket_id = $1`, id)
+	h.ownerExec(`DELETE FROM support_tickets WHERE id = $1`, id)
+	h.indexPending()
+	if got := hitTitles(tickets(owner, "rapor")); len(got) != 0 {
+		t.Fatalf("deleted: %v", got)
+	}
+}
+
+// The upkeep clears the documents of a deleted company, the new kinds too.
+func TestSearchClearsADeletedCompany(t *testing.T) {
+	h := newHarness(t)
+	e, _ := h.withSearch()
+	owner, _ := h.setupOwner()
+	h.quickReply(owner, map[string]any{"shortcut": "kivi", "body": "Kivi"}, 201, "")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/support/tickets", token: owner, body: map[string]any{"category": "bug", "subject": "Kivi", "description": "x"}}), 201, "")
+	h.indexPending()
+	if got := hitTitles(h.search(owner, "kivi")); len(got) != 2 {
+		t.Fatalf("before: %v", got)
+	}
+	h.ownerExec(`UPDATE tenants SET status = 'deleted'`)
+	if n, err := search.Maintain(context.Background(), e, h.sys); err != nil || n != 1 {
+		t.Fatalf("maintain: %d %v", n, err)
+	}
+	if err := e.EnsureIndexes(context.Background()); err != nil { // waits behind the purge tasks
+		t.Fatal(err)
+	}
+	h.ownerExec(`UPDATE tenants SET status = 'active'`)
+	if got := hitTitles(h.search(owner, "kivi")); len(got) != 0 {
+		t.Fatalf("left: %v", got)
+	}
+}
+
 // Contacts are found whatever happens to their index: the database answers
 // for it, alone and next to the other kinds, also while the index is
 // remembered as not ready.
@@ -618,5 +939,13 @@ func TestSearchContactsWithoutTheirIndex(t *testing.T) {
 		for _, ask := range order {
 			ask()
 		}
+		// The kinds without an index come along in their place.
+		h.ownerExec(`UPDATE users SET locale = 'tr'`)
+		h.ownerExec(`UPDATE contacts SET name = 'Karşılama Dut'`)
+		d := h.search(owner, "karsilama", "types=contacts,groups,automation_presets")
+		if got := hitTitles(d); d["engine"] != "meilisearch" || len(got) != 2 || got[0] != "contacts:Karşılama Dut" || got[1] != "automation_presets:Yeni müşteri karşılama" {
+			t.Fatalf("next to the live kinds: %v %v", d["engine"], got)
+		}
+		h.ownerExec(`UPDATE contacts SET name = 'Dut Bey'`)
 	}
 }

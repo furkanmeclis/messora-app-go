@@ -238,7 +238,12 @@ test('shows grouped and highlighted results', async () => {
     expect(req.headers.get('Authorization')).toBe('Bearer msa_test');
     // The kinds the app knows; without asking it gets only the first ones.
     expect(new URL(req.url).searchParams.get('types')?.split(',')).toEqual(
-        expect.arrayContaining(['contacts', 'groups', 'phone_numbers']),
+        expect.arrayContaining([
+            'contacts',
+            'groups',
+            'phone_numbers',
+            'help_articles',
+        ]),
     );
     expect(screen.getByText('Contacts · 1 of 3')).toBeTruthy();
     expect(screen.getByText('Templates')).toBeTruthy();
@@ -272,6 +277,53 @@ test('opens contacts and modules natively', async () => {
         expect(screen.getAllByTestId('recent-search')).toHaveLength(1),
     );
     expect(screen.getByText('ayşe')).toBeTruthy();
+});
+
+test('opens a help article in the browser', async () => {
+    const url = 'https://messora.tech/en/help/campaigns';
+    const answer = fetchMock.getMockImplementation()!;
+    fetchMock.mockImplementation(async (input: Request) =>
+        input.url.includes('/search?')
+            ? new Response(
+                  JSON.stringify({
+                      data: {
+                          ...results.data,
+                          groups: [
+                              {
+                                  type: 'help_articles',
+                                  total: 1,
+                                  hits: [
+                                      {
+                                          id: C,
+                                          type: 'help_articles',
+                                          title: 'Campaigns',
+                                          url,
+                                          highlights: {
+                                              title: [],
+                                              subtitle: [],
+                                          },
+                                      },
+                                  ],
+                              },
+                          ],
+                      },
+                      meta: { request_id: 'r' },
+                  }),
+                  {
+                      status: 200,
+                      headers: { 'Content-Type': 'application/json' },
+                  },
+              )
+            : answer(input),
+    );
+    await render(wrap(<SearchScreen />));
+    await fireEvent.changeText(screen.getByTestId('search-input'), 'campaigns');
+    await waitFor(() =>
+        expect(screen.getByTestId('search-hit-help_articles')).toBeTruthy(),
+    );
+    await fireEvent.press(screen.getByTestId('search-hit-help_articles'));
+    expect(mockOpen).toHaveBeenCalledWith(url);
+    expect(mockPush).not.toHaveBeenCalled();
 });
 
 test('says so when nothing matches', async () => {

@@ -232,14 +232,25 @@ indexing memory, two indexing threads).
 
 - **Indexing:** triggers on the searchable tables (contacts, conversations,
   messages, groups, segments, tags, phone numbers, campaigns, templates,
-  automations, offers, library files, AI agents, webhooks, members) queue
+  automations, offers, library files, AI agents, webhooks, members, quick
+  replies, support tickets) queue
   changed records in `search_outbox`; the worker's search relay turns them
   into tenant-tagged `search:sync` tasks within a second.
   Campaign sends are not indexed; messages of the last six months are
-  (platform setting `search.message_months`, 1–60).
+  (platform setting `search.message_months`, 1–60). Of a support ticket only
+  the subject and the number are indexed, and nothing of a ticket that came
+  by e-mail and has no workspace.
+- **Not indexed:** ready-made automations, the market's extensions and the
+  help articles are matched when someone searches, so a change of the
+  market's rollout or of a plan applies at once. The help articles come from
+  `apps/website/src/content/help`: after a change of a title or description
+  run `make help-articles` (the search package's tests fail otherwise). They
+  are found only while the platform's help address is Messora's own help
+  center.
 - **The engine is optional at run time.** While it is down the readiness
   check reports `search: degraded` (the container stays healthy), searches
-  answer contacts from PostgreSQL (`engine: database`) and the queue waits
+  answer contacts from PostgreSQL and the kinds that are not indexed
+  (`engine: database`), and the queue waits
   in `search_outbox`; indexing resumes when the engine is back.
 - **Rebuild:** `docker compose exec messora-worker messora search reindex
   [--tenant <id or slug>]`. The hourly `search_reconcile` job also rebuilds
@@ -251,7 +262,7 @@ indexing memory, two indexing threads).
   run has filled them (within the hour). Losing the `meili-data` volume
   loses nothing: the next reconcile run rebuilds it.
 - **Switching it off:** set `MEILI_URL=` (empty) in `.env` and stop the
-  service; search then covers contacts only.
+  service; search then covers contacts and the kinds that are not indexed.
 - Metrics: `messora_search_relayed_total`, `messora_search_backlog`
   (worker).
 
@@ -449,7 +460,7 @@ Yeni grup ya da çözülmüşken tekrar görülen grup `error_new` uyarısı ür
 | No certificate for a company sub-domain | Behind Traefik: the DNS-01 resolver (`letsencrypt-dns`) or Traefik's `NAMECOM_*` environment is missing; see Traefik's log. `EDGE_MODE=caddy`: `docker compose logs caddy` (name.com user and token). |
 | No certificate for a custom domain | The domain is not verified, its company is suspended, or its DNS does not reach this server yet. `docker compose exec messora-api messora healthcheck "http://127.0.0.1:9100/internal/tls/allow?domain=<host>"` exits 0 when it is allowed; behind Traefik `docker compose exec caddy wget -qO- http://messora-api:9100/internal/edge/traefik` must list it and Traefik's HTTP provider must be configured. |
 | Every page says there is no workspace at this address | The host is not a company address: `TENANT_BASE_DOMAIN` differs from the DNS name, or a proxy in front rewrites `Host` (Traefik must keep `passHostHeader`). |
-| Search answers "limited search" / only contacts | The search engine is down or unreachable (`docker compose ps meilisearch`, `docker compose logs meilisearch`). It catches up by itself once it is back; `messora search reindex` rebuilds it if the volume was lost. |
+| Search answers "limited search": contacts, but no conversations or campaigns | The search engine is down or unreachable (`docker compose ps meilisearch`, `docker compose logs meilisearch`). It catches up by itself once it is back; `messora search reindex` rebuilds it if the volume was lost. |
 | Lost the owner's second factor | Use a recovery code. If all are lost, another owner can reset it; with a single owner, contact your operator to reset `users.totp_*` in the database. |
 
 ## Behind an existing reverse proxy (Traefik, Dokploy)
