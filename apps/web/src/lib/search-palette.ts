@@ -135,15 +135,22 @@ export function matchesQuery(query: string, ...texts: string[]): boolean {
 
 // ── Rows ───────────────────────────────────────────────────────────────────
 
-/** Sections in display order; the palette renders only non-empty ones. */
-export const SECTION_ORDER = [
+export type SectionKey =
+    'recent' | SearchType | 'actions' | 'pages' | 'settings';
+
+/**
+ * Sections in display order; the palette renders only non-empty ones. Help
+ * articles come last: they match many words, and typing a command and
+ * pressing Enter must run the command.
+ */
+export const SECTION_ORDER: readonly SectionKey[] = [
     'recent',
-    ...SEARCH_TYPES,
+    ...SEARCH_TYPES.filter((t) => t !== 'help_articles'),
     'actions',
     'pages',
     'settings',
-] as const;
-export type SectionKey = (typeof SECTION_ORDER)[number];
+    'help_articles',
+];
 
 export type Row<T = unknown> = {
     /** Unique within the palette. */

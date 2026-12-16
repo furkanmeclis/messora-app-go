@@ -56,6 +56,7 @@ CREATE TRIGGER search_del AFTER DELETE ON support_tickets REFERENCING OLD TABLE 
 DROP TRIGGER IF EXISTS search_del ON support_tickets;
 DROP TRIGGER IF EXISTS search_upd ON support_tickets;
 DROP TRIGGER IF EXISTS search_ins ON support_tickets;
+-- squawk-ignore ban-drop-function
 DROP FUNCTION IF EXISTS search_queue_tickets();
 DROP TRIGGER IF EXISTS search_del ON quick_replies;
 DROP TRIGGER IF EXISTS search_upd ON quick_replies;

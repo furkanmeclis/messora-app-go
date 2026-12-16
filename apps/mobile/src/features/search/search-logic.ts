@@ -233,6 +233,14 @@ export function hitActions(hit: SearchHit): HitAction[] {
     return [];
 }
 
+/** The address of a target that opens in the browser. */
+export function browserUrl(
+    origin: string,
+    target: Exclude<Target, { kind: 'native' }>,
+): string {
+    return target.kind === 'site' ? target.url : webUrl(origin, target.path);
+}
+
 /** A web panel address of the workspace (only its own paths). */
 export function webUrl(origin: string, path: string): string {
     const p = /^\/(?!\/)/.test(path) ? path : '/';

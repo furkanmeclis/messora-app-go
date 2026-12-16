@@ -61,6 +61,7 @@ import {
 } from '@/ui/kit';
 
 import {
+    browserUrl,
     hitActions,
     isSearchable,
     MIN_QUERY,
@@ -70,7 +71,6 @@ import {
     targetForHit,
     targetForPath,
     totalHits,
-    webUrl,
     type QuickAction,
     type Range,
     type SearchHit,
@@ -511,12 +511,7 @@ export function SearchScreen() {
         if (active) recent.remember(query);
         if (target.kind === 'native')
             router.push(target.href as never, { withAnchor: true });
-        else
-            void WebBrowser.openBrowserAsync(
-                target.kind === 'site'
-                    ? target.url
-                    : webUrl(ws.origin, target.path),
-            );
+        else void WebBrowser.openBrowserAsync(browserUrl(ws.origin, target));
     };
     const pick = (q: string) => {
         bar.current?.setText(q);

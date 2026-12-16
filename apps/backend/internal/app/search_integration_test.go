@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -623,6 +624,13 @@ func (h *harness) publishMarket() {
 	exts, err := registry.LoadDir(repoRegistryDir)
 	if err != nil {
 		h.t.Fatal(err)
+	}
+	// Only extensions whose code runs somewhere are published; nothing is
+	// connected here.
+	before := maps.Clone(registry.Runtimes)
+	h.t.Cleanup(func() { registry.Runtimes = before })
+	for _, e := range exts {
+		registry.Runtimes[e.Key] = true
 	}
 	if _, err := registry.Publish(context.Background(), h.pool, exts, registry.StateLive); err != nil {
 		h.t.Fatal(err)

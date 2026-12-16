@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     SEARCH_TYPES,
+    SECTION_ORDER,
     contextActions,
     flatten,
     isExternal,
@@ -326,6 +327,8 @@ test('every type can be asked for at once and has its own section', () => {
         flatten(sections).map((r) => r.id),
         [...SEARCH_TYPES],
     );
+    // Typing a command or a page and pressing Enter must not open an article.
+    assert.equal(SECTION_ORDER.at(-1), 'help_articles');
     for (const k of [
         'groups',
         'segments',
