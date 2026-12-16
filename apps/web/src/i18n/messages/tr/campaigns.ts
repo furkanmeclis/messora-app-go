@@ -200,7 +200,7 @@ const campaigns: Messages['campaigns'] = {
         pausedLimitBody:
             'WhatsApp portföyünüz 24 saatlik pencere dışında mesaj atılan tekil müşteri limitine ulaştı. Kuyruktaki mesajlar yine gönderilir.',
         pausedLimitAssumed:
-            'Meta mesajlaşma limitinizi bildirmediği için kampanyalar günde en fazla {count} kişiye gider ve bu sayı doldu. Kuyruktaki mesajlar yine gönderilir.',
+            'Meta mesajlaşma limitinizi bildirmediği için kampanyalara günde {count} kişilik bir sınır uygulanır ve bu sınıra ulaşıldı. API ve otomasyonlarla gönderilen şablonlar da bu sayıya dahildir. Kuyruktaki mesajlar yine gönderilir.',
         resumesAt: '{date} tarihinde kendiliğinden devam eder.',
         pausedReasonTitle: 'Duraklatıldı: {reason}',
         resumesAfterReconnect:

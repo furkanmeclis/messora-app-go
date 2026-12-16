@@ -201,7 +201,7 @@ const campaigns: Messages['campaigns'] = {
         pausedLimitBody:
             'Il Suo portafoglio WhatsApp ha raggiunto il limite di clienti unici contattati fuori dalla finestra di 24 ore. I messaggi già in coda vengono comunque inviati.',
         pausedLimitAssumed:
-            'Meta non aveva comunicato il Suo limite di messaggi: le campagne raggiungono quindi al massimo {count} persone al giorno e questo numero è stato raggiunto. I messaggi già in coda vengono comunque inviati.',
+            'Meta non aveva comunicato il Suo limite di messaggi: alle campagne si applica quindi un limite di {count} persone al giorno, che è stato raggiunto. Contano anche i modelli inviati tramite API e automazioni. I messaggi già in coda vengono comunque inviati.',
         resumesAt: 'Riprende automaticamente il {date}.',
         pausedReasonTitle: 'In pausa: {reason}',
         resumesAfterReconnect:

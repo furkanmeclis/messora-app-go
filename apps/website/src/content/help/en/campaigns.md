@@ -39,7 +39,7 @@ Open **Campaigns** in the sidebar. The list shows each campaign's status, progre
 | **Preparing** | Recipients are being collected. |
 | **Running** | Sending is in progress. |
 | **Paused** | Stopped by a user or by Messora. |
-| **Waiting for limit** | Your portfolio's messaging limit is reached; it continues by itself when the limit frees up. |
+| **Waiting for limit** | The messaging limit is reached; it continues by itself when the limit frees up. |
 | **Completed**, **Cancelled**, **Failed** | The campaign has ended. |
 
 ## Before you start

@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 )
 
 func TestPreviousCampaignClasses(t *testing.T) {
@@ -86,10 +87,10 @@ func TestUnreadableTierIsLoggedOnce(t *testing.T) {
 	s := &Service{log: slog.New(slog.NewTextHandler(&out, nil))}
 	a, b := uuid.New(), uuid.New()
 	for range 3 {
-		s.unreadableTier(t.Context(), a, "TIER_NOT_SET")
+		s.unreadableTier(t.Context(), a, "TIER_NOT_SET", whatsapp.CampaignLimit{Limit: 250, Assumed: true})
 	}
-	s.unreadableTier(t.Context(), a, "OTHER")
-	s.unreadableTier(t.Context(), b, "OTHER")
+	s.unreadableTier(t.Context(), a, "OTHER", whatsapp.CampaignLimit{Limit: 250, Assumed: true})
+	s.unreadableTier(t.Context(), b, "OTHER", whatsapp.CampaignLimit{Limit: 250, Assumed: true})
 	if n := strings.Count(out.String(), "unreadable messaging limit"); n != 3 {
 		t.Fatalf("%d lines, want one per number and value:\n%s", n, out.String())
 	}

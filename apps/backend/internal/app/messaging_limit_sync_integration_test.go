@@ -3,9 +3,15 @@
 package app
 
 import (
+	"bytes"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
+	"github.com/furkanmeclis/messora-app-go/internal/modules/campaigns"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp/whatsapptest"
 )
@@ -278,5 +284,31 @@ func TestUnknownLimitUsesTheAccountsOtherNumber(t *testing.T) {
 	}
 	if got := h.storedLimit(); got != "" {
 		t.Fatalf("stored limit %q", got)
+	}
+}
+
+// A tier Messora cannot read is logged also when another number's limit is
+// used instead, and once however often it is read.
+func TestUnreadableLimitIsLoggedWhenBorrowed(t *testing.T) {
+	h := newHarness(t)
+	token, phone := h.connectWithLimit("TIER_NOT_SET")
+	h.meta.AddPhoneNumber(testWABA, whatsapp.PhoneNumber{ID: "999000111", DisplayPhoneNumber: "+1 555-010-0001", VerifiedName: "Acme 2",
+		QualityRating: "GREEN", MessagingLimit: "TIER_2K"})
+	h.metaReportsLimit(token, "TIER_NOT_SET")
+	var out bytes.Buffer
+	svc := campaigns.New(h.pool, h.svc.contacts, slog.New(slog.NewTextHandler(&out, nil)))
+	id := uuid.MustParse(phone)
+	for range 3 {
+		f, err := svc.Forecast(h.ctx(), campaigns.ForecastInput{Audience: campaigns.Audience{All: true}, PhoneNumberID: &id,
+			TemplateName: "order_update", TemplateLanguage: "en"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if f.Limit.Limit != 2000 || f.Limit.Assumed {
+			t.Fatalf("limit: %+v", f.Limit)
+		}
+	}
+	if n := strings.Count(out.String(), "messaging_limit=TIER_NOT_SET"); n != 1 {
+		t.Fatalf("%d lines, want 1:\n%s", n, out.String())
 	}
 }

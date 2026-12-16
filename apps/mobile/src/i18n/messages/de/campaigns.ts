@@ -331,7 +331,7 @@ const campaigns: Messages['campaigns'] = {
         failed: 'Die Prognose konnte nicht berechnet werden.',
         loading: 'Prognose wird berechnet…',
         windows:
-            'Das Nachrichtenlimit des Portfolios erlaubt heute noch {remaining} neue Kunden: Der Versand benötigt {windows} 24-Stunden-Zeitfenster.',
+            'Heute können noch {remaining} neue Kunden angeschrieben werden: Der Versand benötigt {windows} 24-Stunden-Zeitfenster.',
         rates: 'Erwartete Leistung',
         free: '{count} kostenlos',
         notInRateCard: '{count} ohne bekannten Preis (nicht enthalten)',

@@ -326,7 +326,7 @@ const campaigns: Messages['campaigns'] = {
         failed: 'Tahmin hesaplanamadı.',
         loading: 'Tahmin hesaplanıyor…',
         windows:
-            'Portföy mesajlaşma limiti bugün {remaining} yeni müşteriye izin veriyor: gönderim {windows} adet 24 saatlik pencere gerektirir.',
+            'Bugün {remaining} yeni müşteriye daha gönderilebilir: gönderim {windows} adet 24 saatlik pencere gerektirir.',
         rates: 'Beklenen performans',
         free: '{count} alıcı ücretsiz',
         notInRateCard: '{count} alıcının fiyatı bilinmiyor (dahil değil)',

@@ -161,7 +161,7 @@ const analytics: Messages['analytics'] = {
         sharePerSecond: '{rate}/s von {capacity}/s Kampagnenkapazität',
         others: '{count} weitere laufende Kampagnen teilen sich die Nummer.',
         windows:
-            'Das Nachrichtenlimit des Portfolios erlaubt heute noch {remaining} neue Kunden: Der Versand benötigt {windows} 24-Stunden-Zeitfenster.',
+            'Heute können noch {remaining} neue Kunden angeschrieben werden: Der Versand benötigt {windows} 24-Stunden-Zeitfenster.',
         limitFits: 'Passt in das Nachrichtenlimit (noch {remaining}).',
         noLimit: 'Kein Nachrichtenlimit.',
         cost: 'Geschätzte Meta-Kosten',

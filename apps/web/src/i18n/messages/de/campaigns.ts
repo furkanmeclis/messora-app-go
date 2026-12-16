@@ -202,7 +202,7 @@ const campaigns: Messages['campaigns'] = {
         pausedLimitBody:
             'Ihr WhatsApp-Portfolio hat sein Limit für eindeutige Kunden erreicht, die außerhalb des 24-Stunden-Fensters angeschrieben werden. Bereits eingereihte Nachrichten werden weiterhin versendet.',
         pausedLimitAssumed:
-            'Meta hatte Ihr Nachrichtenlimit noch nicht gemeldet. Deshalb gehen Kampagnen an höchstens {count} Personen pro Tag, und diese Zahl wurde erreicht. Bereits eingereihte Nachrichten werden weiterhin versendet.',
+            'Meta hatte Ihr Nachrichtenlimit noch nicht gemeldet. Deshalb gilt für Kampagnen ein Limit von {count} Personen pro Tag, und dieses wurde erreicht. Auch über die API und durch Automatisierungen gesendete Vorlagen zählen dazu. Bereits eingereihte Nachrichten werden weiterhin versendet.',
         resumesAt: 'Wird am {date} automatisch fortgesetzt.',
         pausedReasonTitle: 'Pausiert: {reason}',
         resumesAfterReconnect:

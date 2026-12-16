@@ -39,7 +39,7 @@ Kenar çubuğunda **Kampanyalar**'ı açın. Liste her kampanyanın durumunu, il
 | **Hazırlanıyor** | Alıcılar toplanıyor. |
 | **Gönderiliyor** | Gönderim sürüyor. |
 | **Duraklatıldı** | Bir kullanıcı ya da Messora durdurdu. |
-| **Limit bekleniyor** | Portföyünüzün mesajlaşma limiti doldu; limit açılınca kendiliğinden devam eder. |
+| **Limit bekleniyor** | Mesajlaşma limiti doldu; limit açılınca kendiliğinden devam eder. |
 | **Tamamlandı**, **İptal edildi**, **Başarısız** | Kampanya sona erdi. |
 
 ## Başlamadan önce

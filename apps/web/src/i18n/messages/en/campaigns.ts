@@ -197,7 +197,7 @@ const campaigns = {
         pausedLimitBody:
             'Your WhatsApp portfolio reached its limit of unique customers messaged outside the 24-hour window. Messages already queued still go out.',
         pausedLimitAssumed:
-            'Meta had not reported your messaging limit, so campaigns go to at most {count} people a day, and that number was reached. Messages already queued still go out.',
+            'Meta had not reported your messaging limit, so a limit of {count} people a day applies to campaigns, and it was reached. Templates sent through the API and by automations count towards it too. Messages already queued still go out.',
         resumesAt: 'Resumes automatically at {date}.',
         pausedReasonTitle: 'Paused: {reason}',
         resumesAfterReconnect:

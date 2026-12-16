@@ -141,9 +141,9 @@ func (s *Service) limitState(ctx context.Context, q *db.Queries, pnID uuid.UUID,
 			return limitState{}, err
 		}
 		lim = whatsapp.CampaignLimitOf(pn.MessagingLimit, tiers...)
-	}
-	if lim.Assumed && lim.Tier != "" {
-		s.unreadableTier(ctx, pn.ID, lim.Tier)
+		if pn.MessagingLimit != "" {
+			s.unreadableTier(ctx, pn.ID, pn.MessagingLimit, lim)
+		}
 	}
 	st := limitState{AccountID: pn.AccountID, Tier: lim.Tier, Limit: lim.Limit, Assumed: lim.Assumed}
 	if st.Limit == 0 {
@@ -170,10 +170,10 @@ func (s *Service) limitState(ctx context.Context, q *db.Queries, pnID uuid.UUID,
 
 // unreadableTier logs a messaging limit of Meta's that Messora cannot read,
 // once per number and value for as long as the process runs.
-func (s *Service) unreadableTier(ctx context.Context, pn uuid.UUID, tier string) {
+func (s *Service) unreadableTier(ctx context.Context, pn uuid.UUID, tier string, used whatsapp.CampaignLimit) {
 	if _, seen := s.unreadable.LoadOrStore(pn.String()+" "+tier, true); !seen {
-		s.log.WarnContext(ctx, "unreadable messaging limit from Meta: campaigns use the default", "phone_number_id", pn,
-			"messaging_limit", tier, "default", whatsapp.DefaultCampaignLimit)
+		s.log.WarnContext(ctx, "unreadable messaging limit from Meta", "phone_number_id", pn, "messaging_limit", tier,
+			"campaign_limit", used.Limit, "assumed", used.Assumed)
 	}
 }
 

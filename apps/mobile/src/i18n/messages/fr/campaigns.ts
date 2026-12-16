@@ -331,7 +331,7 @@ const campaigns: Messages['campaigns'] = {
         failed: 'La prévision n’a pas pu être calculée.',
         loading: 'Calcul de la prévision…',
         windows:
-            'La limite de messagerie du portefeuille autorise encore {remaining} nouveaux clients aujourd’hui : l’envoi nécessite {windows} fenêtres de 24 heures.',
+            '{remaining} nouveaux clients peuvent encore être contactés aujourd’hui : l’envoi nécessite {windows} fenêtres de 24 heures.',
         rates: 'Performances attendues',
         free: '{count} gratuits',
         notInRateCard: '{count} sans tarif connu (non inclus)',
