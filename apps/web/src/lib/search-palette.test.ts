@@ -4,6 +4,7 @@ import {
     SEARCH_TYPES,
     contextActions,
     flatten,
+    isExternal,
     initialState,
     jumpSection,
     matchesQuery,
@@ -325,6 +326,39 @@ test('every type can be asked for at once and has its own section', () => {
         flatten(sections).map((r) => r.id),
         [...SEARCH_TYPES],
     );
-    for (const k of ['groups', 'segments', 'tags', 'phone_numbers'])
+    for (const k of [
+        'groups',
+        'segments',
+        'tags',
+        'phone_numbers',
+        'quick_replies',
+        'automation_presets',
+        'extensions',
+        'support_tickets',
+        'help_articles',
+    ])
         assert.ok((SEARCH_TYPES as readonly string[]).includes(k), k);
+});
+
+test('a help article always opens in a new tab, a panel page does not', () => {
+    const article: SearchHit = {
+        id: '4',
+        type: 'help_articles',
+        title: 'API keys',
+        url: 'https://messora.tech/en/help/api-keys-and-webhooks',
+        highlights: { title: [], subtitle: [] },
+    };
+    assert.deepEqual(contextActions(article, []), [
+        { key: 'openNewTab', href: article.url, newTab: true },
+    ]);
+    assert.ok(isExternal(article.url));
+    for (const url of ['/market/twenty', '//evil.example', 'javascript:x'])
+        assert.ok(!isExternal(url), url);
+    assert.deepEqual(
+        contextActions(
+            { ...article, type: 'extensions', url: '/market/twenty' },
+            [],
+        ).map((a) => a.key),
+        ['open', 'openNewTab'],
+    );
 });

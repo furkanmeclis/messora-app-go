@@ -17,13 +17,18 @@ export const SEARCH_TYPES = [
     'tags',
     'campaigns',
     'templates',
+    'quick_replies',
     'automations',
+    'automation_presets',
     'offers',
     'ai_profiles',
     'phone_numbers',
     'webhooks',
     'users',
     'library',
+    'extensions',
+    'support_tickets',
+    'help_articles',
 ] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
@@ -64,6 +69,11 @@ export type SearchResults = {
 
 export function isSearchType(v: string): v is SearchType {
     return (SEARCH_TYPES as readonly string[]).includes(v);
+}
+
+/** A hit outside the panel (a help article), opened in a new tab. */
+export function isExternal(url: string): boolean {
+    return url.startsWith('https://');
 }
 
 /** The API query string for a search, with every value clamped. */
@@ -332,6 +342,8 @@ export function contextActions(
     hit: SearchHit,
     permissions: string[],
 ): ContextAction[] {
+    if (isExternal(hit.url))
+        return [{ key: 'openNewTab', href: hit.url, newTab: true }];
     const has = (p: string) => permissions.includes(p);
     const out: ContextAction[] = [{ key: 'open', href: hit.url }];
     const inbox = has('conversations.read') || has('conversations.read_all');

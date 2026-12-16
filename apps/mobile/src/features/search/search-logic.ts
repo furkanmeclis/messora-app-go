@@ -67,16 +67,21 @@ const ORDER: SearchType[] = [
     'contacts',
     'messages',
     'templates',
+    'quick_replies',
     'offers',
     'campaigns',
     'groups',
     'segments',
     'tags',
     'automations',
+    'automation_presets',
     'library',
     'phone_numbers',
     'users',
     'ai_profiles',
+    'extensions',
+    'support_tickets',
+    'help_articles',
 ];
 
 /**
@@ -137,13 +142,21 @@ export function parseRecent(raw: string | null): string[] {
 
 // ── Where things lead ──────────────────────────────────────────────────
 
-export type Target =
+export type PathTarget =
     { kind: 'native'; href: string } | { kind: 'web'; path: string };
+export type Target =
+    | PathTarget
+    /** A help article on the Messora website. */
+    | { kind: 'site'; url: string };
+
+const HELP_ARTICLE =
+    /^https:\/\/messora\.tech\/(?:en\/)?help\/[a-z0-9][a-z0-9-]*$/;
+const EXTENSION = /^\/market\/[a-z0-9][a-z0-9-]*$/;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** A panel path: the app's screen when it has one, else the web panel. */
-export function targetForPath(path: string): Target {
+export function targetForPath(path: string): PathTarget {
     const r = routeForPath(path);
     if (r.native) return { kind: 'native', href: r.href };
     return { kind: 'web', path: /^\/(?!\/)/.test(path) ? path : '/' };
@@ -168,6 +181,21 @@ export function targetForHit(hit: SearchHit): Target {
     // The app has no page of one group, segment or tag.
     if (['groups', 'segments', 'tags'].includes(hit.type))
         return { kind: 'web', path: hit.url };
+    switch (hit.type) {
+        case 'help_articles':
+            return HELP_ARTICLE.test(hit.url)
+                ? { kind: 'site', url: hit.url }
+                : { kind: 'web', path: '/' };
+        case 'extensions':
+            return EXTENSION.test(hit.url)
+                ? { kind: 'native', href: hit.url }
+                : { kind: 'web', path: '/market' };
+        case 'automation_presets':
+            return { kind: 'native', href: '/automations/presets' };
+        // The app has no page of the quick replies.
+        case 'quick_replies':
+            return { kind: 'web', path: hit.url };
+    }
     return targetForPath(hit.url);
 }
 
