@@ -99,6 +99,7 @@ export default async function PanelLayout({
     // (same URL, new session): keyed by workspace and user, the realtime
     // connection and every live counter below start over for the new
     // workspace instead of keeping the previous one's channels and state.
+    const features = partner ? ['partner'] : [];
     const identity = `${me.tenant?.id ?? ''}:${me.user.id}`;
     return (
         <RealtimeProvider
@@ -117,7 +118,7 @@ export default async function PanelLayout({
                             logoVersion={appearance.logo?.version}
                             restricted={me.mfa_required}
                             workspaces={workspaces}
-                            features={partner ? ['partner'] : []}
+                            features={features}
                             locks={locksFor(
                                 me,
                                 NAV.map((i) => i.id),
@@ -127,11 +128,13 @@ export default async function PanelLayout({
                             <Shortcuts
                                 permissions={me.permissions}
                                 restricted={me.mfa_required}
+                                features={features}
                             />
                             <Topbar
                                 userId={me.user.id}
                                 permissions={me.permissions}
                                 restricted={me.mfa_required}
+                                features={features}
                                 initialUnread={unread}
                                 initialRunning={running}
                             />

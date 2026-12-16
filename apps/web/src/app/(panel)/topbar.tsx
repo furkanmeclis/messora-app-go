@@ -131,12 +131,14 @@ export function Topbar({
     userId,
     permissions,
     restricted,
+    features,
     initialUnread,
     initialRunning,
 }: {
     userId: string;
     permissions: string[];
     restricted: boolean;
+    features: string[];
     initialUnread: string[];
     initialRunning: RunningCampaign[];
 }) {
@@ -620,6 +622,7 @@ export function Topbar({
                 onOpenChange={setPalette}
                 permissions={permissions}
                 restricted={restricted}
+                features={features}
                 userId={userId}
             />
         </header>

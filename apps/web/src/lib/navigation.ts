@@ -1,6 +1,7 @@
 import {
     Activity,
     Bell,
+    BellRing,
     BookUser,
     Bot,
     FileText,
@@ -8,6 +9,7 @@ import {
     Images,
     Inbox,
     KeyRound,
+    Lightbulb,
     LifeBuoy,
     Megaphone,
     Phone,
@@ -20,6 +22,7 @@ import {
     UserRound,
     Users,
     Webhook,
+    WandSparkles,
     Workflow,
     type LucideIcon,
 } from 'lucide-react';
@@ -37,6 +40,9 @@ export type NavItem = {
     /** Shown only to workspaces with this plan feature (/me leaves some
      * features out, so the layout tells: see visibleNav). */
     feature?: 'partner';
+    /** Reachable from the command palette and the G shortcuts only: the
+     * sidebar and the section heading leave it out. */
+    paletteOnly?: boolean;
 };
 
 /**
@@ -114,6 +120,7 @@ export const NAV: NavItem[] = [
         icon: Puzzle,
         permission: 'extensions.manage',
         group: 'workspace',
+        goKey: 'e',
     },
     {
         // The in-panel AI assistant; locked without
@@ -142,6 +149,32 @@ export const NAV: NavItem[] = [
         permission: 'partner.read',
         group: 'workspace',
         feature: 'partner',
+    },
+    {
+        id: 'automation-presets',
+        href: '/automations/presets',
+        label: 'nav.automationPresets',
+        icon: WandSparkles,
+        permission: 'automations.read',
+        group: 'workspace',
+        paletteOnly: true,
+    },
+    {
+        id: 'recommendations',
+        href: '/recommendations',
+        label: 'nav.recommendations',
+        icon: Lightbulb,
+        group: 'workspace',
+        paletteOnly: true,
+    },
+    {
+        // The feed; "notifications" below is the preferences page.
+        id: 'notification-feed',
+        href: '/notifications',
+        label: 'nav.notificationFeed',
+        icon: BellRing,
+        group: 'account',
+        paletteOnly: true,
     },
     {
         id: 'channels',
@@ -224,6 +257,7 @@ export const NAV: NavItem[] = [
     },
     {
         id: 'support',
+        goKey: 'd',
         href: '/support',
         label: 'support.nav',
         icon: LifeBuoy,
@@ -238,6 +272,10 @@ export const NAV: NavItem[] = [
         group: 'account',
     },
 ];
+
+/** The sidebar's share of the items. */
+export const forSidebar = (items: NavItem[]) =>
+    items.filter((i) => !i.paletteOnly);
 
 /** Items the user may open. While two-factor enrolment is pending only
  * the security page is available; an item of a feature shows only with
@@ -260,9 +298,11 @@ export function visibleNav(
 export function activeNav(pathname: string): NavItem | undefined {
     if (pathname === '/partner' || pathname.startsWith('/partner/'))
         return NAV.find((i) => i.id === 'partner');
-    return NAV.filter((i) =>
-        i.href === '/'
-            ? pathname === '/'
-            : pathname === i.href || pathname.startsWith(`${i.href}/`),
-    ).sort((a, b) => b.href.length - a.href.length)[0];
+    return NAV.filter((i) => !i.paletteOnly)
+        .filter((i) =>
+            i.href === '/'
+                ? pathname === '/'
+                : pathname === i.href || pathname.startsWith(`${i.href}/`),
+        )
+        .sort((a, b) => b.href.length - a.href.length)[0];
 }

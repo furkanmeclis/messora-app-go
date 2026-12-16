@@ -107,7 +107,7 @@ func TestQuickActions(t *testing.T) {
 		}
 		return out
 	}
-	if got := keys(quickActions(p, plan, "")); !slices.Equal(got, []string{"campaign.create", "contact.import", "webhook.create"}) {
+	if got := keys(quickActions(p, plan, "")); !slices.Equal(got, []string{"campaign.create", "contact.import", "webhook.create", "support.ticket_create"}) {
 		t.Fatal(got)
 	}
 	if got := keys(quickActions(p, plan, "yeni kampanya")); !slices.Equal(got, []string{"campaign.create"}) {
@@ -123,6 +123,35 @@ func TestQuickActions(t *testing.T) {
 	}
 	if len(quickActions(p, plan, "oğuz")) != 0 {
 		t.Fatal("a name matches no action")
+	}
+	// Every member may open a support ticket; the rest needs its permission.
+	if got := keys(quickActions(user(), plan, "")); !slices.Equal(got, []string{"support.ticket_create"}) {
+		t.Fatal("a member without permissions gets the ticket action only:", got)
+	}
+	lead := user("contacts.update", "segments.manage", "extensions.manage", "templates.manage")
+	want := []string{"template.create", "offer.create", "group.create", "segment.create", "market.open", "support.ticket_create"}
+	if got := keys(quickActions(lead, plan, "")); !slices.Equal(got, want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for _, k := range []string{"group.create", "segment.create", "market.open"} {
+		if slices.Contains(keys(quickActions(user("contacts.read"), plan, "")), k) {
+			t.Fatalf("%s needs its permission", k)
+		}
+	}
+	urls := map[string]string{}
+	for _, a := range quickActions(lead, plan, "") {
+		urls[a.Key] = a.URL
+	}
+	for k, u := range map[string]string{
+		"offer.create": "/templates/offers/new", "group.create": "/contacts/groups?new=1",
+		"segment.create": "/contacts/segments/new", "market.open": "/market", "support.ticket_create": "/support/new",
+	} {
+		if urls[k] != u {
+			t.Fatalf("%s opens %q, want %q", k, urls[k], u)
+		}
+	}
+	if got := keys(quickActions(lead, plan, "grup")); !slices.Equal(got, []string{"group.create"}) {
+		t.Fatal("Turkish words find the group action:", got)
 	}
 	ro := user("campaigns.create")
 	ro.Support = &principal.Support{ReadOnly: true}
