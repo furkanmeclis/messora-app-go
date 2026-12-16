@@ -660,10 +660,10 @@ func mergedOptOut(k, d, m db.Contact, marketingOfD, serviceOfD bool) (*time.Time
 	// One category from each side: together that is everything, since the
 	// later of the two.
 	at := later(m.MarketingConsentAt, m.ServiceConsentAt)
-	switch {
-	case at == nil:
+	if at == nil {
 		return ptrTo(time.Now()), m.MarketingConsentReason
-	case at == m.MarketingConsentAt:
+	}
+	if at == m.MarketingConsentAt {
 		return at, m.MarketingConsentReason
 	}
 	return at, m.ServiceConsentReason
