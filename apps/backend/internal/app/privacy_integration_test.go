@@ -661,7 +661,7 @@ func TestEverySealedSecretIsAnonymized(t *testing.T) {
 	kept := map[string]string{
 		"data_requests.password_enc":     "of an export archive: cleared with the other requests and when it expires",
 		"paytr_callbacks.secrets_enc":    "part of the payment record, which a deletion keeps too",
-		"subscriptions.paytr_utoken_enc": "part of the payment record, which a deletion keeps too; no card is left to use it with",
+		"subscriptions.paytr_utoken_enc": "part of the payment record, which a deletion keeps too; to be cleared once an erasure also deletes the cards at PayTR",
 	}
 	covered := privacy.AnonymizedTables()
 	for _, column := range columns {

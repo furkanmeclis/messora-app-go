@@ -70,6 +70,7 @@ var personalTables = []string{
 	// Keys to other services: AI providers, webhook receivers, the Meta
 	// webhook and what extensions connect to (with what those sent).
 	"ai_providers", "webhook_endpoints", "meta_connections", "extension_credentials", "extension_deliveries", "extension_records",
+	"extension_connections",
 	// Card tokens: nothing is charged any more.
 	"saved_cards",
 	// The phones, WhatsApp user ids and usernames of the contacts.
