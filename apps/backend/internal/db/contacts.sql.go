@@ -1179,27 +1179,28 @@ func (q *Queries) RequestImportCancel(ctx context.Context, id uuid.UUID) (Contac
 const setContactConsent = `-- name: SetContactConsent :one
 UPDATE contacts SET
     marketing_consent        = CASE WHEN $1::boolean THEN $2::text ELSE marketing_consent END,
-    marketing_consent_at     = CASE WHEN $1::boolean THEN now() ELSE marketing_consent_at END,
-    marketing_consent_source = CASE WHEN $1::boolean THEN $3::text ELSE marketing_consent_source END,
-    marketing_consent_reason = CASE WHEN $1::boolean THEN $4::text ELSE marketing_consent_reason END,
-    service_consent          = CASE WHEN $5::boolean THEN $2::text ELSE service_consent END,
-    service_consent_at       = CASE WHEN $5::boolean THEN now() ELSE service_consent_at END,
-    service_consent_source   = CASE WHEN $5::boolean THEN $3::text ELSE service_consent_source END,
-    service_consent_reason   = CASE WHEN $5::boolean THEN $4::text ELSE service_consent_reason END,
+    marketing_consent_at     = CASE WHEN $1::boolean THEN coalesce($3::timestamptz, now()) ELSE marketing_consent_at END,
+    marketing_consent_source = CASE WHEN $1::boolean THEN $4::text ELSE marketing_consent_source END,
+    marketing_consent_reason = CASE WHEN $1::boolean THEN $5::text ELSE marketing_consent_reason END,
+    service_consent          = CASE WHEN $6::boolean THEN $2::text ELSE service_consent END,
+    service_consent_at       = CASE WHEN $6::boolean THEN coalesce($3::timestamptz, now()) ELSE service_consent_at END,
+    service_consent_source   = CASE WHEN $6::boolean THEN $4::text ELSE service_consent_source END,
+    service_consent_reason   = CASE WHEN $6::boolean THEN $5::text ELSE service_consent_reason END,
     opted_out_at             = CASE WHEN (CASE WHEN $1::boolean THEN $2::text ELSE marketing_consent END) = 'opted_out'
-                                     AND (CASE WHEN $5::boolean THEN $2::text ELSE service_consent END) = 'opted_out'
-                                    THEN coalesce(opted_out_at, now()) ELSE NULL END,
+                                     AND (CASE WHEN $6::boolean THEN $2::text ELSE service_consent END) = 'opted_out'
+                                    THEN coalesce(opted_out_at, $3::timestamptz, now()) ELSE NULL END,
     opt_out_reason           = CASE WHEN (CASE WHEN $1::boolean THEN $2::text ELSE marketing_consent END) = 'opted_out'
-                                     AND (CASE WHEN $5::boolean THEN $2::text ELSE service_consent END) = 'opted_out'
-                                    THEN coalesce($4::text, opt_out_reason) ELSE NULL END,
+                                     AND (CASE WHEN $6::boolean THEN $2::text ELSE service_consent END) = 'opted_out'
+                                    THEN coalesce($5::text, opt_out_reason) ELSE NULL END,
     updated_at               = now()
-WHERE id = $6
+WHERE id = $7
 RETURNING id, phone_e164, wa_id, name, profile_name, last_inbound_at, created_at, updated_at, email, var1, var2, var3, var4, var5, attributes, opted_out_at, opt_out_reason, source, automations_muted_until, marketing_consent, marketing_consent_at, marketing_consent_source, marketing_consent_reason, service_consent, service_consent_at, service_consent_source, service_consent_reason, meta_marketing_stopped_at, undeliverable_at, undeliverable_code, ai_disabled, contact_type, created_by_inbound_at, profile_status, profile_progress, tenant_id, address_book_name, address_book_at, counted
 `
 
 type SetContactConsentParams struct {
 	Marketing bool
 	Status    string
+	At        *time.Time
 	Source    string
 	Reason    *string
 	Service   bool
@@ -1207,11 +1208,13 @@ type SetContactConsentParams struct {
 }
 
 // Sets the consent status of the chosen categories and keeps the legacy
-// opted_out_at flag equal to "both categories opted out".
+// opted_out_at flag equal to "both categories opted out". at is when the
+// choice was made, for one that is carried over (null: now).
 func (q *Queries) SetContactConsent(ctx context.Context, arg SetContactConsentParams) (Contact, error) {
 	row := q.db.QueryRow(ctx, setContactConsent,
 		arg.Marketing,
 		arg.Status,
+		arg.At,
 		arg.Source,
 		arg.Reason,
 		arg.Service,

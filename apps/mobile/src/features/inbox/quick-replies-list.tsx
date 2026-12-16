@@ -70,7 +70,7 @@ export function QuickRepliesList({
 }: {
     editing: QuickDraft | null;
     onEditing: (draft: QuickDraft | null) => void;
-    onPick: (text: string) => void;
+    onPick: (reply: QuickReply) => void;
 }) {
     const { t } = useI18n();
     const { spacing } = useTheme();
@@ -168,7 +168,7 @@ export function QuickRepliesList({
                             icon={Zap}
                             title={`/${r.shortcut}`}
                             subtitle={r.body}
-                            onPress={() => onPick(r.body)}
+                            onPress={() => onPick(r)}
                             trailing={
                                 manage ? (
                                     <View style={{ flexDirection: 'row' }}>

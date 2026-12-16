@@ -13,6 +13,7 @@ import { useContact, useTemplates } from '../api';
 import { HandoffForm } from '../handoff-form';
 import type { Headers } from '../media';
 import { OfferPicker } from '../offer-picker';
+import type { QuickReply } from '../quick-replies';
 import { QuickRepliesList, type QuickDraft } from '../quick-replies-list';
 import {
     categoryLabel,
@@ -128,7 +129,7 @@ export function QuickPage({
 }: {
     dock: PanelDock;
     onBack: () => void;
-    onPick: (text: string) => void;
+    onPick: (reply: QuickReply) => void;
 }) {
     const { t } = useI18n();
     const [editing, setEditing] = useState<QuickDraft | null>(null);

@@ -97,6 +97,19 @@ export function useLibraryAsset(id: string | undefined) {
     });
 }
 
+/** Reads one file when it is needed (a quick reply's). */
+export function useFetchLibraryAsset() {
+    const { api } = useApi();
+    return async (id: string): Promise<MediaAsset> =>
+        (
+            await unwrap(
+                api.GET('/library/assets/{assetId}', {
+                    params: { path: { assetId: id } },
+                }),
+            )
+        ).data;
+}
+
 export type UpdateAsset = Schemas['MediaAssetUpdate'];
 
 /** Changes the library settings (library.manage). */

@@ -33,6 +33,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useNumbers, useT } from '@/i18n/client';
+import { pauseHint } from '@/lib/campaign-counts';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { ActionResult, Campaign } from '@/lib/types';
 import {
@@ -103,6 +104,7 @@ export function PauseNotice({
     const limit = c.status === 'paused_limit';
     const spam = c.paused_reason === 'spam_protection';
     const open = pauses?.find((p) => !p.resumed_at);
+    const hint = pauseHint(c);
     const why = spam ? spamRuleText(t, open?.detail) : null;
     return (
         <Alert data-testid="pause-notice" data-reason={c.paused_reason}>
@@ -121,11 +123,10 @@ export function PauseNotice({
                         {why ?? t('analytics.spam.title')}
                     </p>
                 )}
-                {c.paused_reason === 'channel_disconnected' && !c.resume_at && (
-                    <p>{t('campaigns.engine.resumesAfterReconnect')}</p>
-                )}
-                {c.paused_reason === 'contact_limit' && (
-                    <p>{t('campaigns.engine.contactLimitHint')}</p>
+                {hint && (
+                    <p data-testid="pause-hint">
+                        {t(`campaigns.engine.${hint}`)}
+                    </p>
                 )}
                 {c.resume_at && (
                     <p data-testid="resume-at">

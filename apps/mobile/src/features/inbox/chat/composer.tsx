@@ -8,6 +8,7 @@ import {
     SendHorizontal,
     StickyNote,
     Trash2,
+    TriangleAlert,
     X,
 } from 'lucide-react-native';
 import {
@@ -33,6 +34,7 @@ import { errorMessage } from '@/api/error-message';
 import { useCan, useMe, useUsers } from '@/api/use-api';
 import { useHaptics } from '@/design/haptics';
 import { useTheme } from '@/design/theme';
+import { useFetchLibraryAsset, type MediaAsset } from '@/features/library/api';
 import { LibraryPicker } from '@/features/library/picker';
 import { useI18n } from '@/i18n/i18n';
 import type { OutboxMedia } from '@/outbox/outbox';
@@ -51,6 +53,7 @@ import {
     renderQuickReply,
     slashQuery,
     useQuickReplies,
+    type QuickReply,
 } from '../quick-replies';
 import { fmtTime } from '../media';
 import { QuoteBlock } from './bubble';
@@ -73,6 +76,9 @@ export function mediaKind(mime: string): OutboxMedia['kind'] {
     return 'document';
 }
 
+/** WhatsApp's limit for the text sent with a file. */
+const MAX_CAPTION = 1024;
+
 /** The composer grows up to this many lines, then scrolls. */
 const MAX_LINES = 6;
 
@@ -81,8 +87,11 @@ export type ComposerHandle = {
     attach: (
         from: 'camera' | 'photos' | 'document' | 'library' | 'note',
     ) => void;
-    /** Adds a quick reply (variables filled) and brings the keyboard back. */
-    insert: (text: string) => void;
+    /**
+     * Adds a quick reply (variables filled) with its file and brings the
+     * keyboard back.
+     */
+    insert: (reply: QuickReply) => void;
 };
 
 const attachButton = {
@@ -154,6 +163,18 @@ export function ChatComposer({
     const [cursor, setCursor] = useState(0);
     const [libraryOpen, setLibraryOpen] = useState(false);
     const [file, setFile] = useState<OutboxMedia | null>(null);
+    // The library file of a quick reply: sent with the text, as in the panel.
+    const [asset, setAsset] = useState<MediaAsset | null>(null);
+    const [assetState, setAssetState] = useState<'idle' | 'loading' | 'failed'>(
+        'idle',
+    );
+    const wantedAsset = useRef<string | null>(null);
+    const fetchAsset = useFetchLibraryAsset();
+    const dropAsset = () => {
+        wantedAsset.current = null;
+        setAsset(null);
+        setAssetState('idle');
+    };
     const [voice, setVoice] = useState<VoiceState>({
         recording: false,
         ms: 0,
@@ -179,7 +200,11 @@ export function ChatComposer({
     );
     const onVoiceState = useCallback((s: VoiceState) => setVoice(s), []);
 
-    const slash = mode === 'reply' ? slashQuery(text) : null;
+    const loadingAsset = mode === 'reply' && assetState === 'loading';
+    const slash =
+        mode === 'reply' && !file && !asset && !loadingAsset
+            ? slashQuery(text)
+            : null;
     const quickMatches =
         slash !== null ? matchQuickReplies(quick.list, slash) : [];
     const mention = mode === 'note' ? mentionAt(text, cursor) : null;
@@ -201,6 +226,7 @@ export function ChatComposer({
             return;
         }
         const ext = mime.split('/')[1]?.split(';')[0] ?? 'bin';
+        dropAsset();
         setFile({
             uri: asset.uri,
             mimeType: mime,
@@ -240,11 +266,34 @@ export function ChatComposer({
         if (!res.canceled && res.assets[0]) pickResult(res.assets[0]);
     };
 
-    const insert = (reply: string) =>
-        setText((cur) => (cur ? `${cur} ${reply}` : reply));
+    const chooseQuick = (reply: QuickReply, before = '') => {
+        const body = [before, fill(reply.body)].filter(Boolean).join(' ');
+        const id = reply.media_asset_id;
+        // Also a reply without a file that is added to one with a file.
+        const withFile = Boolean(id || asset || loadingAsset);
+        if (withFile && body.length > MAX_CAPTION)
+            toast.show(t('inbox.quick.truncated'), 'info');
+        setText(withFile ? body.slice(0, MAX_CAPTION) : body);
+        if (!id) return;
+        setFile(null);
+        setAsset(null);
+        setAssetState('loading');
+        wantedAsset.current = id;
+        fetchAsset(id).then(
+            (found) => {
+                if (wantedAsset.current !== id) return; // dropped meanwhile
+                setAsset(found);
+                setAssetState('idle');
+            },
+            () => {
+                if (wantedAsset.current === id) setAssetState('failed');
+            },
+        );
+    };
     const takeNote = () => {
         setMode('note');
         setFile(null);
+        dropAsset();
         onCancelReply();
         input.current?.focus();
     };
@@ -257,7 +306,7 @@ export function ChatComposer({
             else takeNote();
         },
         insert: (reply) => {
-            insert(fill(reply));
+            chooseQuick(reply, text);
             input.current?.focus();
         },
     }));
@@ -282,13 +331,30 @@ export function ChatComposer({
             haptics.tap();
             return;
         }
+        if (asset) {
+            onSendRaw(
+                {
+                    ...libraryReply(asset, body),
+                    ...(replyTo ? { reply_to: replyTo.wamid } : {}),
+                },
+                body || asset.name,
+            );
+            // WhatsApp shows no text with audio: it goes on its own.
+            if (body && asset.kind === 'audio') onSend(body);
+            if (replyTo) onCancelReply();
+            dropAsset();
+            setText('');
+            haptics.tap();
+            return;
+        }
         if (!body) return;
         onSend(body);
+        dropAsset();
         setText('');
         haptics.tap();
     };
 
-    const empty = !text.trim() && !file;
+    const empty = (!text.trim() && !file && !asset) || loadingAsset;
     const noteMode = mode === 'note';
     const showVoice = !noteMode && empty && canReply;
     const lineHeight = systemType.body.lineHeight ?? 22;
@@ -326,7 +392,7 @@ export function ChatComposer({
                             key={r.id}
                             role="button"
                             accessibilityLabel={`/${r.shortcut}: ${r.body}`}
-                            onPress={() => setText(fill(r.body))}
+                            onPress={() => chooseQuick(r)}
                             style={({ pressed }) => ({
                                 paddingHorizontal: 14,
                                 paddingVertical: 10,
@@ -465,8 +531,10 @@ export function ChatComposer({
                     ) : null}
                 </View>
             ) : null}
-            {file ? (
+            {file || asset || assetState !== 'idle' ? (
                 <View
+                    testID="composer-file"
+                    accessibilityLiveRegion="polite"
                     style={{
                         flexDirection: 'row',
                         alignItems: 'center',
@@ -478,24 +546,33 @@ export function ChatComposer({
                         backgroundColor: colors.surfaceSunken,
                     }}
                 >
-                    {file.kind === 'document' ? (
+                    {assetState === 'failed' ? (
+                        <TriangleAlert color={colors.danger} size={18} />
+                    ) : (file ?? asset)?.kind === 'document' ? (
                         <FileText color={colors.primary} size={18} />
                     ) : (
                         <Images color={colors.primary} size={18} />
                     )}
                     <Text
-                        numberOfLines={1}
+                        numberOfLines={assetState === 'failed' ? 3 : 1}
                         style={[
                             systemType.subhead,
                             { color: colors.text, flex: 1 },
                         ]}
                     >
-                        {file.filename}
+                        {assetState === 'failed'
+                            ? t('inbox.quick.fileFailed')
+                            : assetState === 'loading'
+                              ? t('inbox.quick.fileLoading')
+                              : (file?.filename ?? asset?.name)}
                     </Text>
                     <Pressable
                         role="button"
                         accessibilityLabel={t('common.remove')}
-                        onPress={() => setFile(null)}
+                        onPress={() => {
+                            setFile(null);
+                            dropAsset();
+                        }}
                         hitSlop={8}
                     >
                         <X color={colors.textMuted} size={16} />
@@ -623,7 +700,7 @@ export function ChatComposer({
                                 setCursor(e.nativeEvent.selection.end)
                             }
                             placeholder={
-                                file
+                                file || asset
                                     ? t('inbox.composer.caption')
                                     : noteMode
                                       ? t('inbox.composer.notePlaceholder')
@@ -636,7 +713,13 @@ export function ChatComposer({
                                     : t('inbox.composer.placeholder')
                             }
                             multiline
-                            maxLength={noteMode ? 4000 : 4096}
+                            maxLength={
+                                noteMode
+                                    ? 4000
+                                    : asset || loadingAsset
+                                      ? MAX_CAPTION
+                                      : 4096
+                            }
                             maxFontSizeMultiplier={MAX_FONT_SCALE}
                             selectionColor={colors.primary}
                             style={[

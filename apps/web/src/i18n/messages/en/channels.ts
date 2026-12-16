@@ -179,6 +179,7 @@ const channels = {
             media: 'Photos and files arrive only for the last 14 days before connecting. Open older ones in WhatsApp on the phone.',
             disconnect:
                 'To remove the connection, open Settings → Account → Business Platform in the app on the phone and disconnect.',
+            gap: 'The chat history is transferred once. If you disconnect and connect the number again, messages sent and received on the phone in between are not imported into Messora; you find them in WhatsApp on the phone.',
         },
     },
     numbers: {

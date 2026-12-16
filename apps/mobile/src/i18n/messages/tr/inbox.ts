@@ -230,6 +230,11 @@ const inbox: Messages['inbox'] = {
         offerUpload: 'Ekiple paylaş',
         offerSkip: 'Şimdi değil',
         variables: 'Değişkenler: {{contact.name}}, {{agent.name}}',
+        fileLoading: 'Yanıtın dosyası ekleniyor…',
+        fileFailed:
+            'Bu yanıtın dosyası eklenemedi. Yalnızca metin gönderilecek.',
+        truncated:
+            'Yanıt dosyayla gönderildiği için 1024 karaktere kısaltıldı.',
     },
     actions: {
         title: 'Konuşma',
