@@ -130,8 +130,8 @@ var rules = map[Kind]kindRule{
 		url: func(_ map[string]any, id string) string { return "/contacts/segments/" + id }},
 	KindTags: {anyOf: []string{"contacts.read"}, title: []string{"name"},
 		url: func(_ map[string]any, id string) string { return "/contacts/tags/" + id }},
-	// The numbers are rows of one settings page. Keys have no channels.read:
-	// their scopes are those of GET /channels/phone-numbers.
+	// The numbers are rows of one settings page. GET /channels/phone-numbers
+	// takes other scopes of an API key than channels.read.
 	KindPhoneNumbers: {anyOf: []string{"channels.read"}, keyAnyOf: []string{"messages.send", "templates.read", "templates.manage"},
 		title: []string{"name", "phone"}, subtitle: []string{"phone"},
 		url: func(map[string]any, string) string { return "/settings/phone-numbers" }},
