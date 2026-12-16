@@ -850,8 +850,14 @@ func TestSearchSupportTickets(t *testing.T) {
 	if got := hitTitles(tickets(owner, "cizelge")); len(got) != 1 {
 		t.Fatalf("no longer merged: %v", got)
 	}
+	// The two companies sync in any order: the new one first is the hard one.
 	h.ownerExec(`UPDATE support_tickets SET tenant_id = $2 WHERE id = $1`, dup, hb.tenantID)
-	h.indexPending()
+	for _, company := range []uuid.UUID{hb.tenantID, h.tenantID} {
+		if err := h.svc.indexer.Sync(tenant.WithID(context.Background(), company), []search.Item{{Entity: "support_ticket", ID: uuid.MustParse(dup)}}, true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	h.ownerExec(`DELETE FROM search_outbox`)
 	if got := hitTitles(hb.search(beta, "cizelge", "types=support_tickets")); len(got) != 1 {
 		t.Fatalf("moved to beta: %v", got)
 	}

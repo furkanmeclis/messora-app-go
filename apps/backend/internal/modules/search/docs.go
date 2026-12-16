@@ -319,6 +319,10 @@ var loaders = map[Kind]loader{
 			}
 			number, forms := ticketNumber(n)
 			d := base(o, id, subject)
+			// A ticket can move to another company: with one ID for both, the
+			// old company's delete could remove the new one's document.
+			d["id"] = docID(KindSupportTickets, o.tenantID, id)
+			d["ticket_id"] = id.String()
 			d["subject"], d["number"], d["numbers"] = subject, number, forms
 			return id, d, nil
 		},
@@ -367,7 +371,7 @@ var loaders = map[Kind]loader{
 			}
 			d := base(o, id, name, email)
 			// Users are global: one document per membership.
-			d["id"] = userDocID(o.tenantID, id)
+			d["id"] = docID(KindUsers, o.tenantID, id)
 			d["user_id"], d["name"], d["email"], d["role"], d["status"] = id.String(), name, email, role, status
 			return id, d, nil
 		},
@@ -399,14 +403,11 @@ func ticketNumber(n int64) (number string, forms []string) {
 	return number, []string{number, strconv.FormatInt(n, 10)}
 }
 
-// userDocID is the document ID of a member (users belong to several
-// companies).
-func userDocID(tenantID, userID uuid.UUID) string { return tenantID.String() + "_" + userID.String() }
-
-// docID is the document ID of record id of kind k.
+// docID is the document ID of record id of kind k. Members (of several
+// companies) and tickets (that move) have one per company.
 func docID(k Kind, tenantID, id uuid.UUID) string {
-	if k == KindUsers {
-		return userDocID(tenantID, id)
+	if k == KindUsers || k == KindSupportTickets {
+		return tenantID.String() + "_" + id.String()
 	}
 	return id.String()
 }

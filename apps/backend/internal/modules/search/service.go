@@ -396,8 +396,11 @@ func toHit(k Kind, tid uuid.UUID, raw meilisearch.Hit, q string) (Hit, bool) {
 		_ = json.Unmarshal(f, &formatted)
 	}
 	idStr := str(doc, "id")
-	if k == KindUsers {
+	switch k { // docID
+	case KindUsers:
 		idStr = str(doc, "user_id")
+	case KindSupportTickets:
+		idStr = str(doc, "ticket_id")
 	}
 	id, err := uuid.Parse(idStr)
 	if err != nil {
