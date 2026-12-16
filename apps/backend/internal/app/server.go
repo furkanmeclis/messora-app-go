@@ -545,6 +545,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		Origin: func(ctx context.Context) string { return hosts.URL(tenant.RequestHostOf(ctx)) },
 		// Removing an extension may delete its templates at Meta.
 		DeleteTemplate: ch.DeleteTemplate})
+	wireSearch(out.search, out.market, rt)
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.
 	auto.SetExtensionPoints(out.market)

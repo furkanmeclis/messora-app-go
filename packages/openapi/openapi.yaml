@@ -2929,10 +2929,20 @@ paths:
         conversations.read, campaigns.read, templates.read, automations.read, ai.read,
         webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with
         an API key messages.send, templates.read or templates.manage); types the caller may not
-        read are left out silently. Conversations and their messages follow the inbox
-        visibility rules: without conversations.read_all only conversations assigned to the caller
+        read are left out silently. An app connected over MCP also needs the tool pack of the type
+        (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick
+        replies; messaging: phone numbers; campaigns; templates: templates and offers; automations:
+        automations and ready-made ones; webhooks; library; insights: help articles), and never
+        finds members, AI profiles, support tickets or extensions: no result does not mean that no
+        record exists. `not_granted` names the types left out for that reason. Only a signed-in
+        member finds AI profiles, members, library files, quick replies (quick_replies.read),
+        ready-made automations (`automation_presets`, automations.read), the extensions of the
+        market (extensions.manage), the company's support tickets and Messora's help articles (the
+        last two need no permission); an API key never does. Conversations and their messages follow
+        the inbox visibility rules: without conversations.read_all only conversations assigned to the caller
         or to nobody are found. When the search engine is unavailable the answer comes from the
-        database (`engine: database`), covering contacts by name, phone or e-mail only. A session
+        database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made
+        automations, extensions and help articles, which do not need the engine. A session
         also gets `quick_actions`: panel actions matching the query that its permissions allow,
         marked `locked` when the plan does not include them.
       security: [{ session: [search.read] }, { apiKey: [search.read] }]
@@ -2945,7 +2955,8 @@ paths:
           in: query
           description: >-
             Only these types (comma-separated); default every type. A session of the mobile app gets
-            groups, segments, tags and phone_numbers only when it names them.
+            groups, segments, tags, phone_numbers, quick_replies, automation_presets, extensions,
+            support_tickets and help_articles only when it names them.
           style: form
           explode: false
           schema:
@@ -18107,7 +18118,7 @@ components:
       properties: { data: { $ref: "#/components/schemas/Offer" }, meta: { $ref: "#/components/schemas/Meta" } }
     SearchType:
       type: string
-      enum: [contacts, conversations, messages, campaigns, templates, automations, offers, ai_profiles, webhooks, users, library, groups, segments, tags, phone_numbers]
+      enum: [contacts, conversations, messages, campaigns, templates, automations, offers, ai_profiles, webhooks, users, library, groups, segments, tags, phone_numbers, quick_replies, automation_presets, extensions, support_tickets, help_articles]
 
     SearchRange:
       type: object
@@ -18127,15 +18138,15 @@ components:
       type: object
       required: [id, type, title, url, highlights]
       properties:
-        id: { type: string, format: uuid }
+        id: { type: string, format: uuid, description: "The record's id. Automation presets, extensions and help articles have none: theirs is stable, and only names the hit; use url." }
         type: { $ref: "#/components/schemas/SearchType" }
         title: { type: string }
         subtitle: { type: string, description: "Phone, e-mail, a message excerpt or the status, by type." }
-        url: { type: string, description: "The record's page in the panel, relative to the workspace address." }
+        url: { type: string, description: "The record's page in the panel, relative to the workspace address. Help articles: the absolute https address of the article." }
         highlights: { $ref: "#/components/schemas/SearchHighlights" }
         contact_id: { type: string, format: uuid, description: "Conversations and messages: their contact." }
         conversation_id: { type: string, format: uuid, description: "Messages: their conversation." }
-        status: { type: string, description: "Conversations, campaigns, templates, offers, automations (active or inactive)." }
+        status: { type: string, description: "Conversations, campaigns, templates, offers, automations (active or inactive), extensions (installed)." }
         at: { type: string, format: date-time, description: "Messages: when sent or received; conversations: the last message." }
 
     SearchGroup:
@@ -18161,9 +18172,10 @@ components:
       required: [query, engine, groups, quick_actions]
       properties:
         query: { type: string }
-        engine: { type: string, enum: [meilisearch, database], description: "database: the search engine is unavailable; contacts only." }
+        engine: { type: string, enum: [meilisearch, database], description: "database: the search engine is unavailable; only contacts, automation presets, extensions and help articles are searched. meilisearch: every requested type was searched, also when only types were asked for that need no engine (automation presets, extensions, help articles)." }
         groups: { type: array, items: { $ref: "#/components/schemas/SearchGroup" }, description: "Types with at least one hit, in a fixed order." }
         quick_actions: { type: array, items: { $ref: "#/components/schemas/SearchQuickAction" } }
+        not_granted: { type: array, items: { $ref: "#/components/schemas/SearchType" }, description: "Only for an app connected over MCP: the types its member may search and the connection was not granted. They were not searched; records of them may exist." }
 
     SearchResponse:
       type: object

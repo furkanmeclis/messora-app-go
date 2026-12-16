@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -290,6 +291,42 @@ var loaders = map[Kind]loader{
 			return id, d, nil
 		},
 	},
+	KindQuickReplies: {
+		sql: `SELECT id, shortcut, title, body FROM quick_replies WHERE true` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var shortcut, title, body string
+			if err := rows.Scan(&id, &shortcut, &title, &body); err != nil {
+				return id, nil, err
+			}
+			body = truncate(body, 2000)
+			d := base(o, id, shortcut, title, body)
+			d["shortcut"], d["title"], d["body"] = "/"+shortcut, title, body
+			return id, d, nil
+		},
+	},
+	// Only the subject and the number: never the description, the messages,
+	// an e-mail address or the page context. A merged ticket is left out;
+	// the one it was merged into is found.
+	KindSupportTickets: {
+		sql: `SELECT id, number, subject FROM support_tickets WHERE merged_into IS NULL` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var n int64
+			var subject string
+			if err := rows.Scan(&id, &n, &subject); err != nil {
+				return id, nil, err
+			}
+			number, forms := ticketNumber(n)
+			d := base(o, id, subject)
+			// A ticket can move to another company: with one ID for both, the
+			// old company's delete could remove the new one's document.
+			d["id"] = docID(KindSupportTickets, o.tenantID, id)
+			d["ticket_id"] = id.String()
+			d["subject"], d["number"], d["numbers"] = subject, number, forms
+			return id, d, nil
+		},
+	},
 	KindAIProfiles: {
 		sql: `SELECT id, name, status FROM ai_profiles WHERE true` + fmt.Sprintf(page, "id"),
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
@@ -334,7 +371,7 @@ var loaders = map[Kind]loader{
 			}
 			d := base(o, id, name, email)
 			// Users are global: one document per membership.
-			d["id"] = userDocID(o.tenantID, id)
+			d["id"] = docID(KindUsers, o.tenantID, id)
 			d["user_id"], d["name"], d["email"], d["role"], d["status"] = id.String(), name, email, role, status
 			return id, d, nil
 		},
@@ -359,14 +396,18 @@ func namedLoader(sql string) loader {
 	}
 }
 
-// userDocID is the document ID of a member (users belong to several
-// companies).
-func userDocID(tenantID, userID uuid.UUID) string { return tenantID.String() + "_" + userID.String() }
+// ticketNumber is a support ticket's number as people see it
+// (support.Number) and the forms it is searched by.
+func ticketNumber(n int64) (number string, forms []string) {
+	number = fmt.Sprintf("MSR-T-%06d", n)
+	return number, []string{number, strconv.FormatInt(n, 10)}
+}
 
-// docID is the document ID of record id of kind k.
+// docID is the document ID of record id of kind k. Members (of several
+// companies) and tickets (that move) have one per company.
 func docID(k Kind, tenantID, id uuid.UUID) string {
-	if k == KindUsers {
-		return userDocID(tenantID, id)
+	if k == KindUsers || k == KindSupportTickets {
+		return tenantID.String() + "_" + id.String()
 	}
 	return id.String()
 }

@@ -16,13 +16,18 @@ const search: Messages['search'] = {
         tags: 'Tags',
         campaigns: 'Kampagnen',
         templates: 'Vorlagen',
+        quick_replies: 'Schnellantworten',
         automations: 'Automatisierungen',
+        automation_presets: 'Fertige Automatisierungen',
         offers: 'Angebote',
         ai_profiles: 'KI-Profile',
         phone_numbers: 'Telefonnummern',
         webhooks: 'Webhooks',
         users: 'Team',
         library: 'Bibliothek',
+        extensions: 'Markt',
+        support_tickets: 'Support-Anfragen',
+        help_articles: 'Hilfeartikel',
         actions: 'Schnellaktionen',
         pages: 'Seiten',
         settings: 'Einstellungen',
@@ -71,6 +76,7 @@ const search: Messages['search'] = {
     status: {
         active: 'Aktiv',
         inactive: 'Inaktiv',
+        installed: 'Installiert',
     },
     locked: 'Nicht in Ihrem Tarif',
     copied: 'Kopiert',
@@ -79,7 +85,7 @@ const search: Messages['search'] = {
     rateLimited:
         'Zu viele Suchanfragen. Warten Sie kurz und versuchen Sie es erneut.',
     limited:
-        'Eingeschränkte Suche: Derzeit werden nur Kontakte nach Name, Telefonnummer oder E-Mail durchsucht.',
+        'Eingeschränkte Suche: Derzeit werden nur Kontakte (nach Name, Telefonnummer oder E-Mail), fertige Automatisierungen, der Markt und Hilfeartikel durchsucht.',
     noResults: 'Keine Ergebnisse für „{query}“',
     noResultsHint:
         'Prüfen Sie die Schreibweise oder verwenden Sie weniger Wörter.',

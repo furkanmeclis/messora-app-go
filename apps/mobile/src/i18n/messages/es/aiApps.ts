@@ -36,7 +36,7 @@ const aiApps: Messages['aiApps'] = {
         },
         insights: {
             name: 'Búsqueda y análisis',
-            desc: 'Buscar en el espacio de trabajo, resumen y estadísticas.',
+            desc: 'Resumen y estadísticas, y búsqueda en las áreas que permita aquí.',
         },
     },
     title: 'Aplicaciones de IA',

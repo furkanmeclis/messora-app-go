@@ -93,5 +93,12 @@ func (h *Handler) Search(w http.ResponseWriter, r *http.Request, params api.Sear
 		}
 		out.QuickActions = append(out.QuickActions, qa)
 	}
+	if len(res.NotGranted) > 0 {
+		left := make([]api.SearchType, 0, len(res.NotGranted))
+		for _, k := range res.NotGranted {
+			left = append(left, api.SearchType(k))
+		}
+		out.NotGranted = &left
+	}
 	httpx.JSON(w, r, http.StatusOK, out)
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -52,6 +53,9 @@ type Results struct {
 	Engine       string // meilisearch | database
 	Groups       []Group
 	QuickActions []QuickAction
+	// NotGranted are the kinds left out because the connected app that
+	// asks was not granted their tool pack.
+	NotGranted []Kind
 }
 
 // Engines of Results.
@@ -68,6 +72,10 @@ type Service struct {
 	engine *Engine
 	plans  entitlements.Provider
 	log    *slog.Logger
+	// sources list the entries of the live kinds (SetSource).
+	sources map[Kind]Source
+	// languageOf is the panel language of a person (language; tests).
+	languageOf func(ctx context.Context, p *principal.Principal) string
 }
 
 // NewService returns the service; engine may be nil (database only).
@@ -75,7 +83,9 @@ func NewService(pool *pgxpool.Pool, engine *Engine, plans entitlements.Provider,
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{pool: pool, engine: engine, plans: plans, log: log}
+	s := &Service{pool: pool, engine: engine, plans: plans, log: log, sources: map[Kind]Source{}}
+	s.languageOf = s.language
+	return s
 }
 
 // kindRule is what a kind needs and how its hits look.
@@ -85,14 +95,27 @@ type kindRule struct {
 	// keyAnyOf replaces anyOf for API keys, when the record's list takes
 	// other scopes than permissions (empty: anyOf).
 	keyAnyOf []string
+	// session: signed-in members only, like the record's list. An API key
+	// never finds it, whatever its scopes.
+	session bool
+	// member: open to every signed-in member, without a permission.
+	member bool
 	// feature the plan must include (empty: none).
 	feature entitlements.Feature
+	// pack is the MCP tool pack whose tools show the same records
+	// (internal/modules/mcp/tools.go): a connected app finds the kind only
+	// when it was granted that pack. noPack: no connected app finds it.
+	pack string
 	// title and subtitle attributes, in order of preference.
 	title, subtitle []string
 	// crop marks attributes shown as an excerpt around the match.
 	crop []string
-	url  func(d map[string]any, id string) string
+	// url is the panel page; the entries of a live kind carry their own.
+	url func(d map[string]any, id string) string
 }
+
+// noPack marks a kind no tool pack shows yet: connected apps do not find it.
+const noPack = "none"
 
 func str(d map[string]any, k string) string {
 	s, _ := d[k].(string)
@@ -100,41 +123,49 @@ func str(d map[string]any, k string) string {
 }
 
 var rules = map[Kind]kindRule{
-	KindContacts: {anyOf: []string{"contacts.read"}, title: []string{"name", "profile_name", "phone", "username"}, subtitle: []string{"phone", "email", "username"},
+	KindContacts: {pack: "contacts", anyOf: []string{"contacts.read"}, title: []string{"name", "profile_name", "phone", "username"}, subtitle: []string{"phone", "email", "username"},
 		url: func(_ map[string]any, id string) string { return "/contacts/" + id }},
-	KindConversations: {anyOf: []string{"conversations.read", "conversations.read_all"}, title: []string{"contact_name", "phone"},
+	KindConversations: {pack: "inbox", anyOf: []string{"conversations.read", "conversations.read_all"}, title: []string{"contact_name", "phone"},
 		subtitle: []string{"snippet"}, crop: []string{"snippet"},
 		url: func(_ map[string]any, id string) string { return "/inbox?status=all&c=" + id }},
-	KindMessages: {anyOf: []string{"conversations.read", "conversations.read_all"}, title: []string{"contact_name"},
+	KindMessages: {pack: "inbox", anyOf: []string{"conversations.read", "conversations.read_all"}, title: []string{"contact_name"},
 		subtitle: []string{"body"}, crop: []string{"body"},
 		url: func(d map[string]any, _ string) string { return "/inbox?status=all&c=" + str(d, "conversation_id") }},
-	KindCampaigns: {anyOf: []string{"campaigns.read"}, title: []string{"name"}, subtitle: []string{"template_name"},
+	KindCampaigns: {pack: "campaigns", anyOf: []string{"campaigns.read"}, title: []string{"name"}, subtitle: []string{"template_name"},
 		url: func(_ map[string]any, id string) string { return "/campaigns/" + id }},
-	KindTemplates: {anyOf: []string{"templates.read"}, title: []string{"name"}, subtitle: []string{"body"}, crop: []string{"body"},
+	KindTemplates: {pack: "templates", anyOf: []string{"templates.read"}, title: []string{"name"}, subtitle: []string{"body"}, crop: []string{"body"},
 		url: func(_ map[string]any, id string) string { return "/templates?id=" + id }},
-	KindAutomations: {anyOf: []string{"automations.read"}, title: []string{"name"}, subtitle: []string{"description"}, crop: []string{"description"},
+	KindAutomations: {pack: "automations", anyOf: []string{"automations.read"}, title: []string{"name"}, subtitle: []string{"description"}, crop: []string{"description"},
 		url: func(_ map[string]any, id string) string { return "/automations/" + id }},
-	KindOffers: {anyOf: []string{"templates.read"}, title: []string{"title"}, subtitle: []string{"product", "coupon_code", "description"},
+	KindOffers: {pack: "templates", anyOf: []string{"templates.read"}, title: []string{"title"}, subtitle: []string{"product", "coupon_code", "description"},
 		crop: []string{"description"}, url: func(_ map[string]any, id string) string { return "/templates/offers?id=" + id }},
-	KindAIProfiles: {anyOf: []string{"ai.read"}, feature: entitlements.AIAgents, title: []string{"name"}, subtitle: []string{"status"},
+	KindAIProfiles: {pack: noPack, anyOf: []string{"ai.read"}, session: true, feature: entitlements.AIAgents, title: []string{"name"}, subtitle: []string{"status"},
 		url: func(_ map[string]any, id string) string { return "/ai-profiles/" + id }},
-	KindWebhooks: {anyOf: []string{"webhooks.manage"}, feature: entitlements.Webhooks, title: []string{"url"}, subtitle: []string{"description"},
+	KindWebhooks: {pack: "webhooks", anyOf: []string{"webhooks.manage"}, feature: entitlements.Webhooks, title: []string{"url"}, subtitle: []string{"description"},
 		url: func(_ map[string]any, id string) string { return "/settings/webhooks?id=" + id }},
-	KindUsers: {anyOf: []string{"users.manage"}, title: []string{"name"}, subtitle: []string{"email"},
+	KindUsers: {pack: noPack, anyOf: []string{"users.manage"}, session: true, title: []string{"name"}, subtitle: []string{"email"},
 		url: func(_ map[string]any, id string) string { return "/settings/team?id=" + id }},
-	KindLibrary: {anyOf: []string{"library.read"}, title: []string{"name"}, subtitle: []string{"folder", "kind"},
+	KindLibrary: {pack: "library", anyOf: []string{"library.read"}, session: true, title: []string{"name"}, subtitle: []string{"folder", "kind"},
 		url: func(_ map[string]any, id string) string { return "/library?asset=" + id }},
-	KindGroups: {anyOf: []string{"contacts.read"}, title: []string{"name"}, subtitle: []string{"description"}, crop: []string{"description"},
+	KindGroups: {pack: "contacts", anyOf: []string{"contacts.read"}, title: []string{"name"}, subtitle: []string{"description"}, crop: []string{"description"},
 		url: func(_ map[string]any, id string) string { return "/contacts/groups/" + id }},
-	KindSegments: {anyOf: []string{"segments.read"}, title: []string{"name"}, subtitle: []string{"description"}, crop: []string{"description"},
+	KindSegments: {pack: "contacts", anyOf: []string{"segments.read"}, title: []string{"name"}, subtitle: []string{"description"}, crop: []string{"description"},
 		url: func(_ map[string]any, id string) string { return "/contacts/segments/" + id }},
-	KindTags: {anyOf: []string{"contacts.read"}, title: []string{"name"},
+	KindTags: {pack: "contacts", anyOf: []string{"contacts.read"}, title: []string{"name"},
 		url: func(_ map[string]any, id string) string { return "/contacts/tags/" + id }},
 	// The numbers are rows of one settings page. GET /channels/phone-numbers
 	// takes other scopes of an API key than channels.read.
-	KindPhoneNumbers: {anyOf: []string{"channels.read"}, keyAnyOf: []string{"messages.send", "templates.read", "templates.manage"},
+	KindPhoneNumbers: {pack: "messaging", anyOf: []string{"channels.read"}, keyAnyOf: []string{"messages.send", "templates.read", "templates.manage"},
 		title: []string{"name", "phone"}, subtitle: []string{"phone"},
 		url: func(map[string]any, string) string { return "/settings/phone-numbers" }},
+	KindQuickReplies: {pack: "inbox", anyOf: []string{"quick_replies.read"}, session: true, title: []string{"title"}, subtitle: []string{"shortcut", "body"},
+		crop: []string{"body"}, url: func(_ map[string]any, id string) string { return "/settings/quick-replies?id=" + id }},
+	// Every member sees the company's tickets (GET /support/tickets).
+	KindSupportTickets: {pack: noPack, session: true, member: true, title: []string{"subject"}, subtitle: []string{"number"},
+		url: func(_ map[string]any, id string) string { return "/support/" + id }},
+	KindPresets:    {pack: "automations", anyOf: []string{"automations.read"}, session: true},
+	KindExtensions: {pack: noPack, anyOf: []string{"extensions.manage"}, session: true},
+	KindHelp:       {pack: "insights", session: true, member: true},
 }
 
 // allowed reports whether p may search kind k under plan.
@@ -142,6 +173,15 @@ func allowed(p *principal.Principal, plan entitlements.Plan, k Kind) bool {
 	r := rules[k]
 	if r.feature != "" && !plan.Has(r.feature) {
 		return false
+	}
+	if r.session && p.Kind != principal.KindUser {
+		return false
+	}
+	if p.MCP != nil && !granted(p.MCP, r.pack) {
+		return false
+	}
+	if r.member {
+		return true
 	}
 	anyOf := r.anyOf
 	if p.Kind == principal.KindAPIKey && len(r.keyAnyOf) > 0 {
@@ -153,6 +193,28 @@ func allowed(p *principal.Principal, plan entitlements.Plan, k Kind) bool {
 		}
 	}
 	return false
+}
+
+// granted reports whether connection c was granted pack.
+func granted(c *principal.MCP, pack string) bool {
+	return pack != "" && pack != noPack && slices.Contains(c.Scopes, pack)
+}
+
+// notGranted are the kinds among kinds that the member behind a connected
+// app may search and the connection may not.
+func notGranted(p *principal.Principal, plan entitlements.Plan, kinds []Kind) []Kind {
+	if p.MCP == nil {
+		return nil
+	}
+	member := *p
+	member.MCP = nil
+	var out []Kind
+	for _, k := range AllKinds {
+		if containsKind(kinds, k) && allowed(&member, plan, k) && !allowed(p, plan, k) {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // defaultKinds are the kinds searched when the caller names none: every
@@ -201,7 +263,7 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 	if err != nil {
 		return Results{}, err
 	}
-	out := Results{Query: q, Engine: EngineMeili, Groups: []Group{}}
+	out := Results{Query: q, Engine: EngineMeili, Groups: []Group{}, NotGranted: notGranted(p, plan, kinds)}
 	if p.Kind == principal.KindUser {
 		out.QuickActions = quickActions(p, plan, q)
 	}
@@ -220,10 +282,16 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 	if len(want) == 0 {
 		return out, nil
 	}
+	indexed := without(want, liveKinds)
+	live := s.live(ctx, p, q, want, limit)
+	if len(indexed) == 0 {
+		out.Groups = append(out.Groups, live()...)
+		return out, nil
+	}
 	if s.engine.Healthy(ctx) {
-		groups, err := s.meili(ctx, tid, p, q, want, limit)
+		groups, err := s.meili(ctx, tid, p, q, indexed, limit)
 		if err == nil {
-			out.Groups = groups
+			out.Groups = inOrder(groups, live())
 			return out, nil
 		}
 		if !errors.Is(err, errNotReady) { // logged when the indexes were refused
@@ -240,7 +308,15 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 			out.Groups = append(out.Groups, g)
 		}
 	}
+	out.Groups = inOrder(out.Groups, live())
 	return out, nil
+}
+
+// inOrder joins groups in the order of AllKinds.
+func inOrder(a, b []Group) []Group {
+	out := append(append(make([]Group, 0, len(a)+len(b)), a...), b...)
+	slices.SortStableFunc(out, func(x, y Group) int { return slices.Index(AllKinds, x.Kind) - slices.Index(AllKinds, y.Kind) })
+	return out
 }
 
 func containsKind(ks []Kind, k Kind) bool {
@@ -322,8 +398,11 @@ func toHit(k Kind, tid uuid.UUID, raw meilisearch.Hit, q string) (Hit, bool) {
 		_ = json.Unmarshal(f, &formatted)
 	}
 	idStr := str(doc, "id")
-	if k == KindUsers {
+	switch k { // docID
+	case KindUsers:
 		idStr = str(doc, "user_id")
+	case KindSupportTickets:
+		idStr = str(doc, "ticket_id")
 	}
 	id, err := uuid.Parse(idStr)
 	if err != nil {

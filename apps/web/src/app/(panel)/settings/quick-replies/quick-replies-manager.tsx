@@ -33,6 +33,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
+import { useOpenRecordFromQuery } from '@/hooks/use-open-from-query';
 import { useT } from '@/i18n/client';
 import { QUICK_REPLY_VARIABLES, normalizeShortcut } from '@/lib/quick-replies';
 import type { QuickReply } from '@/lib/types';
@@ -84,6 +85,17 @@ export function QuickRepliesManager({
         );
         setEditing(true);
     };
+    // Search results link here with ?id=…: the reply opens for who may
+    // change it, and is scrolled to for everybody else.
+    useOpenRecordFromQuery<QuickReply>(
+        (id) => replies.find((r) => r.id === id),
+        (r) =>
+            canManage
+                ? open(r)
+                : document
+                      .getElementById(r.id)
+                      ?.scrollIntoView({ block: 'center' }),
+    );
     const save = () =>
         startTransition(async () => {
             const r = editFor
@@ -126,6 +138,7 @@ export function QuickRepliesManager({
                     {replies.map((r) => (
                         <li
                             key={r.id}
+                            id={r.id}
                             data-testid={`quick-reply-${r.shortcut}`}
                             className="flex items-start gap-3 p-3"
                         >

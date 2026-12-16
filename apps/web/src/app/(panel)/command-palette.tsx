@@ -16,6 +16,7 @@ import {
     Bot,
     BookUser,
     ChevronLeft,
+    CircleQuestionMark,
     Clock,
     Copy,
     CornerDownLeft,
@@ -47,6 +48,7 @@ import {
     Upload,
     UserPlus,
     Users,
+    WandSparkles,
     Webhook,
     Workflow,
     X,
@@ -63,6 +65,7 @@ import {
     contextActions,
     flatten,
     initialState,
+    isExternal,
     matchesQuery,
     parseRecent,
     pushRecent,
@@ -108,13 +111,18 @@ const TYPE_ICONS: Record<SearchType, LucideIcon> = {
     tags: Tag,
     campaigns: Megaphone,
     templates: FileText,
+    quick_replies: Zap,
     automations: Workflow,
+    automation_presets: WandSparkles,
     offers: BadgePercent,
     ai_profiles: Bot,
     phone_numbers: Phone,
     webhooks: Webhook,
     users: Users,
     library: ImagePlus,
+    extensions: Puzzle,
+    support_tickets: LifeBuoy,
+    help_articles: CircleQuestionMark,
 };
 
 const QUICK_ICONS: Record<string, LucideIcon> = {
@@ -484,7 +492,7 @@ export function CommandPalette({
         switch (p.kind) {
             case 'hit':
                 remember(s.query);
-                go(p.hit.url, newTab);
+                go(p.hit.url, newTab || isExternal(p.hit.url));
                 return;
             case 'recent':
                 dispatch({ type: 'query', query: p.query });
@@ -784,7 +792,8 @@ export function CommandPalette({
                                             moreLabel={t('search.context.more')}
                                             statusLabel={(st) =>
                                                 st === 'active' ||
-                                                st === 'inactive'
+                                                st === 'inactive' ||
+                                                st === 'installed'
                                                     ? t(`search.status.${st}`)
                                                     : st
                                             }

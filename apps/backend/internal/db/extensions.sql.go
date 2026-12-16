@@ -626,6 +626,48 @@ func (q *Queries) ListExtensionVersions(ctx context.Context) ([]ExtensionVersion
 	return items, nil
 }
 
+const listLiveExtensionKeys = `-- name: ListLiveExtensionKeys :many
+SELECT key, version, content_hash, categories,
+       coalesce(nullif(manifest #> '{plans,visible}', 'null'::jsonb), '[]'::jsonb)::jsonb AS visible_plans
+FROM extension_versions WHERE state = 'live' ORDER BY key, published_at DESC
+`
+
+type ListLiveExtensionKeysRow struct {
+	Key          string
+	Version      string
+	ContentHash  string
+	Categories   []string
+	VisiblePlans []byte
+}
+
+// The same versions in the same order, without their texts: the search asks
+// at every keystroke. visible_plans is the manifest's plans.visible.
+func (q *Queries) ListLiveExtensionKeys(ctx context.Context) ([]ListLiveExtensionKeysRow, error) {
+	rows, err := q.db.Query(ctx, listLiveExtensionKeys)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListLiveExtensionKeysRow{}
+	for rows.Next() {
+		var i ListLiveExtensionKeysRow
+		if err := rows.Scan(
+			&i.Key,
+			&i.Version,
+			&i.ContentHash,
+			&i.Categories,
+			&i.VisiblePlans,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listLiveExtensionVersions = `-- name: ListLiveExtensionVersions :many
 SELECT key, version, kind, runtime, categories, content_hash, manifest, privacy, privacy_version, content, locales, guides, icon, state, published_at, state_changed_at, state_changed_by FROM extension_versions WHERE state = 'live' ORDER BY key, published_at DESC
 `

@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
     SEARCH_TYPES,
+    SECTION_ORDER,
     contextActions,
     flatten,
+    isExternal,
     initialState,
     jumpSection,
     matchesQuery,
@@ -322,9 +324,54 @@ test('every type can be asked for at once and has its own section', () => {
         rows: [{ id: key, section: key, payload: null }],
     }));
     assert.deepEqual(
-        flatten(sections).map((r) => r.id),
-        [...SEARCH_TYPES],
+        flatten(sections)
+            .map((r) => r.id)
+            .sort(),
+        [...SEARCH_TYPES].sort(),
     );
-    for (const k of ['groups', 'segments', 'tags', 'phone_numbers'])
+    // Typing a command or a page and pressing Enter must not open something
+    // Messora offers: the company's records come first, these last.
+    assert.deepEqual(SECTION_ORDER.slice(-6), [
+        'actions',
+        'pages',
+        'settings',
+        'automation_presets',
+        'extensions',
+        'help_articles',
+    ]);
+    for (const k of [
+        'groups',
+        'segments',
+        'tags',
+        'phone_numbers',
+        'quick_replies',
+        'automation_presets',
+        'extensions',
+        'support_tickets',
+        'help_articles',
+    ])
         assert.ok((SEARCH_TYPES as readonly string[]).includes(k), k);
+});
+
+test('a help article always opens in a new tab, a panel page does not', () => {
+    const article: SearchHit = {
+        id: '4',
+        type: 'help_articles',
+        title: 'API keys',
+        url: 'https://messora.tech/en/help/api-keys-and-webhooks',
+        highlights: { title: [], subtitle: [] },
+    };
+    assert.deepEqual(contextActions(article, []), [
+        { key: 'openNewTab', href: article.url, newTab: true },
+    ]);
+    assert.ok(isExternal(article.url));
+    for (const url of ['/market/twenty', '//evil.example', 'javascript:x'])
+        assert.ok(!isExternal(url), url);
+    assert.deepEqual(
+        contextActions(
+            { ...article, type: 'extensions', url: '/market/twenty' },
+            [],
+        ).map((a) => a.key),
+        ['open', 'openNewTab'],
+    );
 });

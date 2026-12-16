@@ -36,7 +36,7 @@ const mcp: Messages['mcp'] = {
         },
         insights: {
             name: 'Arama ve analiz',
-            desc: 'Çalışma alanında arama, genel bakış ve içgörüler.',
+            desc: 'Genel bakış ve içgörüler; arama, burada izin verdiğiniz alanlarda çalışır.',
         },
     },
     consent: {

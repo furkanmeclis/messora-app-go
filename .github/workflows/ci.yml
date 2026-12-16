@@ -87,6 +87,7 @@ jobs:
               # Single files that another area's checks read.
               case "$f" in
                 docs/API.md|apps/mobile/openapi.yaml|apps/web/src/lib/auth/slug.ts) area[go-input]=1 ;;
+                apps/website/src/content/help/*) area[go-input]=1 ;;
                 apps/mobile/src/i18n/*) area[web-input]=1 ;;
               esac
             done < "$RUNNER_TEMP/files.txt"
@@ -98,8 +99,8 @@ jobs:
           if has ci unknown too-many-files push workflow_dispatch; then
             for j in "${jobs[@]}"; do job[$j]=true; done
           else
-            # The Go tests read the spec, extensions/, docs/API.md and the
-            # panel's slug rules; go-static checks the generated code,
+            # The Go tests read the spec, extensions/, docs/API.md, the
+            # panel's slug rules and the website's help articles; go-static checks the generated code,
             # docs/API.md and the mobile subset against the spec.
             if has backend openapi extensions go-input packages; then job[go]=true; fi
             if has backend; then job[migrations]=true; fi
@@ -140,7 +141,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # go test gives up after 40m; a slow runner needs close to 30
     strategy:
       fail-fast: false
       matrix:

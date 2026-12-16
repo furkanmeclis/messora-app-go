@@ -1390,6 +1390,9 @@ type Querier interface {
 	ListInvoices(ctx context.Context, lim int32) ([]ListInvoicesRow, error)
 	// The usable previews of a page of messages.
 	ListLinkPreviews(ctx context.Context, urlHashes []string) ([]LinkPreview, error)
+	// The same versions in the same order, without their texts: the search asks
+	// at every keystroke. visible_plans is the manifest's plans.visible.
+	ListLiveExtensionKeys(ctx context.Context) ([]ListLiveExtensionKeysRow, error)
 	// The versions in the market; the workspace sees the newest one its rollout
 	// includes.
 	ListLiveExtensionVersions(ctx context.Context) ([]ExtensionVersion, error)

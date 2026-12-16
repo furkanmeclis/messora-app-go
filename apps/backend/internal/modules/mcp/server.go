@@ -165,6 +165,7 @@ func (s *Service) authenticate(w http.ResponseWriter, r *http.Request) (*callSes
 			"error_description": "The workspace's plan does not include the MCP server (" + entitlements.CodeFeatureNotInPlan + ")"})
 		return nil, errors.New("plan")
 	}
+	p.MCP.Scopes = grantedPacks(row.Scopes, plan)
 	// The endpoint's own flood guard; every tool call is also counted by
 	// the API guard against the connection's API key budget.
 	if s.o.Limiter != nil && plan != nil {
@@ -190,6 +191,18 @@ func or(a, b string) string {
 		return a
 	}
 	return b
+}
+
+// grantedPacks are the packs of scopes that plan includes: what the tools
+// follow (Tool.Allowed), for an operation that spans several packs.
+func grantedPacks(scopes []string, plan *entitlements.Plan) []string {
+	var out []string
+	for _, key := range scopes {
+		if c, ok := categoryOf(key); ok && (plan == nil || plan.Has(c.Feature)) {
+			out = append(out, key)
+		}
+	}
+	return out
 }
 
 // allowedTools is the member's tool set now.

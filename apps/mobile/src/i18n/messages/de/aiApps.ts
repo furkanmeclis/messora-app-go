@@ -36,7 +36,7 @@ const aiApps: Messages['aiApps'] = {
         },
         insights: {
             name: 'Suche und Analysen',
-            desc: 'Den Workspace durchsuchen, Übersicht und Auswertungen.',
+            desc: 'Übersicht und Auswertungen, dazu die Suche in den hier erlaubten Bereichen.',
         },
     },
     title: 'KI-Apps',
