@@ -86,8 +86,10 @@ VALUES (@grant_id, @kind, @token_hash, @scopes, @expires_at)
 RETURNING id;
 
 -- name: GetOAuthAccessToken :one
--- A live access token with its connection, client and member.
-SELECT t.id, t.grant_id, t.scopes, t.expires_at, g.user_id, g.resource, g.client_id AS client_uuid,
+-- A live access token with its connection, client and member. What it may
+-- do is scopes AND grant_scopes: the member may have narrowed the
+-- connection since the token was issued.
+SELECT t.id, t.grant_id, t.scopes, g.scopes AS grant_scopes, t.expires_at, g.user_id, g.resource, g.client_id AS client_uuid,
        c.client_id AS client_key, c.name AS client_name
 FROM oauth_tokens t
 JOIN oauth_grants g ON g.id = t.grant_id
@@ -96,7 +98,7 @@ WHERE t.token_hash = @token_hash AND t.kind = 'access' AND t.revoked_at IS NULL 
   AND g.revoked_at IS NULL;
 
 -- name: GetOAuthTokenForUpdate :one
-SELECT t.*, g.revoked_at AS grant_revoked_at, g.client_id AS client_uuid, g.user_id, g.resource
+SELECT t.*, g.revoked_at AS grant_revoked_at, g.client_id AS client_uuid, g.user_id, g.resource, g.scopes AS grant_scopes
 FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id
 WHERE t.token_hash = @token_hash
 FOR UPDATE OF t;

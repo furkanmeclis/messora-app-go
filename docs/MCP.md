@@ -134,6 +134,15 @@ true`. The URL serves the client's metadata as JSON:
   role, "read only", "not in your plan", "nothing for your role". Packs can
   be left out; the decision is stored per member and client (approving
   again updates it).
+- **Approving again with fewer packs** takes the others away at once, from
+  the codes and tokens the app already holds as well: a connection may do
+  what is in both its token and its current approval, decided at every
+  `/mcp` request and every code exchange and refresh (the answer's `scope`
+  says what was given). With nothing left, `/mcp` answers 401
+  `invalid_token` and the token endpoint `invalid_grant`, as after a
+  disconnect, so the app asks to connect again. Approving with **more**
+  packs does not widen a token issued with fewer: the app gets them through
+  its new authorization.
 - Where the browser goes afterwards. Support sessions cannot connect apps;
   without `mcp_server` in the plan the screen says so.
 
@@ -153,8 +162,8 @@ member's approval.
 
 A tool is **listed only when**: the plan has `mcp_server` and the tool's
 pack, the connection was granted the pack, and the member's role satisfies
-the operation's session permissions. The role is read at every request, so
-a role change applies immediately.
+the operation's session permissions. The role and the connection's packs are
+read at every request, so a change applies immediately.
 
 | Pack (scope) | Feature | Tools |
 |---|---|---|
