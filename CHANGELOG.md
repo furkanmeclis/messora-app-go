@@ -96,6 +96,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **An app approved again with fewer permissions loses the rest at once.** The
+  access and refresh tokens a connected app (MCP) already held kept the packs
+  they were issued with, and every refresh carried them on. A connection now
+  does only what its current approval still allows (docs/MCP.md).
 - iPad (mobile app): lists and split views no longer slide under the docked
   sidebar on iPadOS 26; the earlier fix measured the same insets twice and
   padded nothing.
