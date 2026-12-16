@@ -878,10 +878,10 @@ func TestSearchSupportTickets(t *testing.T) {
 	}
 }
 
-// Anonymizing a company empties its documents of every indexed kind.
-func TestSearchErasedCompany(t *testing.T) {
+// The upkeep clears the documents of a deleted company, the new kinds too.
+func TestSearchClearsADeletedCompany(t *testing.T) {
 	h := newHarness(t)
-	h.withSearch()
+	e, _ := h.withSearch()
 	owner, _ := h.setupOwner()
 	h.quickReply(owner, map[string]any{"shortcut": "kivi", "body": "Kivi"}, 201, "")
 	h.expect(h.do(call{method: "POST", path: "/api/v1/support/tickets", token: owner, body: map[string]any{"category": "bug", "subject": "Kivi", "description": "x"}}), 201, "")
@@ -889,9 +889,14 @@ func TestSearchErasedCompany(t *testing.T) {
 	if got := hitTitles(h.search(owner, "kivi")); len(got) != 2 {
 		t.Fatalf("before: %v", got)
 	}
-	if err := h.svc.indexer.Engine().PurgeTenant(context.Background(), h.tenantID, true); err != nil {
+	h.ownerExec(`UPDATE tenants SET status = 'deleted'`)
+	if n, err := search.Maintain(context.Background(), e, h.sys); err != nil || n != 1 {
+		t.Fatalf("maintain: %d %v", n, err)
+	}
+	if err := e.EnsureIndexes(context.Background()); err != nil { // waits behind the purge tasks
 		t.Fatal(err)
 	}
+	h.ownerExec(`UPDATE tenants SET status = 'active'`)
 	if got := hitTitles(h.search(owner, "kivi")); len(got) != 0 {
 		t.Fatalf("left: %v", got)
 	}
