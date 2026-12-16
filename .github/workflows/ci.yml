@@ -141,7 +141,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45 # go test gives up after 40m; a slow runner needs close to 30
     strategy:
       fail-fast: false
       matrix:
