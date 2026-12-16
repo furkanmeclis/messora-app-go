@@ -159,6 +159,9 @@ func TestPlatformOverviewAndInsight(t *testing.T) {
 	if len(acc) != 1 || len(acc[0].(map[string]any)["numbers"].([]any)) != 1 || len(d["people"].([]any)) != 1 {
 		t.Fatalf("accounts or people: %s", r.raw)
 	}
+	// Nobody knows the number's limit: the page gets what applies.
+	number := acc[0].(map[string]any)["numbers"].([]any)[0].(map[string]any)
+	h.wantLimit("company page", number["campaign_limit"].(map[string]any), "", 250, true)
 	if f := d["failures"].([]any); len(f) != 1 || f[0].(map[string]any)["code"] != "131026" {
 		t.Fatalf("failures: %v", f)
 	}

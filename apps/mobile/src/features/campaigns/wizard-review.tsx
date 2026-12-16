@@ -292,6 +292,13 @@ export function ReviewStep({
                         remaining: count(f.limit.remaining, intl),
                         windows: f.limit.windows,
                     })}
+                    body={
+                        f.limit.assumed
+                            ? t('channels.limitAssumed', {
+                                  count: count(f.limit.limit, intl),
+                              })
+                            : undefined
+                    }
                 />
             ) : null}
             {pf?.blocked ? (

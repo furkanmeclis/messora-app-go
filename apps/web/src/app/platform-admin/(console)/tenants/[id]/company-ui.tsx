@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/card';
 import { PriorityBadge } from '@/app/(panel)/support/support-client';
 import { useLocale, useT } from '@/i18n/client';
-import { deliveryError, messagingLimit } from '@/i18n/meta-terms';
+import { assumedLimit, deliveryError, numberLimit } from '@/i18n/meta-terms';
 import { roleLabel } from '@/i18n/roles';
 import type { MessageKey } from '@/i18n/translate';
 import {
@@ -805,10 +805,15 @@ export function AccountsSection({ insight: i }: { insight: Insight }) {
                                                     'company.whatsapp.limit',
                                                 )}
                                             >
-                                                {messagingLimit(
-                                                    t,
-                                                    n.messaging_limit,
-                                                ) || '—'}
+                                                {numberLimit(t, n) || '—'}
+                                                {n.campaign_limit?.assumed && (
+                                                    <p className="text-xs text-muted-foreground">
+                                                        {assumedLimit(
+                                                            t,
+                                                            n.campaign_limit,
+                                                        )}
+                                                    </p>
+                                                )}
                                             </Cell>
                                             <Cell
                                                 label={t(

@@ -200,6 +200,8 @@ const campaigns: Messages['campaigns'] = {
         pausedLimitTitle: 'Esperando al límite de mensajes',
         pausedLimitBody:
             'Su cartera de WhatsApp alcanzó su límite de clientes únicos contactados fuera de la ventana de 24 horas. Los mensajes ya en cola siguen saliendo.',
+        pausedLimitAssumed:
+            'Meta no había comunicado su límite de mensajes, por lo que las campañas llegan como máximo a {count} personas al día y se alcanzó esa cifra. Los mensajes ya en cola siguen saliendo.',
         resumesAt: 'Se reanuda automáticamente el {date}.',
         pausedReasonTitle: 'En pausa: {reason}',
         resumesAfterReconnect:
@@ -219,7 +221,7 @@ const campaigns: Messages['campaigns'] = {
         pauseReasons: {
             manual: 'pausada por un usuario',
             system: 'pausada por Messora',
-            messaging_limit: 'se alcanzó el límite de mensajes de la cartera',
+            messaging_limit: 'se alcanzó el límite de mensajes',
             license_restricted: 'licencia restringida',
             offer_expired: 'la oferta ha terminado',
             channel_disconnected: 'WhatsApp se desconectó',

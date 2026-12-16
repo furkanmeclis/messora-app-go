@@ -199,6 +199,8 @@ const channels: Messages['channels'] = {
         throughputs: { STANDARD: 'standart', HIGH: 'yüksek' },
         perDay: '24 saatte {count} kişi',
         unlimited: 'Sınırsız',
+        limitAssumed:
+            'Meta mesajlaşma limitini henüz bildirmedi. Bildirene kadar kampanyalar günde en fazla {count} kişiye gider.',
         throughputMps: 'Gönderim hızı',
         coexistence: 'Telefonda da kullanılıyor',
         capWarning:

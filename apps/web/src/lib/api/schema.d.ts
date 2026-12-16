@@ -13434,6 +13434,7 @@ export interface components {
             quality_rating: string;
             /** @description The business portfolio's messaging limit (TIER_250, TIER_2K, TIER_10K, TIER_100K, TIER_UNLIMITED); empty when unknown. */
             messaging_limit: string;
+            campaign_limit?: components['schemas']['CampaignLimit'];
             throughput_level?: string;
             /** @description Messages per second Meta allows this number (80 by default, 1000 after the upgrade); null when unknown. */
             readonly throughput_mps?: number | null;
@@ -13452,6 +13453,25 @@ export interface components {
             /** @description State of the number's contact and history requests; absent when it has none. */
             readonly coexistence_sync?: components['schemas']['CoexistenceSync'];
             is_default: boolean;
+        };
+        /**
+         * @description The messaging limit the number's campaigns keep to. A number Meta has not reported one for uses the limit another number of its account has.
+         * @example {
+         *       "tier": "TIER_10K",
+         *       "limit": 10000,
+         *       "assumed": false
+         *     }
+         */
+        CampaignLimit: {
+            /** @description Meta's messaging limit tier; empty when unknown. */
+            tier: string;
+            /**
+             * Format: int64
+             * @description Unique customers per 24 hours outside their service window; 0 = no cap.
+             */
+            limit: number;
+            /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+            assumed: boolean;
         };
         /** @description The import of the number's address book and chat history from the WhatsApp Business app; absent when none was asked for. */
         HistoryImport: {
@@ -17449,6 +17469,8 @@ export interface components {
              * @description Unique customers per 24 hours outside their service window; 0 = no cap.
              */
             limit: number;
+            /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+            assumed?: boolean;
             /** Format: int64 */
             used: number;
             /**
@@ -17819,6 +17841,8 @@ export interface components {
                  * @description 0 = no limit.
                  */
                 limit: number;
+                /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+                assumed?: boolean;
                 /** Format: int64 */
                 used: number;
                 /** Format: int64 */
@@ -19968,6 +19992,7 @@ export interface components {
             quality: string;
             /** @description Meta's tier, e.g. TIER_1K. */
             messaging_limit: string;
+            campaign_limit?: components['schemas']['CampaignLimit'];
             /** @description e.g. CONNECTED, RESTRICTED. */
             meta_status: string;
             default: boolean;

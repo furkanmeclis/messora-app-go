@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+    assumedLimit,
     deliveryError,
     messagingLimit,
+    numberLimit,
     rejectionReason,
     throughputLevel,
 } from './meta-terms.ts';
@@ -26,6 +28,35 @@ test('a messaging limit reads as people per day', () => {
         'channels.numbers.unlimited',
     );
     assert.equal(messagingLimit(t, 'SOMETHING'), 'SOMETHING');
+});
+
+test('a limit Meta has not reported is named as such, with the default', () => {
+    const unknown = { tier: 'TIER_NOT_SET', limit: 250, assumed: true };
+    assert.equal(
+        assumedLimit(t, unknown),
+        'channels.numbers.limitAssumed {"count":250}',
+    );
+    assert.equal(
+        numberLimit(t, {
+            messaging_limit: 'TIER_NOT_SET',
+            campaign_limit: unknown,
+        }),
+        '',
+    );
+    // Another number of the account knows the limit they share.
+    const shared = { tier: 'TIER_2K', limit: 2000, assumed: false };
+    assert.equal(assumedLimit(t, shared), null);
+    assert.equal(
+        numberLimit(t, { messaging_limit: '', campaign_limit: shared }),
+        'channels.numbers.perDay {"count":2000}',
+    );
+    // An older server does not say.
+    assert.equal(assumedLimit(t, undefined), null);
+    assert.equal(numberLimit(t, { messaging_limit: '' }), '');
+    assert.equal(
+        numberLimit(t, { messaging_limit: 'TIER_UNLIMITED' }),
+        'channels.numbers.unlimited',
+    );
 });
 
 test('known codes are named, unknown ones stay as Meta sent them', () => {

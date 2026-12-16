@@ -134,7 +134,8 @@ in `campaign_forecasts` when the campaign starts materialising:
   it (service window closed and not already counted in the last 24 hours)
   are compared with what is left of the limit: over it, sending needs
   several 24-hour windows (`limit.windows`) and the finish moves out
-  accordingly;
+  accordingly. While Meta has not reported the limit, 250 people a day
+  apply (`limit.assumed`);
 - **Meta cost**: per recipient country × the template's category × the
   rate card valid at the start, by `metacost.Charged` (2026-10-01 rules:
   marketing and authentication always charged; utility inside an open

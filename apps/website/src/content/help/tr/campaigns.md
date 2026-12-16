@@ -4,7 +4,7 @@ seoTitle: "WhatsApp kampanyası oluşturma"
 description: "Messora'da kampanya sihirbazıyla onaylı bir şablonu bir segmente, gruba ya da etikete gönderin, zamanlayın, kampanya korumasını ayarlayın ve sonuçları izleyin."
 category: "messaging"
 order: 2
-updated: 2026-12-08
+updated: 2026-12-16
 howto:
   name: "Messora'da WhatsApp kampanyası nasıl oluşturulur"
   steps:
@@ -56,7 +56,7 @@ Kenar çubuğunda **Kampanyalar**'ı açın. Liste her kampanyanın durumunu, il
 
 ### 1. Temel bilgiler
 
-Kampanyaya bir **Ad** verin (ör. "Kasım bülteni") ve **Gönderen** numarayı seçin. Numaranın mesajlaşma limiti seçimin altında görünür.
+Kampanyaya bir **Ad** verin (ör. "Kasım bülteni") ve **Gönderen** numarayı seçin. Numaranın mesajlaşma limiti seçimin altında görünür. Meta limiti henüz bildirmediyse, bildirene kadar kampanya günde en fazla 250 kişiye gider; bkz. [Mesajlaşma limiti](/help/phone-numbers-and-display-name).
 
 ### 2. Şablon
 

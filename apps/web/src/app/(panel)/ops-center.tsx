@@ -1,5 +1,6 @@
 'use client';
 
+import { assumedLimit } from '@/i18n/meta-terms';
 import { groupMetaEvents, metaProblem } from '@/i18n/meta-texts.gen';
 import { storedError } from '@/i18n/stored-errors';
 import Link from 'next/link';
@@ -888,6 +889,9 @@ function CampaignsSection({
                                             : t(
                                                   'overview.ops.campaigns.noLimit',
                                               )}
+                                        {n.limit.assumed && (
+                                            <p>{assumedLimit(t, n.limit)}</p>
+                                        )}
                                     </div>
                                 </li>
                             );
