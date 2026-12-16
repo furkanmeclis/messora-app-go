@@ -174,3 +174,15 @@ func TestRedirectRules(t *testing.T) {
 		t.Error("different addresses matched")
 	}
 }
+
+// What a connection may reach through an operation that spans packs: the
+// granted ones the plan still includes, and no scope that is not a pack.
+func TestGrantedPacks(t *testing.T) {
+	plan := &entitlements.Plan{Features: map[entitlements.Feature]bool{entitlements.MCPContacts: true, entitlements.MCPInsights: true}}
+	if got := grantedPacks([]string{"contacts", "inbox", "insights", "support", "none"}, plan); !slices.Equal(got, []string{"contacts", "insights"}) {
+		t.Errorf("with a plan: %v", got)
+	}
+	if got := grantedPacks([]string{"inbox", "support"}, nil); !slices.Equal(got, []string{"inbox"}) {
+		t.Errorf("without plans: %v", got)
+	}
+}

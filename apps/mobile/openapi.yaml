@@ -13980,7 +13980,9 @@ components:
       properties:
         engine:
           description: 'database: the search engine is unavailable; only contacts,
-            automation presets, extensions and help articles are searched.'
+            automation presets, extensions and help articles are searched. meilisearch:
+            every requested type was searched, also when only types were asked for
+            that need no engine (automation presets, extensions, help articles).'
           enum:
             - meilisearch
             - database
@@ -13989,6 +13991,13 @@ components:
           description: Types with at least one hit, in a fixed order.
           items:
             $ref: '#/components/schemas/SearchGroup'
+          type: array
+        not_granted:
+          description: 'Only for an app connected over MCP: the types its member may
+            search and the connection was not granted. They were not searched; records
+            of them may exist.'
+          items:
+            $ref: '#/components/schemas/SearchType'
           type: array
         query:
           type: string
@@ -23732,13 +23741,20 @@ paths:
         conversations.read, campaigns.read, templates.read, automations.read, ai.read,
         webhooks.manage, users.manage; the company''s own phone numbers need channels.read,
         or with an API key messages.send, templates.read or templates.manage); types
-        the caller may not read are left out silently. Only a signed-in member finds
-        quick replies (quick_replies.read), ready-made automations (`automation_presets`,
-        automations.read), the extensions of the market (extensions.manage), the company''s
-        support tickets and Messora''s help articles (the last two need no permission);
-        an API key never does. Conversations and their messages follow the inbox visibility
-        rules: without conversations.read_all only conversations assigned to the caller
-        or to nobody are found. When the search engine is unavailable the answer comes
+        the caller may not read are left out silently. An app connected over MCP also
+        needs the tool pack of the type (contacts: contacts, groups, segments and
+        tags; inbox: conversations, messages and quick replies; messaging: phone numbers;
+        campaigns; templates: templates and offers; automations: automations and ready-made
+        ones; webhooks; library; insights: help articles), and never finds members,
+        AI profiles, support tickets or extensions: no result does not mean that no
+        record exists. `not_granted` names the types left out for that reason. Only
+        a signed-in member finds AI profiles, members, library files, quick replies
+        (quick_replies.read), ready-made automations (`automation_presets`, automations.read),
+        the extensions of the market (extensions.manage), the company''s support tickets
+        and Messora''s help articles (the last two need no permission); an API key
+        never does. Conversations and their messages follow the inbox visibility rules:
+        without conversations.read_all only conversations assigned to the caller or
+        to nobody are found. When the search engine is unavailable the answer comes
         from the database (`engine: database`), covering contacts by name, phone or
         e-mail, and the ready-made automations, extensions and help articles, which
         do not need the engine. A session also gets `quick_actions`: panel actions

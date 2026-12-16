@@ -267,3 +267,75 @@ func TestTicketNumberForms(t *testing.T) {
 		t.Fatal(n, forms)
 	}
 }
+
+// A connected app searches a kind with the tool pack that shows the same
+// records, whatever its member may see. A new kind without a decision
+// fails here.
+func TestKindsFollowTheConnectionsPacks(t *testing.T) {
+	packs := map[Kind]string{KindContacts: "contacts", KindGroups: "contacts", KindSegments: "contacts", KindTags: "contacts",
+		KindConversations: "inbox", KindMessages: "inbox", KindQuickReplies: "inbox", KindPhoneNumbers: "messaging", KindCampaigns: "campaigns",
+		KindTemplates: "templates", KindOffers: "templates", KindAutomations: "automations", KindPresets: "automations",
+		KindWebhooks: "webhooks", KindLibrary: "library", KindHelp: "insights"}
+	// No pack shows these, so no connected app finds them.
+	never := []Kind{KindUsers, KindAIProfiles, KindSupportTickets, KindExtensions}
+	all := []string{"contacts", "inbox", "messaging", "templates", "campaigns", "automations", "webhooks", "library", "insights", "", "none"}
+	features := map[entitlements.Feature]bool{}
+	for _, f := range entitlements.AllFeatures {
+		features[f] = true
+	}
+	plan := entitlements.Plan{Features: features}
+	for _, k := range AllKinds {
+		pack := packs[k]
+		if (pack == "") != slices.Contains(never, k) {
+			t.Errorf("%s: decide which pack shows it to connected apps, or none", k)
+		}
+		p := user(rules[k].anyOf...)
+		if !allowed(p, plan, k) {
+			t.Errorf("%s: the member", k)
+		}
+		p.Assistant = &principal.Assistant{}
+		if !allowed(p, plan, k) {
+			t.Errorf("%s: the assistant acts as the member", k)
+		}
+		p = user(rules[k].anyOf...)
+		p.MCP = &principal.MCP{}
+		if allowed(p, plan, k) {
+			t.Errorf("%s: a connection without packs", k)
+		}
+		p.MCP.Scopes = slices.DeleteFunc(slices.Clone(all), func(s string) bool { return s == pack && s != "" })
+		if allowed(p, plan, k) {
+			t.Errorf("%s: a connection with every other pack", k)
+		}
+		p.MCP.Scopes = []string{pack}
+		if allowed(p, plan, k) != (pack != "") {
+			t.Errorf("%s: a connection with %q", k, pack)
+		}
+		if pack != "" && len(rules[k].anyOf) > 0 {
+			bare := user()
+			bare.MCP = p.MCP
+			if allowed(bare, plan, k) {
+				t.Errorf("%s: the member's role still decides", k)
+			}
+		}
+	}
+}
+
+// An API key finds a kind with the scope its list takes; lists for
+// signed-in members only are closed to keys.
+func TestKeysFollowTheLists(t *testing.T) {
+	lists := map[Kind]string{KindContacts: "contacts.read", KindConversations: "conversations.read", KindMessages: "conversations.read",
+		KindGroups: "contacts.read", KindSegments: "segments.read", KindTags: "contacts.read", KindCampaigns: "campaigns.read",
+		KindTemplates: "templates.read", KindAutomations: "automations.read", KindOffers: "templates.read", KindPhoneNumbers: "messages.send",
+		KindWebhooks: "webhooks.manage"}
+	plan := entitlements.Plan{Features: map[entitlements.Feature]bool{entitlements.Webhooks: true, entitlements.AIAgents: true}}
+	for _, k := range AllKinds {
+		key := user(lists[k])
+		if lists[k] == "" {
+			key = user(rules[k].anyOf...)
+		}
+		key.Kind = principal.KindAPIKey
+		if got := allowed(key, plan, k); got != (lists[k] != "") {
+			t.Errorf("%s: %v with %v", k, got, key.Permissions)
+		}
+	}
+}

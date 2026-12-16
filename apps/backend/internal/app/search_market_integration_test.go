@@ -4,6 +4,7 @@ package app
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -156,5 +157,103 @@ func TestSearchSlowLiveKind(t *testing.T) {
 	}
 	if took := time.Since(start); took > 8*time.Second {
 		t.Fatalf("took %s", took)
+	}
+}
+
+// A connected app finds what it was granted, nothing else of what the
+// member sees, also when it asks for a type by name. The older types too:
+// search must not be the way around the packs.
+func TestMCPSearchFollowsThePacks(t *testing.T) {
+	h := newHarness(t)
+	h.withSearch()
+	owner, _ := h.connect()
+	h.publishMarket()
+	h.inbound(testCustomer, "wamid.mcp1", "Acme siparişi nerede", time.Now())
+	h.addContact(owner, "+905551110032", "Acme Bey")
+	h.created(owner, "/api/v1/groups", map[string]any{"name": "Acme grup"})
+	h.created(owner, "/api/v1/tags", map[string]any{"name": "Acme etiket"})
+	h.created(owner, "/api/v1/segments", map[string]any{"name": "Acme segment",
+		"definition": map[string]any{"field": "name", "operator": "contains", "value": "x"}})
+	h.quickReply(owner, map[string]any{"shortcut": "acme", "title": "Acme hazır", "body": "Acme"}, 201, "")
+	h.expect(h.do(call{method: "POST", path: "/api/v1/support/tickets", token: owner, body: map[string]any{"category": "bug", "subject": "Acme bilet", "description": "x"}}), 201, "")
+	h.ownerExec(`UPDATE users SET name = 'Acme Sahibi'`)
+	h.indexPending()
+
+	// asked are the types the calls ask for; nil asks for none.
+	kinds := func(asked []string, do func(args map[string]any) map[string]any) string {
+		t.Helper()
+		found := map[string]bool{}
+		for _, q := range []string{"acme", "welcome", "ecommerce", "api keys"} {
+			args := map[string]any{"q": q}
+			if asked != nil {
+				args["types"] = asked
+			}
+			for _, hit := range hitTitles(do(args)) {
+				kind, _, _ := strings.Cut(hit, ":")
+				found[kind] = true
+			}
+		}
+		var list []string
+		for _, k := range search.AllKinds {
+			if found[string(k)] {
+				list = append(list, string(k))
+			}
+		}
+		return strings.Join(list, " ")
+	}
+	var every []string
+	for _, k := range search.AllKinds {
+		every = append(every, string(k))
+	}
+	const redirect = "https://claude.ai/api/mcp/auth_callback"
+	for scope, want := range map[string]string{
+		"insights":             "help_articles",
+		"insights contacts":    "contacts groups segments tags help_articles",
+		"insights inbox":       "conversations messages quick_replies help_articles",
+		"insights messaging":   "phone_numbers help_articles",
+		"insights automations": "automation_presets help_articles",
+	} {
+		s := h.mcpSession(h.mcpConnect(owner, h.mcpClient("App "+scope, redirect), redirect, scope)["access_token"].(string))
+		var last map[string]any
+		ask := func(args map[string]any) map[string]any {
+			t.Helper()
+			out, isErr := callTool(t, s, "search", args)
+			if isErr {
+				t.Fatalf("%s, %v: %v", scope, args, out)
+			}
+			if d, ok := out["data"].(map[string]any); ok {
+				out = d
+			}
+			last = out
+			return out
+		}
+		if got := kinds(nil, ask); got != want {
+			t.Errorf("%s: %q, want %q", scope, got, want)
+		}
+		if got := kinds(every, ask); got != want {
+			t.Errorf("%s, by name: %q, want %q", scope, got, want)
+		}
+		// The answer names what was left out, so that nothing found is not
+		// read as nothing there.
+		out := strs(last["not_granted"])
+		for _, k := range []string{"users", "support_tickets", "extensions", "ai_profiles", "contacts"} {
+			if slices.Contains(out, k) == (k == "contacts" && strings.Contains(scope, "contacts")) {
+				t.Errorf("%s: not granted: %v (%s)", scope, out, k)
+			}
+		}
+		if slices.Contains(out, "help_articles") {
+			t.Errorf("%s: not granted: %v", scope, out)
+		}
+	}
+	// The member finds them all, with nothing to explain.
+	var member map[string]any
+	if got := kinds(nil, func(args map[string]any) map[string]any {
+		member = h.search(owner, args["q"].(string))
+		return member
+	}); got != "contacts conversations messages groups segments tags quick_replies automation_presets phone_numbers users extensions support_tickets help_articles" {
+		t.Errorf("the member: %q", got)
+	}
+	if member["not_granted"] != nil {
+		t.Errorf("the member: %v", member["not_granted"])
 	}
 }
