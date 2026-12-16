@@ -139,17 +139,24 @@ export type SectionKey =
     'recent' | SearchType | 'actions' | 'pages' | 'settings';
 
 /**
- * Sections in display order; the palette renders only non-empty ones. Help
- * articles come last: they match many words, and typing a command and
- * pressing Enter must run the command.
+ * What Messora offers every company, not the company's own records. These
+ * match many words, and typing a command or a page and pressing Enter must
+ * open that: they come last.
  */
+const OFFERED: readonly SearchType[] = [
+    'automation_presets',
+    'extensions',
+    'help_articles',
+];
+
+/** Sections in display order; the palette renders only non-empty ones. */
 export const SECTION_ORDER: readonly SectionKey[] = [
     'recent',
-    ...SEARCH_TYPES.filter((t) => t !== 'help_articles'),
+    ...SEARCH_TYPES.filter((t) => !OFFERED.includes(t)),
     'actions',
     'pages',
     'settings',
-    'help_articles',
+    ...OFFERED,
 ];
 
 export type Row<T = unknown> = {

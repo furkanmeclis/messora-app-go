@@ -324,11 +324,21 @@ test('every type can be asked for at once and has its own section', () => {
         rows: [{ id: key, section: key, payload: null }],
     }));
     assert.deepEqual(
-        flatten(sections).map((r) => r.id),
-        [...SEARCH_TYPES],
+        flatten(sections)
+            .map((r) => r.id)
+            .sort(),
+        [...SEARCH_TYPES].sort(),
     );
-    // Typing a command or a page and pressing Enter must not open an article.
-    assert.equal(SECTION_ORDER.at(-1), 'help_articles');
+    // Typing a command or a page and pressing Enter must not open something
+    // Messora offers: the company's records come first, these last.
+    assert.deepEqual(SECTION_ORDER.slice(-6), [
+        'actions',
+        'pages',
+        'settings',
+        'automation_presets',
+        'extensions',
+        'help_articles',
+    ]);
     for (const k of [
         'groups',
         'segments',
