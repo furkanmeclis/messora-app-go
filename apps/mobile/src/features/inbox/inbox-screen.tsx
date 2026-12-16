@@ -7,7 +7,7 @@ import { View } from 'react-native';
 import { useApi } from '@/api/use-api';
 import { useLayout } from '@/design/layout';
 import { useTheme } from '@/design/theme';
-import { webUrl, type Target } from '@/features/search/search-logic';
+import { browserUrl, type Target } from '@/features/search/search-logic';
 import { useDebounced } from '@/features/search/use-search';
 import { useI18n } from '@/i18n/i18n';
 import {
@@ -68,8 +68,8 @@ export function InboxScreen({
     );
 
     const open = (target: Target) => {
-        if (target.kind === 'web') {
-            void WebBrowser.openBrowserAsync(webUrl(ws.origin, target.path));
+        if (target.kind !== 'native') {
+            void WebBrowser.openBrowserAsync(browserUrl(ws.origin, target));
             return;
         }
         // Beside the list, a found conversation opens in its place.

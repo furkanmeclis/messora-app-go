@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -60,9 +61,14 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 		switch v := args[name].(type) {
 		case nil:
 		case []any:
-			for _, e := range v {
-				q.Add(name, fmt.Sprint(e))
+			list := make([]string, len(v))
+			for i, e := range v {
+				list[i] = fmt.Sprint(e)
 			}
+			if slices.Contains(t.commaParams, name) && len(list) > 0 {
+				list = []string{strings.Join(list, ",")}
+			}
+			q[name] = list
 		case float64:
 			q.Set(name, strconv.FormatFloat(v, 'f', -1, 64))
 		default:

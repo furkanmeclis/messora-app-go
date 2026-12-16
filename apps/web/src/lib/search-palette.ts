@@ -17,13 +17,18 @@ export const SEARCH_TYPES = [
     'tags',
     'campaigns',
     'templates',
+    'quick_replies',
     'automations',
+    'automation_presets',
     'offers',
     'ai_profiles',
     'phone_numbers',
     'webhooks',
     'users',
     'library',
+    'extensions',
+    'support_tickets',
+    'help_articles',
 ] as const;
 export type SearchType = (typeof SEARCH_TYPES)[number];
 
@@ -64,6 +69,11 @@ export type SearchResults = {
 
 export function isSearchType(v: string): v is SearchType {
     return (SEARCH_TYPES as readonly string[]).includes(v);
+}
+
+/** A hit outside the panel (a help article), opened in a new tab. */
+export function isExternal(url: string): boolean {
+    return url.startsWith('https://');
 }
 
 /** The API query string for a search, with every value clamped. */
@@ -125,15 +135,29 @@ export function matchesQuery(query: string, ...texts: string[]): boolean {
 
 // ── Rows ───────────────────────────────────────────────────────────────────
 
+export type SectionKey =
+    'recent' | SearchType | 'actions' | 'pages' | 'settings';
+
+/**
+ * What Messora offers every company, not the company's own records. These
+ * match many words, and typing a command or a page and pressing Enter must
+ * open that: they come last.
+ */
+const OFFERED: readonly SearchType[] = [
+    'automation_presets',
+    'extensions',
+    'help_articles',
+];
+
 /** Sections in display order; the palette renders only non-empty ones. */
-export const SECTION_ORDER = [
+export const SECTION_ORDER: readonly SectionKey[] = [
     'recent',
-    ...SEARCH_TYPES,
+    ...SEARCH_TYPES.filter((t) => !OFFERED.includes(t)),
     'actions',
     'pages',
     'settings',
-] as const;
-export type SectionKey = (typeof SECTION_ORDER)[number];
+    ...OFFERED,
+];
 
 export type Row<T = unknown> = {
     /** Unique within the palette. */
@@ -332,6 +356,8 @@ export function contextActions(
     hit: SearchHit,
     permissions: string[],
 ): ContextAction[] {
+    if (isExternal(hit.url))
+        return [{ key: 'openNewTab', href: hit.url, newTab: true }];
     const has = (p: string) => permissions.includes(p);
     const out: ContextAction[] = [{ key: 'open', href: hit.url }];
     const inbox = has('conversations.read') || has('conversations.read_all');

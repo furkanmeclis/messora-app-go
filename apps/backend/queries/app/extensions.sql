@@ -22,6 +22,13 @@ SELECT * FROM extension_versions ORDER BY key, published_at DESC;
 -- includes.
 SELECT * FROM extension_versions WHERE state = 'live' ORDER BY key, published_at DESC;
 
+-- name: ListLiveExtensionKeys :many
+-- The same versions in the same order, without their texts: the search asks
+-- at every keystroke. visible_plans is the manifest's plans.visible.
+SELECT key, version, content_hash, categories,
+       coalesce(nullif(manifest #> '{plans,visible}', 'null'::jsonb), '[]'::jsonb)::jsonb AS visible_plans
+FROM extension_versions WHERE state = 'live' ORDER BY key, published_at DESC;
+
 -- name: ListExtensionSettings :many
 SELECT * FROM extension_settings ORDER BY key;
 

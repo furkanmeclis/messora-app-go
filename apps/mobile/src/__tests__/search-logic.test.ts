@@ -177,6 +177,47 @@ describe('where hits lead', () => {
         expect(hitActions(hit({ type: 'groups' }))).toEqual([]);
     });
 
+    it('opens presets, extensions and tickets natively, quick replies in the panel', () => {
+        const at = (type: SearchHit['type'], url: string) =>
+            targetForHit(hit({ type, url }));
+        expect(
+            at('automation_presets', '/automations/presets#welcome'),
+        ).toEqual({ kind: 'native', href: '/automations/presets' });
+        expect(at('extensions', '/market/twenty')).toEqual({
+            kind: 'native',
+            href: '/market/twenty',
+        });
+        expect(at('extensions', '/market/../settings')).toEqual({
+            kind: 'web',
+            path: '/market',
+        });
+        expect(at('support_tickets', `/support/${C}`)).toEqual({
+            kind: 'native',
+            href: `/support/${C}`,
+        });
+        expect(at('quick_replies', `/settings/quick-replies?id=${C}`)).toEqual({
+            kind: 'web',
+            path: `/settings/quick-replies?id=${C}`,
+        });
+    });
+
+    it('opens help articles of the Messora website only', () => {
+        const at = (url: string) =>
+            targetForHit(hit({ type: 'help_articles', url }));
+        for (const url of [
+            'https://messora.tech/help/campaigns',
+            'https://messora.tech/en/help/campaigns',
+        ])
+            expect(at(url)).toEqual({ kind: 'site', url });
+        for (const url of [
+            'https://messora.tech.evil.example/help/campaigns',
+            'https://messora.tech/en/pricing',
+            'http://messora.tech/help/campaigns',
+            'javascript:alert(1)',
+        ])
+            expect(at(url)).toEqual({ kind: 'web', path: '/' });
+    });
+
     it('asks for every kind it can show, and has a name for each', () => {
         expect(APP_TYPES).toEqual(
             expect.arrayContaining([
@@ -185,6 +226,11 @@ describe('where hits lead', () => {
                 'segments',
                 'tags',
                 'phone_numbers',
+                'quick_replies',
+                'automation_presets',
+                'extensions',
+                'support_tickets',
+                'help_articles',
             ]),
         );
         expect(APP_TYPES).not.toContain('webhooks');

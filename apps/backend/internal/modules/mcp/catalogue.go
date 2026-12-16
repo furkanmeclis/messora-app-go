@@ -24,6 +24,9 @@ type Tool struct {
 	category    Category
 	pathParams  []string
 	queryParams []string
+	// commaParams are the query parameters whose list is one
+	// comma-separated value (explode: false).
+	commaParams []string
 	bodyProps   []string
 	idempotent  bool // the operation takes an Idempotency-Key
 	description string
@@ -184,6 +187,9 @@ func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, 
 			}
 			queryOK[p.Name] = true
 			t.queryParams = append(t.queryParams, p.Name)
+			if p.Explode != nil && !*p.Explode {
+				t.commaParams = append(t.commaParams, p.Name)
+			}
 			if err := add(p.Name, s, p.Required); err != nil {
 				return nil, err
 			}

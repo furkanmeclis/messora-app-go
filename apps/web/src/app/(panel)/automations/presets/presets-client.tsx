@@ -79,9 +79,11 @@ export function PresetGallery({
                 return (
                     <Card
                         key={p.key}
+                        // Search results link to #<key>.
+                        id={p.key}
                         data-testid="preset-card"
                         data-preset-key={p.key}
-                        className="flex flex-col"
+                        className="flex scroll-mt-20 flex-col"
                     >
                         <CardHeader>
                             <div className="flex flex-wrap items-center gap-2">

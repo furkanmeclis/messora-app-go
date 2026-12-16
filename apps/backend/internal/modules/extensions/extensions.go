@@ -64,6 +64,8 @@ type Service struct {
 	publicURL      string
 	origin         func(ctx context.Context) string
 	deleteTemplate func(ctx context.Context, id uuid.UUID) error
+	// texts keeps the names and summaries the search reads (search.go).
+	texts textCache
 }
 
 // New returns the service.
@@ -329,30 +331,66 @@ func (v version) previews(l string) (*api.ExtensionPreviews, error) {
 	return out, nil
 }
 
-// visible returns the newest live version of every extension the
-// workspace may see, by key, in key order.
-func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error) {
-	tenantID := tenant.ID(ctx)
-	rows, err := q.ListLiveExtensionVersions(ctx)
-	if err != nil {
-		return nil, err
-	}
+// gate decides which versions of the market a workspace may see, for the
+// market and for the search: the rollout of the extension and the plans of
+// the version. The plan is read when a version asks for one.
+type gate struct {
+	s         *Service
+	settings  map[string]db.ExtensionSetting
+	planKey   string
+	planKnown bool
+}
+
+func (s *Service) gate(ctx context.Context, q *db.Queries) (*gate, error) {
 	settings, err := q.ListExtensionSettings(ctx)
 	if err != nil {
 		return nil, err
 	}
-	byKey := map[string]db.ExtensionSetting{}
+	g := &gate{s: s, settings: map[string]db.ExtensionSetting{}}
 	for _, st := range settings {
-		byKey[st.Key] = st
+		g.settings[st.Key] = st
 	}
-	planKey := ""
-	planKnown := false
+	return g, nil
+}
+
+// rolledOut reports whether the extension's rollout includes the workspace.
+func (g *gate) rolledOut(ctx context.Context, key string) bool {
+	st, ok := g.settings[key]
+	return !ok || st.Rollout != "workspaces" || slices.Contains(st.WorkspaceIds, tenant.ID(ctx))
+}
+
+// planSees reports whether the workspace's plan is one of plans (empty:
+// every plan).
+func (g *gate) planSees(ctx context.Context, plans []string) bool {
+	if len(plans) == 0 {
+		return true
+	}
+	if !g.planKnown && g.s.plans != nil {
+		if p, err := g.s.plans().Limits(ctx, tenant.ID(ctx)); err == nil {
+			g.planKey = p.Key
+		}
+		g.planKnown = true
+	}
+	return slices.Contains(plans, g.planKey)
+}
+
+// visible returns the newest live version of every extension the
+// workspace may see, by key, in key order.
+func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error) {
+	rows, err := q.ListLiveExtensionVersions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	g, err := s.gate(ctx, q)
+	if err != nil {
+		return nil, err
+	}
 	var out []version
 	for _, row := range rows {
 		if len(out) > 0 && out[len(out)-1].row.Key == row.Key {
 			continue // newest first per key
 		}
-		if st, ok := byKey[row.Key]; ok && st.Rollout == "workspaces" && !slices.Contains(st.WorkspaceIds, tenantID) {
+		if !g.rolledOut(ctx, row.Key) {
 			continue
 		}
 		v, err := decode(row)
@@ -360,16 +398,8 @@ func (s *Service) visible(ctx context.Context, q *db.Queries) ([]version, error)
 			s.log.ErrorContext(ctx, "extensions: a stored version does not decode", "key", row.Key, "version", row.Version, "err", err)
 			continue
 		}
-		if len(v.manifest.Plans.Visible) > 0 {
-			if !planKnown && s.plans != nil {
-				if p, err := s.plans().Limits(ctx, tenantID); err == nil {
-					planKey = p.Key
-				}
-				planKnown = true
-			}
-			if !slices.Contains(v.manifest.Plans.Visible, planKey) {
-				continue
-			}
+		if !g.planSees(ctx, v.manifest.Plans.Visible) {
+			continue
 		}
 		out = append(out, v)
 	}
@@ -442,16 +472,19 @@ func (s *Service) List(ctx context.Context, l string) ([]api.Extension, error) {
 		}
 		out = append(out, e)
 	}
-	slices.SortStableFunc(out, func(a, b api.Extension) int {
-		switch {
-		case a.Featured && !b.Featured:
-			return -1
-		case b.Featured && !a.Featured:
-			return 1
-		}
-		return compareFold(a.Name, b.Name)
-	})
+	slices.SortStableFunc(out, func(a, b api.Extension) int { return marketOrder(a.Featured, b.Featured, a.Name, b.Name) })
 	return out, nil
+}
+
+// marketOrder sorts the market: featured first, then by name.
+func marketOrder(aFeatured, bFeatured bool, a, b string) int {
+	switch {
+	case aFeatured && !bFeatured:
+		return -1
+	case bFeatured && !aFeatured:
+		return 1
+	}
+	return compareFold(a, b)
 }
 
 func compareFold(a, b string) int {

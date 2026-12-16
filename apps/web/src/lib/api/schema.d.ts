@@ -1984,7 +1984,7 @@ export interface paths {
         };
         /**
          * Search the workspace
-         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail only. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
+         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations and ready-made ones; webhooks; library; insights: help articles), and never finds members, AI profiles, support tickets or extensions: no result does not mean that no record exists. `not_granted` names the types left out for that reason. Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), ready-made automations (`automation_presets`, automations.read), the extensions of the market (extensions.manage), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made automations, extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
          */
         get: operations['search'];
         put?: never;
@@ -14103,7 +14103,12 @@ export interface components {
             | 'groups'
             | 'segments'
             | 'tags'
-            | 'phone_numbers';
+            | 'phone_numbers'
+            | 'quick_replies'
+            | 'automation_presets'
+            | 'extensions'
+            | 'support_tickets'
+            | 'help_articles';
         SearchRange: {
             /** @description Offset in UTF-16 code units. */
             start: number;
@@ -14114,13 +14119,16 @@ export interface components {
             subtitle: components['schemas']['SearchRange'][];
         };
         SearchHit: {
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The record's id. Automation presets, extensions and help articles have none: theirs is stable, and only names the hit; use url.
+             */
             id: string;
             type: components['schemas']['SearchType'];
             title: string;
             /** @description Phone, e-mail, a message excerpt or the status, by type. */
             subtitle?: string;
-            /** @description The record's page in the panel, relative to the workspace address. */
+            /** @description The record's page in the panel, relative to the workspace address. Help articles: the absolute https address of the article. */
             url: string;
             highlights: components['schemas']['SearchHighlights'];
             /**
@@ -14133,7 +14141,7 @@ export interface components {
              * @description Messages: their conversation.
              */
             conversation_id?: string;
-            /** @description Conversations, campaigns, templates, offers, automations (active or inactive). */
+            /** @description Conversations, campaigns, templates, offers, automations (active or inactive), extensions (installed). */
             status?: string;
             /**
              * Format: date-time
@@ -14164,13 +14172,15 @@ export interface components {
         SearchResults: {
             query: string;
             /**
-             * @description database: the search engine is unavailable; contacts only.
+             * @description database: the search engine is unavailable; only contacts, automation presets, extensions and help articles are searched. meilisearch: every requested type was searched, also when only types were asked for that need no engine (automation presets, extensions, help articles).
              * @enum {string}
              */
             engine: 'meilisearch' | 'database';
             /** @description Types with at least one hit, in a fixed order. */
             groups: components['schemas']['SearchGroup'][];
             quick_actions: components['schemas']['SearchQuickAction'][];
+            /** @description Only for an app connected over MCP: the types its member may search and the connection was not granted. They were not searched; records of them may exist. */
+            not_granted?: components['schemas']['SearchType'][];
         };
         /**
          * @example {
@@ -28968,7 +28978,7 @@ export interface operations {
             query?: {
                 /** @description The search text. Empty returns no hits (and, for a session, every quick action). */
                 q?: string;
-                /** @description Only these types (comma-separated); default every type. A session of the mobile app gets groups, segments, tags and phone_numbers only when it names them. */
+                /** @description Only these types (comma-separated); default every type. A session of the mobile app gets groups, segments, tags, phone_numbers, quick_replies, automation_presets, extensions, support_tickets and help_articles only when it names them. */
                 types?: components['schemas']['SearchType'][];
                 /** @description Hits per type. */
                 limit?: number;

@@ -205,6 +205,10 @@ meta-texts: ## Copy packages/meta-texts (Meta's account problems and events in s
 meta-texts-check: ## Fail if the backend's copy of packages/meta-texts/errors.json is stale
 	@cmp -s packages/meta-texts/errors.json $(BACKEND)/internal/modules/whatsapp/metaerrors.json || { echo "metaerrors.json is stale: run make meta-texts"; exit 1; }
 
+.PHONY: help-articles
+help-articles: ## Regenerate the search's list of help articles from apps/website/src/content/help (CI: the search package's tests)
+	cd $(BACKEND) && go test ./internal/modules/search -run TestHelpArticlesAreCurrent -update
+
 .PHONY: mail-preview
 mail-preview: ## Render every e-mail template (TR/EN) into tmp/mail-preview with an index.html gallery
 	cd $(BACKEND) && go run ./cmd/mailpreview -out $(CURDIR)/tmp/mail-preview
