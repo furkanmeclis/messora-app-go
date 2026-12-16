@@ -67,6 +67,11 @@ var personalTables = []string{
 	"meta_routes", "meta_webhook_keys", "support_access_grants",
 	// A provider's opt-out list: recipients' numbers (or contacts) only.
 	"partner_opt_outs", "partner_contact_opt_outs",
+	// Keys to other services: AI providers, webhook receivers, the Meta
+	// webhook and what extensions connect to (with what those sent).
+	"ai_providers", "webhook_endpoints", "meta_connections", "extension_credentials", "extension_deliveries", "extension_records",
+	// Card tokens: nothing is charged any more.
+	"saved_cards",
 	// The phones, WhatsApp user ids and usernames of the contacts.
 	"contact_identities",
 	// Contacts as they were before a merge or a number change.
@@ -112,6 +117,10 @@ var anonymizeStatements = []string{
 		requester_email = NULL, requester_name = NULL WHERE tenant_id = $1`,
 	`UPDATE support_messages SET body = '', body_html = NULL WHERE tenant_id = $1`,
 	`UPDATE feedback_items SET message = '', page_url = '', context = '{}'::jsonb WHERE tenant_id = $1`,
+	// WhatsApp accounts stay for the messages sent with them, without the
+	// token and app secret of the company's own Meta app.
+	`UPDATE whatsapp_accounts SET access_token_enc = ''::bytea, app_secret_enc = NULL, status = 'disabled',
+		disconnect_reason = NULL, disconnected_at = NULL, token_error_at = NULL, updated_at = now() WHERE tenant_id = $1`,
 	// WhatsApp signups: a failed or replaced one keeps its sealed token, and
 	// every one its sealed PIN. None goes on.
 	`UPDATE meta_onboardings SET business_token_enc = NULL, pin_enc = ''::bytea, sync_until = NULL,

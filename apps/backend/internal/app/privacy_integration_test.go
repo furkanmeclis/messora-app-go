@@ -479,6 +479,9 @@ func TestDataRequestAnonymize(t *testing.T) {
 		`INSERT INTO meta_onboardings (waba_id, phone_number_id, status, business_token_enc, pin_enc) VALUES ('71', '72', 'failed', 'sealed', 'sealed')`,
 		`INSERT INTO meta_onboardings (waba_id, phone_number_id, status, business_token_enc, pin_enc, coexistence, kvkk_confirmed_at, sync_until)
 			VALUES ('73', '74', 'cancelled', 'sealed', 'sealed', true, now(), now() + interval '1 day')`,
+		`UPDATE whatsapp_accounts SET app_secret_enc = 'sealed'`,
+		`INSERT INTO ai_providers (kind, name, api_key_enc) VALUES ('openai', 'Own key', 'sealed')`,
+		`INSERT INTO webhook_endpoints (url, secret_enc, secret_last4) VALUES ('https://shop.example/hook', 'sealed', 'aled')`,
 	} {
 		if _, err := h.pool.Exec(h.ctx(), q); err != nil {
 			t.Fatal(err)
@@ -550,6 +553,15 @@ func TestDataRequestAnonymize(t *testing.T) {
 	if n := h.countRows(`SELECT count(*) FROM meta_onboardings WHERE tenant_id = $1 AND status = 'cancelled' AND business_token_enc IS NULL
 		AND length(pin_enc) = 0 AND sync_until IS NULL`, h.tenantID); n != 2 {
 		t.Fatalf("onboardings without token and PIN: %d", n)
+	}
+	// The company's own Meta app is out of reach too.
+	if h.countRows(`SELECT count(*) FROM whatsapp_accounts WHERE tenant_id = $1 AND status = 'disabled'`, h.tenantID) == 0 ||
+		h.countRows(`SELECT count(*) FROM whatsapp_accounts WHERE tenant_id = $1 AND (length(access_token_enc) > 0 OR app_secret_enc IS NOT NULL OR status <> 'disabled')`, h.tenantID) != 0 {
+		t.Fatal("a WhatsApp account keeps its token or app secret")
+	}
+	if n := h.countRows(`SELECT count(*) FROM ai_providers WHERE tenant_id = $1`, h.tenantID) +
+		h.countRows(`SELECT count(*) FROM webhook_endpoints WHERE tenant_id = $1`, h.tenantID); n != 0 {
+		t.Fatalf("%d keys to other services left", n)
 	}
 	if n := h.countRows(`SELECT count(*) FROM media_files WHERE tenant_id = $1`, h.tenantID) +
 		h.countRows(`SELECT count(*) FROM webhook_events WHERE tenant_id = $1`, h.tenantID); n != 0 {
@@ -626,6 +638,37 @@ func TestEveryContactTableIsAnonymized(t *testing.T) {
 	for table := range nothingPersonal {
 		if !slices.Contains(tables, table) {
 			t.Errorf("%s no longer points at a contact", table)
+		}
+	}
+}
+
+// No sealed secret of a company survives its anonymization: every table
+// with one is masked or emptied. A new table has to be decided on.
+func TestEverySealedSecretIsAnonymized(t *testing.T) {
+	h := newHarness(t)
+	rows, err := h.owner.Query(context.Background(), `SELECT DISTINCT c.relname || '.' || a.attname FROM pg_class c
+		JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid AND NOT a.attisdropped
+		WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND (a.attname LIKE '%\_enc' OR a.attname = 'sealed')
+		  AND EXISTS (SELECT 1 FROM pg_attribute t WHERE t.attrelid = c.oid AND t.attname = 'tenant_id' AND NOT t.attisdropped)
+		ORDER BY 1`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	columns, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil || !slices.Contains(columns, "whatsapp_accounts.access_token_enc") {
+		t.Fatalf("columns: %v %v", columns, err)
+	}
+	kept := map[string]string{
+		"data_requests.password_enc":     "of an export archive: cleared with the other requests and when it expires",
+		"paytr_callbacks.secrets_enc":    "part of the payment record, which a deletion keeps too",
+		"subscriptions.paytr_utoken_enc": "part of the payment record, which a deletion keeps too; no card is left to use it with",
+	}
+	covered := privacy.AnonymizedTables()
+	for _, column := range columns {
+		table, _, _ := strings.Cut(column, ".")
+		_, listed := kept[column]
+		if in := slices.Contains(covered, table); in == listed {
+			t.Errorf("%s: anonymized %v, listed as kept %v", column, in, listed)
 		}
 	}
 }
