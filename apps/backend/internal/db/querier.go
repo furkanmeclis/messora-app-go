@@ -2152,7 +2152,7 @@ type Querier interface {
 	SetPaytrCallbackOutcome(ctx context.Context, arg SetPaytrCallbackOutcomeParams) (PaytrCallback, error)
 	// ── Numbers ────────────────────────────────────────────────────────────────
 	SetPhoneNumberNotificationOnly(ctx context.Context, arg SetPhoneNumberNotificationOnlyParams) (PhoneNumber, error)
-	// Values from a webhook; NULL keeps what is stored.
+	// Values from a webhook; NULL (or an empty limit) keeps what is stored.
 	SetPhoneNumberSignals(ctx context.Context, arg SetPhoneNumberSignalsParams) error
 	SetPlanContactTiers(ctx context.Context, arg SetPlanContactTiersParams) (Plan, error)
 	SetPlanCreditLotGranted(ctx context.Context, arg SetPlanCreditLotGrantedParams) (int64, error)
@@ -2434,8 +2434,8 @@ type Querier interface {
 	UpsertPartnerTemplateSetting(ctx context.Context, arg UpsertPartnerTemplateSettingParams) (PartnerTemplateSetting, error)
 	// ── Phone numbers ───────────────────────────────────────────────────────────
 	// Called with Meta's current values (connect, sync and the hourly signal
-	// sync); a throughput Meta did not report keeps the stored one, and so does
-	// is_on_biz_app. coexistence and throughput_cap_mps are not Meta's to change.
+	// sync); a throughput Meta did not report keeps the stored one, and so do
+	// is_on_biz_app and the messaging limit (Meta sometimes leaves it empty). coexistence and throughput_cap_mps are not Meta's to change.
 	UpsertPhoneNumber(ctx context.Context, arg UpsertPhoneNumberParams) (PhoneNumber, error)
 	UpsertPlatformAIModel(ctx context.Context, arg UpsertPlatformAIModelParams) error
 	// The admin MCP gate (docs/MCP.md "Admin gate"): platform role only.
