@@ -124,7 +124,7 @@ func tokens(s string) []string {
 }
 
 // entryIDs is the namespace of the ids of live hits.
-var entryIDs = uuid.NewSHA1(uuid.NameSpaceURL, []byte("https://messora.tech/search"))
+var entryIDs = uuid.NewSHA1(uuid.NameSpaceURL, []byte("urn:messora:search"))
 
 // matchEntries finds the entries that hold every word of q, each as the
 // start of a word (like quick actions). Entries whose title holds them all
