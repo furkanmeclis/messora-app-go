@@ -196,6 +196,11 @@ func TestHitURLs(t *testing.T) {
 		KindWebhooks:      "/settings/webhooks?id=" + id,
 		KindUsers:         "/settings/team?id=" + id,
 		KindLibrary:       "/library?asset=" + id,
+		KindGroups:        "/contacts/groups/" + id,
+		KindSegments:      "/contacts/segments/" + id,
+		KindTags:          "/contacts/tags/" + id,
+		// The numbers have no page of their own.
+		KindPhoneNumbers: "/settings/phone-numbers",
 	}
 	for _, k := range AllKinds {
 		w, ok := want[k]
@@ -206,5 +211,62 @@ func TestHitURLs(t *testing.T) {
 		if got := rules[k].url(doc, id); got != w {
 			t.Errorf("%s: url = %q, want %q", k, got, w)
 		}
+	}
+}
+
+// Groups, segments, tags and numbers need what their lists need.
+func TestContactKindsFollowTheirLists(t *testing.T) {
+	plan := entitlements.Plan{}
+	kinds := []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers}
+	key := func(scopes ...string) *principal.Principal {
+		p := user(scopes...)
+		p.Kind = principal.KindAPIKey
+		return p
+	}
+	cases := []struct {
+		name string
+		p    *principal.Principal
+		want []Kind
+	}{
+		{"nobody", user(), nil},
+		{"contacts", user("contacts.read"), []Kind{KindGroups, KindTags}},
+		{"segments", user("segments.read"), []Kind{KindSegments}},
+		{"channels", user("channels.read"), []Kind{KindPhoneNumbers}},
+		{"a member who may only use templates", user("messages.send", "templates.read"), nil},
+		// GET /channels/phone-numbers takes these scopes of a key.
+		{"key that sends", key("messages.send"), []Kind{KindPhoneNumbers}},
+		{"key with templates", key("templates.read"), []Kind{KindPhoneNumbers}},
+		{"key with contacts", key("contacts.read"), []Kind{KindGroups, KindTags}},
+	}
+	for _, c := range cases {
+		var got []Kind
+		for _, k := range kinds {
+			if allowed(c.p, plan, k) {
+				got = append(got, k)
+			}
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+// App 1.0.1 has no names for the kinds added after it: the app gets them
+// only when it asks for them.
+func TestMobileAppGetsNewKindsOnlyWhenAsked(t *testing.T) {
+	added := []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers}
+	app := user()
+	app.DeviceID = uuid.New()
+	for _, k := range AllKinds {
+		if got := slices.Contains(defaultKinds(app), k); got == slices.Contains(added, k) {
+			t.Errorf("%s by default in the app: %v", k, got)
+		}
+	}
+	if !slices.Equal(defaultKinds(user()), AllKinds) {
+		t.Error("everybody else searches every kind")
+	}
+	app.Assistant = &principal.Assistant{}
+	if !slices.Equal(defaultKinds(app), AllKinds) {
+		t.Error("the assistant reads every kind in the app too")
 	}
 }

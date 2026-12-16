@@ -272,6 +272,24 @@ var loaders = map[Kind]loader{
 			return id, d, nil
 		},
 	},
+	KindGroups: namedLoader(`SELECT id, name, description FROM contact_groups WHERE true`),
+	// Never the segment's rules: they may hold personal values.
+	KindSegments: namedLoader(`SELECT id, name, description FROM segments WHERE true`),
+	KindTags:     namedLoader(`SELECT id, name, '' FROM tags WHERE true`),
+	// Every number of the company, also of a switched off account.
+	KindPhoneNumbers: {
+		sql: `SELECT id, verified_name, display_phone_number FROM phone_numbers WHERE true` + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, phone string
+			if err := rows.Scan(&id, &name, &phone); err != nil {
+				return id, nil, err
+			}
+			d := base(o, id, name)
+			d["name"], d["phone"], d["phones"] = name, phone, phoneForms(phone)
+			return id, d, nil
+		},
+	},
 	KindAIProfiles: {
 		sql: `SELECT id, name, status FROM ai_profiles WHERE true` + fmt.Sprintf(page, "id"),
 		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
@@ -321,6 +339,24 @@ var loaders = map[Kind]loader{
 			return id, d, nil
 		},
 	},
+}
+
+// namedLoader loads records with a name and a description from sql, which
+// selects id, name, description and ends in a WHERE clause.
+func namedLoader(sql string) loader {
+	return loader{
+		sql: sql + fmt.Sprintf(page, "id"),
+		scan: func(rows pgx.Rows, o loadOptions) (uuid.UUID, Doc, error) {
+			var id uuid.UUID
+			var name, desc string
+			if err := rows.Scan(&id, &name, &desc); err != nil {
+				return id, nil, err
+			}
+			d := base(o, id, name, desc)
+			d["name"], d["description"] = name, desc
+			return id, d, nil
+		},
+	}
 }
 
 // userDocID is the document ID of a member (users belong to several

@@ -37,16 +37,27 @@ const (
 	KindUsers         Kind = "users"
 	// KindLibrary is the media library.
 	KindLibrary Kind = "library"
+	// KindGroups are the contact groups.
+	KindGroups   Kind = "groups"
+	KindSegments Kind = "segments"
+	KindTags     Kind = "tags"
+	// KindPhoneNumbers are the company's own WhatsApp numbers.
+	KindPhoneNumbers Kind = "phone_numbers"
 )
 
 // AllKinds in the order results are grouped.
-var AllKinds = []Kind{KindContacts, KindConversations, KindMessages, KindCampaigns, KindTemplates,
-	KindAutomations, KindOffers, KindAIProfiles, KindWebhooks, KindUsers, KindLibrary}
+var AllKinds = []Kind{KindContacts, KindConversations, KindMessages, KindGroups, KindSegments, KindTags, KindCampaigns, KindTemplates,
+	KindAutomations, KindOffers, KindAIProfiles, KindPhoneNumbers, KindWebhooks, KindUsers, KindLibrary}
+
+// newKinds came with schema version 4. Mobile app 1.0.1 has no names for
+// them (defaultKinds), and during the deploy a worker of the version
+// before may drop their queued changes (Indexer.Reconcile).
+var newKinds = []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers}
 
 // SchemaVersion is the version of the documents and index settings. A
 // tenant indexed under another version is reindexed by the next
 // reconcile run (search:reconcile).
-const SchemaVersion = 3 // 2: the media library; 3: WhatsApp usernames
+const SchemaVersion = 4 // 2: the media library; 3: WhatsApp usernames; 4: groups, segments, tags and phone numbers
 
 // indexSettings are each index's attributes. Every index filters on
 // tenant_id (the isolation filter) and rev (stale documents after a
@@ -70,6 +81,10 @@ var indexSettings = map[Kind]struct {
 	KindUsers:       {searchable: []string{"name", "email", "role", "folded"}, noTypos: []string{"email"}},
 	KindLibrary: {searchable: []string{"name", "tags", "folder", "folded"}, filterable: []string{"visibility", "owner", "kind"},
 		sortable: []string{"updated_at"}},
+	KindGroups:       {searchable: []string{"name", "description", "folded"}},
+	KindSegments:     {searchable: []string{"name", "description", "folded"}},
+	KindTags:         {searchable: []string{"name", "folded"}},
+	KindPhoneNumbers: {searchable: []string{"name", "phone", "phones", "folded"}, noTypos: []string{"phone", "phones"}},
 }
 
 // ErrDisabled is returned when no search engine is configured.
@@ -87,6 +102,9 @@ type Engine struct {
 	healthy   bool
 	checkedAt time.Time
 	ensured   bool
+	// unready are kinds whose index refused a search, until when they are
+	// left out (search).
+	unready map[Kind]time.Time
 }
 
 // EngineOptions configures NewEngine.
@@ -222,7 +240,7 @@ func (e *Engine) EnsureIndexes(ctx context.Context) error {
 		}
 	}
 	e.mu.Lock()
-	e.ensured = true
+	e.ensured, e.unready = true, nil
 	e.mu.Unlock()
 	return nil
 }
@@ -322,14 +340,100 @@ func (e *Engine) PurgeTenant(ctx context.Context, tenantID uuid.UUID, sync bool)
 	return nil
 }
 
-// multiSearch runs one query per kind in a single request.
-func (e *Engine) multiSearch(ctx context.Context, queries []*meilisearch.SearchRequest) (*meilisearch.MultiSearchResponse, error) {
-	res, err := e.client.MultiSearch(ctx, &meilisearch.MultiSearchRequest{Queries: queries})
-	if err != nil {
-		e.markDown()
+// unreadyTTL is how long a kind whose index refused a search is left out.
+const unreadyTTL = 30 * time.Second
+
+// kindResult is the engine's answer for one kind.
+type kindResult struct {
+	kind Kind
+	res  meilisearch.SearchResponse
+}
+
+// search runs one query per kind in a single request. The engine refuses
+// the whole request when one index is missing or not set up yet: a new
+// kind, between the API's start and the worker that creates its index.
+// Then each kind is asked on its own, and those that fail are left out for
+// a while, so the others stay searchable.
+func (e *Engine) search(ctx context.Context, kinds []Kind, query func(Kind) *meilisearch.SearchRequest) ([]kindResult, error) {
+	kinds = e.ready(kinds)
+	if len(kinds) == 0 {
+		return nil, nil
+	}
+	out, err := e.searchOnce(ctx, kinds, query)
+	if err == nil {
+		return out, nil
+	}
+	if !refused(err) || len(kinds) == 1 {
+		if !refused(err) {
+			e.markDown()
+		}
 		return nil, err
 	}
-	return res, nil
+	var failed []Kind
+	out = nil
+	for _, k := range kinds {
+		one, oneErr := e.searchOnce(ctx, []Kind{k}, query)
+		switch {
+		case oneErr == nil:
+			out = append(out, one...)
+		case refused(oneErr):
+			failed = append(failed, k)
+		default:
+			e.markDown()
+			return nil, oneErr
+		}
+	}
+	if len(failed) == len(kinds) {
+		return nil, err
+	}
+	e.log.WarnContext(ctx, "search indexes not ready; leaving them out", "kinds", failed, "err", err)
+	e.mu.Lock()
+	if e.unready == nil {
+		e.unready = map[Kind]time.Time{}
+	}
+	for _, k := range failed {
+		e.unready[k] = time.Now().Add(unreadyTTL)
+	}
+	e.mu.Unlock()
+	return out, nil
+}
+
+func (e *Engine) searchOnce(ctx context.Context, kinds []Kind, query func(Kind) *meilisearch.SearchRequest) ([]kindResult, error) {
+	queries := make([]*meilisearch.SearchRequest, len(kinds))
+	for i, k := range kinds {
+		queries[i] = query(k)
+	}
+	res, err := e.client.MultiSearch(ctx, &meilisearch.MultiSearchRequest{Queries: queries})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]kindResult, 0, len(kinds))
+	for i, r := range res.Results {
+		if i < len(kinds) {
+			out = append(out, kindResult{kind: kinds[i], res: r})
+		}
+	}
+	return out, nil
+}
+
+// ready leaves out the kinds whose index refused a search a moment ago.
+func (e *Engine) ready(kinds []Kind) []Kind {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	out := make([]Kind, 0, len(kinds))
+	for _, k := range kinds {
+		if !time.Now().Before(e.unready[k]) {
+			out = append(out, k)
+		}
+	}
+	return out
+}
+
+// refused reports whether the engine is up but could not answer a query: a
+// missing index, or one without its filterable attributes.
+func refused(err error) bool {
+	var me *meilisearch.Error
+	return errors.As(err, &me) && (me.StatusCode == http.StatusBadRequest || me.StatusCode == http.StatusNotFound)
 }
 
 // tenantFilter is the isolation filter every search and filtered delete
