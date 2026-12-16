@@ -220,6 +220,19 @@ func TestHitURLs(t *testing.T) {
 	}
 }
 
+// What a reconcile run rewrites after a deploy has an index and a trigger.
+func TestRolloutKindsAreIndexed(t *testing.T) {
+	for _, k := range rolloutKinds {
+		queued := false
+		for _, kind := range entityKinds {
+			queued = queued || kind == k
+		}
+		if _, ok := loaders[k]; !ok || !queued {
+			t.Errorf("%s: loader %v, queued %v", k, ok, queued)
+		}
+	}
+}
+
 // Groups, segments, tags and numbers need what their lists need.
 func TestContactKindsFollowTheirLists(t *testing.T) {
 	plan := entitlements.Plan{}

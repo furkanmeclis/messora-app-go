@@ -69,10 +69,16 @@ var liveKinds = []Kind{KindPresets, KindExtensions, KindHelp}
 // indexedKinds are the other ones: each has an index.
 var indexedKinds = without(AllKinds, liveKinds)
 
-// newKinds came after mobile app 1.0.1, which has no names for them
-// (defaultKinds). During a deploy a worker of the version before may drop
-// the queued changes of the indexed ones (Indexer.Reconcile).
-var newKinds = []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers, KindQuickReplies, KindPresets, KindExtensions, KindSupportTickets, KindHelp}
+// laterKinds came after mobile app 1.0.1, which has no names for them: the
+// app gets them only when it asks (defaultKinds).
+var laterKinds = []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers, KindQuickReplies, KindPresets, KindExtensions, KindSupportTickets,
+	KindHelp}
+
+// rolloutKinds are the indexed kinds a worker of an older release, still
+// running during a deploy, does not know: it drops their queued changes,
+// and Indexer.Reconcile makes up for it. Add the kinds of a new release;
+// remove a kind once no installation updates from a release without it.
+var rolloutKinds = []Kind{KindGroups, KindSegments, KindTags, KindPhoneNumbers, KindQuickReplies, KindSupportTickets}
 
 // without is ks without the kinds of drop.
 func without(ks, drop []Kind) []Kind {
@@ -385,53 +391,51 @@ type kindResult struct {
 	res  meilisearch.SearchResponse
 }
 
+// errNotReady is returned when no index of the kinds asked for can answer.
+var errNotReady = errors.New("search: the indexes are not ready")
+
 // search runs one query per kind in a single request. The engine refuses
 // the whole request when one index is missing or not set up yet: a new
 // kind, between the API's start and the worker that creates its index.
 // Then each kind is asked on its own, and those that fail are left out for
-// a while, so the others stay searchable.
-func (e *Engine) search(ctx context.Context, kinds []Kind, query func(Kind) *meilisearch.SearchRequest) ([]kindResult, error) {
-	kinds = e.ready(kinds)
-	if len(kinds) == 0 {
-		return nil, nil
+// a while, so the others stay searchable. missing are the kinds left out;
+// when that is all of them, search fails and the database answers.
+func (e *Engine) search(ctx context.Context, kinds []Kind, query func(Kind) *meilisearch.SearchRequest) (out []kindResult, missing []Kind, err error) {
+	ready, missing := e.ready(kinds)
+	if len(ready) == 0 {
+		return nil, missing, errNotReady
 	}
-	out, err := e.searchOnce(ctx, kinds, query)
+	out, err = e.searchOnce(ctx, ready, query)
 	if err == nil {
-		return out, nil
+		return out, missing, nil
 	}
-	if !refused(err) || len(kinds) == 1 {
-		if !refused(err) {
-			e.markDown()
+	if !refused(err) {
+		e.markDown()
+		return nil, missing, err
+	}
+	failed := ready
+	if len(ready) > 1 {
+		failed = nil
+		for _, k := range ready {
+			one, oneErr := e.searchOnce(ctx, []Kind{k}, query)
+			switch {
+			case oneErr == nil:
+				out = append(out, one...)
+			case refused(oneErr):
+				failed = append(failed, k)
+			default:
+				e.markDown()
+				return nil, missing, oneErr
+			}
 		}
-		return nil, err
 	}
-	var failed []Kind
-	out = nil
-	for _, k := range kinds {
-		one, oneErr := e.searchOnce(ctx, []Kind{k}, query)
-		switch {
-		case oneErr == nil:
-			out = append(out, one...)
-		case refused(oneErr):
-			failed = append(failed, k)
-		default:
-			e.markDown()
-			return nil, oneErr
-		}
-	}
-	if len(failed) == len(kinds) {
-		return nil, err
+	e.leaveOut(failed)
+	missing = append(missing, failed...)
+	if len(out) == 0 {
+		return nil, missing, err
 	}
 	e.log.WarnContext(ctx, "search indexes not ready; leaving them out", "kinds", failed, "err", err)
-	e.mu.Lock()
-	if e.unready == nil {
-		e.unready = map[Kind]time.Time{}
-	}
-	for _, k := range failed {
-		e.unready[k] = time.Now().Add(unreadyTTL)
-	}
-	e.mu.Unlock()
-	return out, nil
+	return out, missing, nil
 }
 
 func (e *Engine) searchOnce(ctx context.Context, kinds []Kind, query func(Kind) *meilisearch.SearchRequest) ([]kindResult, error) {
@@ -452,17 +456,32 @@ func (e *Engine) searchOnce(ctx context.Context, kinds []Kind, query func(Kind) 
 	return out, nil
 }
 
-// ready leaves out the kinds whose index refused a search a moment ago.
-func (e *Engine) ready(kinds []Kind) []Kind {
+// ready splits kinds into those to ask for and those whose index refused a
+// search a moment ago.
+func (e *Engine) ready(kinds []Kind) (ready, missing []Kind) {
 	e.mu.Lock()
 	defer e.mu.Unlock()
-	out := make([]Kind, 0, len(kinds))
 	for _, k := range kinds {
-		if !time.Now().Before(e.unready[k]) {
-			out = append(out, k)
+		if time.Now().Before(e.unready[k]) {
+			missing = append(missing, k)
+		} else {
+			ready = append(ready, k)
 		}
 	}
-	return out
+	return ready, missing
+}
+
+// leaveOut remembers for unreadyTTL that the indexes of kinds refused a
+// search.
+func (e *Engine) leaveOut(kinds []Kind) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	if e.unready == nil {
+		e.unready = map[Kind]time.Time{}
+	}
+	for _, k := range kinds {
+		e.unready[k] = time.Now().Add(unreadyTTL)
+	}
 }
 
 // refused reports whether the engine is up but could not answer a query: a

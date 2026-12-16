@@ -288,14 +288,16 @@ func (x *Indexer) reindexKinds(ctx context.Context, kinds []Kind) (int64, error)
 // reindexEvery is the age at which reconcile rebuilds a tenant's documents.
 const reindexEvery = 7 * 24 * time.Hour
 
-// rolloutWindow is how long after a rebuild the new kinds are written again
-// by every reconcile run.
+// rolloutWindow is how long after a rebuild rolloutKinds are written again
+// by every reconcile run. Only the rebuild after a schema version change
+// needs it, but search_index_state does not say why a rebuild ran, so the
+// weekly ones have it too. It goes away with the last of rolloutKinds.
 const rolloutWindow = 3 * time.Hour
 
 // Reconcile is the periodic job of a tenant: a reindex when its documents
 // are missing, of an old version or older than a week; otherwise messages
 // past the window are removed and the member documents rewritten (a person
-// renamed in another company). For some hours after a rebuild the new kinds
+// renamed in another company). For some hours after a rebuild rolloutKinds
 // are rewritten as well: a worker of the version before, still running while
 // the new one rebuilt, takes their changes from the queue and drops them.
 func (x *Indexer) Reconcile(ctx context.Context) (reindexed bool, err error) {
@@ -321,7 +323,7 @@ func (x *Indexer) Reconcile(ctx context.Context) (reindexed bool, err error) {
 	}
 	kinds := []Kind{KindUsers}
 	if x.now().Sub(at) < rolloutWindow {
-		kinds = append(kinds, without(newKinds, liveKinds)...)
+		kinds = append(kinds, rolloutKinds...)
 	}
 	_, err = x.reindexKinds(ctx, kinds)
 	return false, err
