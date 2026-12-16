@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
 func TestCatalogIsComplete(t *testing.T) {
@@ -37,6 +38,40 @@ func TestCatalogIsComplete(t *testing.T) {
 	}
 	if len(seen) != 18 {
 		t.Fatalf("%d kinds", len(seen))
+	}
+}
+
+// An AI helper reads only notifications about what it was given: a
+// connected app those of its packs, nobody's app or assistant the ones
+// about payments, the plan or sign-ins. A new category must be placed.
+func TestNotificationsAnAIHelperReads(t *testing.T) {
+	for _, c := range Categories {
+		if _, ok := categoryPack[c]; !ok {
+			t.Errorf("category %s is not placed in categoryPack", c)
+		}
+	}
+	member := principal.Principal{Kind: principal.KindUser}
+	if got := readableCategories(&member); got != nil {
+		t.Errorf("a member's own list is cut to %v", got)
+	}
+	for _, c := range []struct {
+		packs, want []string
+	}{
+		{[]string{"insights"}, []string{}},
+		{[]string{"insights", "inbox"}, []string{"inbox"}},
+		{[]string{"contacts", "campaigns", "automations", "messaging"}, []string{"campaigns", "contacts", "automations", "channels"}},
+		{[]string{"", "billing", "security", "support"}, []string{}},
+	} {
+		p := member
+		p.MCP = &principal.MCP{Scopes: c.packs}
+		if got := readableCategories(&p); got == nil || !slices.Equal(got, c.want) {
+			t.Errorf("packs %v: %v, want %v", c.packs, got, c.want)
+		}
+	}
+	p := member
+	p.Assistant = &principal.Assistant{}
+	if got := readableCategories(&p); !slices.Equal(got, []string{"inbox", "campaigns", "contacts", "automations", "channels", "support"}) {
+		t.Errorf("the assistant reads %v", got)
 	}
 }
 

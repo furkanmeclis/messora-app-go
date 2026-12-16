@@ -389,6 +389,8 @@ type Querier interface {
 	CountTenants(ctx context.Context, arg CountTenantsParams) (int64, error)
 	CountUnmatchedTransfers(ctx context.Context) (int64, error)
 	CountUnreadNotifications(ctx context.Context, userID uuid.UUID) (int64, error)
+	// As CountUnreadNotifications, of these categories only.
+	CountUnreadNotificationsIn(ctx context.Context, arg CountUnreadNotificationsInParams) (int64, error)
 	// Tickets of @user with a support reply the person has not opened yet.
 	CountUnreadSupportTickets(ctx context.Context, userID *uuid.UUID) (int64, error)
 	// The people a paused campaign has not sent to yet, as far as it knows them.
@@ -1412,6 +1414,7 @@ type Querier interface {
 	ListMobilePushTargets(ctx context.Context, userID uuid.UUID) ([]ListMobilePushTargetsRow, error)
 	ListNotificationNumbers(ctx context.Context) ([]PhoneNumber, error)
 	// A person's notifications, newest first (cursor: older than before).
+	// categories, when not NULL, keeps only those (an empty list: none).
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
 	// Notifications created or updated since a moment (realtime re-sync).
 	ListNotificationsSince(ctx context.Context, arg ListNotificationsSinceParams) ([]Notification, error)
@@ -2380,6 +2383,8 @@ type Querier interface {
 	UpdateSupportTicketFields(ctx context.Context, arg UpdateSupportTicketFieldsParams) (SupportTicket, error)
 	UpdateTag(ctx context.Context, arg UpdateTagParams) (Tag, error)
 	UpdateTaxRate(ctx context.Context, arg UpdateTaxRateParams) (TaxRate, error)
+	// Fields left out (NULL) keep their value.
+	UpdateTemplateDraft(ctx context.Context, arg UpdateTemplateDraftParams) (TemplateDraft, error)
 	// A restored draft gets the pack's name, category and components again.
 	UpdateTemplateDraftContent(ctx context.Context, arg UpdateTemplateDraftContentParams) (TemplateDraft, error)
 	// Meta's message_template_status_update: the changed rows with the status

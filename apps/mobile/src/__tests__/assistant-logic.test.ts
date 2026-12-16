@@ -189,6 +189,46 @@ test('a call that waits for approval hides nothing it would change', () => {
     ]);
 });
 
+test('a segment waiting for approval shows its rules', () => {
+    const facts = toolFacts(
+        tr,
+        {
+            name: 'VIP',
+            definition: {
+                op: 'and',
+                rules: [
+                    {
+                        field: 'tag',
+                        operator: 'has_any',
+                        value: ['vip', 'b2b'],
+                    },
+                    {
+                        op: 'or',
+                        not: true,
+                        rules: [
+                            { field: 'opted_out', operator: 'is_true' },
+                            {
+                                field: 'last_inbound_at',
+                                operator: 'older_than_days',
+                                value: 30,
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+        'tr-TR',
+        true,
+    );
+    expect(facts).toEqual([
+        { label: 'Ad', value: 'VIP' },
+        {
+            label: 'Kurallar',
+            value: 'tag has_any vip, b2b AND (NOT (opted_out is_true OR last_inbound_at older_than_days 30))',
+        },
+    ]);
+});
+
 // ── The stream reader ─────────────────────────────────────────────────
 
 function sseResponse(chunks: string[], status = 200) {

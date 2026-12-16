@@ -61,6 +61,23 @@ func TestSetupIndustryAndSuggestions(t *testing.T) {
 	h.expect(h.do(call{method: "POST", path: "/api/v1/template-drafts", token: owner, body: map[string]any{"name": "Bad Name",
 		"language": "tr", "category": "UTILITY", "components": []any{map[string]any{"type": "BODY", "text": "x"}}}}), 422, "")
 
+	// A change keeps what it leaves out and is audited.
+	patch := func(token string, hh *harness, body map[string]any) resp {
+		return hh.do(call{method: "PATCH", path: "/api/v1/template-drafts/" + draft, token: token, body: body})
+	}
+	r = patch(owner, h, map[string]any{"category": "MARKETING"})
+	h.expect(r, 200, "")
+	if r.data()["category"] != "MARKETING" || r.data()["name"] != "appointment_reminder" || r.data()["source"] != "sector:health" ||
+		!strings.Contains(string(r.raw), "randevunuz") {
+		t.Fatalf("changed draft: %s", r.raw)
+	}
+	h.expect(patch(owner, h, map[string]any{}), 422, "")
+	h.expect(patch(owner, h, map[string]any{"name": "Bad Name"}), 422, "")
+	h.expect(patch(owner, h, map[string]any{"source": "x"}), 422, "")
+	if r = h.do(call{method: "GET", path: "/api/v1/audit-logs?action=template_draft.update", token: owner}); len(r.list()) != 1 {
+		t.Fatalf("the change is audited once: %s", r.raw)
+	}
+
 	// Presets with a sector's starting values.
 	r = h.do(call{method: "POST", path: "/api/v1/automations/presets/welcome/install?lang=tr", token: owner, body: map[string]any{
 		"name": "Hasta karşılama", "values": []any{
@@ -93,6 +110,7 @@ func TestSetupIndustryAndSuggestions(t *testing.T) {
 	}
 	hb.expect(hb.do(call{method: "GET", path: "/api/v1/template-drafts/" + draft, token: ownerB}), 404, "")
 	hb.expect(hb.do(call{method: "DELETE", path: "/api/v1/template-drafts/" + draft, token: ownerB}), 404, "")
+	hb.expect(patch(ownerB, hb, map[string]any{"category": "UTILITY"}), 404, "")
 	hb.expect(hb.do(call{method: "PATCH", path: "/api/v1/settings", token: ownerB, body: map[string]any{"industry": "retail"}}), 200, "")
 	r = h.do(call{method: "GET", path: "/api/v1/settings", token: owner})
 	if r.data()["industry"] != "health" {

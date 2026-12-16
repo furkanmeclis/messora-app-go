@@ -4,7 +4,7 @@ seoTitle: "How to use the in-panel AI assistant | Messora"
 description: "Open the Messora AI assistant from the top bar, ⌘J or ⌘K; look things up and run changes through approval cards. Role, plan and AI credit rules explained."
 category: "ai"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-16
 howto:
   name: "How to use the Messora AI assistant"
   steps:
@@ -49,15 +49,15 @@ The assistant uses the **same tools** as the MCP server that outside AI apps con
 
 | Topic | Examples |
 |---|---|
-| Contacts | Searching contacts, contact details, creating and updating contacts, tags and groups, contact notes |
-| Inbox | Listing and reading conversations, replying, assigning, closing, reopening, internal notes |
+| Contacts | Searching contacts, contact details, creating and updating contacts, tags, groups and segments, contact notes |
+| Inbox | Listing and reading conversations, replying, assigning, closing, reopening, internal notes, quick replies |
 | Messaging | Listing numbers, sending a message |
-| Templates and offers | Listing templates, creating a template draft, listing, creating and updating offers |
+| Templates and offers | Listing templates, creating and changing a template draft, listing, creating and updating offers |
 | Campaigns | Creating a campaign draft, preflight check, scheduling, pausing, resuming, statistics |
 | Automations | Creating and updating automations, switching them on and off, adding ready-made automations, listing runs |
 | Webhooks | Listing, creating, updating and testing endpoints, deliveries |
 | Library | Listing and viewing media files |
-| Insights | Searching the workspace, the overview, tag and segment insights |
+| Insights | Searching the workspace, the overview, tag, segment and group insights, your notifications, quiet hours, Meta's message prices |
 
 The tools you get are limited by two things:
 
@@ -84,7 +84,7 @@ Critical actions are not available to the assistant at all, not even with approv
 - members, roles and invitations, and transferring ownership,
 - managing API keys and sessions,
 - payments, invoices and the plan,
-- security and two-factor settings, workspace settings,
+- security and two-factor settings, changing workspace settings,
 - exporting and importing data.
 
 You do these yourself in the panel. For now the assistant does not accept attachments or voice messages and does not answer from the help center's articles.

@@ -85,6 +85,35 @@ func (h *Handler) GetTemplateDraft(w http.ResponseWriter, r *http.Request, id ap
 	httpx.JSON(w, r, http.StatusOK, draftToAPI(d))
 }
 
+// UpdateTemplateDraft implements api.ServerInterface. Nothing reaches Meta:
+// only submitting the template does, and a member does that in the panel.
+func (h *Handler) UpdateTemplateDraft(w http.ResponseWriter, r *http.Request, id api.TemplateDraftId) {
+	var req api.UpdateTemplateDraftRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	in := db.UpdateTemplateDraftParams{ID: id, Name: req.Name, Language: req.Language}
+	if req.Category != nil {
+		c := string(*req.Category)
+		in.Category = &c
+	}
+	if req.Components != nil {
+		in.Components, _ = json.Marshal(*req.Components)
+	}
+	d, err := h.svc.q.UpdateTemplateDraft(r.Context(), in)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = apperr.NotFound("Template draft not found.")
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	_ = audit.Record(r.Context(), h.svc.q, audit.Entry{Action: "template_draft.update", EntityType: "template_draft", EntityID: &d.ID,
+		Changes: map[string]any{"name": d.Name, "language": d.Language, "components": req.Components != nil}})
+	httpx.JSON(w, r, http.StatusOK, draftToAPI(d))
+}
+
 // DeleteTemplateDraft implements api.ServerInterface.
 func (h *Handler) DeleteTemplateDraft(w http.ResponseWriter, r *http.Request, id api.TemplateDraftId) {
 	n, err := h.svc.q.DeleteTemplateDraft(r.Context(), id)

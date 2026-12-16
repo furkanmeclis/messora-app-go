@@ -23,6 +23,24 @@ func (q *Queries) CountUnreadNotifications(ctx context.Context, userID uuid.UUID
 	return count, err
 }
 
+const countUnreadNotificationsIn = `-- name: CountUnreadNotificationsIn :one
+SELECT count(*) FROM notifications
+WHERE user_id = $1 AND in_app AND read_at IS NULL AND category = ANY($2::text[])
+`
+
+type CountUnreadNotificationsInParams struct {
+	UserID     uuid.UUID
+	Categories []string
+}
+
+// As CountUnreadNotifications, of these categories only.
+func (q *Queries) CountUnreadNotificationsIn(ctx context.Context, arg CountUnreadNotificationsInParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countUnreadNotificationsIn, arg.UserID, arg.Categories)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteOldNotificationReceipts = `-- name: DeleteOldNotificationReceipts :execrows
 DELETE FROM notification_receipts WHERE created_at < now() - make_interval(days => $1::int)
 `
@@ -345,23 +363,27 @@ SELECT id, tenant_id, user_id, kind, category, group_key, title, body, link, dat
 WHERE user_id = $1 AND in_app
   AND ($2::uuid IS NULL OR id < $2::uuid)
   AND (NOT $3::bool OR read_at IS NULL)
+  AND ($4::text[] IS NULL OR category = ANY($4::text[]))
 ORDER BY id DESC
-LIMIT $4
+LIMIT $5
 `
 
 type ListNotificationsParams struct {
 	UserID     uuid.UUID
 	Before     *uuid.UUID
 	UnreadOnly bool
+	Categories []string
 	Lim        int32
 }
 
 // A person's notifications, newest first (cursor: older than before).
+// categories, when not NULL, keeps only those (an empty list: none).
 func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error) {
 	rows, err := q.db.Query(ctx, listNotifications,
 		arg.UserID,
 		arg.Before,
 		arg.UnreadOnly,
+		arg.Categories,
 		arg.Lim,
 	)
 	if err != nil {

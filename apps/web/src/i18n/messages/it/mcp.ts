@@ -5,11 +5,11 @@ const mcp: Messages['mcp'] = {
     categories: {
         contacts: {
             name: 'Contatti',
-            desc: 'Cercare, creare e aggiornare contatti; tag, gruppi, note.',
+            desc: 'Cercare, creare e aggiornare contatti; tag, gruppi, segmenti, note.',
         },
         inbox: {
             name: 'Posta in arrivo',
-            desc: 'Leggere conversazioni, rispondere, assegnare, chiudere, note interne.',
+            desc: 'Leggere conversazioni, rispondere, assegnare, chiudere, note interne, risposte rapide.',
         },
         messaging: {
             name: 'Messaggi',
@@ -17,7 +17,7 @@ const mcp: Messages['mcp'] = {
         },
         templates: {
             name: 'Modelli e offerte',
-            desc: 'Elencare modelli, creare bozze di modelli e offerte.',
+            desc: 'Elencare modelli, creare e modificare bozze di modelli e offerte.',
         },
         campaigns: {
             name: 'Campagne',
@@ -37,7 +37,7 @@ const mcp: Messages['mcp'] = {
         },
         insights: {
             name: 'Ricerca e analisi',
-            desc: 'Panoramica e approfondimenti, e ricerca nelle aree consentite qui.',
+            desc: 'Panoramica e approfondimenti, ore di silenzio, prezzi di Meta; ricerca e le tue notifiche nelle aree consentite qui.',
         },
     },
     consent: {

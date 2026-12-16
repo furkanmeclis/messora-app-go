@@ -4,11 +4,11 @@ const aiApps: Messages['aiApps'] = {
     packs: {
         contacts: {
             name: 'Kişiler',
-            desc: 'Kişi arama, ekleme ve güncelleme; etiketler, gruplar, notlar.',
+            desc: 'Kişi arama, ekleme ve güncelleme; etiketler, gruplar, segmentler, notlar.',
         },
         inbox: {
             name: 'Gelen kutusu',
-            desc: 'Konuşmaları okuma, yanıtlama, atama, kapatma, iç notlar.',
+            desc: 'Konuşmaları okuma, yanıtlama, atama, kapatma, iç notlar, hazır yanıtlar.',
         },
         messaging: {
             name: 'Mesajlar',
@@ -16,7 +16,7 @@ const aiApps: Messages['aiApps'] = {
         },
         templates: {
             name: 'Şablonlar ve teklifler',
-            desc: 'Şablonları listeleme, şablon taslağı ve teklif oluşturma.',
+            desc: 'Şablonları listeleme, şablon taslağı ve teklif oluşturma, değiştirme.',
         },
         campaigns: {
             name: 'Kampanyalar',
@@ -36,7 +36,7 @@ const aiApps: Messages['aiApps'] = {
         },
         insights: {
             name: 'Arama ve analiz',
-            desc: 'Genel bakış ve içgörüler; arama, burada izin verdiğiniz alanlarda çalışır.',
+            desc: 'Genel bakış, içgörüler, sessiz saatler, Meta fiyatları; arama ve bildirimleriniz burada izin verdiğiniz alanlarla sınırlıdır.',
         },
     },
     title: 'Yapay zekâ uygulamaları',

@@ -1630,7 +1630,11 @@ export interface paths {
         delete: operations['deleteTemplateDraft'];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change a template draft
+         * @description Fields left out keep their value; `components` replaces the whole list. Nothing is sent to Meta: components are checked when the template is submitted.
+         */
+        patch: operations['updateTemplateDraft'];
         trace?: never;
     };
     '/templates/{templateId}': {
@@ -15166,6 +15170,15 @@ export interface components {
             data: components['schemas']['Template'];
             meta: components['schemas']['Meta'];
         };
+        UpdateTemplateDraftRequest: {
+            name?: string;
+            language?: string;
+            /** @enum {string} */
+            category?: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
+            components?: {
+                [key: string]: unknown;
+            }[];
+        };
         TemplateDraft: {
             /** Format: uuid */
             id: string;
@@ -15767,7 +15780,7 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true and is_false take no value. */
         SegmentDefinition: {
             [key: string]: unknown;
         };
@@ -28245,6 +28258,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components['parameters']['TemplateDraftId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateTemplateDraftRequest'];
+            };
+        };
+        responses: {
+            /** @description The changed draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDraftResponse'];
+                };
             };
             default: components['responses']['Error'];
         };

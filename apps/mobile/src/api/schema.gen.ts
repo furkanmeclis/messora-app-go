@@ -1357,6 +1357,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/contact-identity-conflicts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Contacts that may be the same person
+         * @description Open review items: two contacts WhatsApp suggests are one person, but not in a way that is merged automatically (a number change onto a phone another contact had). A team member merges or dismisses each one. Newest first, at most 100.
+         */
+        get: operations["listContactIdentityConflicts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/contact-imports": {
         parameters: {
             query?: never;
@@ -4202,7 +4222,11 @@ export interface paths {
         delete: operations["deleteTemplateDraft"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change a template draft
+         * @description Fields left out keep their value; `components` replaces the whole list. Nothing is sent to Meta: components are checked when the template is submitted.
+         */
+        patch: operations["updateTemplateDraft"];
         trace?: never;
     };
     "/templates": {
@@ -7526,6 +7550,37 @@ export interface components {
             service_consent?: components["schemas"]["ConsentStatus"];
             /** Format: uuid */
             tag_id?: string;
+        };
+        ContactIdentityConflict: {
+            contact_a: components["schemas"]["ContactIdentityConflictContact"];
+            contact_b: components["schemas"]["ContactIdentityConflictContact"];
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * @description number_change: contact_a moved to a number contact_b had (contact_b's phone was cleared).
+             * @enum {string}
+             */
+            reason: "number_change" | "identity_conflict";
+        };
+        ContactIdentityConflictContact: {
+            /** Format: date-time */
+            created_at: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @description E.164, or an empty string for a contact without a phone number */
+            phone: string;
+            profile_name: string;
+            /** @description WhatsApp business-scoped user id (BSUID), an empty string when there is none. It names the person to your business only. */
+            wa_user_id?: string;
+            /** @description WhatsApp username without "@", an empty string when there is none. */
+            wa_username?: string;
+        };
+        ContactIdentityConflictListResponse: {
+            data: components["schemas"]["ContactIdentityConflict"][];
+            meta: components["schemas"]["Meta"];
         };
         ContactImport: {
             add_tags: string[];
@@ -11106,7 +11161,7 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true and is_false take no value. */
         SegmentDefinition: {
             [key: string]: unknown;
         };
@@ -12065,6 +12120,15 @@ export interface components {
             setup_steps?: components["schemas"]["SetupStep"][];
             setup_suggestions?: components["schemas"]["SetupSuggestions"];
             time_format?: components["schemas"]["TimeFormat"];
+        };
+        UpdateTemplateDraftRequest: {
+            /** @enum {string} */
+            category?: "MARKETING" | "UTILITY" | "AUTHENTICATION";
+            components?: {
+                [key: string]: unknown;
+            }[];
+            language?: string;
+            name?: string;
         };
         UpdateUserRequest: {
             role?: components["schemas"]["RoleKey"];
@@ -14627,6 +14691,29 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationFailed"];
             429: components["responses"]["RateLimited"];
+            default: components["responses"]["Error"];
+        };
+    };
+    listContactIdentityConflicts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Open review items */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContactIdentityConflictListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             default: components["responses"]["Error"];
         };
     };
@@ -19592,6 +19679,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components["responses"]["Error"];
+        };
+    };
+    updateTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components["parameters"]["TemplateDraftId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTemplateDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description The changed draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TemplateDraftResponse"];
+                };
             };
             default: components["responses"]["Error"];
         };

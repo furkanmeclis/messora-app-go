@@ -3,11 +3,11 @@ const mcp = {
     categories: {
         contacts: {
             name: 'Contacts',
-            desc: 'Search, create and update contacts; tags, groups, notes.',
+            desc: 'Search, create and update contacts; tags, groups, segments, notes.',
         },
         inbox: {
             name: 'Inbox',
-            desc: 'Read conversations, reply, assign, close, internal notes.',
+            desc: 'Read conversations, reply, assign, close, internal notes, quick replies.',
         },
         messaging: {
             name: 'Messages',
@@ -15,7 +15,7 @@ const mcp = {
         },
         templates: {
             name: 'Templates and offers',
-            desc: 'List templates, create template drafts and offers.',
+            desc: 'List templates, create and change template drafts and offers.',
         },
         campaigns: {
             name: 'Campaigns',
@@ -35,7 +35,7 @@ const mcp = {
         },
         insights: {
             name: 'Search and analytics',
-            desc: 'Overview and insights, and search in the areas you allow here.',
+            desc: 'Overview and insights, quiet hours, Meta prices; search and your notifications in the areas you allow here.',
         },
     },
     consent: {

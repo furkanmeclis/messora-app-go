@@ -170,20 +170,30 @@ read at every request, so a change applies immediately.
 
 | Pack (scope) | Feature | Tools |
 |---|---|---|
-| `contacts` | `mcp_contacts` | search_contacts, get_contact, create_contact, update_contact, tag_contacts, group_contacts, list_tags, create_tag, list_groups, list_segments, list_contact_notes, add_contact_note |
-| `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, list_conversation_notes, add_conversation_note |
+| `contacts` | `mcp_contacts` | search_contacts, get_contact, create_contact, update_contact, tag_contacts, group_contacts, list_tags, create_tag, list_groups, create_group, update_group, list_segments, get_segment, preview_segment, create_segment, list_contact_identity_conflicts, list_contact_notes, add_contact_note |
+| `inbox` | `mcp_inbox` | list_conversations, get_conversation, read_conversation, reply_to_conversation, assign_conversation, close_conversation, reopen_conversation, list_conversation_notes, add_conversation_note, list_quick_replies, create_quick_reply, update_quick_reply |
 | `messaging` | `mcp_messaging` | list_phone_numbers, send_message, get_message |
-| `templates` | `mcp_templates` | list_templates, list_template_drafts, create_template_draft, list_offers, get_offer, create_offer, update_offer |
+| `templates` | `mcp_templates` | list_templates, list_template_drafts, get_template_draft, create_template_draft, update_template_draft, list_offers, get_offer, create_offer, update_offer |
 | `campaigns` | `mcp_campaigns` | list_campaigns, get_campaign, create_campaign_draft, update_campaign_draft, preflight_campaign, schedule_campaign, pause_campaign, resume_campaign, get_campaign_stats |
 | `automations` | `mcp_automations` | list_automations, get_automation, create_automation, update_automation, set_automation_active, list_automation_presets, install_automation_preset, list_automation_runs |
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
-| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights |
+| `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates |
+
+76 tools in all. A pack may gain tools later: an app that was granted the pack
+gets them without asking again, within the member's role. Each addition is in
+CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
+the panel, `aiApps.packs` in the mobile app) names what is new.
+
+A submitted template (`createTemplate`), merging two contacts that may be the
+same person and keeping them apart stay a member's own decision in the panel.
+The assistant also answers in the mobile app, whose sessions may call only
+`x-mobile` operations, so a new tool's operation needs that mark
+(`TestToolsWorkInTheMobileApp`; webhooks are not part of the app).
 
 `search` answers from several packs at once, so it follows them: a connection
 finds a type of record only when it was granted the pack whose tools show the
-same records. Quick replies have no tool of their own yet and go with the inbox, help
-articles with `insights`.
+same records. Help articles have no tool of their own and go with `insights`.
 
 | Pack | Types `search` may return |
 |---|---|
@@ -206,11 +216,22 @@ back. A new type of search result needs a pack, or `noPack`, in
 `internal/modules/search/service.go`
 (`TestKindsFollowTheConnectionsPacks`).
 
+`list_notifications` follows the packs in the same way, because a
+notification quotes what it is about (the text of a message, a contact's
+name): inbox, contacts, campaigns and automations notifications need the pack
+of that name, WhatsApp account notifications `messaging`. Notifications about
+payments, the plan, sign-ins and support tickets never reach a connected app;
+the in-panel assistant leaves out payments, the plan and sign-ins.
+`unread_count` counts only what is listed. A new notification category needs
+a place in `categoryPack` (`internal/modules/notify/api.go`,
+`TestNotificationsAnAIHelperReads`).
+
 **Never tools** (critical operations, docs/PHASE-18.md §2): deleting
 anything (the workspace, contacts, campaigns …), ownership, members, roles
 and invitations, API keys and sessions, billing, payments and the plan,
-security and two-factor settings, workspace settings, data exports and
-imports, rotating secrets. `TestCatalogueExcludesCriticalOperations` keeps
+security and two-factor settings, workspace settings (except reading the quiet
+hours and Meta's prices, two exact paths), data exports and imports, rotating
+secrets. `TestCatalogueExcludesCriticalOperations` keeps
 the catalogue that way; bulk tools accept ids (≤ 1000), never a filter.
 
 Results are the operation's `data` (plus `next_cursor`/`total`) as JSON

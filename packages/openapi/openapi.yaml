@@ -2258,6 +2258,29 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/TemplateDraftResponse" }
         default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateTemplateDraft
+      x-mobile: true
+      tags: [templates]
+      summary: Change a template draft
+      description: >-
+        Fields left out keep their value; `components` replaces the whole list. Nothing is sent to
+        Meta: components are checked when the template is submitted.
+      security: [{ session: [templates.manage] }]
+      parameters:
+        - { $ref: "#/components/parameters/TemplateDraftId" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateTemplateDraftRequest" }
+      responses:
+        "200":
+          description: The changed draft
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TemplateDraftResponse" }
+        default: { $ref: "#/components/responses/Error" }
     delete:
       operationId: deleteTemplateDraft
       x-mobile: true
@@ -3356,6 +3379,7 @@ paths:
   /contact-identity-conflicts:
     get:
       operationId: listContactIdentityConflicts
+      x-mobile: true
       tags: [contacts]
       summary: Contacts that may be the same person
       description: >-
@@ -19052,6 +19076,19 @@ components:
       type: object
       required: [data, meta]
       properties: { data: { $ref: "#/components/schemas/Template" }, meta: { $ref: "#/components/schemas/Meta" } }
+    UpdateTemplateDraftRequest:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        name: { type: string, pattern: "^[a-z0-9_]{1,512}$" }
+        language: { type: string, minLength: 2, maxLength: 15 }
+        category: { type: string, enum: [MARKETING, UTILITY, AUTHENTICATION] }
+        components:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items: { type: object, additionalProperties: true }
     TemplateDraft:
       type: object
       required: [id, name, language, category, components, source, created_at, updated_at]
@@ -19632,6 +19669,11 @@ components:
         {"field":..., "operator":..., "value":...}. Fields: name, profile_name,
         phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad
         (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group.
+        Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set,
+        is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and
+        came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any,
+        has_none (tag names); group in_group, not_in_group (a group id). "in", "not_in", "has_any" and
+        "has_none" take a list; is_set, is_not_set, is_true and is_false take no value.
       additionalProperties: true
 
     Segment:

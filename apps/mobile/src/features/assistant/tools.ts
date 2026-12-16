@@ -1,6 +1,9 @@
 import {
     BarChart3,
+    Bell,
     BookUser,
+    Clock,
+    Coins,
     FolderOpen,
     Inbox,
     LayoutTemplate,
@@ -34,6 +37,10 @@ const text = (t: Translate, key: string): string | null => {
 const ICONS: [RegExp, LucideIcon][] = [
     [/^search$/, Search],
     [/overview|insights|stats/, BarChart3],
+    [/notification/, Bell],
+    [/quiet_hours/, Clock],
+    [/meta_rates/, Coins],
+    [/quick_repl/, Inbox],
     [/webhook/, Webhook],
     [/automation/, Workflow],
     [/campaign/, Megaphone],
@@ -76,6 +83,7 @@ const ARGS: Record<string, string> = {
     ids: 'contacts',
     event_types: 'events',
     components: 'text',
+    definition: 'rules',
     opted_out: 'optedOut',
     kind: 'type',
 };
@@ -123,9 +131,33 @@ function scalar(t: Translate, v: unknown, intl: string): string {
     );
 }
 
+/**
+ * A segment's rules in the API's own words ("tag has vip AND …"): who
+ * approves a segment decides on exactly these.
+ */
+function segmentRules(node: unknown): string {
+    const n = (node ?? {}) as Record<string, unknown>;
+    const s = Array.isArray(n.rules)
+        ? n.rules
+              .map((r) => {
+                  const inner = segmentRules(r);
+                  return Array.isArray((r as { rules?: unknown } | null)?.rules)
+                      ? `(${inner})`
+                      : inner;
+              })
+              .join(` ${String(n.op ?? 'and').toUpperCase()} `)
+        : [n.field, n.operator, n.value]
+              .filter((x) => x !== null && x !== undefined)
+              .map((x) => (Array.isArray(x) ? x.join(', ') : String(x)))
+              .join(' ');
+    return n.not === true ? `NOT (${s})` : s;
+}
+
 function describe(t: Translate, key: string, v: unknown, intl: string): string {
     if (key === 'trigger_type' && typeof v === 'string')
         return triggerLabel(t, v);
+    if (key === 'definition' && v && typeof v === 'object')
+        return segmentRules(v);
     if (Array.isArray(v)) {
         if (key === 'steps')
             return v

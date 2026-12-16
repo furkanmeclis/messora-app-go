@@ -21,6 +21,13 @@ INSERT INTO template_drafts (name, language, category, components, source, creat
 VALUES (@name, @language, @category, @components, @source, sqlc.narg(created_by))
 RETURNING *;
 
+-- name: UpdateTemplateDraft :one
+-- Fields left out (NULL) keep their value.
+UPDATE template_drafts SET name = coalesce(sqlc.narg(name), name), language = coalesce(sqlc.narg(language), language),
+    category = coalesce(sqlc.narg(category), category), components = coalesce(sqlc.narg(components)::jsonb, components), updated_at = now()
+WHERE id = @id
+RETURNING *;
+
 -- name: CountTemplateDrafts :one
 SELECT count(*) FROM template_drafts;
 
