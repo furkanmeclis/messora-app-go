@@ -71,6 +71,8 @@ type Service struct {
 	log    *slog.Logger
 	// sources list the entries of the live kinds (SetSource).
 	sources map[Kind]Source
+	// languageOf is the panel language of a person (language; tests).
+	languageOf func(ctx context.Context, p *principal.Principal) string
 }
 
 // NewService returns the service; engine may be nil (database only).
@@ -78,7 +80,9 @@ func NewService(pool *pgxpool.Pool, engine *Engine, plans entitlements.Provider,
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{pool: pool, engine: engine, plans: plans, log: log, sources: map[Kind]Source{}}
+	s := &Service{pool: pool, engine: engine, plans: plans, log: log, sources: map[Kind]Source{}}
+	s.languageOf = s.language
+	return s
 }
 
 // kindRule is what a kind needs and how its hits look.
@@ -244,15 +248,15 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 		return out, nil
 	}
 	indexed := without(want, liveKinds)
-	live := s.live(ctx, p, q, s.language(ctx, p, want), want, limit)
+	live := s.live(ctx, p, q, want, limit)
 	if len(indexed) == 0 {
-		out.Groups = append(out.Groups, live...)
+		out.Groups = append(out.Groups, live()...)
 		return out, nil
 	}
 	if s.engine.Healthy(ctx) {
 		groups, err := s.meili(ctx, tid, p, q, indexed, limit)
 		if err == nil {
-			out.Groups = inOrder(groups, live)
+			out.Groups = inOrder(groups, live())
 			return out, nil
 		}
 		s.log.WarnContext(ctx, "search engine failed; answering from the database", "err", err)
@@ -267,7 +271,7 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 			out.Groups = append(out.Groups, g)
 		}
 	}
-	out.Groups = inOrder(out.Groups, live)
+	out.Groups = inOrder(out.Groups, live())
 	return out, nil
 }
 

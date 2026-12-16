@@ -36,28 +36,19 @@ func presetEntries(_ context.Context, _ *principal.Principal, lang string) ([]se
 	return out, nil
 }
 
-// extensionEntries is the market as the company sees it: the same list as
-// GET /extensions, so the rollout, the plan and a version taken out of the
-// market apply to the search as well.
+// extensionEntries is the market as the company sees it, found by the
+// texts of the person's language and English and by category. The rollout,
+// the plan and a version taken out of the market apply as in
+// GET /extensions.
 func extensionEntries(market *extensions.Service) search.Source {
 	return func(ctx context.Context, _ *principal.Principal, lang string) ([]search.Entry, error) {
-		list, err := market.List(ctx, lang)
+		list, err := market.ForSearch(ctx, lang)
 		if err != nil {
 			return nil, err
 		}
-		english := list
-		if lang != "en" {
-			if english, err = market.List(ctx, "en"); err != nil {
-				return nil, err
-			}
-		}
-		also := map[string][]string{}
-		for _, e := range english {
-			also[e.Key] = []string{e.Key, e.Name, e.Summary}
-		}
 		out := make([]search.Entry, 0, len(list))
 		for _, e := range list {
-			en := search.Entry{Key: e.Key, URL: "/market/" + e.Key, Title: e.Name, Subtitle: e.Summary, Also: also[e.Key]}
+			en := search.Entry{Key: e.Key, URL: "/market/" + e.Key, Title: e.Name, Subtitle: e.Summary, Also: []string{e.Key, e.EnglishName, e.EnglishSummary}}
 			for _, c := range e.Categories {
 				en.Also = append(en.Also, c, categoryWords[c])
 			}

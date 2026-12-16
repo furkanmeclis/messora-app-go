@@ -9,7 +9,9 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"go.yaml.in/yaml/v4"
@@ -95,20 +97,48 @@ func TestNewKindsFollowTheirPages(t *testing.T) {
 
 func TestLiveKinds(t *testing.T) {
 	s := NewService(nil, nil, nil, nil)
+	asked := 0
+	s.languageOf = func(context.Context, *principal.Principal) string { asked++; return "de" }
+	var mu sync.Mutex
 	var langs []string
-	s.SetSource(KindPresets, func(_ context.Context, _ *principal.Principal, lang string) ([]Entry, error) {
+	welcome := func(_ context.Context, _ *principal.Principal, lang string) ([]Entry, error) {
+		mu.Lock()
+		defer mu.Unlock()
 		langs = append(langs, lang)
 		return []Entry{{Key: "welcome", URL: "/automations/presets#welcome", Title: "Karşılama"}}, nil
-	})
-	s.SetSource(KindExtensions, func(context.Context, *principal.Principal, string) ([]Entry, error) {
-		return nil, errors.New("down")
-	})
-	got := s.live(context.Background(), user(), "karsilama", "de", []Kind{KindPresets, KindExtensions, KindHelp}, 5)
-	if len(got) != 1 || got[0].Kind != KindPresets || got[0].Hits[0].URL != "/automations/presets#welcome" {
-		t.Fatalf("one failing source leaves the others: %+v", got)
 	}
-	if !slices.Equal(langs, []string{"de"}) {
-		t.Fatalf("languages: %v", langs)
+	kinds := []Kind{KindContacts, KindPresets, KindExtensions, KindHelp}
+	find := func() []Group { return s.live(context.Background(), user(), "karsilama", kinds, 5)() }
+	s.SetSource(KindHelp, welcome)
+	s.SetSource(KindPresets, welcome)
+	release := make(chan struct{})
+	defer close(release)
+	for name, broken := range map[string]Source{
+		"none":  nil,
+		"fails": func(context.Context, *principal.Principal, string) ([]Entry, error) { return nil, errors.New("down") },
+		"panics": func(context.Context, *principal.Principal, string) ([]Entry, error) {
+			panic("nil map")
+		},
+		"deaf": func(context.Context, *principal.Principal, string) ([]Entry, error) { <-release; return nil, nil },
+	} {
+		if broken != nil {
+			s.SetSource(KindExtensions, broken)
+		}
+		start := time.Now()
+		got := find()
+		if len(got) != 2 || got[0].Kind != KindPresets || got[1].Kind != KindHelp || got[0].Hits[0].URL != "/automations/presets#welcome" {
+			t.Errorf("%s: one source leaves the others: %+v", name, got)
+		}
+		if took := time.Since(start); took > 3*liveTimeout {
+			t.Errorf("%s: took %s", name, took)
+		}
+	}
+	if len(langs) != 8 || slices.ContainsFunc(langs, func(l string) bool { return l != "de" }) || asked != 4 {
+		t.Fatalf("the language is read once per search: %d, %v", asked, langs)
+	}
+	kinds = []Kind{KindContacts}
+	if got := find(); got != nil || asked != 4 {
+		t.Fatalf("no live kind: %v, %d", got, asked)
 	}
 }
 
@@ -180,14 +210,18 @@ func TestHelpArticlesAreCurrent(t *testing.T) {
 	if turkish, _ := filepath.Glob(filepath.Join(dir, "tr", "*.md")); len(turkish) != len(files) {
 		t.Fatalf("%d Turkish and %d English articles", len(turkish), len(files))
 	}
-	front := func(path string) articleText {
+	type frontMatter struct {
+		articleText `yaml:",inline"`
+		Category    string `yaml:"category"`
+	}
+	front := func(path string) frontMatter {
 		t.Helper()
 		raw, err := os.ReadFile(path) //nolint:gosec // a file of this repository
 		if err != nil {
 			t.Fatal(err)
 		}
 		parts := strings.SplitN(string(raw), "---\n", 3)
-		var a articleText
+		var a frontMatter
 		if len(parts) != 3 || yaml.Unmarshal([]byte(parts[1]), &a) != nil || a.Title == "" || a.Description == "" {
 			t.Fatalf("%s: no title and description", path)
 		}
@@ -196,7 +230,7 @@ func TestHelpArticlesAreCurrent(t *testing.T) {
 	var list []article
 	for _, f := range files {
 		name := filepath.Base(f)
-		list = append(list, article{Slug: strings.TrimSuffix(name, ".md"), TR: front(filepath.Join(dir, "tr", name)), EN: front(f)})
+		list = append(list, article{Slug: strings.TrimSuffix(name, ".md"), TR: front(filepath.Join(dir, "tr", name)).articleText, EN: front(f).articleText})
 	}
 	want, err := json.MarshalIndent(list, "", "  ")
 	if err != nil {
@@ -211,6 +245,15 @@ func TestHelpArticlesAreCurrent(t *testing.T) {
 	}
 	if got, err := os.ReadFile("help_articles.json"); err != nil || string(got) != string(want) {
 		t.Fatalf("help_articles.json is stale: run make help-articles (%v)", err)
+	}
+	// An article about the account is about money until somebody decides
+	// that it is not: leave it out of the app or name it here.
+	inApp := []string{"account-security", "company-data-requests", "data-deletion-kvkk"}
+	for _, f := range files {
+		slug := strings.TrimSuffix(filepath.Base(f), ".md")
+		if front(f).Category == "account" && slices.Contains(notInApp, slug) == slices.Contains(inApp, slug) {
+			t.Errorf("%s: does it mention plans or payments? Add it to notInApp, or to inApp here", slug)
+		}
 	}
 	for _, slug := range notInApp {
 		if !slices.ContainsFunc(list, func(a article) bool { return a.Slug == slug }) {

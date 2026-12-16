@@ -2,8 +2,12 @@ package search
 
 import (
 	"context"
+	"fmt"
+	"runtime/debug"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 	"unicode"
 
 	"github.com/google/uuid"
@@ -34,33 +38,71 @@ type Source func(ctx context.Context, p *principal.Principal, lang string) ([]En
 // the kind has no hits.
 func (s *Service) SetSource(k Kind, src Source) { s.sources[k] = src }
 
-// live searches the live kinds among kinds. A source that fails is logged
-// and left out: the other results still help.
-func (s *Service) live(ctx context.Context, p *principal.Principal, q, lang string, kinds []Kind, limit int) []Group {
-	var out []Group
-	for _, k := range kinds {
-		src := s.sources[k]
-		if src == nil || !containsKind(liveKinds, k) {
-			continue
-		}
-		entries, err := src(ctx, p, lang)
-		if err != nil {
-			s.log.WarnContext(ctx, "search: a kind is left out", "kind", k, "err", err)
-			continue
-		}
-		if g := matchEntries(k, entries, q, limit); len(g.Hits) > 0 {
-			out = append(out, g)
-		}
+// liveTimeout is how long a search waits for the live kinds: they must not
+// hold up the records of the company.
+const liveTimeout = time.Second
+
+// live starts the search in the live kinds among kinds and returns the
+// function that waits for their groups, at most liveTimeout from now. A
+// source that fails or is late is logged and left out: the other results
+// still help.
+func (s *Service) live(ctx context.Context, p *principal.Principal, q string, kinds []Kind, limit int) func() []Group {
+	kinds = slices.DeleteFunc(slices.Clone(kinds), func(k Kind) bool { return s.sources[k] == nil || !containsKind(liveKinds, k) })
+	if len(kinds) == 0 {
+		return func() []Group { return nil }
 	}
-	return out
+	ctx, cancel := context.WithTimeout(ctx, liveTimeout)
+	answers := make([]chan Group, len(kinds))
+	lang := sync.OnceValue(func() string { return s.languageOf(ctx, p) })
+	for i, k := range kinds {
+		answers[i] = make(chan Group, 1) // a late source does not block on it
+		go func() {
+			g, err := s.ask(ctx, p, q, lang, k, limit)
+			if err != nil {
+				s.log.WarnContext(ctx, "search: a kind is left out", "kind", k, "err", err)
+			}
+			answers[i] <- g
+		}()
+	}
+	return func() []Group {
+		defer cancel()
+		var out []Group
+		for i, k := range kinds {
+			var g Group
+			select {
+			case g = <-answers[i]:
+			case <-ctx.Done():
+				select { // it may have answered while another was late
+				case g = <-answers[i]:
+				default:
+					s.log.WarnContext(ctx, "search: a kind is left out", "kind", k, "err", ctx.Err())
+				}
+			}
+			if len(g.Hits) > 0 {
+				out = append(out, g)
+			}
+		}
+		return out
+	}
 }
 
-// language is the panel language of p, read only when kinds holds a live
-// kind.
-func (s *Service) language(ctx context.Context, p *principal.Principal, kinds []Kind) string {
-	if !slices.ContainsFunc(kinds, func(k Kind) bool { return containsKind(liveKinds, k) }) {
-		return ""
+// ask matches the entries of one live kind. It runs outside the request's
+// goroutine, where a panic would end the process: it becomes an error.
+func (s *Service) ask(ctx context.Context, p *principal.Principal, q string, lang func() string, k Kind, limit int) (g Group, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			g, err = Group{}, fmt.Errorf("panic: %v\n%s", r, debug.Stack())
+		}
+	}()
+	entries, err := s.sources[k](ctx, p, lang())
+	if err != nil {
+		return Group{}, err
 	}
+	return matchEntries(k, entries, q, limit), nil
+}
+
+// language is the panel language of p.
+func (s *Service) language(ctx context.Context, p *principal.Principal) string {
 	var lang string
 	// People belong to several companies: their row is read outside the tenant.
 	if err := s.pool.QueryRow(tenant.System(ctx), `SELECT locale FROM users WHERE id = $1`, p.ID).Scan(&lang); err != nil {
