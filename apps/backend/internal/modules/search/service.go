@@ -156,7 +156,7 @@ func allowed(p *principal.Principal, plan entitlements.Plan, k Kind) bool {
 }
 
 // defaultKinds are the kinds searched when the caller names none: every
-// kind, except that the mobile app gets the new ones only when it asks for
+// kind, except that the mobile app gets laterKinds only when it asks for
 // them. Version 1.0.1 would show them without a title and open the wrong
 // screen. The assistant runs on the server, also in the app.
 func defaultKinds(p *principal.Principal) []Kind {
@@ -165,7 +165,7 @@ func defaultKinds(p *principal.Principal) []Kind {
 	}
 	out := make([]Kind, 0, len(AllKinds))
 	for _, k := range AllKinds {
-		if !containsKind(newKinds, k) {
+		if !containsKind(laterKinds, k) {
 			out = append(out, k)
 		}
 	}
@@ -261,13 +261,24 @@ func (s *Service) meili(ctx context.Context, tid uuid.UUID, p *principal.Princip
 			AttributesToCrop: r.crop, CropLength: 24, CropMarker: "…",
 		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	engineCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	results, err := s.engine.search(ctx, kinds, query)
+	results, missing, err := s.engine.search(engineCtx, kinds, query)
 	if err != nil {
 		return nil, err
 	}
 	groups := []Group{}
+	if containsKind(missing, KindContacts) {
+		// Contacts never go missing: the database knows them too. They are
+		// the first group (AllKinds).
+		g, err := s.fallbackContacts(ctx, q, limit)
+		if err != nil {
+			return nil, err
+		}
+		if len(g.Hits) > 0 {
+			groups = append(groups, g)
+		}
+	}
 	for _, r := range results {
 		k := r.kind
 		g := Group{Kind: k, Total: r.res.EstimatedTotalHits}

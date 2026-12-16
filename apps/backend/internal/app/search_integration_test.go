@@ -151,6 +151,7 @@ func TestSearchTenantIsolation(t *testing.T) {
 	idA := h.addContact(ownerA, "+905551110001", "Oğuz Kaya")
 	h.addContact(ownerA, "+905551110002", "Işık Demir")
 	hb.addContact(ownerB, "+905551110003", "Oğuz Başka")
+	hb.created(ownerB, "/api/v1/groups", map[string]any{"name": "Oğuz grubu"})
 	if n := h.indexPending(); n < 3 {
 		t.Fatalf("queued changes: %d", n)
 	}
@@ -167,7 +168,7 @@ func TestSearchTenantIsolation(t *testing.T) {
 		t.Fatalf("highlight: %v", hit["highlights"])
 	}
 	b := hb.search(ownerB, "oğuz")
-	if !hasHit(b, "contacts:Oğuz Başka") || hasHit(b, "contacts:Oğuz Kaya") {
+	if !hasHit(b, "contacts:Oğuz Başka") || !hasHit(b, "groups:Oğuz grubu") || hasHit(b, "contacts:Oğuz Kaya") {
 		t.Fatalf("B: %v", hitTitles(b))
 	}
 	// ı ↔ i (the engine's own normalisation does not fold it).
@@ -583,5 +584,39 @@ func TestSearchUnknownEntityIsSkipped(t *testing.T) {
 	}
 	if d := h.search(owner, "ayva"); !hasHit(d, "contacts:Ayva Bey") {
 		t.Fatalf("%v", hitTitles(d))
+	}
+}
+
+// Contacts are found whatever happens to their index: the database answers
+// for it, alone and next to the other kinds, also while the index is
+// remembered as not ready.
+func TestSearchContactsWithoutTheirIndex(t *testing.T) {
+	h := newHarness(t)
+	e, endpoint, _ := h.withSearchAt()
+	owner, _ := h.setupOwner()
+	h.addContact(owner, "+905551110024", "Dut Bey")
+	h.created(owner, "/api/v1/groups", map[string]any{"name": "Dut grubu"})
+	h.indexPending()
+	together := func() {
+		t.Helper()
+		d := h.search(owner, "dut")
+		if got := hitTitles(d); d["engine"] != "meilisearch" || len(got) != 2 || got[0] != "contacts:Dut Bey" || got[1] != "groups:Dut grubu" {
+			t.Fatalf("with the other kinds: %v %v", d["engine"], got)
+		}
+	}
+	alone := func() {
+		t.Helper()
+		if d := h.search(owner, "dut", "types=contacts"); d["engine"] != "database" || !hasHit(d, "contacts:Dut Bey") {
+			t.Fatalf("contacts only: %v %v", d["engine"], hitTitles(d))
+		}
+	}
+	for _, order := range [][]func(){{together, together, alone}, {alone, alone, together}} {
+		if err := e.EnsureIndexes(context.Background()); err != nil { // forgets what was not ready
+			t.Fatal(err)
+		}
+		h.dropIndex(endpoint, e.Index(search.KindContacts))
+		for _, ask := range order {
+			ask()
+		}
 	}
 }
