@@ -3456,7 +3456,7 @@ export interface paths {
         };
         /**
          * Search the workspace
-         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage); types the caller may not read are left out silently. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail only. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
+         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail only. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
          */
         get: operations["search"];
         put?: never;
@@ -11086,7 +11086,7 @@ export interface components {
             quick_actions: components["schemas"]["SearchQuickAction"][];
         };
         /** @enum {string} */
-        SearchType: "contacts" | "conversations" | "messages" | "campaigns" | "templates" | "automations" | "offers" | "ai_profiles" | "webhooks" | "users" | "library";
+        SearchType: "contacts" | "conversations" | "messages" | "campaigns" | "templates" | "automations" | "offers" | "ai_profiles" | "webhooks" | "users" | "library" | "groups" | "segments" | "tags" | "phone_numbers";
         /**
          * @example {
          *       "contact_count": 4200,
@@ -18271,7 +18271,7 @@ export interface operations {
             query?: {
                 /** @description The search text. Empty returns no hits (and, for a session, every quick action). */
                 q?: string;
-                /** @description Only these types (comma-separated); default every type. */
+                /** @description Only these types (comma-separated); default every type. A session of the mobile app gets groups, segments, tags and phone_numbers only when it names them. */
                 types?: components["schemas"]["SearchType"][];
                 /** @description Hits per type. */
                 limit?: number;

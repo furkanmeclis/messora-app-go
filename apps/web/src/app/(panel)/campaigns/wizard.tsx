@@ -98,6 +98,7 @@ import { PreviousAudience } from './previous-audience';
 import { PreflightPanel } from './preflight';
 import { ForecastPanel, quickRepliesOf } from './forecast';
 import { ReactionMapEditor } from './[id]/analysis';
+import type { PresetAudience } from '@/lib/campaign-audience';
 import type { WizardData } from './wizard-data';
 
 type Failure = Extract<ActionResult<unknown>, { ok: false }>;
@@ -176,6 +177,7 @@ function initialState(
     initialTemplate?: string,
     initialContacts: string[] = [],
     initialOffer?: Offer,
+    initialAudience?: PresetAudience | null,
 ): State {
     if (!c) {
         // Preselected from the templates page, or the offer's own template
@@ -197,8 +199,12 @@ function initialState(
             template: pre ? templateKey(pre) : '',
             params: emptyValues(),
             // "Add to a campaign" from the command palette: these contacts.
-            audienceKind: initialContacts.length > 0 ? 'contacts' : 'segment',
-            audienceId: '',
+            audienceKind:
+                initialContacts.length > 0
+                    ? 'contacts'
+                    : (initialAudience?.kind ?? 'segment'),
+            audienceId:
+                initialContacts.length > 0 ? '' : (initialAudience?.id ?? ''),
             windowSize: '',
             when: 'now',
             scheduledAt: '',
@@ -274,6 +280,7 @@ export function CampaignWizard({
     initialTemplate,
     initialContacts,
     initialOffer,
+    initialAudience,
 }: {
     data: WizardData;
     campaign?: Campaign;
@@ -281,6 +288,8 @@ export function CampaignWizard({
     initialContacts?: string[];
     /** An offer to promote (?offer=): its template, title and link. */
     initialOffer?: string;
+    /** The group or segment to send to (?group=, ?segment=). */
+    initialAudience?: PresetAudience | null;
 }) {
     const t = useT();
     const locale = useLocale();
@@ -296,6 +305,7 @@ export function CampaignWizard({
             initialTemplate,
             initialContacts,
             data.offers?.find((o) => o.id === initialOffer),
+            initialAudience,
         ),
     );
     const [step, setStep] = useState(0);

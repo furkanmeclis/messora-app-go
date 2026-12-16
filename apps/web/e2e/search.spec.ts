@@ -209,6 +209,38 @@ test('⌘K finds a contact by its Turkish name, with or without Turkish letters'
     noErrors();
 });
 
+test('a group is found and can be sent a campaign', async ({ page }) => {
+    const noErrors = watchErrors(page);
+    const name = `Işık grubu ${RUN}`;
+    const id = sql(
+        `INSERT INTO contact_groups (name) VALUES ('${name}') RETURNING id;`,
+    );
+    await signIn(page);
+    await expect
+        .poll(
+            async () => {
+                const r = await page.request.get(
+                    `/bff/search?q=${encodeURIComponent(`isik ${RUN}`)}&types=groups`,
+                );
+                if (!r.ok()) return `status ${r.status()}`;
+                return (await r.text()).includes(id) ? 'found' : 'missing';
+            },
+            { timeout: 30_000, intervals: [500, 1000, 2000] },
+        )
+        .toBe('found');
+
+    const palette = await openPalette(page);
+    const input = palette.getByRole('combobox', { name: 'Search' });
+    await input.fill(`isik ${RUN}`);
+    const hit = palette.getByRole('option', { name: new RegExp(name) });
+    await expect(hit).toBeVisible();
+    await hit.hover();
+    await hit.getByRole('button', { name: 'More actions' }).click();
+    await palette.getByRole('option', { name: 'Send a campaign' }).click();
+    await expect(page).toHaveURL(new RegExp(`/campaigns/new\\?group=${id}$`));
+    noErrors();
+});
+
 test('the "New campaign" quick action opens the wizard, which saves a draft', async ({
     page,
 }) => {

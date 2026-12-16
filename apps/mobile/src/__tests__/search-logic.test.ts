@@ -1,5 +1,6 @@
 import {
     addRecent,
+    APP_TYPES,
     hitActions,
     isSearchable,
     MAX_RECENT,
@@ -14,6 +15,7 @@ import {
     webUrl,
     type SearchHit,
 } from '@/features/search/search-logic';
+import en from '@/i18n/messages/en/search';
 
 const C = '0193a1b2-0000-7000-8000-000000000001';
 const V = '0193a1b2-0000-7000-8000-000000000002';
@@ -155,6 +157,38 @@ describe('where hits lead', () => {
             'https://acme.messora.tech/templates?id=1',
         );
         expect(webUrl('https://a.b', 'https://evil')).toBe('https://a.b/');
+    });
+
+    it('opens groups, segments and tags in the web panel, numbers natively', () => {
+        for (const [type, url] of [
+            ['groups', `/contacts/groups/${C}`],
+            ['segments', `/contacts/segments/${C}`],
+            ['tags', `/contacts/tags/${C}`],
+        ] as const)
+            expect(targetForHit(hit({ type, url }))).toEqual({
+                kind: 'web',
+                path: url,
+            });
+        expect(
+            targetForHit(
+                hit({ type: 'phone_numbers', url: '/settings/phone-numbers' }),
+            ),
+        ).toEqual({ kind: 'native', href: '/channels' });
+        expect(hitActions(hit({ type: 'groups' }))).toEqual([]);
+    });
+
+    it('asks for every kind it can show, and has a name for each', () => {
+        expect(APP_TYPES).toEqual(
+            expect.arrayContaining([
+                'contacts',
+                'groups',
+                'segments',
+                'tags',
+                'phone_numbers',
+            ]),
+        );
+        expect(APP_TYPES).not.toContain('webhooks');
+        expect(Object.keys(en.groups).sort()).toEqual([...APP_TYPES].sort());
     });
 
     it('offers to message a contact (its conversation or a new one)', () => {

@@ -33,6 +33,7 @@ var entityKinds = map[string]Kind{
 	"contact": KindContacts, "conversation": KindConversations, "message": KindMessages, "campaign": KindCampaigns,
 	"template": KindTemplates, "automation": KindAutomations, "offer": KindOffers, "ai_profile": KindAIProfiles,
 	"webhook": KindWebhooks, "user": KindUsers, "media_asset": KindLibrary,
+	"contact_group": KindGroups, "segment": KindSegments, "tag": KindTags, "phone_number": KindPhoneNumbers,
 }
 
 // entityACL is the trigger's note that a conversation's assignee changed:
@@ -286,10 +287,18 @@ func (x *Indexer) reindexKinds(ctx context.Context, kinds []Kind) (int64, error)
 // reindexEvery is the age at which reconcile rebuilds a tenant's documents.
 const reindexEvery = 7 * 24 * time.Hour
 
+// rolloutWindow is how long after a rebuild rolloutKinds are written again
+// by every reconcile run. Only the rebuild after a schema version change
+// needs it, but search_index_state does not say why a rebuild ran, so the
+// weekly ones have it too. It goes away with the last of rolloutKinds.
+const rolloutWindow = 3 * time.Hour
+
 // Reconcile is the periodic job of a tenant: a reindex when its documents
 // are missing, of an old version or older than a week; otherwise messages
 // past the window are removed and the member documents rewritten (a person
-// renamed in another company).
+// renamed in another company). For some hours after a rebuild rolloutKinds
+// are rewritten as well: a worker of the version before, still running while
+// the new one rebuilt, takes their changes from the queue and drops them.
 func (x *Indexer) Reconcile(ctx context.Context) (reindexed bool, err error) {
 	if x.engine == nil {
 		return false, nil
@@ -311,7 +320,11 @@ func (x *Indexer) Reconcile(ctx context.Context) (reindexed bool, err error) {
 	if err := x.engine.DeleteWhere(ctx, KindMessages, o.tenantID, false, fmt.Sprintf("at < %d", o.messagesSince.Unix())); err != nil {
 		return false, err
 	}
-	_, err = x.reindexKinds(ctx, []Kind{KindUsers})
+	kinds := []Kind{KindUsers}
+	if x.now().Sub(at) < rolloutWindow {
+		kinds = append(kinds, rolloutKinds...)
+	}
+	_, err = x.reindexKinds(ctx, kinds)
 	return false, err
 }
 

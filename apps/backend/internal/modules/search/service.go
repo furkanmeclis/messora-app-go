@@ -82,6 +82,9 @@ func NewService(pool *pgxpool.Pool, engine *Engine, plans entitlements.Provider,
 type kindRule struct {
 	// anyOf: one of these permissions (or API key scopes).
 	anyOf []string
+	// keyAnyOf replaces anyOf for API keys, when the record's list takes
+	// other scopes than permissions (empty: anyOf).
+	keyAnyOf []string
 	// feature the plan must include (empty: none).
 	feature entitlements.Feature
 	// title and subtitle attributes, in order of preference.
@@ -121,6 +124,17 @@ var rules = map[Kind]kindRule{
 		url: func(_ map[string]any, id string) string { return "/settings/team?id=" + id }},
 	KindLibrary: {anyOf: []string{"library.read"}, title: []string{"name"}, subtitle: []string{"folder", "kind"},
 		url: func(_ map[string]any, id string) string { return "/library?asset=" + id }},
+	KindGroups: {anyOf: []string{"contacts.read"}, title: []string{"name"}, subtitle: []string{"description"}, crop: []string{"description"},
+		url: func(_ map[string]any, id string) string { return "/contacts/groups/" + id }},
+	KindSegments: {anyOf: []string{"segments.read"}, title: []string{"name"}, subtitle: []string{"description"}, crop: []string{"description"},
+		url: func(_ map[string]any, id string) string { return "/contacts/segments/" + id }},
+	KindTags: {anyOf: []string{"contacts.read"}, title: []string{"name"},
+		url: func(_ map[string]any, id string) string { return "/contacts/tags/" + id }},
+	// The numbers are rows of one settings page. GET /channels/phone-numbers
+	// takes other scopes of an API key than channels.read.
+	KindPhoneNumbers: {anyOf: []string{"channels.read"}, keyAnyOf: []string{"messages.send", "templates.read", "templates.manage"},
+		title: []string{"name", "phone"}, subtitle: []string{"phone"},
+		url: func(map[string]any, string) string { return "/settings/phone-numbers" }},
 }
 
 // allowed reports whether p may search kind k under plan.
@@ -129,12 +143,33 @@ func allowed(p *principal.Principal, plan entitlements.Plan, k Kind) bool {
 	if r.feature != "" && !plan.Has(r.feature) {
 		return false
 	}
-	for _, perm := range r.anyOf {
+	anyOf := r.anyOf
+	if p.Kind == principal.KindAPIKey && len(r.keyAnyOf) > 0 {
+		anyOf = r.keyAnyOf
+	}
+	for _, perm := range anyOf {
 		if p.Has(perm) {
 			return true
 		}
 	}
 	return false
+}
+
+// defaultKinds are the kinds searched when the caller names none: every
+// kind, except that the mobile app gets laterKinds only when it asks for
+// them. Version 1.0.1 would show them without a title and open the wrong
+// screen. The assistant runs on the server, also in the app.
+func defaultKinds(p *principal.Principal) []Kind {
+	if !p.Mobile() || p.Assistant != nil {
+		return AllKinds
+	}
+	out := make([]Kind, 0, len(AllKinds))
+	for _, k := range AllKinds {
+		if !containsKind(laterKinds, k) {
+			out = append(out, k)
+		}
+	}
+	return out
 }
 
 // visibility is the inbox rule as an engine filter (conversations.go):
@@ -151,7 +186,7 @@ func visibility(p *principal.Principal, k Kind) []string {
 }
 
 // Search answers q for p in the tenant of ctx. kinds empty means every
-// kind; limit is per kind.
+// kind (defaultKinds); limit is per kind.
 func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, kinds []Kind, limit int) (Results, error) {
 	tid, ok := tenant.FromCtx(ctx)
 	if !ok || tid == uuid.Nil || tenant.IsSystem(ctx) || p == nil || (p.TenantID != uuid.Nil && p.TenantID != tid) {
@@ -159,7 +194,7 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 	}
 	q = strings.TrimSpace(q)
 	if len(kinds) == 0 {
-		kinds = AllKinds
+		kinds = defaultKinds(p)
 	}
 	limit = max(1, min(limit, 20))
 	plan, err := entitlements.For(ctx, s.plans)
@@ -191,7 +226,9 @@ func (s *Service) Search(ctx context.Context, p *principal.Principal, q string, 
 			out.Groups = groups
 			return out, nil
 		}
-		s.log.WarnContext(ctx, "search engine failed; answering from the database", "err", err)
+		if !errors.Is(err, errNotReady) { // logged when the indexes were refused
+			s.log.WarnContext(ctx, "search engine failed; answering from the database", "err", err)
+		}
 	}
 	out.Engine = EngineDatabase
 	if containsKind(want, KindContacts) {
@@ -216,31 +253,38 @@ func containsKind(ks []Kind, k Kind) bool {
 }
 
 func (s *Service) meili(ctx context.Context, tid uuid.UUID, p *principal.Principal, q string, kinds []Kind, limit int) ([]Group, error) {
-	queries := make([]*meilisearch.SearchRequest, 0, len(kinds))
-	for _, k := range kinds {
+	query := func(k Kind) *meilisearch.SearchRequest {
 		r := rules[k]
 		filter := append([]string{tenantFilter(tid)}, visibility(p, k)...)
 		hl := append(append([]string{}, r.title...), r.subtitle...)
-		queries = append(queries, &meilisearch.SearchRequest{
+		return &meilisearch.SearchRequest{
 			IndexUID: s.engine.Index(k), Query: q, Limit: int64(limit), Filter: filter,
 			AttributesToHighlight: hl, HighlightPreTag: preTag, HighlightPostTag: postTag,
 			AttributesToCrop: r.crop, CropLength: 24, CropMarker: "…",
-		})
+		}
 	}
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Second)
+	engineCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
 	defer cancel()
-	res, err := s.engine.multiSearch(ctx, queries)
+	results, missing, err := s.engine.search(engineCtx, kinds, query)
 	if err != nil {
 		return nil, err
 	}
 	groups := []Group{}
-	for i, r := range res.Results {
-		if i >= len(kinds) {
-			break
+	if containsKind(missing, KindContacts) {
+		// Contacts never go missing: the database knows them too. They are
+		// the first group (AllKinds).
+		g, err := s.fallbackContacts(ctx, q, limit)
+		if err != nil {
+			return nil, err
 		}
-		k := kinds[i]
-		g := Group{Kind: k, Total: r.EstimatedTotalHits}
-		for _, raw := range r.Hits {
+		if len(g.Hits) > 0 {
+			groups = append(groups, g)
+		}
+	}
+	for _, r := range results {
+		k := r.kind
+		g := Group{Kind: k, Total: r.res.EstimatedTotalHits}
+		for _, raw := range r.res.Hits {
 			h, ok := toHit(k, tid, raw, q)
 			if ok && k == KindLibrary && !libraryVisible(p, raw) {
 				ok = false // defence in depth, like the tenant check
