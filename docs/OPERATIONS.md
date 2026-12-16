@@ -233,7 +233,8 @@ indexing memory, two indexing threads).
 - **Indexing:** triggers on the searchable tables (contacts, conversations,
   messages, groups, segments, tags, phone numbers, campaigns, templates,
   automations, offers, library files, AI agents, webhooks, members) queue
-  changed records in `search_outbox`; the worker's search relay turns them into tenant-tagged `search:sync` tasks within a second.
+  changed records in `search_outbox`; the worker's search relay turns them
+  into tenant-tagged `search:sync` tasks within a second.
   Campaign sends are not indexed; messages of the last six months are
   (platform setting `search.message_months`, 1–60).
 - **The engine is optional at run time.** While it is down the readiness
