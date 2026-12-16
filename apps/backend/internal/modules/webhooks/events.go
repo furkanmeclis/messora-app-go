@@ -295,7 +295,7 @@ type CampaignData struct {
 	Counts          map[string]int64 `json:"counts"`
 	LastError       *string          `json:"last_error"`
 	// EndReason says why a cancelled campaign ended when no person
-	// cancelled it (ended_while_disconnected).
+	// cancelled it (ended_while_disconnected, offer_ended).
 	EndReason  *string    `json:"end_reason"`
 	StartedAt  *time.Time `json:"started_at"`
 	FinishedAt *time.Time `json:"finished_at"`

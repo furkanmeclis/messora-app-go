@@ -947,7 +947,7 @@ export function ConversationView({
                     <QuickPage
                         dock={dock}
                         onBack={backToGrid}
-                        onPick={(text) => composer.current?.insert(text)}
+                        onPick={(reply) => composer.current?.insert(reply)}
                     />
                 ) : dock.page === 'offers' ? (
                     <OffersPage

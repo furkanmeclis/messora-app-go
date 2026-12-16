@@ -200,6 +200,8 @@ let windowOpen = true;
 let extraMessages: object[] = [];
 let templates: object[] = [];
 let offers: object[] = [];
+let quickReplies: object[] = [];
+let assetStatus = 200;
 let engine = 'meilisearch';
 let requests: Request[] = [];
 
@@ -225,6 +227,17 @@ function mockApi() {
                 meta,
             });
         if (p === '/templates') return json({ data: templates, meta });
+        if (p === '/quick-replies') return json({ data: quickReplies, meta });
+        if (p === '/library/assets/as1')
+            return assetStatus === 200
+                ? json({
+                      data: { id: 'as1', kind: 'document', name: 'Fiyat.pdf' },
+                      meta,
+                  })
+                : json(
+                      { error: { code: 'NOT_FOUND', message: 'x' }, meta },
+                      assetStatus,
+                  );
         if (p === '/offers') return json({ data: offers, meta });
         if (p === '/search')
             return json({
@@ -545,6 +558,75 @@ test('a one-time code is asked for, a catalogue template is refused', async () =
             params: { otp_code: '123456' },
             preview: '123456 is your code.',
         },
+    });
+});
+
+describe('a quick reply with a file', () => {
+    beforeEach(() => {
+        mockWidth = 390;
+        quickReplies = [
+            {
+                id: 'q1',
+                shortcut: 'fiyat',
+                title: 'fiyat',
+                body: 'Merhaba {{contact.name}}, liste ekte.',
+                media_asset_id: 'as1',
+                created_by: null,
+                created_at: new Date().toISOString(),
+                updated_at: new Date().toISOString(),
+            },
+        ];
+    });
+    afterEach(() => {
+        quickReplies = [];
+        assetStatus = 200;
+    });
+    const choose = async () => {
+        await render(wrap(<ConversationView id={CID} native />));
+        await fireEvent.changeText(
+            await screen.findByTestId('composer-input'),
+            '/fi',
+        );
+        await fireEvent.press(
+            await screen.findByLabelText(/^\/fiyat: Merhaba/),
+        );
+    };
+
+    test('sends the file with the text', async () => {
+        await choose();
+        await waitFor(() =>
+            expect(screen.getByTestId('composer-file')).toHaveTextContent(
+                'Fiyat.pdf',
+            ),
+        );
+        await fireEvent.press(screen.getByTestId('composer-send'));
+        expect(outbox.snapshot).toHaveLength(1);
+        expect(outbox.snapshot[0]).toMatchObject({
+            payload: {
+                type: 'raw',
+                body: {
+                    type: 'document',
+                    media: {
+                        asset_id: 'as1',
+                        filename: 'Fiyat.pdf',
+                        caption: expect.stringMatching(/^Merhaba .*liste ekte/),
+                    },
+                },
+            },
+        });
+        expect(screen.queryByTestId('composer-file')).toBeNull();
+    });
+
+    test('says that only the text goes when the file is gone', async () => {
+        assetStatus = 404;
+        await choose();
+        await waitFor(() =>
+            expect(screen.getByTestId('composer-file')).toHaveTextContent(
+                /could not be added/,
+            ),
+        );
+        await fireEvent.press(screen.getByTestId('composer-send'));
+        expect(outbox.snapshot[0]).toMatchObject({ payload: { type: 'text' } });
     });
 });
 

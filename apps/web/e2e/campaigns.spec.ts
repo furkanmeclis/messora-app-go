@@ -261,7 +261,8 @@ test('a paused campaign resumes and its dashboard follows it live', async ({
                    FROM phone_numbers WHERE phone_number_id = '9002${TAG}' RETURNING id),
              r AS (INSERT INTO campaign_recipients (campaign_id, contact_id, phone_e164)
                    SELECT k.id, c.id, c.phone_e164 FROM k, contacts c WHERE c.phone_e164 LIKE '+90555${TAG}_'),
-             e AS (INSERT INTO campaign_events (campaign_id, kind) SELECT k.id, 'started' FROM k)
+             e AS (INSERT INTO campaign_events (campaign_id, kind)
+                   SELECT k.id, kind FROM k, unnest(ARRAY['started', 'materialized']) kind)
         SELECT id FROM k;`);
     sql(
         `INSERT INTO campaign_events (campaign_id, kind, detail) VALUES ('${id}', 'paused', '{"reason":"seeded by the test"}');`,
@@ -296,7 +297,7 @@ test('a paused campaign resumes and its dashboard follows it live', async ({
     await expect(page.getByRole('button', { name: 'Load more' })).toHaveCount(
         0,
     );
-    await expect(page.getByTestId('campaign-event')).toHaveCount(2);
+    await expect(page.getByTestId('campaign-event')).toHaveCount(3);
     await expect(page.getByText('seeded by the test')).toBeVisible();
 
     // "Unknown" is explained, also for keyboard users.

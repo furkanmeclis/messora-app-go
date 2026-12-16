@@ -46,3 +46,14 @@ export function summarize(counts: Counts, total: number) {
                 : 0,
     };
 }
+
+/** What else the pause notice says about a reason, if anything. */
+export function pauseHint(c: {
+    paused_reason?: string | null;
+    resume_at?: string | null;
+}): 'resumesAfterReconnect' | 'contactLimitHint' | null {
+    if (c.paused_reason === 'contact_limit') return 'contactLimitHint';
+    if (c.paused_reason === 'channel_disconnected' && !c.resume_at)
+        return 'resumesAfterReconnect';
+    return null;
+}

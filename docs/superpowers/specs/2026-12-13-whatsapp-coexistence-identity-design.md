@@ -268,16 +268,20 @@ Limits and UX:
   identities (phone and BSUID of two of our contacts); any other conflict
   (number change onto another contact's phone, several matches) clears the
   stale phone and creates a "may be the same person" review item a team
-  member merges or dismisses. Merges are audited and reversible from the
-  audit entry. (Tightened 2026-12-13 after studying Chatwoot, which never
-  auto-merges conflicting identities.)
+  member merges or dismisses. Merges cannot be undone in the product. The
+  audit entry (`contact.merged`) has the reason and the ids of what was
+  dropped or moved; the personal values (both contacts as they were before,
+  the dropped identities, the conflicting values) are in
+  `contact_merge_snapshots` and the moved rows in `contact_merge_moves`,
+  enough to undo one by hand in the database. (Tightened 2026-12-13 after
+  studying Chatwoot, which never auto-merges conflicting identities.)
   - Consent: the most restrictive wins (any opt-out survives; never
     re-subscribe).
   - Name: a name the team set wins over profile names.
   - Conversations on the same number fold into one: messages re-pointed,
     status = open if either is open, assignee of the most recently active.
   - Tags, groups, notes: union. Custom fields: the phone contact's value wins
-    on conflict, the other is kept in the audit entry.
+    on conflict, the other is kept in the merge snapshot.
   - A BSUID that arrives with a **different** phone than its contact has
     means the person changed number: update the contact's phone (old phone
     kept as an identity), do not merge.

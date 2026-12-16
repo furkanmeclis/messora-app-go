@@ -620,12 +620,59 @@ func stricterConsent(a string, aSource *string, b string, bSource *string) bool 
 	case ib && !ia:
 		return consent.Status(a) != consent.Unknown
 	}
+	if consent.Status(a) == consent.OptedOut && consent.Status(b) == consent.OptedOut {
+		return aSource != nil && bSource == nil // the one that says where it came from
+	}
 	return consentRank(a) > consentRank(b)
+}
+
+// settledConsent is c with the consent it really has in its columns
+// (consent.StateOf): a row with only the legacy flag is opted out of both
+// categories, since then and for that reason.
+func settledConsent(c db.Contact) db.Contact {
+	st := consent.StateOf(c)
+	if string(st.Marketing.Status) != c.MarketingConsent {
+		c.MarketingConsent, c.MarketingConsentAt, c.MarketingConsentSource = string(st.Marketing.Status), st.Marketing.UpdatedAt, nil
+		c.MarketingConsentReason = c.OptOutReason
+	}
+	if string(st.Service.Status) != c.ServiceConsent {
+		c.ServiceConsent, c.ServiceConsentAt, c.ServiceConsentSource = string(st.Service.Status), st.Service.UpdatedAt, nil
+		c.ServiceConsentReason = c.OptOutReason
+	}
+	return c
+}
+
+// mergedOptOut is opted_out_at (and its reason) of the merged consent m: set
+// exactly when both categories are opted out, whichever side each is from.
+func mergedOptOut(k, d, m db.Contact, marketingOfD, serviceOfD bool) (*time.Time, *string) {
+	if consent.Status(m.MarketingConsent) != consent.OptedOut || consent.Status(m.ServiceConsent) != consent.OptedOut {
+		return nil, nil
+	}
+	if marketingOfD == serviceOfD {
+		from := k
+		if marketingOfD {
+			from = d
+		}
+		if from.OptedOutAt != nil {
+			return from.OptedOutAt, from.OptOutReason
+		}
+	}
+	// One category from each side: together that is everything, since the
+	// later of the two.
+	at := later(m.MarketingConsentAt, m.ServiceConsentAt)
+	if at == nil {
+		return ptrTo(time.Now()), m.MarketingConsentReason
+	}
+	if at == m.MarketingConsentAt {
+		return at, m.MarketingConsentReason
+	}
+	return at, m.ServiceConsentReason
 }
 
 // mergeFields is the kept contact's row after the merge, and the values of
 // the losing side that conflicted (field → value, for the snapshot).
 func mergeFields(k, d db.Contact) (db.Contact, map[string]any) {
+	k, d = settledConsent(k), settledConsent(d)
 	m := k
 	conflicts := map[string]any{}
 	// win is the phone contact (keep when both or neither has a phone).
@@ -692,29 +739,17 @@ func mergeFields(k, d db.Contact) (db.Contact, map[string]any) {
 	m.AiDisabled = k.AiDisabled || d.AiDisabled
 
 	// Consent: the most restrictive of the two, with its time and source.
-	if stricterConsent(d.MarketingConsent, d.MarketingConsentSource, k.MarketingConsent, k.MarketingConsentSource) {
+	marketingOfD := stricterConsent(d.MarketingConsent, d.MarketingConsentSource, k.MarketingConsent, k.MarketingConsentSource)
+	if marketingOfD {
 		m.MarketingConsent, m.MarketingConsentAt, m.MarketingConsentSource, m.MarketingConsentReason =
 			d.MarketingConsent, d.MarketingConsentAt, d.MarketingConsentSource, d.MarketingConsentReason
 	}
-	if stricterConsent(d.ServiceConsent, d.ServiceConsentSource, k.ServiceConsent, k.ServiceConsentSource) {
+	serviceOfD := stricterConsent(d.ServiceConsent, d.ServiceConsentSource, k.ServiceConsent, k.ServiceConsentSource)
+	if serviceOfD {
 		m.ServiceConsent, m.ServiceConsentAt, m.ServiceConsentSource, m.ServiceConsentReason =
 			d.ServiceConsent, d.ServiceConsentAt, d.ServiceConsentSource, d.ServiceConsentReason
 	}
-	if m.OptedOutAt == nil && d.OptedOutAt != nil {
-		m.OptedOutAt, m.OptOutReason = d.OptedOutAt, d.OptOutReason
-	}
-	// Each side may have opted out of one category: together that is
-	// everything, since the later of the two (opted_out_at is set exactly
-	// when both categories are opted out).
-	if m.OptedOutAt == nil && consent.Status(m.MarketingConsent) == consent.OptedOut && consent.Status(m.ServiceConsent) == consent.OptedOut {
-		m.OptedOutAt, m.OptOutReason = m.MarketingConsentAt, m.MarketingConsentReason
-		if at := later(m.MarketingConsentAt, m.ServiceConsentAt); at != m.MarketingConsentAt {
-			m.OptedOutAt, m.OptOutReason = at, m.ServiceConsentReason
-		}
-		if m.OptedOutAt == nil {
-			m.OptedOutAt = ptrTo(time.Now())
-		}
-	}
+	m.OptedOutAt, m.OptOutReason = mergedOptOut(k, d, m, marketingOfD, serviceOfD)
 	m.MetaMarketingStoppedAt = later(k.MetaMarketingStoppedAt, d.MetaMarketingStoppedAt)
 	return m, conflicts
 }
