@@ -143,6 +143,9 @@ true`. The URL serves the client's metadata as JSON:
   disconnect, so the app asks to connect again. Approving with **more**
   packs does not widen a token issued with fewer: the app gets them through
   its new authorization.
+  A removed pack that is allowed again later also works again for an old
+  token that was not refreshed in between. Two installations with the same
+  client id share one approval per member: narrowing one narrows the other.
 - Where the browser goes afterwards. Support sessions cannot connect apps;
   without `mcp_server` in the plan the screen says so.
 
