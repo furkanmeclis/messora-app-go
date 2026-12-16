@@ -247,15 +247,6 @@ func TestHelpArticlesAreCurrent(t *testing.T) {
 		t.Fatalf("help_articles.json is stale: run make help-articles (%v)", err)
 	}
 	// An article about the account is about money until somebody decides
-	// that it is not: leave it out of the app or name it here.
-	inApp := []string{"account-security", "company-data-requests", "data-deletion-kvkk"}
-	for _, f := range files {
-		slug := strings.TrimSuffix(filepath.Base(f), ".md")
-		if front(f).Category == "account" && slices.Contains(notInApp, slug) == slices.Contains(inApp, slug) {
-			t.Errorf("%s: does it mention plans or payments? Add it to notInApp, or to inApp here", slug)
-		}
-	}
-	// An article about the account is about money until somebody decides
 	// that it is not: leave it out of the app (notInApp) or name it here.
 	allowedInApp := []string{"account-security", "company-data-requests", "data-deletion-kvkk"}
 	for _, f := range files {
