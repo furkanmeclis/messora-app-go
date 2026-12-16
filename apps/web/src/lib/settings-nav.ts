@@ -271,3 +271,15 @@ export function legacySettingsRedirect(pathname: string): string | null {
     }
     return null;
 }
+
+/** Settings pages the command palette lists for these permissions. A page
+ * without a permission (Connected apps) is open to every member. */
+export function paletteSettings(
+    permissions: readonly string[],
+): SettingsItem[] {
+    return SETTINGS_ITEMS.filter(
+        (i) =>
+            !i.external &&
+            (!i.permission || permissions.includes(i.permission)),
+    );
+}

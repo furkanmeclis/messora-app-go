@@ -50,7 +50,12 @@ import { notify } from '@/components/notify';
 import { useLocale, useT } from '@/i18n/client';
 import { locales } from '@/i18n/config';
 import { LanguageOption } from '@/components/language-option';
-import { activeNav, visibleNav, type NavItem } from '@/lib/navigation';
+import {
+    activeNav,
+    forSidebar,
+    visibleNav,
+    type NavItem,
+} from '@/lib/navigation';
 import type { Membership } from '@/lib/auth/contracts';
 import type { User } from '@/lib/types';
 import { APP_STORE_URL } from '@/lib/mobile-app';
@@ -118,7 +123,7 @@ export function AppSidebar({
     const pathname = usePathname();
     const { theme, setTheme } = useTheme();
     const [switching, startSwitch] = useTransition();
-    const items = visibleNav(permissions, restricted, features);
+    const items = forSidebar(visibleNav(permissions, restricted, features));
     const active = activeNav(pathname)?.id;
 
     const group = (key: NavItem['group']) => {

@@ -65,16 +65,20 @@ function pageShortcuts(): PageShortcut[] {
 export function Shortcuts({
     permissions,
     restricted,
+    features = [],
 }: {
     permissions: string[];
     restricted: boolean;
+    features?: string[];
 }) {
     const t = useT();
     const router = useRouter();
     const [help, setHelp] = useState(false);
     const [page, setPage] = useState<PageShortcut[]>([]);
     const pendingG = useRef<number>(0);
-    const nav = visibleNav(permissions, restricted).filter((n) => n.goKey);
+    const nav = visibleNav(permissions, restricted, features).filter(
+        (n) => n.goKey,
+    );
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {

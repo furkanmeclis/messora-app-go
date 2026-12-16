@@ -393,7 +393,8 @@ func likeEscape(s string) string {
 // action is a quick action: what it needs and the words that find it.
 type action struct {
 	key, title, url string
-	perm            string
+	perm            string // required permission; empty with member set
+	member          bool   // open to every signed-in member (no permission)
 	feature         entitlements.Feature
 	words           string // Turkish and English keywords, folded on match
 }
@@ -411,8 +412,12 @@ var actions = []action{
 		words: "şablon oluştur yeni mesaj şablonu create template new message"},
 	{key: "automation.create", title: "Create automation", url: "/automations/new", perm: "automations.manage",
 		words: "otomasyon oluştur yeni akış create automation flow workflow new"},
-	{key: "offer.create", title: "Create offer", url: "/templates/offers?new=1", perm: "templates.manage",
+	{key: "offer.create", title: "Create offer", url: "/templates/offers/new", perm: "templates.manage",
 		words: "teklif kampanya indirim kupon oluştur create offer discount coupon"},
+	{key: "group.create", title: "Create a group", url: "/contacts/groups?new=1", perm: "contacts.update",
+		words: "grup oluştur yeni kişi grubu liste create group new contact list"},
+	{key: "segment.create", title: "Create a segment", url: "/contacts/segments/new", perm: "segments.manage",
+		words: "segment oluştur yeni kitle filtre create segment new audience filter"},
 	{key: "ai_profile.create", title: "Create AI agent", url: "/ai-profiles/new", perm: "ai.manage", feature: entitlements.AIAgents,
 		words: "yapay zeka ai ajan asistan oluştur create ai agent assistant bot"},
 	{key: "webhook.create", title: "Add webhook", url: "/settings/webhooks?new=1", perm: "webhooks.manage", feature: entitlements.Webhooks,
@@ -421,6 +426,10 @@ var actions = []action{
 		words: "ekip arkadaşı davet kullanıcı ekle invite teammate user team member"},
 	{key: "settings.open", title: "Open settings", url: "/settings", perm: "settings.read",
 		words: "ayarlar ayarlara git yapılandırma settings preferences configuration"},
+	{key: "market.open", title: "Open the market", url: "/market", perm: "extensions.manage",
+		words: "market eklenti uzantı mağaza paket aç extension add-on store marketplace open"},
+	{key: "support.ticket_create", title: "Contact support", url: "/support/new", member: true,
+		words: "destek talebi yardım sorun bildir iletişim support ticket help problem contact"},
 }
 
 // quickActions are the actions p may take whose words match q (all of
@@ -429,7 +438,7 @@ func quickActions(p *principal.Principal, plan entitlements.Plan, q string) []Qu
 	words := strings.Fields(Fold(q))
 	var out []QuickAction
 	for _, a := range actions {
-		if !p.Has(a.perm) || p.ReadOnly() {
+		if p.ReadOnly() || (a.member && p.Kind != principal.KindUser) || (!a.member && !p.Has(a.perm)) {
 			continue
 		}
 		hay := Fold(a.words + " " + a.title)

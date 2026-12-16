@@ -22,9 +22,12 @@ import {
     Ellipsis,
     ExternalLink,
     FilePlus,
+    FolderPlus,
     FileText,
     Info,
     Languages,
+    LifeBuoy,
+    ListFilter,
     ListChecks,
     LoaderCircle,
     Lock,
@@ -33,6 +36,7 @@ import {
     MessageSquareText,
     MessagesSquare,
     Pencil,
+    Puzzle,
     Search,
     Settings,
     Sparkles,
@@ -74,7 +78,7 @@ import {
     type SectionKey,
 } from '@/lib/search-palette';
 import { cn } from '@/lib/utils';
-import { SETTINGS_ITEMS } from '@/lib/settings-nav';
+import { paletteSettings } from '@/lib/settings-nav';
 import { openAssistant } from '@/components/assistant/assistant-sheet';
 
 type Payload =
@@ -118,6 +122,10 @@ const QUICK_ICONS: Record<string, LucideIcon> = {
     'webhook.create': Webhook,
     'user.invite': UserPlus,
     'settings.open': Settings,
+    'group.create': FolderPlus,
+    'segment.create': ListFilter,
+    'support.ticket_create': LifeBuoy,
+    'market.open': Puzzle,
 };
 
 const CONTEXT_ICONS: Record<ContextAction['key'], LucideIcon> = {
@@ -131,14 +139,6 @@ const CONTEXT_ICONS: Record<ContextAction['key'], LucideIcon> = {
     runs: ListChecks,
     newCampaign: Megaphone,
 };
-
-/** Settings pages, as in the settings navigation (lib/settings-nav.ts). */
-const SETTINGS: { href: string; label: MessageKey; permission: string }[] =
-    SETTINGS_ITEMS.filter((i) => !i.external && i.permission).map((i) => ({
-        href: i.href,
-        label: `settingsNav.items.${i.id}` as MessageKey,
-        permission: i.permission!,
-    }));
 
 /** Plain and matched parts of a text, from the API's UTF-16 ranges. */
 function Highlighted({ text, ranges }: { text: string; ranges?: Range[] }) {
@@ -188,12 +188,15 @@ export function CommandPalette({
     onOpenChange,
     permissions,
     restricted,
+    features = [],
     userId = '',
 }: {
     open: boolean;
     onOpenChange: (o: boolean) => void;
     permissions: string[];
     restricted: boolean;
+    /** Plan/programme features that show their own pages (partner). */
+    features?: string[];
     userId?: string;
 }) {
     const t = useT();
@@ -255,11 +258,6 @@ export function CommandPalette({
             ctrl.abort();
         };
     }, [open, restricted, q]);
-
-    const has = useCallback(
-        (p: string) => permissions.includes(p),
-        [permissions],
-    );
 
     const go = useCallback(
         (href: string, newTab = false) => {
@@ -405,7 +403,7 @@ export function CommandPalette({
 
         add(
             'pages',
-            visibleNav(permissions, restricted)
+            visibleNav(permissions, restricted, features)
                 .map((n) => ({ n, label: t(n.label) }))
                 .filter(({ n, label }) => matchesQuery(q, label, n.href))
                 .map(({ n, label }) => ({
@@ -421,8 +419,11 @@ export function CommandPalette({
         if (q && !restricted)
             add(
                 'settings',
-                SETTINGS.filter((x) => has(x.permission))
-                    .map((x) => ({ x, label: t(x.label) }))
+                paletteSettings(permissions)
+                    .map((x) => ({
+                        x,
+                        label: t(`settingsNav.items.${x.id}` as MessageKey),
+                    }))
                     .filter(({ label }) =>
                         matchesQuery(q, label, t('search.sections.settings')),
                     )
@@ -447,7 +448,7 @@ export function CommandPalette({
         setTheme,
         resolvedTheme,
         permissions,
-        has,
+        features,
     ]);
 
     const active = Math.min(s.active, Math.max(0, rows.length - 1));
