@@ -333,7 +333,7 @@ func TestCampaignLifecycleAndPersonalisation(t *testing.T) {
 
 func TestCampaignPauseResumeTenTimes(t *testing.T) {
 	h := newHarness(t)
-	token, _ := h.connect()
+	token, _ := h.connectWithLimit("TIER_UNLIMITED") // more than 250 people
 	h.svc.campaigns.TickInterval = 0
 	const n = 2000
 	tag := h.seedContacts(n, "+90552")
@@ -366,7 +366,7 @@ func TestCampaignPauseResumeTenTimes(t *testing.T) {
 
 func TestCampaignCancelAndThroughputBackoff(t *testing.T) {
 	h := newHarness(t)
-	token, _ := h.connect()
+	token, _ := h.connectWithLimit("TIER_UNLIMITED") // more than 250 people
 	h.svc.campaigns.TickInterval = 0
 	throttle := messaging.NewThrottle(testutil.Redis(t), 80)
 	h.svc.messaging.SetThrottle(throttle)
@@ -464,7 +464,7 @@ func TestCampaignLoadHundredThousand(t *testing.T) {
 		n = v
 	}
 	h := newHarness(t)
-	token, _ := h.connect()
+	token, _ := h.connectWithLimit("TIER_UNLIMITED") // more than 250 people
 	h.svc.campaigns.TickInterval = 0
 	tag := h.seedContacts(n, "+90555")
 	id := h.createCampaign(token, tag, 2000, nil)

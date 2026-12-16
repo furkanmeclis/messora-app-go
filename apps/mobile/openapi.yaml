@@ -4126,6 +4126,10 @@ components:
           type: string
         limit:
           properties:
+            assumed:
+              description: 'Meta has not reported the limit yet: campaigns keep to
+                250 customers a day until it does.'
+              type: boolean
             counting:
               description: Eligible customers that would count against the limit.
               format: int64
@@ -4513,6 +4517,32 @@ components:
       required:
         - data
         - meta
+      type: object
+    CampaignLimit:
+      description: The messaging limit the number's campaigns keep to. A number Meta
+        has not reported one for uses the limit another number of its account has.
+      example:
+        assumed: false
+        limit: 10000
+        tier: TIER_10K
+      properties:
+        assumed:
+          description: 'Meta has not reported the limit yet: campaigns keep to 250
+            customers a day until it does.'
+          type: boolean
+        limit:
+          description: Unique customers per 24 hours outside their service window;
+            0 = no cap.
+          format: int64
+          type: integer
+        tier:
+          description: Meta's messaging limit tier; empty when unknown.
+          type: string
+      readOnly: true
+      required:
+        - tier
+        - limit
+        - assumed
       type: object
     CampaignListResponse:
       properties:
@@ -12792,6 +12822,8 @@ components:
           type: string
         account_name:
           type: string
+        campaign_limit:
+          $ref: '#/components/schemas/CampaignLimit'
         coexistence:
           description: The number stays in the WhatsApp Business app and is used through
             the Cloud API at the same time.
@@ -12909,6 +12941,10 @@ components:
         tier: TIER_10K
         used: 6120
       properties:
+        assumed:
+          description: 'Meta has not reported the limit yet: campaigns keep to 250
+            customers a day until it does.'
+          type: boolean
         frees_at:
           description: When the oldest counted customer stops counting.
           format: date-time

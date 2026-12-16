@@ -39,6 +39,8 @@ type Querier interface {
 	AccountDeletionMemberships(ctx context.Context, userID uuid.UUID) ([]AccountDeletionMembershipsRow, error)
 	// phone_number_id '' is any number of the account.
 	AccountHasCoexistenceNumber(ctx context.Context, arg AccountHasCoexistenceNumberParams) (bool, error)
+	// What Meta reported for the account's numbers; they share one limit.
+	AccountMessagingLimits(ctx context.Context, accountID uuid.UUID) ([]string, error)
 	// scheduled → active once starts_at passed (and the offer has not ended).
 	ActivateDueOffers(ctx context.Context) ([]Offer, error)
 	ActivateWhatsAppAccount(ctx context.Context, id uuid.UUID) error

@@ -311,7 +311,7 @@ func QueueToAPI(qs []QueueNumber) []api.CampaignQueueNumber {
 }
 
 func apiLimit(l limitState) api.PortfolioLimit {
-	return api.PortfolioLimit{Tier: l.Tier, Limit: l.Limit, Used: l.Used, InFlight: l.InFlight, FreesAt: l.FreesAt}
+	return api.PortfolioLimit{Tier: l.Tier, Limit: l.Limit, Assumed: &l.Assumed, Used: l.Used, InFlight: l.InFlight, FreesAt: l.FreesAt}
 }
 
 func apiReasons(in []PreflightReason) []api.PreflightReason {

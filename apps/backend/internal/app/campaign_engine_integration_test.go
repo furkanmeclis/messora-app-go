@@ -73,7 +73,7 @@ func (h *harness) useScheduler(mps int) *messaging.Throttle {
 // goes out at once from the reserved share.
 func TestCampaignSchedulerSharesByPriority(t *testing.T) {
 	h := newHarness(t)
-	token, _ := h.connect()
+	token, _ := h.connectWithLimit("TIER_UNLIMITED") // more than 250 people
 	h.svc.campaigns.TickInterval = 200 * time.Millisecond
 	const mps = 25 // lane = 20: high 16, low 4
 	h.useScheduler(mps)
@@ -409,7 +409,7 @@ func TestCampaignWithheldStatusResendsOnce(t *testing.T) {
 // recipient exactly once; the pause is kept with its snapshot.
 func TestCampaignPauseDuringInFlightExactlyOnce(t *testing.T) {
 	h := newHarness(t)
-	token, _ := h.connect()
+	token, _ := h.connectWithLimit("TIER_UNLIMITED") // more than 250 people
 	h.svc.campaigns.TickInterval = 0
 	ctx := h.ctx()
 	const n = 600
