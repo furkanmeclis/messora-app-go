@@ -1,6 +1,6 @@
 'use client';
 
-import { messagingLimit } from '@/i18n/meta-terms';
+import { assumedLimit, numberLimit } from '@/i18n/meta-terms';
 import { intlLocale } from '@/i18n/config';
 import { inSentence } from '@/i18n/text';
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
@@ -73,7 +73,13 @@ import { WhatsAppPreview } from '@/components/whatsapp-preview';
 import { Combobox } from '@/components/ui/combobox';
 import { contactLabel } from '@/lib/contact-label';
 import { formatInZone, utcToZoned, zonedToUtc } from '@/lib/timezone';
-import type { ActionResult, Campaign, Offer, Template } from '@/lib/types';
+import type {
+    ActionResult,
+    Campaign,
+    Offer,
+    Schemas,
+    Template,
+} from '@/lib/types';
 import {
     audienceEstimateAction,
     preflightAction,
@@ -825,19 +831,7 @@ export function CampaignWizard({
                                     </Select>
                                     {err('phone_number_id') ?? (
                                         <FieldDescription>
-                                            {sender?.messaging_limit
-                                                ? t(
-                                                      'campaigns.wizard.messagingLimit',
-                                                      {
-                                                          limit: messagingLimit(
-                                                              t,
-                                                              sender.messaging_limit,
-                                                          ),
-                                                      },
-                                                  )
-                                                : t(
-                                                      'campaigns.wizard.templatesFromAccount',
-                                                  )}
+                                            <SenderLimit number={sender} />
                                         </FieldDescription>
                                     )}
                                 </Field>
@@ -1587,6 +1581,20 @@ export function CampaignWizard({
             </AlertDialog>
         </div>
     );
+}
+
+/** The chosen number's messaging limit, or what applies while it is unknown. */
+function SenderLimit({
+    number,
+}: {
+    number: Schemas['PhoneNumber'] | undefined;
+}) {
+    const t = useT();
+    const limit = number ? numberLimit(t, number) : '';
+    return limit
+        ? t('campaigns.wizard.messagingLimit', { limit })
+        : (assumedLimit(t, number?.campaign_limit) ??
+              t('campaigns.wizard.templatesFromAccount'));
 }
 
 function EstimateLine({

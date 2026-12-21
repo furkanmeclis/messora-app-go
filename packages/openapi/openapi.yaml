@@ -17570,6 +17570,7 @@ components:
         messaging_limit:
           type: string
           description: The business portfolio's messaging limit (TIER_250, TIER_2K, TIER_10K, TIER_100K, TIER_UNLIMITED); empty when unknown.
+        campaign_limit: { $ref: "#/components/schemas/CampaignLimit" }
         throughput_level: { type: string }
         throughput_mps:
           type: [integer, "null"]
@@ -17598,6 +17599,17 @@ components:
           readOnly: true
           description: State of the number's contact and history requests; absent when it has none.
         is_default: { type: boolean }
+
+    CampaignLimit:
+      type: object
+      readOnly: true
+      description: The messaging limit the number's campaigns keep to. A number Meta has not reported one for uses the limit another number of its account has.
+      required: [tier, limit, assumed]
+      properties:
+        tier: { type: string, description: Meta's messaging limit tier; empty when unknown. }
+        limit: { type: integer, format: int64, description: Unique customers per 24 hours outside their service window; 0 = no cap. }
+        assumed: { type: boolean, description: "Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does." }
+      example: { tier: TIER_10K, limit: 10000, assumed: false }
 
     HistoryImport:
       type: object
@@ -21116,6 +21128,7 @@ components:
       properties:
         tier: { type: string, description: Meta's messaging limit tier; empty when unknown. }
         limit: { type: integer, format: int64, description: Unique customers per 24 hours outside their service window; 0 = no cap. }
+        assumed: { type: boolean, description: "Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does." }
         used: { type: integer, format: int64 }
         in_flight: { type: integer, format: int64, description: Campaign messages queued or sending that will count. }
         frees_at: { type: [string, "null"], format: date-time, description: When the oldest counted customer stops counting. }
@@ -21362,6 +21375,7 @@ components:
           properties:
             tier: { type: string }
             limit: { type: integer, format: int64, description: 0 = no limit. }
+            assumed: { type: boolean, description: "Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does." }
             used: { type: integer, format: int64 }
             in_flight: { type: integer, format: int64 }
             remaining: { type: integer, format: int64 }
@@ -23176,6 +23190,7 @@ components:
         verified_name: { type: string }
         quality: { type: string, description: "Meta's rating: GREEN, YELLOW, RED or UNKNOWN." }
         messaging_limit: { type: string, description: "Meta's tier, e.g. TIER_1K." }
+        campaign_limit: { $ref: "#/components/schemas/CampaignLimit" }
         meta_status: { type: string, description: "e.g. CONNECTED, RESTRICTED." }
         default: { type: boolean }
         notification_only: { type: boolean }

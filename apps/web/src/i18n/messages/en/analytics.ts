@@ -159,7 +159,7 @@ const analytics = {
         sharePerSecond: '{rate}/s of {capacity}/s campaign capacity',
         others: '{count} other running campaigns share the number.',
         windows:
-            'The portfolio’s messaging limit allows {remaining} more new customers today: sending needs {windows} 24-hour windows.',
+            '{remaining} more new customers can be messaged today: sending needs {windows} 24-hour windows.',
         limitFits: 'Fits the messaging limit ({remaining} left).',
         noLimit: 'No messaging limit.',
         cost: 'Estimated Meta cost',

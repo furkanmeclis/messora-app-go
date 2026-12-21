@@ -410,6 +410,12 @@ messages per second), and the account's `currency`. The send throttle uses
 each number's throughput as its ceiling (80 while unknown) and still halves
 the rate on Meta's throughput error.
 
+An empty messaging limit in Meta's answer keeps the stored one. While a
+number has none (or one Messora cannot read), its campaigns use the limit
+another number of the account has, else **250 people a day**; the default is
+never stored, and the API marks it with `assumed: true` (`campaign_limit` of
+a phone number, `limit` of the forecast, the queue and the resume preview).
+
 Webhooks keep these current between syncs: `phone_number_quality_update`
 (limit changes, `THROUGHPUT_UPGRADE`; it also triggers a sync because it
 does not carry the quality rating), `business_capability_update` (limit),

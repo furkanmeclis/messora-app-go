@@ -202,3 +202,34 @@ func TestMCPNarrowedConnection(t *testing.T) {
 		}
 	})
 }
+
+// Search follows as well: the token from before the narrower approval finds
+// only what is still allowed.
+func TestMCPNarrowedConnectionSearch(t *testing.T) {
+	h := newHarness(t)
+	h.withSearch()
+	owner, _ := h.connect()
+	h.addContact(owner, "+905551110033", "Acme Bey")
+	h.indexPending()
+	const redirect = "https://claude.ai/api/mcp/auth_callback"
+	client := h.mcpClient("Claude", redirect)
+	old := h.mcpSession(h.mcpConnect(owner, client, redirect, "contacts insights")["access_token"].(string))
+	found := func() int {
+		t.Helper()
+		out, isErr := callTool(t, old, "search", map[string]any{"q": "acme", "types": []string{"contacts"}})
+		if isErr {
+			t.Fatalf("search: %v", out)
+		}
+		if d, ok := out["data"].(map[string]any); ok {
+			out = d
+		}
+		return len(hitTitles(out))
+	}
+	if n := found(); n != 1 {
+		t.Fatalf("before: %d contacts, want 1", n)
+	}
+	h.mcpConnect(owner, client, redirect, "insights")
+	if n := found(); n != 0 {
+		t.Fatalf("after the narrower approval: %d contacts", n)
+	}
+}

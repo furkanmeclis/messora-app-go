@@ -265,7 +265,11 @@ function NumberCard({ n }: { n: PhoneNumber }) {
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
     const q = qualityOf(n.quality_rating);
-    const tier = tierOf(n.messaging_limit);
+    // Numbers of one account share the limit; none of them may know it yet.
+    const shared = n.campaign_limit;
+    const tier = shared?.assumed
+        ? ''
+        : tierOf(shared?.tier ?? n.messaging_limit);
     const limit =
         tier === null
             ? t('channels.unlimited')
@@ -304,6 +308,11 @@ function NumberCard({ n }: { n: PhoneNumber }) {
                 />
                 {hint ? <Muted>{hint}</Muted> : null}
                 <Fact label={t('channels.limit')} value={limit} />
+                {shared?.assumed ? (
+                    <Muted>
+                        {t('channels.limitAssumed', { count: shared.limit })}
+                    </Muted>
+                ) : null}
                 {n.throughput_mps ? (
                     <Fact
                         label={t('channels.throughput')}

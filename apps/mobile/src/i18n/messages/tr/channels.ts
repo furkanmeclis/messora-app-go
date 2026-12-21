@@ -23,6 +23,8 @@ const channels: Messages['channels'] = {
     limitValue: '24 saatte {tier} müşteri',
     unlimited: 'Sınırsız',
     unknown: 'Bilinmiyor',
+    limitAssumed:
+        'Meta mesajlaşma limitini henüz bildirmedi. Bildirene kadar kampanyalar günde en fazla {count} kişiye gider.',
     throughput: 'Hız',
     throughputValue: '{mps} mesaj/sn',
     checked: 'Kontrol: {when}',

@@ -53,6 +53,9 @@ const json = (body: unknown, status = 200) =>
         headers: { 'Content-Type': 'application/json' },
     });
 
+// What the server says about the number's messaging limit.
+let limits: Record<string, unknown>;
+
 function mockApi(account: object = {}) {
     jest.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const req = input as Request;
@@ -101,7 +104,7 @@ function mockApi(account: object = {}) {
                             display_phone_number: '+90 212 555 01 23',
                             verified_name: 'Acme',
                             quality_rating: 'YELLOW',
-                            messaging_limit: 'TIER_10K',
+                            ...limits,
                             is_default: true,
                             throughput_mps: 80,
                         },
@@ -164,6 +167,7 @@ beforeEach(async () => {
         accessToken: 'tok',
         expiresAt: new Date(Date.now() + 3600_000).toISOString(),
     });
+    limits = { messaging_limit: 'TIER_10K' };
     mockApi();
 });
 afterEach(() => jest.restoreAllMocks());
@@ -181,6 +185,30 @@ test('shows numbers under their account, read-only', async () => {
     expect(screen.getByLabelText('Default')).toBeTruthy();
     // Nothing to connect or disconnect in the app.
     expect(screen.queryByRole('button', { name: /connect/i })).toBeNull();
+});
+
+test('a limit Meta has not reported says what applies until then', async () => {
+    limits = {
+        messaging_limit: '',
+        campaign_limit: { tier: '', limit: 250, assumed: true },
+    };
+    await render(wrap(<ChannelsScreen />));
+    expect(
+        await screen.findByLabelText('Messaging limit: Unknown'),
+    ).toBeTruthy();
+    expect(screen.getByText(/at most 250 people a day/)).toBeTruthy();
+});
+
+test('a number shows the limit another number of its account knows', async () => {
+    limits = {
+        messaging_limit: '',
+        campaign_limit: { tier: 'TIER_2K', limit: 2000, assumed: false },
+    };
+    await render(wrap(<ChannelsScreen />));
+    expect(
+        await screen.findByLabelText('Messaging limit: 2K customers / 24 h'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/people a day/)).toBeNull();
 });
 
 test('a disconnected account says to reconnect it in the web panel', async () => {

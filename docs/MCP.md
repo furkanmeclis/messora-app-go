@@ -262,6 +262,32 @@ and sign-ins, so a new category stays hidden until it is placed.
 a place in `categoryPack` (`internal/modules/notify/api.go`,
 `TestNotificationsAnAIHelperReads`).
 
+`search` answers from several packs at once, so it follows them: a connection
+finds a type of record only when it was granted the pack whose tools show the
+same records. Quick replies have no tool of their own yet and go with the inbox, help
+articles with `insights`.
+
+| Pack | Types `search` may return |
+|---|---|
+| `contacts` | contacts, groups, segments, tags |
+| `inbox` | conversations, messages, quick replies |
+| `messaging` | phone numbers |
+| `templates` | templates, offers |
+| `campaigns` | campaigns |
+| `automations` | automations, ready-made automations |
+| `webhooks` | webhook endpoints |
+| `library` | media library files |
+| `insights` | help articles |
+| none | members, AI profiles, support tickets, extensions: never found |
+
+The answer names the types left out in `not_granted`: nothing found does not
+mean that nothing exists. Until December 2026 `insights` alone searched
+everything the member could read. Existing connections find less since then;
+connecting the app again and allowing the missing packs brings the types
+back. A new type of search result needs a pack, or `noPack`, in
+`internal/modules/search/service.go`
+(`TestKindsFollowTheConnectionsPacks`).
+
 **Never tools** (critical operations, docs/PHASE-18.md §2): deleting
 anything (the workspace, contacts, campaigns …), ownership, members, roles
 and invitations, API keys and sessions, billing, payments and the plan,

@@ -17,6 +17,32 @@ export function messagingLimit(t: Translate, value: string): string {
         : value;
 }
 
+/** What the API says about the limit a number's campaigns keep to. */
+interface CampaignLimit {
+    tier: string;
+    limit: number;
+    assumed?: boolean;
+}
+
+/** The note for a limit Meta has not reported; null when it is known. */
+export function assumedLimit(
+    t: Translate,
+    limit: Pick<CampaignLimit, 'limit' | 'assumed'> | undefined,
+): string | null {
+    return limit?.assumed
+        ? t('channels.numbers.limitAssumed', { count: limit.limit })
+        : null;
+}
+
+/** A number's messaging limit; '' when Meta has not reported it. */
+export function numberLimit(
+    t: Translate,
+    n: { messaging_limit: string; campaign_limit?: CampaignLimit },
+): string {
+    if (n.campaign_limit?.assumed) return '';
+    return messagingLimit(t, n.campaign_limit?.tier ?? n.messaging_limit);
+}
+
 const THROUGHPUT = ['STANDARD', 'HIGH'];
 
 export function throughputLevel(t: Translate, value: string): string {

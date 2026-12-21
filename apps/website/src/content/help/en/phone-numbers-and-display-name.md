@@ -4,7 +4,7 @@ seoTitle: "Phone numbers, quality and display name"
 description: "Follow your numbers, quality rating, messaging limit and throughput on Messora's Channels page, and learn how Meta approves your display name."
 category: "whatsapp"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-16
 faq:
   - q: "What happens when the messaging limit is reached?"
     a: "The limit is the number of unique customers you can start conversations with outside the 24-hour window. When it is reached, campaigns switch to Waiting for limit and continue by themselves once the limit frees up. You can still reply to customers who write to you inside the window."
@@ -63,6 +63,7 @@ The messaging limit is the number of **unique customers** you can start conversa
 
 - Replies to a customer who wrote to you within the last 24 hours do not count against it.
 - Meta raises the limit step by step while your quality stays good and your volume grows. Current tiers and conditions are on [Meta's messaging limits page](https://developers.facebook.com/docs/whatsapp/messaging-limits).
+- Meta may not report the limit of a newly connected number right away. Until it does, campaigns go to at most **250 people a day**; the rest wait and are sent the following days. Replies to customers who write to you are not affected.
 - The **Pre-launch analysis** on the review step of the campaign wizard shows whether the send fits in what is left of the limit.
 - When the limit is reached the campaign switches to **Waiting for limit**; messages already queued are still sent, and the campaign continues by itself once the limit frees up.
 

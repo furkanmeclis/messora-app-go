@@ -321,7 +321,7 @@ const campaigns = {
         failed: 'The forecast could not be calculated.',
         loading: 'Calculating the forecast…',
         windows:
-            'The portfolio’s messaging limit allows {remaining} more new customers today: sending needs {windows} 24-hour windows.',
+            '{remaining} more new customers can be messaged today: sending needs {windows} 24-hour windows.',
         rates: 'Expected performance',
         free: '{count} free of charge',
         notInRateCard: '{count} without a known price (not included)',

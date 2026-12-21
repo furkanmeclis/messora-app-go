@@ -199,6 +199,8 @@ const campaigns: Messages['campaigns'] = {
         pausedLimitTitle: 'Mesajlaşma limiti bekleniyor',
         pausedLimitBody:
             'WhatsApp portföyünüz 24 saatlik pencere dışında mesaj atılan tekil müşteri limitine ulaştı. Kuyruktaki mesajlar yine gönderilir.',
+        pausedLimitAssumed:
+            'Meta mesajlaşma limitinizi bildirmediği için kampanyalara günde {count} kişilik bir sınır uygulanır ve bu sınıra ulaşıldı. API ve otomasyonlarla gönderilen şablonlar da bu sayıya dahildir. Kuyruktaki mesajlar yine gönderilir.',
         resumesAt: '{date} tarihinde kendiliğinden devam eder.',
         pausedReasonTitle: 'Duraklatıldı: {reason}',
         resumesAfterReconnect:
@@ -218,7 +220,7 @@ const campaigns: Messages['campaigns'] = {
         pauseReasons: {
             manual: 'bir kullanıcı duraklattı',
             system: 'Messora duraklattı',
-            messaging_limit: 'portföy mesajlaşma limiti doldu',
+            messaging_limit: 'mesajlaşma limiti doldu',
             license_restricted: 'lisans kısıtlı',
             offer_expired: 'teklifin süresi doldu',
             channel_disconnected: 'WhatsApp bağlantısı kesildi',

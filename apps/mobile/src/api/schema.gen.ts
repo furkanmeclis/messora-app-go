@@ -3672,7 +3672,7 @@ export interface paths {
         };
         /**
          * Imported Meta rate card
-         * @description Meta's per-message prices, used to price each billable message. The card is shared by every company and managed in the platform admin panel; see docs/WHATSAPP.md ("Rate card").
+         * @description Meta's per-message prices, used to price each billable message. The card is shared by every company and managed in the platform admin panel; see docs/WHATSAPP.md ("Rate card"). Without parameters the whole card is answered, past and future prices included.
          */
         get: operations["listMetaRates"];
         put?: never;
@@ -5071,7 +5071,7 @@ export interface components {
             category: string;
             name: string;
             title: string;
-            /** @description Changes something; runs only after the member approves. */
+            /** @description Changes something. Such a tool runs only after the member approves it; so does one that only checks with a POST (a segment preview, a campaign check). */
             write: boolean;
         };
         AssistantToolDecision: {
@@ -6197,6 +6197,8 @@ export interface components {
             /** Format: date-time */
             generated_at: string;
             limit: {
+                /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+                assumed?: boolean;
                 /**
                  * Format: int64
                  * @description Eligible customers that would count against the limit.
@@ -6527,6 +6529,25 @@ export interface components {
         CampaignForecastVsActualResponse: {
             data: components["schemas"]["CampaignForecastVsActual"];
             meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @description The messaging limit the number's campaigns keep to. A number Meta has not reported one for uses the limit another number of its account has.
+         * @example {
+         *       "assumed": false,
+         *       "limit": 10000,
+         *       "tier": "TIER_10K"
+         *     }
+         */
+        CampaignLimit: {
+            /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+            assumed: boolean;
+            /**
+             * Format: int64
+             * @description Unique customers per 24 hours outside their service window; 0 = no cap.
+             */
+            limit: number;
+            /** @description Meta's messaging limit tier; empty when unknown. */
+            tier: string;
         };
         CampaignListResponse: {
             data: components["schemas"]["Campaign"][];
@@ -8971,9 +8992,11 @@ export interface components {
         MCPCategoryInfo: {
             in_plan: boolean;
             key: components["schemas"]["MCPCategory"];
-            /** @description Every such tool only reads (the role cannot change anything here). */
+            /** @description No such tool changes anything (the role cannot change anything here). */
             read_only: boolean;
-            /** @description Tools of the category the member's role may use. */
+            /** @description Those of `tools` whose answer also holds other categories' data (an audience's insights name campaigns and contacts): they need every category of `needs` as well. Missing when there are none. */
+            together?: components["schemas"]["MCPToolsTogether"][];
+            /** @description Tools of the category the member's role may use, with every listed category allowed. */
             tools: number;
         };
         MCPClientInfo: {
@@ -9029,6 +9052,10 @@ export interface components {
         MCPInfoResponse: {
             data: components["schemas"]["MCPInfo"];
             meta: components["schemas"]["Meta"];
+        };
+        MCPToolsTogether: {
+            needs: components["schemas"]["MCPCategory"][];
+            tools: number;
         };
         Me: {
             /** @description The user's role requires two-factor authentication but it is not enabled yet. */
@@ -10454,6 +10481,7 @@ export interface components {
             /** Format: uuid */
             account_id: string;
             account_name: string;
+            campaign_limit?: components["schemas"]["CampaignLimit"];
             /** @description The number stays in the WhatsApp Business app and is used through the Cloud API at the same time. */
             readonly coexistence?: boolean;
             /** @description State of the number's contact and history requests; absent when it has none. */
@@ -10501,6 +10529,8 @@ export interface components {
          *     }
          */
         PortfolioLimit: {
+            /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+            assumed?: boolean;
             /**
              * Format: date-time
              * @description When the oldest counted customer stops counting.
@@ -18776,7 +18806,17 @@ export interface operations {
     };
     listMetaRates: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description ISO 3166 alpha-2 code of the recipient's country (TR): the prices that apply there, those of its market, or of the market "Other" for a category or currency its own market has no price for. */
+                country?: string;
+                /** @description Market by Meta's name, in any letter case (Turkey, Rest of Asia Pacific, Other). */
+                market?: string;
+                category?: "marketing" | "utility" | "authentication" | "authentication-international" | "service";
+                /** @description ISO 4217 code of the WhatsApp Business account's currency (USD, EUR, TRY). */
+                currency?: string;
+                /** @description true: only the prices in force today. */
+                current?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

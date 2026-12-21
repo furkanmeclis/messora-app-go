@@ -21,6 +21,8 @@ const channels = {
     limitValue: '{tier} customers / 24 h',
     unlimited: 'Unlimited',
     unknown: 'Unknown',
+    limitAssumed:
+        'Meta has not reported the messaging limit yet. Until it does, campaigns go to at most {count} people a day.',
     throughput: 'Throughput',
     throughputValue: '{mps} msg/s',
     checked: 'Checked {when}',

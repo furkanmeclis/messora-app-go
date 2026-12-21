@@ -1,6 +1,6 @@
 'use client';
 
-import { messagingLimit, throughputLevel } from '@/i18n/meta-terms';
+import { assumedLimit, numberLimit, throughputLevel } from '@/i18n/meta-terms';
 import { useState, useTransition } from 'react';
 import Link from 'next/link';
 import {
@@ -949,12 +949,15 @@ export function PhoneNumberTable({
                 {
                     id: 'messagingLimit',
                     header: t('channels.numbers.messagingLimit'),
-                    sortValue: (n) => n.messaging_limit || undefined,
+                    sortValue: (n) => numberLimit(t, n) || undefined,
                     cell: (n) => (
                         <div className="text-sm">
-                            {n.messaging_limit
-                                ? messagingLimit(t, n.messaging_limit)
-                                : '—'}
+                            {numberLimit(t, n) || '—'}
+                            {n.campaign_limit?.assumed && (
+                                <p className="min-w-48 text-xs whitespace-normal text-muted-foreground">
+                                    {assumedLimit(t, n.campaign_limit)}
+                                </p>
+                            )}
                             {n.throughput_level && (
                                 <div className="text-xs text-muted-foreground">
                                     {t('channels.numbers.throughput', {

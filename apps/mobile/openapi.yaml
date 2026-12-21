@@ -2132,7 +2132,9 @@ components:
         title:
           type: string
         write:
-          description: Changes something; runs only after the member approves.
+          description: Changes something. Such a tool runs only after the member approves
+            it; so does one that only checks with a POST (a segment preview, a campaign
+            check).
           type: boolean
       required:
         - name
@@ -4126,6 +4128,10 @@ components:
           type: string
         limit:
           properties:
+            assumed:
+              description: 'Meta has not reported the limit yet: campaigns keep to
+                250 customers a day until it does.'
+              type: boolean
             counting:
               description: Eligible customers that would count against the limit.
               format: int64
@@ -4513,6 +4519,32 @@ components:
       required:
         - data
         - meta
+      type: object
+    CampaignLimit:
+      description: The messaging limit the number's campaigns keep to. A number Meta
+        has not reported one for uses the limit another number of its account has.
+      example:
+        assumed: false
+        limit: 10000
+        tier: TIER_10K
+      properties:
+        assumed:
+          description: 'Meta has not reported the limit yet: campaigns keep to 250
+            customers a day until it does.'
+          type: boolean
+        limit:
+          description: Unique customers per 24 hours outside their service window;
+            0 = no cap.
+          format: int64
+          type: integer
+        tier:
+          description: Meta's messaging limit tier; empty when unknown.
+          type: string
+      readOnly: true
+      required:
+        - tier
+        - limit
+        - assumed
       type: object
     CampaignListResponse:
       properties:
@@ -9557,11 +9589,19 @@ components:
         key:
           $ref: '#/components/schemas/MCPCategory'
         read_only:
-          description: Every such tool only reads (the role cannot change anything
+          description: No such tool changes anything (the role cannot change anything
             here).
           type: boolean
+        together:
+          description: 'Those of `tools` whose answer also holds other categories''
+            data (an audience''s insights name campaigns and contacts): they need
+            every category of `needs` as well. Missing when there are none.'
+          items:
+            $ref: '#/components/schemas/MCPToolsTogether'
+          type: array
         tools:
-          description: Tools of the category the member's role may use.
+          description: Tools of the category the member's role may use, with every
+            listed category allowed.
           type: integer
       required:
         - key
@@ -9714,6 +9754,18 @@ components:
       required:
         - data
         - meta
+      type: object
+    MCPToolsTogether:
+      properties:
+        needs:
+          items:
+            $ref: '#/components/schemas/MCPCategory'
+          type: array
+        tools:
+          type: integer
+      required:
+        - needs
+        - tools
       type: object
     Me:
       properties:
@@ -12860,6 +12912,8 @@ components:
           type: string
         account_name:
           type: string
+        campaign_limit:
+          $ref: '#/components/schemas/CampaignLimit'
         coexistence:
           description: The number stays in the WhatsApp Business app and is used through
             the Cloud API at the same time.
@@ -12977,6 +13031,10 @@ components:
         tier: TIER_10K
         used: 6120
       properties:
+        assumed:
+          description: 'Meta has not reported the limit yet: campaigns keep to 250
+            customers a day until it does.'
+          type: boolean
         frees_at:
           description: When the oldest counted customer stops counting.
           format: date-time
@@ -24362,8 +24420,48 @@ paths:
     get:
       description: Meta's per-message prices, used to price each billable message.
         The card is shared by every company and managed in the platform admin panel;
-        see docs/WHATSAPP.md ("Rate card").
+        see docs/WHATSAPP.md ("Rate card"). Without parameters the whole card is answered,
+        past and future prices included.
       operationId: listMetaRates
+      parameters:
+        - description: 'ISO 3166 alpha-2 code of the recipient''s country (TR): the
+            prices that apply there, those of its market, or of the market "Other"
+            for a category or currency its own market has no price for.'
+          in: query
+          name: country
+          schema:
+            pattern: ^[A-Za-z]{2}$
+            type: string
+        - description: Market by Meta's name, in any letter case (Turkey, Rest of
+            Asia Pacific, Other).
+          in: query
+          name: market
+          schema:
+            maxLength: 100
+            minLength: 1
+            type: string
+        - in: query
+          name: category
+          schema:
+            enum:
+              - marketing
+              - utility
+              - authentication
+              - authentication-international
+              - service
+            type: string
+        - description: ISO 4217 code of the WhatsApp Business account's currency (USD,
+            EUR, TRY).
+          in: query
+          name: currency
+          schema:
+            pattern: ^[A-Za-z]{3}$
+            type: string
+        - description: 'true: only the prices in force today.'
+          in: query
+          name: current
+          schema:
+            type: boolean
       responses:
         "200":
           content:

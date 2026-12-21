@@ -202,6 +202,8 @@ const channels: Messages['channels'] = {
         throughputs: { STANDARD: 'standard', HIGH: 'alta' },
         perDay: '{count} persona in 24 ore|{count} persone in 24 ore',
         unlimited: 'Illimitato',
+        limitAssumed:
+            'Meta non ha ancora comunicato il limite di messaggi. Fino ad allora le campagne raggiungono al massimo {count} persone al giorno.',
         throughputMps: 'Velocità',
         coexistence: 'Anche sul telefono',
         capWarning:

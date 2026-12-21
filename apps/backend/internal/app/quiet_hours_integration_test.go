@@ -177,7 +177,7 @@ func TestQuietHoursCampaignStartedInside(t *testing.T) {
 // inbox replies still go out.
 func TestQuietHoursWindowMidBatchAndFairness(t *testing.T) {
 	h := newHarness(t)
-	token, _ := h.connect()
+	token, _ := h.connectWithLimit("TIER_UNLIMITED") // more than 250 people
 	h.svc.campaigns.TickInterval = 0
 	ctx := h.ctx()
 	h.useScheduler(40)

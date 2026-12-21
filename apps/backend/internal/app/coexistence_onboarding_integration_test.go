@@ -49,6 +49,15 @@ func (h *harness) coexConnect() (token string, o map[string]any) {
 	o = h.onboard(token, coexBody(h.bizSignup(testWABA, testPNID), testWABA))
 	wantOnboarding(h.t, o, "completed", "done", "")
 	h.waitTemplates(o["account_id"].(string))
+	// The portfolio is read after the templates; until it is known, a person
+	// named by the user id only is not imported (the import tries again).
+	for range 3000 {
+		if h.count(`SELECT count(*) FROM whatsapp_accounts WHERE id = $1 AND business_portfolio_id IS NOT NULL`, o["account_id"]) == 1 {
+			return token, o
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	h.t.Fatal("the business portfolio was not read")
 	return token, o
 }
 

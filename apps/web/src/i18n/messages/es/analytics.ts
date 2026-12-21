@@ -163,7 +163,7 @@ const analytics: Messages['analytics'] = {
         sharePerSecond: '{rate}/s de {capacity}/s de capacidad para campañas',
         others: '{count} campañas más en curso comparten el número.',
         windows:
-            'El límite de mensajes de la cartera permite {remaining} clientes nuevos más hoy: el envío necesita {windows} ventanas de 24 horas.',
+            'Hoy se puede escribir a {remaining} clientes nuevos más: el envío necesita {windows} ventanas de 24 horas.',
         limitFits: 'Cabe en el límite de mensajes (quedan {remaining}).',
         noLimit: 'Sin límite de mensajes.',
         cost: 'Coste estimado de Meta',

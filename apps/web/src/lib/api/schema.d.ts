@@ -707,7 +707,7 @@ export interface paths {
         };
         /**
          * Imported Meta rate card
-         * @description Meta's per-message prices, used to price each billable message. The card is shared by every company and managed in the platform admin panel; see docs/WHATSAPP.md ("Rate card").
+         * @description Meta's per-message prices, used to price each billable message. The card is shared by every company and managed in the platform admin panel; see docs/WHATSAPP.md ("Rate card"). Without parameters the whole card is answered, past and future prices included.
          */
         get: operations['listMetaRates'];
         put?: never;
@@ -12524,10 +12524,16 @@ export interface components {
         MCPCategoryInfo: {
             key: components['schemas']['MCPCategory'];
             in_plan: boolean;
-            /** @description Tools of the category the member's role may use. */
+            /** @description Tools of the category the member's role may use, with every listed category allowed. */
             tools: number;
-            /** @description Every such tool only reads (the role cannot change anything here). */
+            /** @description No such tool changes anything (the role cannot change anything here). */
             read_only: boolean;
+            /** @description Those of `tools` whose answer also holds other categories' data (an audience's insights name campaigns and contacts): they need every category of `needs` as well. Missing when there are none. */
+            together?: components['schemas']['MCPToolsTogether'][];
+        };
+        MCPToolsTogether: {
+            needs: components['schemas']['MCPCategory'][];
+            tools: number;
         };
         OAuthConsent: {
             client: components['schemas']['MCPClientInfo'];
@@ -12722,7 +12728,7 @@ export interface components {
             title: string;
             /** @description The MCP tool pack. */
             category: string;
-            /** @description Changes something; runs only after the member approves. */
+            /** @description Changes something. Such a tool runs only after the member approves it; so does one that only checks with a POST (a segment preview, a campaign check). */
             write: boolean;
         };
         AssistantInfoResponse: {
@@ -13438,6 +13444,7 @@ export interface components {
             quality_rating: string;
             /** @description The business portfolio's messaging limit (TIER_250, TIER_2K, TIER_10K, TIER_100K, TIER_UNLIMITED); empty when unknown. */
             messaging_limit: string;
+            campaign_limit?: components['schemas']['CampaignLimit'];
             throughput_level?: string;
             /** @description Messages per second Meta allows this number (80 by default, 1000 after the upgrade); null when unknown. */
             readonly throughput_mps?: number | null;
@@ -13456,6 +13463,25 @@ export interface components {
             /** @description State of the number's contact and history requests; absent when it has none. */
             readonly coexistence_sync?: components['schemas']['CoexistenceSync'];
             is_default: boolean;
+        };
+        /**
+         * @description The messaging limit the number's campaigns keep to. A number Meta has not reported one for uses the limit another number of its account has.
+         * @example {
+         *       "tier": "TIER_10K",
+         *       "limit": 10000,
+         *       "assumed": false
+         *     }
+         */
+        CampaignLimit: {
+            /** @description Meta's messaging limit tier; empty when unknown. */
+            tier: string;
+            /**
+             * Format: int64
+             * @description Unique customers per 24 hours outside their service window; 0 = no cap.
+             */
+            limit: number;
+            /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+            assumed: boolean;
         };
         /** @description The import of the number's address book and chat history from the WhatsApp Business app; absent when none was asked for. */
         HistoryImport: {
@@ -17476,6 +17502,8 @@ export interface components {
              * @description Unique customers per 24 hours outside their service window; 0 = no cap.
              */
             limit: number;
+            /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+            assumed?: boolean;
             /** Format: int64 */
             used: number;
             /**
@@ -17846,6 +17874,8 @@ export interface components {
                  * @description 0 = no limit.
                  */
                 limit: number;
+                /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+                assumed?: boolean;
                 /** Format: int64 */
                 used: number;
                 /** Format: int64 */
@@ -19995,6 +20025,7 @@ export interface components {
             quality: string;
             /** @description Meta's tier, e.g. TIER_1K. */
             messaging_limit: string;
+            campaign_limit?: components['schemas']['CampaignLimit'];
             /** @description e.g. CONNECTED, RESTRICTED. */
             meta_status: string;
             default: boolean;
@@ -26772,7 +26803,22 @@ export interface operations {
     };
     listMetaRates: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description ISO 3166 alpha-2 code of the recipient's country (TR): the prices that apply there, those of its market, or of the market "Other" for a category or currency its own market has no price for. */
+                country?: string;
+                /** @description Market by Meta's name, in any letter case (Turkey, Rest of Asia Pacific, Other). */
+                market?: string;
+                category?:
+                    | 'marketing'
+                    | 'utility'
+                    | 'authentication'
+                    | 'authentication-international'
+                    | 'service';
+                /** @description ISO 4217 code of the WhatsApp Business account's currency (USD, EUR, TRY). */
+                currency?: string;
+                /** @description true: only the prices in force today. */
+                current?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;

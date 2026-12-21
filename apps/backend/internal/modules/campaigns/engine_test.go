@@ -1,23 +1,16 @@
 package campaigns
 
 import (
+	"bytes"
+	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
 
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 )
-
-func TestTierLimit(t *testing.T) {
-	for tier, want := range map[string]int64{
-		"TIER_250": 250, "TIER_2K": 2000, "TIER_10K": 10_000, "TIER_100K": 100_000, "TIER_1K": 1000, "tier_50": 50,
-		"TIER_UNLIMITED": 0, "": 0, "garbage": 0, "TIER_": 0,
-	} {
-		if got := TierLimit(tier); got != want {
-			t.Errorf("%q: %d, want %d", tier, got, want)
-		}
-	}
-}
 
 func TestPreviousCampaignClasses(t *testing.T) {
 	id := uuid.New()
@@ -85,5 +78,20 @@ func TestSettingsValidation(t *testing.T) {
 	}
 	if !IsPaused("paused_limit") || !IsPaused("paused") || IsPaused("running") {
 		t.Fatal("IsPaused")
+	}
+}
+
+// A tier Messora cannot read is worth one line, not one per tick.
+func TestUnreadableTierIsLoggedOnce(t *testing.T) {
+	var out bytes.Buffer
+	s := &Service{log: slog.New(slog.NewTextHandler(&out, nil))}
+	a, b := uuid.New(), uuid.New()
+	for range 3 {
+		s.unreadableTier(t.Context(), a, "TIER_NOT_SET", whatsapp.CampaignLimit{Limit: 250, Assumed: true})
+	}
+	s.unreadableTier(t.Context(), a, "OTHER", whatsapp.CampaignLimit{Limit: 250, Assumed: true})
+	s.unreadableTier(t.Context(), b, "OTHER", whatsapp.CampaignLimit{Limit: 250, Assumed: true})
+	if n := strings.Count(out.String(), "unreadable messaging limit"); n != 3 {
+		t.Fatalf("%d lines, want one per number and value:\n%s", n, out.String())
 	}
 }
