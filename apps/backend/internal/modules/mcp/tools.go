@@ -215,7 +215,7 @@ var toolDefs = []toolDef{
 	{Name: "list_extensions", Category: "market", Op: "listExtensions", Title: "List the Market's extensions",
 		Description: "The extensions this workspace may install, featured first, with whether each is free and installed."},
 	{Name: "get_extension", Category: "market", Op: "getExtension", Title: "Get an extension",
-		Description: "An extension's guide, what it adds and its privacy declaration (the data it reads, sends and keeps). Show the declaration to the member before install_extension."},
+		Description: "An extension's guide, what it adds and its privacy declaration (the data it reads, sends and keeps). Show the declaration to the member before they install it (in the Market, or through the in-app assistant)."},
 	{Name: "list_installed_extensions", Category: "market", Op: "listExtensionInstallations", Title: "List the installed extensions",
 		Description: "The workspace's installed extensions with each item they added and its state (present, changed, submitted, missing; automations switched on)."},
 	{Name: "list_extension_connections", Category: "market", Op: "listExtensionConnections", Title: "List an extension's connections",
