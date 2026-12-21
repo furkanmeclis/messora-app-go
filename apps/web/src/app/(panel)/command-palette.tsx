@@ -15,6 +15,7 @@ import {
     BadgePercent,
     Bot,
     BookUser,
+    ChartColumn,
     ChevronLeft,
     CircleQuestionMark,
     Clock,
@@ -26,6 +27,7 @@ import {
     Folder,
     FolderPlus,
     FileText,
+    Handshake,
     Info,
     Languages,
     LifeBuoy,
@@ -141,6 +143,8 @@ const QUICK_ICONS: Record<string, LucideIcon> = {
     'segment.create': ListFilter,
     'support.ticket_create': LifeBuoy,
     'market.open': Puzzle,
+    'partner.open': Handshake,
+    'partner.usage': ChartColumn,
 };
 
 const CONTEXT_ICONS: Record<ContextAction['key'], LucideIcon> = {
@@ -297,6 +301,17 @@ export function CommandPalette({
         [userId],
     );
 
+    // Extra words that find a settings page ("kvkk" finds Data and
+    // privacy); most pages are found by their label alone.
+    const settingsWords = useCallback(
+        (id: string) => {
+            const key = `search.keywords.settingsPages.${id}` as MessageKey;
+            const words = t(key);
+            return words === key ? '' : words;
+        },
+        [t],
+    );
+
     const quickLabel = useCallback(
         (a: QuickAction) => {
             const key =
@@ -440,8 +455,13 @@ export function CommandPalette({
                         x,
                         label: t(`settingsNav.items.${x.id}` as MessageKey),
                     }))
-                    .filter(({ label }) =>
-                        matchesQuery(q, label, t('search.sections.settings')),
+                    .filter(({ x, label }) =>
+                        matchesQuery(
+                            q,
+                            label,
+                            t('search.sections.settings'),
+                            settingsWords(x.id),
+                        ),
                     )
                     .map(({ x, label }) => ({
                         id: `settings:${x.href}`,
@@ -460,6 +480,7 @@ export function CommandPalette({
         s.results,
         restricted,
         quickLabel,
+        settingsWords,
         t,
         setTheme,
         resolvedTheme,

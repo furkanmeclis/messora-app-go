@@ -46,6 +46,8 @@ const search = {
         segment_create: 'Create a segment',
         support_ticket_create: 'Contact support',
         market_open: 'Open the market',
+        partner_open: 'Open my customers',
+        partner_usage: 'See the usage report',
         theme: 'Switch light / dark theme',
         language: 'Change language',
         logout: 'Sign out',
@@ -54,6 +56,12 @@ const search = {
         theme: 'theme dark light mode',
         language: 'language locale',
         logout: 'logout sign out exit',
+        settingsPages: {
+            privacy:
+                'data request export anonymize delete erase personal data gdpr kvkk download privacy',
+            referrals:
+                'referral invite code link reward recommend friend programme',
+        },
     },
     context: {
         title: 'Actions for {name}',

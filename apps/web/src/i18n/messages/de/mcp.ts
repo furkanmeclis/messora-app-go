@@ -37,7 +37,7 @@ const mcp: Messages['mcp'] = {
         },
         insights: {
             name: 'Suche und Analysen',
-            desc: 'Übersicht und Auswertungen, Ruhezeiten, Meta-Preise; Suche und Ihre Benachrichtigungen in den hier erlaubten Bereichen.',
+            desc: 'Übersicht und Auswertungen, Ruhezeiten, Meta-Preise, Empfehlungen, der Stand von Datenanfragen und für Anbieter die Nutzung ihrer Kunden; Suche und Ihre Benachrichtigungen in den hier erlaubten Bereichen.',
         },
         market: {
             name: 'Market',

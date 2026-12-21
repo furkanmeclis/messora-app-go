@@ -36,7 +36,7 @@ const aiApps: Messages['aiApps'] = {
         },
         insights: {
             name: 'Recherche et analyses',
-            desc: 'Vue d’ensemble et analyses, heures calmes, tarifs de Meta ; recherche et vos notifications dans les domaines autorisés ici.',
+            desc: 'Vue d’ensemble et analyses, heures calmes, tarifs de Meta, parrainage, l’état des demandes de données et, pour les fournisseurs, l’utilisation de leurs clients ; recherche et vos notifications dans les domaines autorisés ici.',
         },
         market: {
             name: 'Market',
