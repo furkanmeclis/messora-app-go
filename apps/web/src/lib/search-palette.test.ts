@@ -385,7 +385,14 @@ test('data requests and referrals are found by the words people use', async () =
         for (const id of ['privacy', 'referrals'] as const) {
             const words = search.keywords.settingsPages?.[id];
             assert.ok(words, `${locale}: no words for ${id}`);
-            assert.ok(matchesQuery(nav.items[id], nav.items[id], words));
+            // A word of the list that the label lacks finds the page only
+            // through the list.
+            const label: string = nav.items[id];
+            const extra = (words as string)
+                .split(/\s+/)
+                .find((w) => !matchesQuery(w, label));
+            assert.ok(extra, `${locale}: every word of ${id} is in its label`);
+            assert.ok(matchesQuery(extra, label, words), `${locale}: ${extra}`);
         }
     }
     const tr = (await import('../i18n/messages/tr/search.ts')).default;

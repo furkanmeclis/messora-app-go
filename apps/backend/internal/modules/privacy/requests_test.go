@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
@@ -33,5 +34,23 @@ func TestAIClientsReadDataRequestsOnly(t *testing.T) {
 	}
 	if _, err := reader(ctx(&principal.Principal{Kind: principal.KindAPIKey})); err == nil {
 		t.Error("an API key reads the requests")
+	}
+}
+
+// An AI client reads who decided a request as "Messora": the platform's
+// admins are not named to it. Members and system events keep their names.
+func TestAIClientsDoNotNamePlatformAdmins(t *testing.T) {
+	name := func(s string) *string { return &s }
+	v := api.DataRequest{Events: []api.DataRequestEvent{
+		{ActorKind: api.DataRequestEventActorKindCustomer, ActorName: name("Ayşe Owner")},
+		{ActorKind: api.DataRequestEventActorKindAdmin, ActorName: name("Zeynep Admin")},
+		{ActorKind: api.DataRequestEventActorKindSystem},
+	}}
+	got := forAIClient(v)
+	if *got.Events[0].ActorName != "Ayşe Owner" || *got.Events[1].ActorName != "Messora" || got.Events[2].ActorName != nil {
+		t.Fatalf("actors: %v %v %v", got.Events[0].ActorName, got.Events[1].ActorName, got.Events[2].ActorName)
+	}
+	if *v.Events[1].ActorName != "Zeynep Admin" {
+		t.Fatal("the caller's request was changed")
 	}
 }

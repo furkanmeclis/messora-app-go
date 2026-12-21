@@ -508,11 +508,27 @@ func TestPartnerReferralAndPrivacyReads(t *testing.T) {
 		if strings.HasPrefix(tool.Path, "/partner") && tool.Op != "getPartnerUsage" {
 			t.Errorf("%s calls %s %s: only the usage report is a partner tool", tool.Name, tool.Method, tool.Path)
 		}
-		if strings.HasPrefix(tool.Path, "/privacy") && tool.Method != http.MethodGet {
+		if strings.HasPrefix(tool.Path, "/privacy") && !slices.Contains([]string{"listDataRequests", "getDataRequest"}, tool.Op) {
 			t.Errorf("%s calls %s %s: a data request is started, cancelled and opened by a person", tool.Name, tool.Method, tool.Path)
 		}
 		if slices.Contains([]string{"downloadDataRequest", "revealDataRequestPassword", "getDataRequestOptions"}, tool.Op) {
 			t.Errorf("%s calls %s", tool.Name, tool.Op)
+		}
+	}
+	// A data request as the tools read it holds no secret: no password,
+	// link or file key. declared_ip is the platform panel's only.
+	spec, err := api.GetSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name := range spec.Components.Schemas["DataRequest"].Value.Properties {
+		if name == "password_available" || name == "declared_ip" {
+			continue
+		}
+		for _, w := range []string{"password", "url", "link", "key", "ip"} {
+			if strings.Contains(name, w) {
+				t.Errorf("DataRequest.%s may carry a secret", name)
+			}
 		}
 	}
 }

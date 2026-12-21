@@ -28,7 +28,7 @@ func member(ctx context.Context) (*principal.Principal, error) {
 	if err != nil {
 		return nil, err
 	}
-	if p.MCP != nil || p.Assistant != nil {
+	if aiClient(p) {
 		return nil, apperr.Forbidden("FORBIDDEN", "Data requests are made by a person in the panel")
 	}
 	return p, nil
@@ -47,6 +47,25 @@ func reader(ctx context.Context) (*principal.Principal, error) {
 		return nil, apperr.Forbidden("SUPPORT_SESSION", "Support sessions cannot make data requests")
 	}
 	return p, nil
+}
+
+// aiClient reports whether p is a member's AI client (a connected app or
+// the in-panel assistant).
+func aiClient(p *principal.Principal) bool { return p.MCP != nil || p.Assistant != nil }
+
+// forAIClient is v as a member's AI client reads it: a platform admin who
+// decided the request is "Messora", not named. The panel and the platform
+// keep the names.
+func forAIClient(v api.DataRequest) api.DataRequest {
+	events := make([]api.DataRequestEvent, len(v.Events))
+	for i, e := range v.Events {
+		if e.ActorKind == api.DataRequestEventActorKindAdmin && e.ActorName != nil {
+			e.ActorName = ptr("Messora")
+		}
+		events[i] = e
+	}
+	v.Events = events
+	return v
 }
 
 // Options are the declarations and periods of the request form.
@@ -150,7 +169,8 @@ func (s *Service) Create(ctx context.Context, req api.CreateDataRequest) (api.Da
 
 // List returns the company's requests with their timelines.
 func (s *Service) List(ctx context.Context) ([]api.DataRequest, error) {
-	if _, err := reader(ctx); err != nil {
+	p, err := reader(ctx)
+	if err != nil {
 		return nil, err
 	}
 	rows, err := s.q.ListDataRequests(ctx)
@@ -168,13 +188,17 @@ func (s *Service) List(ctx context.Context) ([]api.DataRequest, error) {
 	out := make([]api.DataRequest, len(rows))
 	for i, r := range rows {
 		out[i] = s.view(r, events, false, "", "")
+		if aiClient(p) {
+			out[i] = forAIClient(out[i])
+		}
 	}
 	return out, nil
 }
 
 // Get returns one request.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (api.DataRequest, error) {
-	if _, err := reader(ctx); err != nil {
+	p, err := reader(ctx)
+	if err != nil {
 		return api.DataRequest{}, err
 	}
 	r, err := s.q.GetDataRequest(ctx, id)
@@ -188,7 +212,11 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (api.DataRequest, error
 	if err != nil {
 		return api.DataRequest{}, err
 	}
-	return s.view(r, events, false, "", ""), nil
+	v := s.view(r, events, false, "", "")
+	if aiClient(p) {
+		v = forAIClient(v)
+	}
+	return v, nil
 }
 
 // Cancel withdraws a request waiting for approval or in its cooling-off

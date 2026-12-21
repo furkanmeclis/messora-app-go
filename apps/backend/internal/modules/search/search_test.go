@@ -326,6 +326,10 @@ func TestPartnerQuickActions(t *testing.T) {
 	if got := keys(quickActions(reader, plain, "")); slices.Contains(got, "partner.open") || slices.Contains(got, "partner.usage") {
 		t.Fatal("a workspace that is not a provider sees the partner actions:", got)
 	}
+	// "bildirim" looks for notifications, not for the customers page.
+	if got := keys(quickActions(reader, partner, "bildirim")); slices.Contains(got, "partner.open") {
+		t.Fatal("bildirim finds the customers page:", got)
+	}
 	if got := keys(quickActions(user("contacts.read"), partner, "partner")); len(got) != 0 {
 		t.Fatal("the partner actions need partner.read:", got)
 	}

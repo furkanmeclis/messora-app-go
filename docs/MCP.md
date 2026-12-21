@@ -249,7 +249,10 @@ anonymization and deletion requests with their status and timeline
 read them (`privacy.reader`); requesting, cancelling, the export's download
 and its ZIP password stay with the person in the panel (`privacy.member`
 refuses connected apps and the assistant there). The answer holds the
-requesting member's name and e-mail, as the panel's list does.
+requesting member's name and e-mail, as the panel's list does; a platform
+admin who decided the request reads as "Messora" (`privacy.forAIClient`),
+and it never holds the file key, a link, the ZIP password or the requester's
+address (`TestMCPPartnerReferralAndPrivacyReads`).
 
 **Tools that need more than their pack.** The insights of a tag, a segment
 and a group (get_tag_insights, get_segment_insights, get_group_insights) name

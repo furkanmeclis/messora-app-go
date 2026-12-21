@@ -553,7 +553,7 @@ var actions = []action{
 	{key: "market.open", title: "Open the market", url: "/market", perm: "extensions.manage",
 		words: "market eklenti uzantı mağaza paket aç extension add-on store marketplace open"},
 	{key: "partner.open", title: "Open my customers", url: "/partner/customers", perm: "partner.read", feature: entitlements.Partner,
-		words: "müşterilerim alt müşteri iş ortağı partner sağlayıcı bildirim kredi bakiye bakiyesi my customers sub-customer provider credits balance open"},
+		words: "müşterilerim alt müşteri iş ortağı partner sağlayıcı kredi bakiye bakiyesi my customers sub-customer provider credits balance open"},
 	{key: "partner.usage", title: "See the usage report", url: "/partner/usage", perm: "partner.read", feature: entitlements.Partner,
 		words: "kullanım raporu tüketim gönderim kredi bakiye bakiyesi harcama iş ortağı partner sağlayıcı usage report consumption sends credits balance spend provider"},
 	{key: "support.ticket_create", title: "Contact support", url: "/support/new", member: true,

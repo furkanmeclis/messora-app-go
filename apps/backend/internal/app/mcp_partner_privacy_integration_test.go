@@ -3,6 +3,7 @@
 package app
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -48,6 +49,44 @@ func TestMCPPartnerReferralAndPrivacyReads(t *testing.T) {
 	if l := data(t, "list_data_requests", nil).([]any); len(l) != 0 {
 		t.Fatalf("list_data_requests: %v", l)
 	}
+
+	t.Run("a data request holds no secret", func(t *testing.T) {
+		var id string
+		if err := h.pool.QueryRow(h.ctx(), `INSERT INTO data_requests (tenant_id, kind, status, requester_email, requester_name, declarations,
+			declaration_version, declared_ip, declared_user_agent, due_at, decided_at, file_key, file_size, password_enc, expires_at)
+			VALUES ($1, 'export', 'ready', 'owner@example.com', 'Ayşe Owner', '[]', 'v1', '203.0.113.7', 'Mozilla/5.0 secret-agent',
+			now() + interval '30 days', now(), 'exports/secret-file-key.zip', 1024, '\x0102', now() + interval '7 days') RETURNING id`,
+			h.tenantID).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := h.pool.Exec(h.ctx(), `INSERT INTO data_request_events (tenant_id, request_id, event, actor_kind, actor_name)
+			VALUES ($1, $2, 'approved', 'admin', 'Zeynep Platform')`, h.tenantID, id); err != nil {
+			t.Fatal(err)
+		}
+		got := data(t, "get_data_request", map[string]any{"dataRequestId": id}).(map[string]any)
+		raw, _ := json.Marshal(got)
+		for _, secret := range []string{"secret-file-key", "203.0.113.7", "secret-agent", "http", "Zeynep"} {
+			if strings.Contains(string(raw), secret) {
+				t.Errorf("the answer holds %q: %s", secret, raw)
+			}
+		}
+		if got["declared_ip"] != nil || got["password_available"] != true {
+			t.Fatalf("get_data_request: %s", raw)
+		}
+		if _, ok := got["password"]; ok {
+			t.Fatalf("a password: %s", raw)
+		}
+		events := got["events"].([]any)
+		if len(events) != 1 || events[0].(map[string]any)["actor_name"] != "Messora" {
+			t.Fatalf("the platform admin is named: %v", events)
+		}
+		// The panel keeps the name.
+		r := h.do(call{method: "GET", path: "/api/v1/privacy/data-requests/" + id, token: owner})
+		h.expect(r, 200, "")
+		if !strings.Contains(string(r.raw), "Zeynep Platform") {
+			t.Fatalf("panel: %s", r.raw)
+		}
+	})
 
 	t.Run("not a provider", func(t *testing.T) {
 		if slices.Contains(names, "get_partner_usage") {
