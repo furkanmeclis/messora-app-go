@@ -16,7 +16,7 @@ const aiApps: Messages['aiApps'] = {
         },
         templates: {
             name: 'Şablonlar ve teklifler',
-            desc: 'Şablonları listeleme, şablon taslağı ve teklif oluşturma, değiştirme.',
+            desc: 'Şablonları listeleme, şablon taslağı ve teklif oluşturma ve değiştirme.',
         },
         campaigns: {
             name: 'Kampanyalar',

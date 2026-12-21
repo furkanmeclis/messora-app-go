@@ -92,7 +92,7 @@ Your role is read on every request, so if it changes, the app's access changes i
 | **Automations** | Create automations, switch them on and off. |
 | **Webhooks** | Configure and test webhook endpoints. |
 | **Media library** | List the workspace's files. |
-| **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices. |
+| **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices. The insights of a tag, segment or group name campaigns and contacts, so they come only with the Contacts and Campaigns packs as well. |
 
 Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack.
 

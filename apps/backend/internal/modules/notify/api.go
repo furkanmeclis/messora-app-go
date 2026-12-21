@@ -41,10 +41,14 @@ var categoryPack = map[string]string{
 	"support": "", "billing": "", "security": "",
 }
 
+// assistantCategories are the categories the in-panel assistant reads:
+// all but payments, the plan and sign-ins, which it has no tools for
+// either. An allow list, so that a new category stays hidden until placed.
+var assistantCategories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "support"}
+
 // readableCategories are the categories an AI helper acting for p reads:
-// a connected app those of its granted packs; the in-panel assistant all
-// but payments, the plan and sign-ins, which it has no tools for either.
-// nil: the member's own list, uncut.
+// a connected app those of its granted packs, the in-panel assistant
+// assistantCategories. nil: the member's own list, uncut.
 func readableCategories(p *principal.Principal) []string {
 	if p.MCP == nil && p.Assistant == nil {
 		return nil
@@ -53,7 +57,7 @@ func readableCategories(p *principal.Principal) []string {
 	for _, c := range Categories {
 		pack := categoryPack[c]
 		if (p.MCP != nil && pack != "" && slices.Contains(p.MCP.Scopes, pack)) ||
-			(p.MCP == nil && c != "billing" && c != "security") {
+			(p.MCP == nil && slices.Contains(assistantCategories, c)) {
 			out = append(out, c)
 		}
 	}

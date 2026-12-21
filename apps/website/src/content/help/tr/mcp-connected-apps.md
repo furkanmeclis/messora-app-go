@@ -87,12 +87,12 @@ Rolünüz her istekte yeniden okunur; rolünüz değişirse uygulamanın erişim
 | **Kişiler** | Kişi arama, ekleme ve güncelleme; etiketler, gruplar, segmentler, notlar. |
 | **Gelen kutusu** | Konuşmaları okuma, yanıtlama, atama, kapatma, iç notlar, hazır yanıtlar. |
 | **Mesajlar** | WhatsApp mesajı ve onaylı şablon gönderme. |
-| **Şablonlar ve teklifler** | Şablonları listeleme, şablon taslağı ve teklif oluşturma, değiştirme. |
+| **Şablonlar ve teklifler** | Şablonları listeleme, şablon taslağı ve teklif oluşturma ve değiştirme. |
 | **Kampanyalar** | Kampanya taslağı, ön kontrol, zamanlama, sonuçlar. |
 | **Otomasyonlar** | Otomasyon oluşturma, açıp kapatma. |
 | **Webhook'lar** | Webhook uç noktalarını yapılandırma ve test etme. |
 | **Medya kütüphanesi** | Çalışma alanının dosyalarını listeleme. |
-| **Arama ve analiz** | Çalışma alanında arama, genel bakış ve içgörüler, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları. |
+| **Arama ve analiz** | Çalışma alanında arama, genel bakış ve içgörüler, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları. Etiket, segment ve grup içgörüleri kampanyaları ve kişileri gösterdiği için yalnızca Kişiler ve Kampanyalar paketleriyle birlikte gelir. |
 
 Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir.
 

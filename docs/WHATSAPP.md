@@ -348,7 +348,10 @@ currency (<https://developers.facebook.com/docs/whatsapp/pricing>) and change
 at the start of quarters. Messora ships **no prices**. Convert Meta's card
 into the CSV below and import it under **Settings → Meta rate card** (or
 `POST /api/v1/settings/meta-rates/import`, multipart field `file`, permission
-`settings.update`). `GET /api/v1/settings/meta-rates` lists what is stored.
+`settings.update`). `GET /api/v1/settings/meta-rates` lists what is stored;
+the optional `country` (prices that apply there: its market's, otherwise
+`Other`), `market`, `category`, `currency` and `current=true` (only today's
+prices) narrow it.
 
 ```csv
 market,countries,category,price,currency,effective_from,tier_lower,tier_upper,source

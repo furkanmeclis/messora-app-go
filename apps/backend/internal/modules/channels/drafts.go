@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 
 	"github.com/jackc/pgx/v5"
 
@@ -93,6 +94,14 @@ func (h *Handler) UpdateTemplateDraft(w http.ResponseWriter, r *http.Request, id
 		httpx.WriteError(w, r, err, h.log)
 		return
 	}
+	before, err := h.svc.q.GetTemplateDraft(r.Context(), id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = apperr.NotFound("Template draft not found.")
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
 	in := db.UpdateTemplateDraftParams{ID: id, Name: req.Name, Language: req.Language}
 	if req.Category != nil {
 		c := string(*req.Category)
@@ -110,8 +119,31 @@ func (h *Handler) UpdateTemplateDraft(w http.ResponseWriter, r *http.Request, id
 		return
 	}
 	_ = audit.Record(r.Context(), h.svc.q, audit.Entry{Action: "template_draft.update", EntityType: "template_draft", EntityID: &d.ID,
-		Changes: map[string]any{"name": d.Name, "language": d.Language, "components": req.Components != nil}})
+		Changes: map[string]any{"name": d.Name, "language": d.Language, "category": d.Category, "fields": changedDraftFields(before, d)}})
 	httpx.JSON(w, r, http.StatusOK, draftToAPI(d))
+}
+
+// changedDraftFields names the fields a change gave another value, in the
+// order of the draft; components count as equal when they hold the same
+// JSON, whatever the order of its keys.
+func changedDraftFields(before, after db.TemplateDraft) []string {
+	out := []string{}
+	if before.Name != after.Name {
+		out = append(out, "name")
+	}
+	if before.Language != after.Language {
+		out = append(out, "language")
+	}
+	if before.Category != after.Category {
+		out = append(out, "category")
+	}
+	var a, b any
+	_ = json.Unmarshal(before.Components, &a)
+	_ = json.Unmarshal(after.Components, &b)
+	if !reflect.DeepEqual(a, b) {
+		out = append(out, "components")
+	}
+	return out
 }
 
 // DeleteTemplateDraft implements api.ServerInterface.

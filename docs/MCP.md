@@ -185,6 +185,41 @@ gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
 
+**Tools that need more than their pack.** The insights of a tag, a segment
+and a group (get_tag_insights, get_segment_insights, get_group_insights) name
+the campaigns that reached the audience, with their results, and the most
+active contacts, with names, phone numbers and usernames. They stay in
+`insights`, and a connected app gets them only when it was also granted
+`contacts` and `campaigns` and the plan includes both (`toolDef.AlsoNeeds`,
+checked by `Tool.Allowed` when tools are listed and called;
+`TestAudienceInsightsNeedTheirPacks`). The in-panel assistant and the
+member's own pages have no packs and are not affected. The consent screen
+counts such a tool under its own pack only while the other packs are
+ticked: `MCPCategoryInfo.together` names how many of `tools` need which
+other packs.
+
+Other tools hold another pack's data in a smaller way and are left as they
+are for now: a campaign's draft, check and results name its template and
+audience; a conversation names its contact; get_overview names the
+campaigns sending and conversations waiting; list_automation_runs shows the
+contact's phone and username; preflight_campaign and preview_segment sample
+contacts or count them.
+
+Most tools that do not read are POST, PUT or PATCH and change something. Two
+only check without saving: preview_segment and preflight_campaign
+(`toolDef.Dry`, whose operation must allow read-only workspaces). They are
+announced with `readOnlyHint: true`, the assistant does not call them a
+change, and the consent screen counts them as reading; in the assistant they
+still wait for the member's approval like every other non-GET tool. The
+operation mark `x-messora-read-only: allow` alone does not decide it: it
+also lets an expired workspace close a conversation or pause a campaign.
+
+**Meta's prices.** `GET /settings/meta-rates` takes optional `country`,
+`market`, `category`, `currency` and `current` filters; without them it
+answers the whole card as before. list_meta_rates sends `current=true`
+unless told otherwise and asks the model to name the country and, when
+known, the currency: the whole card is longer than one answer.
+
 A submitted template (`createTemplate`), merging two contacts that may be the
 same person and keeping them apart stay a member's own decision in the panel.
 The assistant also answers in the mobile app, whose sessions may call only
@@ -221,7 +256,8 @@ notification quotes what it is about (the text of a message, a contact's
 name): inbox, contacts, campaigns and automations notifications need the pack
 of that name, WhatsApp account notifications `messaging`. Notifications about
 payments, the plan, sign-ins and support tickets never reach a connected app;
-the in-panel assistant leaves out payments, the plan and sign-ins.
+the in-panel assistant reads an allow list that leaves out payments, the plan
+and sign-ins, so a new category stays hidden until it is placed.
 `unread_count` counts only what is listed. A new notification category needs
 a place in `categoryPack` (`internal/modules/notify/api.go`,
 `TestNotificationsAnAIHelperReads`).
@@ -236,8 +272,10 @@ the catalogue that way; bulk tools accept ids (≤ 1000), never a filter.
 
 Results are the operation's `data` (plus `next_cursor`/`total`) as JSON
 text and structured content; errors are tool errors with the API's code and
-message, so the model can correct itself. Answers over 800 KB are refused
-(`RESULT_TOO_LARGE`: ask for fewer items).
+message, so the model can correct itself. Results are cut at 200 KB, with a
+note to ask for fewer items; answers over 800 KB are refused
+(`RESULT_TOO_LARGE`). The in-panel assistant cuts a result at 24,000
+characters.
 
 ## Limits and idempotency
 

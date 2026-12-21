@@ -42,7 +42,10 @@ assistant card of Platform settings → AI keys.
    2,000 characters), the member's tools, and answers with text and/or tool
    calls. **Read tools** (GET operations) run at once and their results go
    back to the model; the loop continues.
-3. A **write tool** (any other method) is not run: the call is stored as
+3. A **write tool** (any other method) is not run. Two of them only check
+   and save nothing (preview_segment, preflight_campaign): they wait as well,
+   but the model and the card do not call them a change (`write: false`). A
+   write tool the call is stored as
    `pending`, the message as `pending_approval`, and the stream ends. The
    panel shows an approval card (tool, arguments, "Approve and run" /
    "Decline"). `POST /assistant/threads/{id}/tool-calls/{callId}`

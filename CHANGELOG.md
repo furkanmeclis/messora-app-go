@@ -178,8 +178,14 @@ All notable changes to this project are documented here. The format follows
   already granted a pack get its new tools without a new approval, within the
   member's role; the consent screen's texts name them. In the assistant every
   one that changes something, and trying a segment's rules, waits for
-  approval. A connected app reads only notifications about the packs it was
-  granted; payments, the plan and sign-ins are never included.
+  approval, and trying a segment's rules or checking a campaign is not called
+  a change. A connected app reads only notifications about the packs it was
+  granted; payments, the plan, sign-ins and support tickets never reach it.
+  The insights of a tag, a segment or a group name campaigns and contacts:
+  a connected app gets them only with the Contacts and Campaigns packs as
+  well, and the consent screen counts them only then.
+- `GET /settings/meta-rates` takes optional `country`, `market`, `category`,
+  `currency` and `current` filters; without them the answer is unchanged.
 - `PATCH /template-drafts/{draftId}` changes a saved template draft.
 
 ### Changed
