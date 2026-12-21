@@ -1131,6 +1131,7 @@ const apiTexts: ApiTexts = {
         'tech_provider.onboarding_abandon': 'WhatsApp-Verbindung aufgegeben',
         'tech_provider.onboarding_retry': 'WhatsApp-Verbindung erneut versucht',
         'template_draft.create': 'Vorlagenentwurf erstellt',
+        'template_draft.update': 'Vorlagenentwurf geändert',
         'template.create': 'Vorlage erstellt',
         'template.delete': 'Vorlage gelöscht',
         'tenant.ai_credits_grant': 'KI-Credits an ein Unternehmen vergeben',

@@ -22,8 +22,12 @@ type Tool struct {
 	// feature is the operation's own plan feature (x-messora-feature).
 	feature     entitlements.Feature
 	category    Category
+	others      []Category // AlsoNeeds
 	pathParams  []string
 	queryParams []string
+	// requiredQuery are query parameters the tool needs although the
+	// operation does not (toolDef.Required).
+	requiredQuery []string
 	// commaParams are the query parameters whose list is one
 	// comma-separated value (explode: false).
 	commaParams []string
@@ -33,8 +37,14 @@ type Tool struct {
 	schema      json.RawMessage
 }
 
-// ReadOnly reports a tool that changes nothing (GET).
+// ReadOnly reports a tool that only reads (GET). Every other one waits for
+// the member's approval in the in-panel assistant.
 func (t *Tool) ReadOnly() bool { return t.Method == http.MethodGet }
+
+// ChangesNothing reports a tool that reads, or checks something without
+// saving it (a segment preview, a campaign check): what the tool says about
+// itself. Whether it needs approval is ReadOnly.
+func (t *Tool) ChangesNothing() bool { return t.ReadOnly() || t.Dry }
 
 // Schema is the tool's JSON Schema (draft 2020-12) input schema.
 func (t *Tool) Schema() json.RawMessage { return t.schema }
@@ -150,6 +160,16 @@ func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, 
 	if f, ok := op.Extensions["x-messora-feature"].(string); ok {
 		t.feature = entitlements.Feature(f)
 	}
+	for _, k := range d.AlsoNeeds {
+		other, ok := categoryOf(k)
+		if !ok {
+			return nil, fmt.Errorf("also needs the unknown pack %s", k)
+		}
+		t.others = append(t.others, other)
+	}
+	if mark, _ := op.Extensions["x-messora-read-only"].(string); d.Dry && mark != "allow" {
+		return nil, fmt.Errorf("said to change nothing, but a read-only workspace may not call it")
+	}
 	props := map[string]any{}
 	var required []string
 	add := func(name string, schema any, req bool) error {
@@ -175,6 +195,12 @@ func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, 
 			s = inline(schemaJSON(p.Schema), comps, 0, nil)
 		}
 		s = describe(s, p.Description)
+		if v, ok := d.Default[p.Name]; ok {
+			m, _ := s.(map[string]any)
+			m = maps.Clone(m)
+			m["default"] = v
+			s = m
+		}
 		switch p.In {
 		case openapi3.ParameterInPath:
 			t.pathParams = append(t.pathParams, p.Name)
@@ -190,7 +216,11 @@ func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, 
 			if p.Explode != nil && !*p.Explode {
 				t.commaParams = append(t.commaParams, p.Name)
 			}
-			if err := add(p.Name, s, p.Required); err != nil {
+			req := p.Required || slices.Contains(d.Required, p.Name)
+			if req && !p.Required {
+				t.requiredQuery = append(t.requiredQuery, p.Name)
+			}
+			if err := add(p.Name, s, req); err != nil {
 				return nil, err
 			}
 		case openapi3.ParameterInHeader:
@@ -202,6 +232,11 @@ func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, 
 	for _, q := range d.Query {
 		if !queryOK[q] {
 			return nil, fmt.Errorf("unknown query parameter %s", q)
+		}
+	}
+	for q := range d.Default {
+		if !queryOK[q] {
+			return nil, fmt.Errorf("default of the unknown query parameter %s", q)
 		}
 	}
 	if rb := op.RequestBody; rb != nil && rb.Value != nil {
@@ -394,12 +429,18 @@ func describe(s any, desc string) any {
 
 // Allowed reports whether p may use t on plan with the connection's
 // scopes: the plan includes the MCP server, the tool's pack and the
-// operation's own feature, the connection was granted the pack, and the
-// member's role satisfies one of the operation's session requirements
+// operation's own feature, the connection was granted the pack, plan and
+// connection have every other pack the answer holds data of (AlsoNeeds), and
+// the member's role satisfies one of the operation's session requirements
 // (the permissions the panel would need).
 func (t *Tool) Allowed(p *principal.Principal, plan *entitlements.Plan, scopes []string) bool {
 	if plan != nil && !plan.Has(entitlements.MCPServer) {
 		return false
+	}
+	for _, c := range t.others {
+		if !slices.Contains(scopes, c.Key) || (plan != nil && !plan.Has(c.Feature)) {
+			return false
+		}
 	}
 	return slices.Contains(scopes, t.Category) && t.Usable(p, plan)
 }

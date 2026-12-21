@@ -42,7 +42,10 @@ assistant card of Platform settings → AI keys.
    2,000 characters), the member's tools, and answers with text and/or tool
    calls. **Read tools** (GET operations) run at once and their results go
    back to the model; the loop continues.
-3. A **write tool** (any other method) is not run: the call is stored as
+3. A **write tool** (any other method) is not run. Two of them only check
+   and save nothing (preview_segment, preflight_campaign): they wait as well,
+   but the model and the card do not call them a change (`write: false`). For a
+   write tool the call is stored as
    `pending`, the message as `pending_approval`, and the stream ends. The
    panel shows an approval card (tool, arguments, "Approve and run" /
    "Decline"). `POST /assistant/threads/{id}/tool-calls/{callId}`
@@ -67,7 +70,7 @@ Chat Completions `tool_calls`/`tool` messages).
 ## Tools: the MCP catalogue, the member's role
 
 There are no tool definitions of the assistant's own: the tools are the
-MCP catalogue's (`apps/backend/internal/modules/mcp/tools.go`, 61 tools in nine packs).
+MCP catalogue's (`apps/backend/internal/modules/mcp/tools.go`, 76 tools in nine packs).
 A tool is offered when the plan has the tool's **pack** (`mcp_contacts` …
 `mcp_insights`) and the operation's own feature, and the member's role
 satisfies the operation's session permissions (`mcp.Tool.Usable`). The

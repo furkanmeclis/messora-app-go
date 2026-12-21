@@ -106,7 +106,7 @@ func (h *Handler) GetAssistantInfo(w http.ResponseWriter, r *http.Request) {
 		out.Reason = &reason
 	}
 	for _, t := range in.Tools {
-		out.Tools = append(out.Tools, api.AssistantTool{Name: t.Name, Title: t.Title, Category: t.Category, Write: !t.ReadOnly()})
+		out.Tools = append(out.Tools, api.AssistantTool{Name: t.Name, Title: t.Title, Category: t.Category, Write: !t.ChangesNothing()})
 	}
 	out.Limits.MaxSteps, out.Limits.MaxMessageLength = MaxSteps, MaxMessageLength
 	httpx.JSON(w, r, http.StatusOK, out)

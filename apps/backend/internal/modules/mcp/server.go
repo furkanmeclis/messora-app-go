@@ -240,7 +240,7 @@ func (s *Service) serverFor(sess *callSession) *sdk.Server {
 	srv := sdk.NewServer(&sdk.Implementation{Name: "messora", Title: "Messora", Version: or(s.o.Version, "dev")},
 		&sdk.ServerOptions{Instructions: instructions})
 	for _, t := range tools {
-		ro := t.ReadOnly()
+		ro := t.ChangesNothing()
 		destructive := false
 		openWorld := t.Name == "send_message" || t.Name == "reply_to_conversation" || t.Name == "schedule_campaign" || t.Name == "test_webhook_endpoint"
 		srv.AddTool(&sdk.Tool{Name: t.Name, Title: t.Title, Description: t.description, InputSchema: t.schema,

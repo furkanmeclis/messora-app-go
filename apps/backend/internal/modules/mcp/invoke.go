@@ -56,9 +56,18 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 		}
 		path = strings.ReplaceAll(path, "{"+name+"}", url.PathEscape(str))
 	}
+	for _, name := range t.requiredQuery {
+		if v, ok := args[name]; !ok || v == nil || fmt.Sprint(v) == "" {
+			return errorOutcome(0, "VALIDATION_ERROR", "Missing argument "+name, nil)
+		}
+	}
 	q := url.Values{}
 	for _, name := range t.queryParams {
-		switch v := args[name].(type) {
+		arg := args[name]
+		if arg == nil {
+			arg = t.Default[name]
+		}
+		switch v := arg.(type) {
 		case nil:
 		case []any:
 			list := make([]string, len(v))

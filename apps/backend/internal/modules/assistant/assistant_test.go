@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net/http"
 	"slices"
 	"strings"
 	"sync"
@@ -207,6 +208,51 @@ func TestLoopStopsForApproval(t *testing.T) {
 	h.svc.execute(context.Background(), sess, tool, &m.Parts[0])
 	if m.Parts[0].State != StateDone || !slices.Equal(h.audits, []string{"assistant.tool_call:create_contact"}) {
 		t.Fatalf("approved call: %+v %v", m.Parts[0], h.audits)
+	}
+}
+
+// Every tool that changes something waits for the member, whatever the
+// model asks for, and tools that read run at once.
+func TestEveryWriteToolWaitsForApproval(t *testing.T) {
+	h, sess := newHarness(t)
+	for _, want := range []string{"create_group", "update_group", "create_segment", "create_quick_reply", "update_quick_reply", "update_template_draft"} {
+		if sess.byName[want] == nil {
+			t.Errorf("no tool %s", want)
+		}
+	}
+	for _, tool := range sess.tools {
+		h.model.steps, h.model.reqs, h.tools.calls = []func(ai.Request) (ai.Result, error){call(tool.Name, `{}`), answer("ok")}, nil, nil
+		m := newMsg()
+		if err := h.svc.loop(context.Background(), sess, m, h.emit); err != nil {
+			t.Fatal(err)
+		}
+		write := tool.Method != http.MethodGet
+		if waits := m.Status == StatusPendingApproval && len(h.tools.calls) == 0; waits != write {
+			t.Errorf("%s (%s): status %s, ran %v", tool.Name, tool.Method, m.Status, h.tools.calls)
+		}
+	}
+}
+
+// A check that saves nothing waits for approval too, but neither the model
+// nor the card says that it changes data.
+func TestChecksDoNotClaimToChangeData(t *testing.T) {
+	h, sess := newHarness(t)
+	desc := map[string]string{}
+	for _, tool := range h.svc.aiTools(sess) {
+		desc[tool.Name] = tool.Description
+	}
+	for name, write := range map[string]bool{"preview_segment": false, "preflight_campaign": false, "create_segment": true, "close_conversation": true} {
+		if strings.Contains(desc[name], "Changes data") != write || !strings.Contains(desc[name], "approves it") {
+			t.Errorf("%s: %s", name, desc[name])
+		}
+		h.model.steps, h.model.reqs = []func(ai.Request) (ai.Result, error){call(name, `{}`)}, nil
+		m := newMsg()
+		if err := h.svc.loop(context.Background(), sess, m, h.emit); err != nil {
+			t.Fatal(err)
+		}
+		if p := m.Parts[0]; p.State != StatePending || p.Write != write {
+			t.Errorf("%s: state %s, write %v", name, p.State, p.Write)
+		}
 	}
 }
 

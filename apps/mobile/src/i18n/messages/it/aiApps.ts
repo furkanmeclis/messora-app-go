@@ -4,11 +4,11 @@ const aiApps: Messages['aiApps'] = {
     packs: {
         contacts: {
             name: 'Contatti',
-            desc: 'Cercare, creare e aggiornare contatti; tag, gruppi, note.',
+            desc: 'Cercare, creare e aggiornare contatti; tag, gruppi, segmenti, note.',
         },
         inbox: {
             name: 'Posta in arrivo',
-            desc: 'Leggere conversazioni, rispondere, assegnare, chiudere, note interne.',
+            desc: 'Leggere conversazioni, rispondere, assegnare, chiudere, note interne, risposte rapide.',
         },
         messaging: {
             name: 'Messaggi',
@@ -16,7 +16,7 @@ const aiApps: Messages['aiApps'] = {
         },
         templates: {
             name: 'Modelli e offerte',
-            desc: 'Elencare modelli, creare bozze di modelli e offerte.',
+            desc: 'Elencare modelli, creare e modificare bozze di modelli e offerte.',
         },
         campaigns: {
             name: 'Campagne',
@@ -36,7 +36,7 @@ const aiApps: Messages['aiApps'] = {
         },
         insights: {
             name: 'Ricerca e analisi',
-            desc: 'Panoramica e approfondimenti, e ricerca nelle aree consentite qui.',
+            desc: 'Panoramica e approfondimenti, ore di silenzio, prezzi di Meta; ricerca e le tue notifiche nelle aree consentite qui.',
         },
     },
     title: 'App IA',

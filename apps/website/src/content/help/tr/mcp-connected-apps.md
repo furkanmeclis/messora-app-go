@@ -84,15 +84,15 @@ Rolünüz her istekte yeniden okunur; rolünüz değişirse uygulamanın erişim
 
 | Paket | Neler yapılabilir? |
 |---|---|
-| **Kişiler** | Kişi arama, ekleme ve güncelleme; etiketler, gruplar, notlar. |
-| **Gelen kutusu** | Konuşmaları okuma, yanıtlama, atama, kapatma, iç notlar. |
+| **Kişiler** | Kişi arama, ekleme ve güncelleme; etiketler, gruplar, segmentler, notlar. |
+| **Gelen kutusu** | Konuşmaları okuma, yanıtlama, atama, kapatma, iç notlar, hazır yanıtlar. |
 | **Mesajlar** | WhatsApp mesajı ve onaylı şablon gönderme. |
-| **Şablonlar ve teklifler** | Şablonları listeleme, şablon taslağı ve teklif oluşturma. |
+| **Şablonlar ve teklifler** | Şablonları listeleme, şablon taslağı ve teklif oluşturma ve değiştirme. |
 | **Kampanyalar** | Kampanya taslağı, ön kontrol, zamanlama, sonuçlar. |
 | **Otomasyonlar** | Otomasyon oluşturma, açıp kapatma. |
 | **Webhook'lar** | Webhook uç noktalarını yapılandırma ve test etme. |
 | **Medya kütüphanesi** | Çalışma alanının dosyalarını listeleme. |
-| **Arama ve analiz** | Çalışma alanında arama, genel bakış ve içgörüler. |
+| **Arama ve analiz** | Çalışma alanında arama, genel bakış ve içgörüler, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları. Etiket, segment ve grup içgörüleri kampanyaları ve kişileri gösterdiği için yalnızca Kişiler ve Kampanyalar paketleriyle birlikte gelir. |
 
 Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir.
 
@@ -102,9 +102,13 @@ Uygulamanın araması yalnızca izin verdiğiniz paketlerin kayıtlarını getir
 
 Uygulamayı bu kuraldan önce bağladıysanız eskisinden daha az sonuç bulabilir. Uygulamayı yeniden bağlayıp gereken paketlere izin verin.
 
+Bildirimleriniz için de aynı kural geçerlidir: uygulama bir konuşmayla ilgili bildirimi yalnızca Gelen kutusu, bir kampanyayla ilgili bildirimi yalnızca Kampanyalar paketiyle okur. Ödeme, plan, oturum açma ve destek talebi bildirimleri uygulamalara hiç gösterilmez.
+
+Messora bir pakete yeni araç eklediğinde, o pakete daha önce izin verdiğiniz uygulamalar da bu aracı kullanabilir; yine yalnızca rolünüzün izin verdiği kadar.
+
 ### Hiçbir zaman açılmayan işlemler
 
-Kritik işlemler uygulamalara kapalıdır: herhangi bir şeyi silme (çalışma alanı, kişiler, kampanyalar…), sahiplik, üye, rol ve davet yönetimi, API anahtarları ve oturumlar, faturalama, ödeme ve plan, güvenlik ve iki adımlı doğrulama ayarları, çalışma alanı ayarları, veri dışa ve içe aktarma ve gizli anahtar yenileme.
+Kritik işlemler uygulamalara kapalıdır: herhangi bir şeyi silme (çalışma alanı, kişiler, kampanyalar…), sahiplik, üye, rol ve davet yönetimi, API anahtarları ve oturumlar, faturalama, ödeme ve plan, güvenlik ve iki adımlı doğrulama ayarları, çalışma alanı ayarlarını değiştirme, veri dışa ve içe aktarma ve gizli anahtar yenileme.
 
 ## Bağlı uygulamaları görme ve bağlantıyı kesme
 

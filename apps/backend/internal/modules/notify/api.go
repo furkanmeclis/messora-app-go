@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"errors"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -32,14 +33,52 @@ func toAPI(n db.Notification) api.Notification {
 		Count: int(n.Count), Read: n.ReadAt != nil, ReadAt: n.ReadAt, CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt}
 }
 
+// categoryPack is the tool pack (docs/MCP.md) whose tools show what a
+// category's notifications are about: their words quote messages, contacts
+// and campaigns. "" is for the categories no connected app reads.
+var categoryPack = map[string]string{
+	"inbox": "inbox", "campaigns": "campaigns", "contacts": "contacts", "automations": "automations", "channels": "messaging",
+	"support": "", "billing": "", "security": "",
+}
+
+// assistantCategories are the categories the in-panel assistant reads:
+// all but payments, the plan and sign-ins, which it has no tools for
+// either. An allow list, so that a new category stays hidden until placed.
+var assistantCategories = []string{"inbox", "campaigns", "contacts", "automations", "channels", "support"}
+
+// readableCategories are the categories an AI helper acting for p reads:
+// a connected app those of its granted packs, the in-panel assistant
+// assistantCategories. nil: the member's own list, uncut.
+func readableCategories(p *principal.Principal) []string {
+	if p.MCP == nil && p.Assistant == nil {
+		return nil
+	}
+	out := []string{}
+	for _, c := range Categories {
+		pack := categoryPack[c]
+		if (p.MCP != nil && pack != "" && slices.Contains(p.MCP.Scopes, pack)) ||
+			(p.MCP == nil && slices.Contains(assistantCategories, c)) {
+			out = append(out, c)
+		}
+	}
+	return out
+}
+
 // List returns a page of the caller's notifications and the unread count.
 func (s *Service) List(ctx context.Context, p *principal.Principal, before *uuid.UUID, unread bool, limit int) (api.NotificationList, error) {
 	limit = min(max(limit, 1), 100)
-	rows, err := s.q.ListNotifications(ctx, db.ListNotificationsParams{UserID: p.ID, Before: before, UnreadOnly: unread, Lim: int32(limit + 1)}) //nolint:gosec // ≤ 101
+	cats := readableCategories(p)
+	rows, err := s.q.ListNotifications(ctx, db.ListNotificationsParams{UserID: p.ID, Before: before, UnreadOnly: unread,
+		Categories: cats, Lim: int32(limit + 1)}) //nolint:gosec // ≤ 101
 	if err != nil {
 		return api.NotificationList{}, err
 	}
-	count, err := s.q.CountUnreadNotifications(ctx, p.ID)
+	var count int64
+	if cats == nil {
+		count, err = s.q.CountUnreadNotifications(ctx, p.ID)
+	} else {
+		count, err = s.q.CountUnreadNotificationsIn(ctx, db.CountUnreadNotificationsInParams{UserID: p.ID, Categories: cats})
+	}
 	if err != nil {
 		return api.NotificationList{}, err
 	}

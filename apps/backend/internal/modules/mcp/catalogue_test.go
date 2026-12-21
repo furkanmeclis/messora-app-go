@@ -69,11 +69,19 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 	forbidden := []string{"/api-keys", "/users", "/invitations", "/roles", "/billing", "/plan", "/settings", "/me", "/account",
 		"/auth", "/setup", "/support-access", "/system", "/channels/meta-connection", "/channels/tech-provider", "/ai/providers",
 		"/ai/settings", "/library/settings", "/audit-logs", "/platform", "/contact-exports", "/contact-imports", "/realtime"}
+	// Two pages below /settings answer questions about sending and cost
+	// ("why does the campaign wait?", "what does a message cost?") and hold
+	// nothing private. They may be read, by their exact path; changing them
+	// stays in the panel, and any other settings path stays forbidden.
+	readable := []string{"/settings/quiet-hours", "/settings/meta-rates"}
 	for _, tool := range catalogue(t).Tools() {
 		if tool.Method == http.MethodDelete {
 			t.Errorf("%s deletes (%s %s)", tool.Name, tool.Method, tool.Path)
 		}
 		for _, f := range forbidden {
+			if tool.Method == http.MethodGet && slices.Contains(readable, tool.Path) {
+				continue
+			}
 			if tool.Path == f || strings.HasPrefix(tool.Path, f+"/") {
 				t.Errorf("%s calls %s %s", tool.Name, tool.Method, tool.Path)
 			}
@@ -95,6 +103,252 @@ func TestCatalogueExcludesCriticalOperations(t *testing.T) {
 				t.Errorf("%s acts on a filter (bulk changes)", tool.Name)
 			}
 		}
+	}
+}
+
+// The tools for what the panel already does in an existing pack: where each
+// one is, which operation it calls and whether it changes anything (then
+// the in-panel assistant asks first).
+func TestPackTools(t *testing.T) {
+	c := catalogue(t)
+	for _, w := range []struct {
+		name, pack, op string
+		reads          bool
+	}{
+		{"create_group", "contacts", "createGroup", false},
+		{"update_group", "contacts", "updateGroup", false},
+		{"get_segment", "contacts", "getSegment", true},
+		{"preview_segment", "contacts", "previewSegment", false},
+		{"create_segment", "contacts", "createSegment", false},
+		{"list_contact_identity_conflicts", "contacts", "listContactIdentityConflicts", true},
+		{"list_quick_replies", "inbox", "listQuickReplies", true},
+		{"create_quick_reply", "inbox", "createQuickReply", false},
+		{"update_quick_reply", "inbox", "updateQuickReply", false},
+		{"get_template_draft", "templates", "getTemplateDraft", true},
+		{"update_template_draft", "templates", "updateTemplateDraft", false},
+		{"get_group_insights", "insights", "getGroupInsights", true},
+		{"get_quiet_hours", "insights", "getQuietHours", true},
+		{"list_meta_rates", "insights", "listMetaRates", true},
+		{"list_notifications", "insights", "listNotifications", true},
+	} {
+		tool, ok := c.Tool(w.name)
+		if !ok {
+			t.Errorf("no tool %s", w.name)
+			continue
+		}
+		if tool.Category != w.pack || tool.Op != w.op || tool.ReadOnly() != w.reads {
+			t.Errorf("%s: pack %s, operation %s, read only %v", w.name, tool.Category, tool.Op, tool.ReadOnly())
+		}
+	}
+	// A member's own decisions: sending a template to Meta, merging two
+	// contacts (one of them is deleted) or keeping them apart.
+	for _, tool := range c.Tools() {
+		if slices.Contains([]string{"createTemplate", "mergeContactIdentityConflict", "dismissContactIdentityConflict"}, tool.Op) {
+			t.Errorf("%s calls %s", tool.Name, tool.Op)
+		}
+	}
+}
+
+// The assistant also answers in the mobile app, whose sessions may call
+// only x-mobile operations: a tool without the mark would always fail there.
+func TestToolsWorkInTheMobileApp(t *testing.T) {
+	spec, err := api.GetSpec()
+	if err != nil {
+		t.Fatal(err)
+	}
+	mobile := map[string]bool{}
+	for _, item := range spec.Paths.Map() {
+		for _, op := range item.Operations() {
+			on, _ := op.Extensions["x-mobile"].(bool)
+			mobile[strings.ToLower(op.OperationID)] = on
+		}
+	}
+	for _, tool := range catalogue(t).Tools() {
+		// Webhooks are not part of the app.
+		if tool.Category != "webhooks" && !mobile[strings.ToLower(tool.Op)] {
+			t.Errorf("%s: %s is not an x-mobile operation", tool.Name, tool.Op)
+		}
+	}
+}
+
+// A role sees only the tools whose permission it holds: an agent uses the
+// quick replies and reads segments, and changes neither.
+func TestPackToolsFollowTheRole(t *testing.T) {
+	c := catalogue(t)
+	plan, all := entitlements.Default(), CategoryKeys()
+	can := func(tool string, scopes []string, perms ...string) bool {
+		x, ok := c.Tool(tool)
+		if !ok {
+			t.Fatalf("no tool %s", tool)
+		}
+		slices.Sort(perms)
+		return x.Allowed(&principal.Principal{Kind: principal.KindUser, Permissions: perms}, &plan, scopes)
+	}
+	for tool, perms := range map[string][]string{
+		"create_group": {"contacts.update"}, "update_group": {"contacts.update"}, "list_contact_identity_conflicts": {"contacts.read"},
+		"get_segment": {"segments.read"}, "preview_segment": {"segments.read"}, "create_segment": {"segments.manage"},
+		"list_quick_replies": {"quick_replies.read"}, "create_quick_reply": {"quick_replies.manage"}, "update_quick_reply": {"quick_replies.manage"},
+		"get_template_draft": {"templates.read"}, "update_template_draft": {"templates.manage"},
+		"get_group_insights": {"contacts.read", "campaigns.read"}, "get_quiet_hours": {"settings.read"}, "list_meta_rates": {"settings.read"},
+	} {
+		if !can(tool, all, perms...) {
+			t.Errorf("%s is missing with %v", tool, perms)
+		}
+		if can(tool, all, "conversations.read") {
+			t.Errorf("%s is offered without %v", tool, perms)
+		}
+		x, _ := c.Tool(tool)
+		others := slices.DeleteFunc(slices.Clone(all), func(k string) bool { return k == x.Category })
+		if can(tool, others, perms...) {
+			t.Errorf("%s is offered without its pack %s", tool, x.Category)
+		}
+	}
+	for read, write := range map[string]string{"quick_replies.read": "create_quick_reply", "segments.read": "create_segment",
+		"templates.read": "update_template_draft", "contacts.read": "create_group"} {
+		if can(write, all, read) {
+			t.Errorf("%s is offered with %s alone", write, read)
+		}
+	}
+	// Notifications are the member's own: no permission, but the pack.
+	if !can("list_notifications", all) || can("list_notifications", []string{"contacts"}) {
+		t.Error("list_notifications does not follow its pack")
+	}
+}
+
+// The insights of a tag, a segment and a group name campaigns with their
+// results and the most active contacts with their numbers: a connected app
+// needs both packs besides insights. The member and the in-panel assistant
+// have no packs and keep them.
+func TestAudienceInsightsNeedTheirPacks(t *testing.T) {
+	c := catalogue(t)
+	plan := entitlements.Default()
+	owner := &principal.Principal{Kind: principal.KindUser, Permissions: []string{"campaigns.read", "contacts.read", "segments.read"}}
+	for _, name := range []string{"get_tag_insights", "get_segment_insights", "get_group_insights"} {
+		tool, ok := c.Tool(name)
+		if !ok {
+			t.Fatalf("no tool %s", name)
+		}
+		for _, w := range []struct {
+			packs []string
+			want  bool
+		}{
+			{[]string{"insights"}, false},
+			{[]string{"contacts", "insights"}, false},
+			{[]string{"campaigns", "insights"}, false},
+			{[]string{"contacts", "campaigns"}, false},
+			{[]string{"contacts", "campaigns", "insights"}, true},
+		} {
+			if got := tool.Allowed(owner, &plan, w.packs); got != w.want {
+				t.Errorf("%s with %v: %v", name, w.packs, got)
+			}
+		}
+		// A pack the plan does not include gives nothing, granted or not.
+		small := entitlements.Default()
+		small.Features[entitlements.MCPCampaigns] = false
+		if tool.Allowed(owner, &small, CategoryKeys()) {
+			t.Errorf("%s is offered although the plan has no campaigns pack", name)
+		}
+		if !tool.Usable(owner, &small) {
+			t.Errorf("%s: the assistant follows the packs of connected apps", name)
+		}
+	}
+}
+
+// The consent screen counts a tool under its own pack, and says how many of
+// them come only together with other packs.
+func TestCategoryInfoCountsToolsThatNeedOtherPacks(t *testing.T) {
+	s := &Service{o: Options{Catalogue: catalogue(t)}}
+	plan := entitlements.Default()
+	owner := &principal.Principal{Kind: principal.KindUser, Permissions: []string{"campaigns.read", "contacts.read", "segments.read", "settings.read"}}
+	tools := func(keys ...string) (int, int, int) {
+		out, total := s.categoryInfo(owner, &plan, keys)
+		for _, c := range out {
+			if c.Key != "insights" {
+				continue
+			}
+			together := 0
+			if c.Together != nil {
+				for _, g := range *c.Together {
+					if len(g.Needs) != 2 || g.Needs[0] != "contacts" || g.Needs[1] != "campaigns" {
+						t.Errorf("needs %v", g.Needs)
+					}
+					together += g.Tools
+				}
+			}
+			return c.Tools, together, total
+		}
+		t.Fatal("no insights")
+		return 0, 0, 0
+	}
+	alone, together, total := tools("insights")
+	if together != 0 || total != alone {
+		t.Errorf("insights alone: %d tools, %d together, %d in all", alone, together, total)
+	}
+	if n, with, _ := tools("contacts", "insights"); n != alone || with != 0 {
+		t.Errorf("with contacts: %d tools, %d together, want %d and 0", n, with, alone)
+	}
+	if n, with, _ := tools("contacts", "campaigns", "insights"); n != alone+3 || with != 3 {
+		t.Errorf("with both: %d tools, %d together, want %d and 3", n, with, alone+3)
+	}
+}
+
+// Two tools are POST and change nothing: they say so, although they wait for
+// approval like every other POST. x-messora-read-only does not decide it:
+// an expired workspace may also close a conversation or pause a campaign.
+func TestToolsThatChangeNothing(t *testing.T) {
+	var dry []string
+	for _, tool := range catalogue(t).Tools() {
+		if tool.ReadOnly() && !tool.ChangesNothing() {
+			t.Errorf("%s reads but is said to change something", tool.Name)
+		}
+		if !tool.ReadOnly() && tool.ChangesNothing() {
+			dry = append(dry, tool.Name)
+		}
+	}
+	if !slices.Equal(dry, []string{"preview_segment", "preflight_campaign"}) {
+		t.Errorf("tools that only check: %v", dry)
+	}
+}
+
+// Meta's prices: the tool asks for today's prices unless told otherwise,
+// and its schema says how to narrow the card.
+func TestMetaRatesToolDefaultsToToday(t *testing.T) {
+	tool, _ := catalogue(t).Tool("list_meta_rates")
+	var s struct {
+		Properties map[string]map[string]any `json:"properties"`
+	}
+	if err := json.Unmarshal(tool.Schema(), &s); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"country", "market", "category", "currency", "current"} {
+		if s.Properties[name] == nil {
+			t.Errorf("no filter %s", name)
+		}
+	}
+	if s.Properties["current"]["default"] != true {
+		t.Errorf("current: %v", s.Properties["current"])
+	}
+	var got []string
+	svc := &Service{}
+	svc.SetAPI(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.URL.RawQuery)
+		_, _ = w.Write([]byte(`{"data":[]}`))
+	}))
+	svc.Invoke(t.Context(), tool, map[string]any{"country": "TR"})
+	svc.Invoke(t.Context(), tool, map[string]any{"country": "TR", "currency": "USD", "current": false})
+	// Without a country the whole card would not fit in one answer.
+	if out := svc.Invoke(t.Context(), tool, map[string]any{"currency": "USD"}); !out.IsError || !strings.Contains(out.Text, "country") {
+		t.Errorf("without a country: %s", out.Text)
+	}
+	if !slices.Equal(got, []string{"country=TR&current=true", "country=TR&currency=USD&current=false"}) {
+		t.Errorf("queries: %q", got)
+	}
+	var req struct {
+		Required []string `json:"required"`
+	}
+	_ = json.Unmarshal(tool.Schema(), &req)
+	if !slices.Equal(req.Required, []string{"country"}) {
+		t.Errorf("required: %v", req.Required)
 	}
 }
 

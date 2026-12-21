@@ -72,6 +72,12 @@ export function ConsentCard({
         ? (MCP_BRANDS[client.claims]?.name ?? client.claims)
         : null;
     const blocked = support || !consent.mcp_in_plan;
+    // A tool whose answer holds other packs' data comes only with them.
+    const toolsOf = (c: Schemas['MCPCategoryInfo']) =>
+        c.tools -
+        (c.together ?? [])
+            .filter((g) => !g.needs.every((k) => chosen.has(k)))
+            .reduce((n, g) => n + g.tools, 0);
 
     const decide = (approve: boolean) =>
         start(async () => {
@@ -323,7 +329,9 @@ export function ConsentCard({
                                                             {t(
                                                                 'mcp.consent.tools',
                                                                 {
-                                                                    count: c.tools,
+                                                                    count: toolsOf(
+                                                                        c,
+                                                                    ),
                                                                 },
                                                             )}
                                                         </span>

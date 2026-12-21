@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"reflect"
 
 	"github.com/jackc/pgx/v5"
 
@@ -83,6 +84,66 @@ func (h *Handler) GetTemplateDraft(w http.ResponseWriter, r *http.Request, id ap
 		return
 	}
 	httpx.JSON(w, r, http.StatusOK, draftToAPI(d))
+}
+
+// UpdateTemplateDraft implements api.ServerInterface. Nothing reaches Meta:
+// only submitting the template does, and a member does that in the panel.
+func (h *Handler) UpdateTemplateDraft(w http.ResponseWriter, r *http.Request, id api.TemplateDraftId) {
+	var req api.UpdateTemplateDraftRequest
+	if err := httpx.Decode(r, &req); err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	before, err := h.svc.q.GetTemplateDraft(r.Context(), id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = apperr.NotFound("Template draft not found.")
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	in := db.UpdateTemplateDraftParams{ID: id, Name: req.Name, Language: req.Language}
+	if req.Category != nil {
+		c := string(*req.Category)
+		in.Category = &c
+	}
+	if req.Components != nil {
+		in.Components, _ = json.Marshal(*req.Components)
+	}
+	d, err := h.svc.q.UpdateTemplateDraft(r.Context(), in)
+	if errors.Is(err, pgx.ErrNoRows) {
+		err = apperr.NotFound("Template draft not found.")
+	}
+	if err != nil {
+		httpx.WriteError(w, r, err, h.log)
+		return
+	}
+	_ = audit.Record(r.Context(), h.svc.q, audit.Entry{Action: "template_draft.update", EntityType: "template_draft", EntityID: &d.ID,
+		Changes: map[string]any{"name": d.Name, "language": d.Language, "category": d.Category, "fields": changedDraftFields(before, d)}})
+	httpx.JSON(w, r, http.StatusOK, draftToAPI(d))
+}
+
+// changedDraftFields names the fields a change gave another value, in the
+// order of the draft; components count as equal when they hold the same
+// JSON, whatever the order of its keys.
+func changedDraftFields(before, after db.TemplateDraft) []string {
+	out := []string{}
+	if before.Name != after.Name {
+		out = append(out, "name")
+	}
+	if before.Language != after.Language {
+		out = append(out, "language")
+	}
+	if before.Category != after.Category {
+		out = append(out, "category")
+	}
+	var a, b any
+	_ = json.Unmarshal(before.Components, &a)
+	_ = json.Unmarshal(after.Components, &b)
+	if !reflect.DeepEqual(a, b) {
+		out = append(out, "components")
+	}
+	return out
 }
 
 // DeleteTemplateDraft implements api.ServerInterface.

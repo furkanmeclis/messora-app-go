@@ -169,6 +169,25 @@ All notable changes to this project are documented here. The format follows
   notice and WhatsApp's limits. Uploads from those places go through the
   library's own upload (checks, duplicate notice, limits, preview).
 
+- **15 more tools for connected apps (MCP) and the AI assistant.** Contacts:
+  create and change groups, read, try and create segments, list contacts that
+  may be the same person. Inbox: list, create and change quick replies.
+  Templates: read and change a template draft (submitting it to Meta stays a
+  member's own step). Search and analytics: a group's insights, the member's
+  notifications, quiet hours and Meta's message prices. Apps that were
+  already granted a pack get its new tools without a new approval, within the
+  member's role; the consent screen's texts name them. In the assistant every
+  one that changes something, and trying a segment's rules, waits for
+  approval, and trying a segment's rules or checking a campaign is not called
+  a change. A connected app reads only notifications about the packs it was
+  granted; payments, the plan, sign-ins and support tickets never reach it.
+  The insights of a tag, a segment or a group name campaigns and contacts:
+  a connected app gets them only with the Contacts and Campaigns packs as
+  well, and the consent screen counts them only then.
+- `GET /settings/meta-rates` takes optional `country`, `market`, `category`,
+  `currency` and `current` filters; without them the answer is unchanged.
+- `PATCH /template-drafts/{draftId}` changes a saved template draft.
+
 ### Changed
 
 - **Search through connected apps (MCP) follows the granted tool packs.** A

@@ -59,9 +59,24 @@ type toolDef struct {
 	Body  []string
 	// Enum narrows the allowed values of body properties.
 	Enum map[string][]any
-	// Required adds required body properties.
+	// Required adds required body properties and query parameters.
 	Required []string
+	// Default are query parameters sent when the call leaves them out; the
+	// input schema names them as defaults.
+	Default map[string]any
+	// AlsoNeeds are the other packs whose data the answer holds: a connected
+	// app gets the tool only with Category and all of these (Tool.Allowed).
+	AlsoNeeds []string
+	// Dry marks a tool that is not a GET and still changes nothing (a check,
+	// a preview). Its operation must carry x-messora-read-only, which alone
+	// says less: a read-only workspace may also close a conversation.
+	Dry bool
 }
+
+// audiencePacks are the packs of an audience's insights besides its own:
+// the answer names the most active contacts, with phone numbers, and the
+// campaigns that reached them, with results.
+var audiencePacks = []string{"contacts", "campaigns"}
 
 // Critical operations are never tools: deleting the
 // workspace or anything else, ownership, roles and members, API keys and
@@ -84,7 +99,17 @@ var toolDefs = []toolDef{
 	{Name: "list_tags", Category: "contacts", Op: "listTags", Title: "List tags"},
 	{Name: "create_tag", Category: "contacts", Op: "createTag", Title: "Create a tag"},
 	{Name: "list_groups", Category: "contacts", Op: "listGroups", Title: "List contact groups"},
+	{Name: "create_group", Category: "contacts", Op: "createGroup", Title: "Create a contact group",
+		Description: "Creates an empty static group. Add contacts with group_contacts.", Required: []string{"name"}},
+	{Name: "update_group", Category: "contacts", Op: "updateGroup", Title: "Rename or describe a contact group"},
 	{Name: "list_segments", Category: "contacts", Op: "listSegments", Title: "List segments"},
+	{Name: "get_segment", Category: "contacts", Op: "getSegment", Title: "Get a segment"},
+	{Name: "preview_segment", Category: "contacts", Op: "previewSegment", Title: "Try a segment's rules", Dry: true,
+		Description: "Counts the contacts that match a segment definition now and shows a sample. Saves nothing: use it before create_segment."},
+	{Name: "create_segment", Category: "contacts", Op: "createSegment", Title: "Create a segment",
+		Description: "Saves a segment: a dynamic audience defined by rules, for campaigns and for filtering contacts."},
+	{Name: "list_contact_identity_conflicts", Category: "contacts", Op: "listContactIdentityConflicts", Title: "List contacts that may be the same person",
+		Description: "Open review items: pairs of contacts WhatsApp suggests are one person, newest first, at most 100. A member merges them or keeps them apart in the panel."},
 	{Name: "list_contact_notes", Category: "contacts", Op: "listContactNotes", Title: "List a contact's notes"},
 	{Name: "add_contact_note", Category: "contacts", Op: "addContactNote", Title: "Add a note to a contact"},
 
@@ -98,6 +123,9 @@ var toolDefs = []toolDef{
 	{Name: "reopen_conversation", Category: "inbox", Op: "reopenConversation", Title: "Reopen a conversation"},
 	{Name: "list_conversation_notes", Category: "inbox", Op: "listConversationNotes", Title: "List a conversation's internal notes"},
 	{Name: "add_conversation_note", Category: "inbox", Op: "createConversationNote", Title: "Add an internal note to a conversation"},
+	{Name: "list_quick_replies", Category: "inbox", Op: "listQuickReplies", Title: "List quick replies"},
+	{Name: "create_quick_reply", Category: "inbox", Op: "createQuickReply", Title: "Create a quick reply"},
+	{Name: "update_quick_reply", Category: "inbox", Op: "updateQuickReply", Title: "Update a quick reply"},
 
 	// Messaging
 	{Name: "list_phone_numbers", Category: "messaging", Op: "listPhoneNumbers", Title: "List WhatsApp numbers"},
@@ -107,8 +135,11 @@ var toolDefs = []toolDef{
 	// Templates and offers
 	{Name: "list_templates", Category: "templates", Op: "listTemplates", Title: "List message templates"},
 	{Name: "list_template_drafts", Category: "templates", Op: "listTemplateDrafts", Title: "List template drafts"},
+	{Name: "get_template_draft", Category: "templates", Op: "getTemplateDraft", Title: "Get a template draft"},
 	{Name: "create_template_draft", Category: "templates", Op: "createTemplateDraft", Title: "Create a template draft",
 		Description: "Saves a template draft in Messora (not sent to Meta). A member reviews it in the template builder and submits it for approval."},
+	{Name: "update_template_draft", Category: "templates", Op: "updateTemplateDraft", Title: "Update a template draft",
+		Description: "Changes a template draft in Messora (not sent to Meta). Fields left out keep their value; components replaces the whole list. A member submits the draft for approval."},
 	{Name: "list_offers", Category: "templates", Op: "listOffers", Title: "List offers"},
 	{Name: "get_offer", Category: "templates", Op: "getOffer", Title: "Get an offer"},
 	{Name: "create_offer", Category: "templates", Op: "createOffer", Title: "Create an offer"},
@@ -120,7 +151,7 @@ var toolDefs = []toolDef{
 	{Name: "create_campaign_draft", Category: "campaigns", Op: "createCampaign", Title: "Create a campaign draft",
 		Description: "Creates a campaign as a draft (nothing is sent). Check it with preflight_campaign, then start or schedule it with schedule_campaign."},
 	{Name: "update_campaign_draft", Category: "campaigns", Op: "updateCampaign", Title: "Update a campaign draft"},
-	{Name: "preflight_campaign", Category: "campaigns", Op: "preflightCampaign", Title: "Check a campaign before sending"},
+	{Name: "preflight_campaign", Category: "campaigns", Op: "preflightCampaign", Title: "Check a campaign before sending", Dry: true},
 	{Name: "schedule_campaign", Category: "campaigns", Op: "startCampaign", Title: "Start or schedule a campaign"},
 	{Name: "pause_campaign", Category: "campaigns", Op: "pauseCampaign", Title: "Pause a campaign"},
 	{Name: "resume_campaign", Category: "campaigns", Op: "resumeCampaign", Title: "Resume a campaign"},
@@ -154,6 +185,12 @@ var toolDefs = []toolDef{
 	{Name: "search", Category: "insights", Op: "search", Title: "Search the workspace"},
 	{Name: "get_overview", Category: "insights", Op: "getOpsOverview", Title: "Get the workspace overview",
 		Description: "Today's operations overview: conversations waiting, campaigns sending, failures, AI budget and the other figures of the panel's overview page."},
-	{Name: "get_tag_insights", Category: "insights", Op: "getTagInsights", Title: "Get a tag's insights"},
-	{Name: "get_segment_insights", Category: "insights", Op: "getSegmentInsights", Title: "Get a segment's insights"},
+	{Name: "get_tag_insights", Category: "insights", Op: "getTagInsights", Title: "Get a tag's insights", AlsoNeeds: audiencePacks},
+	{Name: "get_segment_insights", Category: "insights", Op: "getSegmentInsights", Title: "Get a segment's insights", AlsoNeeds: audiencePacks},
+	{Name: "get_group_insights", Category: "insights", Op: "getGroupInsights", Title: "Get a group's insights", AlsoNeeds: audiencePacks},
+	{Name: "list_notifications", Category: "insights", Op: "listNotifications", Title: "List the member's notifications",
+		Description: "The member's own notifications in this workspace, newest first; repeated events about the same thing are one notification (count). Payments, the plan and sign-ins are left out, and a connected app gets only the notifications about the areas it was allowed: nothing found does not mean that nothing happened."},
+	{Name: "get_quiet_hours", Category: "insights", Op: "getQuietHours", Title: "Get the workspace's quiet hours"},
+	{Name: "list_meta_rates", Category: "insights", Op: "listMetaRates", Title: "List Meta's message prices", Default: map[string]any{"current": true}, Required: []string{"country"},
+		Description: "Meta's price per message by market, category and currency, with the dates and volume tiers each price applies to. Meta charges these itself. Name the recipients' country (country: \"TR\", required) and, if you know it, the currency of the WhatsApp account: the whole card is longer than one answer. Only today's prices are listed; current: false adds past and announced ones."},
 }

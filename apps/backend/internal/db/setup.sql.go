@@ -164,3 +164,43 @@ func (q *Queries) SetTenantIndustry(ctx context.Context, arg SetTenantIndustryPa
 	}
 	return result.RowsAffected(), nil
 }
+
+const updateTemplateDraft = `-- name: UpdateTemplateDraft :one
+UPDATE template_drafts SET name = coalesce($1, name), language = coalesce($2, language),
+    category = coalesce($3, category), components = coalesce($4::jsonb, components), updated_at = now()
+WHERE id = $5
+RETURNING id, tenant_id, name, language, category, components, source, created_by, created_at, updated_at
+`
+
+type UpdateTemplateDraftParams struct {
+	Name       *string
+	Language   *string
+	Category   *string
+	Components []byte
+	ID         uuid.UUID
+}
+
+// Fields left out (NULL) keep their value.
+func (q *Queries) UpdateTemplateDraft(ctx context.Context, arg UpdateTemplateDraftParams) (TemplateDraft, error) {
+	row := q.db.QueryRow(ctx, updateTemplateDraft,
+		arg.Name,
+		arg.Language,
+		arg.Category,
+		arg.Components,
+		arg.ID,
+	)
+	var i TemplateDraft
+	err := row.Scan(
+		&i.ID,
+		&i.TenantID,
+		&i.Name,
+		&i.Language,
+		&i.Category,
+		&i.Components,
+		&i.Source,
+		&i.CreatedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}

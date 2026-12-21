@@ -4,11 +4,11 @@ const aiApps: Messages['aiApps'] = {
     packs: {
         contacts: {
             name: 'Kontakte',
-            desc: 'Kontakte suchen, erstellen und aktualisieren; Tags, Gruppen, Notizen.',
+            desc: 'Kontakte suchen, erstellen und aktualisieren; Tags, Gruppen, Segmente, Notizen.',
         },
         inbox: {
             name: 'Posteingang',
-            desc: 'Unterhaltungen lesen, antworten, zuweisen, schließen, interne Notizen.',
+            desc: 'Unterhaltungen lesen, antworten, zuweisen, schließen, interne Notizen, Schnellantworten.',
         },
         messaging: {
             name: 'Nachrichten',
@@ -16,7 +16,7 @@ const aiApps: Messages['aiApps'] = {
         },
         templates: {
             name: 'Vorlagen und Angebote',
-            desc: 'Vorlagen auflisten, Vorlagenentwürfe und Angebote erstellen.',
+            desc: 'Vorlagen auflisten, Vorlagenentwürfe und Angebote erstellen und ändern.',
         },
         campaigns: {
             name: 'Kampagnen',
@@ -36,7 +36,7 @@ const aiApps: Messages['aiApps'] = {
         },
         insights: {
             name: 'Suche und Analysen',
-            desc: 'Übersicht und Auswertungen, dazu die Suche in den hier erlaubten Bereichen.',
+            desc: 'Übersicht und Auswertungen, Ruhezeiten, Meta-Preise; Suche und Ihre Benachrichtigungen in den hier erlaubten Bereichen.',
         },
     },
     title: 'KI-Apps',

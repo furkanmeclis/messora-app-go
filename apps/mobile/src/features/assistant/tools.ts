@@ -1,6 +1,9 @@
 import {
     BarChart3,
+    Bell,
     BookUser,
+    Clock,
+    Coins,
     FolderOpen,
     Inbox,
     LayoutTemplate,
@@ -34,6 +37,10 @@ const text = (t: Translate, key: string): string | null => {
 const ICONS: [RegExp, LucideIcon][] = [
     [/^search$/, Search],
     [/overview|insights|stats/, BarChart3],
+    [/notification/, Bell],
+    [/quiet_hours/, Clock],
+    [/meta_rates/, Coins],
+    [/quick_repl/, Inbox],
     [/webhook/, Webhook],
     [/automation/, Workflow],
     [/campaign/, Megaphone],
@@ -76,8 +83,16 @@ const ARGS: Record<string, string> = {
     ids: 'contacts',
     event_types: 'events',
     components: 'text',
+    definition: 'rules',
     opted_out: 'optedOut',
     kind: 'type',
+    assignee_id: 'assignee',
+    tag_id: 'tag',
+    template_id: 'template',
+    media_asset_id: 'file',
+    image_asset_id: 'file',
+    image_media_id: 'file',
+    image_url: 'file',
 };
 
 /** How a list is cut and drawn, or only for machines: nothing to read. */
@@ -123,9 +138,117 @@ function scalar(t: Translate, v: unknown, intl: string): string {
     );
 }
 
+/**
+ * A segment's rules in the API's own words ("tag has vip AND …"): who
+ * approves a segment decides on exactly these.
+ */
+function segmentRules(node: unknown): string {
+    const n = (node ?? {}) as Record<string, unknown>;
+    const s = Array.isArray(n.rules)
+        ? n.rules
+              .map((r) => {
+                  const inner = segmentRules(r);
+                  return Array.isArray((r as { rules?: unknown } | null)?.rules)
+                      ? `(${inner})`
+                      : inner;
+              })
+              .join(` ${String(n.op ?? 'and').toUpperCase()} `)
+        : [n.field, n.operator, n.value]
+              .filter((x) => x !== null && x !== undefined)
+              .map((x) => (Array.isArray(x) ? x.join(', ') : String(x)))
+              .join(' ');
+    return n.not === true ? `NOT (${s})` : s;
+}
+
+type Obj = Record<string, unknown>;
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** What is left of a part besides the fields already said. */
+const restOf = (t: Translate, o: Obj, said: string[], intl: string): string =>
+    Object.entries(o)
+        .filter(([k, v]) => !said.includes(k) && v !== null && v !== undefined)
+        .map(([k, v]) => `${labelOf(t, k)}: ${describe(t, k, v, intl)}`)
+        .join(', ');
+
+/** Where a button leads: what approving it puts in the customer's hand. */
+const TARGETS = ['url', 'phone_number', 'example'];
+
+function buttonLine(t: Translate, b: Obj, intl: string): string {
+    const type = str(b.type).toLowerCase();
+    // An example is a sample of a variable link, but the code of a coupon.
+    const target =
+        str(b.url) ||
+        str(b.phone_number) ||
+        (type === 'copy_code' ? [b.example].flat().map(String).join(', ') : '');
+    return [
+        `${t('assistant.parts.button', { type: scalar(t, type, intl) })}: ${[str(b.text), target].filter(Boolean).join(' → ')}`,
+        restOf(t, b, ['type', 'text', ...TARGETS], intl),
+    ]
+        .filter(Boolean)
+        .join(', ');
+}
+
+/**
+ * A template's parts, a line each: what the customer will read, see and
+ * tap. Samples of the variables are left out, they are only for Meta.
+ */
+function templateLines(t: Translate, parts: unknown[], intl: string): string[] {
+    return parts.flatMap((p) => {
+        const c = (p ?? {}) as Obj;
+        const type = str(c.type).toLowerCase();
+        const said = ['type', 'text', 'format', 'example', 'buttons', 'cards'];
+        const rest = restOf(t, c, said, intl);
+        const line = (label: string, ...words: string[]) => {
+            const value = [...words, rest].filter(Boolean).join(', ');
+            return label && value ? `${label}: ${value}` : value || label;
+        };
+        const out: string[] = [];
+        if (type === 'header') {
+            const format = str(c.format).toLowerCase();
+            const ex = (c.example ?? {}) as Obj;
+            out.push(
+                line(
+                    t('assistant.parts.header'),
+                    format && format !== 'text' ? scalar(t, format, intl) : '',
+                    str(c.text),
+                    ...[ex.header_handle, ex.header_url]
+                        .flat()
+                        .filter((x): x is string => typeof x === 'string'),
+                ),
+            );
+        } else if (type === 'footer')
+            out.push(line(t('assistant.parts.footer'), str(c.text)));
+        else if (type === 'body') out.push(line('', str(c.text)));
+        else if (
+            rest ||
+            c.text ||
+            (!Array.isArray(c.buttons) && !Array.isArray(c.cards))
+        )
+            out.push(line(humanise(type), str(c.text)));
+        if (Array.isArray(c.buttons))
+            for (const b of c.buttons)
+                out.push(buttonLine(t, (b ?? {}) as Obj, intl));
+        if (Array.isArray(c.cards))
+            c.cards.forEach((card, i) => {
+                const inner = (card as Obj | null)?.components;
+                out.push(
+                    t('assistant.parts.card', { n: i + 1 }),
+                    ...templateLines(
+                        t,
+                        Array.isArray(inner) ? inner : [],
+                        intl,
+                    ),
+                );
+            });
+        return out.filter(Boolean);
+    });
+}
+
 function describe(t: Translate, key: string, v: unknown, intl: string): string {
     if (key === 'trigger_type' && typeof v === 'string')
         return triggerLabel(t, v);
+    if (key === 'definition' && v && typeof v === 'object')
+        return segmentRules(v);
     if (Array.isArray(v)) {
         if (key === 'steps')
             return v
@@ -133,11 +256,7 @@ function describe(t: Translate, key: string, v: unknown, intl: string): string {
                     stepLabel(t, String((s as { type?: string })?.type ?? '')),
                 )
                 .join(' → ');
-        // A template's parts: the words the customer will read.
-        const texts = v
-            .map((x) => (x as { text?: unknown } | null)?.text)
-            .filter((x): x is string => typeof x === 'string');
-        if (key === 'components' && texts.length) return texts.join('\n');
+        if (key === 'components') return templateLines(t, v, intl).join('\n');
         if (
             v.every((x) => typeof x === 'string' && !UUID.test(x)) &&
             v.length <= 12
@@ -169,7 +288,8 @@ function labelOf(t: Translate, key: string): string {
 /**
  * What a call was asked to do, as label and value. `all` is for a call that
  * waits for approval: then nothing is left out, ids included, because the
- * member decides on exactly this. Otherwise ids say nothing and are dropped.
+ * member decides on exactly this, and an empty value is one that will be
+ * cleared. Otherwise ids and empty values say nothing and are dropped.
  */
 export function toolFacts(
     t: Translate,
@@ -179,8 +299,7 @@ export function toolFacts(
 ): ToolFact[] {
     const out: ToolFact[] = [];
     for (const [key, v] of Object.entries(args ?? {})) {
-        if (v === null || v === undefined || v === '' || SILENT.has(key))
-            continue;
+        if (v === undefined || SILENT.has(key)) continue;
         if (typeof v === 'string' && UUID.test(v)) {
             if (all)
                 out.push({
@@ -197,7 +316,9 @@ export function toolFacts(
                 });
             continue;
         }
-        const value = describe(t, key, v, intl).trim();
+        const value =
+            (v === null ? '' : describe(t, key, v, intl).trim()) ||
+            (all ? t('assistant.tool.cleared') : '');
         if (value) out.push({ label: labelOf(t, key), value });
     }
     return out;

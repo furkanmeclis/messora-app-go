@@ -1149,6 +1149,7 @@ const apiTexts: ApiTexts = {
         'tech_provider.onboarding_abandon': 'Conexión de WhatsApp abandonada',
         'tech_provider.onboarding_retry': 'Conexión de WhatsApp reintentada',
         'template_draft.create': 'Borrador de plantilla creado',
+        'template_draft.update': 'Borrador de plantilla modificado',
         'template.create': 'Plantilla creada',
         'template.delete': 'Plantilla eliminada',
         'tenant.ai_credits_grant': 'Créditos de IA concedidos a una empresa',

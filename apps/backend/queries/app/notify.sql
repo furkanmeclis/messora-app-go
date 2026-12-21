@@ -50,15 +50,22 @@ SELECT * FROM notifications WHERE id = @id;
 
 -- name: ListNotifications :many
 -- A person's notifications, newest first (cursor: older than before).
+-- categories, when not NULL, keeps only those (an empty list: none).
 SELECT * FROM notifications
 WHERE user_id = @user_id AND in_app
   AND (sqlc.narg(before)::uuid IS NULL OR id < sqlc.narg(before)::uuid)
   AND (NOT @unread_only::bool OR read_at IS NULL)
+  AND (sqlc.narg(categories)::text[] IS NULL OR category = ANY(sqlc.narg(categories)::text[]))
 ORDER BY id DESC
 LIMIT @lim;
 
 -- name: CountUnreadNotifications :one
 SELECT count(*) FROM notifications WHERE user_id = @user_id AND in_app AND read_at IS NULL;
+
+-- name: CountUnreadNotificationsIn :one
+-- As CountUnreadNotifications, of these categories only.
+SELECT count(*) FROM notifications
+WHERE user_id = @user_id AND in_app AND read_at IS NULL AND category = ANY(@categories::text[]);
 
 -- name: ListNotificationsSince :many
 -- Notifications created or updated since a moment (realtime re-sync).

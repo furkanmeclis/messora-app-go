@@ -937,6 +937,11 @@ const ACTIONS: [string, string, string][] = [
         'Template draft created',
         'Şablon taslağı oluşturuldu',
     ],
+    [
+        'template_draft.update',
+        'Template draft changed',
+        'Şablon taslağı değiştirildi',
+    ],
     ['template.create', 'Template created', 'Şablon oluşturuldu'],
     ['template.delete', 'Template deleted', 'Şablon silindi'],
     [

@@ -165,22 +165,43 @@ func clientInfo(clientID, name string, uri *string, redirects []string) api.MCPC
 	return out
 }
 
-// categoryInfo describes the categories for p on plan.
+// categoryInfo describes the categories keys for p on plan, as a connection
+// granted all of them gets them; a tool that needs several of them is
+// counted under its own and named in Together, so that the consent screen
+// can take it away with the other category.
 func (s *Service) categoryInfo(p *principal.Principal, plan *entitlements.Plan, keys []string) ([]api.MCPCategoryInfo, int) {
 	out := make([]api.MCPCategoryInfo, 0, len(keys))
 	total := 0
 	for _, k := range keys {
 		c, _ := categoryOf(k)
 		n, readOnly := 0, true
+		var together []api.MCPToolsTogether
 		for _, t := range s.o.Catalogue.Tools() {
-			if t.Category == k && t.Allowed(p, plan, []string{k}) {
-				n++
-				readOnly = readOnly && t.ReadOnly()
+			if t.Category != k || !t.Allowed(p, plan, keys) {
+				continue
 			}
+			n++
+			readOnly = readOnly && t.ChangesNothing()
+			if len(t.AlsoNeeds) == 0 {
+				continue
+			}
+			needs := make([]api.MCPCategory, len(t.AlsoNeeds))
+			for i, o := range t.AlsoNeeds {
+				needs[i] = api.MCPCategory(o)
+			}
+			i := slices.IndexFunc(together, func(g api.MCPToolsTogether) bool { return slices.Equal(g.Needs, needs) })
+			if i < 0 {
+				together, i = append(together, api.MCPToolsTogether{Needs: needs}), len(together)
+			}
+			together[i].Tools++
 		}
 		total += n
 		inPlan := plan == nil || plan.Has(entitlements.MCPServer) && plan.Has(c.Feature)
-		out = append(out, api.MCPCategoryInfo{Key: api.MCPCategory(k), InPlan: inPlan, Tools: n, ReadOnly: n == 0 || readOnly})
+		info := api.MCPCategoryInfo{Key: api.MCPCategory(k), InPlan: inPlan, Tools: n, ReadOnly: n == 0 || readOnly}
+		if len(together) > 0 {
+			info.Together = &together
+		}
+		out = append(out, info)
 	}
 	return out, total
 }

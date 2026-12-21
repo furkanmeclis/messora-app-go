@@ -189,6 +189,150 @@ test('a call that waits for approval hides nothing it would change', () => {
     ]);
 });
 
+test('a segment waiting for approval shows its rules', () => {
+    const facts = toolFacts(
+        tr,
+        {
+            name: 'VIP',
+            definition: {
+                op: 'and',
+                rules: [
+                    {
+                        field: 'tag',
+                        operator: 'has_any',
+                        value: ['vip', 'b2b'],
+                    },
+                    {
+                        op: 'or',
+                        not: true,
+                        rules: [
+                            { field: 'opted_out', operator: 'is_true' },
+                            {
+                                field: 'last_inbound_at',
+                                operator: 'older_than_days',
+                                value: 30,
+                            },
+                        ],
+                    },
+                ],
+            },
+        },
+        'tr-TR',
+        true,
+    );
+    expect(facts).toEqual([
+        { label: 'Ad', value: 'VIP' },
+        {
+            label: 'Kurallar',
+            value: 'tag has_any vip, b2b AND (NOT (opted_out is_true OR last_inbound_at older_than_days 30))',
+        },
+    ]);
+});
+
+test('a value the approval would clear is shown as cleared', () => {
+    const args = {
+        offerId: '019a8c2e-4f1b-7a02-9c3d-5e7a10000001',
+        description: '',
+        media_asset_id: '',
+        assignee_id: null,
+        tags: [],
+        cursor: '',
+    };
+    expect(toolFacts(tr, args, 'tr-TR', true)).toEqual([
+        { label: 'Kayıt', value: '…10000001' },
+        { label: 'Açıklama', value: 'Boşaltılacak' },
+        { label: 'Dosya', value: 'Boşaltılacak' },
+        { label: 'Atanan', value: 'Boşaltılacak' },
+        { label: 'Etiket', value: 'Boşaltılacak' },
+    ]);
+    // A call that already ran says only what it was given.
+    expect(toolFacts(tr, args, 'tr-TR')).toEqual([]);
+    for (const d of Object.values(dictionaries))
+        expect(d.assistant.tool.cleared).toBeTruthy();
+});
+
+test('a template waiting for approval shows headers, buttons and cards', () => {
+    const value = toolFacts(
+        tr,
+        {
+            components: [
+                {
+                    type: 'HEADER',
+                    format: 'IMAGE',
+                    example: {
+                        header_handle: ['https://cdn.example.com/kis.jpg'],
+                    },
+                },
+                {
+                    type: 'BODY',
+                    text: 'Merhaba {{1}}',
+                    example: { body_text: [['Ayşe']] },
+                },
+                { type: 'FOOTER', text: 'Messora Moda' },
+                {
+                    type: 'BUTTONS',
+                    buttons: [
+                        {
+                            type: 'URL',
+                            text: 'Satın al',
+                            url: 'https://shop.example.com/{{1}}',
+                        },
+                        {
+                            type: 'PHONE_NUMBER',
+                            text: 'Ara',
+                            phone_number: '+902125550123',
+                        },
+                        { type: 'QUICK_REPLY', text: 'İlgilenmiyorum' },
+                        { type: 'COPY_CODE', example: 'KIS25' },
+                    ],
+                },
+                {
+                    type: 'CAROUSEL',
+                    cards: [
+                        {
+                            components: [
+                                {
+                                    type: 'HEADER',
+                                    format: 'VIDEO',
+                                    example: { header_handle: ['4::aW1hZ2U'] },
+                                },
+                                { type: 'BODY', text: 'Mont' },
+                                {
+                                    type: 'BUTTONS',
+                                    buttons: [
+                                        {
+                                            type: 'URL',
+                                            text: 'Gör',
+                                            url: 'https://evil.example/x',
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    ],
+                },
+                { type: 'LIMITED_TIME_OFFER', has_expiration: true },
+            ],
+        },
+        'tr-TR',
+        true,
+    )[0]!.value;
+    expect(value.split('\n')).toEqual([
+        'Başlık: Görsel, https://cdn.example.com/kis.jpg',
+        'Merhaba {{1}}',
+        'Alt bilgi: Messora Moda',
+        'Düğme (Bağlantı): Satın al → https://shop.example.com/{{1}}',
+        'Düğme (Telefon): Ara → +902125550123',
+        'Düğme (Hızlı yanıt): İlgilenmiyorum',
+        'Düğme (Kod kopyalama): KIS25',
+        'Kart 1',
+        'Başlık: Video, 4::aW1hZ2U',
+        'Mont',
+        'Düğme (Bağlantı): Gör → https://evil.example/x',
+        'Limited time offer: Has expiration: Evet',
+    ]);
+});
+
 // ── The stream reader ─────────────────────────────────────────────────
 
 function sseResponse(chunks: string[], status = 200) {

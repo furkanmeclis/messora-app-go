@@ -4,7 +4,7 @@ seoTitle: "Panel içi AI asistanı nasıl kullanılır | Messora"
 description: "Messora AI asistanını üst çubuk, ⌘J ya da ⌘K ile açın; verileri sorgulayın, değişiklikleri onay kartıyla çalıştırın. Rol, plan ve AI kredisi kuralları."
 category: "ai"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-16
 howto:
   name: "Messora AI asistanı nasıl kullanılır"
   steps:
@@ -49,15 +49,15 @@ Asistan, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **ay
 
 | Konu | Örnekler |
 |---|---|
-| Kişiler | Kişi arama, kişi ayrıntısı, kişi oluşturma ve güncelleme, etiket ve grup işlemleri, kişi notları |
-| Gelen kutusu | Konuşmaları listeleme ve okuma, yanıt yazma, atama, kapatma, yeniden açma, iç not |
+| Kişiler | Kişi arama, kişi ayrıntısı, kişi oluşturma ve güncelleme, etiket, grup ve segment işlemleri, kişi notları |
+| Gelen kutusu | Konuşmaları listeleme ve okuma, yanıt yazma, atama, kapatma, yeniden açma, iç not, hazır yanıtlar |
 | Mesajlaşma | Numaraları listeleme, mesaj gönderme |
-| Şablonlar ve teklifler | Şablonları listeleme, şablon taslağı oluşturma, teklifleri listeleme, oluşturma ve güncelleme |
+| Şablonlar ve teklifler | Şablonları listeleme, şablon taslağı oluşturma ve değiştirme, teklifleri listeleme, oluşturma ve güncelleme |
 | Kampanyalar | Kampanya taslağı oluşturma, ön kontrol, planlama, duraklatma, devam ettirme, istatistikler |
 | Otomasyonlar | Otomasyon oluşturma ve güncelleme, açma/kapatma, hazır otomasyon ekleme, çalışmaları listeleme |
 | Webhook'lar | Uç noktaları listeleme, oluşturma, güncelleme, test etme, teslimatlar |
 | Kütüphane | Medya dosyalarını listeleme ve görüntüleme |
-| İçgörüler | Çalışma alanında arama, genel bakış, etiket ve segment içgörüleri |
+| İçgörüler | Çalışma alanında arama, genel bakış, etiket, segment ve grup içgörüleri, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları |
 
 Size sunulan araçlar iki şeyle sınırlıdır:
 
@@ -84,7 +84,7 @@ Kritik işlemler asistanda hiç yoktur, onayla bile yapılamaz:
 - üye, rol ve davet işlemleri ile sahiplik devri,
 - API anahtarı ve oturum yönetimi,
 - ödeme, fatura ve plan işlemleri,
-- güvenlik ve iki adımlı doğrulama ayarları, çalışma alanı ayarları,
+- güvenlik ve iki adımlı doğrulama ayarları, çalışma alanı ayarlarını değiştirme,
 - veri dışa ve içe aktarma.
 
 Bunları panelden kendiniz yaparsınız. Asistan şimdilik dosya eki ve sesli mesaj kabul etmez ve yardım merkezindeki makalelere dayanarak yanıt vermez.

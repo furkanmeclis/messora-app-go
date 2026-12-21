@@ -707,7 +707,7 @@ export interface paths {
         };
         /**
          * Imported Meta rate card
-         * @description Meta's per-message prices, used to price each billable message. The card is shared by every company and managed in the platform admin panel; see docs/WHATSAPP.md ("Rate card").
+         * @description Meta's per-message prices, used to price each billable message. The card is shared by every company and managed in the platform admin panel; see docs/WHATSAPP.md ("Rate card"). Without parameters the whole card is answered, past and future prices included.
          */
         get: operations['listMetaRates'];
         put?: never;
@@ -1630,7 +1630,11 @@ export interface paths {
         delete: operations['deleteTemplateDraft'];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Change a template draft
+         * @description Fields left out keep their value; `components` replaces the whole list. Nothing is sent to Meta: components are checked when the template is submitted.
+         */
+        patch: operations['updateTemplateDraft'];
         trace?: never;
     };
     '/templates/{templateId}': {
@@ -12520,10 +12524,16 @@ export interface components {
         MCPCategoryInfo: {
             key: components['schemas']['MCPCategory'];
             in_plan: boolean;
-            /** @description Tools of the category the member's role may use. */
+            /** @description Tools of the category the member's role may use, with every listed category allowed. */
             tools: number;
-            /** @description Every such tool only reads (the role cannot change anything here). */
+            /** @description No such tool changes anything (the role cannot change anything here). */
             read_only: boolean;
+            /** @description Those of `tools` whose answer also holds other categories' data (an audience's insights name campaigns and contacts): they need every category of `needs` as well. Missing when there are none. */
+            together?: components['schemas']['MCPToolsTogether'][];
+        };
+        MCPToolsTogether: {
+            needs: components['schemas']['MCPCategory'][];
+            tools: number;
         };
         OAuthConsent: {
             client: components['schemas']['MCPClientInfo'];
@@ -12718,7 +12728,7 @@ export interface components {
             title: string;
             /** @description The MCP tool pack. */
             category: string;
-            /** @description Changes something; runs only after the member approves. */
+            /** @description Changes something. Such a tool runs only after the member approves it; so does one that only checks with a POST (a segment preview, a campaign check). */
             write: boolean;
         };
         AssistantInfoResponse: {
@@ -15186,6 +15196,15 @@ export interface components {
             data: components['schemas']['Template'];
             meta: components['schemas']['Meta'];
         };
+        UpdateTemplateDraftRequest: {
+            name?: string;
+            language?: string;
+            /** @enum {string} */
+            category?: 'MARKETING' | 'UTILITY' | 'AUTHENTICATION';
+            components?: {
+                [key: string]: unknown;
+            }[];
+        };
         TemplateDraft: {
             /** Format: uuid */
             id: string;
@@ -15787,7 +15806,7 @@ export interface components {
             /** Format: int64 */
             count: number;
         };
-        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. */
+        /** @description A group {"op":"and"|"or","not"?:bool,"rules":[...]} or a rule {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone, email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from), tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with, in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days, is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none" take a list; is_set, is_not_set, is_true and is_false take no value. */
         SegmentDefinition: {
             [key: string]: unknown;
         };
@@ -26784,7 +26803,22 @@ export interface operations {
     };
     listMetaRates: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description ISO 3166 alpha-2 code of the recipient's country (TR): the prices that apply there, those of its market, or of the market "Other" for a category or currency its own market has no price for. */
+                country?: string;
+                /** @description Market by Meta's name, in any letter case (Turkey, Rest of Asia Pacific, Other). */
+                market?: string;
+                category?:
+                    | 'marketing'
+                    | 'utility'
+                    | 'authentication'
+                    | 'authentication-international'
+                    | 'service';
+                /** @description ISO 4217 code of the WhatsApp Business account's currency (USD, EUR, TRY). */
+                currency?: string;
+                /** @description true: only the prices in force today. */
+                current?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -28270,6 +28304,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            default: components['responses']['Error'];
+        };
+    };
+    updateTemplateDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: components['parameters']['TemplateDraftId'];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                'application/json': components['schemas']['UpdateTemplateDraftRequest'];
+            };
+        };
+        responses: {
+            /** @description The changed draft */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    'application/json': components['schemas']['TemplateDraftResponse'];
+                };
             };
             default: components['responses']['Error'];
         };

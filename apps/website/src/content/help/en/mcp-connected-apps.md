@@ -84,15 +84,15 @@ Your role is read on every request, so if it changes, the app's access changes i
 
 | Pack | What it can do |
 |---|---|
-| **Contacts** | Search, add and update contacts; tags, groups, notes. |
-| **Inbox** | Read, reply to, assign and close conversations; internal notes. |
+| **Contacts** | Search, add and update contacts; tags, groups, segments, notes. |
+| **Inbox** | Read, reply to, assign and close conversations; internal notes; quick replies. |
 | **Messages** | Send WhatsApp messages and approved templates. |
-| **Templates and offers** | List templates, create template drafts and offers. |
+| **Templates and offers** | List templates, create and change template drafts and offers. |
 | **Campaigns** | Campaign drafts, preflight checks, scheduling, results. |
 | **Automations** | Create automations, switch them on and off. |
 | **Webhooks** | Configure and test webhook endpoints. |
 | **Media library** | List the workspace's files. |
-| **Search and analytics** | Search the workspace, overview and insights. |
+| **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices. The insights of a tag, segment or group name campaigns and contacts, so they come only with the Contacts and Campaigns packs as well. |
 
 Growth includes the Contacts, Inbox, Messages, Templates and offers, Media library and Search and analytics packs; Pro and Enterprise include every pack.
 
@@ -102,9 +102,13 @@ The app's search only returns records from the packs you allowed: contacts, grou
 
 If you connected an app before this rule, it may find less than it used to. Connect it again and allow the packs it needs.
 
+Your notifications follow the same rule: an app reads a notification about a conversation only with the Inbox pack, one about a campaign only with the Campaigns pack. Notifications about payments, your plan, sign-ins and support tickets never reach an app.
+
+When Messora adds a tool to a pack, apps you already allowed that pack can use it too, still only within your role.
+
 ### Actions that are never open
 
-Critical actions are closed to apps: deleting anything (the workspace, contacts, campaigns…), ownership, members, roles and invitations, API keys and sessions, billing, payments and the plan, security and two-factor settings, workspace settings, data exports and imports, and rotating secrets.
+Critical actions are closed to apps: deleting anything (the workspace, contacts, campaigns…), ownership, members, roles and invitations, API keys and sessions, billing, payments and the plan, security and two-factor settings, changing workspace settings, data exports and imports, and rotating secrets.
 
 ## Seeing connected apps and disconnecting
 

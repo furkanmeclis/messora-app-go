@@ -2132,7 +2132,9 @@ components:
         title:
           type: string
         write:
-          description: Changes something; runs only after the member approves.
+          description: Changes something. Such a tool runs only after the member approves
+            it; so does one that only checks with a POST (a segment preview, a campaign
+            check).
           type: boolean
       required:
         - name
@@ -6490,6 +6492,74 @@ components:
           format: uuid
           type: string
       type: object
+    ContactIdentityConflict:
+      properties:
+        contact_a:
+          $ref: '#/components/schemas/ContactIdentityConflictContact'
+        contact_b:
+          $ref: '#/components/schemas/ContactIdentityConflictContact'
+        created_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        reason:
+          description: 'number_change: contact_a moved to a number contact_b had (contact_b''s
+            phone was cleared).'
+          enum:
+            - number_change
+            - identity_conflict
+          type: string
+      required:
+        - id
+        - reason
+        - created_at
+        - contact_a
+        - contact_b
+      type: object
+    ContactIdentityConflictContact:
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        phone:
+          description: E.164, or an empty string for a contact without a phone number
+          type: string
+        profile_name:
+          type: string
+        wa_user_id:
+          description: WhatsApp business-scoped user id (BSUID), an empty string when
+            there is none. It names the person to your business only.
+          type: string
+        wa_username:
+          description: WhatsApp username without "@", an empty string when there is
+            none.
+          type: string
+      required:
+        - id
+        - name
+        - profile_name
+        - phone
+        - created_at
+      type: object
+    ContactIdentityConflictListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/ContactIdentityConflict'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     ContactImport:
       properties:
         add_tags:
@@ -9519,11 +9589,19 @@ components:
         key:
           $ref: '#/components/schemas/MCPCategory'
         read_only:
-          description: Every such tool only reads (the role cannot change anything
+          description: No such tool changes anything (the role cannot change anything
             here).
           type: boolean
+        together:
+          description: 'Those of `tools` whose answer also holds other categories''
+            data (an audience''s insights name campaigns and contacts): they need
+            every category of `needs` as well. Missing when there are none.'
+          items:
+            $ref: '#/components/schemas/MCPToolsTogether'
+          type: array
         tools:
-          description: Tools of the category the member's role may use.
+          description: Tools of the category the member's role may use, with every
+            listed category allowed.
           type: integer
       required:
         - key
@@ -9676,6 +9754,18 @@ components:
       required:
         - data
         - meta
+      type: object
+    MCPToolsTogether:
+      properties:
+        needs:
+          items:
+            $ref: '#/components/schemas/MCPCategory'
+          type: array
+        tools:
+          type: integer
+      required:
+        - needs
+        - tools
       type: object
     Me:
       properties:
@@ -14120,7 +14210,12 @@ components:
         {"field":..., "operator":..., "value":...}. Fields: name, profile_name, phone,
         email, var1–var5, created_at, last_inbound_at, opted_out, came_from_ad (from
         a click-to-WhatsApp ad), ad_source_id (any ad the contact ever came from),
-        tag, group.'
+        tag, group. Operators: text fields eq, neq, contains, not_contains, starts_with,
+        in, not_in, is_set, is_not_set; dates before, after, within_days, older_than_days,
+        is_set, is_not_set; opted_out and came_from_ad is_true, is_false; ad_source_id
+        eq, neq, in, not_in; tag has, not_has, has_any, has_none (tag names); group
+        in_group, not_in_group (a group id). "in", "not_in", "has_any" and "has_none"
+        take a list; is_set, is_not_set, is_true and is_false take no value.'
       type: object
     SegmentInput:
       additionalProperties: false
@@ -16427,6 +16522,31 @@ components:
           $ref: '#/components/schemas/SetupSuggestions'
         time_format:
           $ref: '#/components/schemas/TimeFormat'
+      type: object
+    UpdateTemplateDraftRequest:
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        category:
+          enum:
+            - MARKETING
+            - UTILITY
+            - AUTHENTICATION
+          type: string
+        components:
+          items:
+            additionalProperties: true
+            type: object
+          maxItems: 10
+          minItems: 1
+          type: array
+        language:
+          maxLength: 15
+          minLength: 2
+          type: string
+        name:
+          pattern: ^[a-z0-9_]{1,512}$
+          type: string
       type: object
     UpdateUserRequest:
       additionalProperties: false
@@ -19457,6 +19577,33 @@ paths:
         - apiKey:
             - contacts.export
       summary: Download matching contacts as CSV or Excel
+      tags:
+        - contacts
+      x-mobile: true
+  /contact-identity-conflicts:
+    get:
+      description: 'Open review items: two contacts WhatsApp suggests are one person,
+        but not in a way that is merged automatically (a number change onto a phone
+        another contact had). A team member merges or dismisses each one. Newest first,
+        at most 100.'
+      operationId: listContactIdentityConflicts
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactIdentityConflictListResponse'
+          description: Open review items
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - contacts.read
+      summary: Contacts that may be the same person
       tags:
         - contacts
       x-mobile: true
@@ -24273,8 +24420,48 @@ paths:
     get:
       description: Meta's per-message prices, used to price each billable message.
         The card is shared by every company and managed in the platform admin panel;
-        see docs/WHATSAPP.md ("Rate card").
+        see docs/WHATSAPP.md ("Rate card"). Without parameters the whole card is answered,
+        past and future prices included.
       operationId: listMetaRates
+      parameters:
+        - description: 'ISO 3166 alpha-2 code of the recipient''s country (TR): the
+            prices that apply there, those of its market, or of the market "Other"
+            for a category or currency its own market has no price for.'
+          in: query
+          name: country
+          schema:
+            pattern: ^[A-Za-z]{2}$
+            type: string
+        - description: Market by Meta's name, in any letter case (Turkey, Rest of
+            Asia Pacific, Other).
+          in: query
+          name: market
+          schema:
+            maxLength: 100
+            minLength: 1
+            type: string
+        - in: query
+          name: category
+          schema:
+            enum:
+              - marketing
+              - utility
+              - authentication
+              - authentication-international
+              - service
+            type: string
+        - description: ISO 4217 code of the WhatsApp Business account's currency (USD,
+            EUR, TRY).
+          in: query
+          name: currency
+          schema:
+            pattern: ^[A-Za-z]{3}$
+            type: string
+        - description: 'true: only the prices in force today.'
+          in: query
+          name: current
+          schema:
+            type: boolean
       responses:
         "200":
           content:
@@ -25210,6 +25397,35 @@ paths:
         - session:
             - templates.read
       summary: One template draft
+      tags:
+        - templates
+      x-mobile: true
+    patch:
+      description: 'Fields left out keep their value; `components` replaces the whole
+        list. Nothing is sent to Meta: components are checked when the template is
+        submitted.'
+      operationId: updateTemplateDraft
+      parameters:
+        - $ref: '#/components/parameters/TemplateDraftId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTemplateDraftRequest'
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TemplateDraftResponse'
+          description: The changed draft
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - templates.manage
+      summary: Change a template draft
       tags:
         - templates
       x-mobile: true
