@@ -208,6 +208,27 @@ var toolDefs = []toolDef{
 	{Name: "get_quiet_hours", Category: "insights", Op: "getQuietHours", Title: "Get the workspace's quiet hours"},
 	{Name: "list_meta_rates", Category: "insights", Op: "listMetaRates", Title: "List Meta's message prices", Default: map[string]any{"current": true}, Required: []string{"country"},
 		Description: "Meta's price per message by market, category and currency, with the dates and volume tiers each price applies to. Meta charges these itself. Name the recipients' country (country: \"TR\", required) and, if you know it, the currency of the WhatsApp account: the whole card is longer than one answer. Only today's prices are listed; current: false adds past and announced ones."},
+	// A provider's usage report (docs/PARTNERS.md): what its sub-customers
+	// sent and spent, and each one's credit balance. Only a provider's
+	// workspace has it (the operation's partner feature). Granting,
+	// adjusting or buying credits, the CSV and the rest of the Partner API
+	// stay with people.
+	{Name: "get_partner_usage", Category: "insights", Op: "getPartnerUsage", Title: "Get the provider usage report",
+		Query: []string{"customer_id", "external_id", "from", "to", "group_by", "q", "status", "cursor", "limit"},
+		Description: "The provider programme's usage report: what the sub-customers sent and spent in a date range (the last 30 days by default), " +
+			"with totals, a series by period and a page of customers. Each customer's balance is its credit balance now; expiring_soon is what expires " +
+			"in the next 30 days. meta_cost is Messora's estimate of Meta's cost. Name one customer with customer_id or external_id. Read only: credits " +
+			"are granted and adjusted by a member in the panel."},
+	// The referral programme (docs/BILLING.md): the workspace's code, the
+	// companies that signed up with it (names masked) and the rewards.
+	{Name: "get_referrals", Category: "insights", Op: "getReferrals", Title: "Get the referral programme's status"},
+	// The company's own data requests (Settings, Data and privacy): their status and
+	// timeline. Requesting, cancelling, the ZIP and its password stay with
+	// the member in the panel.
+	{Name: "list_data_requests", Category: "insights", Op: "listDataRequests", Title: "List the company's data requests",
+		Description: "The company's export, anonymization and deletion requests, newest first, with their status and timeline. Read only: a member requests, cancels and downloads them in the panel (Settings, Data and privacy)."},
+	{Name: "get_data_request", Category: "insights", Op: "getDataRequest", Title: "Get a data request",
+		Description: "One export, anonymization or deletion request with its status, deadlines and timeline. Read only: a member cancels it or downloads an export in the panel."},
 
 	// Market (docs/EXTENSIONS.md). Removing an extension, restoring its
 	// items and connecting a store stay in the panel; a paid extension is

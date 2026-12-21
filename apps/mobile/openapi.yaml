@@ -91,6 +91,13 @@ components:
       schema:
         maxLength: 200
         type: string
+    DataRequestId:
+      in: path
+      name: dataRequestId
+      required: true
+      schema:
+        format: uuid
+        type: string
     DeviceId:
       in: path
       name: deviceId
@@ -376,6 +383,23 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorEnvelope'
       description: The resource does not exist (or is not visible to the caller).
+    PartnerForbidden:
+      content:
+        application/json:
+          example:
+            error:
+              code: PARTNER_NOT_ENABLED
+              details:
+                - code: partner
+                  field: feature
+                  message: Not included in the workspace's plan
+              message: The provider programme is not enabled for this workspace
+            meta:
+              request_id: 019a8c2e-4f1b-7fff-9c3d-5e7a1000ffff
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+      description: 'The workspace is not a provider (`PARTNER_NOT_ENABLED`: its plan
+        does not include the partner feature), or the credentials lack the scope (`FORBIDDEN`).'
     RateLimited:
       content:
         application/json:
@@ -1811,6 +1835,12 @@ components:
         - actions
         - candidates
       type: object
+    Amount:
+      description: Money as a decimal string with two decimals, e.g. "69.00". US dollars
+        unless the object names another `currency` (buyers in Türkiye are priced and
+        invoiced in TL) or the field's name ends in `_try`.
+      pattern: ^-?[0-9]{1,13}\.[0-9]{2}$
+      type: string
     Appearance:
       properties:
         date_format:
@@ -3065,6 +3095,11 @@ components:
         - TriggerReaction
         - TriggerAIEscalation
         - TriggerExtensionEvent
+    BillingCurrency:
+      enum:
+        - TRY
+        - USD
+      type: string
     Campaign:
       example:
         audience:
@@ -7821,6 +7856,238 @@ components:
         - category
         - components
       type: object
+    DataRequest:
+      properties:
+        auto_approved:
+          type: boolean
+        can_cancel:
+          type: boolean
+        completed_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        created_at:
+          format: date-time
+          type: string
+        decided_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        decision_reason:
+          type:
+            - string
+            - "null"
+        declaration_version:
+          type: string
+        declarations:
+          items:
+            $ref: '#/components/schemas/DataRequestAcceptedDeclaration'
+          type: array
+        declared_at:
+          format: date-time
+          type: string
+        declared_ip:
+          description: The requester's address (platform panel only).
+          type:
+            - string
+            - "null"
+        download_count:
+          type: integer
+        due_at:
+          description: The legal deadline (30 days after the request).
+          format: date-time
+          type: string
+        error:
+          type:
+            - string
+            - "null"
+        events:
+          items:
+            $ref: '#/components/schemas/DataRequestEvent'
+          type: array
+        expires_at:
+          description: When an export's download link lapses.
+          format: date-time
+          type:
+            - string
+            - "null"
+        file_size:
+          format: int64
+          type:
+            - integer
+            - "null"
+        id:
+          format: uuid
+          type: string
+        kind:
+          $ref: '#/components/schemas/DataRequestKind'
+        note:
+          type:
+            - string
+            - "null"
+        overdue:
+          description: Open past the legal deadline.
+          type: boolean
+        password_available:
+          description: An export is ready and its password can be shown.
+          type: boolean
+        requested_by:
+          oneOf:
+            - $ref: '#/components/schemas/DataRequestPerson'
+            - type: "null"
+        run_after:
+          description: The end of the cooling-off period (anonymization and deletion).
+          format: date-time
+          type:
+            - string
+            - "null"
+        started_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        status:
+          $ref: '#/components/schemas/DataRequestStatus'
+        tenant:
+          description: The company (platform panel only).
+          oneOf:
+            - $ref: '#/components/schemas/TenantRef'
+            - type: "null"
+      required:
+        - id
+        - kind
+        - status
+        - created_at
+        - due_at
+        - auto_approved
+        - can_cancel
+        - password_available
+        - download_count
+        - declarations
+        - declaration_version
+        - declared_at
+        - events
+      type: object
+    DataRequestAcceptedDeclaration:
+      properties:
+        key:
+          type: string
+        text:
+          description: The text accepted, in the requester's language.
+          type: string
+      required:
+        - key
+        - text
+      type: object
+    DataRequestEvent:
+      properties:
+        actor_kind:
+          enum:
+            - customer
+            - admin
+            - system
+          type: string
+        actor_name:
+          type:
+            - string
+            - "null"
+        created_at:
+          format: date-time
+          type: string
+        event:
+          enum:
+            - requested
+            - approved
+            - auto_approved
+            - rejected
+            - started
+            - export_ready
+            - cooling_off_started
+            - cancelled
+            - completed
+            - failed
+            - expired
+            - downloaded
+            - password_viewed
+            - retried
+          type: string
+        id:
+          format: uuid
+          type: string
+        note:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - event
+        - actor_kind
+        - created_at
+      type: object
+    DataRequestKind:
+      description: 'export: a ZIP of every record and file; anonymize: personal data
+        masked for good, statistics kept; delete: the company''s data removed. Invoices
+        are always kept.'
+      enum:
+        - export
+        - anonymize
+        - delete
+      type: string
+    DataRequestListResponse:
+      properties:
+        data:
+          items:
+            $ref: '#/components/schemas/DataRequest'
+          type: array
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    DataRequestPerson:
+      properties:
+        email:
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - name
+        - email
+      type: object
+    DataRequestResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/DataRequest'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    DataRequestStatus:
+      description: 'pending_approval: waits for the platform; queued/running: the
+        job; cooling_off: approved anonymization or deletion, cancellable until run_after;
+        ready: an export to download; completed, rejected, cancelled, failed, expired
+        (an export whose link lapsed).'
+      enum:
+        - pending_approval
+        - queued
+        - running
+        - cooling_off
+        - ready
+        - completed
+        - rejected
+        - cancelled
+        - failed
+        - expired
+      type: string
     DateFormat:
       enum:
         - dd.MM.yyyy
@@ -12841,6 +13108,405 @@ components:
         - assignee_id
         - assignee_name
       type: object
+    PartnerCustomerRef:
+      description: The sub-customer a send, a reply or an event belongs to.
+      example:
+        display_name: Yıldız Muhasebe
+        external_id: acc-1042
+        id: 019a8c2e-4f1b-7a00-9c3d-5e7a10000001
+      properties:
+        display_name:
+          type: string
+        external_id:
+          type: string
+        id:
+          format: uuid
+          type: string
+      required:
+        - id
+        - external_id
+        - display_name
+      type: object
+    PartnerCustomerStatus:
+      description: 'active: may send; suspended: kept with its credits, but may not
+        send.'
+      enum:
+        - active
+        - suspended
+      type: string
+    PartnerMetaCost:
+      description: 'Meta''s cost of the sends as Messora estimates it per message
+        (Meta''s pricing category × the imported rate card), one amount per currency.
+        This is an estimate, not an invoice: Meta bills your WhatsApp Business Account
+        directly, to the payment method you added in Meta, however the number is connected
+        (your own Meta app or Messora''s).'
+      properties:
+        amounts:
+          items:
+            properties:
+              amount:
+                description: Decimal, e.g. "12.345600".
+                type: string
+              currency:
+                description: The WhatsApp account's billing currency.
+                type: string
+            required:
+              - currency
+              - amount
+            type: object
+          type: array
+        estimated:
+          description: Always true.
+          type: boolean
+        priced:
+          description: Sends with a cost (free ones count with 0).
+          format: int64
+          type: integer
+        unpriced:
+          description: Sends Meta took without a known price.
+          format: int64
+          type: integer
+      required:
+        - estimated
+        - amounts
+        - priced
+        - unpriced
+      type: object
+    PartnerUsage:
+      example:
+        customers:
+          - balance:
+              available: 260
+              expiring_soon: 0
+              next_expiry: "2027-01-31T21:00:00Z"
+              next_expiry_amount: 260
+              reserved: 0
+            credits:
+              adjusted: 0
+              consumed: 228
+              expired: 0
+              granted: 500
+              released: 12
+              reserved: 240
+              unlimited: 0
+            customer:
+              display_name: Yıldız Muhasebe
+              external_id: acc-1042
+              id: 019a8c2e-4f1b-7a00-9c3d-5e7a10000001
+            last_sent_at: "2026-11-30T15:04:05Z"
+            messages:
+              delivered: 70
+              failed: 6
+              queued: 0
+              read: 40
+              sent: 4
+              total: 120
+              unknown: 0
+            meta_cost:
+              amounts:
+                - amount: "1.218000"
+                  currency: USD
+              estimated: true
+              priced: 114
+              unpriced: 0
+            name: Yıldız Mali Müşavirlik
+            status: active
+            unlimited_credits: false
+        customers_active: 1
+        customers_total: 1
+        from: "2026-11-01"
+        group_by: month
+        periods:
+          - credits:
+              adjusted: 0
+              consumed: 228
+              expired: 0
+              granted: 500
+              released: 12
+              reserved: 240
+              unlimited: 0
+            messages:
+              delivered: 70
+              failed: 6
+              queued: 0
+              read: 40
+              sent: 4
+              total: 120
+              unknown: 0
+            meta_cost:
+              amounts:
+                - amount: "1.218000"
+                  currency: USD
+              estimated: true
+              priced: 114
+              unpriced: 0
+            period: "2026-11-01"
+        timezone: Europe/Istanbul
+        to: "2026-11-30"
+        totals:
+          credits:
+            adjusted: 0
+            consumed: 228
+            expired: 0
+            granted: 500
+            released: 12
+            reserved: 240
+            unlimited: 0
+          messages:
+            delivered: 70
+            failed: 6
+            queued: 0
+            read: 40
+            sent: 4
+            total: 120
+            unknown: 0
+          meta_cost:
+            amounts:
+              - amount: "1.218000"
+                currency: USD
+            estimated: true
+            priced: 114
+            unpriced: 0
+      properties:
+        customers:
+          description: A page of customers, newest first (meta.next_cursor).
+          items:
+            $ref: '#/components/schemas/PartnerUsageCustomer'
+          type: array
+        customers_active:
+          description: Those of them with sends in the range.
+          format: int64
+          type: integer
+        customers_total:
+          description: Customers the filter matches.
+          format: int64
+          type: integer
+        from:
+          format: date
+          type: string
+        group_by:
+          $ref: '#/components/schemas/PartnerUsageGroupBy'
+        periods:
+          description: Every period of the range, oldest first (also empty ones).
+          items:
+            $ref: '#/components/schemas/PartnerUsagePeriod'
+          type: array
+        timezone:
+          description: The days' time zone (IANA).
+          type: string
+        to:
+          format: date
+          type: string
+        totals:
+          $ref: '#/components/schemas/PartnerUsageFigures'
+      required:
+        - from
+        - to
+        - group_by
+        - timezone
+        - customers_total
+        - customers_active
+        - totals
+        - periods
+        - customers
+      type: object
+    PartnerUsageBalance:
+      properties:
+        available:
+          format: int64
+          type: integer
+        expiring_soon:
+          description: Available credits that expire in the next 30 days.
+          format: int64
+          type: integer
+        next_expiry:
+          format: date-time
+          type:
+            - string
+            - "null"
+        next_expiry_amount:
+          format: int64
+          type: integer
+        reserved:
+          format: int64
+          type: integer
+      required:
+        - available
+        - reserved
+        - next_expiry
+        - next_expiry_amount
+        - expiring_soon
+      type: object
+    PartnerUsageCredits:
+      description: The ledger's entries written in the period.
+      properties:
+        adjusted:
+          description: The net of the adjustments (signed).
+          format: int64
+          type: integer
+        consumed:
+          description: Charged for sends Meta reported sent.
+          format: int64
+          type: integer
+        expired:
+          format: int64
+          type: integer
+        granted:
+          format: int64
+          type: integer
+        released:
+          description: Given back for failed sends and for sends whose outcome stayed
+            unknown for 7 days.
+          format: int64
+          type: integer
+        reserved:
+          description: Held for sends when they were made.
+          format: int64
+          type: integer
+        unlimited:
+          description: What the period's sends of customers with unlimited credits
+            cost; not charged to a balance, not a ledger entry and not part of consumed.
+          format: int64
+          type: integer
+      required:
+        - granted
+        - consumed
+        - released
+        - reserved
+        - expired
+        - adjusted
+        - unlimited
+      type: object
+    PartnerUsageCustomer:
+      properties:
+        balance:
+          $ref: '#/components/schemas/PartnerUsageBalance'
+        credit_low_threshold:
+          description: 'The customer''s own low-credit threshold; null: your default
+            applies.'
+          format: int64
+          type:
+            - integer
+            - "null"
+        credits:
+          $ref: '#/components/schemas/PartnerUsageCredits'
+        customer:
+          $ref: '#/components/schemas/PartnerCustomerRef'
+        last_sent_at:
+          description: The customer's latest send (whenever it was).
+          format: date-time
+          type:
+            - string
+            - "null"
+        messages:
+          $ref: '#/components/schemas/PartnerUsageMessages'
+        meta_cost:
+          $ref: '#/components/schemas/PartnerMetaCost'
+        name:
+          type: string
+        status:
+          $ref: '#/components/schemas/PartnerCustomerStatus'
+        unlimited_credits:
+          description: The customer is exempt from credits.
+          type: boolean
+      required:
+        - customer
+        - name
+        - status
+        - unlimited_credits
+        - last_sent_at
+        - balance
+        - messages
+        - credits
+        - meta_cost
+      type: object
+    PartnerUsageFigures:
+      properties:
+        credits:
+          $ref: '#/components/schemas/PartnerUsageCredits'
+        messages:
+          $ref: '#/components/schemas/PartnerUsageMessages'
+        meta_cost:
+          $ref: '#/components/schemas/PartnerMetaCost'
+      required:
+        - messages
+        - credits
+        - meta_cost
+      type: object
+    PartnerUsageGroupBy:
+      default: day
+      description: 'The series'' period: a day, a week (from Monday) or a calendar
+        month.'
+      enum:
+        - day
+        - week
+        - month
+      type: string
+    PartnerUsageMessages:
+      description: Sends created in the period by their current status (they add up
+        to total).
+      properties:
+        delivered:
+          format: int64
+          type: integer
+        failed:
+          format: int64
+          type: integer
+        queued:
+          description: Not sent to Meta yet.
+          format: int64
+          type: integer
+        read:
+          format: int64
+          type: integer
+        sent:
+          format: int64
+          type: integer
+        total:
+          format: int64
+          type: integer
+        unknown:
+          description: Meta's answer to the request was lost; the status webhook settles
+            it.
+          format: int64
+          type: integer
+      required:
+        - total
+        - queued
+        - sent
+        - delivered
+        - read
+        - failed
+        - unknown
+      type: object
+    PartnerUsagePeriod:
+      properties:
+        credits:
+          $ref: '#/components/schemas/PartnerUsageCredits'
+        messages:
+          $ref: '#/components/schemas/PartnerUsageMessages'
+        meta_cost:
+          $ref: '#/components/schemas/PartnerMetaCost'
+        period:
+          description: The period's first day.
+          format: date
+          type: string
+      required:
+        - period
+        - messages
+        - credits
+        - meta_cost
+      type: object
+    PartnerUsageResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/PartnerUsage'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
     Passkey:
       properties:
         created_at:
@@ -13120,6 +13786,13 @@ components:
         - count
         - hard
       type: object
+    PromoDuration:
+      description: How many billing periods a discount applies to (repeating = duration_periods).
+      enum:
+        - once
+        - repeating
+        - forever
+      type: string
     PublicStatus:
       additionalProperties: false
       example:
@@ -13775,6 +14448,298 @@ components:
       required:
         - data
         - meta
+      type: object
+    ReferralDiscount:
+      description: The discount an invited company's first purchase gets.
+      properties:
+        amount:
+          oneOf:
+            - $ref: '#/components/schemas/Amount'
+            - type: "null"
+        duration:
+          $ref: '#/components/schemas/PromoDuration'
+        duration_periods:
+          type:
+            - integer
+            - "null"
+        percent:
+          type:
+            - string
+            - "null"
+      required:
+        - percent
+        - amount
+        - duration
+        - duration_periods
+      type: object
+    ReferralGranted:
+      description: What a granted reward gave.
+      properties:
+        balance:
+          $ref: '#/components/schemas/Amount'
+        balance_currency:
+          $ref: '#/components/schemas/BillingCurrency'
+        credits:
+          format: int64
+          type: integer
+        credits_expire_at:
+          format: date-time
+          type: string
+        feature:
+          type: string
+        feature_expires_at:
+          format: date-time
+          type: string
+        period_ends_at:
+          format: date-time
+          type: string
+        trial_ends_at:
+          format: date-time
+          type: string
+      type: object
+    ReferralItem:
+      properties:
+        company:
+          description: The invited company's name, masked.
+          type: string
+        hold_until:
+          format: date-time
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        paid_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        qualified_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        signed_up_at:
+          format: date-time
+          type: string
+        status:
+          $ref: '#/components/schemas/ReferralStatus'
+      required:
+        - id
+        - company
+        - status
+        - signed_up_at
+        - paid_at
+        - hold_until
+        - qualified_at
+      type: object
+    ReferralOverview:
+      properties:
+        code:
+          type: string
+        code_active:
+          description: False when the platform switched this workspace's code off.
+          type: boolean
+        enabled:
+          type: boolean
+        hold_days:
+          type: integer
+        invited:
+          description: This workspace signed up with an invitation; what it got.
+          oneOf:
+            - properties:
+                discount:
+                  oneOf:
+                    - $ref: '#/components/schemas/ReferralDiscount'
+                    - type: "null"
+                trial_days:
+                  type: integer
+              required:
+                - trial_days
+                - discount
+              type: object
+            - type: "null"
+        link:
+          description: The sign-up link with the code.
+          type: string
+        monthly_cap:
+          type: integer
+        next_tier:
+          oneOf:
+            - properties:
+                referrals:
+                  type: integer
+                remaining:
+                  type: integer
+                reward:
+                  $ref: '#/components/schemas/ReferralReward'
+              required:
+                - referrals
+                - remaining
+                - reward
+              type: object
+            - type: "null"
+        qualified:
+          description: Referrals that count towards the tiers.
+          type: integer
+        referee_discount:
+          oneOf:
+            - $ref: '#/components/schemas/ReferralDiscount'
+            - type: "null"
+        referee_trial_days:
+          type: integer
+        referrals:
+          items:
+            $ref: '#/components/schemas/ReferralItem'
+          type: array
+        rewards:
+          items:
+            $ref: '#/components/schemas/ReferralRewardItem'
+          type: array
+        tiers:
+          items:
+            $ref: '#/components/schemas/ReferralTier'
+          type: array
+      required:
+        - enabled
+        - code
+        - code_active
+        - link
+        - hold_days
+        - monthly_cap
+        - referee_trial_days
+        - referee_discount
+        - tiers
+        - qualified
+        - next_tier
+        - referrals
+        - rewards
+        - invited
+      type: object
+    ReferralOverviewResponse:
+      properties:
+        data:
+          $ref: '#/components/schemas/ReferralOverview'
+        meta:
+          $ref: '#/components/schemas/Meta'
+      required:
+        - data
+        - meta
+      type: object
+    ReferralReward:
+      additionalProperties: false
+      description: A reward as the programme defines it (the fields of its kind).
+      properties:
+        balance:
+          oneOf:
+            - $ref: '#/components/schemas/Amount'
+            - type: "null"
+        credits:
+          format: int64
+          minimum: 1
+          type:
+            - integer
+            - "null"
+        days:
+          maximum: 366
+          minimum: 1
+          type:
+            - integer
+            - "null"
+        feature:
+          maxLength: 60
+          type:
+            - string
+            - "null"
+        kind:
+          $ref: '#/components/schemas/ReferralRewardKind'
+        months:
+          description: 'period_extension: months instead of days.'
+          maximum: 12
+          minimum: 1
+          type:
+            - integer
+            - "null"
+      required:
+        - kind
+      type: object
+    ReferralRewardItem:
+      properties:
+        created_at:
+          format: date-time
+          type: string
+        granted:
+          $ref: '#/components/schemas/ReferralGranted'
+        granted_at:
+          format: date-time
+          type:
+            - string
+            - "null"
+        id:
+          format: uuid
+          type: string
+        reward:
+          $ref: '#/components/schemas/ReferralReward'
+        status:
+          $ref: '#/components/schemas/ReferralRewardStatus'
+        tier:
+          type: integer
+      required:
+        - id
+        - tier
+        - reward
+        - status
+        - granted
+        - granted_at
+        - created_at
+      type: object
+    ReferralRewardKind:
+      description: 'What a reward tier gives: AI credits, trial days, a plan feature
+        for some days, or a free extension of the current paid period (days or months;
+        the next renewal moves by as much). message_balance is retired: earlier programmes
+        may still show it, new tiers are refused and it is not granted.'
+      enum:
+        - ai_credits
+        - message_balance
+        - trial_days
+        - feature
+        - period_extension
+      type: string
+    ReferralRewardStatus:
+      description: pending (granted when the company can get it, e.g. once a period
+        runs), granted, revoked.
+      enum:
+        - pending
+        - granted
+        - revoked
+      type: string
+    ReferralStatus:
+      description: signed_up (no payment yet), on_hold (paid; counts when the hold
+        ends), review (a platform admin decides), qualified (counts towards the tiers),
+        rejected, cancelled (refunded or closed during the hold), revoked.
+      enum:
+        - signed_up
+        - on_hold
+        - review
+        - qualified
+        - rejected
+        - cancelled
+        - revoked
+      type: string
+    ReferralTier:
+      additionalProperties: false
+      properties:
+        referrals:
+          description: The paying referrals that reach the tier.
+          maximum: 1000
+          minimum: 1
+          type: integer
+        reward:
+          $ref: '#/components/schemas/ReferralReward'
+      required:
+        - referrals
+        - reward
       type: object
     ReplyRequest:
       additionalProperties: false
@@ -23681,6 +24646,154 @@ paths:
       tags:
         - system
       x-mobile: true
+  /partner/usage:
+    get:
+      description: 'What the provider''s sub-customers sent and spent in a date range
+        (days of the workspace''s time zone; the last 30 days by default), with totals,
+        a series by `group_by` period and a page of customers (newest first, paged
+        with `cursor`; customers without sends are listed with zeros). Messages count
+        in the period they were created in, by their current status (`queued`, `sent`,
+        `delivered`, `read`, `failed`, `unknown`; they add up to `total`). Credits
+        are the ledger''s entries in the range (`consumed`, `released`, `reserved`,
+        `granted`, `expired` and the net of `adjusted`); a customer''s `balance` is
+        its balance now, with `expiring_soon` the available credits that expire in
+        the next 30 days. `meta_cost` is Meta''s cost of the sends as Messora estimates
+        it per message (Meta''s pricing category × the imported rate card), per currency,
+        always `estimated: true`; `unpriced` counts sends Meta took without a known
+        price. Filter one customer with `customer_id` or `external_id`, or several
+        with `q` and `status`. With `format=csv` (or `Accept: text/csv`) the answer
+        is one CSV row per customer of the filter (no paging, at most 10,000) followed
+        by a totals row.'
+      operationId: getPartnerUsage
+      parameters:
+        - description: One sub-customer, by its id.
+          in: query
+          name: customer_id
+          schema:
+            format: uuid
+            type: string
+        - description: One sub-customer, by your own key.
+          in: query
+          name: external_id
+          schema:
+            maxLength: 128
+            minLength: 1
+            type: string
+        - description: First day (inclusive); defaults to 29 days before `to`.
+          in: query
+          name: from
+          schema:
+            format: date
+            type: string
+        - description: Last day (inclusive); defaults to today. At most 366 days after
+            `from`.
+          in: query
+          name: to
+          schema:
+            format: date
+            type: string
+        - in: query
+          name: group_by
+          schema:
+            $ref: '#/components/schemas/PartnerUsageGroupBy'
+        - description: External id, name or display name contains
+          in: query
+          name: q
+          schema:
+            maxLength: 100
+            type: string
+        - description: Only active or only suspended sub-customers.
+          in: query
+          name: status
+          schema:
+            $ref: '#/components/schemas/PartnerCustomerStatus'
+        - description: 'csv: the CSV export. Without it, `Accept: text/csv` asks for
+            the CSV too.'
+          in: query
+          name: format
+          schema:
+            enum:
+              - json
+              - csv
+            type: string
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerUsageResponse'
+            text/csv:
+              schema:
+                type: string
+          description: The usage report, or its CSV
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/PartnerForbidden'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "422":
+          $ref: '#/components/responses/ValidationFailed'
+        "429":
+          $ref: '#/components/responses/RateLimited'
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - partner.read
+        - apiKey:
+            - partner.read
+        - session:
+            - partner.manage
+        - apiKey:
+            - partner.manage
+      summary: Get the usage report
+      tags:
+        - partner-usage
+      x-messora-feature: partner
+      x-mobile: true
+  /privacy/data-requests:
+    get:
+      operationId: listDataRequests
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataRequestListResponse'
+          description: Requests with their timelines
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - privacy.manage
+      summary: The company's data requests, newest first
+      tags:
+        - privacy
+      x-mobile: true
+  /privacy/data-requests/{dataRequestId}:
+    get:
+      operationId: getDataRequest
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataRequestResponse'
+          description: The request
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - privacy.manage
+      summary: A data request with its timeline
+      tags:
+        - privacy
+      x-mobile: true
+    parameters:
+      - $ref: '#/components/parameters/DataRequestId'
   /quick-replies:
     get:
       description: Saved answers the whole team types with "/" in the inbox composer,
@@ -23928,6 +25041,31 @@ paths:
       summary: Current state of what changed on a channel since a moment
       tags:
         - realtime
+      x-mobile: true
+  /referrals:
+    get:
+      description: The workspace's invitation code and sign-up link (created on first
+        use), how the programme works (the invited company's advantage, the hold period,
+        the reward tiers), the companies that signed up with the code (names masked)
+        with their status, the rewards earned and the progress to the next tier. When
+        the workspace itself was invited, what it got. A paused programme still shows
+        the history.
+      operationId: getReferrals
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReferralOverviewResponse'
+          description: The referral overview
+        default:
+          $ref: '#/components/responses/Error'
+      security:
+        - session:
+            - settings.read
+      summary: The workspace's invitation code, its referrals and rewards
+      tags:
+        - referrals
       x-mobile: true
   /roles:
     get:
@@ -25816,10 +26954,18 @@ tags:
       campaigns, templates and more.'
     name: search
     x-displayName: Search
+  - description: The workspace's invitation code, the companies it invited and the
+      rewards earned (the panel).
+    name: referrals
+    x-displayName: Referrals
   - description: The state of Messora's services and past incidents (status.messora.tech);
       public, without authentication.
     name: status
     x-displayName: Service status
+  - description: 'The company''s data requests: export, anonymization and deletion
+      (the panel).'
+    name: privacy
+    x-displayName: Data and privacy
   - description: 'Extensions the workspace installs from the market: content packs
       of ready items (the panel and the app).'
     name: extensions
@@ -25839,3 +26985,7 @@ tags:
       workspace switching and its device (push token).
     name: mobile
     x-displayName: Mobile app
+  - description: Messages, credits and Meta's estimated cost per sub-customer and
+      per period, as JSON or CSV.
+    name: partner-usage
+    x-displayName: Usage reports
