@@ -93,7 +93,7 @@ func TestMCPPackTools(t *testing.T) {
 		if q := obj(t, "get_quiet_hours", nil); q["enabled"] != false {
 			t.Fatalf("get_quiet_hours: %v", q)
 		}
-		if _, isList := ok(t, "list_meta_rates", nil)["data"].([]any); !isList {
+		if _, isList := ok(t, "list_meta_rates", map[string]any{"country": "TR"})["data"].([]any); !isList {
 			t.Fatal("list_meta_rates is no list")
 		}
 	})
