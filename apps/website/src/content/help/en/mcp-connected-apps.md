@@ -92,7 +92,7 @@ Your role is read on every request, so if it changes, the app's access changes i
 | **Automations** | Create automations, switch them on and off. |
 | **Webhooks** | Configure and test webhook endpoints. |
 | **Media library** | List the workspace's files. |
-| **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices. The insights of a tag, segment or group name campaigns and contacts, so they come only with the Contacts and Campaigns packs as well. |
+| **Search and analytics** | Search the workspace, overview and insights, your notifications, quiet hours, Meta's message prices, the referral programme, the status of your data requests (Data and privacy; requesting, cancelling and downloading stay with you in the panel) and, for providers, the usage report of your customers. The insights of a tag, segment or group name campaigns and contacts, so they come only with the Contacts and Campaigns packs as well. |
 | **Market** | Read the Market's extensions, the installed ones and their connections. An app never installs an extension, because it cannot show you the privacy declaration: install from the Market, or ask the AI assistant in the panel. |
 | **AI profiles** | Read and change AI profiles (with AI agents in your plan); hand a conversation to the AI or take it back, which needs the Inbox pack as well. |
 | **Support** | Your workspace's support tickets with Messora: read, open and reply. |

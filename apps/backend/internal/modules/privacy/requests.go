@@ -22,17 +22,29 @@ import (
 // of ctx's workspace.
 
 // member is the signed-in person; support sessions, API keys and AI
-// clients acting for a member cannot make or open data requests.
+// clients acting for a member cannot make, cancel or open data requests.
 func member(ctx context.Context) (*principal.Principal, error) {
+	p, err := reader(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if p.MCP != nil || p.Assistant != nil {
+		return nil, apperr.Forbidden("FORBIDDEN", "Data requests are made by a person in the panel")
+	}
+	return p, nil
+}
+
+// reader is a member who may read the requests' status and timeline: the
+// person, or an AI client acting for them (a connected app, the in-panel
+// assistant), whose answer holds no link and no password. Support
+// sessions and API keys may not.
+func reader(ctx context.Context) (*principal.Principal, error) {
 	p := principal.From(ctx)
 	if p == nil || p.Kind != principal.KindUser || p.Platform {
 		return nil, apperr.Unauthorized("UNAUTHORIZED", "Authentication required")
 	}
 	if p.Support != nil {
 		return nil, apperr.Forbidden("SUPPORT_SESSION", "Support sessions cannot make data requests")
-	}
-	if p.MCP != nil || p.Assistant != nil {
-		return nil, apperr.Forbidden("FORBIDDEN", "Data requests are made by a person in the panel")
 	}
 	return p, nil
 }
@@ -138,7 +150,7 @@ func (s *Service) Create(ctx context.Context, req api.CreateDataRequest) (api.Da
 
 // List returns the company's requests with their timelines.
 func (s *Service) List(ctx context.Context) ([]api.DataRequest, error) {
-	if _, err := member(ctx); err != nil {
+	if _, err := reader(ctx); err != nil {
 		return nil, err
 	}
 	rows, err := s.q.ListDataRequests(ctx)
@@ -162,7 +174,7 @@ func (s *Service) List(ctx context.Context) ([]api.DataRequest, error) {
 
 // Get returns one request.
 func (s *Service) Get(ctx context.Context, id uuid.UUID) (api.DataRequest, error) {
-	if _, err := member(ctx); err != nil {
+	if _, err := reader(ctx); err != nil {
 		return api.DataRequest{}, err
 	}
 	r, err := s.q.GetDataRequest(ctx, id)

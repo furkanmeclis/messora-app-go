@@ -57,7 +57,7 @@ Asistan, dış yapay zekâ uygulamalarının bağlandığı MCP sunucusuyla **ay
 | Otomasyonlar | Otomasyon oluşturma ve güncelleme, açma/kapatma, hazır otomasyon ekleme, çalışmaları listeleme |
 | Webhook'lar | Uç noktaları listeleme, oluşturma, güncelleme, test etme, teslimatlar |
 | Kütüphane | Medya dosyalarını listeleme ve görüntüleme |
-| İçgörüler | Çalışma alanında arama, genel bakış, etiket, segment ve grup içgörüleri, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları |
+| İçgörüler | Çalışma alanında arama, genel bakış, etiket, segment ve grup içgörüleri, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları, davet programı, veri taleplerinizin durumu ve sağlayıcılar için müşterilerinizin kullanımı |
 
 Size sunulan araçlar iki şeyle sınırlıdır:
 

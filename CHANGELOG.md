@@ -199,6 +199,19 @@ All notable changes to this project are documented here. The format follows
   shows an extension's privacy declaration on the approval card and suggests
   questions for the new packs. The mobile app before 1.0.2 cannot approve an
   install (`UPDATE_REQUIRED` with the Market link).
+- **Partners, referrals and data requests in search and for connected apps
+  (MCP) and the AI assistant.** Insights reads the referral programme, the
+  status of the company's data requests and, for providers only, the usage
+  report of their customers with each one's credit balance (docs/MCP.md).
+  Requesting, cancelling and downloading a data request, its ZIP password,
+  and granting, adjusting or buying credits stay with people in the panel.
+  The privacy module now lets a member's AI client read the requests; it
+  still refuses everything else. The command palette offers a provider
+  "Open my customers" and "See the usage report" (other workspaces never
+  see them) and finds Data and privacy and Referrals by words like "kvkk" or
+  "referans". Apps granted Insights get the new reads without a new
+  approval. The four operations are now part of the mobile subset
+  (`x-mobile`), so the assistant can use them in the app.
 - `AssistantPart.extension`, the `market`, `ai_profiles` and `support`
   `MCPCategory` values and the `mcp_market`, `mcp_ai_profiles` and
   `mcp_support` plan features.
