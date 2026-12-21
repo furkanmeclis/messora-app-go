@@ -2978,9 +2978,10 @@ paths:
         read are left out silently. An app connected over MCP also needs the tool pack of the type
         (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick
         replies; messaging: phone numbers; campaigns; templates: templates and offers; automations:
-        automations and ready-made ones; webhooks; library; insights: help articles), and never
-        finds members, AI profiles, support tickets or extensions: no result does not mean that no
-        record exists. `not_granted` names the types left out for that reason. Only a signed-in
+        automations and ready-made ones; webhooks; library; insights: help articles; market:
+        extensions; ai_profiles: AI profiles; support: support tickets), and never finds members:
+        no result does not mean that no record exists. `not_granted` names the types left out
+        because a pack was not granted (never members, which no pack shows). Only a signed-in
         member finds AI profiles, members, library files, quick replies (quick_replies.read),
         ready-made automations (`automation_presets`, automations.read), the extensions of the
         market (extensions.manage), the company's support tickets and Messora's help articles (the
@@ -16644,8 +16645,8 @@ components:
     # ── MCP server and connected apps ────────────────────────────────────
     MCPCategory:
       type: string
-      enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights]
-      description: A pack of MCP tools; also the OAuth scope that grants it.
+      enum: [contacts, inbox, messaging, templates, campaigns, automations, webhooks, library, insights, market, ai_profiles, support]
+      description: A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
     OAuthAuthorizationRequest:
       type: object
       additionalProperties: false
@@ -16959,6 +16960,19 @@ components:
         args: { type: object, additionalProperties: true }
         state: { type: string, enum: [running, done, error, pending, denied, cancelled] }
         result: {}
+        extension:
+          $ref: "#/components/schemas/AssistantExtensionNotice"
+    AssistantExtensionNotice:
+      type: object
+      required: [key, name, version, privacy]
+      description: >-
+        The extension a call waiting for approval installs (install_extension), with its privacy
+        declaration in the call's language. Show it on the approval card: approving accepts it.
+      properties:
+        key: { type: string }
+        name: { type: string }
+        version: { type: string }
+        privacy: { $ref: "#/components/schemas/ExtensionPrivacy" }
     AssistantMessage:
       type: object
       required: [id, role, status, parts, created_at, error_code, usage]
@@ -23689,7 +23703,8 @@ components:
     PlanFeature:
       type: string
       enum: [custom_smtp, byo_ai_keys, custom_domain, public_api, webhooks, ai_agents, mcp_server, mcp_contacts, mcp_inbox,
-             mcp_messaging, mcp_templates, mcp_campaigns, mcp_automations, mcp_webhooks, mcp_library, mcp_insights, ai_assistant]
+             mcp_messaging, mcp_templates, mcp_campaigns, mcp_automations, mcp_webhooks, mcp_library, mcp_insights, mcp_market,
+             mcp_ai_profiles, mcp_support, ai_assistant]
       description: >-
         custom_smtp: the company's own SMTP server; byo_ai_keys: the
         company's own AI keys; custom_domain: its own domain; public_api: API

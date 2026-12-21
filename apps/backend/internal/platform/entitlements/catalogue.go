@@ -39,6 +39,9 @@ var FeatureCatalogue = []FeatureInfo{
 	{Key: MCPWebhooks, Group: "mcp"},
 	{Key: MCPLibrary, Group: "mcp"},
 	{Key: MCPInsights, Group: "mcp"},
+	{Key: MCPMarket, Group: "mcp"},
+	{Key: MCPAIProfiles, Group: "mcp"},
+	{Key: MCPSupport, Group: "mcp"},
 	{Key: AIAssistant, Group: "ai"},
 	{Key: Partner, Group: "integrations"},
 }

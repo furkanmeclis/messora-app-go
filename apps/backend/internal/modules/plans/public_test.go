@@ -47,12 +47,12 @@ func TestPublicCatalogMapping(t *testing.T) {
 		`{"key":"t2","max_contacts":5000,"min_contacts":1001,"monthly_try":510,"monthly_usd":12,"yearly_try":4675,"yearly_usd":110},` +
 		`{"key":"t3","max_contacts":null,"min_contacts":5001,"monthly_try":1041,"monthly_usd":24.5,"yearly_try":10410,"yearly_usd":245}],` +
 		`"description":{"en":"en","tr":"tr"},"features":{"ai_agents":true,"ai_assistant":false,"byo_ai_keys":false,"custom_domain":false,"custom_smtp":false,` +
-		`"mcp_automations":false,"mcp_campaigns":false,"mcp_contacts":false,"mcp_inbox":false,"mcp_insights":false,"mcp_library":false,"mcp_messaging":false,"mcp_server":false,"mcp_templates":false,"mcp_webhooks":false,"partner":false,"public_api":false,"webhooks":true},` +
+		`"mcp_ai_profiles":false,"mcp_automations":false,"mcp_campaigns":false,"mcp_contacts":false,"mcp_inbox":false,"mcp_insights":false,"mcp_library":false,"mcp_market":false,"mcp_messaging":false,"mcp_server":false,"mcp_support":false,"mcp_templates":false,"mcp_webhooks":false,"partner":false,"public_api":false,"webhooks":true},` +
 		`"key":"starter","limits":{"ai_agents":1,"ai_credits_per_month":300,"api_calls_per_month":0,"automation_flows":3,"campaign_messages_per_second":20,` +
 		`"phone_numbers":1,"storage_bytes":5368709120,"users":2,"webhook_endpoints":3},"name":{"en":"Starter","tr":"Başlangıç"},` +
 		`"prices":{"currency":"USD","custom_pricing":false,"monthly_try":1233,"monthly_usd":29,"tax_included":false,"tax_name":"KDV","tax_name_try":"KDV","tax_rate":0,"tax_rate_try":0.2,"yearly_try":12346,"yearly_usd":290.5}},` +
 		`{"contact_tiers":[],"description":{"en":"","tr":""},"features":{"ai_agents":true,"ai_assistant":false,"byo_ai_keys":true,"custom_domain":true,"custom_smtp":true,` +
-		`"mcp_automations":false,"mcp_campaigns":false,"mcp_contacts":false,"mcp_inbox":false,"mcp_insights":false,"mcp_library":false,"mcp_messaging":false,"mcp_server":false,"mcp_templates":false,"mcp_webhooks":false,"partner":false,"public_api":true,"webhooks":true},` +
+		`"mcp_ai_profiles":false,"mcp_automations":false,"mcp_campaigns":false,"mcp_contacts":false,"mcp_inbox":false,"mcp_insights":false,"mcp_library":false,"mcp_market":false,"mcp_messaging":false,"mcp_server":false,"mcp_support":false,"mcp_templates":false,"mcp_webhooks":false,"partner":false,"public_api":true,"webhooks":true},` +
 		`"key":"enterprise","limits":{"ai_agents":null,"ai_credits_per_month":20000,"api_calls_per_month":null,"automation_flows":null,"campaign_messages_per_second":null,` +
 		`"phone_numbers":null,"storage_bytes":null,"users":null,"webhook_endpoints":50},"name":{"en":"Enterprise","tr":"Kurumsal"},` +
 		`"prices":{"currency":"USD","custom_pricing":true,"monthly_try":14833,"monthly_usd":349,"tax_included":false,"tax_name":"KDV","tax_name_try":"KDV","tax_rate":0,"tax_rate_try":0.2,"yearly_try":null,"yearly_usd":null}}],` +

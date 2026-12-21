@@ -167,6 +167,12 @@ func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, 
 		}
 		t.others = append(t.others, other)
 	}
+	if d.Needs != "" && !entitlements.Known(d.Needs) {
+		return nil, fmt.Errorf("needs the unknown feature %s", d.Needs)
+	}
+	if d.FreeOnly && (method != http.MethodPost || !slices.Contains(pathParamNames(item, op), "extensionKey")) {
+		return nil, fmt.Errorf("free-only, but it is not a POST naming an extensionKey")
+	}
 	if mark, _ := op.Extensions["x-messora-read-only"].(string); d.Dry && mark != "allow" {
 		return nil, fmt.Errorf("said to change nothing, but a read-only workspace may not call it")
 	}
@@ -308,6 +314,17 @@ func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, 
 	return t, nil
 }
 
+// pathParamNames are the path parameters of an operation.
+func pathParamNames(item *openapi3.PathItem, op *openapi3.Operation) []string {
+	var out []string
+	for _, pr := range append(append(openapi3.Parameters{}, item.Parameters...), op.Parameters...) {
+		if pr.Value != nil && pr.Value.In == openapi3.ParameterInPath {
+			out = append(out, pr.Value.Name)
+		}
+	}
+	return out
+}
+
 // schemaJSON is a spec schema as a JSON value ($ref kept).
 func schemaJSON(ref *openapi3.SchemaRef) any {
 	b, err := json.Marshal(ref)
@@ -447,11 +464,11 @@ func (t *Tool) Allowed(p *principal.Principal, plan *entitlements.Plan, scopes [
 
 // Usable reports whether p may use t on plan without a connected app's
 // scopes (the in-panel assistant, which checks entitlements.AIAssistant
-// itself): the plan includes the tool's pack and the operation's own
-// feature, and the member's role satisfies one of the operation's session
-// requirements.
+// itself): the plan includes the tool's pack, the operation's own feature
+// and the tool's (Needs), and the member's role satisfies one of the
+// operation's session requirements.
 func (t *Tool) Usable(p *principal.Principal, plan *entitlements.Plan) bool {
-	if plan != nil && (!plan.Has(t.category.Feature) || (t.feature != "" && !plan.Has(t.feature))) {
+	if plan != nil && (!plan.Has(t.category.Feature) || (t.feature != "" && !plan.Has(t.feature)) || (t.Needs != "" && !plan.Has(t.Needs))) {
 		return false
 	}
 	for _, req := range t.security {
