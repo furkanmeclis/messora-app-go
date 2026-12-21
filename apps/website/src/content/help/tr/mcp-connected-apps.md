@@ -93,16 +93,19 @@ Rolünüz her istekte yeniden okunur; rolünüz değişirse uygulamanın erişim
 | **Webhook'lar** | Webhook uç noktalarını yapılandırma ve test etme. |
 | **Medya kütüphanesi** | Çalışma alanının dosyalarını listeleme. |
 | **Arama ve analiz** | Çalışma alanında arama, genel bakış ve içgörüler, bildirimleriniz, sessiz saatler, Meta'nın mesaj fiyatları. Etiket, segment ve grup içgörüleri kampanyaları ve kişileri gösterdiği için yalnızca Kişiler ve Kampanyalar paketleriyle birlikte gelir. |
+| **Market** | Market'teki eklentileri, kurulu eklentileri ve bağlantılarını görme; ücretsiz eklentileri kurma. Ücretli bir eklentiyi uygulama hiçbir zaman kurmaz: Market bağlantısını alır, eklentiyi siz kurarsınız. |
+| **AI profilleri** | AI profillerini görme ve değiştirme (planınızda AI ajanları varsa); bir konuşmayı yapay zekâya devretme veya geri alma, bunun için Gelen kutusu paketi de gerekir. |
+| **Destek** | Çalışma alanınızın Messora'ya açtığı destek talepleri: okuma, açma ve yanıtlama. |
 
-Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir.
+Büyüme planı Kişiler, Gelen kutusu, Mesajlar, Şablonlar ve teklifler, Medya kütüphanesi ile Arama ve analiz paketlerini içerir; Pro ve Kurumsal planlar bütün paketleri içerir. Market ve Destek paketleri AI asistanını içeren her planda, AI profilleri paketi AI ajanlarını içeren her planda vardır.
 
 ### Arama neleri bulur?
 
-Uygulamanın araması yalnızca izin verdiğiniz paketlerin kayıtlarını getirir: kişiler, gruplar, segmentler ve etiketler için Kişiler, konuşmalar ve mesajlar için Gelen kutusu, kampanyalar için Kampanyalar paketi gerekir. Yalnızca Arama ve analiz paketine izin verirseniz uygulama sadece yardım yazılarını bulur. Ekip üyeleri, yapay zekâ profilleri, destek talepleri ve eklentiler bağlı uygulamaların aramasında hiç çıkmaz.
+Uygulamanın araması yalnızca izin verdiğiniz paketlerin kayıtlarını getirir: kişiler, gruplar, segmentler ve etiketler için Kişiler, konuşmalar ve mesajlar için Gelen kutusu, kampanyalar için Kampanyalar paketi gerekir. Eklentiler için Market, AI profilleri için AI profilleri, destek talepleri için Destek paketi gerekir. Yalnızca Arama ve analiz paketine izin verirseniz uygulama sadece yardım yazılarını bulur. Ekip üyeleri bağlı uygulamaların aramasında hiç çıkmaz.
 
 Uygulamayı bu kuraldan önce bağladıysanız eskisinden daha az sonuç bulabilir. Uygulamayı yeniden bağlayıp gereken paketlere izin verin.
 
-Bildirimleriniz için de aynı kural geçerlidir: uygulama bir konuşmayla ilgili bildirimi yalnızca Gelen kutusu, bir kampanyayla ilgili bildirimi yalnızca Kampanyalar paketiyle okur. Ödeme, plan, oturum açma ve destek talebi bildirimleri uygulamalara hiç gösterilmez.
+Bildirimleriniz için de aynı kural geçerlidir: uygulama bir konuşmayla ilgili bildirimi yalnızca Gelen kutusu, bir kampanyayla ilgili bildirimi yalnızca Kampanyalar, bir destek talebiyle ilgili bildirimi yalnızca Destek paketiyle okur. Ödeme, plan ve oturum açma bildirimleri uygulamalara hiç gösterilmez.
 
 Messora bir pakete yeni araç eklediğinde, o pakete daha önce izin verdiğiniz uygulamalar da bu aracı kullanabilir; yine yalnızca rolünüzün izin verdiği kadar.
 

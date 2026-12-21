@@ -179,11 +179,44 @@ read at every request, so a change applies immediately.
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
 | `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates |
+| `market` | `mcp_market` | list_extensions, get_extension, list_installed_extensions, list_extension_connections, install_extension (free extensions only) |
+| `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
+| `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
 
-76 tools in all. A pack may gain tools later: an app that was granted the pack
+90 tools in all. A pack may gain tools later: an app that was granted the pack
 gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
+
+**Market.** The extensions are read as the Market shows them to the member
+(extensions.manage). install_extension installs **free** extensions only: the
+operation itself does not check the price, so the tool does
+(`toolDef.FreeOnly`, `Service.Prepare`). It reads the extension as the member
+before the call; a paid one is refused with `PAID_EXTENSION` and the Market's
+link (`details.market_url`), and the installation never runs. The in-panel
+assistant does that before the approval card, so a paid extension never
+reaches the member as a card; a free one shows its privacy declaration on the
+card (`AssistantPart.extension`), and approving accepts it, as the Market's
+install button does. Removing an extension, restoring its items and
+connecting a store (credentials) stay in the panel; the extensions' "status"
+is list_extension_connections (each connection's health). There is no
+enable or disable operation for an extension, so there is no tool for it.
+
+**AI profiles.** The tools need the plan's `ai_agents` too (`toolDef.Needs`):
+the operations do not carry the feature, because the panel lists a
+downgraded workspace's profiles so they can be removed. update_ai_profile
+replaces the whole configuration (`PUT`): its description tells the model to
+read the profile first and send every field. set_conversation_ai_mode hands a
+conversation to the AI or takes it back; it answers with the conversation, so
+a connected app also needs `inbox`. Creating, deleting and testing a profile
+stay in the panel.
+
+**Support.** The workspace's own tickets with Messora's support team, as
+every member sees them in the panel (no permission; replying needs the
+ticket's creator or support.manage, as in the panel). Internal notes of the
+support team are never part of a ticket, and the support team's side
+(`/platform/support/*`) is never a tool. Closing, reopening, rating and files
+stay in the panel; tickets get no attachments through a tool.
 
 **Tools that need more than their pack.** The insights of a tag, a segment
 and a group (get_tag_insights, get_segment_insights, get_group_insights) name
@@ -232,6 +265,8 @@ The assistant also answers in the mobile app, whose sessions may call only
 `search` answers from several packs at once, so it follows them: a connection
 finds a type of record only when it was granted the pack whose tools show the
 same records. Help articles have no tool of their own and go with `insights`.
+Members are in no pack: no connection finds them, and `not_granted` never
+names them.
 
 | Pack | Types `search` may return |
 |---|---|
@@ -244,7 +279,10 @@ same records. Help articles have no tool of their own and go with `insights`.
 | `webhooks` | webhook endpoints |
 | `library` | media library files |
 | `insights` | help articles |
-| none | members, AI profiles, support tickets, extensions: never found |
+| `market` | extensions of the Market |
+| `ai_profiles` | AI profiles |
+| `support` | support tickets |
+| none | members: never found |
 
 The answer names the types left out in `not_granted`: nothing found does not
 mean that nothing exists. Until December 2026 `insights` alone searched
@@ -257,46 +295,22 @@ back. A new type of search result needs a pack, or `noPack`, in
 `list_notifications` follows the packs in the same way, because a
 notification quotes what it is about (the text of a message, a contact's
 name): inbox, contacts, campaigns and automations notifications need the pack
-of that name, WhatsApp account notifications `messaging`. Notifications about
-payments, the plan, sign-ins and support tickets never reach a connected app;
+of that name, WhatsApp account notifications `messaging`, support ticket
+notifications `support`. Notifications about payments, the plan and sign-ins
+never reach a connected app;
 the in-panel assistant reads an allow list that leaves out payments, the plan
 and sign-ins, so a new category stays hidden until it is placed.
 `unread_count` counts only what is listed. A new notification category needs
 a place in `categoryPack` (`internal/modules/notify/api.go`,
 `TestNotificationsAnAIHelperReads`).
 
-`search` answers from several packs at once, so it follows them: a connection
-finds a type of record only when it was granted the pack whose tools show the
-same records. Quick replies have no tool of their own yet and go with the inbox, help
-articles with `insights`.
-
-| Pack | Types `search` may return |
-|---|---|
-| `contacts` | contacts, groups, segments, tags |
-| `inbox` | conversations, messages, quick replies |
-| `messaging` | phone numbers |
-| `templates` | templates, offers |
-| `campaigns` | campaigns |
-| `automations` | automations, ready-made automations |
-| `webhooks` | webhook endpoints |
-| `library` | media library files |
-| `insights` | help articles |
-| none | members, AI profiles, support tickets, extensions: never found |
-
-The answer names the types left out in `not_granted`: nothing found does not
-mean that nothing exists. Until December 2026 `insights` alone searched
-everything the member could read. Existing connections find less since then;
-connecting the app again and allowing the missing packs brings the types
-back. A new type of search result needs a pack, or `noPack`, in
-`internal/modules/search/service.go`
-(`TestKindsFollowTheConnectionsPacks`).
-
 **Never tools** (critical operations, docs/PHASE-18.md §2): deleting
 anything (the workspace, contacts, campaigns …), ownership, members, roles
 and invitations, API keys and sessions, billing, payments and the plan,
 security and two-factor settings, workspace settings (except reading the quiet
 hours and Meta's prices, two exact paths), data exports and imports, rotating
-secrets. `TestCatalogueExcludesCriticalOperations` keeps
+secrets, buying, granting or adjusting credits (partners', the platform's),
+installing a paid extension. `TestCatalogueExcludesCriticalOperations` keeps
 the catalogue that way; bulk tools accept ids (≤ 1000), never a filter.
 
 Results are the operation's `data` (plus `next_cursor`/`total`) as JSON
@@ -343,11 +357,13 @@ characters.
 
 ## Plans
 
-`mcp_server` (Integrations) and the nine packs (group "MCP tool packs") are
+`mcp_server` (Integrations) and the twelve packs (group "MCP tool packs") are
 plan features like any other, edited in the platform panel's plan editor.
 Migration 00049 gives Growth `mcp_server` with contacts, inbox, messaging,
 templates, library and insights; Pro and Enterprise every pack; Starter
-none. The built-in default plan (self-hosted without plans) has everything.
+none. Migration 00125 adds `mcp_market` and `mcp_support` to every plan with
+`ai_assistant`, and `mcp_ai_profiles` to every plan with `ai_agents`. The
+built-in default plan (self-hosted without plans) has everything.
 
 ## Admin gate
 

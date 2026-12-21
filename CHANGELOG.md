@@ -184,6 +184,22 @@ All notable changes to this project are documented here. The format follows
   The insights of a tag, a segment or a group name campaigns and contacts:
   a connected app gets them only with the Contacts and Campaigns packs as
   well, and the consent screen counts them only then.
+- **Market, AI profiles and support for connected apps (MCP) and the AI
+  assistant.** Three new tool packs (docs/MCP.md): Market (read extensions,
+  the installed ones and their connections; install free extensions, never
+  paid ones, which get the Market's link), AI profiles (read and change
+  profiles, hand a conversation to the AI or take it back; needs AI agents in
+  the plan) and Support (the workspace's own tickets: read, open, reply).
+  Plans with the AI assistant get Market and Support, plans with AI agents get
+  AI profiles (migration 00125). Existing connections get nothing new until
+  the app connects again and the member allows the packs. Search finds
+  extensions, AI profiles and support tickets with the matching pack, and
+  support ticket notifications reach apps granted Support. The assistant
+  shows an extension's privacy declaration on the approval card and suggests
+  questions for the new packs.
+- `AssistantPart.extension`, the `market`, `ai_profiles` and `support`
+  `MCPCategory` values and the `mcp_market`, `mcp_ai_profiles` and
+  `mcp_support` plan features.
 - `GET /settings/meta-rates` takes optional `country`, `market`, `category`,
   `currency` and `current` filters; without them the answer is unchanged.
 - `PATCH /template-drafts/{draftId}` changes a saved template draft.
@@ -192,8 +208,8 @@ All notable changes to this project are documented here. The format follows
 
 - **Search through connected apps (MCP) follows the granted tool packs.** A
   connection finds a type of record only with the pack whose tools show it
-  (docs/MCP.md); members, AI profiles, support tickets and extensions are
-  never found. Existing connections find less than before: connect the app
+  (docs/MCP.md); members are never found (AI profiles, support tickets and
+  extensions follow their new packs). Existing connections find less than before: connect the app
   again and allow the missing packs. API keys no longer find AI profiles,
   members and library files, whose lists they cannot read either.
 - **Plans are priced in TL for buyers in Türkiye and in US dollars abroad.**
