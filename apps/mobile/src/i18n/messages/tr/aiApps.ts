@@ -40,7 +40,7 @@ const aiApps: Messages['aiApps'] = {
         },
         market: {
             name: 'Market',
-            desc: 'Market’teki eklentileri, bağlantılarını ve eklediklerini görme; ücretsiz eklentileri kurma.',
+            desc: 'Market’teki eklentileri, bağlantılarını ve eklediklerini görme (kurulum Market’te kalır).',
         },
         ai_profiles: {
             name: 'AI profilleri',

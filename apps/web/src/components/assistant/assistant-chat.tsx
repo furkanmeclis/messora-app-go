@@ -381,6 +381,10 @@ function PrivacyNotice({ ext }: { ext: AssistantExtensionNotice }) {
                 })}
             </p>
             <p>
+                <span className="font-medium">{t('market.privacy.role')}:</span>{' '}
+                {p.role}
+            </p>
+            <p>
                 <span className="font-medium">
                     {t('market.privacy.flows')}:
                 </span>{' '}
@@ -414,12 +418,26 @@ function PrivacyNotice({ ext }: { ext: AssistantExtensionNotice }) {
                     {p.not_done.join('; ')}
                 </p>
             )}
+            <p>
+                <span className="font-medium">
+                    {t('market.privacy.responsibility')}:
+                </span>{' '}
+                {p.responsibility}
+            </p>
             <p className="text-muted-foreground">
                 {p.subprocessor
                     ? t('market.privacy.subprocessor')
                     : t('market.privacy.noSubprocessor')}{' '}
                 {t('assistant.approval.privacyAccept')}
             </p>
+            <Link
+                href={`/market/${encodeURIComponent(ext.key)}`}
+                target="_blank"
+                className="font-medium text-primary underline-offset-4 hover:underline"
+                data-testid="assistant-extension-privacy-link"
+            >
+                {t('assistant.approval.privacyFull')}
+            </Link>
         </div>
     );
 }

@@ -51,6 +51,17 @@ const market = {
         subprocessor: 'A third party processes data on Messora’s behalf.',
         noSubprocessor: 'No third party processes data.',
         optional: 'optional',
+        forms: {
+            encrypted: 'encrypted',
+            plain: 'stored as is',
+            hashed: 'hashed',
+        },
+        retention: {
+            until_uninstalled: 'until removed',
+            '30_days': '30 days',
+            '90_days': '90 days',
+            '1_year': '1 year',
+        },
     },
     install: {
         button: 'Install',

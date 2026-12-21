@@ -72,7 +72,7 @@ Okuma yapan araçlar (listeleme, arama, ayrıntı getirme) hemen çalışır ve 
 2. Parametreleri kontrol edin.
 3. **Onayla ve çalıştır** işlemi sizin adınıza yapar; **Reddet** işlemi iptal eder ve asistana reddettiğinizi bildirir.
 
-Asistan bir eklenti kurmayı önerdiğinde kartta eklentinin gizlilik beyanı da görünür: onaylarsanız eklenti kurulur ve beyan, Market'teki kur düğmesinde olduğu gibi çalışma alanı adına kabul edilir. Asistan yalnızca ücretsiz eklentileri kurar; ücretli bir eklenti için kart yerine Market bağlantısını verir.
+Asistan bir eklenti kurmayı önerdiğinde kartta eklentinin gizlilik beyanı da görünür: onaylarsanız eklenti kurulur ve beyan, Market'teki kur düğmesinde olduğu gibi çalışma alanı adına kabul edilir. Kartta beyanın tamamına giden Market bağlantısı da vardır. Asistan yalnızca ücretsiz eklentileri kurar; ücretli bir eklenti için kart yerine Market bağlantısını verir. Mobil uygulama eklenti kurulumunu 1.0.2 sürümünden itibaren onaylar; eski sürümler güncellemenizi ya da eklentiyi Market'ten kurmanızı ister.
 
 Onaylanan her değişiklik denetim kaydına sizin adınıza ve "AI asistanı üzerinden" notuyla yazılır. Onay beklerken yeni bir mesaj yazarsanız bekleyen işlem hiç çalıştırılmaz. Bir parametreyi değiştirmek istiyorsanız reddedip asistana düzeltmesini söyleyin.
 

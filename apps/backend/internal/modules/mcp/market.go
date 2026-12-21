@@ -60,7 +60,8 @@ func (s *Service) Prepare(ctx context.Context, t *Tool, args map[string]any) Pre
 			"A member installs it in the Market: "+link, map[string]any{"market_url": link})
 		return Preparation{Refusal: &r}
 	}
-	notice, _ := json.Marshal(map[string]any{"key": ext.Key, "name": ext.Name, "version": ext.Version, "privacy": ext.Privacy})
+	notice, _ := json.Marshal(map[string]any{"key": ext.Key, "name": ext.Name, "version": ext.Version, "privacy": ext.Privacy,
+		"market_url": s.panelLink(ctx, "/market/"+url.PathEscape(ext.Key))})
 	return Preparation{Extension: notice}
 }
 

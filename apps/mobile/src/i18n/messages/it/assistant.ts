@@ -93,7 +93,8 @@ const assistant: Messages['assistant'] = {
         deny: 'Rifiuta',
         privacy: 'Informativa sulla privacy di “{name}” (versione {version})',
         privacyAccept:
-            'Approvando, l’estensione viene installata e questa informativa accettata per lo spazio di lavoro.',
+            'Approvando, l’estensione viene installata e l’informativa completa accettata per lo spazio di lavoro.',
+        privacyFull: 'Leggi l’informativa completa',
     },
     status: {
         cancelled: 'Interrotto.',

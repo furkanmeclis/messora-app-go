@@ -71,6 +71,7 @@ export function privacyLines(
             name: ext.name,
             version: p.version,
         }),
+        `${t('market.privacy.role')}: ${p.role}`,
         `${t('market.privacy.flows')}: ${
             p.flows.length === 0
                 ? t('market.privacy.noFlows')
@@ -85,11 +86,15 @@ export function privacyLines(
     if (p.stored.length > 0)
         lines.push(
             `${t('market.privacy.stored')}: ${p.stored
-                .map((s) => s.purpose ?? s.data.join(', '))
+                .map(
+                    (s) =>
+                        `${s.purpose ?? s.data.join(', ')} (${t(`market.privacy.forms.${s.form}` as MessageKey)}, ${t(`market.privacy.retention.${s.retention}` as MessageKey)})`,
+                )
                 .join('; ')}`,
         );
     if (p.not_done.length > 0)
         lines.push(`${t('market.privacy.notDone')}: ${p.not_done.join('; ')}`);
+    lines.push(`${t('market.privacy.responsibility')}: ${p.responsibility}`);
     lines.push(
         `${t(p.subprocessor ? 'market.privacy.subprocessor' : 'market.privacy.noSubprocessor')} ${t('assistant.approval.privacyAccept')}`,
     );

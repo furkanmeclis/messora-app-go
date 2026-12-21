@@ -81,6 +81,11 @@ type toolDef struct {
 	// FreeOnly marks the tool that installs the extension named by
 	// extensionKey: it runs only for a free one (Service.Prepare).
 	FreeOnly bool
+	// AssistantOnly keeps the tool from connected apps: only the in-panel
+	// assistant offers it. Installing an extension accepts its privacy
+	// declaration, which the assistant's approval card shows and a
+	// connected app's client cannot be made to show.
+	AssistantOnly bool
 }
 
 // audiencePacks are the packs of an audience's insights besides its own:
@@ -215,7 +220,7 @@ var toolDefs = []toolDef{
 		Description: "The workspace's installed extensions with each item they added and its state (present, changed, submitted, missing; automations switched on)."},
 	{Name: "list_extension_connections", Category: "market", Op: "listExtensionConnections", Title: "List an extension's connections",
 		Description: "The accounts (stores) an installed extension is connected to, with their status and health: whether they work and what failed last."},
-	{Name: "install_extension", Category: "market", Op: "installExtension", Title: "Install a free extension", FreeOnly: true,
+	{Name: "install_extension", Category: "market", Op: "installExtension", Title: "Install a free extension", FreeOnly: true, AssistantOnly: true,
 		Description: "Installs a free extension. Read it with get_extension first and show the member its privacy declaration: installing accepts it " +
 			"(accept_privacy: true, privacy_version: the declaration's version). A content pack's items are created as drafts and disabled automations; " +
 			"nothing is sent to anyone. A paid extension is refused: give the member the Market link from the answer."},

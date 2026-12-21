@@ -53,6 +53,17 @@ const market: Messages['market'] = {
         subprocessor: 'Un tiers traite des données pour le compte de Messora.',
         noSubprocessor: 'Aucun tiers ne traite de données.',
         optional: 'facultatif',
+        forms: {
+            encrypted: 'chiffré',
+            plain: 'tel quel',
+            hashed: 'haché',
+        },
+        retention: {
+            until_uninstalled: 'jusqu’au retrait',
+            '30_days': '30 jours',
+            '90_days': '90 jours',
+            '1_year': '1 an',
+        },
     },
     install: {
         button: 'Installer',

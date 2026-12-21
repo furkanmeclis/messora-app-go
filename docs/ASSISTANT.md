@@ -58,6 +58,14 @@ assistant card of Platform settings → AI keys.
    link) and no card appears; for a free one the call carries
    `extension` (name, version, privacy declaration), which the card shows.
    Approving accepts the declaration, as the Market's install button does.
+   The store app 1.0.1 shows only the tool's name on its card, so approving
+   an install from a mobile app older than 1.0.2 (`X-App-Version`; the
+   native version, which an over-the-air update does not change) answers
+   409 `UPDATE_REQUIRED` with the Market link in `details` (`market_url`);
+   the call stays pending for the panel or a newer app
+   (`approvalNeedsUpdate`, `extensionCardVersion` in
+   `internal/modules/assistant/appversion.go`). Connected apps (MCP) never
+   get install_extension.
 4. Budgets: **8 model calls** per run (`MAX_STEPS`: the answer says it
    stopped), **600,000 tokens** per run (`TOKEN_BUDGET`), **4 minutes**
    per run (`TIME_BUDGET`), 2 minutes and 2,048 output tokens per model

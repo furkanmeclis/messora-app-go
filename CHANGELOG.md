@@ -186,8 +186,9 @@ All notable changes to this project are documented here. The format follows
   well, and the consent screen counts them only then.
 - **Market, AI profiles and support for connected apps (MCP) and the AI
   assistant.** Three new tool packs (docs/MCP.md): Market (read extensions,
-  the installed ones and their connections; install free extensions, never
-  paid ones, which get the Market's link), AI profiles (read and change
+  the installed ones and their connections; the assistant alone installs free
+  extensions, showing the privacy declaration on its card, never paid ones,
+  which get the Market's link; connected apps never install), AI profiles (read and change
   profiles, hand a conversation to the AI or take it back; needs AI agents in
   the plan) and Support (the workspace's own tickets: read, open, reply).
   Plans with the AI assistant get Market and Support, plans with AI agents get
@@ -196,7 +197,8 @@ All notable changes to this project are documented here. The format follows
   extensions, AI profiles and support tickets with the matching pack, and
   support ticket notifications reach apps granted Support. The assistant
   shows an extension's privacy declaration on the approval card and suggests
-  questions for the new packs.
+  questions for the new packs. The mobile app before 1.0.2 cannot approve an
+  install (`UPDATE_REQUIRED` with the Market link).
 - `AssistantPart.extension`, the `market`, `ai_profiles` and `support`
   `MCPCategory` values and the `mcp_market`, `mcp_ai_profiles` and
   `mcp_support` plan features.

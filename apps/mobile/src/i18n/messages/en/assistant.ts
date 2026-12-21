@@ -90,7 +90,8 @@ const assistant = {
         deny: 'Decline',
         privacy: 'Privacy declaration of “{name}” (version {version})',
         privacyAccept:
-            'Approving installs it and accepts this declaration for the workspace.',
+            'Approving installs it and accepts the full declaration for the workspace.',
+        privacyFull: 'Read the full declaration',
     },
     status: {
         cancelled: 'Stopped.',

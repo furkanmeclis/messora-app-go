@@ -472,15 +472,28 @@ test('installing an extension shows its privacy declaration before approval', ()
         privacy: {
             version: 2,
             text_hash: 'h',
-            role: 'r',
+            role: 'Messora işler',
             flows: [],
-            stored: [],
+            stored: [
+                {
+                    data: ['telefon'],
+                    form: 'encrypted',
+                    retention: '30_days',
+                    purpose: 'Sipariş eşleme',
+                },
+            ],
             not_done: ['Mesaj göndermez'],
-            responsibility: 'x',
+            responsibility: 'Müşterilerinizi bilgilendirin',
             subprocessor: false,
         },
     });
     expect(lines[0]).toBe('“Karşılama paketi” gizlilik beyanı (sürüm 2)');
-    expect(lines.join('\n')).toContain('Mesaj göndermez');
+    const all = lines.join('\n');
+    expect(all).toContain('Mesaj göndermez');
+    expect(all).toContain('Veriyi kim işler: Messora işler');
+    expect(all).toContain('Sipariş eşleme (şifreli, 30 gün)');
+    expect(all).toContain(
+        'Sizin sorumluluğunuz: Müşterilerinizi bilgilendirin',
+    );
     expect(lines[lines.length - 1]).toContain('kabul edilir');
 });

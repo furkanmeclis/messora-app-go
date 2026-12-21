@@ -17,6 +17,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/mcp"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
 
@@ -434,5 +435,35 @@ func TestExtensionInstallShowsPrivacyOrIsRefused(t *testing.T) {
 	out := partToAPI(p)
 	if out.Extension == nil || out.Extension.Name != "Welcome pack" || out.Extension.Privacy.Version != 2 {
 		t.Fatalf("the card has no privacy declaration: %+v", out.Extension)
+	}
+}
+
+// The store app 1.0.1 shows no privacy declaration on its approval card,
+// so it cannot approve an install: it is told to update or use the Market.
+// The panel (no app version) and newer apps approve as before.
+func TestOldAppCannotApproveAnInstall(t *testing.T) {
+	_, sess := newHarness(t)
+	install := sess.byName["install_extension"]
+	other := sess.byName["create_contact"]
+	if install == nil || other == nil {
+		t.Fatal("tools missing")
+	}
+	part := &Part{Type: PartTool, Name: "install_extension",
+		Extension: json.RawMessage(`{"key":"welcome-pack","name":"Welcome pack","market_url":"https://acme.messora.app/market/welcome-pack"}`)}
+	app := func(v string) context.Context {
+		return principal.WithMeta(context.Background(), principal.RequestMeta{AppVersion: v})
+	}
+	for v, blocked := range map[string]bool{"": false, "1.0.0": true, "1.0.1": true, "1.0.2-beta.1": true, "1.0.2": false, "1.1.0": false} {
+		err := approvalNeedsUpdate(app(v), install, part)
+		if (err != nil) != blocked {
+			t.Errorf("%q: %v", v, err)
+			continue
+		}
+		if e, ok := apperr.As(err); blocked && (!ok || e.Code != "UPDATE_REQUIRED" || !strings.Contains(e.Message, "https://acme.messora.app/market/welcome-pack")) {
+			t.Errorf("%q: %v", v, err)
+		}
+	}
+	if err := approvalNeedsUpdate(app("1.0.1"), other, &Part{Type: PartTool, Name: "create_contact"}); err != nil {
+		t.Errorf("other tools: %v", err)
 	}
 }

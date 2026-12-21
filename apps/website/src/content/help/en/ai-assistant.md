@@ -72,7 +72,7 @@ Tools that read (listing, searching, fetching details) run at once, and their re
 2. Check the parameters.
 3. **Approve and run** runs the action as you; **Decline** cancels it and tells the assistant you declined.
 
-When the assistant offers to install an extension, the card also shows the extension's privacy declaration: approving installs it and accepts the declaration for the workspace, as the Market's install button does. The assistant installs free extensions only; for a paid one it gives you the Market's link instead of a card.
+When the assistant offers to install an extension, the card also shows the extension's privacy declaration: approving installs it and accepts the declaration for the workspace, as the Market's install button does. The card links to the full declaration in the Market. The assistant installs free extensions only; for a paid one it gives you the Market's link instead of a card. The mobile app approves installs from version 1.0.2; older versions ask you to update or to install in the Market.
 
 Every approved change is written to the audit log in your name, marked "via the AI assistant". If you write a new message while a card is waiting, the waiting action never runs. To change a parameter, decline and ask the assistant to correct it.
 

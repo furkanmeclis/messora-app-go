@@ -41,7 +41,7 @@ const mcp: Messages['mcp'] = {
         },
         market: {
             name: 'Market',
-            desc: 'Erweiterungen im Market, ihre Verbindungen und was sie hinzugefügt haben; kostenlose Erweiterungen installieren.',
+            desc: 'Erweiterungen im Market, ihre Verbindungen und was sie hinzugefügt haben (installiert wird im Market).',
         },
         ai_profiles: {
             name: 'KI-Profile',

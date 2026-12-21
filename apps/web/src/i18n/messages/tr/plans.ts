@@ -142,7 +142,7 @@ const plans: Messages['plans'] = {
         },
         mcp_market: {
             name: 'MCP: Market',
-            hint: 'Yapay zekâ uygulamaları Market’i okur ve ücretsiz eklentileri kurar.',
+            hint: 'Yapay zekâ uygulamaları Market’i okur; kurulum Market’te ve asistanda kalır.',
         },
         mcp_ai_profiles: {
             name: 'MCP: AI profilleri',

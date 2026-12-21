@@ -144,7 +144,7 @@ const plans: Messages['plans'] = {
         },
         mcp_market: {
             name: 'MCP: Market',
-            hint: 'Las aplicaciones de IA leen el Market e instalan extensiones gratuitas.',
+            hint: 'Las aplicaciones de IA leen el Market; la instalación queda en el Market y el asistente.',
         },
         mcp_ai_profiles: {
             name: 'MCP: perfiles de IA',

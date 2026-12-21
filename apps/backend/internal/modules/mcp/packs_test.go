@@ -92,7 +92,7 @@ func TestNewPacksFollowThePlanAndRole(t *testing.T) {
 	}
 	plan := entitlements.Default()
 	for tool, perms := range map[string][]string{
-		"list_extensions": {"extensions.manage"}, "install_extension": {"extensions.manage"}, "list_extension_connections": {"extensions.manage"},
+		"list_extensions": {"extensions.manage"}, "list_extension_connections": {"extensions.manage"},
 		"list_ai_profiles": {"ai.read"}, "get_ai_profile": {"ai.read"}, "update_ai_profile": {"ai.manage"},
 		"set_conversation_ai_mode": {"conversations.reply"},
 	} {
@@ -112,6 +112,19 @@ func TestNewPacksFollowThePlanAndRole(t *testing.T) {
 		}
 		if can(tool, plan, []string{"insights"}) {
 			t.Errorf("%s without the support pack", tool)
+		}
+	}
+	// Installing accepts a privacy declaration that a connected app cannot
+	// be made to show: the install tool is the in-panel assistant's only,
+	// whose approval card shows it.
+	install, _ := c.Tool("install_extension")
+	owner := &principal.Principal{Kind: principal.KindUser, Permissions: []string{"extensions.manage"}}
+	if install.Allowed(owner, &plan, all) || !install.Usable(owner, &plan) {
+		t.Error("install_extension: the assistant's, never a connected app's")
+	}
+	for _, tool := range c.Tools() {
+		if tool.AssistantOnly && tool.Name != "install_extension" {
+			t.Errorf("%s is the assistant's only", tool.Name)
 		}
 	}
 	// Handing a conversation to the AI answers with the conversation.
@@ -186,7 +199,8 @@ func TestPaidExtensionInstallRefused(t *testing.T) {
 	// A free one: the approval card gets its privacy declaration, and it
 	// installs.
 	prep := svc.Prepare(t.Context(), tool, args("welcome-pack"))
-	if prep.Refusal != nil || !strings.Contains(string(prep.Extension), `"privacy":{"version":2`) || !strings.Contains(string(prep.Extension), "Welcome pack") {
+	if prep.Refusal != nil || !strings.Contains(string(prep.Extension), `"privacy":{"version":2`) || !strings.Contains(string(prep.Extension), "Welcome pack") ||
+		!strings.Contains(string(prep.Extension), `"market_url":"/market/welcome-pack"`) {
 		t.Errorf("free, before approval: %+v %s", prep.Refusal, prep.Extension)
 	}
 	if out := svc.Invoke(t.Context(), tool, args("welcome-pack")); out.IsError || out.Status != http.StatusCreated {

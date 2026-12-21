@@ -94,7 +94,8 @@ const assistant: Messages['assistant'] = {
         deny: 'Ablehnen',
         privacy: 'Datenschutzerklärung von „{name}“ (Version {version})',
         privacyAccept:
-            'Mit der Bestätigung wird die Erweiterung installiert und diese Erklärung für den Workspace akzeptiert.',
+            'Mit der Bestätigung wird die Erweiterung installiert und die vollständige Erklärung für den Workspace akzeptiert.',
+        privacyFull: 'Vollständige Erklärung lesen',
     },
     status: {
         cancelled: 'Gestoppt.',

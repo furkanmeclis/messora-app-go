@@ -4,12 +4,14 @@ package app
 
 import (
 	"slices"
-	"strings"
 	"testing"
+
+	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // The market, AI profile and support packs, called the way a connected app
-// calls them: a paid extension is never installed, a free one is, and the
+// calls them: the market is read but never installed from (the assistant
+// alone installs, with the privacy declaration on its card), and the
 // workspace's support tickets are read, opened and answered.
 func TestMCPNewPacks(t *testing.T) {
 	h := newHarness(t)
@@ -35,20 +37,21 @@ func TestMCPNewPacks(t *testing.T) {
 		if free[true] == "" || free[false] == "" {
 			t.Fatalf("the market needs a free and a paid extension: %v", free)
 		}
-		out, isErr := callTool(t, s, "install_extension", map[string]any{"extensionKey": free[false], "accept_privacy": true, "privacy_version": 1})
-		e, _ := out["error"].(map[string]any)
-		if !isErr || e["code"] != "PAID_EXTENSION" || !strings.Contains(e["message"].(string), "/market/"+free[false]) {
-			t.Fatalf("a paid extension: %v", out)
+		call(t, "get_extension", map[string]any{"extensionKey": free[true]})
+		// Installing accepts a privacy declaration that a connected app
+		// cannot be made to show: the tool is the assistant's only.
+		if slices.Contains(toolNames(t, s), "install_extension") {
+			t.Fatal("install_extension is offered to a connected app")
+		}
+		for _, key := range free {
+			res, err := s.CallTool(h.ctx(), &sdk.CallToolParams{Name: "install_extension",
+				Arguments: map[string]any{"extensionKey": key, "accept_privacy": true, "privacy_version": 1}})
+			if err == nil && !res.IsError {
+				t.Fatalf("%s installed through a connected app: %v", key, res)
+			}
 		}
 		if n := len(call(t, "list_installed_extensions", nil)["data"].([]any)); n != 0 {
-			t.Fatalf("the paid extension was installed: %d", n)
-		}
-		ext := call(t, "get_extension", map[string]any{"extensionKey": free[true]})["data"].(map[string]any)
-		version := ext["privacy"].(map[string]any)["version"]
-		call(t, "install_extension", map[string]any{"extensionKey": free[true], "accept_privacy": true, "privacy_version": version})
-		installed := call(t, "list_installed_extensions", nil)["data"].([]any)
-		if len(installed) != 1 || !strings.Contains(installed[0].(map[string]any)["key"].(string), free[true]) {
-			t.Fatalf("list_installed_extensions: %v", installed)
+			t.Fatalf("installed through a connected app: %d", n)
 		}
 	})
 
@@ -78,7 +81,7 @@ func TestMCPNewPacks(t *testing.T) {
 
 	t.Run("each pack alone", func(t *testing.T) {
 		for scope, want := range map[string][]string{
-			"market":      {"get_extension", "install_extension", "list_extension_connections", "list_extensions", "list_installed_extensions"},
+			"market":      {"get_extension", "list_extension_connections", "list_extensions", "list_installed_extensions"},
 			"support":     {"create_support_ticket", "get_support_options", "get_support_ticket", "list_support_tickets", "reply_to_support_ticket"},
 			"ai_profiles": {"get_ai_profile", "list_ai_profiles", "update_ai_profile"},
 		} {

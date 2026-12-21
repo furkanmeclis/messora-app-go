@@ -93,7 +93,8 @@ const assistant: Messages['assistant'] = {
         deny: 'Rechazar',
         privacy: 'Declaración de privacidad de «{name}» (versión {version})',
         privacyAccept:
-            'Al aprobar, se instala y se acepta esta declaración para el espacio de trabajo.',
+            'Al aprobar, se instala y se acepta la declaración completa para el espacio de trabajo.',
+        privacyFull: 'Leer la declaración completa',
     },
     status: {
         cancelled: 'Detenido.',

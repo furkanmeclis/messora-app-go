@@ -1,5 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import * as Clipboard from 'expo-clipboard';
+import { useRouter } from 'expo-router';
 import {
     ArrowUp,
     Ban,
@@ -166,6 +167,7 @@ export function ToolCard({
 }) {
     const { t, intl } = useI18n();
     const { colors, spacing } = useTheme();
+    const router = useRouter();
     const [open, setOpen] = useState(false);
     const state = part.state ?? 'running';
     const pending = state === 'pending';
@@ -347,6 +349,21 @@ export function ToolCard({
                                     {l}
                                 </Text>
                             ))}
+                            <Pressable
+                                testID="assistant-extension-privacy-link"
+                                role="link"
+                                hitSlop={8}
+                                onPress={() =>
+                                    router.push({
+                                        pathname: '/market/[key]',
+                                        params: { key: part.extension!.key },
+                                    } as never)
+                                }
+                            >
+                                <Text {...small(colors.primary)}>
+                                    {t('assistant.approval.privacyFull')}
+                                </Text>
+                            </Pressable>
                         </View>
                     ) : null}
                     <View

@@ -449,9 +449,10 @@ func describe(s any, desc string) any {
 // operation's own feature, the connection was granted the pack, plan and
 // connection have every other pack the answer holds data of (AlsoNeeds), and
 // the member's role satisfies one of the operation's session requirements
-// (the permissions the panel would need).
+// (the permissions the panel would need). An AssistantOnly tool is never
+// allowed.
 func (t *Tool) Allowed(p *principal.Principal, plan *entitlements.Plan, scopes []string) bool {
-	if plan != nil && !plan.Has(entitlements.MCPServer) {
+	if t.AssistantOnly || (plan != nil && !plan.Has(entitlements.MCPServer)) {
 		return false
 	}
 	for _, c := range t.others {

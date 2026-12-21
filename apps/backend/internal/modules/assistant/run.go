@@ -272,6 +272,9 @@ func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID u
 			return apperr.Conflict("ASSISTANT_NOT_PENDING", "This action was already decided")
 		}
 		if approve {
+			if err := approvalNeedsUpdate(ctx, sess.byName[m.Parts[idx].Name], &m.Parts[idx]); err != nil {
+				return err
+			}
 			m.Parts[idx].State = StateRunning
 		} else {
 			m.Parts[idx].State = StateDenied

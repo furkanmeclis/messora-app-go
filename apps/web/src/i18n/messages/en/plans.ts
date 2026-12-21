@@ -141,7 +141,7 @@ const plans = {
         },
         mcp_market: {
             name: 'MCP: Market',
-            hint: 'AI apps read the Market and install free extensions.',
+            hint: 'AI apps read the Market; installing stays in the Market and the assistant.',
         },
         mcp_ai_profiles: {
             name: 'MCP: AI profiles',

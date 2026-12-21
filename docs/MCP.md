@@ -179,28 +179,41 @@ read at every request, so a change applies immediately.
 | `webhooks` | `mcp_webhooks` | list_webhook_event_types, list_webhook_endpoints, get_webhook_endpoint, create_webhook_endpoint, update_webhook_endpoint, test_webhook_endpoint, list_webhook_deliveries |
 | `library` | `mcp_library` | list_media_assets, get_media_asset |
 | `insights` | `mcp_insights` | search (P5 `/search`), get_overview, get_tag_insights, get_segment_insights, get_group_insights, list_notifications, get_quiet_hours, list_meta_rates |
-| `market` | `mcp_market` | list_extensions, get_extension, list_installed_extensions, list_extension_connections, install_extension (free extensions only) |
+| `market` | `mcp_market` | list_extensions, get_extension, list_installed_extensions, list_extension_connections; install_extension (free extensions only) in the in-panel assistant alone |
 | `ai_profiles` | `mcp_ai_profiles` (and `ai_agents`) | list_ai_profiles, get_ai_profile, update_ai_profile, set_conversation_ai_mode (also needs `inbox`) |
 | `support` | `mcp_support` | get_support_options, list_support_tickets, get_support_ticket, create_support_ticket, reply_to_support_ticket |
 
-90 tools in all. A pack may gain tools later: an app that was granted the pack
+90 tools in all, 89 for connected apps (install_extension is the assistant's only). A pack may gain tools later: an app that was granted the pack
 gets them without asking again, within the member's role. Each addition is in
 CHANGELOG.md, and the pack's text on the consent screen (`mcp.categories` in
 the panel, `aiApps.packs` in the mobile app) names what is new.
 
 **Market.** The extensions are read as the Market shows them to the member
-(extensions.manage). install_extension installs **free** extensions only: the
-operation itself does not check the price, so the tool does
-(`toolDef.FreeOnly`, `Service.Prepare`). It reads the extension as the member
-before the call; a paid one is refused with `PAID_EXTENSION` and the Market's
-link (`details.market_url`), and the installation never runs. The in-panel
-assistant does that before the approval card, so a paid extension never
-reaches the member as a card; a free one shows its privacy declaration on the
-card (`AssistantPart.extension`), and approving accepts it, as the Market's
-install button does. Removing an extension, restoring its items and
+(extensions.manage). Installing accepts the extension's privacy declaration,
+which a connected app's client cannot be made to show, so install_extension
+is never listed or callable for a connected app (`toolDef.AssistantOnly`,
+checked by `Tool.Allowed`; `TestNewPacksFollowThePlanAndRole`,
+`TestMCPNewPacks`): the member installs from the Market, or asks the in-panel
+assistant. There it installs **free** extensions only: the operation itself
+does not check the price, so the tool does (`toolDef.FreeOnly`,
+`Service.Prepare`). It reads the extension as the member before the approval
+card; a paid one is refused with `PAID_EXTENSION` and the Market's link
+(`details.market_url`), so it never reaches the member as a card and the
+installation never runs. A free one's card shows its privacy declaration
+(`AssistantPart.extension`, with `market_url` to the full text), and
+approving accepts it, as the Market's install button does. A mobile app older
+than 1.0.2 cannot show it, so its approval is refused (`UPDATE_REQUIRED`,
+docs/ASSISTANT.md). Removing an extension, restoring its items and
 connecting a store (credentials) stay in the panel; the extensions' "status"
 is list_extension_connections (each connection's health). There is no
 enable or disable operation for an extension, so there is no tool for it.
+
+**Error codes of the tools.** Besides the API's own codes, a tool call can
+answer: `PAID_EXTENSION` (install_extension for a paid extension; details
+`market_url`), `EXTENSION_UNREADABLE` (the extension could not be read before
+installing), `UNKNOWN_TOOL` (a tool the member or the connection does not
+have) and, on the assistant's approval request, `UPDATE_REQUIRED` (a mobile
+app too old to show a privacy declaration; details `market_url`).
 
 **AI profiles.** The tools need the plan's `ai_agents` too (`toolDef.Needs`):
 the operations do not carry the feature, because the panel lists a

@@ -41,7 +41,7 @@ const mcp: Messages['mcp'] = {
         },
         market: {
             name: 'Market',
-            desc: 'Vedere le estensioni del Market, le loro connessioni e ciò che hanno aggiunto; installare le estensioni gratuite.',
+            desc: 'Vedere le estensioni del Market, le loro connessioni e ciò che hanno aggiunto (l’installazione resta nel Market).',
         },
         ai_profiles: {
             name: 'Profili IA',

@@ -1869,6 +1869,9 @@ components:
       properties:
         key:
           type: string
+        market_url:
+          description: The extension's page in the Market, with the full declaration.
+          type: string
         name:
           type: string
         privacy:
@@ -17580,6 +17583,10 @@ paths:
       description: Approving runs the tool as the member (audited via assistant);
         denying tells the model the member declined. Once no call of the message is
         pending the assistant continues, with the same events as sendAssistantMessage.
+        Approving install_extension from a mobile app older than 1.0.2 (X-App-Version),
+        whose card cannot show the privacy declaration, answers 409 UPDATE_REQUIRED
+        with the Market link in `details` (field market_url); the call stays pending
+        and can be approved in the panel or a newer app, or denied.
       operationId: decideAssistantToolCall
       parameters:
         - $ref: '#/components/parameters/ThreadId'

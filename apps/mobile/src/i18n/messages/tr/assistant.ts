@@ -92,7 +92,8 @@ const assistant: Messages['assistant'] = {
         deny: 'Reddet',
         privacy: '“{name}” gizlilik beyanı (sürüm {version})',
         privacyAccept:
-            'Onaylarsanız eklenti kurulur ve bu beyan çalışma alanı adına kabul edilir.',
+            'Onaylarsanız eklenti kurulur ve beyanın tamamı çalışma alanı adına kabul edilir.',
+        privacyFull: 'Beyanın tamamını okuyun',
     },
     status: {
         cancelled: 'Durduruldu.',

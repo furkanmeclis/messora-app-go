@@ -144,7 +144,7 @@ const plans: Messages['plans'] = {
         },
         mcp_market: {
             name: 'MCP: Market',
-            hint: 'KI-Apps lesen den Market und installieren kostenlose Erweiterungen.',
+            hint: 'KI-Apps lesen den Market; installiert wird im Market und im Assistenten.',
         },
         mcp_ai_profiles: {
             name: 'MCP: KI-Profile',

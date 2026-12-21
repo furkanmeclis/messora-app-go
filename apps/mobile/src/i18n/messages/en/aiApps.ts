@@ -38,7 +38,7 @@ const aiApps = {
         },
         market: {
             name: 'Market',
-            desc: 'Read the Market’s extensions, their connections and what they added; install free extensions.',
+            desc: 'Read the Market’s extensions, their connections and what they added (installing stays in the Market).',
         },
         ai_profiles: {
             name: 'AI profiles',

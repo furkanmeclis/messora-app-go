@@ -9178,7 +9178,7 @@ export interface paths {
         put?: never;
         /**
          * Approve or deny a pending write tool (server-sent events)
-         * @description Approving runs the tool as the member (audited via assistant); denying tells the model the member declined. Once no call of the message is pending the assistant continues, with the same events as sendAssistantMessage.
+         * @description Approving runs the tool as the member (audited via assistant); denying tells the model the member declined. Once no call of the message is pending the assistant continues, with the same events as sendAssistantMessage. Approving install_extension from a mobile app older than 1.0.2 (X-App-Version), whose card cannot show the privacy declaration, answers 409 UPDATE_REQUIRED with the Market link in `details` (field market_url); the call stays pending and can be approved in the panel or a newer app, or denied.
          */
         post: operations['decideAssistantToolCall'];
         delete?: never;
@@ -12790,6 +12790,8 @@ export interface components {
             name: string;
             version: string;
             privacy: components['schemas']['ExtensionPrivacy'];
+            /** @description The extension's page in the Market, with the full declaration. */
+            market_url?: string;
         };
         AssistantMessage: {
             /** Format: uuid */

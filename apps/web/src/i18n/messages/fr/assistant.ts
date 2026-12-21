@@ -95,7 +95,8 @@ const assistant: Messages['assistant'] = {
         privacy:
             'Déclaration de confidentialité de « {name} » (version {version})',
         privacyAccept:
-            'En approuvant, l’extension est installée et cette déclaration acceptée pour l’espace de travail.',
+            'En approuvant, l’extension est installée et la déclaration complète acceptée pour l’espace de travail.',
+        privacyFull: 'Lire la déclaration complète',
     },
     status: {
         cancelled: 'Arrêté.',
