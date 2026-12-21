@@ -38,41 +38,60 @@ function routes(dir = PANEL, prefix = ''): string[] {
     return out;
 }
 
-const everything = visibleNav(
-    NAV.map((i) => i.permission).filter((p): p is string => !!p),
-    false,
-    ['partner'],
-);
 const navHrefs = NAV.map((i) => i.href);
 const settingsHrefs = SETTINGS_ITEMS.filter((i) => !i.external).map((i) => i.href);
+const allFeatures = [
+    ...new Set(NAV.map((i) => i.feature).filter((f): f is NonNullable<typeof f> => !!f)),
+];
+const allPerms = (xs: { permission?: string }[]) =>
+    xs.map((i) => i.permission).filter((p): p is string => !!p);
 
-test('every NAV item reaches the palette for a member who may see it', () => {
-    assert.deepEqual(
-        everything.map((i) => i.id).sort(),
-        NAV.map((i) => i.id).sort(),
-    );
+test('every NAV item is in the palette with its permission and feature, and not without', () => {
+    const shown = visibleNav(allPerms(NAV), false, allFeatures).map((i) => i.id);
+    for (const i of NAV) {
+        assert.ok(shown.includes(i.id), `${i.id} is not reachable`);
+        if (i.permission) {
+            const others = allPerms(NAV).filter((p) => p !== i.permission);
+            assert.ok(
+                !visibleNav(others, false, allFeatures).some((x) => x.id === i.id),
+                `${i.id} shows without ${i.permission}`,
+            );
+        }
+        if (i.feature)
+            assert.ok(
+                !visibleNav(allPerms(NAV), false, []).some((x) => x.id === i.id),
+                `${i.id} shows without the ${i.feature} feature`,
+            );
+    }
 });
 
-test('every settings page reaches the palette for a member who may see it', () => {
-    const perms = SETTINGS_ITEMS.map((i) => i.permission).filter(
-        (p): p is string => !!p,
-    );
-    assert.deepEqual(
-        paletteSettings(perms).map((i) => i.href).sort(),
-        settingsHrefs.slice().sort(),
-    );
+test('every settings page is in the palette with its permission, and not without', () => {
+    const perms = allPerms(SETTINGS_ITEMS);
+    const hrefs = paletteSettings(perms).map((i) => i.href).sort();
+    assert.deepEqual(hrefs, settingsHrefs.slice().sort());
+    for (const i of SETTINGS_ITEMS.filter((x) => !x.external && x.permission))
+        assert.ok(
+            !paletteSettings(perms.filter((p) => p !== i.permission)).some(
+                (x) => x.href === i.href,
+            ),
+            `${i.href} shows without ${i.permission}`,
+        );
 });
 
 test('every panel page is in the palette or excluded with a reason', () => {
+    // Sections whose sub-pages are lists, details and flows reached from
+    // their main page. account, system and settings are grab-bags: every
+    // page there must be listed itself.
+    const STRICT = new Set(['settings', 'account', 'system']);
     const sections = new Set(
-        navHrefs.map((h) => h.split('/')[1]).filter((s) => s && s !== 'settings'),
+        navHrefs.map((h) => h.split('/')[1]).filter((s) => s && !STRICT.has(s)),
     );
     const missing = routes().filter((r) => {
         if (r in PALETTE_EXCLUDED) return false;
         if (navHrefs.includes(r) || settingsHrefs.includes(r)) return false;
         const [, first] = r.split('/');
         // Sub-pages of a section the palette lists (contacts/groups, ...).
-        return first === 'settings' || !sections.has(first);
+        return !sections.has(first);
     });
     assert.deepEqual(
         missing,

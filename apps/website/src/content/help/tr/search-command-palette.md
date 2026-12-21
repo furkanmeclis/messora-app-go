@@ -80,6 +80,7 @@ Bir işlemin adını yazarak doğrudan başlatabilirsiniz:
 - **Yeni kampanya**, **Kişi ekle**, **Kişileri içe aktar**, **Kütüphaneye dosya yükle**
 - **Şablon oluştur**, **Otomasyon oluştur**, **Teklif oluştur**, **AI ajanı oluştur**
 - **Grup oluştur**, **Segment oluştur**, **Destek talebi aç**, **Market'i aç**
+- **Müşterilerimi aç**, **Kullanım raporuna bak** (yalnızca partner planlarında)
 - **Webhook ekle**, **Ekip arkadaşı davet et**, **Ayarlara git**
 - **Temayı değiştir (açık / koyu)**, **Dili değiştir**, **Çıkış yap**
 
@@ -127,6 +128,7 @@ Panelin her yerinde çalışan kısayollar vardır. Tam listeyi görmek için bi
 | T | Şablonlar | L | Denetim kaydı |
 | B | Kütüphane | F | Başarısız işler |
 | E | Market | D | Destek |
+| O | Bildirimler | | |
 | A | Otomasyonlar | S | Ayarlar |
 | J | AI asistanı | M | Profil |
 | G | Güvenlik | | |

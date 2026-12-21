@@ -468,14 +468,17 @@ assistant, or say why not. Go through this list:
 2. **Search kind:** records people look for by name get a kind in the search
    module (rules, loader, hit URL, a section label in all locales).
 3. **Quick action:** the one or two things people start from the palette
-   (create, open) go to the quick actions, with the permission and plan
-   feature of the operation.
+   (create, open) go to the quick actions in
+   `apps/backend/internal/modules/search/service.go`, with the permission and
+   plan feature of the operation, and a `quick.*` label in every locale
+   (`apps/web/src/i18n/messages/*/search.ts`).
 4. **MCP pack:** add tools to a pack in `tools.go` for the operations the
    assistant may use. Never tools: deletes, members and roles, API keys and
    sessions, billing and payments, security, workspace settings writes,
    exports. A tag with tenant operations and no tool goes into
    `mcpExcludedTags` in `apps/backend/internal/modules/mcp/coverage_test.go`,
-   with the reason.
+   with the reason. The guard sees new tags only: a new operation in an
+   existing tag is not caught, so check the tag's pack yourself.
 5. **Docs:** this page's tool list, the help article about search, and
    `docs/FEATURE_MATRIX.md`.
 

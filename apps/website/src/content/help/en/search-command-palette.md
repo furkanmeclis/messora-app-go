@@ -80,6 +80,7 @@ Type the name of an action to start it directly:
 - **New campaign**, **Add a contact**, **Import contacts**, **Upload a file to the library**
 - **Create a template**, **Create an automation**, **Create an offer**, **Create an AI agent**
 - **Create a group**, **Create a segment**, **Contact support**, **Open the market**
+- **Open my customers**, **See the usage report** (partner plans only)
 - **Add a webhook**, **Invite a teammate**, **Go to settings**
 - **Switch light / dark theme**, **Change language**, **Sign out**
 
@@ -127,6 +128,7 @@ The letters after **G**:
 | T | Templates | L | Audit log |
 | B | Library | F | Failed jobs |
 | E | Market | D | Support |
+| O | Notifications | | |
 | A | Automations | S | Settings |
 | J | AI assistant | M | Profile |
 | G | Security | | |
