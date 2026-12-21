@@ -18548,10 +18548,13 @@ paths:
       description: Approving runs the tool as the member (audited via assistant);
         denying tells the model the member declined. Once no call of the message is
         pending the assistant continues, with the same events as sendAssistantMessage.
-        Approving install_extension from a mobile app older than 1.0.2 (X-App-Version),
-        whose card cannot show the privacy declaration, answers 409 UPDATE_REQUIRED
-        with the Market link in `details` (field market_url); the call stays pending
-        and can be approved in the panel or a newer app, or denied.
+        Approving install_extension from a mobile app older than 1.0.2 (X-App-Version,
+        else the version the device last reported; unknown counts as older), whose
+        card cannot show the privacy declaration, answers 409 UPDATE_REQUIRED with
+        the Market link in `details` (field market_url); the call stays pending and
+        can be approved in the panel or a newer app, or denied. A call whose privacy_version
+        is not the declaration the card showed does not run (PRIVACY_DECLARATION_CHANGED
+        in the tool's result).
       operationId: decideAssistantToolCall
       parameters:
         - $ref: '#/components/parameters/ThreadId'

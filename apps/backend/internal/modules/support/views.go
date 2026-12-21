@@ -8,7 +8,42 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
 )
+
+// aiClient reports a member acting through an AI client: a connected app
+// (MCP) or the in-panel assistant.
+func aiClient(p *principal.Principal) bool { return p.MCP != nil || p.Assistant != nil }
+
+// hideFromAIClient leaves members' e-mails out of a ticket an AI client
+// reads (the creator's and the one stored with the ticket's context): no
+// tool shows a member's e-mail. The panel keeps the full view.
+func hideFromAIClient(v *api.SupportTicket) {
+	if v.CreatedBy != nil {
+		c := *v.CreatedBy
+		c.Email = nil
+		v.CreatedBy = &c
+	}
+	if v.Context != nil {
+		delete(v.Context, "user_email")
+	}
+}
+
+// supportTeamForAIClient names the support team's replies "Messora" for an
+// AI client, without the agent's name or id, and drops any e-mail.
+func supportTeamForAIClient(msgs []api.SupportMessage) {
+	for i := range msgs {
+		switch {
+		case msgs[i].Author == nil:
+		case msgs[i].AuthorKind == api.SupportMessageAuthorKindSupport:
+			msgs[i].Author = &api.SupportPerson{Name: "Messora"}
+		default:
+			a := *msgs[i].Author
+			a.Email = nil
+			msgs[i].Author = &a
+		}
+	}
+}
 
 // ticketView is the API view of a ticket (the fields every variant shares).
 func ticketView(t db.SupportTicket, creator *api.SupportPerson, replies int64, canReply bool) api.SupportTicket {

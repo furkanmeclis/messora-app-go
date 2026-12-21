@@ -196,7 +196,10 @@ func (s *Service) categoryInfo(p *principal.Principal, plan *entitlements.Plan, 
 			together[i].Tools++
 		}
 		total += n
-		inPlan := plan == nil || plan.Has(entitlements.MCPServer) && plan.Has(c.Feature)
+		// A pack whose every tool needs a feature the plan lacks (AI
+		// profiles without AI agents) is not part of the plan.
+		inPlan := plan == nil || plan.Has(entitlements.MCPServer) && plan.Has(c.Feature) &&
+			slices.ContainsFunc(s.o.Catalogue.Tools(), func(t *Tool) bool { return t.Category == k && !t.AssistantOnly && t.inPlan(plan) })
 		info := api.MCPCategoryInfo{Key: api.MCPCategory(k), InPlan: inPlan, Tools: n, ReadOnly: n == 0 || readOnly}
 		if len(together) > 0 {
 			info.Together = &together

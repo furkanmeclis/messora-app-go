@@ -440,7 +440,8 @@ func TestExtensionInstallShowsPrivacyOrIsRefused(t *testing.T) {
 
 // The store app 1.0.1 shows no privacy declaration on its approval card,
 // so it cannot approve an install: it is told to update or use the Market.
-// The panel (no app version) and newer apps approve as before.
+// A mobile session whose version is unknown counts as old. The panel (not
+// mobile) and newer apps approve as before.
 func TestOldAppCannotApproveAnInstall(t *testing.T) {
 	_, sess := newHarness(t)
 	install := sess.byName["install_extension"]
@@ -450,20 +451,42 @@ func TestOldAppCannotApproveAnInstall(t *testing.T) {
 	}
 	part := &Part{Type: PartTool, Name: "install_extension",
 		Extension: json.RawMessage(`{"key":"welcome-pack","name":"Welcome pack","market_url":"https://acme.messora.app/market/welcome-pack"}`)}
-	app := func(v string) context.Context {
-		return principal.WithMeta(context.Background(), principal.RequestMeta{AppVersion: v})
-	}
-	for v, blocked := range map[string]bool{"": false, "1.0.0": true, "1.0.1": true, "1.0.2-beta.1": true, "1.0.2": false, "1.1.0": false} {
-		err := approvalNeedsUpdate(app(v), install, part)
-		if (err != nil) != blocked {
-			t.Errorf("%q: %v", v, err)
+	for _, c := range []struct {
+		v       string
+		mobile  bool
+		blocked bool
+	}{{"", false, false}, {"", true, true}, {"1.0.0", true, true}, {"1.0.1", true, true}, {"1.0.2-beta.1", true, true},
+		{"1.0.2", true, false}, {"1.1.0", true, false}} {
+		err := approvalNeedsUpdate(c.v, c.mobile, install, part)
+		if (err != nil) != c.blocked {
+			t.Errorf("%+v: %v", c, err)
 			continue
 		}
-		if e, ok := apperr.As(err); blocked && (!ok || e.Code != "UPDATE_REQUIRED" || !strings.Contains(e.Message, "https://acme.messora.app/market/welcome-pack")) {
-			t.Errorf("%q: %v", v, err)
+		if e, ok := apperr.As(err); c.blocked && (!ok || e.Code != "UPDATE_REQUIRED" || !strings.Contains(e.Message, "https://acme.messora.app/market/welcome-pack")) {
+			t.Errorf("%+v: %v", c, err)
 		}
 	}
-	if err := approvalNeedsUpdate(app("1.0.1"), other, &Part{Type: PartTool, Name: "create_contact"}); err != nil {
+	if err := approvalNeedsUpdate("1.0.1", true, other, &Part{Type: PartTool, Name: "create_contact"}); err != nil {
 		t.Errorf("other tools: %v", err)
+	}
+}
+
+// The declaration on the card must be the one the call accepts: a call
+// whose privacy_version differs is not run, and the model is told to show
+// the declaration again.
+func TestCardDeclarationMatchesTheCall(t *testing.T) {
+	part := func(card, call string) *Part {
+		return &Part{Type: PartTool, Name: "install_extension",
+			Extension: json.RawMessage(`{"key":"welcome-pack","privacy":{"version":` + card + `}}`),
+			Args:      json.RawMessage(`{"extensionKey":"welcome-pack","accept_privacy":true,"privacy_version":` + call + `}`)}
+	}
+	if !cardMatchesCall(part("2", "2")) {
+		t.Error("same version refused")
+	}
+	if cardMatchesCall(part("2", "3")) || cardMatchesCall(part("3", "2")) {
+		t.Error("different versions accepted")
+	}
+	if cardMatchesCall(&Part{Type: PartTool, Name: "install_extension", Args: json.RawMessage(`{"privacy_version":2}`)}) {
+		t.Error("no card accepted")
 	}
 }

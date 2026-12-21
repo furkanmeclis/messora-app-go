@@ -113,6 +113,9 @@ func (s *Service) List(ctx context.Context, status *api.SupportStatus, mine bool
 		if r.SupportTicket.CreatedBy == nil || *r.SupportTicket.CreatedBy != p.ID {
 			v.Unread = false // unread is the creator's
 		}
+		if aiClient(p) {
+			hideFromAIClient(&v)
+		}
 		out[i] = v
 	}
 	return out, nil
@@ -172,8 +175,14 @@ func (s *Service) detail(ctx context.Context, p *principal.Principal, id uuid.UU
 	if t.CreatedBy == nil || *t.CreatedBy != p.ID {
 		base.Unread = false
 	}
+	if aiClient(p) {
+		hideFromAIClient(&base)
+	}
 	d := widen[api.SupportTicketDetail](base)
 	d.Messages, d.Attachments = thread(msgs, atts, false)
+	if aiClient(p) {
+		supportTeamForAIClient(d.Messages)
+	}
 	if t.MergedInto != nil {
 		if m, err := s.q.GetSupportTicket(ctx, *t.MergedInto); err == nil {
 			d.MergedInto = &struct {

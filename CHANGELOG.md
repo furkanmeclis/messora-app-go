@@ -198,7 +198,10 @@ All notable changes to this project are documented here. The format follows
   support ticket notifications reach apps granted Support. The assistant
   shows an extension's privacy declaration on the approval card and suggests
   questions for the new packs. The mobile app before 1.0.2 cannot approve an
-  install (`UPDATE_REQUIRED` with the Market link).
+  install (`UPDATE_REQUIRED` with the Market link; the version its device
+  last reported counts when the request carries none), and an approval runs
+  only the declaration the card showed. AI clients read no member's e-mail
+  in support tickets, and the support team's replies are signed "Messora".
 - **Partners, referrals and data requests in search and for connected apps
   (MCP) and the AI assistant.** Insights reads the referral programme, the
   status of the company's data requests and, for providers only, the usage

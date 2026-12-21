@@ -213,7 +213,10 @@ answer: `PAID_EXTENSION` (install_extension for a paid extension; details
 `market_url`), `EXTENSION_UNREADABLE` (the extension could not be read before
 installing), `UNKNOWN_TOOL` (a tool the member or the connection does not
 have) and, on the assistant's approval request, `UPDATE_REQUIRED` (a mobile
-app too old to show a privacy declaration; details `market_url`).
+app too old to show a privacy declaration, or a mobile session whose version
+is unknown; details `market_url`) and `PRIVACY_DECLARATION_CHANGED` (the
+call accepts another declaration than the card showed; the call does not
+run).
 
 **AI profiles.** The tools need the plan's `ai_agents` too (`toolDef.Needs`):
 the operations do not carry the feature, because the panel lists a
@@ -229,7 +232,19 @@ every member sees them in the panel (no permission; replying needs the
 ticket's creator or support.manage, as in the panel). Internal notes of the
 support team are never part of a ticket, and the support team's side
 (`/platform/support/*`) is never a tool. Closing, reopening, rating and files
-stay in the panel; tickets get no attachments through a tool.
+stay in the panel; tickets get no attachments through a tool. An AI client
+(a connected app or the assistant) reads no member's e-mail in a ticket (the
+creator's, and the one stored with the ticket's context), and the support
+team's replies are signed "Messora", without the agent's name or id; the
+panel keeps the full view (`TestTicketsForAIClients`, `TestMCPNewPacks`).
+Reading a ticket through a tool marks its replies read for its creator, as in
+the panel.
+
+The consent screen marks a pack "not in your plan" when the plan opens none
+of its tools: AI profiles on a plan without AI agents
+(`TestConsentPackNotInPlanWithoutItsTools`). The assistant checks a tool's
+own pack in the plan but not the packs of `AlsoNeeds`: those protect what a
+third-party app sees, and the member reads the same data in the panel.
 
 **Partners, referrals and privacy requests.** Four reads in `insights`.
 get_partner_usage is the provider programme's usage report

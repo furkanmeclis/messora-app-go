@@ -3,7 +3,9 @@
 package app
 
 import (
+	"encoding/json"
 	"slices"
+	"strings"
 	"testing"
 
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
@@ -68,8 +70,20 @@ func TestMCPNewPacks(t *testing.T) {
 		if got["subject"] != "Şablon onayı" {
 			t.Fatalf("get_support_ticket: %v", got)
 		}
-		if l := call(t, "list_support_tickets", nil)["data"].([]any); len(l) != 1 {
+		list := call(t, "list_support_tickets", nil)
+		if l := list["data"].([]any); len(l) != 1 {
 			t.Fatalf("list_support_tickets: %v", l)
+		}
+		// No tool shows a member's e-mail; the panel still does.
+		for name, out := range map[string]any{"get_support_ticket": got, "list_support_tickets": list} {
+			if raw, _ := json.Marshal(out); strings.Contains(string(raw), "owner@example.com") {
+				t.Errorf("%s shows the e-mail: %s", name, raw)
+			}
+		}
+		panel := h.panelGet(owner, "/api/v1/support/tickets/"+id)
+		h.expect(panel, 200, "")
+		if !strings.Contains(string(panel.raw), "owner@example.com") {
+			t.Errorf("the panel lost the e-mail: %s", panel.raw)
 		}
 	})
 
@@ -98,4 +112,11 @@ func TestMCPNewPacks(t *testing.T) {
 			t.Error("set_conversation_ai_mode is missing with inbox")
 		}
 	})
+}
+
+// panelGet is a GET from the panel (where a local variable hides the call
+// type).
+func (h *harness) panelGet(token, path string) resp {
+	h.t.Helper()
+	return h.do(call{method: "GET", path: path, token: token})
 }

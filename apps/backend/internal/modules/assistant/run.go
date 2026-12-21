@@ -272,8 +272,14 @@ func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID u
 			return apperr.Conflict("ASSISTANT_NOT_PENDING", "This action was already decided")
 		}
 		if approve {
-			if err := approvalNeedsUpdate(ctx, sess.byName[m.Parts[idx].Name], &m.Parts[idx]); err != nil {
-				return err
+			if tool := sess.byName[m.Parts[idx].Name]; tool != nil && tool.FreeOnly {
+				v, mobile, err := clientAppVersion(ctx, q, p)
+				if err != nil {
+					return err
+				}
+				if err := approvalNeedsUpdate(v, mobile, tool, &m.Parts[idx]); err != nil {
+					return err
+				}
 			}
 			m.Parts[idx].State = StateRunning
 		} else {
@@ -293,6 +299,11 @@ func (s *Service) Decide(ctx context.Context, p *principal.Principal, threadID u
 	case tool == nil:
 		// The role or the plan changed since the call was proposed.
 		part.State, part.Result = StateError, errorJSON("FORBIDDEN", "This tool is no longer available to you")
+	case tool.FreeOnly && !cardMatchesCall(part):
+		// The member approved the declaration on the card; a call that
+		// accepts another version does not run.
+		part.State, part.Result = StateError, errorJSON("PRIVACY_DECLARATION_CHANGED",
+			"The privacy declaration shown is not the one this call accepts: read the extension again with get_extension and propose the install again")
 	default:
 		emit(Event{"tool", part})
 		s.execute(ctx, sess, tool, part)
