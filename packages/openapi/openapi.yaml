@@ -1010,8 +1010,31 @@ paths:
       description: >-
         Meta's per-message prices, used to price each billable message. The
         card is shared by every company and managed in the platform admin
-        panel; see docs/WHATSAPP.md ("Rate card").
+        panel; see docs/WHATSAPP.md ("Rate card"). Without parameters the
+        whole card is answered, past and future prices included.
       security: [{ session: [settings.read] }]
+      parameters:
+        - name: country
+          in: query
+          description: >-
+            ISO 3166 alpha-2 code of the recipient's country (TR): the prices that apply there, those of its market, or of
+            the market "Other" for a category or currency its own market has no price for.
+          schema: { type: string, pattern: "^[A-Za-z]{2}$" }
+        - name: market
+          in: query
+          description: Market by Meta's name, in any letter case (Turkey, Rest of Asia Pacific, Other).
+          schema: { type: string, minLength: 1, maxLength: 100 }
+        - name: category
+          in: query
+          schema: { type: string, enum: [marketing, utility, authentication, authentication-international, service] }
+        - name: currency
+          in: query
+          description: ISO 4217 code of the WhatsApp Business account's currency (USD, EUR, TRY).
+          schema: { type: string, pattern: "^[A-Za-z]{3}$" }
+        - name: current
+          in: query
+          description: "true: only the prices in force today."
+          schema: { type: boolean }
       responses:
         "200":
           description: Rates, newest first within each market and category
@@ -16679,8 +16702,20 @@ components:
       properties:
         key: { $ref: "#/components/schemas/MCPCategory" }
         in_plan: { type: boolean }
-        tools: { type: integer, description: Tools of the category the member's role may use. }
-        read_only: { type: boolean, description: "Every such tool only reads (the role cannot change anything here)." }
+        tools: { type: integer, description: "Tools of the category the member's role may use, with every listed category allowed." }
+        read_only: { type: boolean, description: "No such tool changes anything (the role cannot change anything here)." }
+        together:
+          type: array
+          description: >-
+            Those of `tools` whose answer also holds other categories' data (an audience's insights name campaigns and
+            contacts): they need every category of `needs` as well. Missing when there are none.
+          items: { $ref: "#/components/schemas/MCPToolsTogether" }
+    MCPToolsTogether:
+      type: object
+      required: [needs, tools]
+      properties:
+        needs: { type: array, items: { $ref: "#/components/schemas/MCPCategory" } }
+        tools: { type: integer }
     OAuthConsent:
       type: object
       required: [client, workspace, user, categories, resource, mcp_in_plan]
@@ -16878,7 +16913,7 @@ components:
         name: { type: string }
         title: { type: string }
         category: { type: string, description: The MCP tool pack. }
-        write: { type: boolean, description: Changes something; runs only after the member approves. }
+        write: { type: boolean, description: "Changes something. Such a tool runs only after the member approves it; so does one that only checks with a POST (a segment preview, a campaign check)." }
     AssistantInfoResponse:
       type: object
       required: [data, meta]

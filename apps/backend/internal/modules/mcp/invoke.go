@@ -58,7 +58,11 @@ func (s *Service) Invoke(ctx context.Context, t *Tool, args map[string]any) Outc
 	}
 	q := url.Values{}
 	for _, name := range t.queryParams {
-		switch v := args[name].(type) {
+		arg := args[name]
+		if arg == nil {
+			arg = t.Default[name]
+		}
+		switch v := arg.(type) {
 		case nil:
 		case []any:
 			list := make([]string, len(v))

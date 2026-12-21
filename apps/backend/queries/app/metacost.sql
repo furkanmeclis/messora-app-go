@@ -26,10 +26,25 @@ WHERE r.effective_to IS DISTINCT FROM (
     WHERE x.currency = r.currency AND x.market = r.market AND x.category = r.category AND x.effective_from > r.effective_from);
 
 -- name: ListMetaRates :many
+-- Every filter is optional. country: the prices that apply there, those of
+-- its own market and, where that has none for the category and currency, the
+-- market "Other" (as MetaRateCandidates prices a message).
 SELECT r.id, r.currency, r.market, r.category, r.price::text AS price, r.tier_lower, r.tier_upper,
        r.effective_from, r.effective_to, r.source, r.imported_at,
        coalesce((SELECT string_agg(m.country, ' ' ORDER BY m.country) FROM meta_rate_markets m WHERE m.market = r.market), '')::text AS countries
 FROM meta_rates r
+WHERE (sqlc.narg(market)::text IS NULL OR lower(r.market) = lower(sqlc.narg(market)))
+  AND (sqlc.narg(category)::text IS NULL OR r.category = sqlc.narg(category))
+  AND (sqlc.narg(currency)::text IS NULL OR r.currency = upper(sqlc.narg(currency)))
+  AND (sqlc.narg(valid_on)::date IS NULL
+       OR (r.effective_from <= sqlc.narg(valid_on) AND (r.effective_to IS NULL OR r.effective_to > sqlc.narg(valid_on))))
+  AND (sqlc.narg(country)::text IS NULL
+       OR r.market = (SELECT m.market FROM meta_rate_markets m WHERE m.country = upper(sqlc.narg(country)))
+       OR (r.market = 'Other' AND NOT EXISTS (
+           SELECT 1 FROM meta_rates own JOIN meta_rate_markets m ON m.market = own.market
+           WHERE m.country = upper(sqlc.narg(country)) AND own.category = r.category AND own.currency = r.currency
+             AND (sqlc.narg(valid_on)::date IS NULL
+                  OR (own.effective_from <= sqlc.narg(valid_on) AND (own.effective_to IS NULL OR own.effective_to > sqlc.narg(valid_on)))))))
 ORDER BY r.market, r.category, r.currency, r.tier_lower NULLS FIRST, r.effective_from DESC;
 
 -- name: MetaRateCandidates :many

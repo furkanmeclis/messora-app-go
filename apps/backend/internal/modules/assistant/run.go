@@ -360,8 +360,11 @@ func (s *Service) aiTools(sess *session) []ai.Tool {
 		var params map[string]any
 		_ = json.Unmarshal(t.Schema(), &params)
 		desc := t.Description()
-		if !t.ReadOnly() {
+		switch {
+		case !t.ChangesNothing():
 			desc = strings.TrimSpace(desc + " (Changes data: runs after the member approves it in the panel.)")
+		case !t.ReadOnly():
+			desc = strings.TrimSpace(desc + " (Changes nothing, but runs after the member approves it in the panel.)")
 		}
 		out = append(out, ai.Tool{Name: t.Name, Description: desc, Parameters: params})
 	}
@@ -454,9 +457,9 @@ func (s *Service) loop(ctx context.Context, sess *session, m *Msg, emit Emit) er
 			if tool == nil {
 				part.State, part.Result = StateError, errorJSON("UNKNOWN_TOOL", "There is no tool "+quote(call.Name)+" for this member")
 			} else {
-				part.Title, part.Write = tool.Title, !tool.ReadOnly()
+				part.Title, part.Write = tool.Title, !tool.ChangesNothing()
 				part.State = StateRunning
-				if part.Write {
+				if !tool.ReadOnly() {
 					part.State = StatePending
 				}
 			}

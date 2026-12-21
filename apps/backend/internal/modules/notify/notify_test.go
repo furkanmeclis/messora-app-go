@@ -73,6 +73,17 @@ func TestNotificationsAnAIHelperReads(t *testing.T) {
 	if got := readableCategories(&p); !slices.Equal(got, []string{"inbox", "campaigns", "contacts", "automations", "channels", "support"}) {
 		t.Errorf("the assistant reads %v", got)
 	}
+	// A category nobody placed yet is read by neither.
+	old := Categories
+	defer func() { Categories = old }()
+	Categories = append(slices.Clone(old), "brand_new")
+	if got := readableCategories(&p); slices.Contains(got, "brand_new") {
+		t.Errorf("the assistant reads an unplaced category: %v", got)
+	}
+	p.Assistant, p.MCP = nil, &principal.MCP{Scopes: []string{"insights", "inbox"}}
+	if got := readableCategories(&p); slices.Contains(got, "brand_new") {
+		t.Errorf("a connected app reads an unplaced category: %v", got)
+	}
 }
 
 func TestRender(t *testing.T) {

@@ -60,6 +60,7 @@ const assistant: Messages['assistant'] = {
         unknown: 'Arbeit im Workspace',
         entries: '{count} Eintrag|{count} Einträge',
         failed: 'Dieser Schritt ist fehlgeschlagen: {message}',
+        cleared: 'Wird geleert',
     },
     approval: {
         title: 'Diese Aktion freigeben?',
@@ -231,6 +232,7 @@ const assistant: Messages['assistant'] = {
         shortcut: 'Kürzel',
         rules: 'Regeln',
         var: 'Feld {n}',
+        file: 'Datei',
     },
     values: {
         marketing: 'Marketing',
@@ -257,6 +259,19 @@ const assistant: Messages['assistant'] = {
         video: 'Video',
         audio: 'Audio',
         document: 'Dokument',
+        url: 'Link',
+        phone_number: 'Telefon',
+        quick_reply: 'Schnellantwort',
+        copy_code: 'Code kopieren',
+        flow: 'Formular',
+        otp: 'Einmalcode',
+        location: 'Standort',
+    },
+    parts: {
+        header: 'Kopfzeile',
+        footer: 'Fußzeile',
+        button: 'Schaltfläche ({type})',
+        card: 'Karte {n}',
     },
     ask: {
         title: 'Was möchten Sie wissen?',

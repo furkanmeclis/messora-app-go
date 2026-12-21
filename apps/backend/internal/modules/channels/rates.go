@@ -7,8 +7,10 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
@@ -44,9 +46,23 @@ func (s *Service) ImportRates(ctx context.Context, r io.Reader, actor *uuid.UUID
 	return len(list), len(mk), err
 }
 
+// AllMetaRates answers the whole card, past and future prices included (the
+// platform admin panel and the public copy).
+func (h *Handler) AllMetaRates(w http.ResponseWriter, r *http.Request) {
+	h.ListMetaRates(w, r, api.ListMetaRatesParams{})
+}
+
 // ListMetaRates implements api.ServerInterface.
-func (h *Handler) ListMetaRates(w http.ResponseWriter, r *http.Request) {
-	rows, err := h.svc.q.ListMetaRates(r.Context())
+func (h *Handler) ListMetaRates(w http.ResponseWriter, r *http.Request, p api.ListMetaRatesParams) {
+	f := db.ListMetaRatesParams{Country: p.Country, Market: p.Market, Currency: p.Currency}
+	if p.Category != nil {
+		c := string(*p.Category)
+		f.Category = &c
+	}
+	if p.Current != nil && *p.Current {
+		f.ValidOn = pgtype.Date{Time: time.Now().UTC(), Valid: true}
+	}
+	rows, err := h.svc.q.ListMetaRates(r.Context(), f)
 	if err != nil {
 		httpx.WriteError(w, r, err, h.log)
 		return

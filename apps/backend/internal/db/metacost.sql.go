@@ -375,8 +375,28 @@ SELECT r.id, r.currency, r.market, r.category, r.price::text AS price, r.tier_lo
        r.effective_from, r.effective_to, r.source, r.imported_at,
        coalesce((SELECT string_agg(m.country, ' ' ORDER BY m.country) FROM meta_rate_markets m WHERE m.market = r.market), '')::text AS countries
 FROM meta_rates r
+WHERE ($1::text IS NULL OR lower(r.market) = lower($1))
+  AND ($2::text IS NULL OR r.category = $2)
+  AND ($3::text IS NULL OR r.currency = upper($3))
+  AND ($4::date IS NULL
+       OR (r.effective_from <= $4 AND (r.effective_to IS NULL OR r.effective_to > $4)))
+  AND ($5::text IS NULL
+       OR r.market = (SELECT m.market FROM meta_rate_markets m WHERE m.country = upper($5))
+       OR (r.market = 'Other' AND NOT EXISTS (
+           SELECT 1 FROM meta_rates own JOIN meta_rate_markets m ON m.market = own.market
+           WHERE m.country = upper($5) AND own.category = r.category AND own.currency = r.currency
+             AND ($4::date IS NULL
+                  OR (own.effective_from <= $4 AND (own.effective_to IS NULL OR own.effective_to > $4))))))
 ORDER BY r.market, r.category, r.currency, r.tier_lower NULLS FIRST, r.effective_from DESC
 `
+
+type ListMetaRatesParams struct {
+	Market   *string
+	Category *string
+	Currency *string
+	ValidOn  pgtype.Date
+	Country  *string
+}
 
 type ListMetaRatesRow struct {
 	ID            uuid.UUID
@@ -393,8 +413,17 @@ type ListMetaRatesRow struct {
 	Countries     string
 }
 
-func (q *Queries) ListMetaRates(ctx context.Context) ([]ListMetaRatesRow, error) {
-	rows, err := q.db.Query(ctx, listMetaRates)
+// Every filter is optional. country: the prices that apply there, those of
+// its own market and, where that has none for the category and currency, the
+// market "Other" (as MetaRateCandidates prices a message).
+func (q *Queries) ListMetaRates(ctx context.Context, arg ListMetaRatesParams) ([]ListMetaRatesRow, error) {
+	rows, err := q.db.Query(ctx, listMetaRates,
+		arg.Market,
+		arg.Category,
+		arg.Currency,
+		arg.ValidOn,
+		arg.Country,
+	)
 	if err != nil {
 		return nil, err
 	}

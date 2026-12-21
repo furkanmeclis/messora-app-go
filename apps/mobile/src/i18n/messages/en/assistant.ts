@@ -57,6 +57,7 @@ const assistant = {
         unknown: 'Work in the workspace',
         entries: '{count} entry|{count} entries',
         failed: 'This step did not work: {message}',
+        cleared: 'Will be cleared',
     },
     approval: {
         title: 'Approve this action?',
@@ -225,6 +226,7 @@ const assistant = {
         shortcut: 'Shortcut',
         rules: 'Rules',
         var: 'Field {n}',
+        file: 'File',
     },
     values: {
         marketing: 'Marketing',
@@ -251,6 +253,19 @@ const assistant = {
         video: 'Video',
         audio: 'Audio',
         document: 'Document',
+        url: 'Link',
+        phone_number: 'Phone',
+        quick_reply: 'Quick reply',
+        copy_code: 'Copy code',
+        flow: 'Form',
+        otp: 'One-time code',
+        location: 'Location',
+    },
+    parts: {
+        header: 'Header',
+        footer: 'Footer',
+        button: 'Button ({type})',
+        card: 'Card {n}',
     },
     ask: {
         title: 'What would you like to know?',

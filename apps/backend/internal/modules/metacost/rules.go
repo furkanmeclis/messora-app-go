@@ -69,7 +69,7 @@ func TemplateCategory(c string) string { return NormalizeCategory(strings.ToLowe
 // market mapping) for estimates; currency restricts it to the account's
 // currency ("" = any).
 func LoadCard(ctx context.Context, q *db.Queries, currency string) (Card, error) {
-	rows, err := q.ListMetaRates(ctx)
+	rows, err := q.ListMetaRates(ctx, db.ListMetaRatesParams{})
 	if err != nil {
 		return Card{}, err
 	}

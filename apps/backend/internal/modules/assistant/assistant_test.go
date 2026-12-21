@@ -233,6 +233,29 @@ func TestEveryWriteToolWaitsForApproval(t *testing.T) {
 	}
 }
 
+// A check that saves nothing waits for approval too, but neither the model
+// nor the card says that it changes data.
+func TestChecksDoNotClaimToChangeData(t *testing.T) {
+	h, sess := newHarness(t)
+	desc := map[string]string{}
+	for _, tool := range h.svc.aiTools(sess) {
+		desc[tool.Name] = tool.Description
+	}
+	for name, write := range map[string]bool{"preview_segment": false, "preflight_campaign": false, "create_segment": true, "close_conversation": true} {
+		if strings.Contains(desc[name], "Changes data") != write || !strings.Contains(desc[name], "approves it") {
+			t.Errorf("%s: %s", name, desc[name])
+		}
+		h.model.steps, h.model.reqs = []func(ai.Request) (ai.Result, error){call(name, `{}`)}, nil
+		m := newMsg()
+		if err := h.svc.loop(context.Background(), sess, m, h.emit); err != nil {
+			t.Fatal(err)
+		}
+		if p := m.Parts[0]; p.State != StatePending || p.Write != write {
+			t.Errorf("%s: state %s, write %v", name, p.State, p.Write)
+		}
+	}
+}
+
 func TestLoopRefusesToolsTheMemberLacks(t *testing.T) {
 	h, sess := newHarness(t, call("delete_workspace", `{}`), answer("Bunu yapamam."))
 	// An agent without contacts.update has no update_contact either.

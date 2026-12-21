@@ -59,6 +59,7 @@ const assistant: Messages['assistant'] = {
         unknown: 'Çalışma alanında işlem',
         entries: '{count} kayıt|{count} kayıt',
         failed: 'Bu adım olmadı: {message}',
+        cleared: 'Boşaltılacak',
     },
     approval: {
         title: 'Bu işlem onaylansın mı?',
@@ -225,6 +226,7 @@ const assistant: Messages['assistant'] = {
         shortcut: 'Kısayol',
         rules: 'Kurallar',
         var: 'Alan {n}',
+        file: 'Dosya',
     },
     values: {
         marketing: 'Pazarlama',
@@ -251,6 +253,19 @@ const assistant: Messages['assistant'] = {
         video: 'Video',
         audio: 'Ses',
         document: 'Belge',
+        url: 'Bağlantı',
+        phone_number: 'Telefon',
+        quick_reply: 'Hızlı yanıt',
+        copy_code: 'Kod kopyalama',
+        flow: 'Form',
+        otp: 'Tek kullanımlık kod',
+        location: 'Konum',
+    },
+    parts: {
+        header: 'Başlık',
+        footer: 'Alt bilgi',
+        button: 'Düğme ({type})',
+        card: 'Kart {n}',
     },
     ask: {
         title: 'Ne öğrenmek istersiniz?',

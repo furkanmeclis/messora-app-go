@@ -3,6 +3,7 @@
 package app
 
 import (
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -74,8 +75,40 @@ func TestSetupIndustryAndSuggestions(t *testing.T) {
 	h.expect(patch(owner, h, map[string]any{}), 422, "")
 	h.expect(patch(owner, h, map[string]any{"name": "Bad Name"}), 422, "")
 	h.expect(patch(owner, h, map[string]any{"source": "x"}), 422, "")
-	if r = h.do(call{method: "GET", path: "/api/v1/audit-logs?action=template_draft.update", token: owner}); len(r.list()) != 1 {
-		t.Fatalf("the change is audited once: %s", r.raw)
+	// Nothing in a draft can be emptied: null and an empty list are refused,
+	// not read as "left out".
+	for _, body := range []map[string]any{{"name": nil}, {"language": nil}, {"category": nil}, {"components": nil}, {"components": []any{}}} {
+		h.expect(patch(owner, h, body), 422, "VALIDATION_ERROR")
+	}
+	if r = h.do(call{method: "GET", path: "/api/v1/template-drafts/" + draft, token: owner}); !strings.Contains(string(r.raw), "randevunuz") ||
+		r.data()["category"] != "MARKETING" || r.data()["name"] != "appointment_reminder" || r.data()["language"] != "tr" {
+		t.Fatalf("a refused change was saved: %s", r.raw)
+	}
+	// The audit entry names what changed, not what was sent again unchanged.
+	fields := func() []any {
+		t.Helper()
+		r := h.do(call{method: "GET", path: "/api/v1/audit-logs?action=template_draft.update", token: owner})
+		c, _ := r.list()[0].(map[string]any)["changes"].(map[string]any)
+		f, ok := c["fields"].([]any)
+		if !ok {
+			t.Fatalf("the entry does not say what changed: %s", r.raw)
+		}
+		return f
+	}
+	if f := fields(); !reflect.DeepEqual(f, []any{"category"}) {
+		t.Fatalf("changed fields: %v", f)
+	}
+	h.expect(patch(owner, h, map[string]any{"name": "appointment_reminder", "language": "en", "category": "MARKETING",
+		"components": []any{map[string]any{"text": "Hello {{1}}.", "type": "BODY"}}}), 200, "")
+	if f := fields(); !reflect.DeepEqual(f, []any{"language", "components"}) {
+		t.Fatalf("changed fields: %v", f)
+	}
+	h.expect(patch(owner, h, map[string]any{"components": []any{map[string]any{"text": "Hello {{1}}.", "type": "BODY"}}}), 200, "")
+	if f := fields(); len(f) != 0 {
+		t.Fatalf("the same components again: %v", f)
+	}
+	if r = h.do(call{method: "GET", path: "/api/v1/audit-logs?action=template_draft.update", token: owner}); len(r.list()) != 3 {
+		t.Fatalf("each change is audited once: %s", r.raw)
 	}
 
 	// Presets with a sector's starting values.

@@ -60,6 +60,7 @@ const assistant: Messages['assistant'] = {
         unknown: 'Operazione nello spazio di lavoro',
         entries: '{count} voce|{count} voci',
         failed: 'Questo passaggio non è riuscito: {message}',
+        cleared: 'Verrà svuotato',
     },
     approval: {
         title: 'Approvare questa azione?',
@@ -230,6 +231,7 @@ const assistant: Messages['assistant'] = {
         shortcut: 'Scorciatoia',
         rules: 'Regole',
         var: 'Campo {n}',
+        file: 'File',
     },
     values: {
         marketing: 'Marketing',
@@ -256,6 +258,19 @@ const assistant: Messages['assistant'] = {
         video: 'Video',
         audio: 'Audio',
         document: 'Documento',
+        url: 'Link',
+        phone_number: 'Telefono',
+        quick_reply: 'Risposta rapida',
+        copy_code: 'Copia codice',
+        flow: 'Modulo',
+        otp: 'Codice monouso',
+        location: 'Posizione',
+    },
+    parts: {
+        header: 'Intestazione',
+        footer: 'Piè di pagina',
+        button: 'Pulsante ({type})',
+        card: 'Scheda {n}',
     },
     ask: {
         title: 'Che cosa desidera sapere?',

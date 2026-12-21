@@ -1407,7 +1407,10 @@ type Querier interface {
 	ListMessagesByContact(ctx context.Context, arg ListMessagesByContactParams) ([]Message, error)
 	// The unfinished onboardings and the most recent finished ones.
 	ListMetaOnboardings(ctx context.Context) ([]MetaOnboarding, error)
-	ListMetaRates(ctx context.Context) ([]ListMetaRatesRow, error)
+	// Every filter is optional. country: the prices that apply there, those of
+	// its own market and, where that has none for the category and currency, the
+	// market "Other" (as MetaRateCandidates prices a message).
+	ListMetaRates(ctx context.Context, arg ListMetaRatesParams) ([]ListMetaRatesRow, error)
 	// The person's devices that are signed in (a live session).
 	ListMobileDevices(ctx context.Context, userID uuid.UUID) ([]MobileDevice, error)
 	// The person's signed-in devices with a push token.

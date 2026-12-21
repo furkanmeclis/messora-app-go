@@ -650,7 +650,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 		offersHandler:       offers.NewHandler(svc.offers, log),
 		quickRepliesHandler: quickreplies.NewHandler(quickreplies.New(pool), log),
 		aiHandler:           aih,
-		platformHandler:     platform.NewHandler(svc.platform, ch.ListMetaRates, aih.ListAllPrices, sys.FailedJobs(), log),
+		platformHandler:     platform.NewHandler(svc.platform, ch.AllMetaRates, aih.ListAllPrices, sys.FailedJobs(), log),
 		opsHandler: ops.NewHandler(ops.New(pool, ops.Deps{Campaigns: svc.campaigns, FailedJobs: sys.FailedJobsTotal,
 			Budget: svc.ai.BudgetStatus}), log),
 		plansHandler:     plans.NewHandler(svc.plansSvc, svc.mail, log),
@@ -728,7 +728,7 @@ func mountAPI(r chi.Router, svc *services, pool *pgxpool.Pool, sys *system.Handl
 	// Meta's rate card, published (docs/WHATSAPP.md "Rate card"): the one
 	// platform-wide card with its effective dates, on any host, without
 	// authentication; limited per client address.
-	rates := publicMetaRates(ch.ListMetaRates, ratelimit.New(rdb, "messora:rl"), log)
+	rates := publicMetaRates(ch.AllMetaRates, ratelimit.New(rdb, "messora:rl"), log)
 	r.Method(http.MethodGet, MetaRatesPath, rates)
 	r.Method(http.MethodHead, MetaRatesPath, rates)
 	// Everything below runs as the tenant of the request's host (unknown
