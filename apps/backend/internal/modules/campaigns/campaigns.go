@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -83,6 +84,8 @@ type Service struct {
 	lib Library
 	// quiet reports the workspace's quiet hours (nil: none).
 	quiet QuietHours
+	// unreadable remembers the messaging limits already logged as such.
+	unreadable sync.Map
 }
 
 // QuietHours reports whether the context tenant is inside its quiet hours

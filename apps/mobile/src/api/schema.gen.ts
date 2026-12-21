@@ -6173,6 +6173,8 @@ export interface components {
             /** Format: date-time */
             generated_at: string;
             limit: {
+                /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+                assumed?: boolean;
                 /**
                  * Format: int64
                  * @description Eligible customers that would count against the limit.
@@ -6503,6 +6505,25 @@ export interface components {
         CampaignForecastVsActualResponse: {
             data: components["schemas"]["CampaignForecastVsActual"];
             meta: components["schemas"]["Meta"];
+        };
+        /**
+         * @description The messaging limit the number's campaigns keep to. A number Meta has not reported one for uses the limit another number of its account has.
+         * @example {
+         *       "assumed": false,
+         *       "limit": 10000,
+         *       "tier": "TIER_10K"
+         *     }
+         */
+        CampaignLimit: {
+            /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+            assumed: boolean;
+            /**
+             * Format: int64
+             * @description Unique customers per 24 hours outside their service window; 0 = no cap.
+             */
+            limit: number;
+            /** @description Meta's messaging limit tier; empty when unknown. */
+            tier: string;
         };
         CampaignListResponse: {
             data: components["schemas"]["Campaign"][];
@@ -10399,6 +10420,7 @@ export interface components {
             /** Format: uuid */
             account_id: string;
             account_name: string;
+            campaign_limit?: components["schemas"]["CampaignLimit"];
             /** @description The number stays in the WhatsApp Business app and is used through the Cloud API at the same time. */
             readonly coexistence?: boolean;
             /** @description State of the number's contact and history requests; absent when it has none. */
@@ -10446,6 +10468,8 @@ export interface components {
          *     }
          */
         PortfolioLimit: {
+            /** @description Meta has not reported the limit yet: campaigns keep to 250 customers a day until it does. */
+            assumed?: boolean;
             /**
              * Format: date-time
              * @description When the oldest counted customer stops counting.

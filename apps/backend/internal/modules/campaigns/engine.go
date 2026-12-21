@@ -4,8 +4,6 @@ import (
 	"context"
 	"errors"
 	"math"
-	"strconv"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -117,11 +115,17 @@ func (b *limitBudget) counts(ctx context.Context, q *db.Queries, pn, contact uui
 type limitState struct {
 	AccountID uuid.UUID
 	Tier      string
-	// Limit is 0 when the tier is unknown or unlimited.
+	// Limit is 0 when the portfolio has no limit.
 	Limit, Used, InFlight int64
-	FreesAt               *time.Time
+	// Assumed tells that Meta has not reported the limit and the default
+	// applies (whatsapp.DefaultCampaignLimit).
+	Assumed bool
+	FreesAt *time.Time
 }
 
+// limitState reads the limit the campaigns of a number keep to and how much
+// of it is used; the engine, the forecast, the resume preview and the queue
+// all take it from here.
 func (s *Service) limitState(ctx context.Context, q *db.Queries, pnID uuid.UUID, lock bool) (limitState, error) {
 	pn, err := q.GetPhoneNumber(ctx, pnID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -130,7 +134,18 @@ func (s *Service) limitState(ctx context.Context, q *db.Queries, pnID uuid.UUID,
 	if err != nil {
 		return limitState{}, err
 	}
-	st := limitState{AccountID: pn.AccountID, Tier: pn.MessagingLimit, Limit: TierLimit(pn.MessagingLimit)}
+	lim := whatsapp.CampaignLimitOf(pn.MessagingLimit)
+	if lim.Assumed {
+		tiers, err := q.AccountMessagingLimits(ctx, pn.AccountID)
+		if err != nil {
+			return limitState{}, err
+		}
+		lim = whatsapp.CampaignLimitOf(pn.MessagingLimit, tiers...)
+		if pn.MessagingLimit != "" {
+			s.unreadableTier(ctx, pn.ID, pn.MessagingLimit, lim)
+		}
+	}
+	st := limitState{AccountID: pn.AccountID, Tier: lim.Tier, Limit: lim.Limit, Assumed: lim.Assumed}
 	if st.Limit == 0 {
 		return st, nil
 	}
@@ -153,26 +168,13 @@ func (s *Service) limitState(ctx context.Context, q *db.Queries, pnID uuid.UUID,
 	return st, nil
 }
 
-// TierLimit turns Meta's messaging limit tier (TIER_250, TIER_2K, TIER_10K,
-// TIER_100K …) into the number of unique customers per 24 hours; 0 means no
-// cap (TIER_UNLIMITED, or unknown).
-func TierLimit(tier string) int64 {
-	t := strings.TrimPrefix(strings.ToUpper(strings.TrimSpace(tier)), "TIER_")
-	if t == "" || t == "UNLIMITED" {
-		return 0
+// unreadableTier logs a messaging limit of Meta's that Messora cannot read,
+// once per number and value for as long as the process runs.
+func (s *Service) unreadableTier(ctx context.Context, pn uuid.UUID, tier string, used whatsapp.CampaignLimit) {
+	if _, seen := s.unreadable.LoadOrStore(pn.String()+" "+tier, true); !seen {
+		s.log.WarnContext(ctx, "unreadable messaging limit from Meta", "phone_number_id", pn, "messaging_limit", tier,
+			"campaign_limit", used.Limit, "assumed", used.Assumed)
 	}
-	mult := int64(1)
-	switch {
-	case strings.HasSuffix(t, "K"):
-		mult, t = 1000, strings.TrimSuffix(t, "K")
-	case strings.HasSuffix(t, "M"):
-		mult, t = 1_000_000, strings.TrimSuffix(t, "M")
-	}
-	n, err := strconv.ParseInt(t, 10, 64)
-	if err != nil || n <= 0 {
-		return 0
-	}
-	return n * mult
 }
 
 // tickPlan is the sizing of one dispatcher tick.
@@ -188,8 +190,8 @@ func (p tickPlan) limitDetail() map[string]any {
 	if p.Limit.FreesAt != nil && p.Limit.FreesAt.After(resume) {
 		resume = *p.Limit.FreesAt
 	}
-	return map[string]any{"reason": PauseReasonLimit, "tier": p.Limit.Tier, "limit": p.Limit.Limit, "used": p.Limit.Used,
-		"in_flight": p.Limit.InFlight, "resume_at": resume.UTC()}
+	return map[string]any{"reason": PauseReasonLimit, "tier": p.Limit.Tier, "limit": p.Limit.Limit, "assumed": p.Limit.Assumed,
+		"used": p.Limit.Used, "in_flight": p.Limit.InFlight, "resume_at": resume.UTC()}
 }
 
 func (s *Service) plan(ctx context.Context, q *db.Queries, c db.Campaign) (tickPlan, error) {

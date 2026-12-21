@@ -164,7 +164,7 @@ const analytics: Messages['analytics'] = {
         sharePerSecond: '{rate}/s sur {capacity}/s de capacité de campagne',
         others: '{count} autres campagnes en cours partagent le numéro.',
         windows:
-            'La limite de messagerie du portefeuille autorise encore {remaining} nouveaux clients aujourd’hui : l’envoi nécessite {windows} fenêtres de 24 heures.',
+            '{remaining} nouveaux clients peuvent encore être contactés aujourd’hui : l’envoi nécessite {windows} fenêtres de 24 heures.',
         limitFits: 'Respecte la limite de messagerie ({remaining} restants).',
         noLimit: 'Aucune limite de messagerie.',
         cost: 'Coût Meta estimé',

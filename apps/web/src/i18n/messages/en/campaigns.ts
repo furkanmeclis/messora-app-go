@@ -196,6 +196,8 @@ const campaigns = {
         pausedLimitTitle: 'Waiting for the messaging limit',
         pausedLimitBody:
             'Your WhatsApp portfolio reached its limit of unique customers messaged outside the 24-hour window. Messages already queued still go out.',
+        pausedLimitAssumed:
+            'Meta had not reported your messaging limit, so a limit of {count} people a day applies to campaigns, and it was reached. Templates sent through the API and by automations count towards it too. Messages already queued still go out.',
         resumesAt: 'Resumes automatically at {date}.',
         pausedReasonTitle: 'Paused: {reason}',
         resumesAfterReconnect:
@@ -215,7 +217,7 @@ const campaigns = {
         pauseReasons: {
             manual: 'paused by a user',
             system: 'paused by Messora',
-            messaging_limit: 'portfolio messaging limit reached',
+            messaging_limit: 'messaging limit reached',
             license_restricted: 'licence restricted',
             offer_expired: 'the offer ended',
             channel_disconnected: 'WhatsApp was disconnected',

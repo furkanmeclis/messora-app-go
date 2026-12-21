@@ -4,7 +4,7 @@ seoTitle: "Telefon numaraları, kalite ve görünen ad"
 description: "Messora'daki Kanallar sayfasında numaralarınızı, kalite puanını, mesajlaşma limitini ve gönderim hızını izleyin; görünen adın Meta onayını öğrenin."
 category: "whatsapp"
 order: 2
-updated: 2026-11-29
+updated: 2026-12-16
 faq:
   - q: "Mesajlaşma limiti dolarsa ne olur?"
     a: "Limit, 24 saatlik pencere dışında mesaj başlatabileceğiniz tekil müşteri sayısıdır. Dolduğunda kampanyalar Limit bekleniyor durumuna geçer ve limit açıldığında kendiliğinden devam eder. Size yazan müşterilere pencere içinde yanıt vermeye devam edebilirsiniz."
@@ -63,6 +63,7 @@ Mesajlaşma limiti, 24 saatlik müşteri hizmeti penceresi dışında, kayan 24 
 
 - Size yazan bir müşteriye 24 saat içinde verdiğiniz yanıtlar bu limite sayılmaz.
 - Meta, kaliteniz iyi kaldıkça ve gönderim hacminiz arttıkça limiti kademeli olarak yükseltir. Güncel kademeleri ve koşulları [Meta'nın mesajlaşma limitleri sayfasında](https://developers.facebook.com/docs/whatsapp/messaging-limits) bulabilirsiniz.
+- Meta, yeni bağlanan bir numaranın limitini hemen bildirmeyebilir. Bildirene kadar kampanyalar günde en fazla **250 kişiye** gider; kalanlar bekler ve sonraki günlerde gönderilir. Size yazan müşterilere verdiğiniz yanıtlar bundan etkilenmez.
 - Kampanya sihirbazının kontrol adımındaki **Ön analiz**, gönderimin kalan limite sığıp sığmadığını gösterir.
 - Limit dolduğunda kampanya **Limit bekleniyor** durumuna geçer; kuyruktaki mesajlar yine gönderilir ve kampanya limit açıldığında kendiliğinden devam eder.
 

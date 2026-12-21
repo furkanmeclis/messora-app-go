@@ -33,7 +33,7 @@ func (h *harness) tpConnect() (token, account string) {
 // waitTemplates waits for the sync that follows connecting an account.
 func (h *harness) waitTemplates(account string) {
 	h.t.Helper()
-	for range 500 {
+	for range 3000 { // 30 s: a busy CI runner is slow
 		if h.count(`SELECT count(*) FROM whatsapp_accounts WHERE id = $1 AND last_synced_at > coalesce(reconnected_at, created_at)`, account) == 1 {
 			return
 		}

@@ -33,6 +33,7 @@ import {
 import { Spinner } from '@/components/ui/spinner';
 import { Switch } from '@/components/ui/switch';
 import { useNumbers, useT } from '@/i18n/client';
+import { assumedLimit } from '@/i18n/meta-terms';
 import { pauseHint } from '@/lib/campaign-counts';
 import { utcToZoned, zonedToUtc } from '@/lib/timezone';
 import type { ActionResult, Campaign } from '@/lib/types';
@@ -117,7 +118,15 @@ export function PauseNotice({
                       })}
             </AlertTitle>
             <AlertDescription>
-                {limit && <p>{t('campaigns.engine.pausedLimitBody')}</p>}
+                {limit && (
+                    <p>
+                        {open?.detail?.assumed === true
+                            ? t('campaigns.engine.pausedLimitAssumed', {
+                                  count: Number(open.detail.limit),
+                              })
+                            : t('campaigns.engine.pausedLimitBody')}
+                    </p>
+                )}
                 {spam && (
                     <p data-testid="spam-reason">
                         {why ?? t('analytics.spam.title')}
@@ -472,6 +481,14 @@ export function ResumeDialog({
                                               'campaigns.engine.preview.limitNone',
                                           )}
                                 </dd>
+                                {p.limit.assumed && (
+                                    <dd
+                                        className="col-span-2 text-xs text-muted-foreground"
+                                        data-testid="preview-limit-assumed"
+                                    >
+                                        {assumedLimit(t, p.limit)}
+                                    </dd>
+                                )}
                             </dl>
                         )
                     )}

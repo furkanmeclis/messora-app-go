@@ -160,7 +160,7 @@ const analytics: Messages['analytics'] = {
         sharePerSecond: '{capacity}/sn kampanya kapasitesinin {rate}/sn kadarı',
         others: 'Numarayı {count} başka çalışan kampanya paylaşıyor.',
         windows:
-            'Portföy mesajlaşma limiti bugün {remaining} yeni müşteriye izin veriyor: gönderim {windows} adet 24 saatlik pencere gerektirir.',
+            'Bugün {remaining} yeni müşteriye daha gönderilebilir: gönderim {windows} adet 24 saatlik pencere gerektirir.',
         limitFits: 'Mesajlaşma limitine sığıyor ({remaining} kaldı).',
         noLimit: 'Mesajlaşma limiti yok.',
         cost: 'Tahmini Meta maliyeti',

@@ -202,6 +202,8 @@ const campaigns: Messages['campaigns'] = {
         pausedLimitTitle: 'En attente de la limite de messagerie',
         pausedLimitBody:
             'Votre portefeuille WhatsApp a atteint sa limite de clients uniques contactés hors de la fenêtre de 24 heures. Les messages déjà en file d’attente partent quand même.',
+        pausedLimitAssumed:
+            'Meta n’avait pas communiqué votre limite de messagerie : une limite de {count} personnes par jour s’applique donc aux campagnes, et elle a été atteinte. Les modèles envoyés par l’API et les automatisations comptent aussi. Les messages déjà en file d’attente partent quand même.',
         resumesAt: 'Reprise automatique le {date}.',
         pausedReasonTitle: 'Suspendue : {reason}',
         resumesAfterReconnect:
@@ -221,7 +223,7 @@ const campaigns: Messages['campaigns'] = {
         pauseReasons: {
             manual: 'suspendue par un utilisateur',
             system: 'suspendue par Messora',
-            messaging_limit: 'limite de messagerie du portefeuille atteinte',
+            messaging_limit: 'limite de messagerie atteinte',
             license_restricted: 'licence restreinte',
             offer_expired: 'l’offre a pris fin',
             channel_disconnected: 'WhatsApp a été déconnecté',

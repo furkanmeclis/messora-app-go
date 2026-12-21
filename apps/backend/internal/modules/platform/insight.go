@@ -13,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/channels"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
@@ -114,6 +115,10 @@ func (s *Service) Insight(ctx context.Context, id uuid.UUID) (api.PlatformTenant
 			out.Series[i].Inbound, out.Series[i].Outbound, out.Series[i].Failed = d.Inbound, d.Outbound, d.Failed
 		}
 	}
+	tiers := map[uuid.UUID][]string{}
+	for _, n := range numbers {
+		tiers[n.AccountID] = append(tiers[n.AccountID], n.MessagingLimit)
+	}
 	for _, a := range accounts {
 		v := api.PlatformTenantAccount{Id: a.ID, Name: a.Name, WabaId: a.WabaID, Status: api.PlatformTenantAccountStatus(a.Status),
 			ConnectionMethod: api.PlatformTenantAccountConnectionMethod(a.ConnectionMethod), LastError: a.LastError, TokenWarning: a.TokenWarning,
@@ -121,7 +126,7 @@ func (s *Service) Insight(ctx context.Context, id uuid.UUID) (api.PlatformTenant
 		for _, n := range numbers {
 			if n.AccountID == a.ID {
 				v.Numbers = append(v.Numbers, api.PlatformTenantNumber{Id: n.ID, Number: n.DisplayPhoneNumber, VerifiedName: n.VerifiedName, Quality: n.QualityRating,
-					MessagingLimit: n.MessagingLimit, MetaStatus: n.MetaStatus, Default: n.IsDefault, NotificationOnly: n.NotificationOnly, CheckedAt: n.SignalsCheckedAt})
+					MessagingLimit: n.MessagingLimit, CampaignLimit: channels.CampaignLimit(n.MessagingLimit, tiers[n.AccountID]), MetaStatus: n.MetaStatus, Default: n.IsDefault, NotificationOnly: n.NotificationOnly, CheckedAt: n.SignalsCheckedAt})
 			}
 		}
 		out.Accounts = append(out.Accounts, v)

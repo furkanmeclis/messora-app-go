@@ -100,13 +100,15 @@ type ForecastContender struct {
 // (service window closed and not already counted in the last 24 hours);
 // Windows how many 24-hour limit windows sending needs (1 = fits now).
 type ForecastLimit struct {
-	Tier      string `json:"tier"`
-	Limit     int64  `json:"limit"`
-	Used      int64  `json:"used"`
-	InFlight  int64  `json:"in_flight"`
-	Remaining int64  `json:"remaining"`
-	Counting  int64  `json:"counting"`
-	Windows   int    `json:"windows"`
+	Tier  string `json:"tier"`
+	Limit int64  `json:"limit"`
+	// Assumed: Meta has not reported the limit, Limit is the default.
+	Assumed   bool  `json:"assumed"`
+	Used      int64 `json:"used"`
+	InFlight  int64 `json:"in_flight"`
+	Remaining int64 `json:"remaining"`
+	Counting  int64 `json:"counting"`
+	Windows   int   `json:"windows"`
 }
 
 // ForecastCost is the estimated Meta cost (per-message prices of the rate
@@ -261,7 +263,7 @@ func (s *Service) Forecast(ctx context.Context, in ForecastInput) (Forecast, err
 		return out, err
 	}
 	sec, windows := planDuration(out.Eligible, counting, out.Capacity.ShareMPS, lim)
-	out.Limit = ForecastLimit{Tier: lim.Tier, Limit: lim.Limit, Used: lim.Used, InFlight: lim.InFlight,
+	out.Limit = ForecastLimit{Tier: lim.Tier, Limit: lim.Limit, Assumed: lim.Assumed, Used: lim.Used, InFlight: lim.InFlight,
 		Remaining: max(0, lim.Limit-lim.Used-lim.InFlight), Counting: counting, Windows: windows}
 	if lim.Limit == 0 {
 		out.Limit.Remaining = 0

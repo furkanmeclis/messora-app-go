@@ -6,6 +6,7 @@ import { useFormatDateTime } from '@/components/display-preferences';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Spinner } from '@/components/ui/spinner';
 import { useNumbers, useT } from '@/i18n/client';
+import { assumedLimit } from '@/i18n/meta-terms';
 import type { Translate } from '@/i18n/translate';
 import type { ActionResult, Schemas, Template } from '@/lib/types';
 import { forecastAction, type CampaignForecast } from './analytics-actions';
@@ -176,6 +177,14 @@ export function ForecastPanel({
                                         remaining: n(f.limit.remaining),
                                     })}
                         </p>
+                        {f.limit.assumed && (
+                            <p
+                                className="text-xs text-muted-foreground"
+                                data-testid="forecast-limit-assumed"
+                            >
+                                {assumedLimit(t, f.limit)}
+                            </p>
+                        )}
                     </dd>
                 </div>
                 <div className="space-y-1">

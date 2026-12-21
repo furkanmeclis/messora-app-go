@@ -12,6 +12,35 @@ import (
 	"github.com/google/uuid"
 )
 
+const accountMessagingLimits = `-- name: AccountMessagingLimits :many
+SELECT DISTINCT messaging_limit FROM phone_numbers WHERE account_id = $1 AND messaging_limit <> ''
+`
+
+// What Meta reported for the account's numbers; they share one limit. A
+// number Meta no longer lists keeps its row and its last tier, and is read
+// here too. That is acceptable: the limit is the portfolio's, not the
+// number's, and a webhook that reports a new one updates every row of the
+// account (SetAccountMessagingLimit).
+func (q *Queries) AccountMessagingLimits(ctx context.Context, accountID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, accountMessagingLimits, accountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var messaging_limit string
+		if err := rows.Scan(&messaging_limit); err != nil {
+			return nil, err
+		}
+		items = append(items, messaging_limit)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const applyMessageStatus = `-- name: ApplyMessageStatus :one
 UPDATE messages SET
     wamid        = coalesce(wamid, $1),

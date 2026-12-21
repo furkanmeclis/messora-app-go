@@ -204,6 +204,14 @@ ORDER BY p.created_at;
 -- name: GetPhoneNumber :one
 SELECT * FROM phone_numbers WHERE id = @id;
 
+-- name: AccountMessagingLimits :many
+-- What Meta reported for the account's numbers; they share one limit. A
+-- number Meta no longer lists keeps its row and its last tier, and is read
+-- here too. That is acceptable: the limit is the portfolio's, not the
+-- number's, and a webhook that reports a new one updates every row of the
+-- account (SetAccountMessagingLimit).
+SELECT DISTINCT messaging_limit FROM phone_numbers WHERE account_id = @account_id AND messaging_limit <> '';
+
 -- name: GetPhoneNumberByMetaID :one
 SELECT * FROM phone_numbers WHERE phone_number_id = @phone_number_id;
 

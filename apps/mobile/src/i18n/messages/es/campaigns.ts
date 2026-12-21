@@ -326,7 +326,7 @@ const campaigns: Messages['campaigns'] = {
         failed: 'No se ha podido calcular la previsión.',
         loading: 'Calculando la previsión…',
         windows:
-            'El límite de mensajes de la cartera permite {remaining} clientes nuevos más hoy: el envío necesita {windows} ventanas de 24 horas.',
+            'Hoy se puede escribir a {remaining} clientes nuevos más: el envío necesita {windows} ventanas de 24 horas.',
         rates: 'Rendimiento esperado',
         free: '{count} gratis',
         notInRateCard: '{count} sin precio conocido (no incluidos)',

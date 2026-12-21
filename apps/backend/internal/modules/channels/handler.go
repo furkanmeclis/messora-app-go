@@ -13,6 +13,7 @@ import (
 
 	"github.com/furkanmeclis/messora-app-go/internal/api"
 	"github.com/furkanmeclis/messora-app-go/internal/db"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/httpx"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/storage"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/tenant"
@@ -195,11 +196,15 @@ func (h *Handler) ListPhoneNumbers(w http.ResponseWriter, r *http.Request) {
 			ContactsSyncRequestedAt: o.ContactsSyncRequestedAt, ContactsSyncElsewhere: o.ContactsSyncElsewhere,
 			HistorySyncRequestedAt: o.HistorySyncRequestedAt, HistorySyncElsewhere: o.HistorySyncElsewhere})
 	}
+	tiers := map[uuid.UUID][]string{}
+	for _, p := range rows {
+		tiers[p.AccountID] = append(tiers[p.AccountID], p.MessagingLimit)
+	}
 	out := make([]api.PhoneNumber, len(rows))
 	for i, p := range rows {
 		out[i] = api.PhoneNumber{Id: p.ID, AccountId: p.AccountID, AccountName: p.AccountName, PhoneNumberId: p.PhoneNumberID,
 			DisplayPhoneNumber: p.DisplayPhoneNumber, VerifiedName: p.VerifiedName, QualityRating: p.QualityRating,
-			MessagingLimit: p.MessagingLimit, ThroughputLevel: &p.ThroughputLevel, IsDefault: p.IsDefault,
+			MessagingLimit: p.MessagingLimit, CampaignLimit: CampaignLimit(p.MessagingLimit, tiers[p.AccountID]), ThroughputLevel: &p.ThroughputLevel, IsDefault: p.IsDefault,
 			SignalsCheckedAt: p.SignalsCheckedAt, Coexistence: &p.Coexistence, IsOnBizApp: p.IsOnBizApp,
 			ThroughputCapMps: ThroughputCap(p.ThroughputCapMps, p.IsOnBizApp), HistoryImport: byNumber[p.ID], CoexistenceSync: syncs[p.PhoneNumberID]}
 		if p.ThroughputMps != nil {
@@ -208,6 +213,13 @@ func (h *Handler) ListPhoneNumbers(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	httpx.JSON(w, r, http.StatusOK, out)
+}
+
+// CampaignLimit is the limit the campaigns of a number keep to, as the API
+// returns it: own is its stored tier, account the tiers of its account.
+func CampaignLimit(own string, account []string) *api.CampaignLimit {
+	l := whatsapp.CampaignLimitOf(own, account...)
+	return &api.CampaignLimit{Tier: l.Tier, Limit: l.Limit, Assumed: l.Assumed}
 }
 
 // SetDefaultPhoneNumber implements api.ServerInterface.

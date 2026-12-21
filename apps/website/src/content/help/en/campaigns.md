@@ -4,7 +4,7 @@ seoTitle: "Creating a WhatsApp campaign"
 description: "Send an approved template to a segment, group or tag with Messora's campaign wizard, schedule it, set up campaign protection and follow the results."
 category: "messaging"
 order: 2
-updated: 2026-12-08
+updated: 2026-12-16
 howto:
   name: "How to create a WhatsApp campaign in Messora"
   steps:
@@ -39,7 +39,7 @@ Open **Campaigns** in the sidebar. The list shows each campaign's status, progre
 | **Preparing** | Recipients are being collected. |
 | **Running** | Sending is in progress. |
 | **Paused** | Stopped by a user or by Messora. |
-| **Waiting for limit** | Your portfolio's messaging limit is reached; it continues by itself when the limit frees up. |
+| **Waiting for limit** | The messaging limit is reached; it continues by itself when the limit frees up. |
 | **Completed**, **Cancelled**, **Failed** | The campaign has ended. |
 
 ## Before you start
@@ -56,7 +56,7 @@ Click **New campaign**. The wizard has five steps.
 
 ### 1. Basics
 
-Give the campaign a **Name** (e.g. "November newsletter") and choose the **Sender** number. The number's messaging limit appears under the choice.
+Give the campaign a **Name** (e.g. "November newsletter") and choose the **Sender** number. The number's messaging limit appears under the choice. If Meta has not reported it yet, the campaign goes to at most 250 people a day until it does; see [Messaging limit](/en/help/phone-numbers-and-display-name).
 
 ### 2. Template
 

@@ -163,7 +163,7 @@ const analytics: Messages['analytics'] = {
         sharePerSecond: '{rate}/s su {capacity}/s di capacità per le campagne',
         others: '{count} altre campagne in corso condividono il numero.',
         windows:
-            'Il limite di messaggi del portafoglio consente oggi altri {remaining} nuovi clienti: l’invio richiede {windows} finestre di 24 ore.',
+            'Oggi si possono ancora contattare {remaining} nuovi clienti: l’invio richiede {windows} finestre di 24 ore.',
         limitFits: 'Rientra nel limite di messaggi ({remaining} rimanenti).',
         noLimit: 'Nessun limite di messaggi.',
         cost: 'Costo Meta stimato',

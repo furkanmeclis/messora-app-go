@@ -148,7 +148,17 @@ const forecast = {
     finish_at: '2030-01-01T10:00:00Z',
     start_at: '2030-01-01T09:59:20Z',
     generated_at: '2030-01-01T09:59:20Z',
-    limit: { limit: 0, remaining: 0, windows: 1 },
+    // Meta has not reported the number's limit: the default applies.
+    limit: {
+        tier: '',
+        limit: 250,
+        assumed: true,
+        used: 249,
+        in_flight: 0,
+        remaining: 1,
+        counting: 3,
+        windows: 2,
+    },
     rates: { status: 'insufficient_history' },
     expected: {},
 };
@@ -594,6 +604,9 @@ test('the wizard asks for the variables and starts after confirmation', async ()
     // The last look: who gets it and what Meta charges.
     expect(await screen.findByTestId('preflight-eligible')).toBeTruthy();
     expect(await screen.findByText('US$0.15')).toBeTruthy();
+    expect(
+        screen.getByTestId('forecast-limit').props.accessibilityLabel,
+    ).toMatch(/needs 2 24-hour windows.*at most 250 people a day/s);
     await fireEvent.press(screen.getByTestId('wizard-send'));
     expect(alert).toHaveBeenCalled();
     await waitFor(() => expect(onDone).toHaveBeenCalled());
