@@ -17,6 +17,10 @@ import { dictionaries } from '@/i18n/messages';
 import { createTranslator } from '@/i18n/translate';
 
 jest.mock('expo/fetch', () => ({ fetch: jest.fn() }));
+jest.mock('expo-application', () => ({
+    nativeApplicationVersion: '1.0.2',
+    nativeBuildVersion: '20',
+}));
 
 const msg = (id: string, text: string): AssistantMessage => ({
     id,
@@ -441,6 +445,9 @@ test('streams events with the bearer token, refreshing once after expiry', async
     expect(init.headers.Authorization).toBe('Bearer new');
     expect(init.headers.Accept).toBe('text/event-stream');
     expect(init.headers['Accept-Language']).toBe('tr-TR');
+    // The API knows which app approves (an old one cannot show a privacy
+    // declaration).
+    expect(init.headers['X-App-Version']).toBe('1.0.2');
     expect(JSON.parse(init.body)).toEqual({ text: 'Hello' });
     expect(manager.renewAfterExpiry).toHaveBeenCalledWith('ws', 'old');
 });

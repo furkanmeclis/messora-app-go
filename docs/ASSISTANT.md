@@ -59,13 +59,20 @@ assistant card of Platform settings → AI keys.
    `extension` (name, version, privacy declaration), which the card shows.
    Approving accepts the declaration, as the Market's install button does.
    The store app 1.0.1 shows only the tool's name on its card, so approving
-   an install from a mobile app older than 1.0.2 (`X-App-Version`; the
-   native version, which an over-the-air update does not change) answers
-   409 `UPDATE_REQUIRED` with the Market link in `details` (`market_url`);
-   the call stays pending for the panel or a newer app
-   (`approvalNeedsUpdate`, `extensionCardVersion` in
-   `internal/modules/assistant/appversion.go`). Connected apps (MCP) never
-   get install_extension.
+   an install from a mobile app older than 1.0.2 answers 409
+   `UPDATE_REQUIRED` with the Market link in `details` (`market_url`); the
+   call stays pending for the panel or a newer app (`approvalNeedsUpdate`,
+   `extensionCardVersion` in `internal/modules/assistant/appversion.go`).
+   The version is the request's `X-App-Version` (the native version, which
+   an over-the-air update does not change). The app's assistant stream sends
+   it only from 1.0.2, so a mobile session without the header uses the
+   version its device last reported (`mobile_devices.app_version`, kept
+   current by the app's other requests); a mobile session with no known
+   version counts as old. The panel is never refused. The approval also
+   checks that the card's declaration is the one the call accepts
+   (`privacy_version`): otherwise the call does not run and answers
+   `PRIVACY_DECLARATION_CHANGED`, so the model shows the extension again.
+   Connected apps (MCP) never get install_extension.
 4. Budgets: **8 model calls** per run (`MAX_STEPS`: the answer says it
    stopped), **600,000 tokens** per run (`TOKEN_BUDGET`), **4 minutes**
    per run (`TIME_BUDGET`), 2 minutes and 2,048 output tokens per model

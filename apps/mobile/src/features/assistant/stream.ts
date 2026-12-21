@@ -1,5 +1,6 @@
 import { fetch as expoFetch } from 'expo/fetch';
 
+import { appVersionHeaders } from '@/api/app-version';
 import { toApiError } from '@/api/errors';
 import { apiBaseUrl } from '@/api/host';
 import { sessions, type SessionManager } from '@/auth/session';
@@ -51,6 +52,7 @@ export async function streamAssistant({
             headers: {
                 'Content-Type': 'application/json',
                 Accept: 'text/event-stream',
+                ...appVersionHeaders(),
                 ...(locale ? { 'Accept-Language': locale } : {}),
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
             },
