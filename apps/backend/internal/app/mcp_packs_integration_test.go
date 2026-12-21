@@ -120,7 +120,7 @@ func TestMCPAudienceInsightsNeedTheirPacks(t *testing.T) {
 	owner := h.ownerSession("owner@example.com", "Ayşe Owner")
 	const redirect = "https://claude.ai/api/mcp/auth_callback"
 	h.created(owner, "/api/v1/contacts", map[string]any{"phone": "+905321110001", "name": "Deniz Kaya"})
-	group := h.created(owner, "/api/v1/contact-groups", map[string]any{"name": "Bülten"})
+	group := h.created(owner, "/api/v1/groups", map[string]any{"name": "Bülten"})
 	insights := []string{"get_tag_insights", "get_segment_insights", "get_group_insights"}
 	for scope, want := range map[string]bool{"insights": false, "contacts insights": false, "campaigns insights": false, "contacts campaigns insights": true} {
 		client := h.mcpClient("Claude", redirect)
@@ -171,7 +171,7 @@ func TestMCPMetaRatesOfALargeCard(t *testing.T) {
 	for i := range 30 {
 		for _, cur := range []string{"USD", "EUR", "TRY"} {
 			for _, cat := range []string{"marketing", "utility", "authentication"} {
-				row(fmt.Sprintf("Market %02d", i), fmt.Sprintf("Q%c", 'A'+i%26), cat, "0.02", cur, "2020-01-01")
+				row(fmt.Sprintf("Market %02d", i), fmt.Sprintf("%c%c", 'A'+i/26, 'A'+i%26), cat, "0.02", cur, "2020-01-01")
 			}
 		}
 	}
@@ -217,7 +217,7 @@ func TestMCPMetaRatesOfALargeCard(t *testing.T) {
 	s := h.mcpSession(h.mcpConnect(owner, h.mcpClient("Claude", redirect), redirect, "insights")["access_token"].(string))
 	out, isErr := callTool(t, s, "list_meta_rates", map[string]any{"country": "TR"})
 	raw, _ := json.Marshal(out)
-	if isErr || len(raw) >= answerLimit || strings.Count(string(raw), `"market":"Turkey"`) != 6 || strings.Contains(string(raw), "2999") {
+	if isErr || len(raw) >= answerLimit || strings.Count(string(raw), `"market":"Turkey"`) != 6 || strings.Contains(string(raw), `"effective_from":"2999-01-01"`) {
 		t.Errorf("list_meta_rates for Turkey, %d bytes: %s", len(raw), raw)
 	}
 }

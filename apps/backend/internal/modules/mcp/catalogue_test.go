@@ -335,9 +335,20 @@ func TestMetaRatesToolDefaultsToToday(t *testing.T) {
 		_, _ = w.Write([]byte(`{"data":[]}`))
 	}))
 	svc.Invoke(t.Context(), tool, map[string]any{"country": "TR"})
-	svc.Invoke(t.Context(), tool, map[string]any{"current": false})
-	if !slices.Equal(got, []string{"country=TR&current=true", "current=false"}) {
+	svc.Invoke(t.Context(), tool, map[string]any{"country": "TR", "currency": "USD", "current": false})
+	// Without a country the whole card would not fit in one answer.
+	if out := svc.Invoke(t.Context(), tool, map[string]any{"currency": "USD"}); !out.IsError || !strings.Contains(out.Text, "country") {
+		t.Errorf("without a country: %s", out.Text)
+	}
+	if !slices.Equal(got, []string{"country=TR&current=true", "country=TR&currency=USD&current=false"}) {
 		t.Errorf("queries: %q", got)
+	}
+	var req struct {
+		Required []string `json:"required"`
+	}
+	_ = json.Unmarshal(tool.Schema(), &req)
+	if !slices.Equal(req.Required, []string{"country"}) {
+		t.Errorf("required: %v", req.Required)
 	}
 }
 

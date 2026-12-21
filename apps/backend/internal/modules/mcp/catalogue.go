@@ -25,6 +25,9 @@ type Tool struct {
 	others      []Category // AlsoNeeds
 	pathParams  []string
 	queryParams []string
+	// requiredQuery are query parameters the tool needs although the
+	// operation does not (toolDef.Required).
+	requiredQuery []string
 	// commaParams are the query parameters whose list is one
 	// comma-separated value (explode: false).
 	commaParams []string
@@ -213,7 +216,11 @@ func bind(d toolDef, cat Category, method, path string, op *openapi3.Operation, 
 			if p.Explode != nil && !*p.Explode {
 				t.commaParams = append(t.commaParams, p.Name)
 			}
-			if err := add(p.Name, s, p.Required); err != nil {
+			req := p.Required || slices.Contains(d.Required, p.Name)
+			if req && !p.Required {
+				t.requiredQuery = append(t.requiredQuery, p.Name)
+			}
+			if err := add(p.Name, s, req); err != nil {
 				return nil, err
 			}
 		case openapi3.ParameterInHeader:

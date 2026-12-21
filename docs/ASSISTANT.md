@@ -44,7 +44,7 @@ assistant card of Platform settings → AI keys.
    back to the model; the loop continues.
 3. A **write tool** (any other method) is not run. Two of them only check
    and save nothing (preview_segment, preflight_campaign): they wait as well,
-   but the model and the card do not call them a change (`write: false`). A
+   but the model and the card do not call them a change (`write: false`). For a
    write tool the call is stored as
    `pending`, the message as `pending_approval`, and the stream ends. The
    panel shows an approval card (tool, arguments, "Approve and run" /

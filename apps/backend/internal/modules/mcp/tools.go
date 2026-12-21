@@ -59,7 +59,7 @@ type toolDef struct {
 	Body  []string
 	// Enum narrows the allowed values of body properties.
 	Enum map[string][]any
-	// Required adds required body properties.
+	// Required adds required body properties and query parameters.
 	Required []string
 	// Default are query parameters sent when the call leaves them out; the
 	// input schema names them as defaults.
@@ -191,6 +191,6 @@ var toolDefs = []toolDef{
 	{Name: "list_notifications", Category: "insights", Op: "listNotifications", Title: "List the member's notifications",
 		Description: "The member's own notifications in this workspace, newest first; repeated events about the same thing are one notification (count). Payments, the plan and sign-ins are left out, and a connected app gets only the notifications about the areas it was allowed: nothing found does not mean that nothing happened."},
 	{Name: "get_quiet_hours", Category: "insights", Op: "getQuietHours", Title: "Get the workspace's quiet hours"},
-	{Name: "list_meta_rates", Category: "insights", Op: "listMetaRates", Title: "List Meta's message prices", Default: map[string]any{"current": true},
-		Description: "Meta's price per message by market, category and currency, with the dates and volume tiers each price applies to. Meta charges these itself. Always name the recipients' country (country: \"TR\") and, if you know it, the currency of the WhatsApp account: the whole card is longer than one answer. Only today's prices are listed; current: false adds past and announced ones."},
+	{Name: "list_meta_rates", Category: "insights", Op: "listMetaRates", Title: "List Meta's message prices", Default: map[string]any{"current": true}, Required: []string{"country"},
+		Description: "Meta's price per message by market, category and currency, with the dates and volume tiers each price applies to. Meta charges these itself. Name the recipients' country (country: \"TR\", required) and, if you know it, the currency of the WhatsApp account: the whole card is longer than one answer. Only today's prices are listed; current: false adds past and announced ones."},
 }

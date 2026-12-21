@@ -217,8 +217,11 @@ also lets an expired workspace close a conversation or pause a campaign.
 **Meta's prices.** `GET /settings/meta-rates` takes optional `country`,
 `market`, `category`, `currency` and `current` filters; without them it
 answers the whole card as before. list_meta_rates sends `current=true`
-unless told otherwise and asks the model to name the country and, when
-known, the currency: the whole card is longer than one answer.
+unless told otherwise and needs `country` (a call without it is refused):
+the whole card is longer than one answer. One country's prices are about 15
+rows per currency (volume tiers), so with five or more imported currencies and
+no `currency` the answer can still pass the assistant's 24,000-character cut
+and arrive shortened; the description asks for the currency when known.
 
 A submitted template (`createTemplate`), merging two contacts that may be the
 same person and keeping them apart stay a member's own decision in the panel.
