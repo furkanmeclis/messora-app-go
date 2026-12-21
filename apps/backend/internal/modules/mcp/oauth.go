@@ -471,7 +471,13 @@ func (s *Service) exchangeCode(ctx context.Context, client db.OauthClient, f url
 		if _, err := s.o.Members.MemberPrincipal(ctx, g.UserID); err != nil {
 			return errInvalidGrant
 		}
-		out, err = s.issue(ctx, q, tid, g.ID, c.Scopes)
+		// The app may have been approved again, with fewer packs, since
+		// this code was given.
+		scopes := stillGranted(c.Scopes, g.Scopes)
+		if len(scopes) == 0 {
+			return errInvalidGrant
+		}
+		out, err = s.issue(ctx, q, tid, g.ID, scopes)
 		return err
 	})
 	if replayed != uuid.Nil {
@@ -527,6 +533,11 @@ func (s *Service) refresh(ctx context.Context, client db.OauthClient, f url.Valu
 			}
 			scopes = sc
 		}
+		// A client may repeat the scopes it was first given: it gets those
+		// the connection still has, and the answer's scope says which.
+		if scopes = stillGranted(scopes, t.GrantScopes); len(scopes) == 0 {
+			return errInvalidGrant
+		}
 		if err := q.UseOAuthRefreshToken(ctx, t.ID); err != nil {
 			return err
 		}
@@ -548,6 +559,20 @@ func (s *Service) refresh(ctx context.Context, client db.OauthClient, f url.Valu
 		}
 	}
 	return out, err
+}
+
+// stillGranted are the packs of scopes (a code's or a token's) that the
+// connection has now. Approving an app again replaces the connection's
+// packs: fewer apply at once to everything the app already holds, more
+// reach it only through the tokens of its new authorization.
+func stillGranted(scopes, grant []string) []string {
+	out := make([]string, 0, len(scopes))
+	for _, sc := range scopes {
+		if slices.Contains(grant, sc) {
+			out = append(out, sc)
+		}
+	}
+	return out
 }
 
 // issue creates an access and a refresh token of grant within q's

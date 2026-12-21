@@ -139,6 +139,12 @@ func (s *Service) authenticate(w http.ResponseWriter, r *http.Request) (*callSes
 		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "temporarily_unavailable"})
 		return nil, err
 	}
+	// Everything below sees only what the connection still has. A token
+	// with nothing left answers like a revoked one: its refresh is refused
+	// too (invalid_grant), so the app asks the member to connect again.
+	if row.Scopes = stillGranted(row.Scopes, row.GrantScopes); len(row.Scopes) == 0 {
+		return nil, challenge("invalid_token", "The access token is invalid, expired or revoked")
+	}
 	// Tokens are for the endpoint they were requested for (RFC 8707): a
 	// workspace's own address and the shared address are different
 	// resources.

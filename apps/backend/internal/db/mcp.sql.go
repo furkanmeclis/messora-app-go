@@ -72,7 +72,7 @@ func (q *Queries) GetLiveOAuthGrant(ctx context.Context, arg GetLiveOAuthGrantPa
 }
 
 const getOAuthAccessToken = `-- name: GetOAuthAccessToken :one
-SELECT t.id, t.grant_id, t.scopes, t.expires_at, g.user_id, g.resource, g.client_id AS client_uuid,
+SELECT t.id, t.grant_id, t.scopes, g.scopes AS grant_scopes, t.expires_at, g.user_id, g.resource, g.client_id AS client_uuid,
        c.client_id AS client_key, c.name AS client_name
 FROM oauth_tokens t
 JOIN oauth_grants g ON g.id = t.grant_id
@@ -82,18 +82,21 @@ WHERE t.token_hash = $1 AND t.kind = 'access' AND t.revoked_at IS NULL AND t.exp
 `
 
 type GetOAuthAccessTokenRow struct {
-	ID         uuid.UUID
-	GrantID    uuid.UUID
-	Scopes     []string
-	ExpiresAt  time.Time
-	UserID     uuid.UUID
-	Resource   string
-	ClientUuid uuid.UUID
-	ClientKey  string
-	ClientName string
+	ID          uuid.UUID
+	GrantID     uuid.UUID
+	Scopes      []string
+	GrantScopes []string
+	ExpiresAt   time.Time
+	UserID      uuid.UUID
+	Resource    string
+	ClientUuid  uuid.UUID
+	ClientKey   string
+	ClientName  string
 }
 
-// A live access token with its connection, client and member.
+// A live access token with its connection, client and member. What it may
+// do is scopes AND grant_scopes: the member may have narrowed the
+// connection since the token was issued.
 func (q *Queries) GetOAuthAccessToken(ctx context.Context, tokenHash []byte) (GetOAuthAccessTokenRow, error) {
 	row := q.db.QueryRow(ctx, getOAuthAccessToken, tokenHash)
 	var i GetOAuthAccessTokenRow
@@ -101,6 +104,7 @@ func (q *Queries) GetOAuthAccessToken(ctx context.Context, tokenHash []byte) (Ge
 		&i.ID,
 		&i.GrantID,
 		&i.Scopes,
+		&i.GrantScopes,
 		&i.ExpiresAt,
 		&i.UserID,
 		&i.Resource,
@@ -210,7 +214,7 @@ func (q *Queries) GetOAuthGrant(ctx context.Context, id uuid.UUID) (GetOAuthGran
 }
 
 const getOAuthTokenForUpdate = `-- name: GetOAuthTokenForUpdate :one
-SELECT t.id, t.tenant_id, t.grant_id, t.kind, t.token_hash, t.scopes, t.created_at, t.expires_at, t.used_at, t.revoked_at, g.revoked_at AS grant_revoked_at, g.client_id AS client_uuid, g.user_id, g.resource
+SELECT t.id, t.tenant_id, t.grant_id, t.kind, t.token_hash, t.scopes, t.created_at, t.expires_at, t.used_at, t.revoked_at, g.revoked_at AS grant_revoked_at, g.client_id AS client_uuid, g.user_id, g.resource, g.scopes AS grant_scopes
 FROM oauth_tokens t JOIN oauth_grants g ON g.id = t.grant_id
 WHERE t.token_hash = $1
 FOR UPDATE OF t
@@ -231,6 +235,7 @@ type GetOAuthTokenForUpdateRow struct {
 	ClientUuid     uuid.UUID
 	UserID         uuid.UUID
 	Resource       string
+	GrantScopes    []string
 }
 
 func (q *Queries) GetOAuthTokenForUpdate(ctx context.Context, tokenHash []byte) (GetOAuthTokenForUpdateRow, error) {
@@ -251,6 +256,7 @@ func (q *Queries) GetOAuthTokenForUpdate(ctx context.Context, tokenHash []byte) 
 		&i.ClientUuid,
 		&i.UserID,
 		&i.Resource,
+		&i.GrantScopes,
 	)
 	return i, err
 }

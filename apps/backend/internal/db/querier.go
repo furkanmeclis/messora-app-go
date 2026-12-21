@@ -790,7 +790,9 @@ type Querier interface {
 	GetNotificationDefaults(ctx context.Context) (NotificationWorkspaceDefault, error)
 	// ── Preferences ────────────────────────────────────────────────────────────
 	GetNotificationPreferences(ctx context.Context, userID uuid.UUID) (NotificationPreference, error)
-	// A live access token with its connection, client and member.
+	// A live access token with its connection, client and member. What it may
+	// do is scopes AND grant_scopes: the member may have narrowed the
+	// connection since the token was issued.
 	GetOAuthAccessToken(ctx context.Context, tokenHash []byte) (GetOAuthAccessTokenRow, error)
 	GetOAuthClient(ctx context.Context, clientID string) (OauthClient, error)
 	GetOAuthCodeForUpdate(ctx context.Context, codeHash []byte) (OauthCode, error)
