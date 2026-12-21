@@ -39,6 +39,18 @@ const mcp: Messages['mcp'] = {
             name: 'Recherche et analyses',
             desc: 'Vue d’ensemble et analyses, heures calmes, tarifs de Meta ; recherche et vos notifications dans les domaines autorisés ici.',
         },
+        market: {
+            name: 'Market',
+            desc: 'Voir les extensions du Market, leurs connexions et ce qu’elles ont ajouté ; installer les extensions gratuites.',
+        },
+        ai_profiles: {
+            name: 'Profils IA',
+            desc: 'Lire et modifier les profils IA ; confier une conversation à l’IA ou la reprendre.',
+        },
+        support: {
+            name: 'Support',
+            desc: 'Les tickets de support de votre espace de travail chez Messora : lire, ouvrir et répondre.',
+        },
     },
     consent: {
         metaTitle: 'Connecter une application',

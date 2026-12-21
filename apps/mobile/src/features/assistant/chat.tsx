@@ -4,6 +4,7 @@ import {
     ArrowUp,
     Ban,
     BookUser,
+    Bot,
     Check,
     ChevronDown,
     ChevronUp,
@@ -12,8 +13,10 @@ import {
     Copy,
     Inbox,
     LayoutTemplate,
+    LifeBuoy,
     Loader,
     Megaphone,
+    Puzzle,
     Sparkles,
     Square,
     Wrench,
@@ -74,7 +77,13 @@ import {
     type AssistantPart,
     type SuggestionKey,
 } from './logic';
-import { factLine, toolFacts, toolIcon, toolTitle } from './tools';
+import {
+    factLine,
+    privacyLines,
+    toolFacts,
+    toolIcon,
+    toolTitle,
+} from './tools';
 import { useAssistantChat } from './use-chat';
 
 const STATE: Record<string, { icon: LucideIcon; tone: keyof Palette }> = {
@@ -319,6 +328,27 @@ export function ToolCard({
                     <Text {...small(colors.textMuted)}>
                         {t('assistant.approval.body', { tool: title })}
                     </Text>
+                    {part.extension ? (
+                        <View
+                            testID="assistant-extension-privacy"
+                            accessible
+                            style={{ gap: 2 }}
+                        >
+                            {privacyLines(t, part.extension).map((l, i) => (
+                                <Text
+                                    key={i}
+                                    selectable
+                                    {...small(
+                                        i === 0
+                                            ? colors.text
+                                            : colors.textMuted,
+                                    )}
+                                >
+                                    {l}
+                                </Text>
+                            ))}
+                        </View>
+                    ) : null}
                     <View
                         style={{
                             flexDirection: 'row',
@@ -493,6 +523,12 @@ const SUGGESTION_ICONS: Record<SuggestionKey, LucideIcon> = {
     contacts: BookUser,
     templates: LayoutTemplate,
     campaigns: Megaphone,
+    extensions: Puzzle,
+    installedExtensions: Puzzle,
+    aiProfiles: Bot,
+    aiProfileHandoff: Bot,
+    supportTickets: LifeBuoy,
+    supportWaiting: LifeBuoy,
 };
 
 export const suggestionPrompt = (

@@ -49,6 +49,30 @@ const assistant: Messages['assistant'] = {
             title: 'Risultati delle campagne',
             prompt: 'Come sono andate le ultime campagne? Confronta i loro risultati.',
         },
+        extensions: {
+            title: 'Estensioni',
+            prompt: 'Quali estensioni ci sono?',
+        },
+        installedExtensions: {
+            title: 'Estensioni installate',
+            prompt: 'Quali estensioni sono installate e le loro connessioni funzionano?',
+        },
+        aiProfiles: {
+            title: 'Profili IA',
+            prompt: 'Quali profili IA abbiamo e a quali numeri rispondono?',
+        },
+        aiProfileHandoff: {
+            title: 'Passaggio al team',
+            prompt: 'Quando l’IA passa una conversazione al team?',
+        },
+        supportTickets: {
+            title: 'Ticket di supporto',
+            prompt: 'Quali dei nostri ticket di supporto sono aperti? Riassumili.',
+        },
+        supportWaiting: {
+            title: 'Risposte del supporto',
+            prompt: 'Il team di supporto di Messora ha risposto a uno dei nostri ticket?',
+        },
     },
     tool: {
         running: 'In esecuzione',
@@ -68,6 +92,9 @@ const assistant: Messages['assistant'] = {
         body: 'L’assistente vuole eseguire “{tool}” a Suo nome. L’azione viene registrata nel registro di controllo.',
         approve: 'Approva ed esegui',
         deny: 'Rifiuta',
+        privacy: 'Informativa sulla privacy di “{name}” (versione {version})',
+        privacyAccept:
+            'Approvando, l’estensione viene installata e questa informativa accettata per lo spazio di lavoro.',
     },
     status: {
         cancelled: 'Interrotto.',

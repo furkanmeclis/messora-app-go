@@ -38,6 +38,18 @@ const aiApps: Messages['aiApps'] = {
             name: 'Arama ve analiz',
             desc: 'Genel bakış, içgörüler, sessiz saatler, Meta fiyatları; arama ve bildirimleriniz burada izin verdiğiniz alanlarla sınırlıdır.',
         },
+        market: {
+            name: 'Market',
+            desc: 'Market’teki eklentileri, bağlantılarını ve eklediklerini görme; ücretsiz eklentileri kurma.',
+        },
+        ai_profiles: {
+            name: 'AI profilleri',
+            desc: 'AI profillerini görme ve değiştirme; konuşmayı yapay zekâya devretme veya geri alma.',
+        },
+        support: {
+            name: 'Destek',
+            desc: 'Çalışma alanınızın Messora’ya açtığı destek talepleri: okuma, açma ve yanıtlama.',
+        },
     },
     title: 'Yapay zekâ uygulamaları',
     heroTitle: 'Messora ile yapay zekâ uygulamanızdan çalışın',

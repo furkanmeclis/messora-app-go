@@ -1988,7 +1988,7 @@ export interface paths {
         };
         /**
          * Search the workspace
-         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations and ready-made ones; webhooks; library; insights: help articles), and never finds members, AI profiles, support tickets or extensions: no result does not mean that no record exists. `not_granted` names the types left out for that reason. Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), ready-made automations (`automation_presets`, automations.read), the extensions of the market (extensions.manage), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made automations, extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
+         * @description Searches every kind of record the caller may read at once and answers the best hits per type, best first, with the matched parts of the title and subtitle (`highlights`, offsets in UTF-16 code units, as JavaScript strings count). Typos are tolerated and Turkish letters match their plain forms (`oguz` finds "Oğuz", `isik` finds "Işık"). Each type needs its own read permission or scope (contacts.read, also for groups and tags, segments.read, conversations.read, campaigns.read, templates.read, automations.read, ai.read, webhooks.manage, users.manage; the company's own phone numbers need channels.read, or with an API key messages.send, templates.read or templates.manage); types the caller may not read are left out silently. An app connected over MCP also needs the tool pack of the type (contacts: contacts, groups, segments and tags; inbox: conversations, messages and quick replies; messaging: phone numbers; campaigns; templates: templates and offers; automations: automations and ready-made ones; webhooks; library; insights: help articles; market: extensions; ai_profiles: AI profiles; support: support tickets), and never finds members: no result does not mean that no record exists. `not_granted` names the types left out because a pack was not granted (never members, which no pack shows). Only a signed-in member finds AI profiles, members, library files, quick replies (quick_replies.read), ready-made automations (`automation_presets`, automations.read), the extensions of the market (extensions.manage), the company's support tickets and Messora's help articles (the last two need no permission); an API key never does. Conversations and their messages follow the inbox visibility rules: without conversations.read_all only conversations assigned to the caller or to nobody are found. When the search engine is unavailable the answer comes from the database (`engine: database`), covering contacts by name, phone or e-mail, and the ready-made automations, extensions and help articles, which do not need the engine. A session also gets `quick_actions`: panel actions matching the query that its permissions allow, marked `locked` when the plan does not include them.
          */
         get: operations['search'];
         put?: never;
@@ -12467,7 +12467,7 @@ export interface components {
             meta: components['schemas']['Meta'];
         };
         /**
-         * @description A pack of MCP tools; also the OAuth scope that grants it.
+         * @description A pack of MCP tools; also the OAuth scope that grants it. Clients show a value they do not know by its key.
          * @enum {string}
          */
         MCPCategory:
@@ -12479,7 +12479,10 @@ export interface components {
             | 'automations'
             | 'webhooks'
             | 'library'
-            | 'insights';
+            | 'insights'
+            | 'market'
+            | 'ai_profiles'
+            | 'support';
         /** @description The query parameters of the authorization request (RFC 6749 §4.1.1, PKCE, RFC 8707). */
         OAuthAuthorizationRequest: {
             response_type?: string;
@@ -12779,6 +12782,14 @@ export interface components {
                 | 'denied'
                 | 'cancelled';
             result?: unknown;
+            extension?: components['schemas']['AssistantExtensionNotice'];
+        };
+        /** @description The extension a call waiting for approval installs (install_extension), with its privacy declaration in the call's language. Show it on the approval card: approving accepts it. */
+        AssistantExtensionNotice: {
+            key: string;
+            name: string;
+            version: string;
+            privacy: components['schemas']['ExtensionPrivacy'];
         };
         AssistantMessage: {
             /** Format: uuid */
@@ -20486,6 +20497,9 @@ export interface components {
             | 'mcp_webhooks'
             | 'mcp_library'
             | 'mcp_insights'
+            | 'mcp_market'
+            | 'mcp_ai_profiles'
+            | 'mcp_support'
             | 'ai_assistant';
         /** @enum {string} */
         PlanResource:

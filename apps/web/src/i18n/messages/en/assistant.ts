@@ -46,6 +46,30 @@ const assistant = {
             title: 'Campaign results',
             prompt: 'How did the latest campaigns perform? Compare their results.',
         },
+        extensions: {
+            title: 'Extensions',
+            prompt: 'Which extensions are there?',
+        },
+        installedExtensions: {
+            title: 'Installed extensions',
+            prompt: 'Which extensions are installed, and do their connections work?',
+        },
+        aiProfiles: {
+            title: 'AI profiles',
+            prompt: 'Which AI profiles do we have, and which numbers do they answer?',
+        },
+        aiProfileHandoff: {
+            title: 'Handing over to the team',
+            prompt: 'When does the AI hand a conversation to the team?',
+        },
+        supportTickets: {
+            title: 'Support tickets',
+            prompt: 'Which of our support tickets are open? Summarise them.',
+        },
+        supportWaiting: {
+            title: 'Support replies',
+            prompt: 'Has Messora’s support team answered any of our tickets?',
+        },
     },
     tool: {
         running: 'Running',
@@ -65,6 +89,9 @@ const assistant = {
         body: 'The assistant wants to run “{tool}” as you. It is recorded in the audit log.',
         approve: 'Approve and run',
         deny: 'Decline',
+        privacy: 'Privacy declaration of “{name}” (version {version})',
+        privacyAccept:
+            'Approving installs it and accepts this declaration for the workspace.',
     },
     status: {
         cancelled: 'Stopped.',

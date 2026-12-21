@@ -43,6 +43,30 @@ const assistant = {
             title: 'Campaign results',
             prompt: 'How did the latest campaigns perform? Compare their results.',
         },
+        extensions: {
+            title: 'Extensions',
+            prompt: 'Which extensions are there?',
+        },
+        installedExtensions: {
+            title: 'Installed extensions',
+            prompt: 'Which extensions are installed, and do their connections work?',
+        },
+        aiProfiles: {
+            title: 'AI profiles',
+            prompt: 'Which AI profiles do we have, and which numbers do they answer?',
+        },
+        aiProfileHandoff: {
+            title: 'Handing over to the team',
+            prompt: 'When does the AI hand a conversation to the team?',
+        },
+        supportTickets: {
+            title: 'Support tickets',
+            prompt: 'Which of our support tickets are open? Summarise them.',
+        },
+        supportWaiting: {
+            title: 'Support replies',
+            prompt: 'Has Messora’s support team answered any of our tickets?',
+        },
     },
     tool: {
         running: 'Running',
@@ -64,6 +88,9 @@ const assistant = {
         body: 'The assistant wants to run “{tool}” as you. It is recorded in the audit log.',
         approve: 'Approve and run',
         deny: 'Decline',
+        privacy: 'Privacy declaration of “{name}” (version {version})',
+        privacyAccept:
+            'Approving installs it and accepts this declaration for the workspace.',
     },
     status: {
         cancelled: 'Stopped.',
@@ -187,6 +214,21 @@ const assistant = {
         list_notifications: 'Look at your notifications',
         get_quiet_hours: 'Look at the quiet hours',
         list_meta_rates: 'Look at Meta’s message prices',
+        list_extensions: 'Look at the Market’s extensions',
+        get_extension: 'Look at an extension',
+        list_installed_extensions: 'Look at the installed extensions',
+        list_extension_connections: 'Look at an extension’s connections',
+        install_extension: 'Install a free extension',
+        list_ai_profiles: 'Look at the AI profiles',
+        get_ai_profile: 'Look at an AI profile',
+        update_ai_profile: 'Change an AI profile',
+        set_conversation_ai_mode:
+            'Hand a conversation to the AI or take it back',
+        get_support_options: 'Look at the support categories',
+        list_support_tickets: 'Look at the support tickets',
+        get_support_ticket: 'Read a support ticket',
+        create_support_ticket: 'Open a support ticket',
+        reply_to_support_ticket: 'Reply to a support ticket',
     },
     args: {
         q: 'Search for',

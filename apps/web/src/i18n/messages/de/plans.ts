@@ -142,6 +142,18 @@ const plans: Messages['plans'] = {
             name: 'MCP: Suche und Analysen',
             hint: 'KI-Apps suchen und lesen Analysen.',
         },
+        mcp_market: {
+            name: 'MCP: Market',
+            hint: 'KI-Apps lesen den Market und installieren kostenlose Erweiterungen.',
+        },
+        mcp_ai_profiles: {
+            name: 'MCP: KI-Profile',
+            hint: 'KI-Apps lesen und ändern KI-Profile (mit KI-Agenten im Plan).',
+        },
+        mcp_support: {
+            name: 'MCP: Support',
+            hint: 'KI-Apps lesen, eröffnen und beantworten die Support-Tickets des Workspace.',
+        },
         partner: {
             name: 'Anbieterprogramm (Partner API)',
             hint: 'Unterkunden, ihre Credits mit Ablaufdatum und ein Credit-Tarif pro Vorlage, über die Partner API.',

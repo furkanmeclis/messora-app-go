@@ -139,6 +139,18 @@ const plans = {
             name: 'MCP: search and analytics',
             hint: 'AI apps search and read analytics.',
         },
+        mcp_market: {
+            name: 'MCP: Market',
+            hint: 'AI apps read the Market and install free extensions.',
+        },
+        mcp_ai_profiles: {
+            name: 'MCP: AI profiles',
+            hint: 'AI apps read and change AI profiles (with AI agents in the plan).',
+        },
+        mcp_support: {
+            name: 'MCP: support',
+            hint: 'AI apps read, open and answer the workspace’s support tickets.',
+        },
         partner: {
             name: 'Provider programme (Partner API)',
             hint: 'Sub-customers, their credits with an expiry date and a credit tariff per template, over the Partner API.',

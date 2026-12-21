@@ -1862,6 +1862,25 @@ components:
       required:
         - assignee_id
       type: object
+    AssistantExtensionNotice:
+      description: 'The extension a call waiting for approval installs (install_extension),
+        with its privacy declaration in the call''s language. Show it on the approval
+        card: approving accepts it.'
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        privacy:
+          $ref: '#/components/schemas/ExtensionPrivacy'
+        version:
+          type: string
+      required:
+        - key
+        - name
+        - version
+        - privacy
+      type: object
     AssistantInfo:
       properties:
         available:
@@ -2017,6 +2036,8 @@ components:
         args:
           additionalProperties: true
           type: object
+        extension:
+          $ref: '#/components/schemas/AssistantExtensionNotice'
         id:
           description: The tool call's id (tool parts).
           type: string
@@ -9570,7 +9591,8 @@ components:
         - version
       type: object
     MCPCategory:
-      description: A pack of MCP tools; also the OAuth scope that grants it.
+      description: A pack of MCP tools; also the OAuth scope that grants it. Clients
+        show a value they do not know by its key.
       enum:
         - contacts
         - inbox
@@ -9581,6 +9603,9 @@ components:
         - webhooks
         - library
         - insights
+        - market
+        - ai_profiles
+        - support
       type: string
     MCPCategoryInfo:
       properties:
@@ -13021,6 +13046,9 @@ components:
         - mcp_webhooks
         - mcp_library
         - mcp_insights
+        - mcp_market
+        - mcp_ai_profiles
+        - mcp_support
         - ai_assistant
       type: string
     PortfolioLimit:
@@ -23928,9 +23956,10 @@ paths:
         needs the tool pack of the type (contacts: contacts, groups, segments and
         tags; inbox: conversations, messages and quick replies; messaging: phone numbers;
         campaigns; templates: templates and offers; automations: automations and ready-made
-        ones; webhooks; library; insights: help articles), and never finds members,
-        AI profiles, support tickets or extensions: no result does not mean that no
-        record exists. `not_granted` names the types left out for that reason. Only
+        ones; webhooks; library; insights: help articles; market: extensions; ai_profiles:
+        AI profiles; support: support tickets), and never finds members: no result
+        does not mean that no record exists. `not_granted` names the types left out
+        because a pack was not granted (never members, which no pack shows). Only
         a signed-in member finds AI profiles, members, library files, quick replies
         (quick_replies.read), ready-made automations (`automation_presets`, automations.read),
         the extensions of the market (extensions.manage), the company''s support tickets

@@ -2,12 +2,15 @@ import { Stack } from 'expo-router';
 import {
     BarChart3,
     BookUser,
+    Bot,
     FolderOpen,
     Inbox,
     LayoutTemplate,
+    LifeBuoy,
     Lock,
     Megaphone,
     Plug,
+    Puzzle,
     Send,
     Webhook,
     Workflow,
@@ -65,6 +68,9 @@ const PACK_ICONS: Record<string, LucideIcon> = {
     webhooks: Webhook,
     library: FolderOpen,
     insights: BarChart3,
+    market: Puzzle,
+    ai_profiles: Bot,
+    support: LifeBuoy,
 };
 
 /**

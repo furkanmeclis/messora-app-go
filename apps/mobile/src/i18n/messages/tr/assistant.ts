@@ -45,6 +45,30 @@ const assistant: Messages['assistant'] = {
             title: 'Kampanya sonuçları',
             prompt: 'Son kampanyalar nasıl sonuç verdi? Sonuçlarını karşılaştır.',
         },
+        extensions: {
+            title: 'Eklentiler',
+            prompt: 'Hangi eklentiler var?',
+        },
+        installedExtensions: {
+            title: 'Kurulu eklentiler',
+            prompt: 'Hangi eklentiler kurulu, bağlantıları çalışıyor mu?',
+        },
+        aiProfiles: {
+            title: 'AI profilleri',
+            prompt: 'Hangi AI profillerimiz var, hangi numaralara yanıt veriyorlar?',
+        },
+        aiProfileHandoff: {
+            title: 'Ekibe devir',
+            prompt: 'Yapay zekâ bir konuşmayı ne zaman ekibe devrediyor?',
+        },
+        supportTickets: {
+            title: 'Destek talepleri',
+            prompt: 'Açık destek taleplerimiz hangileri? Özetler misin?',
+        },
+        supportWaiting: {
+            title: 'Destek yanıtları',
+            prompt: 'Messora destek ekibi taleplerimizden birine yanıt verdi mi?',
+        },
     },
     tool: {
         running: 'Çalışıyor',
@@ -66,6 +90,9 @@ const assistant: Messages['assistant'] = {
         body: 'Asistan “{tool}” işlemini sizin adınıza çalıştırmak istiyor. İşlem denetim kaydına yazılır.',
         approve: 'Onayla ve çalıştır',
         deny: 'Reddet',
+        privacy: '“{name}” gizlilik beyanı (sürüm {version})',
+        privacyAccept:
+            'Onaylarsanız eklenti kurulur ve bu beyan çalışma alanı adına kabul edilir.',
     },
     status: {
         cancelled: 'Durduruldu.',
@@ -187,6 +214,21 @@ const assistant: Messages['assistant'] = {
         list_notifications: 'Bildirimlerinize bakma',
         get_quiet_hours: 'Sessiz saatlere bakma',
         list_meta_rates: 'Meta’nın mesaj fiyatlarına bakma',
+        list_extensions: 'Market’teki eklentilere bakma',
+        get_extension: 'Eklentiye bakma',
+        list_installed_extensions: 'Kurulu eklentilere bakma',
+        list_extension_connections: 'Eklentinin bağlantılarına bakma',
+        install_extension: 'Ücretsiz eklentiyi kurma',
+        list_ai_profiles: 'AI profillerine bakma',
+        get_ai_profile: 'AI profiline bakma',
+        update_ai_profile: 'AI profilini değiştirme',
+        set_conversation_ai_mode:
+            'Konuşmayı yapay zekâya devretme veya geri alma',
+        get_support_options: 'Destek kategorilerine bakma',
+        list_support_tickets: 'Destek taleplerine bakma',
+        get_support_ticket: 'Destek talebini okuma',
+        create_support_ticket: 'Destek talebi açma',
+        reply_to_support_ticket: 'Destek talebine yanıt verme',
     },
     args: {
         q: 'Aranan',

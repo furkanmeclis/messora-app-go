@@ -140,6 +140,18 @@ const plans: Messages['plans'] = {
             name: 'MCP: arama ve analiz',
             hint: 'Yapay zekâ uygulamaları arama yapar ve analizleri okur.',
         },
+        mcp_market: {
+            name: 'MCP: Market',
+            hint: 'Yapay zekâ uygulamaları Market’i okur ve ücretsiz eklentileri kurar.',
+        },
+        mcp_ai_profiles: {
+            name: 'MCP: AI profilleri',
+            hint: 'Yapay zekâ uygulamaları AI profillerini okur ve değiştirir (planda AI ajanları varsa).',
+        },
+        mcp_support: {
+            name: 'MCP: destek',
+            hint: 'Yapay zekâ uygulamaları çalışma alanının destek taleplerini okur, açar ve yanıtlar.',
+        },
         partner: {
             name: 'Sağlayıcı programı (Partner API)',
             hint: 'Partner API ile alt müşteriler, son kullanma tarihli krediler ve şablon başına kredi tarifesi.',
