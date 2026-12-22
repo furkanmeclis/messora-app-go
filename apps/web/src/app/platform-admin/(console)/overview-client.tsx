@@ -22,7 +22,7 @@ import { adminFigures, adminRows } from '@/lib/admin-home';
 import { figureView } from '@/lib/home';
 import type { Schemas } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { MESSAGE_TRAFFIC_ID } from './billing/message-traffic';
+import { DAILY_ACTIVITY_ID } from './billing/daily-activity';
 
 type Overview = Schemas['PlatformOverview'];
 type Event = Schemas['PlatformRecentEvent'];
@@ -80,11 +80,11 @@ export function AdminFigures({ overview: o }: { overview: Overview }) {
                             }
                         />
                     );
-                    // The messages open their daily traffic on /billing.
+                    // The messages open their days on /billing.
                     return f.key === 'messages' ? (
                         <Link
                             key={f.key}
-                            href={`/billing#${MESSAGE_TRAFFIC_ID}`}
+                            href={`/billing#${DAILY_ACTIVITY_ID}`}
                             className="rounded-xl outline-none hover:opacity-90 focus-visible:ring-3 focus-visible:ring-ring/50"
                             data-testid="figure-messages-link"
                         >

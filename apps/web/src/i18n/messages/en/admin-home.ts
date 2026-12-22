@@ -55,13 +55,23 @@ const adminHome = {
         messages: 'Messages',
         companies: 'Companies with messages',
     },
-    traffic: {
-        title: 'Message traffic',
+    daily: {
+        title: 'Daily activity',
         period: 'Last {count} days, compared with the {count} days before',
+        revenue: 'Money received',
         messages: 'Messages',
+        signups: 'New companies',
         failed: 'Not delivered',
-        perDay: 'Messages per day',
-        empty: 'No messages in this period',
+        perDay: {
+            revenue: 'Money received per day',
+            messages: 'Messages per day',
+            signups: 'New companies per day',
+        },
+        empty: {
+            revenue: 'No money received in this period',
+            messages: 'No messages in this period',
+            signups: 'No new company in this period',
+        },
         emptyHint: 'The chart appears with the first entry.',
         counted: 'Messages are counted every 15 minutes.',
     },

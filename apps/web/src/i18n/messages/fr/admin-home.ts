@@ -57,13 +57,23 @@ const adminHome: Messages['adminHome'] = {
         messages: 'Messages',
         companies: 'Entreprises avec des messages',
     },
-    traffic: {
-        title: 'Trafic des messages',
+    daily: {
+        title: 'Activité quotidienne',
         period: '{count} derniers jours, par rapport aux {count} jours précédents',
+        revenue: 'Encaissements',
         messages: 'Messages',
+        signups: 'Nouvelles entreprises',
         failed: 'Non distribués',
-        perDay: 'Messages par jour',
-        empty: 'Aucun message sur cette période',
+        perDay: {
+            revenue: 'Encaissements par jour',
+            messages: 'Messages par jour',
+            signups: 'Nouvelles entreprises par jour',
+        },
+        empty: {
+            revenue: 'Aucun encaissement sur cette période',
+            messages: 'Aucun message sur cette période',
+            signups: 'Aucune nouvelle entreprise sur cette période',
+        },
         emptyHint: 'Le graphique apparaît dès la première donnée.',
         counted: 'Les messages sont comptés toutes les 15 minutes.',
     },

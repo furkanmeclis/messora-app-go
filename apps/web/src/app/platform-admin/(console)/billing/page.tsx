@@ -7,7 +7,7 @@ import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Stat } from '../billing-ui';
 import { Heading } from '../heading';
-import { MessageTraffic } from './message-traffic';
+import { DailyActivity } from './daily-activity';
 
 export async function generateMetadata(): Promise<Metadata> {
     const t = await getT();
@@ -22,7 +22,7 @@ export default async function BillingOverviewPage() {
         papi<Schemas['PlatformBillingOverview']>(
             '/platform/billing/overview',
         ).then((r) => r.data),
-        // The platform's message traffic (moved here from the home).
+        // The platform's period by day (moved here from the home).
         papi<Schemas['PlatformOverview']>('/platform/overview')
             .then((r) => r.data)
             .catch(() => null),
@@ -103,7 +103,7 @@ export default async function BillingOverviewPage() {
             </div>
             {platform && (
                 <div className="mt-8">
-                    <MessageTraffic overview={platform} />
+                    <DailyActivity overview={platform} />
                 </div>
             )}
         </>

@@ -55,13 +55,23 @@ const adminHome: Messages['adminHome'] = {
         messages: 'Mesajlar',
         companies: 'Mesajlaşan firmalar',
     },
-    traffic: {
-        title: 'Mesaj trafiği',
+    daily: {
+        title: 'Günlük hareket',
         period: 'Son {count} gün, önceki {count} günle karşılaştırma',
+        revenue: 'Tahsilat',
         messages: 'Mesajlar',
+        signups: 'Yeni firmalar',
         failed: 'İletilemeyen',
-        perDay: 'Günlük mesajlar',
-        empty: 'Bu dönemde mesaj yok',
+        perDay: {
+            revenue: 'Günlük tahsilat',
+            messages: 'Günlük mesajlar',
+            signups: 'Günlük yeni firma',
+        },
+        empty: {
+            revenue: 'Bu dönemde tahsilat yok',
+            messages: 'Bu dönemde mesaj yok',
+            signups: 'Bu dönemde yeni firma yok',
+        },
         emptyHint: 'İlk kayıtla birlikte grafik burada çizilir.',
         counted: 'Mesajlar 15 dakikada bir sayılır.',
     },
