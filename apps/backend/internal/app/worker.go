@@ -722,6 +722,9 @@ func registerDepartments(mux *asynq.ServeMux, r *departments.Router, d *departme
 	mux.HandleFunc(departments.TypeRouteResume, func(ctx context.Context, t *asynq.Task) error {
 		return skip(r.HandleRouteResume(ctx, t.Payload()))
 	})
+	mux.HandleFunc(departments.TypeRelease, func(ctx context.Context, t *asynq.Task) error {
+		return r.HandleRelease(ctx, t.Payload())
+	})
 	mux.HandleFunc(departments.TypeBackfill, func(ctx context.Context, t *asynq.Task) error {
 		return r.HandleBackfill(ctx, t.Payload())
 	})

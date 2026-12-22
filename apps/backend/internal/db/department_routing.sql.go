@@ -404,6 +404,76 @@ func (q *Queries) LockConversationForRouting(ctx context.Context, id uuid.UUID) 
 	return i, err
 }
 
+const pendingConversationIDs = `-- name: PendingConversationIDs :many
+SELECT id FROM conversations WHERE routing_state = 'pending' ORDER BY id LIMIT 1000
+`
+
+// Conversations waiting for routing (Departments uninstalled: released).
+func (q *Queries) PendingConversationIDs(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, pendingConversationIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const releasePendingConversation = `-- name: ReleasePendingConversation :one
+UPDATE conversations SET routing_state = 'none', routing_resumed_at = coalesce(routing_resumed_at, now()), updated_at = now()
+WHERE id = $1 AND routing_state = 'pending'
+RETURNING id, contact_id, phone_number_id, status, assignee_id, last_message_id, last_message_at, last_inbound_at, unread_count, closed_at, created_at, updated_at, owner_type, ai_mode, ai_profile_id, ai_paused_reason, ai_status, ai_status_detail, ai_mode_set_at, ai_handled_message_id, ai_disclosed_at, pending_handoff_id, tenant_id, department_id, routing_state, routing_reason, routing_started_at, routed_at, routing_resumed_at, window_warned_at
+`
+
+// A pending conversation leaves routing (Departments uninstalled).
+func (q *Queries) ReleasePendingConversation(ctx context.Context, id uuid.UUID) (Conversation, error) {
+	row := q.db.QueryRow(ctx, releasePendingConversation, id)
+	var i Conversation
+	err := row.Scan(
+		&i.ID,
+		&i.ContactID,
+		&i.PhoneNumberID,
+		&i.Status,
+		&i.AssigneeID,
+		&i.LastMessageID,
+		&i.LastMessageAt,
+		&i.LastInboundAt,
+		&i.UnreadCount,
+		&i.ClosedAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.OwnerType,
+		&i.AiMode,
+		&i.AiProfileID,
+		&i.AiPausedReason,
+		&i.AiStatus,
+		&i.AiStatusDetail,
+		&i.AiModeSetAt,
+		&i.AiHandledMessageID,
+		&i.AiDisclosedAt,
+		&i.PendingHandoffID,
+		&i.TenantID,
+		&i.DepartmentID,
+		&i.RoutingState,
+		&i.RoutingReason,
+		&i.RoutingStartedAt,
+		&i.RoutedAt,
+		&i.RoutingResumedAt,
+		&i.WindowWarnedAt,
+	)
+	return i, err
+}
+
 const routingMessages = `-- name: RoutingMessages :many
 SELECT m.id, m.type, coalesce(m.body, '')::text AS body, coalesce(m.payload -> m.type ->> 'mime_type', '')::text AS media_type, m.created_at
 FROM messages m JOIN conversations c ON c.id = $1

@@ -356,6 +356,49 @@ func (q *Queries) ListSLAPolicies(ctx context.Context, departmentID uuid.UUID) (
 	return items, nil
 }
 
+const pausedSLAClocks = `-- name: PausedSLAClocks :many
+SELECT id, tenant_id, subject_kind, subject_id, kind, department_id, target_minutes, warn_before_minutes, started_at, business_elapsed_seconds, running_since, due_at, warned_assignee_at, warned_lead_at, met_at, breached_at, state, created_at FROM sla_clocks WHERE state = 'paused' ORDER BY id
+`
+
+func (q *Queries) PausedSLAClocks(ctx context.Context) ([]SlaClock, error) {
+	rows, err := q.db.Query(ctx, pausedSLAClocks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []SlaClock{}
+	for rows.Next() {
+		var i SlaClock
+		if err := rows.Scan(
+			&i.ID,
+			&i.TenantID,
+			&i.SubjectKind,
+			&i.SubjectID,
+			&i.Kind,
+			&i.DepartmentID,
+			&i.TargetMinutes,
+			&i.WarnBeforeMinutes,
+			&i.StartedAt,
+			&i.BusinessElapsedSeconds,
+			&i.RunningSince,
+			&i.DueAt,
+			&i.WarnedAssigneeAt,
+			&i.WarnedLeadAt,
+			&i.MetAt,
+			&i.BreachedAt,
+			&i.State,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const runningSLAClocks = `-- name: RunningSLAClocks :many
 SELECT id, tenant_id, subject_kind, subject_id, kind, department_id, target_minutes, warn_before_minutes, started_at, business_elapsed_seconds, running_since, due_at, warned_assignee_at, warned_lead_at, met_at, breached_at, state, created_at FROM sla_clocks WHERE state = 'running' ORDER BY due_at NULLS LAST LIMIT 1000
 `

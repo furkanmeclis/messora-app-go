@@ -80,3 +80,6 @@ ORDER BY 1, 2, 3;
 
 -- name: DepartmentLeadIDs :many
 SELECT user_id FROM department_members WHERE department_id = @department_id AND role = 'lead' ORDER BY user_id;
+
+-- name: PausedSLAClocks :many
+SELECT * FROM sla_clocks WHERE state = 'paused' ORDER BY id;

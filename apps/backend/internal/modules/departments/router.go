@@ -335,6 +335,9 @@ func (r *Router) HandleReplyCap(ctx context.Context, raw []byte) error {
 // HandleRouteDeadline runs task TypeRouteDeadline: a conversation still
 // pending goes to the default department (detail.timed_out).
 func (r *Router) HandleRouteDeadline(ctx context.Context, raw []byte) error {
+	if ok, err := r.s.gate.Active(ctx, KeyDepartments); err != nil || !ok {
+		return err // uninstalled meanwhile: TypeRelease lets the conversation go
+	}
 	var p RoutePayload
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return fmt.Errorf("%w: %w", ErrBadPayload, err)
@@ -362,6 +365,9 @@ func (r *Router) HandleRouteDeadline(ctx context.Context, raw []byte) error {
 // network service); the placement re-checks the conversation under a lock,
 // so a conversation placed meanwhile stays where it is.
 func (r *Router) HandleRoute(ctx context.Context, raw []byte) error {
+	if ok, err := r.s.gate.Active(ctx, KeyDepartments); err != nil || !ok {
+		return err // uninstalled meanwhile: TypeRelease lets the conversation go
+	}
 	var p RoutePayload
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return fmt.Errorf("%w: %w", ErrBadPayload, err)
@@ -410,6 +416,9 @@ func (r *Router) HandleRoute(ctx context.Context, raw []byte) error {
 // pending after its wait goes on with the methods after p.After (the wait
 // is recorded as a timeout).
 func (r *Router) HandleRouteResume(ctx context.Context, raw []byte) error {
+	if ok, err := r.s.gate.Active(ctx, KeyDepartments); err != nil || !ok {
+		return err // uninstalled meanwhile: TypeRelease lets the conversation go
+	}
 	var p RoutePayload
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return fmt.Errorf("%w: %w", ErrBadPayload, err)

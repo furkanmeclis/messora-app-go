@@ -2167,6 +2167,9 @@ type Querier interface {
 	// unlimited credits would have cost; they have no ledger entries.
 	PartnerUsageMessagePeriods(ctx context.Context, arg PartnerUsageMessagePeriodsParams) ([]PartnerUsageMessagePeriodsRow, error)
 	PartnerUsageMessagesByCustomer(ctx context.Context, arg PartnerUsageMessagesByCustomerParams) ([]PartnerUsageMessagesByCustomerRow, error)
+	PausedSLAClocks(ctx context.Context) ([]SlaClock, error)
+	// Conversations waiting for routing (Departments uninstalled: released).
+	PendingConversationIDs(ctx context.Context) ([]uuid.UUID, error)
 	PhoneNumberExists(ctx context.Context, id uuid.UUID) (bool, error)
 	PhoneNumberNotificationOnly(ctx context.Context, id uuid.UUID) (bool, error)
 	// Reports the marker of a plan-limit notification already sent (read
@@ -2298,6 +2301,8 @@ type Querier interface {
 	ReleaseHeldOfAccount(ctx context.Context, accountID uuid.UUID) ([]ReleaseHeldOfAccountRow, error)
 	ReleaseIdempotencyKey(ctx context.Context, arg ReleaseIdempotencyKeyParams) error
 	ReleaseMessageForRetry(ctx context.Context, arg ReleaseMessageForRetryParams) error
+	// A pending conversation leaves routing (Departments uninstalled).
+	ReleasePendingConversation(ctx context.Context, id uuid.UUID) (Conversation, error)
 	// Meta refused the account's token for this send, so the message was not
 	// sent and waits. Waiting for an answer about the token is not an attempt.
 	ReleaseRefusedMessage(ctx context.Context, arg ReleaseRefusedMessageParams) error

@@ -19,6 +19,9 @@ var (
 	listItem  = regexp.MustCompile(`[a-z0-9_.]+`)
 )
 
+// packageKeys are the extensions of the Departmanlar package.
+var packageKeys = []string{KeyDepartments, KeyTickets, KeyNotes, KeySLA, KeyMCPDepartments, KeyMCPTickets}
+
 // Every text of the six manifests exists in all six languages, and each
 // has a guide in all six.
 func TestManifestsDeclareSixLocales(t *testing.T) {

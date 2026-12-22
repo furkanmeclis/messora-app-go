@@ -116,6 +116,8 @@ func (h *harness) pump(ctx context.Context, workers int) int {
 			err = h.svc.departments.HandleDrain(ctx, raw)
 		case "task:" + departments.TypeBackfill:
 			err = h.svc.router.HandleBackfill(ctx, nil)
+		case "task:" + departments.TypeRelease:
+			err = h.svc.router.HandleRelease(ctx, nil)
 		case "task:" + messaging.TypeUserPreference:
 			var up messaging.UserPreferenceEvent
 			raw, _ := json.Marshal(e.payload)

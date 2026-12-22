@@ -177,6 +177,12 @@ var policies = map[string]Policy{
 	// (each assignment re-checks the conversation under a lock).
 	"departments:presence_sweep": {Default, periodicMaxRetry},
 	"departments:drain":          {Critical, 5},
+	// Departments uninstalled: pending conversations let their held
+	// messages go on (each re-checked under a lock).
+	"departments:release": {Critical, 5},
+	// SLA clocks: pauses, warnings, breaches and closing windows (every
+	// minute).
+	"sla:tick": {Default, periodicMaxRetry},
 }
 
 // campaignAware task types move to the Campaigns queue when their payload

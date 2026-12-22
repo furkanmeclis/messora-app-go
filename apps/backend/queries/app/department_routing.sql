@@ -89,3 +89,13 @@ WHERE m.contact_id = c.contact_id AND m.phone_number_id = c.phone_number_id AND 
   AND m.created_at >= coalesce(c.routing_started_at, c.last_message_at, now()) - interval '1 minute'
 ORDER BY m.created_at, m.id
 LIMIT sqlc.arg(lim)::int;
+
+-- name: PendingConversationIDs :many
+-- Conversations waiting for routing (Departments uninstalled: released).
+SELECT id FROM conversations WHERE routing_state = 'pending' ORDER BY id LIMIT 1000;
+
+-- name: ReleasePendingConversation :one
+-- A pending conversation leaves routing (Departments uninstalled).
+UPDATE conversations SET routing_state = 'none', routing_resumed_at = coalesce(routing_resumed_at, now()), updated_at = now()
+WHERE id = @id AND routing_state = 'pending'
+RETURNING *;

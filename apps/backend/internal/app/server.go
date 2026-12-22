@@ -703,6 +703,11 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 		OnInstalled: bill.ExtensionInstalled, OnRemoving: bill.ExtensionRemoving,
 		DecorateOffers: bill.DecorateOffers})
 	wireSearch(out.search, out.market, rt)
+	// The Departmanlar package keeps its data when uninstalled; the
+	// installs and uninstalls release or place waiting conversations and
+	// pause or resume the SLA clocks.
+	out.departments.RegisterLifecycle(out.market)
+	out.sla.RegisterLifecycle(out.market)
 	// The automation editor's extension triggers and actions are checked
 	// against the installed extensions.
 	auto.SetExtensionPoints(out.market)
