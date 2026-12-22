@@ -18,9 +18,50 @@ import {
 import { Kbd } from '@/components/ui/kbd';
 import { useT } from '@/i18n/client';
 import type { Schemas } from '@/lib/types';
-import { activeItem, NAV, visibleItems, type NavContext } from './nav';
+import {
+    activeItem,
+    NAV,
+    SETTINGS_ITEM,
+    visibleItems,
+    type NavContext,
+    type NavItem,
+} from './nav';
 
-/** The admin panel's sidebar: the Messora logo and the navigation. */
+/** One sidebar link, with its G-key hint on hover. */
+function NavLink({
+    item,
+    active,
+    label,
+}: {
+    item: NavItem;
+    active: boolean;
+    label: string;
+}) {
+    return (
+        <SidebarMenuItem>
+            <SidebarMenuButton asChild isActive={active} tooltip={label}>
+                <Link href={item.href} prefetch={false}>
+                    <item.icon />
+                    <span className="flex-1 truncate">{label}</span>
+                    {item.goKey && (
+                        <span
+                            aria-hidden
+                            className="hidden gap-0.5 opacity-0 transition-opacity group-hover/menu-item:opacity-60 group-data-[collapsible=icon]:hidden md:flex"
+                        >
+                            <Kbd>G</Kbd>
+                            <Kbd>{item.goKey.toUpperCase()}</Kbd>
+                        </span>
+                    )}
+                </Link>
+            </SidebarMenuButton>
+        </SidebarMenuItem>
+    );
+}
+
+/**
+ * The admin panel's sidebar: the Messora logo, the seven sections and, at
+ * the foot, Platform settings and signing out.
+ */
 export function PlatformSidebar({
     admin,
     nav,
@@ -57,37 +98,17 @@ export function PlatformSidebar({
                     if (items.length === 0) return null;
                     return (
                         <SidebarGroup key={g.id}>
-                            <SidebarGroupLabel>{t(g.label)}</SidebarGroupLabel>
+                            <SidebarGroupLabel data-testid="admin-nav-section">
+                                {t(g.label)}
+                            </SidebarGroupLabel>
                             <SidebarMenu>
                                 {items.map((i) => (
-                                    <SidebarMenuItem key={i.href}>
-                                        <SidebarMenuButton
-                                            asChild
-                                            isActive={current === i.href}
-                                            tooltip={t(i.label)}
-                                        >
-                                            <Link
-                                                href={i.href}
-                                                prefetch={false}
-                                            >
-                                                <i.icon />
-                                                <span className="flex-1 truncate">
-                                                    {t(i.label)}
-                                                </span>
-                                                {i.goKey && (
-                                                    <span
-                                                        aria-hidden
-                                                        className="hidden gap-0.5 opacity-0 transition-opacity group-hover/menu-item:opacity-60 group-data-[collapsible=icon]:hidden md:flex"
-                                                    >
-                                                        <Kbd>G</Kbd>
-                                                        <Kbd>
-                                                            {i.goKey.toUpperCase()}
-                                                        </Kbd>
-                                                    </span>
-                                                )}
-                                            </Link>
-                                        </SidebarMenuButton>
-                                    </SidebarMenuItem>
+                                    <NavLink
+                                        key={i.href}
+                                        item={i}
+                                        active={current === i.href}
+                                        label={t(i.label)}
+                                    />
                                 ))}
                             </SidebarMenu>
                         </SidebarGroup>
@@ -96,6 +117,14 @@ export function PlatformSidebar({
             </SidebarContent>
             <SidebarFooter>
                 <SidebarMenu>
+                    <NavLink
+                        item={SETTINGS_ITEM}
+                        active={
+                            pathname === SETTINGS_ITEM.href ||
+                            pathname.startsWith(SETTINGS_ITEM.href + '/')
+                        }
+                        label={t(SETTINGS_ITEM.label)}
+                    />
                     <SidebarMenuItem>
                         <form action="/logout" method="post">
                             <SidebarMenuButton

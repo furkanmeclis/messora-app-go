@@ -1,35 +1,26 @@
 import {
     BadgeCheck,
-    Bot,
-    BotMessageSquare,
     BellRing,
-    ChartNoAxesCombined,
+    Bot,
     Bug,
     Building2,
-    DollarSign,
-    Fingerprint,
-    HeartPulse,
-    LogIn,
-    RadioTower,
-    Wallet,
-    Webhook,
+    ChartNoAxesCombined,
     Coins,
-    Cpu,
-    DatabaseZap,
-    UserRoundX,
     CreditCard,
-    FileCode2,
+    DollarSign,
     FileText,
+    Fingerprint,
     Flag,
     Gauge,
     Gem,
     Handshake,
-    Gift,
+    HeartPulse,
     Image as ImageIcon,
-    Inbox,
     KeyRound,
     Landmark,
     LifeBuoy,
+    LockKeyhole,
+    LogIn,
     Mail,
     Megaphone,
     MessageSquareHeart,
@@ -37,11 +28,11 @@ import {
     Palette,
     Plug,
     Puzzle,
-    ReceiptText,
+    RadioTower,
     Repeat,
-    SearchCheck,
     Scale,
     ScrollText,
+    SearchCheck,
     Settings,
     ShieldAlert,
     ShieldCheck,
@@ -49,7 +40,6 @@ import {
     Smartphone,
     Sparkles,
     Tags,
-    Target,
     Ticket,
     TrendingUp,
     UserPlus,
@@ -61,9 +51,17 @@ import type { MessageKey } from '@/i18n/translate';
 
 /**
  * The platform admin panel's navigation: one list for the sidebar, the
- * breadcrumbs, the "G then a key" shortcuts and the Platform settings
- * sub-navigation. New pages add an item here (and nowhere else).
+ * breadcrumbs (section › item › tab), the page tabs, the "G then a key"
+ * shortcuts and the Platform settings sub-navigation. New pages add an
+ * item or a tab here (and nowhere else).
  */
+export type NavTab = {
+    href: string;
+    label: MessageKey;
+    /** G then this key opens the tab. */
+    goKey?: string;
+};
+
 export type NavItem = {
     href: string;
     label: MessageKey;
@@ -72,16 +70,19 @@ export type NavItem = {
     goKey?: string;
     /** Shown only when the admin's capabilities say so. */
     when?: 'techProvider';
-    /** Tabs below the page with their own breadcrumb (not a detail). */
-    pages?: { href: string; label: MessageKey }[];
+    /**
+     * Tabs under the page title, the item's own address first. A tab may
+     * live outside the item's address (Collections → /card-payments).
+     */
+    pages?: NavTab[];
 };
 
 export type NavGroup = { id: string; label: MessageKey; items: NavItem[] };
 
 export const NAV: NavGroup[] = [
     {
-        id: 'operations',
-        label: 'platform.nav.operations',
+        id: 'today',
+        label: 'platform.nav.sections.today',
         items: [
             {
                 href: '/',
@@ -89,6 +90,12 @@ export const NAV: NavGroup[] = [
                 icon: Gauge,
                 goKey: 'o',
             },
+        ],
+    },
+    {
+        id: 'customers',
+        label: 'platform.nav.sections.customers',
+        items: [
             {
                 href: '/tenants',
                 label: 'platform.nav.tenants',
@@ -102,16 +109,32 @@ export const NAV: NavGroup[] = [
                 goKey: 'u',
             },
             {
-                href: '/plan-requests',
-                label: 'plans.admin.nav.planRequests',
-                icon: Inbox,
-                goKey: 'r',
+                href: '/onboardings',
+                label: 'admin.nav.onboardings',
+                icon: Workflow,
+                when: 'techProvider',
             },
             {
-                href: '/acquisition',
-                label: 'acquisition.nav',
-                icon: Megaphone,
+                href: '/providers',
+                label: 'partners.admin.nav',
+                icon: Handshake,
+                pages: [
+                    {
+                        href: '/providers',
+                        label: 'provider.admin.applications',
+                    },
+                    {
+                        href: '/providers/report',
+                        label: 'provider.admin.report',
+                    },
+                ],
             },
+        ],
+    },
+    {
+        id: 'support',
+        label: 'platform.nav.sections.support',
+        items: [
             {
                 href: '/tickets',
                 label: 'support.admin.nav.tickets',
@@ -125,66 +148,115 @@ export const NAV: NavGroup[] = [
             },
             {
                 href: '/data-requests',
-                label: 'privacy.admin.nav',
-                icon: DatabaseZap,
-            },
-            {
-                href: '/account-deletions',
-                label: 'privacy.accounts.nav',
-                icon: UserRoundX,
-            },
-            {
-                href: '/providers',
-                label: 'partners.admin.nav',
-                icon: Handshake,
+                label: 'platform.nav.privacy',
+                icon: LockKeyhole,
                 pages: [
+                    { href: '/data-requests', label: 'privacy.admin.nav' },
                     {
-                        href: '/providers/report',
-                        label: 'provider.admin.report',
+                        href: '/account-deletions',
+                        label: 'privacy.accounts.nav',
                     },
                 ],
             },
             {
-                href: '/support',
-                label: 'platform.nav.support',
+                href: '/support-access',
+                label: 'platform.nav.supportAccess',
                 icon: LifeBuoy,
-            },
-            {
-                href: '/onboardings',
-                label: 'admin.nav.onboardings',
-                icon: Workflow,
-                when: 'techProvider',
-            },
-            {
-                href: '/mcp-connections',
-                label: 'mcp.admin.title',
-                icon: Plug,
-            },
-            {
-                href: '/admin-mcp',
-                label: 'mcp.gate.title',
-                icon: BotMessageSquare,
-            },
-            {
-                href: '/assistant-usage',
-                label: 'assistant.admin.title',
-                icon: Bot,
             },
         ],
     },
     {
-        id: 'google',
-        label: 'google.nav.group',
+        id: 'revenue',
+        label: 'platform.nav.sections.revenue',
         items: [
             {
-                href: '/google/analytics',
-                label: 'google.nav.analytics',
-                icon: ChartNoAxesCombined,
+                href: '/billing',
+                label: 'billing.admin.nav.overview',
+                icon: TrendingUp,
+                goKey: 'b',
             },
             {
-                href: '/google/conversions',
-                label: 'google.nav.conversions',
-                icon: Target,
+                href: '/subscriptions',
+                label: 'billing.admin.nav.subscriptions',
+                icon: Repeat,
+                pages: [
+                    {
+                        href: '/subscriptions',
+                        label: 'billing.admin.nav.subscriptions',
+                    },
+                    {
+                        href: '/plan-requests',
+                        label: 'plans.admin.nav.planRequests',
+                        goKey: 'r',
+                    },
+                ],
+            },
+            {
+                href: '/payments',
+                label: 'platform.nav.collections',
+                icon: Landmark,
+                goKey: 'y',
+                pages: [
+                    { href: '/payments', label: 'platform.nav.tabs.transfer' },
+                    {
+                        href: '/card-payments',
+                        label: 'platform.nav.tabs.card',
+                    },
+                    {
+                        href: '/paytr/callbacks',
+                        label: 'platform.nav.tabs.paytr',
+                    },
+                ],
+            },
+            {
+                href: '/proformas',
+                label: 'platform.nav.documents',
+                icon: FileText,
+                pages: [
+                    {
+                        href: '/proformas',
+                        label: 'billing.admin.nav.proformas',
+                    },
+                    {
+                        href: '/invoices',
+                        label: 'billing.admin.nav.invoices',
+                    },
+                ],
+            },
+            {
+                href: '/codes',
+                label: 'platform.nav.promotions',
+                icon: Ticket,
+                pages: [
+                    { href: '/codes', label: 'codes.admin.nav' },
+                    { href: '/referrals', label: 'referrals.admin.nav' },
+                ],
+            },
+        ],
+    },
+    {
+        id: 'growth',
+        label: 'platform.nav.sections.growth',
+        items: [
+            {
+                href: '/acquisition',
+                label: 'platform.nav.acquisition',
+                icon: Megaphone,
+                pages: [
+                    {
+                        href: '/acquisition',
+                        label: 'platform.nav.tabs.sources',
+                    },
+                    {
+                        href: '/google/conversions',
+                        label: 'google.nav.conversions',
+                    },
+                ],
+            },
+            {
+                href: '/google/analytics',
+                label: 'platform.nav.visitors',
+                icon: ChartNoAxesCombined,
             },
             {
                 href: '/google/search',
@@ -196,69 +268,16 @@ export const NAV: NavGroup[] = [
                 label: 'google.nav.tags',
                 icon: Tags,
             },
-        ],
-    },
-    {
-        id: 'billing',
-        label: 'billing.admin.nav.group',
-        items: [
             {
-                href: '/billing',
-                label: 'billing.admin.nav.overview',
-                icon: TrendingUp,
-                goKey: 'b',
-            },
-            {
-                href: '/payments',
-                label: 'billing.admin.nav.payments',
-                icon: Landmark,
-                goKey: 'y',
-            },
-            {
-                href: '/subscriptions',
-                label: 'billing.admin.nav.subscriptions',
-                icon: Repeat,
-            },
-            {
-                href: '/proformas',
-                label: 'billing.admin.nav.proformas',
-                icon: FileText,
-            },
-            {
-                href: '/invoices',
-                label: 'billing.admin.nav.invoices',
-                icon: ReceiptText,
-            },
-            {
-                href: '/card-payments',
-                label: 'cards.admin.nav.cardPayments',
-                icon: Wallet,
-            },
-            {
-                href: '/paytr/callbacks',
-                label: 'cards.admin.nav.callbacks',
-                icon: Webhook,
-            },
-            {
-                href: '/exchange-rate',
-                label: 'cards.admin.nav.fx',
-                icon: DollarSign,
-            },
-            {
-                href: '/codes',
-                label: 'codes.admin.nav',
-                icon: Ticket,
-            },
-            {
-                href: '/referrals',
-                label: 'referrals.admin.nav',
-                icon: Gift,
+                href: '/assistant-usage',
+                label: 'assistant.admin.title',
+                icon: Bot,
             },
         ],
     },
     {
-        id: 'catalogue',
-        label: 'platform.nav.catalogue',
+        id: 'product',
+        label: 'platform.nav.sections.product',
         items: [
             {
                 href: '/plans',
@@ -267,59 +286,58 @@ export const NAV: NavGroup[] = [
                 goKey: 'p',
             },
             {
-                href: '/meta-rates',
-                label: 'platform.nav.metaRates',
-                icon: Coins,
-            },
-            { href: '/ai-prices', label: 'platform.nav.aiPrices', icon: Cpu },
-            {
                 href: '/extensions',
                 label: 'market.admin.nav',
                 icon: Puzzle,
             },
-        ],
-    },
-    {
-        id: 'mobile',
-        label: 'mobileApp.nav.group',
-        items: [
+            {
+                href: '/meta-rates',
+                label: 'platform.nav.prices',
+                icon: Coins,
+                pages: [
+                    { href: '/meta-rates', label: 'platform.nav.metaRates' },
+                    { href: '/ai-prices', label: 'platform.nav.aiPrices' },
+                ],
+            },
             {
                 href: '/mobile/versions',
-                label: 'mobileApp.nav.versions',
+                label: 'platform.nav.mobileApp',
                 icon: Smartphone,
-            },
-            {
-                href: '/mobile/errors',
-                label: 'mobileApp.nav.errors',
-                icon: Bug,
-            },
-            {
-                href: '/mobile/source-maps',
-                label: 'mobileApp.nav.sourceMaps',
-                icon: FileCode2,
+                pages: [
+                    {
+                        href: '/mobile/versions',
+                        label: 'mobileApp.nav.versions',
+                    },
+                    {
+                        href: '/mobile/source-maps',
+                        label: 'mobileApp.nav.sourceMaps',
+                    },
+                ],
             },
         ],
     },
     {
-        id: 'system',
-        label: 'admin.nav.system',
+        id: 'health',
+        label: 'platform.nav.sections.health',
         items: [
             {
                 href: '/system',
-                label: 'ops.nav.system',
+                label: 'platform.nav.systemStatus',
                 icon: HeartPulse,
                 goKey: 'h',
-            },
-            {
-                href: '/status-incidents',
-                label: 'ops.nav.status',
-                icon: RadioTower,
             },
             {
                 href: '/errors',
                 label: 'ops.nav.errors',
                 icon: Bug,
                 goKey: 'e',
+                pages: [
+                    { href: '/errors', label: 'platform.nav.tabs.server' },
+                    {
+                        href: '/mobile/errors',
+                        label: 'platform.nav.tabs.mobile',
+                    },
+                ],
             },
             {
                 href: '/failed-jobs',
@@ -328,25 +346,43 @@ export const NAV: NavGroup[] = [
                 goKey: 'j',
             },
             {
+                href: '/status-incidents',
+                label: 'ops.nav.status',
+                icon: RadioTower,
+            },
+            {
                 href: '/audit',
                 label: 'platform.nav.audit',
                 icon: ScrollText,
                 goKey: 'a',
             },
             {
-                href: '/account',
-                label: 'signin.admin.accountNav',
-                icon: Fingerprint,
-            },
-            {
-                href: '/settings',
-                label: 'platform.nav.settings',
-                icon: Settings,
-                goKey: 's',
+                href: '/admin-mcp',
+                label: 'platform.nav.mcp',
+                icon: Plug,
+                pages: [
+                    { href: '/admin-mcp', label: 'mcp.gate.title' },
+                    { href: '/mcp-connections', label: 'mcp.admin.title' },
+                ],
             },
         ],
     },
 ];
+
+/** Platform settings: the gear at the foot of the sidebar. */
+export const SETTINGS_ITEM: NavItem = {
+    href: '/settings',
+    label: 'platform.nav.settings',
+    icon: Settings,
+    goKey: 's',
+};
+
+/** The admin's own sign-in methods: from the user menu in the header. */
+export const ACCOUNT_ITEM: NavItem = {
+    href: '/account',
+    label: 'signin.admin.accountNav',
+    icon: Fingerprint,
+};
 
 /**
  * Platform settings ("Platform ayarları"): its own sub-navigation,
@@ -426,6 +462,11 @@ export const SETTINGS_NAV: SettingsGroup[] = [
                 label: 'cards.admin.nav.paytr',
                 icon: BadgeCheck,
             },
+            {
+                href: '/settings/exchange-rate',
+                label: 'platform.nav.fxRate',
+                icon: DollarSign,
+            },
         ],
     },
     {
@@ -483,29 +524,57 @@ export function visibleItems(items: NavItem[], ctx: NavContext) {
     return items.filter((i) => !i.when || ctx[i.when]);
 }
 
-/** Every page with its group, in order (breadcrumbs, shortcuts). */
+type Hit = { item: NavItem; group: MessageKey; tab?: NavTab };
+
+/** Every page with its section, in order (breadcrumbs, shortcuts). */
 export function allItems(ctx: NavContext) {
-    const out: { item: NavItem; group: MessageKey }[] = [];
+    const out: Hit[] = [];
     for (const g of NAV)
         for (const item of visibleItems(g.items, ctx))
             out.push({ item, group: g.label });
+    out.push({ item: SETTINGS_ITEM, group: 'platform.nav.sections.settings' });
     for (const g of SETTINGS_NAV)
         for (const item of g.items)
-            if (item.href !== '/settings')
-                out.push({ item, group: 'platform.nav.settings' });
+            if (item.href !== SETTINGS_ITEM.href)
+                out.push({ item, group: 'platform.nav.sections.settings' });
+    out.push({ item: ACCOUNT_ITEM, group: 'platform.nav.account' });
     return out;
 }
 
-/** The longest nav item matching pathname. */
+/** The G-key targets: items and tabs that carry a key, in nav order. */
+export function goTargets(ctx: NavContext) {
+    const out: { href: string; label: MessageKey; goKey: string }[] = [];
+    for (const { item } of allItems(ctx)) {
+        if (item.goKey)
+            out.push({ href: item.href, label: item.label, goKey: item.goKey });
+        for (const p of item.pages ?? [])
+            if (p.goKey && p.href !== item.href)
+                out.push({ href: p.href, label: p.label, goKey: p.goKey });
+    }
+    return out;
+}
+
+const under = (pathname: string, href: string) =>
+    href === '/'
+        ? pathname === '/'
+        : pathname === href || pathname.startsWith(href + '/');
+
+/**
+ * The nav item (and its tab) matching pathname: the longest address wins,
+ * whether an item's own or one of its tabs.
+ */
 export function activeItem(pathname: string, ctx: NavContext) {
-    let best: { item: NavItem; group: MessageKey } | undefined;
+    let best: Hit | undefined;
+    let length = -1;
     for (const e of allItems(ctx)) {
-        const h = e.item.href;
-        const hit =
-            h === '/'
-                ? pathname === '/'
-                : pathname === h || pathname.startsWith(h + '/');
-        if (hit && (!best || h.length > best.item.href.length)) best = e;
+        const hrefs = e.item.pages
+            ? e.item.pages.map((p) => ({ href: p.href, tab: p }))
+            : [{ href: e.item.href, tab: undefined }];
+        for (const { href, tab } of hrefs)
+            if (under(pathname, href) && href.length > length) {
+                best = { ...e, tab };
+                length = href.length;
+            }
     }
     return best;
 }

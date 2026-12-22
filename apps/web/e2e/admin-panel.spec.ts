@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
 import { PLATFORM, signInAdmin } from './platform';
+import { escapeRegExp } from './regexp';
 
 /**
  * The admin panel's shell, lists and runtime settings: the
- * Messora logo, breadcrumbs and keyboard shortcuts from the navigation
- * config, a data table with quick filters, sorting and CSV export, the
+ * Messora logo, the seven sections with their tabs, breadcrumbs, the user
+ * menu and keyboard shortcuts from the navigation config, old addresses
+ * redirecting with their query, a data table with quick filters, sorting and CSV export, the
  * Platform settings sub-navigation (old addresses redirect), and a legal
  * link set here reaching the sign-in screens. Needs identity.spec.ts.
  */
@@ -44,6 +46,64 @@ test('the shell: logo, breadcrumbs, shortcuts and language', async ({
     await expect(
         page.getByRole('heading', { name: 'Companies' }),
     ).toBeVisible();
+});
+
+test('seven sections, tabs, breadcrumbs, old addresses and the user menu', async ({
+    page,
+}) => {
+    await signInAdmin(page);
+    await expect(page.getByTestId('admin-nav-section')).toHaveText([
+        'Today',
+        'Customers',
+        'Support',
+        'Revenue',
+        'Growth',
+        'Product',
+        'Health',
+    ]);
+
+    // Collections: one sidebar item, three tabs (one outside its address).
+    await page
+        .getByRole('link', { name: 'Collections', exact: true })
+        .first()
+        .click();
+    await expect(page).toHaveURL(/\/payments$/);
+    const tabs = page.getByRole('navigation', { name: 'Collections' });
+    await tabs.getByRole('link', { name: 'Card', exact: true }).click();
+    await expect(page).toHaveURL(/\/card-payments$/);
+    await expect(page.getByTestId('admin-breadcrumbs')).toContainText(
+        /Revenue.*Collections.*Card/,
+    );
+    await tabs.getByRole('link', { name: 'PayTR records' }).click();
+    await expect(page).toHaveURL(/\/paytr\/callbacks$/);
+    await expect(
+        tabs.getByRole('link', { name: 'PayTR records' }),
+    ).toHaveAttribute('aria-current', 'page');
+    await tabs.getByRole('link', { name: 'Bank transfer' }).click();
+    await expect(page).toHaveURL(/\/payments$/);
+
+    // Old addresses redirect for good, the query kept.
+    for (const [from, to] of [
+        ['/billing-settings', '/settings/billing'],
+        ['/email', '/settings/email'],
+        ['/alerts', '/settings/alerts'],
+        ['/paytr', '/settings/paytr'],
+        ['/tech-provider', '/settings/tech-provider'],
+        ['/sign-in', '/settings/sign-in'],
+        ['/ai-keys', '/settings/ai'],
+        ['/support', '/support-access'],
+        ['/exchange-rate', '/settings/exchange-rate'],
+    ]) {
+        await page.goto(PLATFORM.adminUrl + from + '?x=1');
+        await expect(page).toHaveURL(
+            new RegExp(`${escapeRegExp(to + '?x=1')}$`),
+        );
+    }
+
+    // My account lives in the user menu.
+    await page.getByTestId('admin-user-menu').click();
+    await page.getByRole('menuitem', { name: 'My account' }).click();
+    await expect(page).toHaveURL(/\/account$/);
 });
 
 test('a list: quick filters, sorting, paging and CSV', async ({ page }) => {

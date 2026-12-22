@@ -70,7 +70,7 @@ test('a company is opened, visited through support access, suspended and restore
     await expect(banner).toContainText('E2E support check');
     await support.close();
 
-    await page.goto(PLATFORM.adminUrl + '/support');
+    await page.goto(PLATFORM.adminUrl + '/support-access');
     const row = page.getByTestId('support-row').filter({
         hasText: COMPANY.name,
     });

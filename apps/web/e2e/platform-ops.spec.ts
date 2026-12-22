@@ -41,7 +41,7 @@ test('system health shows the components, queues and the monitor', async ({
     page,
 }) => {
     await signInAdmin(page);
-    await page.getByRole('link', { name: 'System health' }).click();
+    await page.getByRole('link', { name: 'System status' }).click();
     const health = page.getByTestId('system-health');
     await expect(health).toBeVisible();
     for (const c of ['postgres', 'redis', 'worker', 'centrifugo']) {

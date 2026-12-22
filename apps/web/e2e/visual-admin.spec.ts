@@ -78,7 +78,7 @@ test('every admin page, light and dark, 1440 and 390', async ({ page }) => {
             ['users', '/users'],
             ['user-detail', userHref ?? '/users'],
             ['plan-requests', '/plan-requests?status=all'],
-            ['support', '/support'],
+            ['support-access', '/support-access'],
             ['onboardings', '/onboardings'],
             ['onboarding-detail', onboardingHref ?? '/onboardings'],
             ['google-analytics', '/google/analytics'],

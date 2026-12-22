@@ -4,7 +4,15 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useSyncExternalStore, useTransition } from 'react';
 import { useTheme } from 'next-themes';
-import { Keyboard, Languages, Monitor, Moon, Sun } from 'lucide-react';
+import {
+    Keyboard,
+    Languages,
+    LogOut,
+    Monitor,
+    Moon,
+    Sun,
+    UserRound,
+} from 'lucide-react';
 import {
     Breadcrumb,
     BreadcrumbItem,
@@ -17,6 +25,7 @@ import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
     DropdownMenuContent,
+    DropdownMenuItem,
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
@@ -28,13 +37,14 @@ import { SidebarTrigger } from '@/components/ui/sidebar';
 import { localeNames, locales, type Locale } from '@/i18n/config';
 import { useT } from '@/i18n/client';
 import { setAdminLocaleAction } from '../admin-actions';
-import { activeItem, type NavContext } from './nav';
+import { ACCOUNT_ITEM, activeItem, type NavContext } from './nav';
 
 const noSubscription = () => () => {};
 
 /**
- * The top bar: sidebar toggle, breadcrumbs from the navigation config, the
- * shortcut list, language and colour scheme.
+ * The top bar: sidebar toggle, breadcrumbs from the navigation config
+ * (section › item › tab), the shortcut list, language, colour scheme and
+ * the admin's own menu (account, sign out).
  */
 export function AdminHeader({
     email,
@@ -51,12 +61,11 @@ export function AdminHeader({
     const { theme, setTheme } = useTheme();
     const [, start] = useTransition();
     const hit = activeItem(pathname, nav);
-    const detail = hit && pathname !== hit.item.href;
-    // A tab of the page (Providers → Report) names itself rather than
-    // reading as a detail.
-    const sub = hit?.item.pages?.find(
-        (p) => pathname === p.href || pathname.startsWith(p.href + '/'),
-    );
+    const tab = hit?.tab;
+    // A page below the item or its tab (a ticket, an error) is a detail.
+    const detail = hit && pathname !== (tab ?? hit.item).href;
+    // The item itself is the current page only when it has no tabs.
+    const itemIsPage = hit && !tab && !detail;
     // The server does not know the stored theme: the first render shows the
     // neutral icon, or the whole page would be rendered again in the browser.
     const hydrated = useSyncExternalStore(
@@ -96,7 +105,11 @@ export function AdminHeader({
                             </BreadcrumbItem>
                             <BreadcrumbSeparator className="hidden md:block" />
                             <BreadcrumbItem className="min-w-0">
-                                {detail ? (
+                                {itemIsPage ? (
+                                    <BreadcrumbPage className="truncate">
+                                        {t(hit.item.label)}
+                                    </BreadcrumbPage>
+                                ) : (
                                     <BreadcrumbLink asChild>
                                         <Link
                                             href={hit.item.href}
@@ -105,31 +118,27 @@ export function AdminHeader({
                                             {t(hit.item.label)}
                                         </Link>
                                     </BreadcrumbLink>
-                                ) : (
-                                    <BreadcrumbPage className="truncate">
-                                        {t(hit.item.label)}
-                                    </BreadcrumbPage>
                                 )}
                             </BreadcrumbItem>
-                            {sub && (
+                            {tab && (
                                 <>
                                     <BreadcrumbSeparator />
                                     <BreadcrumbItem>
-                                        {pathname === sub.href ? (
-                                            <BreadcrumbPage>
-                                                {t(sub.label)}
-                                            </BreadcrumbPage>
-                                        ) : (
+                                        {detail ? (
                                             <BreadcrumbLink asChild>
-                                                <Link href={sub.href}>
-                                                    {t(sub.label)}
+                                                <Link href={tab.href}>
+                                                    {t(tab.label)}
                                                 </Link>
                                             </BreadcrumbLink>
+                                        ) : (
+                                            <BreadcrumbPage>
+                                                {t(tab.label)}
+                                            </BreadcrumbPage>
                                         )}
                                     </BreadcrumbItem>
                                 </>
                             )}
-                            {detail && pathname !== sub?.href && (
+                            {detail && (
                                 <>
                                     <BreadcrumbSeparator />
                                     <BreadcrumbItem>
@@ -143,9 +152,6 @@ export function AdminHeader({
                     )}
                 </BreadcrumbList>
             </Breadcrumb>
-            <span className="hidden truncate text-sm text-muted-foreground lg:inline">
-                {email}
-            </span>
             <Button
                 variant="ghost"
                 size="icon-sm"
@@ -216,6 +222,43 @@ export function AdminHeader({
                             <Monitor /> {t('admin.shell.system')}
                         </DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+            </DropdownMenu>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="max-w-56 gap-1.5 px-2"
+                        aria-label={t('platform.nav.userMenu')}
+                        data-testid="admin-user-menu"
+                    >
+                        <UserRound />
+                        <span className="hidden truncate text-muted-foreground lg:inline">
+                            {email}
+                        </span>
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-52">
+                    <DropdownMenuLabel className="truncate font-normal text-muted-foreground">
+                        {email}
+                    </DropdownMenuLabel>
+                    <DropdownMenuSeparator />
+                    <DropdownMenuItem asChild>
+                        <Link href={ACCOUNT_ITEM.href} prefetch={false}>
+                            <ACCOUNT_ITEM.icon />
+                            {t('platform.nav.account')}
+                        </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuSeparator />
+                    <form action="/logout" method="post">
+                        <DropdownMenuItem asChild>
+                            <button type="submit" className="w-full">
+                                <LogOut />
+                                {t('platform.nav.signOut')}
+                            </button>
+                        </DropdownMenuItem>
+                    </form>
                 </DropdownMenuContent>
             </DropdownMenu>
         </header>

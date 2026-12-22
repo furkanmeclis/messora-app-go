@@ -6,7 +6,6 @@ import { ApiError } from '@/lib/server/api';
 import { papi } from '@/lib/server/platform';
 import type { Schemas } from '@/lib/types';
 import { Heading } from '../../../heading';
-import { ProvidersTabs } from '../../providers-tabs';
 import { reportQuery } from '../range';
 import { ProviderDetailReport } from './provider-client';
 
@@ -47,7 +46,6 @@ export default async function ProviderReportDetailPage({
                 title={report.provider.name}
                 description={t('provider.admin.detail.description')}
             />
-            <ProvidersTabs />
             <ProviderDetailReport report={report} />
         </>
     );

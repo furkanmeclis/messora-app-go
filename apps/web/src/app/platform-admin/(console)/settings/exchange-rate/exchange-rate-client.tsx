@@ -31,7 +31,7 @@ import {
     fetchFXAction,
     manualFXAction,
     saveFXSettingsAction,
-} from '../../card-actions';
+} from '../../../card-actions';
 
 type Rate = Schemas['FXRate'];
 

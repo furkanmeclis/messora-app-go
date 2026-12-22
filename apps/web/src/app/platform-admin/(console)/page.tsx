@@ -171,7 +171,7 @@ async function CompaniesCard({
         {
             label: t('adminHome.companies.sessions'),
             value: o.active_support_sessions,
-            href: '/support?status=active',
+            href: '/support-access?status=active',
             hide: o.active_support_sessions === 0,
         },
     ].filter((r) => !('hide' in r && r.hide));
