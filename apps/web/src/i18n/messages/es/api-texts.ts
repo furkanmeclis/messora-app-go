@@ -942,6 +942,23 @@ const apiTexts: ApiTexts = {
         'Choose active departments.': 'Elija departamentos activos.',
         'A department note needs a conversation in a department.':
             'Una nota de departamento necesita una conversación en un departamento.',
+        'Choose an active member of the workspace.':
+            'Elija un miembro activo del espacio de trabajo.',
+        'A subject has 1 to 200 characters.':
+            'Un asunto tiene de 1 a 200 caracteres.',
+        'Choose low, normal, high or urgent.':
+            'Elija baja, normal, alta o urgente.',
+        'Choose a contact of the workspace.':
+            'Elija un contacto del espacio de trabajo.',
+        "Choose a conversation of the ticket's contact.":
+            'Elija una conversación del contacto del ticket.',
+        'Choose open, waiting_customer, waiting_internal, resolved or closed.':
+            'Elija abierto, esperando al cliente, esperando internamente, resuelto o cerrado.',
+        'A closed ticket can only be opened again.':
+            'Un ticket cerrado solo puede volver a abrirse.',
+        'Link 1 to 100 messages.': 'Vincule de 1 a 100 mensajes.',
+        "Only messages of the ticket's contact can be linked.":
+            'Solo se pueden vincular mensajes del contacto del ticket.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',

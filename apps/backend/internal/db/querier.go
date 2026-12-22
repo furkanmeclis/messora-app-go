@@ -1018,6 +1018,9 @@ type Querier interface {
 	// A tenant's plan as the entitlements provider reads it (readable without
 	// a tenant: tenants and plans are platform tables).
 	GetTenantPlan(ctx context.Context, id uuid.UUID) (GetTenantPlanRow, error)
+	GetTicket(ctx context.Context, id uuid.UUID) (Ticket, error)
+	GetTicketForUpdate(ctx context.Context, id uuid.UUID) (Ticket, error)
+	GetTicketRow(ctx context.Context, id uuid.UUID) (GetTicketRowRow, error)
 	GetUserByEmail(ctx context.Context, email string) (User, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
 	GetUserForUpdate(ctx context.Context, id uuid.UUID) (User, error)
@@ -1310,6 +1313,8 @@ type Querier interface {
 	// Sign-up attribution (migration 00038). Platform role only:
 	// written by the sign-up, read by the platform admin panel.
 	InsertTenantAttribution(ctx context.Context, arg InsertTenantAttributionParams) error
+	InsertTicket(ctx context.Context, arg InsertTicketParams) (Ticket, error)
+	InsertTicketEvent(ctx context.Context, arg InsertTicketEventParams) (TicketEvent, error)
 	InsertTryPriceRate(ctx context.Context, arg InsertTryPriceRateParams) (uuid.UUID, error)
 	InsertWebhookDelivery(ctx context.Context, arg InsertWebhookDeliveryParams) (WebhookDelivery, error)
 	InsertWebhookEndpoint(ctx context.Context, arg InsertWebhookEndpointParams) (WebhookEndpoint, error)
@@ -1329,6 +1334,7 @@ type Querier interface {
 	InvalidatePasswordResets(ctx context.Context, userID uuid.UUID) error
 	IsDepartmentLead(ctx context.Context, arg IsDepartmentLeadParams) (bool, error)
 	IsDepartmentMember(ctx context.Context, arg IsDepartmentMemberParams) (bool, error)
+	IsWorkspaceMember(ctx context.Context, userID uuid.UUID) (bool, error)
 	// Whether what the WhatsApp Business app sends about this number is wanted:
 	// it is connected with coexistence, or a coexistence onboarding of it (or
 	// one of its WABA that does not know its number yet) is under way, done or
@@ -1397,6 +1403,7 @@ type Querier interface {
 	// Links @uploaded_by's unlinked uploads to a ticket (and a message) or a
 	// feedback item.
 	LinkSupportAttachments(ctx context.Context, arg LinkSupportAttachmentsParams) ([]SupportAttachment, error)
+	LinkTicketMessage(ctx context.Context, arg LinkTicketMessageParams) (int64, error)
 	ListAIDrafts(ctx context.Context, arg ListAIDraftsParams) ([]ConversationAiDraft, error)
 	// Active users who manage AI (budget notices).
 	ListAIManagers(ctx context.Context) ([]uuid.UUID, error)
@@ -1793,6 +1800,11 @@ type Querier interface {
 	ListTenantsWithStalePartnerSends(ctx context.Context, arg ListTenantsWithStalePartnerSendsParams) ([]uuid.UUID, error)
 	// A conversation's messages, newest first, before the cursor message.
 	ListThreadMessages(ctx context.Context, arg ListThreadMessagesParams) ([]Message, error)
+	ListTicketEvents(ctx context.Context, arg ListTicketEventsParams) ([]ListTicketEventsRow, error)
+	// A page of tickets, newest first, that the viewer may read: everything
+	// with sees_all; else assigned to them, in one of their departments, or
+	// (without a department) created by them.
+	ListTickets(ctx context.Context, arg ListTicketsParams) ([]ListTicketsRow, error)
 	// The extensions the context company ever had a trial of (the Market's
 	// trial_available).
 	ListTriedExtensions(ctx context.Context) ([]string, error)
@@ -1967,6 +1979,8 @@ type Querier interface {
 	// Whether the message would go out through a disconnected account.
 	MessageOnDisconnectedAccount(ctx context.Context, id uuid.UUID) (MessageOnDisconnectedAccountRow, error)
 	MessagesByDay(ctx context.Context, since pgtype.Date) ([]MessagesByDayRow, error)
+	// The messages among ids that belong to the contact.
+	MessagesOfContact(ctx context.Context, arg MessagesOfContactParams) ([]uuid.UUID, error)
 	// The rates that can price a message to country in category: its own
 	// market's and the "Other" market's.
 	MetaRateCandidates(ctx context.Context, arg MetaRateCandidatesParams) ([]MetaRateCandidatesRow, error)
@@ -1996,6 +2010,9 @@ type Querier interface {
 	// ── Proformas ───────────────────────────────────────────────────────────────
 	NextProformaNumber(ctx context.Context) (int64, error)
 	NextProformaSeq(ctx context.Context) (NextProformaSeqRow, error)
+	// The company's next ticket number (#1001 first), under the counter's row
+	// lock until the transaction ends.
+	NextTicketNumber(ctx context.Context) (int64, error)
 	// Conversations whose latest message (reactions, system notices and failed
 	// sends aside) went in @direction between @after and @before: outbound =
 	// the customer has not answered us, inbound = the team has not answered
@@ -2632,6 +2649,7 @@ type Querier interface {
 	// Whether a message of Messora's with this text to this person is being
 	// sent right now and has no wamid yet: an echo may be that one.
 	ThreadSendInFlight(ctx context.Context, arg ThreadSendInFlightParams) (bool, error)
+	TicketMessageIDs(ctx context.Context, ticketID uuid.UUID) ([]uuid.UUID, error)
 	// The first message names an untitled thread.
 	TitleAssistantThread(ctx context.Context, arg TitleAssistantThreadParams) error
 	// The customers with the most sends in the range.
@@ -2722,6 +2740,7 @@ type Querier interface {
 	// they had before (the template.status webhook event reports both).
 	UpdateTemplateStatusByMetaID(ctx context.Context, arg UpdateTemplateStatusByMetaIDParams) ([]UpdateTemplateStatusByMetaIDRow, error)
 	UpdateTenant(ctx context.Context, arg UpdateTenantParams) (Tenant, error)
+	UpdateTicket(ctx context.Context, arg UpdateTicketParams) (Ticket, error)
 	UpdateUserEmail(ctx context.Context, arg UpdateUserEmailParams) error
 	UpdateWebhookEndpoint(ctx context.Context, arg UpdateWebhookEndpointParams) (WebhookEndpoint, error)
 	UpdateWhatsAppAccount(ctx context.Context, arg UpdateWhatsAppAccountParams) (WhatsappAccount, error)

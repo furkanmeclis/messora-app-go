@@ -3007,6 +3007,59 @@ type TenantMembership struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type Ticket struct {
+	ID             pgtype.UUID
+	TenantID       pgtype.UUID
+	Number         int64
+	Subject        string
+	Status         string
+	Priority       string
+	DepartmentID   pgtype.UUID
+	AssigneeID     pgtype.UUID
+	ContactID      pgtype.UUID
+	ConversationID pgtype.UUID
+	CreatedBy      pgtype.UUID
+	CreatedAt      pgtype.Timestamptz
+	UpdatedAt      pgtype.Timestamptz
+	ResolvedAt     pgtype.Timestamptz
+	ClosedAt       pgtype.Timestamptz
+}
+
+type TicketCounter struct {
+	TenantID   pgtype.UUID
+	LastNumber int64
+}
+
+type TicketEvent struct {
+	ID        pgtype.UUID
+	TenantID  pgtype.UUID
+	TicketID  pgtype.UUID
+	Kind      string
+	ActorType string
+	ActorID   pgtype.UUID
+	Data      []byte
+	CreatedAt pgtype.Timestamptz
+}
+
+type TicketMessage struct {
+	TicketID  pgtype.UUID
+	MessageID pgtype.UUID
+	TenantID  pgtype.UUID
+	LinkedBy  pgtype.UUID
+	CreatedAt pgtype.Timestamptz
+}
+
+type TicketNote struct {
+	ID           pgtype.UUID
+	TenantID     pgtype.UUID
+	TicketID     pgtype.UUID
+	AuthorID     pgtype.UUID
+	Body         string
+	Audience     string
+	DepartmentID pgtype.UUID
+	CreatedAt    pgtype.Timestamptz
+}
+
 type TryPriceRate struct {
 	ID           pgtype.UUID
 	Rate         pgtype.Numeric

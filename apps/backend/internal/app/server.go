@@ -58,6 +58,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/modules/status"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/support"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/system"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/tickets"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/whatsapp"
 	"github.com/furkanmeclis/messora-app-go/internal/platform/apidocs"
@@ -254,6 +255,7 @@ type services struct {
 	// departments is the Departmanlar extension package (departments,
 	// members and leads, the package's settings).
 	departments *departments.Service
+	tickets     *tickets.Service
 	// router places conversations in departments (Departments mode);
 	// classifier calls the company's external classifier.
 	router     *departments.Router
@@ -520,6 +522,7 @@ func newServicesWith(cfg *config.Config, pool *pgxpool.Pool, rdb goredis.Univers
 	out.approvals = approvals.New(pool, log)
 	out.approvals.SetMemberPrincipal(idsvc.MemberPrincipal)
 	out.departments = departments.New(pool, departments.NewPlanGate(planOf, pool), log)
+	out.tickets = tickets.New(pool, log)
 	// Department leads create templates (through approval) while
 	// Departments mode runs.
 	idsvc.AddPermissionExtender(out.departments.LeadPermissions)

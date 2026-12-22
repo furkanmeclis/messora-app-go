@@ -926,4 +926,20 @@ export const validationMessages: Record<string, string> = {
     'Choose active departments.': 'Etkin departmanlar seçin.',
     'A department note needs a conversation in a department.':
         'Departman notu için görüşmenin bir departmanda olması gerekir.',
+    'Choose an active member of the workspace.':
+        'Çalışma alanının etkin bir üyesini seçin.',
+    'A subject has 1 to 200 characters.':
+        'Konu 1 ile 200 karakter arasında olmalı.',
+    'Choose low, normal, high or urgent.':
+        'Düşük, normal, yüksek ya da acil seçin.',
+    'Choose a contact of the workspace.': 'Çalışma alanından bir kişi seçin.',
+    "Choose a conversation of the ticket's contact.":
+        'Talebin kişisine ait bir görüşme seçin.',
+    'Choose open, waiting_customer, waiting_internal, resolved or closed.':
+        'Açık, müşteri bekleniyor, ekip bekleniyor, çözüldü ya da kapalı seçin.',
+    'A closed ticket can only be opened again.':
+        'Kapalı bir talep yalnızca yeniden açılabilir.',
+    'Link 1 to 100 messages.': '1 ile 100 arasında mesaj bağlayın.',
+    "Only messages of the ticket's contact can be linked.":
+        'Yalnızca talebin kişisine ait mesajlar bağlanabilir.',
 };
