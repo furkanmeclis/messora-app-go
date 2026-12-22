@@ -3,6 +3,7 @@ const nav = {
     administration: 'Administration',
     account: 'Account',
     overview: 'Overview',
+    departments: 'Departments',
     inbox: 'Inbox',
     contacts: 'Contacts',
     campaigns: 'Campaigns',

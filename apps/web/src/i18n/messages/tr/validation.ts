@@ -963,4 +963,6 @@ export const validationMessages: Record<string, string> = {
     'The range ends after it starts and spans at most 93 days.':
         'Aralık başladıktan sonra biter ve en fazla 93 gün sürer.',
     'Choose another, active department.': 'Başka, etkin bir departman seçin.',
+    'Business hours name days mon to sun, each with at most 3 HH:MM spans that end after they start and do not overlap.':
+        'Çalışma saatleri mon–sun günlerini adlandırır; her gün en fazla 3 SS:DD aralığı olur, her aralık başladıktan sonra biter ve aralıklar çakışmaz.',
 };

@@ -987,6 +987,8 @@ const apiTexts: ApiTexts = {
             'Der Zeitraum endet nach seinem Beginn und umfasst höchstens 93 Tage.',
         'Choose another, active department.':
             'Wählen Sie eine andere, aktive Abteilung.',
+        'Business hours name days mon to sun, each with at most 3 HH:MM spans that end after they start and do not overlap.':
+            'Geschäftszeiten nennen die Tage mon bis sun, jeder mit höchstens 3 Zeiträumen im Format HH:MM, die nach ihrem Beginn enden und sich nicht überschneiden.',
     },
     stored: {
         'The uploaded file is missing.': 'Die hochgeladene Datei fehlt.',

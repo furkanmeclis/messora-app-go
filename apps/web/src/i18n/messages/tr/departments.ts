@@ -44,7 +44,7 @@ const departments: Messages['departments'] = {
     reopen: {
         same: 'Aynı departmanda kalır',
         window: 'Aşağıdaki gün içinde aynı departman, sonra yönlendirme',
-        route: 'Yeniden yönlendirmeden geçer',
+        reroute: 'Yeniden yönlendirmeden geçer',
     },
     hours: {
         days: {

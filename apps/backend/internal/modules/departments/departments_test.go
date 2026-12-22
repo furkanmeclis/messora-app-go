@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 )
 
@@ -94,5 +95,24 @@ func TestCodeValidation(t *testing.T) {
 		if err := checkCode(c); err != nil {
 			t.Errorf("%q: %v", c, err)
 		}
+	}
+}
+
+func TestBusinessHoursValidated(t *testing.T) {
+	bad := []map[string]any{
+		{"mon": []any{map[string]any{"start": "18:00", "end": "09:00"}}},
+		{"funday": []any{}},
+		{},
+	}
+	for _, h := range bad {
+		d := &db.Department{}
+		_, err := apply(d, Input{BusinessHours: h})
+		if got := code(err); got != "VALIDATION_ERROR:business_hours" {
+			t.Errorf("%v: %s", h, got)
+		}
+	}
+	d := &db.Department{}
+	if _, err := apply(d, Input{BusinessHours: map[string]any{"mon": []any{map[string]any{"start": "09:00", "end": "18:00"}}}}); err != nil {
+		t.Fatal(err)
 	}
 }

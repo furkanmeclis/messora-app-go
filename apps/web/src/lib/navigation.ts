@@ -12,6 +12,7 @@ import {
     Lightbulb,
     LifeBuoy,
     Megaphone,
+    Network,
     Phone,
     Puzzle,
     ScrollText,
@@ -70,6 +71,16 @@ export const NAV: NavItem[] = [
         icon: Inbox,
         permission: 'conversations.read',
         group: 'workspace',
+    },
+    {
+        // The Departmanlar package (docs/DEPARTMENTS.md).
+        id: 'departments',
+        href: '/departments',
+        label: 'nav.departments',
+        icon: Network,
+        permission: 'departments.read',
+        group: 'workspace',
+        extension: 'departments',
     },
     {
         id: 'contacts',

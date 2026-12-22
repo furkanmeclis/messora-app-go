@@ -980,6 +980,8 @@ const apiTexts: ApiTexts = {
         'The range ends after it starts and spans at most 93 days.':
             'El rango termina después de empezar y abarca como máximo 93 días.',
         'Choose another, active department.': 'Elija otro departamento activo.',
+        'Business hours name days mon to sun, each with at most 3 HH:MM spans that end after they start and do not overlap.':
+            'El horario laboral nombra los días mon a sun, cada uno con como máximo 3 tramos HH:MM que terminan después de empezar y no se solapan.',
     },
     stored: {
         'The uploaded file is missing.': 'Falta el archivo subido.',

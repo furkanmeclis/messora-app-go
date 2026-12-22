@@ -19,6 +19,7 @@ import (
 	"github.com/furkanmeclis/messora-app-go/internal/db"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/ai"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/audit"
+	"github.com/furkanmeclis/messora-app-go/internal/modules/sla"
 	"github.com/furkanmeclis/messora-app-go/internal/modules/webhooks"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/apperr"
 	"github.com/furkanmeclis/messora-app-go/internal/shared/principal"
@@ -307,6 +308,9 @@ func apply(d *db.Department, in Input) ([]string, error) {
 		raw, err := json.Marshal(in.BusinessHours)
 		if err != nil || len(raw) > 8192 {
 			return nil, apperr.Validation("business_hours", "The business hours are a JSON object of at most 8 KB.")
+		}
+		if _, err := sla.ParseHours(raw); err != nil {
+			return nil, apperr.Validation("business_hours", "Business hours name days mon to sun, each with at most 3 HH:MM spans that end after they start and do not overlap.")
 		}
 		set("business_hours", string(raw) != string(d.BusinessHours))
 		d.BusinessHours = raw

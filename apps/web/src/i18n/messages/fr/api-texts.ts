@@ -984,6 +984,8 @@ const apiTexts: ApiTexts = {
             'La période se termine après son début et couvre au plus 93 jours.',
         'Choose another, active department.':
             'Choisissez un autre département actif.',
+        'Business hours name days mon to sun, each with at most 3 HH:MM spans that end after they start and do not overlap.':
+            'Les heures d’ouverture nomment les jours mon à sun, chacun avec au plus 3 plages HH:MM qui se terminent après leur début et ne se chevauchent pas.',
     },
     stored: {
         'The uploaded file is missing.': 'Le fichier importé est introuvable.',

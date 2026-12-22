@@ -44,7 +44,7 @@ const departments: Messages['departments'] = {
     reopen: {
         same: 'Se queda en el mismo departamento',
         window: 'Mismo departamento durante los días indicados, después enrutamiento',
-        route: 'Pasa de nuevo por el enrutamiento',
+        reroute: 'Pasa de nuevo por el enrutamiento',
     },
     hours: {
         days: {

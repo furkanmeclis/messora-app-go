@@ -44,7 +44,7 @@ const departments: Messages['departments'] = {
     reopen: {
         same: 'Elle reste dans le même service',
         window: 'Même service pendant les jours ci-dessous, puis routage',
-        route: 'Elle repasse par le routage',
+        reroute: 'Elle repasse par le routage',
     },
     hours: {
         days: {

@@ -42,7 +42,7 @@ const departments = {
     reopen: {
         same: 'It stays in the same department',
         window: 'Same department within the days below, then routing',
-        route: 'It goes through routing again',
+        reroute: 'It goes through routing again',
     },
     hours: {
         days: {
