@@ -36,6 +36,11 @@ const (
 	// HandNeedsOwner: purchasable or hidden, or it requires one that is:
 	// the owner buys it or the platform admin grants it.
 	HandNeedsOwner = "needs_owner"
+	// HandNeedsSwitch: a platform switch it needs (builtin.PlatformFlags),
+	// or one an extension it requires needs, is off. The install would
+	// refuse it; while the switch is off the feature does not exist on the
+	// platform, so it is not a failure.
+	HandNeedsSwitch = "needs_platform_switch"
 	// HandFailed: the install, its audit entry or reading the workspace
 	// failed.
 	HandFailed = "failed"
@@ -52,8 +57,10 @@ type HandInstallStep struct {
 	Offer     string    `json:"offer"`
 	Because   []string  `json:"because"`
 	Outcome   string    `json:"outcome"`
-	// Note says why it needs the owner or failed.
+	// Note says why it needs the owner or a switch, or failed.
 	Note string `json:"note,omitempty"`
+	// Switch is the platform switch that is off (HandNeedsSwitch).
+	Switch string `json:"switch,omitempty"`
 	// AuditFailed: installed, but its audit entry could not be written
 	// (Note has the entry, to write by hand). It counts as a failure.
 	AuditFailed bool `json:"audit_failed,omitempty"`
@@ -76,9 +83,22 @@ func offerInstalls(offer string) bool {
 // InstallPlan is the dry run of the report's hand installs: per workspace
 // the listed built-ins, each after the ones it requires, to install when
 // the plan offers them and they require nothing the owner must get first.
-// A workspace that could not be read is a failed step without an
-// extension.
-func (r Report) InstallPlan() HandInstallRun {
+// flag reads the platform switches as the install does (flagsOn; nil: every
+// switch is on): a built-in whose switch is off, or that requires one, is
+// planned as needing the switch, whatever the offer. A workspace that could
+// not be read is a failed step without an extension.
+func (r Report) InstallPlan(ctx context.Context, flag func(ctx context.Context, key string) bool) HandInstallRun {
+	off := func(key string) string {
+		if flag == nil {
+			return ""
+		}
+		for _, f := range builtinFlags(key) {
+			if !flag(ctx, f) {
+				return f
+			}
+		}
+		return ""
+	}
 	run := HandInstallRun{DryRun: true, Steps: []HandInstallStep{}}
 	for _, t := range r.Tenants {
 		if t.Error != "" {
@@ -90,7 +110,7 @@ func (r Report) InstallPlan() HandInstallRun {
 		for _, i := range t.Install {
 			listed[i.Extension] = i
 		}
-		done := map[string]string{} // key → outcome
+		done := map[string]HandInstallStep{}
 		var visit func(i HandInstall, path []string)
 		visit = func(i HandInstall, path []string) {
 			if _, ok := done[i.Extension]; ok || slices.Contains(path, i.Extension) {
@@ -105,14 +125,20 @@ func (r Report) InstallPlan() HandInstallRun {
 				}
 				visit(ri, append(path, i.Extension))
 				s.requires = append(s.requires, req)
-				if done[req] == HandNeedsOwner && s.Outcome == HandWouldInstall {
+				switch d := done[req]; {
+				case d.Outcome == HandNeedsSwitch && s.Outcome != HandNeedsSwitch:
+					s.Outcome, s.Note, s.Switch = HandNeedsSwitch, "needs "+req+" first", d.Switch
+				case d.Outcome == HandNeedsOwner && s.Outcome == HandWouldInstall:
 					s.Outcome, s.Note = HandNeedsOwner, "needs "+req+" first"
 				}
 			}
-			if !offerInstalls(i.Offer) {
+			if !offerInstalls(i.Offer) && s.Outcome != HandNeedsSwitch {
 				s.Outcome, s.Note = HandNeedsOwner, "the plan offers it as "+i.Offer
 			}
-			done[i.Extension] = s.Outcome
+			if f := off(i.Extension); f != "" {
+				s.Outcome, s.Note, s.Switch = HandNeedsSwitch, "the platform switch "+f+" is off", f
+			}
+			done[i.Extension] = s
 			run.Steps = append(run.Steps, s)
 		}
 		for _, i := range t.Install {
@@ -213,7 +239,7 @@ func (r HandInstallRun) WriteJSON(w io.Writer) error {
 }
 
 var handLabels = map[string]string{HandWouldInstall: "would install", HandInstalled: "installed", HandAlreadyInstalled: "already installed",
-	HandNeedsOwner: "needs the owner", HandFailed: "failed"}
+	HandNeedsOwner: "needs the owner", HandNeedsSwitch: "needs a platform switch", HandFailed: "failed"}
 
 // WriteText writes the run as a table per workspace and a summary.
 func (r HandInstallRun) WriteText(w io.Writer) error {
@@ -225,9 +251,13 @@ func (r HandInstallRun) WriteText(w io.Writer) error {
 		p("Hand installs\n\n")
 	}
 	count := map[string]int{}
+	var switches []string
 	last := uuid.Nil
 	for _, s := range r.Steps {
 		count[s.Outcome]++
+		if s.Switch != "" && !slices.Contains(switches, s.Switch) {
+			switches = append(switches, s.Switch)
+		}
 		if s.TenantID != last {
 			if last != uuid.Nil {
 				p("\n")
@@ -245,11 +275,22 @@ func (r HandInstallRun) WriteText(w io.Writer) error {
 		p("\n")
 	}
 	if r.DryRun {
-		p("%d to install, %d need the owner, %d failed.\n", count[HandWouldInstall], count[HandNeedsOwner], r.Failed())
+		p("%d to install, %d need the owner, %d need a platform switch, %d failed.\n", count[HandWouldInstall], count[HandNeedsOwner],
+			count[HandNeedsSwitch], r.Failed())
 	} else {
-		p("%d installed, %d already installed, %d need the owner, %d failed.\n", count[HandInstalled], count[HandAlreadyInstalled],
-			count[HandNeedsOwner], r.Failed())
+		p("%d installed, %d already installed, %d need the owner, %d need a platform switch, %d failed.\n", count[HandInstalled],
+			count[HandAlreadyInstalled], count[HandNeedsOwner], count[HandNeedsSwitch], r.Failed())
 	}
 	p("Needs the owner: purchasable or hidden on the plan (a purchase, a right or the platform admin's override), or it requires one that is.\n")
+	if len(switches) > 0 {
+		slices.Sort(switches)
+		is, it := "is", "it"
+		if len(switches) > 1 {
+			is, it = "are", "them"
+		}
+		p("Needs a platform switch: %s %s off. Nothing is lost while a switch is off: the feature does not exist on the platform.\n",
+			strings.Join(switches, " and "), is)
+		p("Where MCP or assistant installs are wanted, turn %s on in the platform admin (Feature flags) and run this again.\n", it)
+	}
 	return tw.Flush()
 }

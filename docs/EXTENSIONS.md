@@ -889,9 +889,10 @@ but uses, with the offer (`included`/`owned` install from the Market;
 | `api_keys` | API keys used in the last 30 days. |
 | `required_by:<key>` | Another listed extension cannot be installed without it. |
 
-Usage counts are printed for every workspace. Hold a deployment of the
-change to an environment with real companies until the owner has the
-report and the installs are done.
+Usage counts are printed for every workspace. The report needs this
+release's migrations, so it runs after `messora migrate`. To deploy the
+release to an environment with real companies, follow the runbook at the
+end of this section.
 
 #### One-shot hand install (owner's answer O-2, 2026-12-22)
 
@@ -908,6 +909,16 @@ messora admin extensions-report --install --yes [--tenant <id or slug>] [--json]
 - **What is left to the owner:** `purchasable` and `hidden` extensions,
   and anything that requires one of them, are printed as "needs the owner".
   They are never installed.
+- **What waits for a platform switch:** while `mcp_server` is off, `mcp`,
+  the `mcp-*` packs and `ai-assistant` are printed as "needs a platform
+  switch" (`needs_platform_switch`, with `switch` in the JSON). While
+  `ai_assistant` is off, so is `ai-assistant`. Anything that requires one
+  of them waits too. The dry run reads the switches the way the install
+  does (`builtin.PlatformFlags`), so it never promises an install that
+  `--yes` refuses. While a switch is off the feature does not exist on the
+  platform, so nothing is lost. These steps are not failures. The footer
+  names the switch that is off. Turn it on in the platform admin (Feature
+  flags) and run the command again.
 
 Without `--yes` it is a dry run: it reads on the read-only pool, prints the
 plan and changes nothing. `--yes` alone, without `--install`, is a usage
@@ -930,8 +941,10 @@ run the command drops its plan cache (`InvalidateAll`). Other processes
 follow within their 30 s cache (§15.3).
 
 The command prints a summary (installed, already installed, needs the
-owner, failed) and exits non-zero when any install, audit entry or
-workspace read failed. A second run installs nothing more.
+owner, needs a platform switch, failed). It exits non-zero only when an
+install, an audit entry or a workspace read failed. It exits 0 when
+the only items left need the owner or a platform switch. A second run
+installs nothing more.
 
 The installs and their audit entries are separate transactions (the
 install is tenant work, the entry platform work). If only the audit entry
@@ -939,4 +952,74 @@ fails, the extension stays installed and what requires it still
 installs. The step is flagged `audit_failed`, counts as a failure (non-zero
 exit), and its note holds the whole entry as JSON so it can be written by
 hand. A second run does not write it: the extension is installed by then.
+
+#### Deploy runbook for this release
+
+From the moment the new API and workers start until the hand install is
+done, every workspace on a catalogue plan has the moved features locked.
+The report and the install need this release's migrations, so they can
+only run after `messora migrate`. In `docker-compose.yml` the API and the
+workers start as soon as `messora-migrate` exits, so a normal deploy
+always has a gap. Keep it short:
+
+1. **Before the deploy,** open the platform admin (Feature flags). Turn
+   on `mcp_server` and `ai_assistant` wherever MCP or assistant installs
+   are wanted. While a switch is off, the install skips those built-ins
+   (see above).
+2. **Deploy at a quiet hour,** when few messages arrive.
+3. **Right after migrate,** in the worker container
+   (`docker compose exec messora-worker messora …`, with
+   `-f docker-compose.dokploy.yml` on Dokploy), run the dry run, read it,
+   then install:
+
+   ```sh
+   messora admin extensions-report --install         # dry run
+   messora admin extensions-report --install --yes   # installs
+   ```
+
+   Other processes see the installs within 30 s (§15.3).
+4. **Run the report again** (`messora admin extensions-report --install`).
+   Only "needs the owner" items, and "needs a platform switch" items you
+   chose to leave off, should remain. Send the owners what they must buy
+   or ask for.
+
+**What the gap loses, for good.** Installing the extensions afterwards
+does not undo any of this:
+
+- Webhook events in the gap are not sent. Nothing replays them later.
+  Deliveries that were already queued keep going out.
+- Automation runs that reach an HTTP request step or an AI step fail,
+  without a retry. The failure notice is sent at most once per automation
+  per hour.
+- AI conversations that get a message are handed to people (reason
+  `extension_inactive`). They stay with people after the install: hand
+  them back to the AI by hand.
+- API key and Partner API calls are refused with 403
+  `EXTENSION_NOT_ACTIVE`. Notification providers cannot send in the gap.
+
+Nothing is deleted, nothing retries in a loop, and no queue grows.
+
+**The alternative: no gap.** Old code ignores the new tables and still
+reads `plans.features`, which this release does not change. So the
+migrations and the install can run while the old API and workers still
+serve. Dokploy's Deploy button cannot do this, because it recreates
+everything at once. It works by hand in a shell on the host, in the
+compose project's directory, once that directory has the new release:
+
+```sh
+F="-f docker-compose.dokploy.yml"
+# The new image. Built locally:
+docker compose $F build messora-init
+# or, with published images: set MESSORA_VERSION to the new tag in .env, then
+docker compose $F pull messora-migrate
+# Migrate and install with the new image; the running containers keep the old one.
+docker compose $F run --rm --no-deps messora-migrate
+docker compose $F run --rm --no-deps messora-migrate admin extensions-report --install
+docker compose $F run --rm --no-deps messora-migrate admin extensions-report --install --yes
+```
+
+Then deploy as usual. `messora-migrate` finds nothing to apply, and the new
+API and workers start with the extensions already installed. Step 1 (the
+switches) still comes first. Without real companies (only test
+companies), accepting the gap is fine too.
 

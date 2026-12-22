@@ -215,6 +215,15 @@ const inbox: Messages['inbox'] = {
         takeOver: 'Übernehmen',
         thinking: 'KI denkt nach …',
         error: 'KI-Fehler: {detail}',
+        extension: {
+            not_installed:
+                'Die KI-Erweiterung ist nicht installiert. Installieren Sie sie im Market.',
+            not_entitled:
+                'Ihr Tarif enthält die KI-Erweiterung nicht. Sie erhalten sie im Market.',
+            paused: 'Die KI-Erweiterung ist pausiert. Setzen Sie sie im Market fort.',
+            requires_inactive:
+                'Die KI-Erweiterung benötigt eine andere Erweiterung, die nicht aktiv ist. Prüfen Sie sie im Market.',
+        },
         aiLabel: 'KI',
         filters: {
             label: 'KI',

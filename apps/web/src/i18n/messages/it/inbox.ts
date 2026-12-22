@@ -216,6 +216,15 @@ const inbox: Messages['inbox'] = {
         takeOver: 'Prendi in carico',
         thinking: 'L’IA sta elaborando…',
         error: 'Errore IA: {detail}',
+        extension: {
+            not_installed:
+                'L’estensione IA non è installata. La installi dal Market.',
+            not_entitled:
+                'Il Suo piano non include l’estensione IA. Può ottenerla nel Market.',
+            paused: 'L’estensione IA è in pausa. La riprenda nel Market.',
+            requires_inactive:
+                'L’estensione IA ha bisogno di un’altra estensione che non è attiva. La controlli nel Market.',
+        },
         aiLabel: 'IA',
         filters: {
             label: 'IA',

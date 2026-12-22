@@ -5,9 +5,9 @@ SET LOCAL statement_timeout = '1min';
 -- Modules as extensions (docs/superpowers/specs/2026-12-13-modules-as-extensions-design.md):
 -- the plan × extension matrix, a company's rights to an extension beyond
 -- its plan, and built-in extensions (code in the main app) in the registry.
--- Nothing here changes what a company may use yet: gates still read the
--- plans' features, which stay as they are (frozen for the moved features,
--- read again only through the matrix once the gates move).
+-- From this release the gates of the moved features read the matrix, the
+-- rights and the installations. The plans' features stay as they are:
+-- frozen for the moved features. The matrix below is seeded from them.
 
 -- Built-in extensions (runtime: builtin) are published like the others.
 -- squawk-ignore ban-drop-constraint

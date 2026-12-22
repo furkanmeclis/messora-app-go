@@ -212,6 +212,14 @@ const inbox: Messages['inbox'] = {
         takeOver: 'Devral',
         thinking: 'AI düşünüyor…',
         error: 'AI hatası: {detail}',
+        extension: {
+            not_installed: 'AI eklentisi kurulu değil. Market’ten kurun.',
+            not_entitled:
+                'Planınız AI eklentisini içermiyor. Market’ten edinebilirsiniz.',
+            paused: 'AI eklentisi duraklatılmış. Market’te devam ettirin.',
+            requires_inactive:
+                'AI eklentisi, etkin olmayan başka bir eklentiye ihtiyaç duyuyor. Market’te kontrol edin.',
+        },
         aiLabel: 'AI',
         filters: {
             label: 'AI',

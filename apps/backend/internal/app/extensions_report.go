@@ -31,11 +31,13 @@ it installs and changes nothing (docs/EXTENSIONS.md §15).
 
 --install plans installing, per workspace, the listed built-ins the plan
 offers (included or owned), each after what it requires; purchasable and
-hidden ones are left to the owner. Without --yes it is a dry run and
-changes nothing. With --yes it installs them (no privacy consent is
+hidden ones are left to the owner. While a platform switch (mcp_server,
+ai_assistant) is off, the built-ins it hides, and what requires them,
+wait for it: not installed, not a failure. Without --yes it is a dry run
+and changes nothing. With --yes it installs them (no privacy consent is
 recorded for anyone), writes a platform audit entry per installation
 naming the OS user and host that ran it, and exits non-zero when any
-install or audit entry failed.
+install, audit entry or workspace read failed.
 `
 
 // errHandInstallsFailed is the exit error of an install run with failures.
@@ -136,7 +138,7 @@ func extensionsReport(ctx context.Context, r reportRun, out io.Writer) error {
 		}
 		return rep.WriteText(out)
 	}
-	run := rep.InstallPlan()
+	run := rep.InstallPlan(ctx, platformcfg.NewSource(r.RO).Flag)
 	if r.RW != nil {
 		planDB := entitlements.NewDBProvider(r.RW, entitlements.NewSettingsProvider(r.RW))
 		svc := extensions.New(r.RW, extensions.Options{Plans: func() entitlements.Provider { return planDB }, Logger: r.Log,

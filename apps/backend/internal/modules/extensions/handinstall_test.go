@@ -76,7 +76,7 @@ func outcomes(steps []HandInstallStep) []string {
 // read is a failure.
 func TestHandInstallPlan(t *testing.T) {
 	rep, a, b := handReport()
-	run := rep.InstallPlan()
+	run := rep.InstallPlan(t.Context(), nil)
 	if !run.DryRun {
 		t.Fatal("a plan is a dry run")
 	}
@@ -95,7 +95,7 @@ func TestHandInstallPlan(t *testing.T) {
 	rep.Tenants[0].Install[3].Offer = entitlements.OfferPurchasable
 	want = []string{"mcp=needs_owner", "ai-assistant=needs_owner", "mcp-contacts=needs_owner", "mcp-inbox=needs_owner",
 		"webhooks=needs_owner", "public-api=needs_owner", "ai-agents=install", "=failed"}
-	run = rep.InstallPlan()
+	run = rep.InstallPlan(t.Context(), nil)
 	if got := outcomes(run.Steps); !slices.Equal(got, want) {
 		t.Fatalf("blocked:\n got %v\nwant %v", got, want)
 	}
@@ -141,7 +141,7 @@ func TestRunHandInstalls(t *testing.T) {
 		}
 		return nil
 	}
-	run := RunHandInstalls(t.Context(), rep.InstallPlan(), "ops@host", install, record)
+	run := RunHandInstalls(t.Context(), rep.InstallPlan(t.Context(), nil), "ops@host", install, record)
 	if run.DryRun {
 		t.Fatal("still a dry run")
 	}
@@ -168,7 +168,7 @@ func TestRunHandInstalls(t *testing.T) {
 		}
 		return true, nil
 	}
-	run = RunHandInstalls(t.Context(), rep.InstallPlan(), "ops@host", install, func(context.Context, HandAuditEntry) error { return nil })
+	run = RunHandInstalls(t.Context(), rep.InstallPlan(t.Context(), nil), "ops@host", install, func(context.Context, HandAuditEntry) error { return nil })
 	if !slices.Equal(calls, []string{"mcp", "ai-agents"}) {
 		t.Fatalf("installs after mcp failed: %v", calls)
 	}
@@ -188,7 +188,7 @@ func TestRunHandInstalls(t *testing.T) {
 		calls = append(calls, key)
 		return true, nil
 	}
-	run = RunHandInstalls(t.Context(), rep.InstallPlan(), "ops@host", install, func(_ context.Context, e HandAuditEntry) error {
+	run = RunHandInstalls(t.Context(), rep.InstallPlan(t.Context(), nil), "ops@host", install, func(_ context.Context, e HandAuditEntry) error {
 		if e.Changes["extension"] == "mcp" {
 			return errors.New("audit down")
 		}
@@ -213,5 +213,89 @@ func TestRunHandInstalls(t *testing.T) {
 	}
 	if strings.Contains(text.String(), "dry run") || !strings.Contains(text.String(), "1 failed") || !strings.Contains(text.String(), "audit down") {
 		t.Fatalf("text:\n%s", text.String())
+	}
+}
+
+// Final review I-2: the dry run reads the platform switches the same way
+// the install does (InstallIncluded → gate.shows → flagsOn). While a
+// switch is off the built-ins it hides, and what requires them, are
+// planned as needing the switch: not installed, not a failure.
+func TestHandInstallPlanSwitches(t *testing.T) {
+	rep, _, _ := handReport()
+	// ai-agents requiring mcp is made up here, to test a dependent
+	// without a switch of its own.
+	rep.requires["ai-agents"] = []string{"mcp"}
+	switches := map[string]bool{}
+	flag := func(_ context.Context, key string) bool { return switches[key] }
+
+	run := rep.InstallPlan(t.Context(), flag)
+	want := []string{"mcp=needs_platform_switch", "ai-assistant=needs_platform_switch", "mcp-contacts=needs_platform_switch",
+		"mcp-inbox=needs_platform_switch", "webhooks=needs_owner", "public-api=needs_owner", "ai-agents=needs_platform_switch", "=failed"}
+	if got := outcomes(run.Steps); !slices.Equal(got, want) {
+		t.Fatalf("switches off:\n got %v\nwant %v", got, want)
+	}
+	if run.Failed() != 1 {
+		t.Fatalf("a missing switch counted as a failure: %d", run.Failed())
+	}
+	for _, s := range run.Steps[:4] {
+		if s.Switch != "mcp_server" || !strings.Contains(s.Note, "mcp_server") {
+			t.Fatalf("step %+v", s)
+		}
+	}
+	if s := run.Steps[6]; s.Switch != "mcp_server" || !strings.Contains(s.Note, "needs mcp first") {
+		t.Fatalf("dependent: %+v", s)
+	}
+	var text bytes.Buffer
+	if err := run.WriteText(&text); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []string{"needs a platform switch", "2 need the owner", "0 to install", "5 need a platform switch",
+		"mcp_server is off", "Feature flags"} {
+		if !strings.Contains(text.String(), w) {
+			t.Errorf("text lacks %q:\n%s", w, text.String())
+		}
+	}
+	if strings.Contains(text.String(), "ai_assistant is off") {
+		t.Errorf("names a switch no step needs:\n%s", text.String())
+	}
+	// Nothing to install is tried, and nothing fails but the unreadable
+	// workspace.
+	done := RunHandInstalls(t.Context(), run, "ops@host", func(_ context.Context, _ uuid.UUID, key string) (bool, error) {
+		t.Errorf("installed %s", key)
+		return true, nil
+	}, func(context.Context, HandAuditEntry) error { return nil })
+	if done.Failed() != 1 {
+		t.Fatalf("run failed: %d", done.Failed())
+	}
+
+	// The switch wins over the offer: a purchase would not help.
+	rep.Tenants[0].Install[3].Offer = entitlements.OfferPurchasable
+	if s := rep.InstallPlan(t.Context(), flag).Steps[0]; s.Extension != "mcp" || s.Outcome != HandNeedsSwitch {
+		t.Fatalf("purchasable mcp with the switch off: %+v", s)
+	}
+	rep.Tenants[0].Install[3].Offer = entitlements.OfferIncluded
+
+	// mcp_server on, ai_assistant off: only the assistant waits.
+	switches["mcp_server"] = true
+	run = rep.InstallPlan(t.Context(), flag)
+	want = []string{"mcp=install", "ai-assistant=needs_platform_switch", "mcp-contacts=install", "mcp-inbox=install",
+		"webhooks=needs_owner", "public-api=needs_owner", "ai-agents=install", "=failed"}
+	if got := outcomes(run.Steps); !slices.Equal(got, want) {
+		t.Fatalf("ai_assistant off:\n got %v\nwant %v", got, want)
+	}
+	if s := run.Steps[1]; s.Switch != "ai_assistant" {
+		t.Fatalf("assistant: %+v", s)
+	}
+	text.Reset()
+	if err := run.WriteText(&text); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text.String(), "ai_assistant is off") || strings.Contains(text.String(), "mcp_server is off") {
+		t.Errorf("hint:\n%s", text.String())
+	}
+	// Both on: the plan is the one without a switch reader.
+	switches["ai_assistant"] = true
+	if got, all := outcomes(rep.InstallPlan(t.Context(), flag).Steps), outcomes(rep.InstallPlan(t.Context(), nil).Steps); !slices.Equal(got, all) {
+		t.Fatalf("switches on:\n got %v\nwant %v", got, all)
 	}
 }

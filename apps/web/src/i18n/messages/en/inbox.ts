@@ -210,6 +210,15 @@ const inbox = {
         takeOver: 'Take over',
         thinking: 'AI is thinking…',
         error: 'AI error: {detail}',
+        extension: {
+            not_installed:
+                'The AI extension is not installed. Install it from the Market.',
+            not_entitled:
+                'Your plan does not include the AI extension. You can get it in the Market.',
+            paused: 'The AI extension is paused. Resume it in the Market.',
+            requires_inactive:
+                'The AI extension needs another extension that is not active. Check it in the Market.',
+        },
         aiLabel: 'AI',
         filters: {
             label: 'AI',

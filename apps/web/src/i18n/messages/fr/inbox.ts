@@ -216,6 +216,15 @@ const inbox: Messages['inbox'] = {
         takeOver: 'Reprendre la main',
         thinking: 'L’IA réfléchit…',
         error: 'Erreur de l’IA : {detail}',
+        extension: {
+            not_installed:
+                'L’extension IA n’est pas installée. Installez-la depuis le Market.',
+            not_entitled:
+                'Votre forfait n’inclut pas l’extension IA. Vous pouvez l’obtenir dans le Market.',
+            paused: 'L’extension IA est en pause. Reprenez-la dans le Market.',
+            requires_inactive:
+                'L’extension IA a besoin d’une autre extension qui n’est pas active. Vérifiez-la dans le Market.',
+        },
         aiLabel: 'IA',
         filters: {
             label: 'IA',
